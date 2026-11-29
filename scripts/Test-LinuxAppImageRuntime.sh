@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Keep readelf/ldd diagnostics stable when validating on localized desktops.
+export LC_ALL=C
 
 if [[ $# -ne 1 ]]; then
     echo "Usage: $0 APPIMAGE_PATH" >&2
@@ -42,7 +44,45 @@ cd "$work_root"
 app_dir="$work_root/squashfs-root"
 app_library_directory="$app_dir/usr/lib/srvsurvey"
 system_library_directory="$app_dir/usr/lib"
-library_path="$app_library_directory:$system_library_directory"
+openxr_library_directory="$app_library_directory/OpenXR"
+library_path="$openxr_library_directory:$app_library_directory:$system_library_directory"
+
+openxr_loader="$openxr_library_directory/libopenxr_loader.so.1"
+if [[ ! -s "$openxr_loader" ]] \
+    || ! readelf --dynamic "$openxr_loader" | grep -Fq 'Library soname: [libopenxr_loader.so.1]'; then
+    echo "The AppImage must contain the pinned OpenXR loader with SONAME libopenxr_loader.so.1." >&2
+    exit 1
+fi
+for notice in Khronos-OpenXR-LICENSE JsonCpp-LICENSE; do
+    if [[ ! -s "$openxr_library_directory/$notice" ]] \
+        || [[ ! -s "$app_dir/usr/share/licenses/srvsurvey/$notice" ]]; then
+        echo "Missing OpenXR dependency notice: '$notice'." >&2
+        exit 1
+    fi
+done
+if readelf --dynamic "$openxr_loader" | grep -Fiq 'Shared library: [libjsoncpp'; then
+    echo "The portable OpenXR loader must use its vendored JsonCpp, not a distro JsonCpp ABI." >&2
+    exit 1
+fi
+
+# Refuse to raise the Ubuntu 24.04 baseline accidentally when updating the SDK
+# or building packages on a newer distribution. Ignore defined symbol versions.
+check_symbol_baseline() {
+    local library=$1 family=$2 maximum=$3 latest
+    latest=$(readelf --dyn-syms --wide "$library" \
+        | awk '$7 == "UND" { print $8 }' \
+        | grep -oE "${family}_[0-9]+(\\.[0-9]+)+" | sort -Vu | tail -1) || true
+    if [[ -n "$latest" ]] \
+        && [[ $(printf '%s\n' "$latest" "${family}_$maximum" | sort -V | tail -1) != "${family}_$maximum" ]]; then
+        echo "'$library' requires $latest, newer than the Ubuntu 24.04 baseline ${family}_$maximum." >&2
+        exit 1
+    fi
+}
+for native_library in "$openxr_loader" "$openxr_library_directory/libSrvSurveyLinuxOpenXrOverlay.so"; do
+    check_symbol_baseline "$native_library" GLIBC 2.39
+    check_symbol_baseline "$native_library" GLIBCXX 3.4.33
+    check_symbol_baseline "$native_library" CXXABI 1.3.15
+done
 
 dependency_failure=0
 while IFS= read -r -d '' candidate; do
@@ -70,6 +110,33 @@ done < <(find "$app_dir" -type f -print0)
 if [[ $dependency_failure -ne 0 ]]; then
     exit 1
 fi
+
+# Exercise the real managed Check connection -> native probe -> private loader
+# path, without a headset, game, GPU device, or installed OpenXR runtime. The
+# explicit manifest with a missing runtime also checks XR_RUNTIME_JSON handling.
+probe_root="$work_root/openxr-probe"
+mkdir -p "$probe_root/config" "$probe_root/home"
+cat > "$probe_root/openxr_wivrn.json" <<EOF
+{"file_format_version":"1.0.0","runtime":{"name":"WiVRn smoke test","library_path":"$probe_root/missing-runtime.so"}}
+EOF
+probe_log="$probe_root/connection.log"
+set +e
+env -u SRVSURVEY_LINUX_OPENXR_LIBRARY -u LD_LIBRARY_PATH \
+    HOME="$probe_root/home" XDG_CONFIG_HOME="$probe_root/config" \
+    LD_DEBUG=libs \
+    XR_RUNTIME_JSON="$probe_root/openxr_wivrn.json" \
+    timeout 25s "$app_dir/AppRun" --check-linux-openxr wivrn >"$probe_log" 2>&1
+probe_status=$?
+set -e
+if [[ $probe_status -ne 1 ]] \
+    || ! grep -Fq "calling init: $openxr_loader" "$probe_log" \
+    || ! grep -Fq '"RuntimeAvailable":true,"HeadsetPresent":false' "$probe_log" \
+    || ! grep -Fq 'The active OpenXR runtime could not be opened.' "$probe_log"; then
+    echo "The packaged managed OpenXR probe did not reach runtime discovery through the private loader." >&2
+    cat "$probe_log" >&2
+    exit 1
+fi
+echo "Packaged Check connection reached OpenXR runtime discovery (the test runtime library is intentionally absent)."
 
 # App logs can include NULs from native X11 chatter; always search as text.
 log_contains() {
@@ -226,4 +293,4 @@ if ! run_smoke_until_logs \
     exit 1
 fi
 
-echo "AppImage dependency closure, ordinary XWayland behavior, and Gamescope combined-host selection passed."
+echo "AppImage OpenXR loader, dependency closure, ordinary XWayland behavior, and Gamescope combined-host selection passed."

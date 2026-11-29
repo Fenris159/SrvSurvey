@@ -145,7 +145,7 @@ public sealed class LinuxOpenXrOverlayRuntime : IVrOverlayRuntime
         LinuxOpenXrProbeOutcome outcome = backend.Probe(expectedRuntime);
         return outcome.Status switch
         {
-            LinuxOpenXrNativeStatus.Ok => VrRuntimeProbe.Ready(),
+            LinuxOpenXrNativeStatus.Ok => new VrRuntimeProbe(true, true, outcome.Message),
             LinuxOpenXrNativeStatus.LoaderMissing or LinuxOpenXrNativeStatus.VulkanMissing =>
                 VrRuntimeProbe.RuntimeUnavailable(outcome.Message),
             _ => VrRuntimeProbe.HeadsetUnavailable(outcome.Message),

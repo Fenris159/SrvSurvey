@@ -44,14 +44,16 @@ SrvSurvey.Desktop (Avalonia panels -> bounded RGBA frames)
   read from a separate overlay session rather than intercepting Elite's session,
   controller buttons or sticks also bound in Elite are shared and may act in
   both apps while interaction is enabled.
-- **Zero hard install dependencies:** `libSrvSurveyLinuxOpenXrOverlay.so` loads
-  `libopenxr_loader.so.1` and `libvulkan.so.1` dynamically at runtime so
-  SrvSurvey runs normally on Linux systems without VR packages installed.
+- **Private OpenXR loader:** Linux portable packages, including the AppImage,
+  include the stock Khronos OpenXR loader and its vendored JsonCpp. The helper
+  loads it from the package; normal desktop startup still works without VR.
+  Vulkan, GPU drivers, WiVRn and Monado remain system components.
 
 ## Prerequisites on Linux (CachyOS / Arch / Fedora / Ubuntu)
 
-1. Install your distribution's OpenXR loader (`openxr` / `libopenxr_loader.so.1`)
-   and Vulkan loader (`vulkan-icd-loader` / `libvulkan.so.1`).
+1. Install your distribution's Vulkan loader (`vulkan-icd-loader` /
+   `libvulkan.so.1`) and appropriate GPU drivers. The AppImage already contains
+   `libopenxr_loader.so.1`; a separate OpenXR loader install is unnecessary.
 2. Start **WiVRn** (`wivrn-server`) or **Monado** (`monado-service`) and confirm
    it is your active OpenXR runtime (`~/.config/openxr/1/active_runtime.json` or
    `XR_RUNTIME_JSON`).
@@ -71,7 +73,8 @@ SrvSurvey.Desktop (Avalonia panels -> bounded RGBA frames)
 
 ## Building locally
 
-Build and test the native helper with CMake 3.24+ and a C++20 compiler:
+Build and test the native helper and stock loader with CMake 3.24+, a C++20
+compiler, Python 3, and X11 development headers (`libx11-dev` on Ubuntu):
 
 ```bash
 cmake -S src/SrvSurvey.OpenXrLayer -B artifacts/openxr-build -DCMAKE_BUILD_TYPE=Release
@@ -80,9 +83,45 @@ ctest --test-dir artifacts/openxr-build --output-on-failure
 cmake --install artifacts/openxr-build --prefix artifacts/openxr-linux
 ```
 
-Linux packages bundle `OpenXR/libSrvSurveyLinuxOpenXrOverlay.so` automatically.
+Linux packages bundle `OpenXR/libSrvSurveyLinuxOpenXrOverlay.so`, the ABI-named
+`OpenXR/libopenxr_loader.so.1`, and Khronos/JsonCpp license notices automatically.
+The loader uses the checksum-pinned OpenXR SDK **release-1.1.63** source already
+used for the headers. Its JsonCpp sources are compiled into the loader.
+Release builds use Ubuntu 24.04; the packaged smoke check rejects native
+dependencies newer than that glibc/libstdc++ baseline and unresolved libraries.
+No GPU driver, VR runtime, or runtime manifest is bundled.
+
+The helper's `$ORIGIN` runpath and AppRun's process-local library path both
+resolve the private loader. Runtime discovery still follows the
+[Khronos loader rules](https://github.com/KhronosGroup/OpenXR-SDK-Source/blob/main/specification/loader/runtime.adoc),
+including `XR_RUNTIME_JSON` and the user's active WiVRn/Monado manifest; the
+launcher does not change runtime selection or system library paths. SteamVR
+continues to use the separate OpenVR route.
+
 For custom testing, `SRVSURVEY_LINUX_OPENXR_LIBRARY` can override the library
 path.
+
+## Check the packaged connection without starting an overlay
+
+```bash
+./SrvSurvey.AppImage --check-linux-openxr wivrn
+# Use "monado" for Monado, or --appimage-extract-and-run if FUSE is unavailable.
+```
+
+This runs the same managed/native connection probe as **Check connection**,
+even with Elite closed. It creates an OpenXR instance, checks the overlay and
+Vulkan extensions and headset system, then destroys the instance. It never
+creates an overlay session or shows a panel. The JSON result reports runtime
+and headset availability; exit codes are 0 for ready, 1 for unavailable, and
+2 for invalid arguments. Diagnostics distinguish a loader that cannot load,
+a runtime that cannot open, and missing `XR_EXTX_overlay` support.
+
+`scripts/Test-LinuxAppImageRuntime.sh` checks the real package with an explicit
+manifest pointing to an absent runtime library. It verifies that the managed
+probe loads the private loader and reaches runtime discovery, then checks
+normal desktop and Gamescope startup. Run it on a clean host without a system
+OpenXR loader as well as the supported Ubuntu baselines; live headset acceptance
+remains separate.
 
 ## Headset acceptance checks
 

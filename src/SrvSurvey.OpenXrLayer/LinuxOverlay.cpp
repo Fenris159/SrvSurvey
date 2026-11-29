@@ -301,7 +301,7 @@ DynamicLoaders &GetSystemLoaders()
         {
             state.failureStatus = OverlayStatus::LoaderMissing;
             state.failureMessage =
-                "The OpenXR loader (libopenxr_loader.so.1) is not installed. Install your distribution's openxr package.";
+                "The OpenXR loader (libopenxr_loader.so.1) could not be loaded. Reinstall the SrvSurvey Linux package, or install your distribution's OpenXR loader for a custom build.";
             return state;
         }
         state.loader.getInstanceProcAddr =
@@ -354,6 +354,11 @@ ProbeResult InspectExtensions(PFN_xrGetInstanceProcAddr getProc, ExtensionSuppor
     XrResult result = enumerate(nullptr, 0, &count, nullptr);
     if (XR_FAILED(result))
     {
+        if (result == XR_ERROR_RUNTIME_UNAVAILABLE)
+        {
+            return {OverlayStatus::HeadsetUnavailable, static_cast<int32_t>(result), {},
+                    "The active OpenXR runtime could not be opened. Start WiVRn or Monado and check its active runtime manifest."};
+        }
         return {OverlayStatus::Error, static_cast<int32_t>(result), {},
                 "Could not query OpenXR extensions (OpenXR error " + std::to_string(result) + ")."};
     }
@@ -537,7 +542,7 @@ ProbeResult ProbeOverlayRuntime(const OpenXrLoader &loader, const std::string &e
                 "Could not query the OpenXR headset system (OpenXR error " + std::to_string(result) + ")."};
     }
 
-    return {OverlayStatus::Ok, 0, runtimeName, "Linux OpenXR overlay runtime is ready."};
+    return {OverlayStatus::Ok, 0, runtimeName, "Linux OpenXR overlay runtime '" + runtimeName + "' is ready."};
 }
 
 OverlaySession::OverlaySession(OpenXrLoader loader, std::string expectedRuntime, bool startWorkerThread)

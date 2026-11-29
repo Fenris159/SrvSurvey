@@ -25,6 +25,7 @@ namespace
 
 struct MockRuntime
 {
+    XrResult enumerateExtensionsResult = XR_SUCCESS;
     std::vector<std::string> extensions = {XR_EXTX_OVERLAY_EXTENSION_NAME, XR_KHR_VULKAN_ENABLE2_EXTENSION_NAME};
     std::string runtimeName = "Monado(XRT) by Collabora et al";
     XrResult getSystemResult = XR_SUCCESS;
@@ -117,6 +118,8 @@ MockRuntime *gMock = nullptr;
 
 XrResult MockEnumerateExtensions(const char *, uint32_t cap, uint32_t *out, XrExtensionProperties *props)
 {
+    if (XR_FAILED(gMock->enumerateExtensionsResult))
+        return gMock->enumerateExtensionsResult;
     *out = static_cast<uint32_t>(gMock->extensions.size());
     if (cap == 0)
         return XR_SUCCESS;
@@ -830,6 +833,14 @@ void TestProbeContracts()
     MockRuntime mock;
     gMock = &mock;
     OpenXrLoader loader = MakeMockLoader();
+
+    // A loader that cannot open a runtime differs from one missing overlay support.
+    mock.enumerateExtensionsResult = XR_ERROR_RUNTIME_UNAVAILABLE;
+    ProbeResult unavailable = ProbeOverlayRuntime(loader, "wivrn");
+    REQUIRE(unavailable.status == OverlayStatus::HeadsetUnavailable);
+    REQUIRE(unavailable.xrError == XR_ERROR_RUNTIME_UNAVAILABLE);
+    REQUIRE(unavailable.message == "The active OpenXR runtime could not be opened. Start WiVRn or Monado and check its active runtime manifest.");
+    mock.enumerateExtensionsResult = XR_SUCCESS;
 
     // Missing XR_EXTX_overlay
     mock.extensions = {XR_KHR_VULKAN_ENABLE2_EXTENSION_NAME};

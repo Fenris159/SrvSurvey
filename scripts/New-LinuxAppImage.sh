@@ -37,6 +37,13 @@ if [[ ! -f "$publish_directory/release-package.json" ]]; then
     exit 1
 fi
 
+for openxr_file in libSrvSurveyLinuxOpenXrOverlay.so libopenxr_loader.so.1 Khronos-OpenXR-LICENSE JsonCpp-LICENSE; do
+    if [[ ! -s "$publish_directory/OpenXR/$openxr_file" ]]; then
+        echo "The Linux publish output is missing OpenXR/$openxr_file. Build and install the pinned native OpenXR package before publishing." >&2
+        exit 1
+    fi
+done
+
 if [[ ! -x "$linuxdeploy" ]]; then
     echo "linuxdeploy is missing or is not executable." >&2
     exit 1
@@ -89,6 +96,10 @@ install -m 0644 \
 install -m 0644 \
     "$repository_root/LICENSE" \
     "$app_dir/usr/share/licenses/srvsurvey/LICENSE"
+install -m 0644 \
+    "$publish_directory/OpenXR/Khronos-OpenXR-LICENSE" \
+    "$publish_directory/OpenXR/JsonCpp-LICENSE" \
+    "$app_dir/usr/share/licenses/srvsurvey/"
 ln -s srvsurvey.png "$app_dir/.DirIcon"
 
 NO_STRIP=1 "$linuxdeploy" --appimage-extract-and-run \
