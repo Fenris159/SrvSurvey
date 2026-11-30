@@ -78,8 +78,12 @@ hide passive tracking while retaining its active-route overlay.
 
 FC and SC auto-copy can remain enabled together. Opening the Galaxy Map copies
 from the most recently selected enabled carrier route; each carrier's own
-arrival events advance its itinerary separately. Enabling auto-copy in Route
-Manager or Boxel turns both carrier auto-copy settings off. Enabling a carrier's
+arrival events advance its itinerary separately. Both `CarrierJump` and
+`CarrierLocation` observations can mark a waypoint reached when the carrier
+identity and destination match, including jumps scheduled remotely. A commander's
+ship jumps and countdown expiry alone do not advance a carrier itinerary.
+Enabling auto-copy in Route Manager or Boxel turns both carrier auto-copy
+settings off. Enabling a carrier's
 auto-copy turns off regular-route and boxel auto-copy.
 
 

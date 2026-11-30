@@ -142,6 +142,7 @@ public sealed class RouteWorkspaceViewModelTests : IAsyncLifetime
     [Theory]
     [InlineData(FollowRouteKind.Standard, "FSDJump")]
     [InlineData(FollowRouteKind.FleetCarrier, "CarrierJump")]
+    [InlineData(FollowRouteKind.FleetCarrier, "CarrierLocation")]
     public async Task UnsavedRouteKeepsProgressAndPreferencesAndNewClearsRecovery(FollowRouteKind kind, string arrival)
     {
         RouteWorkspaceViewModel model = CreateViewModel(routeKind: kind);
@@ -161,8 +162,10 @@ public sealed class RouteWorkspaceViewModelTests : IAsyncLifetime
         Assert.Equal("Check the fuel before departure.", model.CreateSnapshot()!.Notes);
 
         model.IsActive = true;
+        string carrierIdentity =
+            arrival == "CarrierLocation" ? ",\"CarrierID\":123,\"CarrierType\":\"FleetCarrier\"" : string.Empty;
         await model.ApplyJournalEventsAsync([
-            Parse($$"""{"event":"{{arrival}}","StarSystem":"Second","SystemAddress":2}"""),
+            Parse($$"""{"event":"{{arrival}}","StarSystem":"Second","SystemAddress":2{{carrierIdentity}}}"""),
         ]);
         await model.FlushWorkspaceAsync();
         RouteWorkspaceViewModel restarted = CreateViewModel(routeKind: kind);
@@ -772,7 +775,50 @@ public sealed class RouteWorkspaceViewModelTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task FleetCarrierWorkspaceAdvancesOnlyOnCarrierJump()
+    public async Task RemoteCarrierLocationCompletesRouteWithoutCommanderTravel()
+    {
+        var store = new FollowRouteStore(temporaryDirectory, FollowRouteKind.FleetCarrier);
+        await store.SaveAsAsync(
+            (await store.CreateNewAsync("F123")) with
+            {
+                IsActive = true,
+                LastReachedIndex = 0,
+                Hops = [Hop("Origin", 1, new(0, 0, 0)), Hop("Destination", 2, new(100, 0, 0))],
+            },
+            "Remote carrier route"
+        );
+        var now = new DateTimeOffset(2026, 11, 30, 1, 26, 48, TimeSpan.Zero);
+        RouteWorkspaceViewModel model = CreateViewModel(routeKind: FollowRouteKind.FleetCarrier, utcNow: () => now);
+        await model.UpdateContextAsync("F123", "Commander elsewhere", 99, null);
+        await model.ApplyJournalEventsAsync([
+            Parse(
+                """{"timestamp":"2026-11-30T01:12:59Z","event":"CarrierLocation","CarrierType":"FleetCarrier","CarrierID":123,"StarSystem":"Origin","SystemAddress":1,"BodyID":2}"""
+            ),
+            Parse(
+                """{"timestamp":"2026-11-30T01:26:48Z","event":"CarrierJumpRequest","CarrierType":"FleetCarrier","CarrierID":123,"SystemName":"Destination","SystemAddress":2,"BodyID":1,"DepartureTime":"2026-11-30T01:42:10Z"}"""
+            ),
+        ]);
+        Assert.Equal(1, model.ReachedCount);
+        Assert.True(model.HasCarrierJumpCountdown);
+
+        now = new DateTimeOffset(2026, 11, 30, 1, 42, 10, TimeSpan.Zero);
+        model.RefreshCarrierJumpCountdown();
+        Assert.Equal(1, model.ReachedCount);
+        Assert.Equal(FleetCarrierJumpCountdownKind.InTransit, model.CarrierJumpKind);
+        await model.ApplyJournalEventsAsync([
+            Parse(
+                """{"timestamp":"2026-11-30T01:42:10Z","event":"CarrierLocation","CarrierType":"FleetCarrier","CarrierID":123,"StarSystem":"Destination","SystemAddress":2,"BodyID":1}"""
+            ),
+        ]);
+
+        Assert.Equal(2, model.ReachedCount);
+        Assert.True(model.IsComplete);
+        FollowRouteLoadResult saved = await store.LoadAsync("F123");
+        Assert.Equal(1, saved.Route!.LastReachedIndex);
+    }
+
+    [Fact]
+    public async Task FleetCarrierWorkspaceIgnoresShipJumpsAndAdvancesOnCarrierJump()
     {
         var store = new FollowRouteStore(temporaryDirectory, FollowRouteKind.FleetCarrier);
         await store.SaveAsAsync(
@@ -847,6 +893,25 @@ public sealed class RouteWorkspaceViewModelTests : IAsyncLifetime
         await viewModel.UpdateContextAsync("F456", "Sol", 1, null);
         Assert.False(viewModel.HasCarrierJumpCountdown);
         Assert.Equal("No jump scheduled", viewModel.CarrierJumpCountdownValue);
+    }
+
+    [Fact]
+    public async Task RemoteCarrierLocationDoesNotAdvanceTheShipItinerary()
+    {
+        await SaveRouteAsync(isActive: true, lastReachedIndex: 0);
+        RouteWorkspaceViewModel model = CreateViewModel();
+        await model.UpdateContextAsync("F123", "Sol", 1, null);
+
+        await model.ApplyJournalEventsAsync([
+            Parse(
+                """{"event":"CarrierLocation","CarrierType":"FleetCarrier","CarrierID":123,"StarSystem":"Second","SystemAddress":2}"""
+            ),
+        ]);
+
+        Assert.Equal(1, model.ReachedCount);
+        Assert.Equal("Second", model.NextHopName);
+        FollowRouteLoadResult saved = await new FollowRouteStore(temporaryDirectory).LoadAsync("F123");
+        Assert.Equal(0, saved.Route!.LastReachedIndex);
     }
 
     [Fact]

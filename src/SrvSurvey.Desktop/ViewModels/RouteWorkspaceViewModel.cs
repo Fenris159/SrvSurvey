@@ -962,10 +962,9 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     /// <summary>Advances an unsaved working itinerary without changing its saved library baseline.</summary>
     private async Task ApplyDraftArrivalEventsAsync(IReadOnlyList<JournalEventEnvelope> journalEvents)
     {
-        string arrivalEvent = IsFleetCarrierWorkspace ? "CarrierJump" : "FSDJump";
         foreach (JournalEventEnvelope journalEvent in journalEvents)
         {
-            if (!TryGetArrivalTarget(journalEvent, arrivalEvent, NextHop, out string? name, out long? address))
+            if (!TryGetArrivalTarget(journalEvent, NextHop, out string? name, out long? address))
             {
                 continue;
             }
@@ -1035,18 +1034,9 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         bool changed = false;
         int? reachedIndex = null;
         bool restarted = false;
-        string arrivalEvent = IsFleetCarrierWorkspace ? "CarrierJump" : "FSDJump";
         foreach (JournalEventEnvelope journalEvent in journalEvents)
         {
-            if (
-                !TryGetArrivalTarget(
-                    journalEvent,
-                    arrivalEvent,
-                    loadedRoute!.NextHop,
-                    out string? name,
-                    out long? address
-                )
-            )
+            if (!TryGetArrivalTarget(journalEvent, loadedRoute!.NextHop, out string? name, out long? address))
             {
                 continue;
             }
@@ -1073,7 +1063,6 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
 
     private bool TryGetArrivalTarget(
         JournalEventEnvelope journalEvent,
-        string arrivalEvent,
         FollowRouteHop? nextHop,
         out string name,
         out long? address
@@ -1081,10 +1070,10 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     {
         name = string.Empty;
         address = null;
-        if (
-            !string.Equals(journalEvent.EventName, arrivalEvent, StringComparison.Ordinal)
-            || (IsFleetCarrierWorkspace && !carrierObservations.AcceptsArrival(journalEvent, nextHop))
-        )
+        bool isArrival = IsFleetCarrierWorkspace
+            ? journalEvent.EventName is "CarrierJump" or "CarrierLocation"
+            : journalEvent.EventName == "FSDJump";
+        if (!isArrival || (IsFleetCarrierWorkspace && !carrierObservations.AcceptsArrival(journalEvent, nextHop)))
         {
             return false;
         }

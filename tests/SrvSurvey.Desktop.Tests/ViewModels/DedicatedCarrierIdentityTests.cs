@@ -40,6 +40,48 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task RemoteLocationAdvancesOnlyItsCarrierForSavedAndWorkingRoutes(bool saved, bool squadron)
+    {
+        (RouteWorkspaceViewModel fc, RouteWorkspaceViewModel sc) = await CreatePairAsync(saved);
+        JournalEventEnvelope[] requests = [Request(1, "FleetCarrier"), Request(2, "SquadronCarrier")];
+        await fc.ApplyJournalEventsAsync(requests);
+        await sc.ApplyJournalEventsAsync(requests);
+        Assert.Equal(1, fc.ReachedCount);
+        Assert.Equal(1, sc.ReachedCount);
+        now = Origin.AddMinutes(16);
+        JournalEventEnvelope unrelated = Event(
+            "CarrierLocation",
+            "\"CarrierID\":999,\"CarrierType\":\"FleetCarrier\",\"StarSystem\":\"B\""
+        );
+        await fc.ApplyJournalEventsAsync([unrelated]);
+        await sc.ApplyJournalEventsAsync([unrelated]);
+        Assert.Equal(1, fc.ReachedCount);
+        Assert.Equal(1, sc.ReachedCount);
+        long id = squadron ? 2 : 1;
+        string type = squadron ? "SquadronCarrier" : "FleetCarrier";
+        JournalEventEnvelope arrival = Event(
+            "CarrierLocation",
+            $"\"CarrierID\":{id},\"CarrierType\":\"{type}\",\"StarSystem\":\"B\""
+        );
+        await fc.ApplyJournalEventsAsync([arrival]);
+        await sc.ApplyJournalEventsAsync([arrival]);
+
+        RouteWorkspaceViewModel own = squadron ? sc : fc;
+        RouteWorkspaceViewModel other = squadron ? fc : sc;
+        Assert.Equal(2, own.ReachedCount);
+        Assert.Equal("C", own.NextHopName);
+        Assert.Equal(FleetCarrierJumpCountdownKind.PostJumpCooldown, own.CarrierJumpKind);
+        Assert.Equal(1, other.ReachedCount);
+        Assert.Equal("B", other.NextHopName);
+        await own.ApplyJournalEventsAsync([arrival]);
+        Assert.Equal(2, own.ReachedCount);
+    }
+
+    [Theory]
     [InlineData("\"MarketID\":1", false)]
     [InlineData("\"CarrierID\":2", true)]
     [InlineData("\"CarrierType\":\"FleetCarrier\"", false)]
