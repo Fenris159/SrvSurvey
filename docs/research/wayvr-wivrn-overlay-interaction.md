@@ -82,10 +82,7 @@ without a visible beam between the controller and panel. Interaction initially
 starts disabled, entering adjustment does not enable it, and the global shortcut
 has no default chord. The draft exposes the same coordinator action through
 desktop buttons and shows the live enabled/disabled state.
-[`LinuxOverlay.cpp`](../../src/SrvSurvey.OpenXrLayer/LinuxOverlay.cpp), [`VrOver
-layCoordinator`](../../src/SrvSurvey.Desktop/Platform/Overlay/VrOverlayCoordinat
-or.cs), [`VrOverlayViewModel`](../../src/SrvSurvey.Desktop/ViewModels/VrOverlayV
-iewModel.cs)
+[`LinuxOverlay.cpp`](../../src/SrvSurvey.OpenXrLayer/LinuxOverlay.cpp), [`VrOverlayCoordinator`](../../src/SrvSurvey.Desktop/Platform/Overlay/VrOverlayCoordinator.cs), [`VrOverlayViewModel`](../../src/SrvSurvey.Desktop/ViewModels/VrOverlayViewModel.cs)
 
 **Inference:** The missing on-screen activation/state and the difference between
 the two pointers plausibly explain the interaction confusion. The earlier logs
@@ -182,13 +179,25 @@ The isolated `OffscreenVrOverlayRoot` adapter uses an explicitly supplied
 `OffscreenTopLevelImplBase` with no platform surfaces, and
 `EmbeddableControlRoot.StartRendering()` to populate nested-control hit testing.
 It measures within a finite 4096-unit ceiling, commits a finite client size,
-refreshes that size when content changes, and disposes the renderer with its
-owning calibration session. A `VrOverlaySurface` descriptor carries `TopLevel`
-and render source; desktop `RegisteredOverlayWindow` placement remains intact.
+refreshes that size when content changes, and parks inactive roots with rendering
+stopped and content detached. Roots are reused across selection, calibration,
+route and connection changes, then disposed at coordinator teardown. A
+`VrOverlaySurface` descriptor carries `TopLevel` and render source; desktop
+`RegisteredOverlayWindow` placement remains intact.
 [`adapter`](../../src/SrvSurvey.Desktop/Platform/Overlay/OffscreenVrOverlayRoot.cs),
 [`surface boundary`](../../src/SrvSurvey.Desktop/Platform/Overlay/VrOverlaySurface.cs),
 [`embedding root`](https://github.com/AvaloniaUI/Avalonia/blob/8eeda4f6f546165b3f72e63c9f42247abb306905/src/Avalonia.Controls/Embedding/EmbeddableControlRoot.cs),
 [`offscreen implementation base`](https://github.com/AvaloniaUI/Avalonia/blob/8eeda4f6f546165b3f72e63c9f42247abb306905/src/Avalonia.Controls/Embedding/Offscreen/OffscreenTopLevelImpl.cs)
+
+Avalonia 12.1.3 allocates and registers a compositor for each offscreen backend,
+without unregistering that compositor when a root is disposed. The calibration
+session therefore retains a pool bounded by its peak concurrent surface count,
+rather than allocating new roots on each edit or reconnect. Parked roots stop
+rendering and release their content. This bounds retained compositor resources
+for the application coordinator; it does not repair Avalonia's underlying
+process-lifetime compositor registration.
+[`offscreen backend constructor`](https://github.com/AvaloniaUI/Avalonia/blob/8eeda4f6f546165b3f72e63c9f42247abb306905/src/Avalonia.Controls/Embedding/Offscreen/OffscreenTopLevelImpl.cs),
+[`compositor registration`](https://github.com/AvaloniaUI/Avalonia/blob/8eeda4f6f546165b3f72e63c9f42247abb306905/src/Avalonia.Base/Rendering/Composition/Server/ServerCompositor.cs)
 
 **Avalonia upgrade risk:** This embedding base is unstable. The actual 12.1.3
 NuGet reference assemblies hide mouse-device constructors and prevent client
@@ -221,6 +230,11 @@ assembly and calibration session. It rendered `PlotAdjustVR` at 712×410 and
 `PlotJumpInfo` at 600×261 with nonblank pixels, delivered exactly one nested
 click-on-release, exposed no native platform handles, and created zero X11
 windows. This confirms the no-window boundary without a WayVR or headset session.
+
+The follow-up X11 check also detached and reattached a root at a different width,
+delivered a click to its replacement content, and reopened calibration three times.
+It retained exactly two calibration roots, kept inactive roots hidden with no
+content, and again created zero X11 windows.
 
 Automated regression cases cover activation without a global shortcut, failed
 activation remaining disabled, adjustment closing with prior interaction on/off,

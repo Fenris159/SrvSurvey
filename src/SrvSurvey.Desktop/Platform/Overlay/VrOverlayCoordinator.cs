@@ -82,7 +82,12 @@ public sealed class VrOverlayCoordinator : IDisposable
             Trace.TraceInformation(
                 $"vr_overlay_input;result=unavailable;route={viewModel.SelectedPlatformProfile.Id};initialized={runtime.IsInitialized}"
             );
-            viewModel.SetRuntimeStatus("Enable and connect VR overlays before turning on controller interaction.");
+            const string message = "Enable and connect VR overlays before turning on controller interaction.";
+            viewModel.SetRuntimeStatus(message);
+            if (viewModel.IsAdjusting)
+            {
+                viewModel.ReportAdjustmentStatus(message);
+            }
             return false;
         }
 
@@ -467,7 +472,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         {
             published.Clear();
             ShutdownRuntime();
-            calibrationSession.Dispose();
+            calibrationSession.Deactivate();
             calibrationRegistrations = [];
         }
         if (viewModel.IsChangingRoute || viewModel.IsApplyingCalibrationBatch)
@@ -560,7 +565,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         viewModel.SetCurrentRuntimeMode(runtimeMode);
         if (!TryEnsureVrRuntimeReady())
         {
-            calibrationSession.Dispose();
+            calibrationSession.Deactivate();
             calibrationRegistrations = [];
             return;
         }

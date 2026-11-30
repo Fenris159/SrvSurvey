@@ -20,6 +20,7 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
     );
     private VrOverlaySurface? controls;
     private readonly Dictionary<string, VrOverlaySurface> previews = new(StringComparer.Ordinal);
+    private readonly Stack<OffscreenVrOverlayRoot> inactiveRoots = new();
     private float? snappedYaw;
     private Vector3? anchoredHeadPosition;
 
@@ -33,7 +34,7 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
     {
         if (!viewModel.IsAdjusting)
         {
-            Dispose();
+            Deactivate();
             return [];
         }
 
@@ -62,6 +63,9 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
 
         var content = new Border
         {
+            Width = 712,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
             Padding = new Thickness(16),
             Child = new VrCalibrationView { DataContext = viewModel, IsInHeadset = true },
         };
@@ -98,7 +102,7 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
         var desiredSet = new HashSet<string>(desiredNames, StringComparer.Ordinal);
         foreach (string stale in previews.Keys.Where(name => !desiredSet.Contains(name)).ToArray())
         {
-            DisposeSurface(previews[stale]);
+            ParkSurface(previews[stale]);
             previews.Remove(stale);
         }
 
@@ -168,35 +172,49 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
 
     public bool Owns(VrOverlaySurface registration) => registration == controls || previews.ContainsValue(registration);
 
-    private static VrOverlaySurface CreateSurface(string name, Control content, double width)
+    private VrOverlaySurface CreateSurface(string name, Control content, double width)
     {
-        // Capture the panel's own layout even when a compositor resizes its native host.
-        content.Width = width;
-        content.HorizontalAlignment = HorizontalAlignment.Left;
-        content.VerticalAlignment = VerticalAlignment.Top;
-        var root = new OffscreenVrOverlayRoot(content, width);
+        if (inactiveRoots.TryPop(out OffscreenVrOverlayRoot? root))
+        {
+            root.Attach(content, width);
+        }
+        else
+        {
+            root = new OffscreenVrOverlayRoot(content, width);
+        }
         return new VrOverlaySurface(root, name, content, IsVisible: true, Alpha: 1f);
     }
 
-    private static void DisposeSurface(VrOverlaySurface surface)
+    private void ParkSurface(VrOverlaySurface surface)
     {
-        surface.Root.IsVisible = false;
-        ((OffscreenVrOverlayRoot)surface.Root).Dispose();
+        var root = (OffscreenVrOverlayRoot)surface.Root;
+        root.Deactivate();
+        inactiveRoots.Push(root);
     }
 
-    public void Dispose()
+    public void Deactivate()
     {
         foreach (VrOverlaySurface preview in previews.Values)
         {
-            DisposeSurface(preview);
+            ParkSurface(preview);
         }
         previews.Clear();
         if (controls is not null)
         {
-            DisposeSurface(controls);
+            ParkSurface(controls);
         }
         controls = null;
         snappedYaw = null;
         anchoredHeadPosition = null;
+    }
+
+    public void Dispose()
+    {
+        Deactivate();
+        foreach (OffscreenVrOverlayRoot root in inactiveRoots)
+        {
+            root.Dispose();
+        }
+        inactiveRoots.Clear();
     }
 }

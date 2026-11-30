@@ -13,6 +13,11 @@ namespace SrvSurvey.Desktop.Tests.Platform;
 [Collection(AvaloniaHeadlessTestCollection.Name)]
 public sealed class VrOverlayCoordinatorTests : IDisposable
 {
+    private const string SizingPreviewFactory = """
+        {"PlotJumpInfo":"center:0, top:8 { s: 20, p: <1, 2, 3>, r: <4, 5, 6>}",
+        "PlotSurfaceMining":"right:8, top:8 { s: 20, p: <1, 2, 3>, r: <4, 5, 6>}",
+        "PlotMiningFiregroups":"right:8, top:8 { s: 20, p: <1, 2, 3>, r: <4, 5, 6>}"}
+        """;
     private readonly string temporaryDirectory = Path.Combine(
         Path.GetTempPath(),
         $"SrvSurvey-vr-coordinator-tests-{Guid.NewGuid():N}"
@@ -68,6 +73,77 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         Assert.Equal(wasEnabled, model.IsInteractionEnabled);
         Assert.Equal(wasEnabled, coordinator.IsInteractionEnabled);
         Assert.Equal(wasEnabled, runtime.InteractionEnabled);
+    }
+
+    [AvaloniaFact]
+    public void CalibrationReusesItsWindowlessResourcesAcrossCloseAndReopen()
+    {
+        VrOverlayViewModel model = CreateViewModel(SizingPreviewFactory);
+        using var session = new VrOverlayCalibrationSession();
+        var roots = new HashSet<TopLevel>(ReferenceEqualityComparer.Instance);
+        for (int cycle = 0; cycle < 3; cycle++)
+        {
+            Assert.True(model.BeginAdjustment());
+            foreach (VrOverlaySurface surface in session.Refresh(model, null))
+            {
+                roots.Add(surface.Root);
+            }
+            model.SelectedOverlayName = "PlotSurfaceMining";
+            foreach (VrOverlaySurface surface in session.Refresh(model, null))
+            {
+                roots.Add(surface.Root);
+            }
+            model.CancelCommand.Execute(null);
+            Assert.Empty(session.Refresh(model, null));
+        }
+        Assert.Equal(2, roots.Count);
+        Assert.All(
+            roots,
+            root =>
+            {
+                Assert.False(root.IsVisible);
+                Assert.Null(root.Content);
+            }
+        );
+    }
+
+    [AvaloniaFact]
+    public void CalibrationPreviewsPreservePresentationWidthsAndBindings()
+    {
+        VrOverlayViewModel model = CreateViewModel(SizingPreviewFactory);
+        Assert.True(model.BeginAdjustment());
+        using var session = new VrOverlayCalibrationSession();
+        model.SelectedOverlayName = "PlotSurfaceMining";
+        VrOverlaySurface mining = session
+            .Refresh(model, null)
+            .Single(surface => surface.PlotterName == "PlotSurfaceMining");
+        Assert.Equal(250, mining.RenderSource.Bounds.Width);
+
+        model.SelectedOverlayName = "PlotMiningFiregroups";
+        VrOverlaySurface firegroups = session
+            .Refresh(model, null)
+            .Single(surface => surface.PlotterName == "PlotMiningFiregroups");
+        MiningActivityOverlayPresentation presentation = Assert.IsType<MiningActivityOverlayPresentation>(
+            firegroups.RenderSource
+        );
+        Assert.Equal(220, presentation.Width);
+        using var notifications = new MiningActivityOverlayViewModel(null, firegroups: false);
+        presentation.DataContext = notifications;
+        session.Refresh(model, null);
+        Assert.Equal(360, presentation.Width);
+    }
+
+    [AvaloniaFact]
+    public void UnavailablePointerButtonExplainsHowToConnectDuringAdjustment()
+    {
+        VrOverlayViewModel model = CreateViewModel();
+        using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), new StubOpenVrRuntime());
+        Assert.True(model.BeginAdjustment());
+
+        model.ToggleInteractionCommand.Execute(null);
+
+        Assert.Equal("Enable and connect VR overlays before turning on controller interaction.", model.StatusMessage);
+        Assert.False(model.IsInteractionEnabled);
     }
 
     [AvaloniaFact]
@@ -1737,7 +1813,7 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         }
     }
 
-    private VrOverlayViewModel CreateViewModel()
+    private VrOverlayViewModel CreateViewModel(string? factoryContents = null)
     {
         string dataDirectory = Path.Combine(temporaryDirectory, "data");
         string factoryDirectory = Path.Combine(temporaryDirectory, "factory");
@@ -1746,7 +1822,7 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         string factoryPath = Path.Combine(factoryDirectory, "plotters.json");
         File.WriteAllText(
             factoryPath,
-            "{\"PlotJumpInfo\":\"center:0, top:8 " + "{ s: 20, p: <1, 2, 3>, r: <4, 5, 6>}\"}"
+            factoryContents ?? "{\"PlotJumpInfo\":\"center:0, top:8 " + "{ s: 20, p: <1, 2, 3>, r: <4, 5, 6>}\"}"
         );
         return new VrOverlayViewModel(
             new VrOverlaySettingsStore(Path.Combine(temporaryDirectory, "ui-settings.json")),

@@ -12,7 +12,7 @@ internal sealed class OffscreenVrOverlayRoot : EmbeddableControlRoot
 {
     private const double MaximumHeight = 4096;
     private readonly OffscreenImplementation implementation;
-    private readonly double fixedWidth;
+    private double fixedWidth;
     private bool synchronizingLayout;
 
     public OffscreenVrOverlayRoot(Control content, double width)
@@ -40,6 +40,23 @@ internal sealed class OffscreenVrOverlayRoot : EmbeddableControlRoot
                 : MaximumHeight;
         Size measured = base.MeasureOverride(new Size(fixedWidth, height));
         return new Size(fixedWidth, Math.Max(1, measured.Height));
+    }
+
+    public void Attach(Control content, double width)
+    {
+        fixedWidth = width;
+        Width = width;
+        Content = content;
+        IsVisible = true;
+        SynchronizeLayout();
+        StartRendering();
+    }
+
+    public void Deactivate()
+    {
+        StopRendering();
+        IsVisible = false;
+        Content = null;
     }
 
     public void SynchronizeLayout()
