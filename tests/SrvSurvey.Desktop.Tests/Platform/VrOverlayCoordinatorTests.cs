@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
@@ -16,6 +17,129 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         Path.GetTempPath(),
         $"SrvSurvey-vr-coordinator-tests-{Guid.NewGuid():N}"
     );
+
+    [AvaloniaFact]
+    public void DesktopControlsToggleTheHeadsetPointerWithoutAGlobalShortcut()
+    {
+        VrOverlayViewModel model = CreateViewModel();
+        model.Enabled = true;
+        var runtime = new StubOpenVrRuntime();
+        using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime);
+        Assert.True(model.BeginAdjustment());
+
+        model.ToggleInteractionCommand.Execute(null);
+
+        Assert.True(coordinator.IsInteractionEnabled);
+        Assert.True(model.IsInteractionEnabled);
+        Assert.True(runtime.InteractionEnabled);
+        model.ToggleInteractionCommand.Execute(null);
+        Assert.False(coordinator.IsInteractionEnabled);
+        Assert.False(model.IsInteractionEnabled);
+        Assert.False(runtime.InteractionEnabled);
+
+        runtime.FailNextSetInteractionTrue = true;
+        model.ToggleInteractionCommand.Execute(null);
+        Assert.False(coordinator.IsInteractionEnabled);
+        Assert.False(runtime.InteractionEnabled);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ClosingCalibrationRestoresThePointerStateFromBeforeAdjustment(bool wasEnabled)
+    {
+        VrOverlayViewModel model = CreateViewModel();
+        model.Enabled = true;
+        var runtime = new StubOpenVrRuntime();
+        using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime);
+        if (wasEnabled)
+        {
+            Assert.True(coordinator.ToggleInteraction());
+        }
+        Assert.True(model.BeginAdjustment());
+        if (!wasEnabled)
+        {
+            model.ToggleInteractionCommand.Execute(null);
+        }
+        Assert.True(model.IsInteractionEnabled);
+
+        model.CancelCommand.Execute(null);
+
+        Assert.Equal(wasEnabled, model.IsInteractionEnabled);
+        Assert.Equal(wasEnabled, coordinator.IsInteractionEnabled);
+        Assert.Equal(wasEnabled, runtime.InteractionEnabled);
+    }
+
+    [AvaloniaFact]
+    public void DisablingThePointerStopsTheRestOfTheQueuedClickBatch()
+    {
+        var button = new Button { Content = "Release pointer", ClickMode = ClickMode.Press };
+        var window = new Window
+        {
+            Width = 240,
+            Height = 120,
+            Content = button,
+        };
+        var registry = new OverlayWindowRegistry();
+        registry.Register(window, "PlotJumpInfo");
+        try
+        {
+            window.Show();
+            registry.SetPresentationVisual(window, button);
+            VrOverlayViewModel model = CreateViewModel();
+            model.Enabled = true;
+            var runtime = new StubOpenVrRuntime();
+            using var coordinator = new VrOverlayCoordinator(model, registry, runtime, _ => true);
+            Assert.True(coordinator.ToggleInteraction());
+            int clicks = 0;
+            button.Click += (_, _) =>
+            {
+                clicks++;
+                model.ToggleInteractionCommand.Execute(null);
+            };
+            for (int index = 0; index < 2; index++)
+            {
+                runtime.PointerEvents.Enqueue(
+                    new VrOverlayPointerEvent("PlotJumpInfo", VrOverlayPointerEventKind.LeftButtonDown, 20, 20)
+                );
+                runtime.PointerEvents.Enqueue(
+                    new VrOverlayPointerEvent("PlotJumpInfo", VrOverlayPointerEventKind.LeftButtonUp, 20, 20)
+                );
+            }
+
+            coordinator.PollInteractionEvents();
+
+            Assert.Equal(1, clicks);
+            Assert.False(model.IsInteractionEnabled);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void CalibrationPanelKeepsItsSizeWhenTheHostOffersAFullDesktopArea()
+    {
+        VrOverlayViewModel model = CreateViewModel();
+        Assert.True(model.BeginAdjustment());
+        using var session = new VrOverlayCalibrationSession();
+        IReadOnlyList<VrOverlaySurface> surfaces = session.Refresh(model, null);
+        Assert.All(surfaces, surface => Assert.Null(surface.Root.TryGetPlatformHandle()));
+        VrOverlaySurface controls = Assert.Single(
+            surfaces,
+            surface => surface.PlotterName == VrOverlayCalibrationSession.ControlsPlotterName
+        );
+        Size originalSize = controls.RenderSource.Bounds.Size;
+        Assert.Equal(712, originalSize.Width);
+
+        // WayVR's XWayland bridge configures a mapped toplevel to its fallback size.
+        Control content = Assert.IsAssignableFrom<Control>(controls.RenderSource);
+        content.Measure(new Size(1920, 1080));
+        content.Arrange(new Rect(0, 0, 1920, 1080));
+
+        Assert.Equal(originalSize, controls.RenderSource.Bounds.Size);
+    }
 
     [AvaloniaFact]
     public void CalibrationPublishesSampleAndHeadsetControlsWithoutMakingADesktopPanelVisible()

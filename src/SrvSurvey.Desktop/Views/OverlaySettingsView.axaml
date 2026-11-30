@@ -578,6 +578,11 @@
                       <TextBlock Classes="muted"
                                  TextWrapping="Wrap"
                                  Text="{Binding VrOverlay.ConnectionDetail}" />
+                      <TextBlock Classes="muted" Text="{Binding VrOverlay.InteractionStatusText}" TextWrapping="Wrap" />
+                      <Button Classes="secondary"
+                              HorizontalAlignment="Left"
+                              Command="{Binding VrOverlay.ToggleInteractionCommand}"
+                              Content="Toggle VR overlay interaction" />
                       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
                         <Button Grid.Column="1"
                                 Classes="secondary"

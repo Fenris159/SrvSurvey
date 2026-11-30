@@ -61,8 +61,9 @@ SrvSurvey.Desktop (Avalonia panels -> bounded RGBA frames)
    OpenXR, experimental)** or **Monado (Linux OpenXR, experimental)**, and
    enable VR overlays.
 4. Use **Adjust overlays**, **Place in front of me**, or **Reset VR
-   orientation** to position cockpit panels. Assign **Toggle VR overlay
-   interaction** to aim and click panels (including the in-headset calibration
+   orientation** to position cockpit panels. Select **Toggle VR overlay
+   interaction** in VR settings or the desktop editor, or assign its shortcut,
+   to aim and click panels (including the in-headset calibration
    panel) with your VR controllers: on profiles with full bindings (Oculus
    Touch, Valve Index, Microsoft Motion, and HTC Vive), trigger clicks, grip
    right-clicks, thumbstick/trackpad press middle-clicks, and
@@ -70,6 +71,37 @@ SrvSurvey.Desktop (Avalonia panels -> bounded RGBA frames)
    profile binds only aim and primary select unless the runtime supplies
    additional bindings. WiVRn and Monado use seated cockpit defaults and store
    placements separately under `vr/wivrn` and `vr/monado`.
+
+## Using WayVR
+
+WayVR's laser targets WayVR windows and desktop mirrors. SrvSurvey's native
+OpenXR panels belong to a separate session, so use **Toggle VR overlay
+interaction** to enable SrvSurvey's own controller pointer. Its cyan cursor dot
+appears when you aim at a panel. Close WayVR's dashboard if it covers a panel;
+WayVR draws above SrvSurvey. **Close / discard unsaved** in calibration turns
+off interaction enabled during that adjustment. If it was already enabled
+before adjustment, toggle it off explicitly when finished.
+
+For now, launch SrvSurvey on the normal desktop and use WayVR's desktop mirror
+to access its main window. Desktop calibration controls work while SrvSurvey's
+OpenXR pointer is disabled. Direct launching inside WayVR gives SrvSurvey an
+isolated XWayland display, where live desktop panels cannot find Elite's window
+on the host display. Calibration now uses offscreen render/input roots, so it
+creates no per-panel desktop windows for WayVR to capture or resize. Full live
+overlay support in that isolated display remains incomplete, so the desktop
+launch route is still recommended.
+
+WayVR's `block_game_input: true` also blocks other overlay clients, including
+SrvSurvey, while hovering a WayVR window. Keep it `false` when using SrvSurvey's
+native pointer. OpenXR controller actions can reach both Elite and SrvSurvey;
+turning off SrvSurvey interaction stops its handling without changing WayVR's
+desktop access or Elite's bindings. SrvSurvey does not write competing Monado
+input-block masks. WayVR's optional physical keyboard/mouse capture is a
+separate feature; release it with WayVR's configured capture shortcut.
+
+These limitations are traced to the checked upstream versions in the
+[WayVR/WiVRn investigation](research/wayvr-wivrn-overlay-interaction.md).
+Headset interaction and direct-app geometry still need live acceptance.
 
 ## Building locally
 

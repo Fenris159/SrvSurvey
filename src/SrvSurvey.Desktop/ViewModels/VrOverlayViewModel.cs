@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -13,6 +14,7 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
     public const string DefaultMode = "Default";
     public const string AllCategoriesLabel = "All overlays";
     private const string OverlaysOffHeadline = "VR overlays are off";
+    private bool isInteractionEnabled;
     private readonly VrOverlaySettingsStore settingsStore;
     private readonly VrOverlayCalibrationStore calibrationStore;
     private readonly IReadOnlyList<VrPlatformProfile> platformProfiles;
@@ -111,6 +113,10 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
         ResetCommand = resetCommand;
         CancelCommand = cancelCommand;
         RefreshConnectionCommand = new RelayCommand(RequestConnectionCheck, () => true);
+        ToggleInteractionCommand = new RelayCommand(
+            () => InteractionToggleRequested?.Invoke(this, EventArgs.Empty),
+            () => true
+        );
         PlaceInFrontCommand = CreateCalibrationCommand(() => PlaceInFrontRequested?.Invoke(this, EventArgs.Empty));
         PreviousCategoryCommand = CreateCalibrationCommand(() => CycleCategory(-1));
         NextCategoryCommand = CreateCalibrationCommand(() => CycleCategory(1));
@@ -125,6 +131,8 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
     public event EventHandler? CalibrationChanged;
 
     public event EventHandler? ConnectionCheckRequested;
+
+    public event EventHandler? InteractionToggleRequested;
 
     public event EventHandler? PlaceInFrontRequested;
 
@@ -642,6 +650,23 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
 
     public ICommand RefreshConnectionCommand { get; }
 
+    public ICommand ToggleInteractionCommand { get; }
+
+    public bool IsInteractionEnabled => isInteractionEnabled;
+
+    public string InteractionStatusText =>
+        IsInteractionEnabled
+            ? "VR overlay controller interaction enabled"
+            : "VR overlay controller interaction disabled";
+
+    internal void SetInteractionState(bool enabled)
+    {
+        if (SetField(ref isInteractionEnabled, enabled, nameof(IsInteractionEnabled)))
+        {
+            OnPropertyChanged(nameof(InteractionStatusText));
+        }
+    }
+
     public ICommand PlaceInFrontCommand { get; }
 
     public ICommand PreviousCategoryCommand { get; }
@@ -741,7 +766,7 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
 
         SelectedOverlayName ??= AvailableOverlays[0];
         StatusMessage =
-            "Sample preview is active. Use the controller-interaction shortcut to operate the headset controls. Save keeps the selected panel and mode.";
+            "Sample preview is active. Use Toggle VR overlay interaction here or its shortcut to operate the headset controls. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode.";
         IsAdjusting = true;
         return true;
     }
@@ -844,6 +869,12 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(headline);
         ArgumentException.ThrowIfNullOrWhiteSpace(detail);
+        if (ConnectionState != state || ConnectionHeadline != headline || ConnectionDetail != detail)
+        {
+            Trace.TraceInformation(
+                $"vr_overlay_connection;state={state};route={SelectedPlatformProfile.Id};detail={detail}"
+            );
+        }
         ConnectionState = state;
         ConnectionHeadline = headline;
         ConnectionDetail = detail;

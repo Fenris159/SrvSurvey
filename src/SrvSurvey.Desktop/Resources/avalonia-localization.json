@@ -27197,8 +27197,8 @@
       "translation": "Beispielreise nach Lave. Sofern verfügbar, wird Ihre Mobilfunkanbieteridentität verwendet. Discord steuert die endgültige Abstands- und Zeitanzeige."
     },
     {
-      "source": "Sample preview is active. Use the controller-interaction shortcut to operate the headset controls. Save keeps the selected panel and mode.",
-      "translation": "Die Probenvorschau ist aktiv. Verwenden Sie die Controller-Interaktionsverknüpfung, um die Steuerelemente des Headsets zu bedienen. Speichern behält das ausgewählte Panel und den ausgewählten Modus bei."
+      "source": "Sample preview is active. Use Toggle VR overlay interaction here or its shortcut to operate the headset controls. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode.",
+      "translation": "Die Probenvorschau ist aktiv. Verwenden Sie hier die Option „VR-Overlay-Interaktion umschalten“ oder die entsprechende Verknüpfung, um die Steuerelemente des Headsets zu bedienen. Durch das Schließen der Kalibrierung wird die während der Anpassung aktivierte Interaktion deaktiviert. Speichern behält das ausgewählte Panel und den ausgewählten Modus bei."
     },
     {
       "source": "Sample {0}",
@@ -70575,8 +70575,8 @@
       "translation": "Ejemplo de viaje a Lave. La identidad de su operador se utiliza cuando está disponible. Discord controla el espaciado final y la visualización del tiempo."
     },
     {
-      "source": "Sample preview is active. Use the controller-interaction shortcut to operate the headset controls. Save keeps the selected panel and mode.",
-      "translation": "La vista previa de muestra está activa. Utilice el acceso directo de interacción del controlador para operar los controles de los auriculares. Guardar mantiene el panel y el modo seleccionados."
+      "source": "Sample preview is active. Use Toggle VR overlay interaction here or its shortcut to operate the headset controls. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode.",
+      "translation": "La vista previa de muestra está activa. Utilice aquí la interacción de superposición de VR o su acceso directo para operar los controles del visor. Al cerrar la calibración se desactiva la interacción habilitada durante el ajuste. Guardar mantiene el panel y el modo seleccionados."
     },
     {
       "source": "Sample {0}",
@@ -113953,8 +113953,8 @@
       "translation": "Exemple de voyage à Lave. L'identité de votre opérateur est utilisée lorsqu'elle est disponible. Discord contrôle l'espacement final et l'affichage de l'heure."
     },
     {
-      "source": "Sample preview is active. Use the controller-interaction shortcut to operate the headset controls. Save keeps the selected panel and mode.",
-      "translation": "L’aperçu de l’échantillon est actif. Utilisez le raccourci d'interaction du contrôleur pour utiliser les commandes du casque. Enregistrer conserve le panneau et le mode sélectionnés."
+      "source": "Sample preview is active. Use Toggle VR overlay interaction here or its shortcut to operate the headset controls. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode.",
+      "translation": "L’aperçu de l’échantillon est actif. Utilisez l'interaction de superposition Toggle VR ici ou son raccourci pour utiliser les commandes du casque. La fermeture de l’étalonnage désactive l’interaction activée pendant le réglage. Enregistrer conserve le panneau et le mode sélectionnés."
     },
     {
       "source": "Sample {0}",
@@ -157331,8 +157331,8 @@
       "translation": "Exemplo de viagem para Lave. A identidade da sua operadora é usada quando disponível. Discord controla o espaçamento final e a exibição do tempo."
     },
     {
-      "source": "Sample preview is active. Use the controller-interaction shortcut to operate the headset controls. Save keeps the selected panel and mode.",
-      "translation": "A visualização da amostra está ativa. Use o atalho de interação do controlador para operar os controles do fone de ouvido. Salvar mantém o painel e o modo selecionados."
+      "source": "Sample preview is active. Use Toggle VR overlay interaction here or its shortcut to operate the headset controls. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode.",
+      "translation": "A visualização da amostra está ativa. Use a interação Alternar sobreposição de VR aqui ou seu atalho para operar os controles do fone de ouvido. Fechar a calibração desativa a interação habilitada durante o ajuste. Salvar mantém o painel e o modo selecionados."
     },
     {
       "source": "Sample {0}",
@@ -200709,8 +200709,8 @@
       "translation": "Пример поездки в Лаве. Идентификатор вашего оператора связи используется, если он доступен. Discord управляет окончательным отображением интервала и времени."
     },
     {
-      "source": "Sample preview is active. Use the controller-interaction shortcut to operate the headset controls. Save keeps the selected panel and mode.",
-      "translation": "Предварительный просмотр образца активен. Используйте ярлык взаимодействия с контроллером для управления элементами управления гарнитуры. Сохранить сохраняет выбранную панель и режим."
+      "source": "Sample preview is active. Use Toggle VR overlay interaction here or its shortcut to operate the headset controls. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode.",
+      "translation": "Предварительный просмотр образца активен. Используйте здесь взаимодействие с наложением Toggle VR или его ярлык для управления элементами управления гарнитуры. Закрытие калибровки отключает взаимодействие, включенное во время настройки. Сохранить сохраняет выбранную панель и режим."
     },
     {
       "source": "Sample {0}",
@@ -244087,8 +244087,8 @@
       "translation": "前往拉夫的旅程示例。您的运营商身份将在可用时使用。 Discord 控制最终的间距和时间显示。"
     },
     {
-      "source": "Sample preview is active. Use the controller-interaction shortcut to operate the headset controls. Save keeps the selected panel and mode.",
-      "translation": "示例预览处于活动状态。使用控制器交互快捷方式操作耳机控件。保存保留选定的面板和模式。"
+      "source": "Sample preview is active. Use Toggle VR overlay interaction here or its shortcut to operate the headset controls. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode.",
+      "translation": "示例预览处于活动状态。使用此处的“切换 VR 叠加交互”或其快捷方式来操作耳机控件。关闭校准会关闭调整过程中启用的交互。保存保留选定的面板和模式。"
     },
     {
       "source": "Sample {0}",
@@ -287465,8 +287465,8 @@
       "translation": "* SAMPLE JOURNEY TO LAVE. YOUR CARRIER IDENTITY IS USED WHEN AVAILABLE. DISCORD CONTROLS FINAL SPACING AND TIME DISPLAY. >>>!"
     },
     {
-      "source": "Sample preview is active. Use the controller-interaction shortcut to operate the headset controls. Save keeps the selected panel and mode.",
-      "translation": "* SAMPLE PREVIEW IS ACTIVE. USE THE CONTROLLER-INTERACTION SHORTCUT TO OPERATE THE HEADSET CONTROLS. SAVE KEEPS THE SELECTED PANEL AND MODE. >>>!"
+      "source": "Sample preview is active. Use Toggle VR overlay interaction here or its shortcut to operate the headset controls. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode.",
+      "translation": "* SAMPLE PREVIEW IS ACTIVE. USE TOGGLE VR OVERLAY INTERACTION HERE OR ITS SHORTCUT TO OPERATE THE HEADSET CONTROLS. CLOSING CALIBRATION TURNS OFF INTERACTION ENABLED DURING ADJUSTMENT. SAVE KEEPS THE SELECTED PANEL AND MODE. >>>!"
     },
     {
       "source": "Sample {0}",

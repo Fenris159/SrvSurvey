@@ -16,9 +16,15 @@ public sealed class VrOverlayInputRouter : IDisposable
     public void Dispatch(RegisteredOverlayWindow registration, VrOverlayPointerEvent pointerEvent)
     {
         ArgumentNullException.ThrowIfNull(registration);
+        Dispatch(VrOverlaySurface.FromWindow(registration), pointerEvent);
+    }
+
+    internal void Dispatch(VrOverlaySurface registration, VrOverlayPointerEvent pointerEvent)
+    {
+        ArgumentNullException.ThrowIfNull(registration);
         ArgumentNullException.ThrowIfNull(pointerEvent);
         Point localPoint = new(pointerEvent.X, pointerEvent.Y);
-        Point rootPoint = registration.RenderSource.TranslatePoint(localPoint, registration.Window) ?? localPoint;
+        Point rootPoint = registration.RenderSource.TranslatePoint(localPoint, registration.Root) ?? localPoint;
         var renderInput = registration.RenderSource as IInputElement;
         IInputElement? target = pointer.Captured ?? renderInput?.InputHitTest(localPoint) ?? renderInput;
         if (target is null)
@@ -34,7 +40,7 @@ public sealed class VrOverlayInputRouter : IDisposable
                 new PointerWheelEventArgs(
                     target,
                     pointer,
-                    registration.Window,
+                    registration.Root,
                     rootPoint,
                     timestamp,
                     new PointerPointProperties(current, PointerUpdateKind.Other),
@@ -57,7 +63,7 @@ public sealed class VrOverlayInputRouter : IDisposable
                         InputElement.PointerMovedEvent,
                         target,
                         pointer,
-                        registration.Window,
+                        registration.Root,
                         rootPoint,
                         timestamp,
                         properties,
@@ -74,7 +80,7 @@ public sealed class VrOverlayInputRouter : IDisposable
                     new PointerPressedEventArgs(
                         target,
                         pointer,
-                        registration.Window,
+                        registration.Root,
                         rootPoint,
                         timestamp,
                         properties,
@@ -90,7 +96,7 @@ public sealed class VrOverlayInputRouter : IDisposable
                     new PointerReleasedEventArgs(
                         target,
                         pointer,
-                        registration.Window,
+                        registration.Root,
                         rootPoint,
                         timestamp,
                         properties,

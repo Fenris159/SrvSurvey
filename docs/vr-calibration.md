@@ -12,9 +12,18 @@ removes the samples and restores normal live VR panels.
 ## Controls
 
 The desktop editor and **VR overlay calibration** panel in the headset share
-the same controls. Enable **Toggle VR overlay interaction**, release held
-controller buttons, then point and click. Interaction remains an explicit
-toggle: closing calibration does not turn off interaction for other panels.
+the same controls. Select **Toggle VR overlay interaction** in the desktop VR
+settings or editor, or use its configured shortcut. Release held controller
+buttons, then point and click. The desktop controls show whether interaction is
+enabled. Closing calibration turns off interaction that you enabled during
+adjustment; interaction already enabled before adjustment stays enabled.
+
+With WiVRn and WayVR, SrvSurvey uses its own OpenXR pointer (a cyan dot on an
+aimed panel). WayVR's laser operates WayVR windows and desktop mirrors; it
+cannot click SrvSurvey's independent native VR panels. You can keep editing
+through WayVR's desktop mirror without enabling SrvSurvey's headset pointer.
+See [WayVR coexistence](vr-linux-openxr.md#using-wayvr) for launch and input
+limitations.
 
 Select an **Overlay category** (`All overlays` or a desktop editor category),
 the **Calibration Target** overlay, and **Default** or a vehicle/game mode.

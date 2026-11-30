@@ -1,6 +1,7 @@
 using System.Numerics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using SrvSurvey.Desktop.ViewModels;
 using SrvSurvey.Desktop.Views;
@@ -17,14 +18,14 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
         new Vector3(0, -5, 10),
         Vector3.Zero
     );
-    private RegisteredOverlayWindow? controls;
-    private readonly Dictionary<string, RegisteredOverlayWindow> previews = new(StringComparer.Ordinal);
+    private VrOverlaySurface? controls;
+    private readonly Dictionary<string, VrOverlaySurface> previews = new(StringComparer.Ordinal);
     private float? snappedYaw;
     private Vector3? anchoredHeadPosition;
 
     public VrOverlayCalibration ControlsCalibration { get; private set; } = DefaultControlsCalibration;
 
-    public IReadOnlyList<RegisteredOverlayWindow> Refresh(
+    public IReadOnlyList<VrOverlaySurface> Refresh(
         VrOverlayViewModel viewModel,
         VrOverlayHeadPose? pose,
         int maxRegistrations = int.MaxValue
@@ -40,7 +41,16 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
         UpdateControlsPlacement(pose);
         IReadOnlyList<string> desiredNames = viewModel.VisibleAdjustmentOverlays;
         SyncPreviewSurfaces(desiredNames);
-        return BuildOrderedRegistrations(desiredNames, viewModel.SelectedOverlayName, maxRegistrations);
+        List<VrOverlaySurface> registrations = BuildOrderedRegistrations(
+            desiredNames,
+            viewModel.SelectedOverlayName,
+            maxRegistrations
+        );
+        foreach (VrOverlaySurface registration in registrations)
+        {
+            ((OffscreenVrOverlayRoot)registration.Root).SynchronizeLayout();
+        }
+        return registrations;
     }
 
     private void EnsureControlsSurface(VrOverlayViewModel viewModel)
@@ -88,7 +98,7 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
         var desiredSet = new HashSet<string>(desiredNames, StringComparer.Ordinal);
         foreach (string stale in previews.Keys.Where(name => !desiredSet.Contains(name)).ToArray())
         {
-            previews[stale].Window.Close();
+            DisposeSurface(previews[stale]);
             previews.Remove(stale);
         }
 
@@ -108,7 +118,7 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
         }
     }
 
-    private List<RegisteredOverlayWindow> BuildOrderedRegistrations(
+    private List<VrOverlaySurface> BuildOrderedRegistrations(
         IReadOnlyList<string> desiredNames,
         string? selectedOverlayName,
         int maxRegistrations
@@ -119,14 +129,14 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
             return [];
         }
 
-        var result = new List<RegisteredOverlayWindow>(Math.Min(maxRegistrations, 1 + previews.Count)) { controls };
+        var result = new List<VrOverlaySurface>(Math.Min(maxRegistrations, 1 + previews.Count)) { controls };
         if (maxRegistrations == 1)
         {
             return result;
         }
 
-        RegisteredOverlayWindow? selectedWindow =
-            selectedOverlayName is not null && previews.TryGetValue(selectedOverlayName, out RegisteredOverlayWindow? w)
+        VrOverlaySurface? selectedWindow =
+            selectedOverlayName is not null && previews.TryGetValue(selectedOverlayName, out VrOverlaySurface? w)
                 ? w
                 : null;
         int siblingLimit = maxRegistrations - 1 - (selectedWindow is null ? 0 : 1);
@@ -140,7 +150,7 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
 
             if (
                 !string.Equals(name, selectedOverlayName, StringComparison.Ordinal)
-                && previews.TryGetValue(name, out RegisteredOverlayWindow? sibling)
+                && previews.TryGetValue(name, out VrOverlaySurface? sibling)
             )
             {
                 result.Add(sibling);
@@ -156,35 +166,35 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
         return result;
     }
 
-    public bool Owns(RegisteredOverlayWindow registration) =>
-        registration == controls || previews.ContainsValue(registration);
+    public bool Owns(VrOverlaySurface registration) => registration == controls || previews.ContainsValue(registration);
 
-    private static RegisteredOverlayWindow CreateSurface(string name, Control content, double width)
+    private static VrOverlaySurface CreateSurface(string name, Control content, double width)
     {
-        var window = new Window
-        {
-            Content = content,
-            Width = width,
-            SizeToContent = SizeToContent.Height,
-            ShowActivated = false,
-            ShowInTaskbar = false,
-            WindowDecorations = WindowDecorations.None,
-            Opacity = 0,
-            Position = new PixelPoint(-32000, -32000),
-        };
-        window.Show();
-        window.UpdateLayout();
-        return new RegisteredOverlayWindow(window, name, content, IsVisible: true, ParticipatesInPlacement: false);
+        // Capture the panel's own layout even when a compositor resizes its native host.
+        content.Width = width;
+        content.HorizontalAlignment = HorizontalAlignment.Left;
+        content.VerticalAlignment = VerticalAlignment.Top;
+        var root = new OffscreenVrOverlayRoot(content, width);
+        return new VrOverlaySurface(root, name, content, IsVisible: true, Alpha: 1f);
+    }
+
+    private static void DisposeSurface(VrOverlaySurface surface)
+    {
+        surface.Root.IsVisible = false;
+        ((OffscreenVrOverlayRoot)surface.Root).Dispose();
     }
 
     public void Dispose()
     {
-        foreach (RegisteredOverlayWindow preview in previews.Values)
+        foreach (VrOverlaySurface preview in previews.Values)
         {
-            preview.Window.Close();
+            DisposeSurface(preview);
         }
         previews.Clear();
-        controls?.Window.Close();
+        if (controls is not null)
+        {
+            DisposeSurface(controls);
+        }
         controls = null;
         snappedYaw = null;
         anchoredHeadPosition = null;
