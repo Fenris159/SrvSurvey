@@ -184,6 +184,12 @@ Linux. Native runtime readiness activates the live hosts; disconnect/deactivatio
 parks them. The registry retains the existing shared-presentation visibility
 contract and resolves each render source's actual top-level for pointer routing.
 Source content keeps its bindings, natural width, theme and saved layout.
+The registry synchronizes offscreen attachment and layout before notifying VR
+publication observers of a newly visible panel. Resources and the overlay style
+class are configured before the first content attachment captures typography
+baselines. Scale is recomputed against the VR root before its first frame is
+published. Hidden panels reattach through the same visibility boundary, without
+waiting for the next host poll.
 
 The isolated `OffscreenVrOverlayRoot` adapter uses an explicitly supplied
 `OffscreenTopLevelImplBase` with no platform surfaces, and
@@ -245,7 +251,11 @@ The live-panel X11 check reused a root across three open/close cycles, applied
 model color changes and a 250-to-720 pixel width change, and delivered exactly
 one click-on-release each cycle. No additional X11 window became mapped. A real
 `JumpInfoOverlayWindow` factory also rendered its detached content at 600×132
-with nonblank pixels and no mapped desktop window. These checks exercise the
+with nonblank pixels and no mapped desktop window. A fresh first-open check
+at 2× source-display scaling also verified the panel's 10-unit header font,
+600×132 frame and zero mapped windows. Publication regressions inspect the
+first synchronous visibility notification, including legacy scale conversion
+and restoring a user-hidden surface before any host poll. These checks exercise the
 production adapter on X11; they do not emulate WayVR's compositor or physical
 Quest controller tracking. The automated integration test separately connects
 a stub VR runtime to a live host with no available desktop game window,

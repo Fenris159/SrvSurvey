@@ -18,7 +18,10 @@ internal sealed class OffscreenVrOverlayRoot : EmbeddableControlRoot
     public OffscreenVrOverlayRoot(Control content, double width)
         : this(new OffscreenImplementation(), content, width) { }
 
-    private OffscreenVrOverlayRoot(OffscreenImplementation implementation, Control content, double width)
+    public OffscreenVrOverlayRoot(double width)
+        : this(new OffscreenImplementation(), null, width) { }
+
+    private OffscreenVrOverlayRoot(OffscreenImplementation implementation, Control? content, double width)
         : base(implementation)
     {
         this.implementation = implementation;
@@ -28,8 +31,10 @@ internal sealed class OffscreenVrOverlayRoot : EmbeddableControlRoot
         Content = content;
         Prepare();
         SynchronizeLayout();
-        // Bitmap rendering alone does not populate Avalonia's nested-control hit-test scene.
-        StartRendering();
+        if (content is not null)
+        {
+            StartRendering();
+        }
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -49,6 +54,7 @@ internal sealed class OffscreenVrOverlayRoot : EmbeddableControlRoot
         Content = content;
         IsVisible = true;
         SynchronizeLayout();
+        // Bitmap rendering alone does not populate Avalonia's nested-control hit-test scene.
         StartRendering();
     }
 

@@ -15,6 +15,50 @@ namespace SrvSurvey.Desktop.Tests.Platform;
 [Collection(AvaloniaHeadlessTestCollection.Name)]
 public sealed class OffscreenLiveOverlayTests
 {
+    [AvaloniaTheory]
+    [InlineData(false, 600)]
+    [InlineData(true, 720)]
+    public void FirstPublishedFrameHasItsRoleTypographyAndFinalScale(bool legacyDesktopScale, double expectedWidth)
+    {
+        var registry = new OverlayWindowRegistry();
+        var layout = new LegacyOverlayLayout(
+            new Dictionary<string, LegacyOverlayPlacement>
+            {
+                ["PlotJumpInfo"] = OverlayLayoutCatalog.GetRequired("PlotJumpInfo").DefaultPlacement with
+                {
+                    ScaleIndex = legacyDesktopScale ? 3 : 0,
+                },
+            },
+            1,
+            null
+        );
+        var text = new TextBlock { Text = "Caption", Classes = { "eyebrow", "type-caption" } };
+        var panel = new UserControl { Width = 600, Content = text };
+        var observedWidths = new List<double>();
+        var observedFontSizes = new List<double>();
+        registry.Changed += (_, _) =>
+        {
+            foreach (RegisteredOverlayWindow surface in registry.Snapshot().Where(surface => surface.IsVisible))
+            {
+                observedWidths.Add(surface.RenderSource.Bounds.Width);
+                observedFontSizes.Add(text.FontSize);
+            }
+        };
+        using var presentation = new OffscreenLiveOverlayPresentation(registry);
+        presentation.Open(
+            new PassiveOverlayWindowDefinition("PlotJumpInfo", _ => new Window { Content = panel }, (_, _) => default)
+            {
+                // Simulate the source desktop's 2x scale before content moves to its 1x VR root.
+                ConfigureWindow = legacyDesktopScale ? window => OverlayThemeResources.ApplyScale(window, 3, 2) : null,
+            },
+            OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
+            layout
+        );
+
+        Assert.Equal(expectedWidth, Assert.Single(observedWidths));
+        Assert.Equal(10, Assert.Single(observedFontSizes));
+    }
+
     [AvaloniaFact]
     public void LivePanelBindsAndClicksWithoutADesktopGameWindow()
     {
@@ -137,6 +181,9 @@ public sealed class OffscreenLiveOverlayTests
         harness.Tick();
         Assert.False(Assert.Single(registry.Snapshot()).IsVisible);
         registry.SetUserVisibility("PlotJumpInfo", true);
+        // Registry observers publish immediately; reattachment must not wait for a host poll.
+        Assert.Same(first.Root, VrOverlaySurface.FromWindow(Assert.Single(registry.Snapshot())).Root);
+        Assert.NotNull(first.Root.Content);
         harness.Tick();
         Assert.True(Assert.Single(registry.Snapshot()).IsVisible);
         registry.SetVrPresentationActive(false);

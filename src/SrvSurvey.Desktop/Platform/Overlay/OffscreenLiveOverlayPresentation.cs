@@ -34,35 +34,40 @@ internal sealed class OffscreenLiveOverlayPresentation(OverlayWindowRegistry reg
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch,
         };
-        UpdatePresenter();
-        double width = GetWidth();
         if (root is null)
         {
-            root = new OffscreenVrOverlayRoot(presenter, width);
+            root = new OffscreenVrOverlayRoot(600);
             root.Classes.Add(OverlayThemeResources.OverlayTypographyClass);
         }
-        else
-        {
-            root.Attach(presenter, width);
-        }
-        RefreshResources();
-        root.SynchronizeLayout();
-        // Registration starts unrequested; supplying a presentation avoids Window.Show entirely.
-        registry.SetPresentationVisual(Window, content);
+        // Configure styles/resources before the first attachment captures typography baselines.
+        // The callback also completes layout before synchronous publication on visibility changes.
+        registry.SetPresentationVisual(
+            Window,
+            content,
+            visible => SynchronizePresentation(visible, layout, definition.PlotterName)
+        );
     }
 
-    public bool Refresh(LegacyOverlayLayout layout, string plotterName)
+    public bool Refresh(LegacyOverlayLayout layout, string plotterName) =>
+        SynchronizePresentation(Window is not null && registry.ShouldPresent(Window), layout, plotterName);
+
+    private bool SynchronizePresentation(bool visible, LegacyOverlayLayout layout, string plotterName)
     {
         if (Window is null || root is null || presenter is null)
         {
             return false;
         }
-        OverlayThemeResources.ApplyOpacity(Window, layout, plotterName);
-        UpdatePresenter();
         RefreshResources();
-        bool visible = registry.ShouldPresent(Window);
         if (visible)
         {
+            UpdatePresenter();
+            if (root.Content is null)
+            {
+                root.Attach(presenter, 600);
+            }
+            // Scale against the actual render root and measure only after styles attach.
+            OverlayThemeResources.ApplyOpacity(Window, layout, plotterName);
+            UpdatePresenter();
             root.Attach(presenter, GetWidth());
         }
         else
