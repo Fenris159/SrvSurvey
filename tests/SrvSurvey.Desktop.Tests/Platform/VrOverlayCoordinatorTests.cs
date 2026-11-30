@@ -23,8 +23,15 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         $"SrvSurvey-vr-coordinator-tests-{Guid.NewGuid():N}"
     );
 
-    [AvaloniaFact]
-    public void LiveVrInteractionWorksOutsideCalibrationOnAnIsolatedDisplay()
+    [AvaloniaTheory]
+    [InlineData(null, 1)]
+    [InlineData("PlotBioStatus", 1)]
+    [InlineData("PlotJumpInfo", 0)]
+    [InlineData("", 0)]
+    public void LiveVrInteractionWorksOutsideCalibrationOnAnIsolatedDisplay(
+        string? interruptedPlotter,
+        int expectedClicks
+    )
     {
         var registry = new OverlayWindowRegistry();
         using var harness = new HostedOverlayTestHarness(
@@ -69,11 +76,17 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         runtime.PointerEvents.Enqueue(
             new VrOverlayPointerEvent("PlotJumpInfo", VrOverlayPointerEventKind.LeftButtonDown, 20, 20)
         );
+        if (interruptedPlotter is not null)
+        {
+            runtime.PointerEvents.Enqueue(
+                new VrOverlayPointerEvent(interruptedPlotter, VrOverlayPointerEventKind.Reset, 0, 0)
+            );
+        }
         runtime.PointerEvents.Enqueue(
             new VrOverlayPointerEvent("PlotJumpInfo", VrOverlayPointerEventKind.LeftButtonUp, 20, 20)
         );
         coordinator.PollInteractionEvents();
-        Assert.Equal(1, clicks);
+        Assert.Equal(expectedClicks, clicks);
         Assert.True(coordinator.ToggleInteraction());
         Assert.False(model.IsInteractionEnabled);
 
@@ -716,6 +729,9 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         double startZ = viewModel.PositionZ;
         now += 50;
         runtime.PointerEvents.Enqueue(
+            new VrOverlayPointerEvent("PlotBioStatus", VrOverlayPointerEventKind.Reset, 0, 0)
+        );
+        runtime.PointerEvents.Enqueue(
             new VrOverlayPointerEvent(
                 "PlotBioSystem",
                 VrOverlayPointerEventKind.Move,
@@ -1232,6 +1248,9 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
             coordinator.PollInteractionEvents();
 
             tickMs += 100;
+            runtime.PointerEvents.Enqueue(
+                new VrOverlayPointerEvent("PlotBioStatus", VrOverlayPointerEventKind.Reset, 0, 0)
+            );
             runtime.PointerEvents.Enqueue(
                 new VrOverlayPointerEvent("PlotJumpInfo", VrOverlayPointerEventKind.LeftButtonUp, 200, 50)
             );

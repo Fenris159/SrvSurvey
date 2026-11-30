@@ -17,7 +17,9 @@ Session *uploadOwner = nullptr;
 bool omitProc = false, advancedChain = false, timeoutNext = false, formatSupported = true;
 uint32_t destroyedInstances = 0, destroyedTextures = 0, locateCount = 0, endCount = 0;
 uint32_t submittedLayers = 0;
+std::vector<XrCompositionLayerQuad> submittedQuads;
 uint32_t acquiredImages = 0, releasedImages = 0;
+uint32_t failBeamStage = 0;
 XrCompositionLayerFlags submittedFlags = 0;
 XrSwapchain submittedSwapchain = XR_NULL_HANDLE;
 XrPosef submittedPose{};
@@ -118,8 +120,21 @@ XrResult XRAPI_CALL DestroyTexture(XrSwapchain handle)
     ++destroyedTextures;
     return XR_SUCCESS;
 }
+bool FailBeamCall(XrSwapchain handle, uint32_t stage)
+{
+    D3D11_TEXTURE2D_DESC desc{};
+    reinterpret_cast<TestTexture *>(handle)->texture->GetDesc(&desc);
+    if (failBeamStage == stage && desc.Height == 128)
+    {
+        failBeamStage = 0;
+        return true;
+    }
+    return false;
+}
 XrResult XRAPI_CALL Images(XrSwapchain handle, uint32_t capacity, uint32_t *count, XrSwapchainImageBaseHeader *output)
 {
+    if (FailBeamCall(handle, 1))
+        return XR_ERROR_RUNTIME_FAILURE;
     *count = 1;
     if (capacity)
         reinterpret_cast<XrSwapchainImageD3D11KHR *>(output)->texture =
@@ -132,8 +147,10 @@ XrResult XRAPI_CALL Acquire(XrSwapchain, const XrSwapchainImageAcquireInfo *, ui
     *index = 0;
     return XR_SUCCESS;
 }
-XrResult XRAPI_CALL Wait(XrSwapchain, const XrSwapchainImageWaitInfo *)
+XrResult XRAPI_CALL Wait(XrSwapchain handle, const XrSwapchainImageWaitInfo *)
 {
+    if (FailBeamCall(handle, 2))
+        return XR_ERROR_RUNTIME_FAILURE;
     if (timeoutNext)
     {
         timeoutNext = false;
@@ -143,6 +160,8 @@ XrResult XRAPI_CALL Wait(XrSwapchain, const XrSwapchainImageWaitInfo *)
 }
 XrResult XRAPI_CALL Release(XrSwapchain handle, const XrSwapchainImageReleaseInfo *)
 {
+    if (FailBeamCall(handle, 3))
+        return XR_ERROR_RUNTIME_FAILURE;
     ++releasedImages;
     auto *texture = reinterpret_cast<TestTexture *>(handle);
     D3D11_TEXTURE2D_DESC desc{};
@@ -158,11 +177,17 @@ XrResult XRAPI_CALL Release(XrSwapchain handle, const XrSwapchainImageReleaseInf
     D3D11_MAPPED_SUBRESOURCE mapped{};
     Require(SUCCEEDED(context->Map(staging, 0, D3D11_MAP_READ, 0, &mapped)), "Read uploaded pixels");
     const auto *pixel = static_cast<const uint8_t *>(mapped.pData);
-    if (desc.Width == 32)
+    if (desc.Width == 32 && desc.Height == 32)
     {
         const auto *center = pixel + 16 * mapped.RowPitch + 16 * 4;
         Require(desc.Width == 32 && center[0] == 32 && center[1] == 200 && center[3] == 255 && pixel[3] == 0,
                 "Upload visible cyan cursor with transparent corners");
+    }
+    else if (desc.Width == 32 && desc.Height == 128)
+    {
+        const auto *center = pixel + 64 * mapped.RowPitch + 16 * 4;
+        Require(center[2] == 255 && center[3] == 230 && pixel[3] == 0,
+                "Upload a translucent beam with transparent edges");
     }
     else
         std::copy_n(pixel, 4, uploadedPixels[handle].begin());
@@ -176,6 +201,10 @@ XrResult XRAPI_CALL EndFrame(XrSession, const XrFrameEndInfo *info)
     ++endCount;
     lastInfo = info;
     submittedLayers = info->layerCount;
+    submittedQuads.clear();
+    for (uint32_t index = 0; index < info->layerCount; ++index)
+        if (info->layers[index]->type == XR_TYPE_COMPOSITION_LAYER_QUAD)
+            submittedQuads.push_back(*reinterpret_cast<const XrCompositionLayerQuad *>(info->layers[index]));
     if (info->layerCount == 2)
     {
         const auto *quad = reinterpret_cast<const XrCompositionLayerQuad *>(info->layers[1]);
@@ -570,6 +599,42 @@ int main()
                 Require(reported.availableLayersEncoded == 3u,
                         "Report available overlay layers above the game's submitted layer");
             }
+            session->maximumLayers = 4;
+            Require(LayerEndFrame(session->handle, &frame) == XR_SUCCESS && submittedLayers == 4 &&
+                        submittedQuads.size() == 3 && submittedQuads[1].subImage.imageRect.extent.height == 128 &&
+                        std::abs(submittedQuads[1].size.width - 0.006f) < 0.00001f,
+                    "An available decoration slot adds the tracked controller beam without replacing the reticle");
+            session->maximumLayers = 5;
+            Require(LayerEndFrame(session->handle, &frame) == XR_SUCCESS && submittedLayers == 5 &&
+                        submittedQuads.size() == 4 && submittedQuads[2].subImage.imageRect.extent.height == 128 &&
+                        submittedQuads.back().subImage.imageRect.extent.height == 32,
+                    "Both tracked hands get beams when the compositor has capacity");
+            for (uint32_t stage : {1u, 2u, 3u})
+            {
+                Require(session->CompleteUploads() == XR_SUCCESS, "Complete prior beam uploads");
+                for (auto &texture : session->beamTextures)
+                {
+                    if (texture.handle)
+                        Require(DestroyTexture(texture.handle) == XR_SUCCESS, "Arrange fresh beam upload");
+                    texture = {};
+                }
+                uint32_t beforeRetirement = destroyedTextures;
+                failBeamStage = stage;
+                Require(LayerEndFrame(session->handle, &frame) == XR_SUCCESS && submittedLayers == 4 &&
+                            destroyedTextures == beforeRetirement + 1 && !session->failed,
+                        "A failed beam retires safely while the other guide and cursor still render");
+                Require(LayerEndFrame(session->handle, &frame) == XR_SUCCESS && submittedLayers == 5,
+                        "A fresh beam swapchain recovers on the next frame after a transient upload error");
+            }
+            WritePacket(path, 70, {{.id = 1}, {.id = 2}});
+            session->maximumLayers = 4;
+            Require(LayerEndFrame(session->handle, &frame) == XR_SUCCESS && submittedLayers == 4 &&
+                        submittedQuads[0].subImage.imageRect.extent.width == 1 &&
+                        submittedQuads[1].subImage.imageRect.extent.width == 1 &&
+                        submittedQuads.back().subImage.imageRect.extent.height == 32,
+                    "Two advertised panels and the reticle outrank optional beams under a tight layer budget");
+            WritePacket(path, 72);
+            session->maximumLayers = 3;
             uint32_t start = input.header->eventCount;
             controllerButtons = 1;
             LayerSyncActions(session->handle, &sync);
@@ -663,6 +728,47 @@ int main()
         testDevice = nullptr;
         Require(LayerDestroyInstance(instanceHandle) == XR_SUCCESS && destroyedInstances == 2,
                 "Release instance dispatch");
+        acceptedProfileSuggestions.clear();
+        {
+            InteractionActions fallback(reinterpret_cast<XrInstance>(uintptr_t(7000)), GetProc);
+            fallback.Initialize();
+            Require(fallback.PrepareBindings() && acceptedProfileSuggestions.size() == 5,
+                    "Attachment-time fallback binds all five core profiles when the game has no input bindings");
+            for (const char *profile :
+                 {"/interaction_profiles/oculus/touch_controller", "/interaction_profiles/valve/index_controller",
+                  "/interaction_profiles/microsoft/motion_controller", "/interaction_profiles/htc/vive_controller"})
+                Require(acceptedProfileSuggestions.at(testPaths.at(profile)).size() == 10,
+                        "Core full-controller fallback profiles bind both hands' aim, buttons and scroll");
+        }
+        acceptedProfileSuggestions.clear();
+        {
+            InteractionActions unsupported(reinterpret_cast<XrInstance>(uintptr_t(7000)), GetProc);
+            unsupported.Initialize();
+            XrActionSuggestedBinding gameBinding{reinterpret_cast<XrAction>(uintptr_t(44)), 45};
+            XrInteractionProfileSuggestedBinding game{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
+            game.countSuggestedBindings = 1;
+            game.suggestedBindings = &gameBinding;
+            InputPath({}, "/interaction_profiles/vendor/other_controller", &game.interactionProfile);
+            Require(unsupported.Suggest(&game) == XR_SUCCESS && !unsupported.PrepareBindings() &&
+                        acceptedProfileSuggestions.size() == 1 &&
+                        acceptedProfileSuggestions.contains(game.interactionProfile),
+                    "Unsupported successful game profiles remain untouched without independent fallback suggestions");
+        }
+        acceptedProfileSuggestions.clear();
+        for (const char *profile :
+             {"/interaction_profiles/oculus/touch_controller", "/interaction_profiles/valve/index_controller",
+              "/interaction_profiles/microsoft/motion_controller", "/interaction_profiles/htc/vive_controller"})
+            rejectedProfiles.push_back(testPaths.at(profile));
+        {
+            InteractionActions simple(reinterpret_cast<XrInstance>(uintptr_t(7000)), GetProc);
+            simple.Initialize();
+            Require(
+                simple.ready && simple.PrepareBindings() && acceptedProfileSuggestions.size() == 1 &&
+                    acceptedProfileSuggestions.at(testPaths.at("/interaction_profiles/khr/simple_controller")).size() ==
+                        4,
+                "An unsupported vendor profile cannot disable a runtime's working simple-controller fallback");
+        }
+        rejectedProfiles.clear();
         std::cout << "Loader, D3D11 pixels, frame forwarding, placement, cleanup, action generation, binding/sync "
                      "merges, input cancellation and cursor tests passed\n";
         return 0;

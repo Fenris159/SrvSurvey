@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Original SrvSurvey implementation. OpenXR declarations are supplied by the pinned Khronos SDK.
+#include "ControllerBeam.h"
 #include "FrameProtocol.h"
 #include "OpenXrInteraction.h"
 #include <algorithm>
@@ -262,6 +263,8 @@ struct Session
     std::unique_ptr<InteractionSession> input;
     std::function<int64_t()> clock;
     Texture cursorTexture;
+    std::array<Texture, 2> beamTextures;
+    std::array<bool, 2> beamUnavailable{};
     std::vector<uint8_t> packet;
     std::mutex mutex;
     std::atomic<bool> shouldRender{false};
@@ -307,6 +310,13 @@ struct Session
         if (cursorTexture.handle && completed)
             instance->destroySwapchain(cursorTexture.handle);
         cursorTexture = {};
+        for (auto &texture : beamTextures)
+        {
+            if (texture.handle && completed)
+                instance->destroySwapchain(texture.handle);
+            texture = {};
+        }
+        beamUnavailable = {};
         for (auto &[id, texture] : textures)
         {
             (void)id;
@@ -535,6 +545,37 @@ std::optional<XrCompositionLayerQuad> CursorQuad(Session &session, const Pointer
     return quad;
 }
 
+std::optional<XrCompositionLayerQuad> ControllerBeamQuad(Session &session, const PointerUpdate::Beam &beam, Point3 eye,
+                                                         size_t index)
+{
+    auto geometry = MakeBeamQuad(beam, eye);
+    if (!geometry)
+        return {};
+    uint32_t state = BeamState(beam);
+    const auto &pixels = BeamPixels(state);
+    Descriptor descriptor{};
+    descriptor.width = BeamTextureWidth;
+    descriptor.height = BeamTextureHeight;
+    descriptor.length = static_cast<uint32_t>(pixels.size());
+    descriptor.alpha = 1;
+    auto &texture = session.beamTextures[index];
+    UploadPixels(session, texture, descriptor, state + 1, pixels.data());
+    if (!texture.ready)
+        return {};
+    XrCompositionLayerQuad quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
+    quad.layerFlags =
+        XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT | XR_COMPOSITION_LAYER_UNPREMULTIPLIED_ALPHA_BIT;
+    quad.space = session.local;
+    quad.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
+    quad.subImage.swapchain = texture.handle;
+    quad.subImage.imageRect.extent = {BeamTextureWidth, BeamTextureHeight};
+    const auto &pose = geometry->pose;
+    quad.pose = {{pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w},
+                 {pose.position.x, pose.position.y, pose.position.z}};
+    quad.size = {geometry->width, geometry->height};
+    return quad;
+}
+
 bool HasPointerLayerBudget(const Session &session, uint32_t gameLayerCount)
 {
     uint32_t effectiveGameLayers =
@@ -663,15 +704,16 @@ XrResult XRAPI_CALL LayerEndFrame(XrSession handle, const XrFrameEndInfo *info)
                 visible.push_back(descriptor);
         }
         bool allowPointerInput = interaction && hasPointerLayerBudget;
-        size_t reservedForCursor = allowPointerInput ? 1u : 0u;
-        size_t panelBudget = (layers.size() + reservedForCursor < s.maximumLayers)
-                                 ? (s.maximumLayers - layers.size() - reservedForCursor)
+        size_t reservedDecorations =
+            allowPointerInput ? PointerReticleBudget(s.maximumLayers - static_cast<uint32_t>(layers.size())) : 0u;
+        size_t panelBudget = (layers.size() + reservedDecorations < s.maximumLayers)
+                                 ? (s.maximumLayers - layers.size() - reservedDecorations)
                                  : 0u;
         // Packet descriptors are ordered lowest-to-highest priority (with calibration controls last),
         // so trim from the front when the composition budget is tight to preserve topmost controls.
         size_t firstIncluded = visible.size() > panelBudget ? (visible.size() - panelBudget) : 0u;
         std::vector<XrCompositionLayerQuad> quads;
-        quads.reserve((visible.size() - firstIncluded) + 1);
+        quads.reserve((visible.size() - firstIncluded) + 3);
         std::vector<PointerSurface> surfaces;
         surfaces.reserve(visible.size() - firstIncluded);
         for (size_t index = firstIncluded; index < visible.size(); ++index)
@@ -736,6 +778,43 @@ XrResult XRAPI_CALL LayerEndFrame(XrSession handle, const XrFrameEndInfo *info)
                 pointer = {};
             } // Input decoration must never reject Elite's frame.
         }
+        // Beams are optional decorations: a low layer budget or unavailable beam image
+        // retains the existing visible reticle and click path, without rejecting the game frame.
+        if (allowPointerInput && !pointer.beams.empty() && layers.size() < s.maximumLayers)
+        {
+            XrSpaceLocation eye{XR_TYPE_SPACE_LOCATION};
+            auto located = s.instance->locateSpace(s.view, s.local, info->displayTime, &eye);
+            if (XR_SUCCEEDED(located) && (eye.locationFlags & XR_SPACE_LOCATION_POSITION_VALID_BIT))
+                for (size_t index = 0; index < pointer.beams.size() && layers.size() < s.maximumLayers; ++index)
+                {
+                    if (s.beamUnavailable[index])
+                        continue;
+                    try
+                    {
+                        auto beam =
+                            ControllerBeamQuad(s, pointer.beams[index],
+                                               {eye.pose.position.x, eye.pose.position.y, eye.pose.position.z}, index);
+                        if (beam)
+                        {
+                            quads.push_back(*beam);
+                            layers.push_back(reinterpret_cast<const XrCompositionLayerBaseHeader *>(&quads.back()));
+                        }
+                    }
+                    catch (...)
+                    {
+                        // Mid-upload errors can leave an acquired or incompletely enumerated
+                        // swapchain. Retire it before retrying, or park it for safe session teardown.
+                        auto &texture = s.beamTextures[index];
+                        if (s.CompleteUploads() == XR_SUCCESS &&
+                            (!texture.handle || s.instance->destroySwapchain(texture.handle) == XR_SUCCESS))
+                            texture = {};
+                        else
+                            s.beamUnavailable[index] = true;
+                    }
+                }
+        }
+        if (pointer.cursor && quads.size() > surfaces.size() + 1)
+            std::rotate(quads.begin() + surfaces.size(), quads.begin() + surfaces.size() + 1, quads.end());
         s.input->Publish(pointer, s.clock());
         XrFrameEndInfo augmented = *info;
         augmented.layerCount = static_cast<uint32_t>(layers.size());
@@ -948,7 +1027,7 @@ void AttachFrameInput(Session &session, int64_t now)
     auto &instance = *session.instance;
     session.frameInputAttempted = true;
     EnsureInput(instance);
-    if (!instance.input || !instance.input->ready)
+    if (!instance.input || !instance.input->PrepareBindings())
     {
         session.input->Fail(instance.input ? instance.input->error.load() : XR_ERROR_RUNTIME_FAILURE, now);
         return;
@@ -1051,7 +1130,7 @@ XrResult XRAPI_CALL LayerAttachSets(XrSession handle, const XrSessionActionSetsA
     {
         EnsureInput(instance);
         if (info && info->countActionSets && info->actionSets && instance.input && instance.input->ready &&
-            !session->input->setsAttached)
+            !session->input->setsAttached && instance.input->PrepareBindings())
         {
             std::vector<XrActionSet> sets(info->actionSets, info->actionSets + info->countActionSets);
             sets.insert(sets.end(), instance.input->sets.begin(), instance.input->sets.end());

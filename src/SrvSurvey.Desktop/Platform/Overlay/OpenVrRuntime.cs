@@ -50,6 +50,8 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
 {
     internal const uint ControlsOverlaySortOrder = 1_000_000u;
     internal const VROverlayFlags InteractionScrollFlag = VROverlayFlags.SendVRSmoothScrollEvents;
+    internal const VROverlayFlags InteractionLaserFlag = VROverlayFlags.MakeOverlaysInteractiveIfVisible;
+    private static readonly VROverlayFlags[] InteractionFlags = [InteractionScrollFlag, InteractionLaserFlag];
 
     private readonly LinuxVrRuntimeInspector linuxInspector;
     private readonly Func<bool> isCustomRuntime;
@@ -342,7 +344,7 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
 
             try
             {
-                Check(transition.SetOverlayFlag(handle, InteractionScrollFlag, true));
+                ApplyInteractionFlags(handle, transition, true, ref rollbackFailed);
             }
             catch (InvalidOperationException)
             {
@@ -355,7 +357,7 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
 
         if (transition.SetOverlayFlag is not null)
         {
-            Check(transition.SetOverlayFlag(handle, InteractionScrollFlag, false));
+            ApplyInteractionFlags(handle, transition, false, ref rollbackFailed);
         }
 
         try
@@ -366,11 +368,42 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         {
             if (transition.SetOverlayFlag is not null)
             {
-                rollbackFailed |= !TryInvoke(() =>
-                    transition.SetOverlayFlag(handle, InteractionScrollFlag, transition.PreviousScrollEnabled)
-                );
+                foreach (VROverlayFlags flag in InteractionFlags)
+                {
+                    rollbackFailed |= !TryInvoke(() =>
+                        transition.SetOverlayFlag(handle, flag, transition.PreviousScrollEnabled)
+                    );
+                }
             }
 
+            throw;
+        }
+    }
+
+    private static void ApplyInteractionFlags(
+        ulong handle,
+        OverlayInteractionTransition transition,
+        bool enabled,
+        ref bool rollbackFailed
+    )
+    {
+        var applied = new List<VROverlayFlags>();
+        try
+        {
+            foreach (VROverlayFlags flag in InteractionFlags)
+            {
+                Check(transition.SetOverlayFlag!(handle, flag, enabled));
+                applied.Add(flag);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            foreach (VROverlayFlags flag in applied)
+            {
+                rollbackFailed |= !TryInvoke(() =>
+                    transition.SetOverlayFlag!(handle, flag, transition.PreviousScrollEnabled)
+                );
+            }
             throw;
         }
     }
@@ -380,9 +413,10 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         bool ok = TryInvoke(() => transition.SetInputMethod(handle, transition.PreviousMethod));
         if (transition.SetOverlayFlag is not null)
         {
-            ok &= TryInvoke(() =>
-                transition.SetOverlayFlag(handle, InteractionScrollFlag, transition.PreviousScrollEnabled)
-            );
+            foreach (VROverlayFlags flag in InteractionFlags)
+            {
+                ok &= TryInvoke(() => transition.SetOverlayFlag(handle, flag, transition.PreviousScrollEnabled));
+            }
         }
 
         return ok;
@@ -510,6 +544,10 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         {
             Check(overlay.SetOverlayInputMethod(handle, ToInputMethod(interactionEnabled)));
             Check(overlay.SetOverlayFlag(handle, InteractionScrollFlag, interactionEnabled));
+            if (interactionEnabled)
+            {
+                Check(overlay.SetOverlayFlag(handle, InteractionLaserFlag, true));
+            }
             handles[plotterName] = handle;
             return handle;
         }
@@ -533,6 +571,9 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
             EVREventType.VREvent_MouseButtonDown => ToButtonKind(source.data.mouse.button, pressed: true),
             EVREventType.VREvent_MouseButtonUp => ToButtonKind(source.data.mouse.button, pressed: false),
             EVREventType.VREvent_ScrollDiscrete or EVREventType.VREvent_ScrollSmooth => VrOverlayPointerEventKind.Wheel,
+            EVREventType.VREvent_FocusLeave
+            or EVREventType.VREvent_OverlayHidden
+            or EVREventType.VREvent_DashboardActivated => VrOverlayPointerEventKind.Reset,
             _ => null,
         };
         if (kind is null)
@@ -547,7 +588,7 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         }
 
         result = new VrOverlayPointerEvent(
-            plotterName,
+            source.eventType == (uint)EVREventType.VREvent_DashboardActivated ? string.Empty : plotterName,
             kind.Value,
             position.X,
             position.Y,

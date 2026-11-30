@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Native Linux OpenXR overlay runtime (XR_EXTX_overlay + headless Vulkan) for WiVRn and Monado.
 #include "LinuxOverlay.h"
+#include "ControllerBeam.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -1357,9 +1358,13 @@ void OverlaySession::DestroySwapchains()
         }
         if (cursorTexture.handle != XR_NULL_HANDLE && xr.destroySwapchain)
             xr.destroySwapchain(cursorTexture.handle);
+        for (auto &texture : beamTextures)
+            if (texture.handle != XR_NULL_HANDLE && xr.destroySwapchain)
+                xr.destroySwapchain(texture.handle);
     }
     textures.clear();
     cursorTexture = {};
+    beamTextures = {};
 }
 
 void OverlaySession::CleanupResources()
@@ -1380,6 +1385,7 @@ void OverlaySession::CleanupResources()
         // Detach without destroying GPU-referenced Vulkan or OpenXR handles to avoid use-after-free teardown.
         textures.clear();
         cursorTexture = {};
+        beamTextures = {};
         staging = {};
         aimSpaces = {XR_NULL_HANDLE, XR_NULL_HANDLE};
         actionSet = XR_NULL_HANDLE;
@@ -1793,6 +1799,38 @@ std::optional<XrCompositionLayerQuad> OverlaySession::BuildCursorQuad(const Poin
                  {hit.pose.position.x + displacement.x, hit.pose.position.y + displacement.y,
                   hit.pose.position.z + displacement.z}};
     quad.size = {0.012f, 0.012f};
+    return quad;
+}
+
+std::optional<XrCompositionLayerQuad> OverlaySession::BuildControllerBeamQuad(const PointerUpdate::Beam &beam,
+                                                                              Point3 eye, size_t index,
+                                                                              int32_t &outXrError,
+                                                                              std::string &outError, bool &outFatal)
+{
+    auto geometry = MakeBeamQuad(beam, eye);
+    if (!geometry)
+        return {};
+    uint32_t state = BeamState(beam);
+    const auto &pixels = BeamPixels(state);
+    Descriptor descriptor{};
+    descriptor.width = BeamTextureWidth;
+    descriptor.height = BeamTextureHeight;
+    descriptor.length = static_cast<uint32_t>(pixels.size());
+    descriptor.alpha = 1;
+    auto &texture = beamTextures[index];
+    if (!UploadPanel(texture, descriptor, state + 1, pixels.data(), outXrError, outError, outFatal) || !texture.ready)
+        return {};
+    XrCompositionLayerQuad quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
+    quad.layerFlags =
+        XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT | XR_COMPOSITION_LAYER_UNPREMULTIPLIED_ALPHA_BIT;
+    quad.space = localSpace;
+    quad.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
+    quad.subImage.swapchain = texture.handle;
+    quad.subImage.imageRect.extent = {BeamTextureWidth, BeamTextureHeight};
+    const auto &pose = geometry->pose;
+    quad.pose = {{pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w},
+                 {pose.position.x, pose.position.y, pose.position.z}};
+    quad.size = {geometry->width, geometry->height};
     return quad;
 }
 
@@ -2287,8 +2325,8 @@ bool OverlaySession::RenderFrame()
         interactionWillRun = interactionEnabled.load(std::memory_order_acquire) && inputReady && sessionFocused &&
                              frameState.predictedDisplayTime > 0;
     }
-    bool reserveCursorSlot = interactionWillRun && maxLayers > 1;
-    uint32_t maxPanelLayers = reserveCursorSlot ? (maxLayers - 1) : maxLayers;
+    uint32_t decorations = interactionWillRun ? PointerReticleBudget(maxLayers) : 0;
+    uint32_t maxPanelLayers = maxLayers - decorations;
 
     if (frameState.shouldRender == XR_TRUE && mainSessionVisible && hasPacket && anchored &&
         header.originRevision == originRevision)
@@ -2308,7 +2346,7 @@ bool OverlaySession::RenderFrame()
         // so trim from the front when the layer budget is tight to preserve topmost controls.
         size_t firstIncluded = visible.size() > maxPanelLayers ? (visible.size() - maxPanelLayers) : 0u;
         uint32_t reserveCount = static_cast<uint32_t>(visible.size() - firstIncluded);
-        quads.reserve(reserveCount + 1);
+        quads.reserve(reserveCount + 3);
         surfaces.reserve(reserveCount);
         for (size_t i = firstIncluded; i < visible.size(); ++i)
         {
@@ -2359,7 +2397,8 @@ bool OverlaySession::RenderFrame()
     uint32_t panelLayerCount = static_cast<uint32_t>(quads.size());
 
     SampledInteraction sampled{};
-    bool needsInteractionReset = uploadFatal || (interactionWillRun && maxLayers <= 1);
+    bool needsInteractionReset = uploadFatal || (interactionWillRun && maxLayers <= 1) ||
+                                 frameState.shouldRender != XR_TRUE || !mainSessionVisible || !hasPacket || !anchored;
     if (!needsInteractionReset)
     {
         sampled = SampleInteraction(surfaces, frameState.predictedDisplayTime, frameInteractionGeneration);
@@ -2396,6 +2435,32 @@ bool OverlaySession::RenderFrame()
             }
         }
     }
+
+    if (!needsInteractionReset && !uploadFatal && !sampled.resetOnly && headValid)
+        for (size_t index = 0; index < sampled.update.beams.size() && quads.size() < maxLayers; ++index)
+        {
+            int32_t beamXrError = 0;
+            std::string beamError;
+            bool beamFatal = false;
+            auto beam = BuildControllerBeamQuad(
+                sampled.update.beams[index],
+                {headLocation.pose.position.x, headLocation.pose.position.y, headLocation.pose.position.z}, index,
+                beamXrError, beamError, beamFatal);
+            if (beam)
+                quads.push_back(*beam);
+            else if (beamFatal)
+            {
+                uploadFailed = uploadFatal = true;
+                uploadXrError = beamXrError;
+                uploadErrorMessage = std::move(beamError);
+                break;
+            }
+            // Nonfatal guide failures retain the reticle; cursor failures above still cancel clicks.
+        }
+
+    // Paint the reticle above the ribbons, while keeping existing quad storage/pointers stable.
+    if (sampled.update.cursor && quads.size() > panelLayerCount + 1)
+        std::rotate(quads.begin() + panelLayerCount, quads.begin() + panelLayerCount + 1, quads.end());
 
     // Retire swapchains for panels no longer present unless GPU completion is unconfirmed.
     if (!uploadFatal)

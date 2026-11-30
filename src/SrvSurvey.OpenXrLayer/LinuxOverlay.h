@@ -248,6 +248,9 @@ class OverlaySession
                                          uint64_t frameInteractionGeneration);
     std::optional<XrCompositionLayerQuad> BuildCursorQuad(const PointerHit &hit, int32_t &outXrError,
                                                           std::string &outError, bool &outFatal);
+    std::optional<XrCompositionLayerQuad> BuildControllerBeamQuad(const PointerUpdate::Beam &beam, Point3 eye,
+                                                                  size_t index, int32_t &outXrError,
+                                                                  std::string &outError, bool &outFatal);
     bool EnsureSwapchain(SwapchainTexture &texture, uint32_t width, uint32_t height, int32_t &outXrError,
                          std::string &outError, bool &outFatal);
     bool UploadPanel(SwapchainTexture &texture, const Descriptor &descriptor, uint32_t sequence, const uint8_t *pixels,
@@ -285,6 +288,7 @@ class OverlaySession
     uint32_t maxLayers = MaximumOverlays;
     std::map<uint64_t, SwapchainTexture> textures;
     SwapchainTexture cursorTexture{};
+    std::array<SwapchainTexture, 2> beamTextures{};
 
     XrActionSet actionSet = XR_NULL_HANDLE;
     std::array<XrPath, 2> handPaths{XR_NULL_PATH, XR_NULL_PATH};

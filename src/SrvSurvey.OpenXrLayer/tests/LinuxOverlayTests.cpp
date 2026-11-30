@@ -42,6 +42,7 @@ struct MockRuntime
     bool sawOverlaySessionCreateInfo = false;
     uint32_t overlayPlacement = 0;
     bool sawVulkanRequirements = false;
+    bool shouldRender = true;
     bool beganSession = false;
     bool endedSession = false;
     int endSessionAttempts = 0;
@@ -511,7 +512,7 @@ XrResult MockWaitFrame(XrSession, const XrFrameWaitInfo *, XrFrameState *state)
 {
     state->predictedDisplayTime = gMock->nextPredictedDisplayTime;
     state->predictedDisplayPeriod = 11111111;
-    state->shouldRender = XR_TRUE;
+    state->shouldRender = gMock->shouldRender ? XR_TRUE : XR_FALSE;
     return XR_SUCCESS;
 }
 
@@ -1368,13 +1369,18 @@ void TestControllerPointerInteractionAndCursorQuad()
     mock.nextPredictedDisplayTime = 1'016'000'000;
     REQUIRE(session.StepOnce());
     REQUIRE(mock.syncActionsCalls == 1);
-    REQUIRE(mock.lastSubmittedQuads.size() == 2);
+    REQUIRE(mock.lastSubmittedQuads.size() == 3);
+    REQUIRE(mock.lastSubmittedQuads[2].subImage.imageRect.extent.width == 32);
+    REQUIRE(mock.lastSubmittedQuads[2].subImage.imageRect.extent.height == 32);
+    REQUIRE(std::abs(mock.lastSubmittedQuads[2].size.width - 0.012f) < 1e-5f);
+    REQUIRE(std::abs(mock.lastSubmittedQuads[2].pose.position.x - 1.0f) < 1e-4f);
+    REQUIRE(std::abs(mock.lastSubmittedQuads[2].pose.position.y - 1.7f) < 1e-4f);
+    REQUIRE(std::abs(mock.lastSubmittedQuads[2].pose.position.z - (-1.498f)) < 1e-4f);
     REQUIRE(mock.lastSubmittedQuads[1].subImage.imageRect.extent.width == 32);
-    REQUIRE(mock.lastSubmittedQuads[1].subImage.imageRect.extent.height == 32);
-    REQUIRE(std::abs(mock.lastSubmittedQuads[1].size.width - 0.012f) < 1e-5f);
-    REQUIRE(std::abs(mock.lastSubmittedQuads[1].pose.position.x - 1.0f) < 1e-4f);
-    REQUIRE(std::abs(mock.lastSubmittedQuads[1].pose.position.y - 1.7f) < 1e-4f);
-    REQUIRE(std::abs(mock.lastSubmittedQuads[1].pose.position.z - (-1.498f)) < 1e-4f);
+    REQUIRE(mock.lastSubmittedQuads[1].subImage.imageRect.extent.height == 128);
+    REQUIRE(std::abs(mock.lastSubmittedQuads[1].size.width - 0.006f) < 1e-5f);
+    REQUIRE(std::abs(mock.lastSubmittedQuads[1].size.height - 0.975f) < 1e-5f);
+    REQUIRE(std::abs(mock.lastSubmittedQuads[1].pose.position.z - (-1.0125f)) < 1e-4f);
     REQUIRE(session.GetStatus().renderedCount == 1);
 
     std::array<PointerEvent, 16> events{};
@@ -1441,7 +1447,7 @@ void TestControllerPointerInteractionAndCursorQuad()
     mock.syncActionsResult = XR_SUCCESS;
     mock.nextPredictedDisplayTime = 1'112'000'000;
     REQUIRE(session.StepOnce());
-    REQUIRE(mock.lastSubmittedQuads.size() == 2);
+    REQUIRE(mock.lastSubmittedQuads.size() == 3);
     (void)session.PollPointerEvents(events);
 
     int syncsBeforeFocusLoss = mock.syncActionsCalls;
@@ -1462,11 +1468,151 @@ void TestControllerPointerInteractionAndCursorQuad()
     REQUIRE(mock.syncActionsCalls == syncsBeforeFocusLoss);
     REQUIRE(mock.lastSubmittedQuads.size() == 1);
 
-    // Shutdown destroys panel + cursor swapchains, all 4 spaces (2 ref + 2 aim), and the action set.
+    // Shutdown destroys panel + cursor + beam swapchains, all 4 spaces (2 ref + 2 aim), and the action set.
     session.Shutdown();
-    REQUIRE(mock.destroyedSwapchains == 2);
+    REQUIRE(mock.destroyedSwapchains == 3);
     REQUIRE(mock.destroyedSpaces == 4);
     REQUIRE(mock.destroyedActionSets == 1);
+}
+
+void TestControllerBeamLifecycleAndBudgets()
+{
+    struct BudgetCase
+    {
+        uint32_t limit, hitLayers, missLayers;
+    };
+    for (auto scenario : {BudgetCase{2, 2, 2}, BudgetCase{3, 3, 3}, BudgetCase{4, 4, 3}})
+    {
+        MockRuntime mock;
+        mock.maxLayerCount = scenario.limit;
+        mock.headPose = {{0, 0, 0, 1}, {0, 1.5f, 0}};
+        mock.nextPredictedDisplayTime = 1'000'000'000;
+        gMock = &mock;
+        OverlaySession session(MakeMockLoader(), "monado", false);
+        REQUIRE(session.Initialize().status == OverlayStatus::Ok);
+        PushSessionState(XR_SESSION_STATE_READY);
+        PushSessionState(XR_SESSION_STATE_FOCUSED);
+        REQUIRE(session.PublishPacket(BuildPacket(0, 42, 2, 1, 1)));
+        int32_t error = 0;
+        std::string message;
+        REQUIRE(session.SetInteractionEnabled(true, error, message));
+        mock.hands[0].poseActive = mock.hands[1].poseActive = true;
+        mock.hands[0].pose = {{0, 0, 0, 1}, {-0.1f, 1.7f, 0}};
+        mock.hands[1].pose = {{0, 0, 0, 1}, {0.1f, 1.7f, 0}};
+        REQUIRE(session.StepOnce());
+        REQUIRE(mock.lastSubmittedLayerCount == scenario.hitLayers);
+        REQUIRE(mock.lastSubmittedQuads.back().subImage.imageRect.extent.height == 32);
+        if (scenario.limit >= 3)
+        {
+            REQUIRE(mock.lastSubmittedQuads[1].subImage.imageRect.extent.height == 128);
+            REQUIRE(std::abs(mock.lastSubmittedQuads[1].pose.position.x - 0.1f) < 0.00001f);
+        }
+        mock.hands[0].pose.position.x = -2;
+        mock.hands[1].pose.position.x = 2;
+        mock.nextPredictedDisplayTime += 16'000'000;
+        REQUIRE(session.StepOnce());
+        REQUIRE(mock.lastSubmittedLayerCount == scenario.missLayers);
+        REQUIRE(mock.lastSubmittedQuads[1].subImage.imageRect.extent.height == 128);
+        REQUIRE(std::abs(mock.lastSubmittedQuads[1].size.height - 2.975f) < 0.00001f);
+        mock.shouldRender = false;
+        REQUIRE(session.StepOnce());
+        REQUIRE(mock.lastSubmittedLayerCount == 0);
+        mock.shouldRender = true;
+        mock.hands[0].poseActive = mock.hands[1].poseActive = false;
+        REQUIRE(session.StepOnce());
+        REQUIRE(mock.lastSubmittedLayerCount == 1);
+        REQUIRE(session.SetInteractionEnabled(false, error, message));
+        mock.hands[1].poseActive = true;
+        REQUIRE(session.StepOnce());
+        REQUIRE(mock.lastSubmittedLayerCount == 1);
+    }
+}
+
+void TestControllerBeamsNeverDisplaceAdvertisedPanels()
+{
+    for (uint32_t limit : {3u, 4u})
+    {
+        MockRuntime mock;
+        mock.maxLayerCount = limit;
+        mock.headPose = {{0, 0, 0, 1}, {0, 1.5f, 0}};
+        mock.nextPredictedDisplayTime = 1'000'000'000;
+        gMock = &mock;
+        OverlaySession session(MakeMockLoader(), "wivrn", false);
+        REQUIRE(session.Initialize().status == OverlayStatus::Ok);
+        PushSessionState(XR_SESSION_STATE_READY);
+        PushSessionState(XR_SESSION_STATE_FOCUSED);
+        REQUIRE(session.PublishPacket(BuildTwoPanelPacket(0, 41, 42)));
+        int32_t error = 0;
+        std::string message;
+        REQUIRE(session.SetInteractionEnabled(true, error, message));
+        mock.hands[0].poseActive = mock.hands[1].poseActive = true;
+        mock.hands[0].pose = mock.hands[1].pose = mock.headPose;
+        REQUIRE(session.StepOnce());
+        REQUIRE(mock.lastSubmittedLayerCount == limit);
+        REQUIRE(mock.lastSubmittedQuads[0].subImage.imageRect.extent.width == 1);
+        REQUIRE(mock.lastSubmittedQuads[1].subImage.imageRect.extent.width == 1);
+        REQUIRE(mock.lastSubmittedQuads.back().subImage.imageRect.extent.height == 32);
+    }
+}
+
+void TestOptionalBeamFailureRetainsVisibleCursorInteraction()
+{
+    MockRuntime mock;
+    mock.headPose = {{0, 0, 0, 1}, {0, 1.5f, 0}};
+    mock.nextPredictedDisplayTime = 1'000'000'000;
+    gMock = &mock;
+    OverlaySession session(MakeMockLoader(), "wivrn", false);
+    REQUIRE(session.Initialize().status == OverlayStatus::Ok);
+    PushSessionState(XR_SESSION_STATE_READY);
+    PushSessionState(XR_SESSION_STATE_FOCUSED);
+    REQUIRE(session.PublishPacket(BuildPacket(0, 42, 2, 1, 1)));
+    int32_t error = 0;
+    std::string message;
+    REQUIRE(session.SetInteractionEnabled(true, error, message));
+    mock.hands[1].poseActive = true;
+    mock.hands[1].pose = {{0, 0, 0, 1}, {0, 1.7f, 0}};
+    REQUIRE(session.StepOnce());
+    std::array<PointerEvent, 16> events{};
+    (void)session.PollPointerEvents(events);
+    mock.hands[0] = mock.hands[1];
+    mock.createSwapchainResult = XR_ERROR_RUNTIME_FAILURE;
+    mock.hands[1].select = true;
+    mock.nextPredictedDisplayTime += 16'000'000;
+    REQUIRE(session.StepOnce());
+    REQUIRE(mock.lastSubmittedLayerCount == 3);
+    size_t count = session.PollPointerEvents(events);
+    REQUIRE(count == 2 && events[1].kind == PointerKind::LeftDown);
+    mock.createSwapchainResult = XR_SUCCESS;
+    mock.nextPredictedDisplayTime += 16'000'000;
+    REQUIRE(session.StepOnce());
+    REQUIRE(mock.lastSubmittedLayerCount == 4);
+}
+
+void TestBeamGpuFailurePreservesInFlightResources()
+{
+    MockRuntime mock;
+    mock.headPose = {{0, 0, 0, 1}, {0, 1.5f, 0}};
+    mock.nextPredictedDisplayTime = 1'000'000'000;
+    // Panel and reticle complete; waiting for the third (beam) upload fails.
+    mock.failWaitAfterSubmits = 3;
+    mock.waitForFencesResult = VK_ERROR_OUT_OF_HOST_MEMORY;
+    mock.deviceWaitIdleResult = VK_ERROR_OUT_OF_HOST_MEMORY;
+    gMock = &mock;
+    OverlaySession session(MakeMockLoader(), "wivrn", false);
+    REQUIRE(session.Initialize().status == OverlayStatus::Ok);
+    PushSessionState(XR_SESSION_STATE_READY);
+    PushSessionState(XR_SESSION_STATE_FOCUSED);
+    REQUIRE(session.PublishPacket(BuildPacket(0, 42, 2, 1, 1)));
+    int32_t error = 0;
+    std::string message;
+    REQUIRE(session.SetInteractionEnabled(true, error, message));
+    mock.hands[1].poseActive = true;
+    mock.hands[1].pose = {{0, 0, 0, 1}, {0, 1.7f, 0}};
+    REQUIRE(!session.StepOnce());
+    REQUIRE(mock.createdSwapchains == 3 && mock.lastSubmittedLayerCount == 0);
+    REQUIRE(session.GetStatus().status == OverlayStatus::Error);
+    session.Shutdown();
+    REQUIRE(mock.destroyedSwapchains == 0 && mock.destroyedDevices == 0);
 }
 
 void TestInteractionGracefulDegradationAndCursorUploadFailureSafety()
@@ -1683,8 +1829,8 @@ void TestInteractionEdgeCasesOverflowUnreadableAlphaAndLayerLimit()
         mock.hands[1].poseActive = true;
         mock.hands[1].pose = {{0, 0, 0, 1}, {0.0f, 1.5f, 0.0f}};
         REQUIRE(session.StepOnce());
-        // 1 visible panel + 1 cursor quad; transparent panel id 20 must not intercept the pointer.
-        REQUIRE(mock.lastSubmittedQuads.size() == 2);
+        // One visible panel, reticle and beam; transparent panel id 20 must not intercept the pointer.
+        REQUIRE(mock.lastSubmittedQuads.size() == 3);
         std::array<PointerEvent, 16> events{};
         size_t count = session.PollPointerEvents(events);
         REQUIRE(count == 1);
@@ -1881,12 +2027,12 @@ void TestInteractionEdgeCasesOverflowUnreadableAlphaAndLayerLimit()
         for (size_t i = 0; i < count; ++i)
             REQUIRE(events[i].kind != PointerKind::LeftDown && events[i].kind != PointerKind::Move);
 
-        // Once cursor swapchain creation succeeds, cursor renders and pointer events resume normally.
+        // Once cursor swapchain creation succeeds, cursor and beam render and pointer events resume normally.
         mock.createSwapchainResult = XR_SUCCESS;
         mock.hands[1].select = false;
         mock.nextPredictedDisplayTime += 16'000'000;
         REQUIRE(session.StepOnce());
-        REQUIRE(mock.lastSubmittedLayerCount == 2);
+        REQUIRE(mock.lastSubmittedLayerCount == 3);
         count = session.PollPointerEvents(events);
         REQUIRE(count >= 1);
         REQUIRE(events[count - 1].kind == PointerKind::Move);
@@ -1977,6 +2123,10 @@ int main()
     TestPostWaitStagingFailureRecoveryAndUploadErrors();
     TestInFlightUploadWaitFailureSafety();
     TestControllerPointerInteractionAndCursorQuad();
+    TestControllerBeamLifecycleAndBudgets();
+    TestControllerBeamsNeverDisplaceAdvertisedPanels();
+    TestOptionalBeamFailureRetainsVisibleCursorInteraction();
+    TestBeamGpuFailurePreservesInFlightResources();
     TestInteractionGracefulDegradationAndCursorUploadFailureSafety();
     TestInteractionEdgeCasesOverflowUnreadableAlphaAndLayerLimit();
     std::cout << "All LinuxOpenXrOverlay tests passed.\n";

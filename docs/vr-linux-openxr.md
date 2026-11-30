@@ -76,8 +76,10 @@ SrvSurvey.Desktop (Avalonia panels -> bounded RGBA frames)
 
 WayVR's laser targets WayVR windows and desktop mirrors. SrvSurvey's native
 OpenXR panels belong to a separate session, so use **Toggle VR overlay
-interaction** to enable SrvSurvey's own controller pointer. Its cyan cursor dot
-appears when you aim at a panel. Close WayVR's dashboard if it covers a panel;
+interaction** to enable SrvSurvey's own controller pointers. Each tracked hand
+gets a thin, tapered aiming beam; it fades into free space before a target is
+hit and turns cyan on a panel. The active hit marker stays above the beam.
+Turning interaction off or losing controller tracking removes SrvSurvey's guides. Close WayVR's dashboard if it covers a panel;
 WayVR draws above SrvSurvey. **Close / discard unsaved** in calibration turns
 off interaction enabled during that adjustment. If it was already enabled
 before adjustment, toggle it off explicitly when finished.

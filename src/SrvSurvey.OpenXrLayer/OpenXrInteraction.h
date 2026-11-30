@@ -3,6 +3,7 @@
 #include <array>
 #include <atomic>
 #include <cstring>
+#include <map>
 #include <memory>
 #include <openxr/openxr.h>
 #include <vector>
@@ -61,9 +62,10 @@ class InteractionActions
     std::array<XrPath, 2> hands{};
     XrAction aim{}, select{}, secondary{}, middle{}, scroll{};
     XrPath touchProfile{};
-    std::vector<XrActionSuggestedBinding> bindings;
+    std::map<XrPath, std::vector<XrActionSuggestedBinding>> profileBindings;
     std::atomic<bool> ready{false};
     bool everAttached = false;
+    bool applicationBindingsObserved = false, bindingsSuggested = false;
     std::atomic<XrResult> error{XR_SUCCESS};
 
     InteractionActions(XrInstance handle, PFN_xrGetInstanceProcAddr next) : instance(handle), getProc(next)
@@ -96,24 +98,50 @@ class InteractionActions
             Create(sets[1], "secondary", XR_ACTION_TYPE_BOOLEAN_INPUT, secondary);
             Create(sets[1], "middle", XR_ACTION_TYPE_BOOLEAN_INPUT, middle);
             Create(sets[1], "scroll", XR_ACTION_TYPE_VECTOR2F_INPUT, scroll);
-            Check(stringPath(instance, "/interaction_profiles/oculus/touch_controller", &touchProfile));
-            for (const auto *hand : {"/user/hand/left", "/user/hand/right"})
-                for (auto [action, suffix] :
-                     std::array<std::pair<XrAction, const char *>, 5>{{{aim, "/input/aim/pose"},
-                                                                       {select, "/input/trigger/value"},
-                                                                       {secondary, "/input/squeeze/value"},
-                                                                       {middle, "/input/thumbstick/click"},
-                                                                       {scroll, "/input/thumbstick"}}})
+            XrResult lastProfileError = XR_ERROR_PATH_UNSUPPORTED;
+            auto addProfile = [&](const char *name, const char *primary, const char *secondaryPath,
+                                  const char *middlePath, const char *scrollPath) {
+                XrPath profile = XR_NULL_PATH;
+                XrResult result = stringPath(instance, name, &profile);
+                if (XR_FAILED(result))
                 {
-                    XrPath path{};
-                    Check(stringPath(instance, (std::string(hand) + suffix).c_str(), &path));
-                    bindings.push_back({action, path});
+                    lastProfileError = result;
+                    return;
                 }
-            XrInteractionProfileSuggestedBinding info{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
-            info.interactionProfile = touchProfile;
-            info.countSuggestedBindings = static_cast<uint32_t>(bindings.size());
-            info.suggestedBindings = bindings.data();
-            Check(suggest(instance, &info));
+                std::vector<XrActionSuggestedBinding> own;
+                for (const char *hand : {"/user/hand/left", "/user/hand/right"})
+                    for (auto [action, suffix] :
+                         std::array<std::pair<XrAction, const char *>, 5>{{{aim, "/input/aim/pose"},
+                                                                           {select, primary},
+                                                                           {secondary, secondaryPath},
+                                                                           {middle, middlePath},
+                                                                           {scroll, scrollPath}}})
+                    {
+                        if (!suffix)
+                            continue;
+                        XrPath path{};
+                        result = stringPath(instance, (std::string(hand) + suffix).c_str(), &path);
+                        if (XR_FAILED(result))
+                        {
+                            lastProfileError = result;
+                            return;
+                        }
+                        own.push_back({action, path});
+                    }
+                profileBindings.emplace(profile, std::move(own));
+            };
+            addProfile("/interaction_profiles/valve/index_controller", "/input/trigger/value", "/input/squeeze/value",
+                       "/input/thumbstick/click", "/input/thumbstick");
+            addProfile("/interaction_profiles/microsoft/motion_controller", "/input/trigger/value",
+                       "/input/squeeze/click", "/input/thumbstick/click", "/input/thumbstick");
+            addProfile("/interaction_profiles/htc/vive_controller", "/input/trigger/value", "/input/squeeze/click",
+                       "/input/trackpad/click", "/input/trackpad");
+            addProfile("/interaction_profiles/khr/simple_controller", "/input/select/click", nullptr, nullptr, nullptr);
+            addProfile("/interaction_profiles/oculus/touch_controller", "/input/trigger/value", "/input/squeeze/value",
+                       "/input/thumbstick/click", "/input/thumbstick");
+            Check(stringPath(instance, "/interaction_profiles/oculus/touch_controller", &touchProfile));
+            if (profileBindings.empty())
+                throw lastProfileError;
             ready = true;
         }
         catch (XrResult failure)
@@ -127,10 +155,46 @@ class InteractionActions
             ready = false;
         }
     }
+    // Defer fallback profiles until attachment. Eager suggestions on the game's
+    // instance can change its active profile (notably VDXR's Index emulation).
+    bool PrepareBindings()
+    {
+        if (!ready || bindingsSuggested)
+            return ready;
+        if (applicationBindingsObserved)
+        {
+            error = XR_ERROR_PATH_UNSUPPORTED;
+            return false;
+        }
+        XrResult lastError = XR_ERROR_PATH_UNSUPPORTED;
+        for (const auto &[profile, bindings] : profileBindings)
+        {
+            XrInteractionProfileSuggestedBinding info{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
+            info.interactionProfile = profile;
+            info.countSuggestedBindings = static_cast<uint32_t>(bindings.size());
+            info.suggestedBindings = bindings.data();
+            XrResult result = suggest(instance, &info);
+            if (result == XR_SUCCESS)
+                bindingsSuggested = true;
+            else
+                lastError = result;
+        }
+        if (!bindingsSuggested)
+        {
+            ready = false;
+            error = lastError;
+        }
+        return bindingsSuggested;
+    }
     XrResult Suggest(const XrInteractionProfileSuggestedBinding *info)
     {
-        if (!ready || !info || info->interactionProfile != touchProfile)
-            return suggest(instance, info);
+        if (!ready || !info || !profileBindings.contains(info->interactionProfile))
+        {
+            XrResult result = suggest(instance, info);
+            if (result == XR_SUCCESS && info)
+                applicationBindingsObserved = true;
+            return result;
+        }
         if (everAttached)
         {
             ready = false;
@@ -141,17 +205,24 @@ class InteractionActions
         std::vector<XrActionSuggestedBinding> combined;
         if (info->countSuggestedBindings)
             combined.assign(info->suggestedBindings, info->suggestedBindings + info->countSuggestedBindings);
-        combined.insert(combined.end(), bindings.begin(), bindings.end());
+        const auto &own = profileBindings.at(info->interactionProfile);
+        combined.insert(combined.end(), own.begin(), own.end());
         auto augmented = *info;
         augmented.countSuggestedBindings = static_cast<uint32_t>(combined.size());
         augmented.suggestedBindings = combined.data();
         XrResult result = suggest(instance, &augmented);
         if (result != XR_SUCCESS)
         {
-            ready = false;
-            error = result;
-            return suggest(instance, info);
+            XrResult fallback = suggest(instance, info);
+            if (fallback == XR_SUCCESS)
+            {
+                applicationBindingsObserved = true;
+                ready = false;
+                error = result;
+            }
+            return fallback;
         }
+        applicationBindingsObserved = bindingsSuggested = true;
         return result;
     }
 };

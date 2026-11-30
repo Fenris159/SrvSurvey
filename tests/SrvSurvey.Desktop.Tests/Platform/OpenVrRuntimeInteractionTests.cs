@@ -115,7 +115,12 @@ public sealed class OpenVrRuntimeInteractionTests
         Assert.Null(error);
         Assert.False(rollbackFailed);
         Assert.Equal(
-            [(11UL, OpenVrRuntime.InteractionScrollFlag, true), (22UL, OpenVrRuntime.InteractionScrollFlag, true)],
+            [
+                (11UL, OpenVrRuntime.InteractionScrollFlag, true),
+                (11UL, VROverlayFlags.MakeOverlaysInteractiveIfVisible, true),
+                (22UL, OpenVrRuntime.InteractionScrollFlag, true),
+                (22UL, VROverlayFlags.MakeOverlaysInteractiveIfVisible, true),
+            ],
             flagCalls
         );
 
@@ -153,8 +158,10 @@ public sealed class OpenVrRuntimeInteractionTests
         Assert.Equal(
             [
                 (11UL, OpenVrRuntime.InteractionScrollFlag, true),
+                (11UL, VROverlayFlags.MakeOverlaysInteractiveIfVisible, true),
                 (22UL, OpenVrRuntime.InteractionScrollFlag, true),
                 (11UL, OpenVrRuntime.InteractionScrollFlag, false),
+                (11UL, VROverlayFlags.MakeOverlaysInteractiveIfVisible, false),
             ],
             flagCalls
         );
@@ -180,9 +187,79 @@ public sealed class OpenVrRuntimeInteractionTests
         Assert.False(succeeded);
         Assert.False(rollbackFailed);
         Assert.Equal(
-            [(11UL, OpenVrRuntime.InteractionScrollFlag, false), (11UL, OpenVrRuntime.InteractionScrollFlag, true)],
+            [
+                (11UL, OpenVrRuntime.InteractionScrollFlag, false),
+                (11UL, VROverlayFlags.MakeOverlaysInteractiveIfVisible, false),
+                (11UL, OpenVrRuntime.InteractionScrollFlag, true),
+                (11UL, VROverlayFlags.MakeOverlaysInteractiveIfVisible, true),
+            ],
             flagCalls
         );
+    }
+
+    [Fact]
+    public void LaserActivationFailureRestoresThePreviousInputAndScrollState()
+    {
+        VROverlayInputMethod method = VROverlayInputMethod.None;
+        bool scrolling = false;
+        (bool succeeded, string? error, bool rollbackFailed) = OpenVrRuntime.UpdateOverlayInputMethods(
+            [11],
+            VROverlayInputMethod.None,
+            VROverlayInputMethod.Mouse,
+            (_, value) =>
+            {
+                method = value;
+                return EVROverlayError.None;
+            },
+            (_, flag, value) =>
+            {
+                if (flag == VROverlayFlags.MakeOverlaysInteractiveIfVisible && value)
+                {
+                    return EVROverlayError.InvalidParameter;
+                }
+                if (flag == OpenVrRuntime.InteractionScrollFlag)
+                {
+                    scrolling = value;
+                }
+                return EVROverlayError.None;
+            }
+        );
+
+        Assert.False(succeeded);
+        Assert.Equal(EVROverlayError.InvalidParameter.ToString(), error);
+        Assert.False(rollbackFailed);
+        Assert.Equal(VROverlayInputMethod.None, method);
+        Assert.False(scrolling);
+    }
+
+    [Fact]
+    public void DisablingInteractionReleasesTheNativeLaserMouseMode()
+    {
+        bool laserEnabled = true;
+        VROverlayInputMethod method = VROverlayInputMethod.Mouse;
+        (bool succeeded, _, bool rollbackFailed) = OpenVrRuntime.UpdateOverlayInputMethods(
+            [11],
+            VROverlayInputMethod.Mouse,
+            VROverlayInputMethod.None,
+            (_, value) =>
+            {
+                method = value;
+                return EVROverlayError.None;
+            },
+            (_, flag, value) =>
+            {
+                if (flag == VROverlayFlags.MakeOverlaysInteractiveIfVisible)
+                {
+                    laserEnabled = value;
+                }
+                return EVROverlayError.None;
+            }
+        );
+
+        Assert.True(succeeded);
+        Assert.False(rollbackFailed);
+        Assert.False(laserEnabled);
+        Assert.Equal(VROverlayInputMethod.None, method);
     }
 
     [Fact]
@@ -228,6 +305,30 @@ public sealed class OpenVrRuntimeInteractionTests
         Assert.Equal((12.5, 34.25), position);
         Assert.Equal(12.5, result.X);
         Assert.Equal(34.25, result.Y);
+    }
+
+    [Theory]
+    [InlineData(EVREventType.VREvent_FocusLeave)]
+    [InlineData(EVREventType.VREvent_OverlayHidden)]
+    [InlineData(EVREventType.VREvent_DashboardActivated)]
+    public void InterruptedLaserInputCancelsHeldPanelInteraction(EVREventType eventType)
+    {
+        (double X, double Y) position = (12, 34);
+        bool converted = OpenVrRuntime.TryCreatePointerEvent(
+            "PlotJumpInfo",
+            new VREvent_t { eventType = (uint)eventType },
+            ref position,
+            out VrOverlayPointerEvent? result
+        );
+
+        Assert.True(converted);
+        Assert.Equal(VrOverlayPointerEventKind.Reset, result!.Kind);
+        Assert.Equal(
+            eventType == EVREventType.VREvent_DashboardActivated ? string.Empty : "PlotJumpInfo",
+            result.PlotterName
+        );
+        Assert.Equal(0, result.WheelX);
+        Assert.Equal(0, result.WheelY);
     }
 
     [Theory]

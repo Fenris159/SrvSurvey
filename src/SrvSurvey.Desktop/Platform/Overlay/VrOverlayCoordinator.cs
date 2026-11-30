@@ -223,8 +223,19 @@ public sealed class VrOverlayCoordinator : IDisposable
     {
         if (pointerEvent.Kind == VrOverlayPointerEventKind.Reset)
         {
-            ClearDragState();
-            inputRouter?.Reset();
+            if (string.IsNullOrEmpty(pointerEvent.PlotterName))
+            {
+                ClearDragState();
+                inputRouter?.Reset();
+            }
+            else
+            {
+                if (string.Equals(activeDragPlotter, pointerEvent.PlotterName, StringComparison.Ordinal))
+                {
+                    ClearDragState();
+                }
+                inputRouter?.ResetPlotter(pointerEvent.PlotterName);
+            }
             return;
         }
 
@@ -690,10 +701,7 @@ public sealed class VrOverlayCoordinator : IDisposable
     {
         foreach (VrOverlayPointerEvent pendingEvent in runtime.PollPointerEvents())
         {
-            if (
-                pendingEvent.Kind != VrOverlayPointerEventKind.Reset
-                && replacedPlotters.Contains(pendingEvent.PlotterName)
-            )
+            if (replacedPlotters.Contains(pendingEvent.PlotterName))
             {
                 continue;
             }
@@ -708,10 +716,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         for (int index = 0; index < count; index++)
         {
             VrOverlayPointerEvent queued = retainedPointerEvents.Dequeue();
-            if (
-                queued.Kind == VrOverlayPointerEventKind.Reset
-                || !string.Equals(queued.PlotterName, plotterName, StringComparison.Ordinal)
-            )
+            if (!string.Equals(queued.PlotterName, plotterName, StringComparison.Ordinal))
             {
                 retainedPointerEvents.Enqueue(queued);
             }

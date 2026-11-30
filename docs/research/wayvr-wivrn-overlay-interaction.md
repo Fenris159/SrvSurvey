@@ -82,8 +82,9 @@ would change visual stacking, not connect WayVR's pointer to SrvSurvey's control
 [`LinuxOverlay.cpp`](../../src/SrvSurvey.OpenXrLayer/LinuxOverlay.cpp)
 
 SrvSurvey already binds aim, trigger, grip and stick actions in its own OpenXR
-session and raycasts its own panels. Its cursor is a cyan dot on a hit panel,
-without a visible beam between the controller and panel. Interaction initially
+session and raycasts its own panels. It now draws aiming beams from those same
+poses and retains a cyan hit marker. The [cross-runtime beam investigation](vr-controller-beams.md)
+records the shared renderer and SteamVR's separate native-laser API. Interaction initially
 starts disabled, entering adjustment does not enable it, and the global shortcut
 has no default chord. The draft exposes the same coordinator action through
 desktop buttons and shows the live enabled/disabled state.
