@@ -24,6 +24,26 @@ public sealed class OverlayWindowRegistry
 
     public static OverlayWindowRegistry Shared { get; } = new();
 
+    internal bool UsesOffscreenVrPresentation { get; private set; }
+
+    internal bool IsVrPresentationActive { get; private set; }
+
+    internal event EventHandler? VrPresentationChanged;
+
+    internal void EnableOffscreenVrPresentation() => UsesOffscreenVrPresentation = true;
+
+    internal void SetVrPresentationActive(bool active)
+    {
+        if (!UsesOffscreenVrPresentation || IsVrPresentationActive == active)
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.VerifyAccess();
+        IsVrPresentationActive = active;
+        VrPresentationChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>Reports accepted user gestures from native and combined presenters, excluding automatic placement.</summary>
     internal event Action<Window, PixelPoint>? UserPositionChanged;
 
@@ -206,6 +226,8 @@ public sealed class OverlayWindowRegistry
         suitSuppressed = false;
         sessionSuppressed = false;
         priorityFacts = default;
+        SetVrPresentationActive(false);
+        UsesOffscreenVrPresentation = false;
         ReconcileAndNotify();
     }
 

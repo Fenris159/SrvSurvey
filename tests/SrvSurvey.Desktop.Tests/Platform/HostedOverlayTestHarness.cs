@@ -13,13 +13,11 @@ internal sealed class HostedOverlayTestHarness : IDisposable
         OverlayWindowRegistry? registry = null,
         Func<IGameWindowTracker>? createTracker = null,
         LegacyOverlayLayout? overlayLayout = null,
-        bool useSharedPlatform = false
+        bool useSharedPlatform = false,
+        OverlayPresentationMode presentationMode = OverlayPresentationMode.MultipleWindows
     )
     {
-        var decision = new OverlayPresentationDecision(
-            OverlayPresentationMode.MultipleWindows,
-            "Hosted overlay test session"
-        );
+        var decision = new OverlayPresentationDecision(presentationMode, "Hosted overlay test session");
         var dependencies = new OverlayPresentationSessionDependencies(
             CreatePlatform,
             createTracker ?? CreateTracker,

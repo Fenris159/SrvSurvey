@@ -14,7 +14,7 @@ internal sealed record VrOverlaySurface(
 {
     public static VrOverlaySurface FromWindow(RegisteredOverlayWindow registration) =>
         new(
-            registration.Window,
+            TopLevel.GetTopLevel(registration.RenderSource) ?? registration.Window,
             registration.PlotterName,
             registration.RenderSource,
             registration.IsVisible,

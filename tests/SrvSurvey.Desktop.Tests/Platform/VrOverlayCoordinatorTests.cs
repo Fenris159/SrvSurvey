@@ -24,6 +24,68 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
     );
 
     [AvaloniaFact]
+    public void LiveVrInteractionWorksOutsideCalibrationOnAnIsolatedDisplay()
+    {
+        var registry = new OverlayWindowRegistry();
+        using var harness = new HostedOverlayTestHarness(
+            registry,
+            presentationMode: OverlayPresentationMode.OffscreenVr
+        )
+        {
+            GameWindow = GameWindowSnapshot.Unavailable,
+        };
+        int clicks = 0;
+        using HostedOverlayWindow host = harness.Session.HostPassiveWindow(
+            new PassiveOverlayWindowDefinition(
+                "PlotJumpInfo",
+                _ =>
+                {
+                    var button = new Button
+                    {
+                        Width = 240,
+                        Height = 100,
+                        Content = "Live action",
+                    };
+                    button.Click += (_, _) => clicks++;
+                    return new Window { Width = 240, Content = button };
+                },
+                (_, _) => default
+            )
+        );
+        host.Reconcile(true);
+        VrOverlayViewModel model = CreateViewModel();
+        var runtime = new StubOpenVrRuntime();
+        using var coordinator = new VrOverlayCoordinator(model, registry, runtime);
+        Assert.Empty(registry.Snapshot());
+
+        model.Enabled = true;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.False(model.IsAdjusting);
+        Assert.True(Assert.Single(registry.Snapshot()).IsVisible);
+        Assert.Contains("PlotJumpInfo", runtime.Frames.Keys);
+        Assert.True(coordinator.ToggleInteraction());
+        runtime.PointerEvents.Enqueue(
+            new VrOverlayPointerEvent("PlotJumpInfo", VrOverlayPointerEventKind.LeftButtonDown, 20, 20)
+        );
+        runtime.PointerEvents.Enqueue(
+            new VrOverlayPointerEvent("PlotJumpInfo", VrOverlayPointerEventKind.LeftButtonUp, 20, 20)
+        );
+        coordinator.PollInteractionEvents();
+        Assert.Equal(1, clicks);
+        Assert.True(coordinator.ToggleInteraction());
+        Assert.False(model.IsInteractionEnabled);
+
+        model.Enabled = false;
+        Assert.Empty(registry.Snapshot());
+        model.Enabled = true;
+        Assert.True(Assert.Single(registry.Snapshot()).IsVisible);
+        coordinator.Dispose();
+        Assert.Empty(registry.Snapshot());
+    }
+
+    [AvaloniaFact]
     public void DesktopControlsToggleTheHeadsetPointerWithoutAGlobalShortcut()
     {
         VrOverlayViewModel model = CreateViewModel();

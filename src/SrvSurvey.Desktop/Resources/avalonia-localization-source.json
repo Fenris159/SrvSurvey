@@ -69743,6 +69743,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/LinuxOpenXrOverlayRuntime.cs"
   },
   {
+    "Text": "The {0} panel has no renderable content.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OffscreenLiveOverlayPresentation.cs"
+  },
+  {
     "Text": "The {0} profile value limit of {1} was exceeded by {2}. Large JSON files in systems or mining-search-cache can exceed this limit.",
     "IsFormat": true,
     "SourceKinds": [

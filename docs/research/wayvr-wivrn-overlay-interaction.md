@@ -24,8 +24,13 @@ outside this draft.
 The practical route is to launch SrvSurvey on the host desktop, access its main
 window through WayVR's desktop mirror, and enable SrvSurvey's pointer explicitly
 when operating native VR panels. The calibration roots address the direct-app
-ghost-window path. Full direct-app live overlay support still needs presentation
-independent of desktop game-window discovery.
+ghost-window path. Direct-app live panels now use the same offscreen boundary with their actual
+workspace models. A connected VR session replaces the desktop window eligibility
+gate in this launch mode; user, vehicle, session and panel visibility policies
+remain in force. The source window is constructed for existing typed factories
+and theme registration but is never shown. Its reusable content renders and
+receives input in the offscreen root. Explicit desktop host overrides remain
+available; desktop-only zoom/alignment helpers are suppressed in this mode.
 
 ## Checked versions and evidence limits
 
@@ -129,8 +134,10 @@ also firing while SrvSurvey interaction is enabled.
 
 **Source facts:** WayVR launches apps with its own Wayland socket and XWayland
 display, plus `WAYVR_DISPLAY_AUTH` and toolkit backend hints. Avalonia's X11
-backend connects to that display. SrvSurvey's default X11 game-window tracker
-cannot find the host desktop's Elite window across separate X servers.
+backend connects to that display. SrvSurvey's default X11 tracker searches its connected X server. Its wrapper
+can bridge a discovered/validated Gamescope display, but it has no general
+WayVR-to-host display bridge. Thus an Elite mirror visible on the host desktop
+does not establish that a directly launched SrvSurvey can discover or follow it.
 [`WayVR launch environment`](https://github.com/wayvr-org/wayvr/blob/cb3aa42bd91aeda0e4d0de91593a6f878350c757/wayvr/src/backend/wayvr/mod.rs),
 [`X11GameWindowTracker`](../../src/SrvSurvey.Desktop/Platform/Overlay/X11GameWindowTracker.cs),
 [`HostedOverlayWindow`](../../src/SrvSurvey.Desktop/Platform/Overlay/HostedOverlayWindow.cs)
@@ -172,8 +179,11 @@ The target design is a render/input root that never maps an OS window, retaining
 natural panel measurement, theme resources, bitmap rendering, nested control hit
 testing, pointer capture and clean disposal. Keep normal desktop `Window`
 registrations intact and give VR calibration a `TopLevel`-based surface
-boundary. Live VR sources also need independence from desktop game-window
-visibility for direct WayVR launching to work reliably.
+boundary. Live VR sources use this boundary when WayVR's launch marker is present on
+Linux. Native runtime readiness activates the live hosts; disconnect/deactivation
+parks them. The registry retains the existing shared-presentation visibility
+contract and resolves each render source's actual top-level for pointer routing.
+Source content keeps its bindings, natural width, theme and saved layout.
 
 The isolated `OffscreenVrOverlayRoot` adapter uses an explicitly supplied
 `OffscreenTopLevelImplBase` with no platform surfaces, and
@@ -231,6 +241,17 @@ assembly and calibration session. It rendered `PlotAdjustVR` at 712×410 and
 click-on-release, exposed no native platform handles, and created zero X11
 windows. This confirms the no-window boundary without a WayVR or headset session.
 
+The live-panel X11 check reused a root across three open/close cycles, applied
+model color changes and a 250-to-720 pixel width change, and delivered exactly
+one click-on-release each cycle. No additional X11 window became mapped. A real
+`JumpInfoOverlayWindow` factory also rendered its detached content at 600×132
+with nonblank pixels and no mapped desktop window. These checks exercise the
+production adapter on X11; they do not emulate WayVR's compositor or physical
+Quest controller tracking. The automated integration test separately connects
+a stub VR runtime to a live host with no available desktop game window,
+publishes its panel, clicks outside calibration, disables/re-enables VR, and
+closes the host at coordinator teardown.
+
 The follow-up X11 check also detached and reattached a root at a different width,
 delivered a click to its replacement content, and reopened calibration three times.
 It retained exactly two calibration roots, kept inactive roots hidden with no
@@ -245,8 +266,7 @@ tests cover nested controls, captures, drags and surface replacement separately.
 
 Before leaving draft, check a live headset: native pointer aim/click/scroll,
 preview plane/depth dragging, save/close and return to game, WayVR dashboard
-occlusion, reconnect, and unchanged SteamVR behavior. For full direct-app
-support, additionally prove zero extra WayVR windows, stable aspect ratios,
+occlusion, reconnect, and unchanged SteamVR behavior. For direct-app headset acceptance, additionally prove zero extra WayVR windows, stable aspect ratios,
 correct theme rendering and live panels without a host-display game window. The
 installed AppImage connection-only probe detected WiVRn 26.11 and a headset with
 exit code 0; it created no overlay session. No physical-headset interaction

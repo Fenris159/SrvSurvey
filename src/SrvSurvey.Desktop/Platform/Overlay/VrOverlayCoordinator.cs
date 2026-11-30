@@ -156,6 +156,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
 
         disposed = true;
+        registry.SetVrPresentationActive(false);
         timer.Stop();
         timer.Tick -= OnTimerTick;
         interactionTimer.Stop();
@@ -557,19 +558,21 @@ public sealed class VrOverlayCoordinator : IDisposable
 
     private void SynchronizeCore()
     {
-        IReadOnlyList<VrOverlaySurface> registrations = registry
-            .Snapshot()
-            .Select(VrOverlaySurface.FromWindow)
-            .ToArray();
         string? runtimeMode = modeProvider();
         viewModel.SetCurrentRuntimeMode(runtimeMode);
-        if (!TryEnsureVrRuntimeReady())
+        bool ready = TryEnsureVrRuntimeReady();
+        registry.SetVrPresentationActive(ready);
+        if (!ready)
         {
             calibrationSession.Deactivate();
             calibrationRegistrations = [];
             return;
         }
 
+        IReadOnlyList<VrOverlaySurface> registrations = registry
+            .Snapshot()
+            .Select(VrOverlaySurface.FromWindow)
+            .ToArray();
         VrOverlayHeadPose? pose = null;
         if (viewModel.IsAdjusting && inputRouter?.HasCapture != true && activeDragPlotter is null)
         {

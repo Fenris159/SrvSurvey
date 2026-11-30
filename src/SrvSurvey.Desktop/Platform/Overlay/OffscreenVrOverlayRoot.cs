@@ -7,7 +7,7 @@ using Avalonia.Platform.Surfaces;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
-/// <summary>Owns calibration layout and hit-testing without creating or mapping an OS window.</summary>
+/// <summary>Owns VR panel layout and hit-testing without creating or mapping an OS window.</summary>
 internal sealed class OffscreenVrOverlayRoot : EmbeddableControlRoot
 {
     private const double MaximumHeight = 4096;

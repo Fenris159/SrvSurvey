@@ -187,6 +187,7 @@ internal sealed class HostedOverlayWindow : IDisposable
     private readonly Action<HostedOverlayWindow> removeFromSession;
     private readonly Lock reconciliationGate = new();
     private readonly OverlayContentPlacement contentPlacement = new();
+    private readonly OffscreenLiveOverlayPresentation? offscreenPresentation;
     private bool contentPlacementReady;
     private Window? window;
     private GameWindowSnapshot gameWindow = GameWindowSnapshot.Unavailable;
@@ -218,6 +219,14 @@ internal sealed class HostedOverlayWindow : IDisposable
         overlayLayout = dependencies.OverlayLayout;
         reportDiagnostic = dependencies.ReportDiagnostic;
         windowRegistry = dependencies.WindowRegistry ?? OverlayWindowRegistry.Shared;
+        if (
+            windowRegistry.UsesOffscreenVrPresentation
+            && definition.RequiresLayoutCatalog
+            && definition.ApplyLayoutTheme
+        )
+        {
+            offscreenPresentation = new OffscreenLiveOverlayPresentation(windowRegistry);
+        }
         constrainToGameBounds = dependencies.ConstrainToGameBounds;
         platform =
             dependencies.CreatePlatform()
@@ -268,6 +277,7 @@ internal sealed class HostedOverlayWindow : IDisposable
             TryDispose(platform);
             throw;
         }
+        windowRegistry.VrPresentationChanged += OnVrPresentationChanged;
     }
 
     public event EventHandler? VisibilityChanged;
@@ -276,7 +286,7 @@ internal sealed class HostedOverlayWindow : IDisposable
 
     public OverlayPlatformCapabilities Capabilities => platform.Capabilities;
 
-    internal Window? CurrentWindow => window;
+    internal Window? CurrentWindow => offscreenPresentation?.Window ?? window;
 
     internal GameWindowSnapshot GameWindow => gameWindow;
 
@@ -322,10 +332,12 @@ internal sealed class HostedOverlayWindow : IDisposable
         }
 
         disposed = true;
+        windowRegistry.VrPresentationChanged -= OnVrPresentationChanged;
         Exception? disposalFailure = null;
         Release(() => timer.Stop(), ref disposalFailure);
         Release(() => timer.Tick -= OnTimerTick, ref disposalFailure);
         Release(CloseWindow, ref disposalFailure);
+        Release(() => offscreenPresentation?.Dispose(), ref disposalFailure);
         Release(() => timer.Dispose(), ref disposalFailure);
         Release(() => gameWindowTracker.Dispose(), ref disposalFailure);
         Release(() => platform.Dispose(), ref disposalFailure);
@@ -478,6 +490,12 @@ internal sealed class HostedOverlayWindow : IDisposable
             return;
         }
 
+        if (offscreenPresentation is not null)
+        {
+            ReconcileOffscreenPresentation();
+            return;
+        }
+
         gameWindow = gameWindowTracker.GetSnapshot();
         if (
             !platform.Capabilities.SupportsPassiveOverlay
@@ -523,15 +541,9 @@ internal sealed class HostedOverlayWindow : IDisposable
     /// <summary>Creates the panel and owns its presentation, measurement and screen-change subscriptions.</summary>
     private void OpenWindow()
     {
-        if (definition.BeginPresentation is { } beginPresentation)
+        if (!TryBeginPresentation())
         {
-            bool proceed = beginPresentation();
-            isPresenting = true;
-            if (!proceed)
-            {
-                EndPresentation();
-                return;
-            }
+            return;
         }
 
         Window overlay =
@@ -551,6 +563,46 @@ internal sealed class HostedOverlayWindow : IDisposable
         window = overlay;
         platform.PrepareWindowForShow(overlay);
         overlay.Show();
+    }
+
+    private bool TryBeginPresentation()
+    {
+        if (definition.BeginPresentation is { } beginPresentation)
+        {
+            bool proceed = beginPresentation();
+            isPresenting = true;
+            if (!proceed)
+            {
+                EndPresentation();
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void OnVrPresentationChanged(object? sender, EventArgs eventArgs) => ReconcileOnUiThread();
+
+    private void ReconcileOffscreenPresentation()
+    {
+        if (
+            !wantsWindow
+            || !windowRegistry.IsVrPresentationActive
+            || !windowRegistry.ShouldHost(definition.PlotterName)
+        )
+        {
+            CloseWindow();
+            return;
+        }
+        if (offscreenPresentation!.Window is null)
+        {
+            if (!TryBeginPresentation())
+            {
+                return;
+            }
+            offscreenPresentation.Open(definition, platform.Capabilities, overlayLayout);
+        }
+        SetVisible(offscreenPresentation.Refresh(overlayLayout, definition.PlotterName));
     }
 
     /// <summary>Prepares a shown panel and defers its growth anchor until initial layout is measured.</summary>
@@ -703,6 +755,13 @@ internal sealed class HostedOverlayWindow : IDisposable
     /// <summary>Closes the current presentation and detaches its native lifecycle subscriptions.</summary>
     private void CloseWindow()
     {
+        if (offscreenPresentation is not null)
+        {
+            offscreenPresentation.Close();
+            EndPresentation();
+            SetVisible(false);
+            return;
+        }
         Window? closing = window;
         if (closing is null)
         {

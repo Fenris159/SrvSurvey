@@ -34761,6 +34761,10 @@
       "translation": "Die Overlay-Sitzung {0} wurde während des Startvorgangs beendet."
     },
     {
+      "source": "The {0} panel has no renderable content.",
+      "translation": "Das Bedienfeld {0} enthält keinen darstellbaren Inhalt."
+    },
+    {
       "source": "The {0} profile value limit of {1} was exceeded by {2}. Large JSON files in systems or mining-search-cache can exceed this limit.",
       "translation": "Der {0}-Profilwertgrenzwert von {1} wurde von {2} überschritten. Große JSON-Dateien in Systemen oder im Mining-Such-Cache können diesen Grenzwert überschreiten."
     },
@@ -78137,6 +78141,10 @@
     {
       "source": "The {0} overlay session ended during startup.",
       "translation": "La sesión de superposición {0} finalizó durante el inicio."
+    },
+    {
+      "source": "The {0} panel has no renderable content.",
+      "translation": "El panel {0} no tiene contenido renderizable."
     },
     {
       "source": "The {0} profile value limit of {1} was exceeded by {2}. Large JSON files in systems or mining-search-cache can exceed this limit.",
@@ -121517,6 +121525,10 @@
       "translation": "La session de superposition {0} s'est terminée au démarrage."
     },
     {
+      "source": "The {0} panel has no renderable content.",
+      "translation": "Le panneau {0} n'a aucun contenu rendu."
+    },
+    {
       "source": "The {0} profile value limit of {1} was exceeded by {2}. Large JSON files in systems or mining-search-cache can exceed this limit.",
       "translation": "La limite de valeur du profil {0} de {1} a été dépassée par {2}. Les fichiers JSON volumineux dans les systèmes ou dans le cache de recherche minière peuvent dépasser cette limite."
     },
@@ -164893,6 +164905,10 @@
     {
       "source": "The {0} overlay session ended during startup.",
       "translation": "A sessão de sobreposição {0} terminou durante a inicialização."
+    },
+    {
+      "source": "The {0} panel has no renderable content.",
+      "translation": "O painel {0} não possui conteúdo renderizável."
     },
     {
       "source": "The {0} profile value limit of {1} was exceeded by {2}. Large JSON files in systems or mining-search-cache can exceed this limit.",
@@ -208273,6 +208289,10 @@
       "translation": "Сеанс наложения {0} завершился во время запуска."
     },
     {
+      "source": "The {0} panel has no renderable content.",
+      "translation": "Панель {0} не имеет отображаемого содержимого."
+    },
+    {
       "source": "The {0} profile value limit of {1} was exceeded by {2}. Large JSON files in systems or mining-search-cache can exceed this limit.",
       "translation": "Предел значения профиля {0} {1} был превышен {2}. Большие файлы JSON в системах или кеше поиска могут превышать этот предел."
     },
@@ -251651,6 +251671,10 @@
       "translation": "{0} 覆盖会话在启动期间结束。"
     },
     {
+      "source": "The {0} panel has no renderable content.",
+      "translation": "{0} 面板没有可渲染的内容。"
+    },
+    {
       "source": "The {0} profile value limit of {1} was exceeded by {2}. Large JSON files in systems or mining-search-cache can exceed this limit.",
       "translation": "{2} 超出了 {1} 的 {0} 配置文件值限制。系统或挖掘搜索缓存中的大型 JSON 文件可能会超出此限制。"
     },
@@ -295027,6 +295051,10 @@
     {
       "source": "The {0} overlay session ended during startup.",
       "translation": "* THE {0} OVERLAY SESSION ENDED DURING STARTUP. >>>!"
+    },
+    {
+      "source": "The {0} panel has no renderable content.",
+      "translation": "* THE {0} PANEL HAS NO RENDERABLE CONTENT. >>>!"
     },
     {
       "source": "The {0} profile value limit of {1} was exceeded by {2}. Large JSON files in systems or mining-search-cache can exceed this limit.",

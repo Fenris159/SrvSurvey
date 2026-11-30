@@ -207,7 +207,12 @@ public sealed class GuardianOverlayCoordinator : IDisposable
 
     private void SynchronizeZoomWindow()
     {
-        if (disposed || !liveSiteWindow.IsVisible || zoomOverlayUnavailable)
+        if (
+            disposed
+            || presentationSession.UsesOffscreenVrPresentation
+            || !liveSiteWindow.IsVisible
+            || zoomOverlayUnavailable
+        )
         {
             CloseZoomWindow();
             return;

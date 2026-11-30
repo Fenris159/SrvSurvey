@@ -166,7 +166,13 @@ public sealed class MineMapOverlayCoordinator : IDisposable
 
     private void SynchronizeAlignmentWindow()
     {
-        if (disposed || suppressed || !mineMap.ShouldShowAlignmentHelper || alignmentUnavailable)
+        if (
+            disposed
+            || presentationSession.UsesOffscreenVrPresentation
+            || suppressed
+            || !mineMap.ShouldShowAlignmentHelper
+            || alignmentUnavailable
+        )
         {
             CloseAlignmentWindow();
             return;
@@ -261,7 +267,13 @@ public sealed class MineMapOverlayCoordinator : IDisposable
 
     private void SynchronizeZoomWindow()
     {
-        if (disposed || !hostedWindow.IsVisible || hostedWindow.CurrentWindow is not { } mapWindow || zoomUnavailable)
+        if (
+            disposed
+            || presentationSession.UsesOffscreenVrPresentation
+            || !hostedWindow.IsVisible
+            || hostedWindow.CurrentWindow is not { } mapWindow
+            || zoomUnavailable
+        )
         {
             CloseZoomWindow();
             return;

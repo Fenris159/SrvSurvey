@@ -4,6 +4,7 @@ public enum OverlayPresentationMode
 {
     MultipleWindows,
     CombinedWindow,
+    OffscreenVr,
 }
 
 public sealed record OverlayPresentationDecision(OverlayPresentationMode Mode, string Reason);
@@ -20,7 +21,8 @@ public static class OverlayPresentationModeSelector
             Environment.GetEnvironmentVariable(HostOverrideVariable),
             Environment.GetEnvironmentVariable("GAMESCOPE_WAYLAND_DISPLAY"),
             Environment.GetEnvironmentVariable("GAMESCOPE_DISPLAY"),
-            Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP")
+            Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP"),
+            isWayVrApp: !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WAYVR_DISPLAY_AUTH"))
         );
     }
 
@@ -29,7 +31,8 @@ public static class OverlayPresentationModeSelector
         string? hostOverride,
         string? gamescopeWaylandDisplay,
         string? gamescopeDisplay,
-        string? currentDesktop
+        string? currentDesktop,
+        bool isWayVrApp = false
     )
     {
         ArgumentNullException.ThrowIfNull(capabilities);
@@ -60,6 +63,20 @@ public static class OverlayPresentationModeSelector
                     OverlayPresentationMode.MultipleWindows,
                     "The combined overlay window was requested, but this display host does not expose the required native window controls."
                 );
+        }
+
+        if (
+            isWayVrApp
+            && capabilities.Host
+                is OverlayHostKind.LinuxX11
+                    or OverlayHostKind.LinuxXWayland
+                    or OverlayHostKind.LinuxWayland
+        )
+        {
+            return new OverlayPresentationDecision(
+                OverlayPresentationMode.OffscreenVr,
+                "WayVR launched this application on its private display; live VR panels render without desktop overlay windows."
+            );
         }
 
         if (

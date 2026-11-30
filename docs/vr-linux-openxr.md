@@ -82,14 +82,23 @@ WayVR draws above SrvSurvey. **Close / discard unsaved** in calibration turns
 off interaction enabled during that adjustment. If it was already enabled
 before adjustment, toggle it off explicitly when finished.
 
-For now, launch SrvSurvey on the normal desktop and use WayVR's desktop mirror
-to access its main window. Desktop calibration controls work while SrvSurvey's
-OpenXR pointer is disabled. Direct launching inside WayVR gives SrvSurvey an
-isolated XWayland display, where live desktop panels cannot find Elite's window
-on the host display. Calibration now uses offscreen render/input roots, so it
-creates no per-panel desktop windows for WayVR to capture or resize. Full live
-overlay support in that isolated display remains incomplete, so the desktop
-launch route is still recommended.
+You can launch SrvSurvey on the normal desktop and access its main window through
+WayVR's desktop mirror, or launch it directly as a WayVR application. A direct
+launch is detected from the presence of WayVR's launch marker. Live VR panels
+then reuse their real game-data models in offscreen roots instead of mapping
+individual desktop windows. They follow the connected VR session and normal
+panel visibility rules, without requiring Elite's mirror window to be found or
+foreground on the same X server. Calibration also uses offscreen roots.
+Explicit `SRVSURVEY_OVERLAY_HOST` overrides retain their existing behavior.
+
+The **Toggle VR overlay interaction** shortcut operates live panels outside the
+editor as well as calibration. Use the same action's desktop button if the
+configured keyboard shortcut is unavailable in the current compositor. Desktop
+calibration controls work while SrvSurvey's OpenXR pointer is disabled. Direct
+VR presentation requires VR overlays to be enabled and connected; it stops when
+they disconnect. Desktop-only mining alignment and separate zoom helper windows
+are not opened on the private display. Screen-capture features still require
+access to the game's desktop window.
 
 WayVR's `block_game_input: true` also blocks other overlay clients, including
 SrvSurvey, while hovering a WayVR window. Keep it `false` when using SrvSurvey's
