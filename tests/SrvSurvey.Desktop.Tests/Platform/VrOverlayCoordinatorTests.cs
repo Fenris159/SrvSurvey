@@ -285,7 +285,7 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         Assert.Equal(712, originalSize.Width);
 
         // WayVR's XWayland bridge configures a mapped toplevel to its fallback size.
-        Control content = Assert.IsAssignableFrom<Control>(controls.RenderSource);
+        Control content = Assert.IsType<Control>(controls.RenderSource, exactMatch: false);
         content.Measure(new Size(1920, 1080));
         content.Arrange(new Rect(0, 0, 1920, 1080));
 
