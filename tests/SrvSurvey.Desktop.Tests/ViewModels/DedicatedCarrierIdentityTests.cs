@@ -951,6 +951,7 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
             squadronCallsign: "SQU-002",
             includeIds: false
         );
+        snapshot = capi;
         string savedPath = fc.LoadedSavedRoutePath!;
         string progressPath = Path.Combine(
             Path.GetDirectoryName(savedPath)!,
@@ -1117,6 +1118,7 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
         await resetFc.ApplyJournalEventsAsync([personalJump]);
         await resetFc.ResetAsync();
         resetFc.SetProgressThrough(0, true);
+        resetSnapshot = snapshot;
         await resetFc.ApplyCarrierAccountSnapshotAsync(snapshot);
         Assert.Equal(1, resetFc.ReachedCount);
     }
@@ -1192,6 +1194,204 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
 
         Assert.Equal(2, fc.ReachedCount);
         Assert.Contains("Depot: 981 t", fc.CarrierFuelSummary);
+    }
+
+    [Fact]
+    public async Task ProvisionalCarrierLocationDoesNotDropRealPersonalArrivalBeforeCapiLoads()
+    {
+        FrontierAccountSnapshot? snapshot = null;
+        var library = new FollowRouteStore(Path.Combine(directory, "provisional-defer"), FollowRouteKind.FleetCarrier);
+        RouteWorkspaceViewModel fc = await CreateAsync(
+            library,
+            FollowRouteCarrierKind.Personal,
+            saved: true,
+            carrierSnapshotSource: () => snapshot
+        );
+
+        // Provisional personal CarrierLocation for unrelated ID 999 at A arrives before CAPI or stats.
+        fc.ApplyFleetCarrierJumpEvents([
+            Event("CarrierLocation", "\"CarrierID\":999,\"CarrierType\":\"FleetCarrier\",\"StarSystem\":\"A\""),
+        ]);
+
+        // Real personal carrier (ID 3705241088) arrives at B with a matching CarrierType.
+        now = Origin.AddMinutes(16);
+        await fc.ApplyJournalEventsAsync([
+            Event(
+                "CarrierLocation",
+                "\"CarrierID\":3705241088,\"CarrierType\":\"FleetCarrier\",\"StarSystem\":\"B\",\"SystemAddress\":2"
+            ),
+            Event(
+                "CarrierLocation",
+                "\"CarrierID\":3705241099,\"CarrierType\":\"SquadronCarrier\",\"StarSystem\":\"C\",\"SystemAddress\":3"
+            ),
+        ]);
+        Assert.Equal(1, fc.ReachedCount);
+
+        // Once CAPI confirms ID 3705241088, the provisional conflict clears and B reconciles (while Squadron C stays ignored).
+        snapshot = CreateCapiSnapshot(personalCallsign: "T2X-58F", squadronCallsign: "SQU-002", includeIds: true);
+        await fc.ApplyCarrierAccountSnapshotAsync(snapshot);
+
+        Assert.Equal(2, fc.ReachedCount);
+        Assert.Equal("C", fc.NextHopName);
+    }
+
+    [Fact]
+    public async Task StaleCarrierAccountSnapshotIsSkippedWhenSnapshotChangesWhileWaiting()
+    {
+        FrontierAccountSnapshot oldSnapshot = CreateCapiSnapshot(
+            personalCallsign: "OLD-001",
+            squadronCallsign: "OSQ-002",
+            includeIds: true
+        );
+        FrontierAccountSnapshot? currentSnapshot = null;
+        var library = new FollowRouteStore(Path.Combine(directory, "stale-snapshot"), FollowRouteKind.FleetCarrier);
+        RouteWorkspaceViewModel fc = await CreateAsync(
+            library,
+            FollowRouteCarrierKind.Personal,
+            saved: true,
+            carrierSnapshotSource: () => currentSnapshot
+        );
+
+        now = Origin.AddMinutes(16);
+        await fc.ApplyJournalEventsAsync([
+            Event(
+                "CarrierJump",
+                "\"Docked\":true,\"StationName\":\"OLD-001\",\"StationType\":\"FleetCarrier\",\"MarketID\":3705241088,\"StarSystem\":\"B\",\"SystemAddress\":2"
+            ),
+        ]);
+        Assert.Equal(1, fc.ReachedCount);
+
+        // Commander switches away before the previously captured snapshot reaches ApplyCarrierAccountSnapshotAsync.
+        await fc.ApplyCarrierAccountSnapshotAsync(oldSnapshot);
+        Assert.Equal(1, fc.ReachedCount);
+        Assert.DoesNotContain("OLD-001", fc.CarrierFuelSummary);
+
+        // Applying a newer snapshot still succeeds when it matches the active source.
+        FrontierAccountSnapshot newSnapshot = CreateCapiSnapshot(
+            personalCallsign: "NEW-001",
+            squadronCallsign: "NSQ-002",
+            includeIds: true
+        );
+        currentSnapshot = newSnapshot;
+        await fc.ApplyCarrierAccountSnapshotAsync(newSnapshot);
+        Assert.Contains("NEW-001", fc.CarrierFuelSummary);
+        Assert.Equal(1, fc.ReachedCount);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConfirmedAheadCarrierArrivalAppliesAfterEarlierUnresolvedStopResolves(bool saved)
+    {
+        FrontierAccountSnapshot capiWithoutIds = CreateCapiSnapshot(
+            personalCallsign: "T2X-58F",
+            squadronCallsign: "SQU-002",
+            includeIds: false
+        );
+        FrontierAccountSnapshot? snapshot = capiWithoutIds;
+        var library = new FollowRouteStore(
+            Path.Combine(directory, $"ahead-arrival-{saved}"),
+            FollowRouteKind.FleetCarrier
+        );
+        var routes = new Routes();
+        var fc = new RouteWorkspaceViewModel(
+            new FollowRouteService(library.ForCarrier(FollowRouteCarrierKind.Personal)),
+            new RouteNameImporter(new Resolver()),
+            routes,
+            new RouteWorkspaceOptions(
+                FollowRouteKind.FleetCarrier,
+                UtcNow: () => now,
+                PlannerClient: routes,
+                CarrierSnapshotSource: () => snapshot,
+                DedicatedCarrier: FollowRouteCarrierKind.Personal
+            )
+        );
+        workspaces.Add(fc);
+        await fc.UpdateContextAsync("F1", "A", 1, new(0, 0, 0));
+        await fc.ImportNamesAsync(["A", "B", "C", "D"]);
+        fc.SetProgressThrough(0, true);
+        await fc.FlushWorkspaceAsync();
+        if (saved)
+        {
+            fc.SaveAsName = "FourHop";
+            await fc.ConfirmSaveAsAsync();
+        }
+        await fc.ApplyCarrierAccountSnapshotAsync(capiWithoutIds);
+
+        // Stop B arrives as an untyped CarrierLocation before the personal CarrierID is known.
+        now = Origin.AddMinutes(16);
+        await fc.ApplyJournalEventsAsync([
+            Event("CarrierLocation", "\"CarrierID\":3705241088,\"StarSystem\":\"B\",\"SystemAddress\":2"),
+        ]);
+        Assert.Equal(1, fc.ReachedCount);
+        Assert.Equal("B", fc.NextHopName);
+
+        // Stop C arrives as a callsign-confirmed CarrierJump (without MarketID) while B is still unresolved.
+        now = Origin.AddMinutes(36);
+        await fc.ApplyJournalEventsAsync([
+            Event(
+                "CarrierJump",
+                "\"Docked\":true,\"StationName\":\"T2X-58F\",\"StationType\":\"FleetCarrier\",\"StarSystem\":\"C\",\"SystemAddress\":3"
+            ),
+        ]);
+        Assert.Equal(1, fc.ReachedCount);
+
+        // An unrelated journal event runs reconciliation before the ID arrives and must not drop C.
+        now = Origin.AddMinutes(37);
+        await fc.ApplyJournalEventsAsync([
+            Event("Docked", "\"StationName\":\"Jameson Memorial\",\"StationType\":\"Orbis\""),
+        ]);
+        Assert.Equal(1, fc.ReachedCount);
+
+        // Once CAPI supplies CarrierID 3705241088, both B and C apply in sequence.
+        snapshot = CreateCapiSnapshot(personalCallsign: "T2X-58F", squadronCallsign: "SQU-002", includeIds: true);
+        await fc.ApplyCarrierAccountSnapshotAsync(snapshot);
+
+        Assert.Equal(3, fc.ReachedCount);
+        Assert.Equal("D", fc.NextHopName);
+
+        // When the earlier unresolved B belonged to a different carrier, reconciling drops both B and the ahead C.
+        var rejectedLibrary = new FollowRouteStore(
+            Path.Combine(directory, $"ahead-rejected-{saved}"),
+            FollowRouteKind.FleetCarrier
+        );
+        FrontierAccountSnapshot? rejectedSnapshot = capiWithoutIds;
+        var rejectedFc = new RouteWorkspaceViewModel(
+            new FollowRouteService(rejectedLibrary.ForCarrier(FollowRouteCarrierKind.Personal)),
+            new RouteNameImporter(new Resolver()),
+            routes,
+            new RouteWorkspaceOptions(
+                FollowRouteKind.FleetCarrier,
+                UtcNow: () => now,
+                PlannerClient: routes,
+                CarrierSnapshotSource: () => rejectedSnapshot,
+                DedicatedCarrier: FollowRouteCarrierKind.Personal
+            )
+        );
+        workspaces.Add(rejectedFc);
+        await rejectedFc.UpdateContextAsync("F1", "A", 1, new(0, 0, 0));
+        await rejectedFc.ImportNamesAsync(["A", "B", "C", "D"]);
+        rejectedFc.SetProgressThrough(0, true);
+        await rejectedFc.FlushWorkspaceAsync();
+        await rejectedFc.ApplyCarrierAccountSnapshotAsync(capiWithoutIds);
+
+        now = Origin.AddMinutes(50);
+        await rejectedFc.ApplyJournalEventsAsync([
+            Event("CarrierLocation", "\"CarrierID\":9999,\"StarSystem\":\"B\",\"SystemAddress\":2"),
+            Event(
+                "CarrierJump",
+                "\"Docked\":true,\"StationName\":\"T2X-58F\",\"StationType\":\"FleetCarrier\",\"StarSystem\":\"C\",\"SystemAddress\":3"
+            ),
+        ]);
+        rejectedSnapshot = CreateCapiSnapshot(
+            personalCallsign: "T2X-58F",
+            squadronCallsign: "SQU-002",
+            includeIds: true
+        );
+        await rejectedFc.ApplyCarrierAccountSnapshotAsync(rejectedSnapshot);
+
+        Assert.Equal(1, rejectedFc.ReachedCount);
+        Assert.Equal("B", rejectedFc.NextHopName);
     }
 
     private async Task<(RouteWorkspaceViewModel Personal, RouteWorkspaceViewModel Squadron)> CreatePairAsync(

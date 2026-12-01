@@ -981,7 +981,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             || loadedRoute.CarrierKind != selectedCarrierKind;
     }
 
-    private Task ApplyArrivalEventsAsync(
+    private Task<bool> ApplyArrivalEventsAsync(
         IReadOnlyList<JournalEventEnvelope> journalEvents,
         bool recordUnresolved,
         long? fixedSequence = null
@@ -996,45 +996,65 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     }
 
     /// <summary>Advances an unsaved working itinerary without changing its saved library baseline.</summary>
-    private async Task ApplyDraftArrivalEventsAsync(
+    private async Task<bool> ApplyDraftArrivalEventsAsync(
         IReadOnlyList<JournalEventEnvelope> journalEvents,
         bool recordUnresolved,
         long? fixedSequence = null
     )
     {
+        int beforeRevision = workingRouteRevision;
+        bool changed = false;
         foreach (JournalEventEnvelope journalEvent in journalEvents)
         {
+            if (workingRouteRevision != beforeRevision)
+            {
+                break;
+            }
+
             long eventSequence = fixedSequence ?? ++nextCarrierArrivalSequence;
             if (!TryGetArrivalTarget(journalEvent, NextHop, out string? name, out long? address))
             {
-                if (recordUnresolved)
-                {
-                    RecordUnresolvedCarrierArrival(journalEvent, eventSequence);
-                }
+                RecordUnresolvedCarrierArrival(journalEvent, eventSequence, recordUnresolved);
                 continue;
             }
 
-            int beforeRevision = workingRouteRevision;
+            if (CreateSnapshot() is not { } snapshot)
+            {
+                break;
+            }
+
             FollowRouteArrivalResult result = await routeService.ApplyArrivalAsync(
-                CreateSnapshot()!,
+                snapshot,
                 name,
                 address,
                 persist: false
             );
+            if (workingRouteRevision != beforeRevision)
+            {
+                break;
+            }
+
             if (!result.Changed)
             {
+                RecordAheadCarrierArrival(
+                    recordUnresolved,
+                    journalEvent,
+                    eventSequence,
+                    snapshot.GetNavigationHops(),
+                    snapshot.LastReachedIndex,
+                    name,
+                    address
+                );
                 continue;
             }
 
             PrunePendingCarrierArrivalsBefore(eventSequence);
-            if (workingRouteRevision != beforeRevision)
-            {
-                return;
-            }
-
             ApplyDraftArrivalResult(result, journalEvent, name);
+            changed = true;
             await RetainWorkspaceAsync();
         }
+
+        return changed;
     }
 
     private void ApplyDraftArrivalResult(
@@ -1065,7 +1085,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         }
     }
 
-    private async Task ApplyRouteArrivalEventsAsync(
+    private async Task<bool> ApplyRouteArrivalEventsAsync(
         IReadOnlyList<JournalEventEnvelope> journalEvents,
         bool recordUnresolved,
         long? fixedSequence = null
@@ -1081,28 +1101,38 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             .ConfigureAwait(true);
         if (!changed || loadedRoute is null || workingRouteRevision != beforeRevision)
         {
+            return changed;
+        }
+
+        ApplySavedArrivalProgress(loadedRoute);
+        StatusMessage = BuildArrivalStatusMessage(reachedIndex, restarted);
+        await RetainWorkspaceAsync();
+        return true;
+    }
+
+    private void ApplySavedArrivalProgress(FollowRouteDocument route)
+    {
+        if (HasUnsavedPreferenceEdits(route))
+        {
+            ApplyDraft(
+                route.GetNavigationHops(),
+                route.LastReachedIndex,
+                route.IsActive && !route.IsComplete,
+                AutoCopy,
+                RestockOnlyWhenLow,
+                route.RepeatMode,
+                route.IsReversed
+            );
             return;
         }
 
-        if (IsDirty)
-        {
-            ApplyDraft(
-                loadedRoute.GetNavigationHops(),
-                loadedRoute.LastReachedIndex,
-                loadedRoute.IsActive && !loadedRoute.IsComplete,
-                AutoCopy,
-                RestockOnlyWhenLow,
-                repeatMode,
-                isReversed
-            );
-        }
-        else
-        {
-            ApplyDocument(loadedRoute);
-        }
-        StatusMessage = BuildArrivalStatusMessage(reachedIndex, restarted);
-        await RetainWorkspaceAsync();
+        ApplyDocument(route);
     }
+
+    private bool HasUnsavedPreferenceEdits(FollowRouteDocument route) =>
+        route.AutoCopy != AutoCopy
+        || route.RestockOnlyWhenLow != RestockOnlyWhenLow
+        || !string.Equals(route.Notes?.Trim(), draftNotes?.Trim(), StringComparison.Ordinal);
 
     private async Task<(bool Changed, int? ReachedIndex, bool Restarted)> ProcessArrivalEventsAsync(
         IReadOnlyList<JournalEventEnvelope> journalEvents,
@@ -1116,35 +1146,69 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         bool restarted = false;
         foreach (JournalEventEnvelope journalEvent in journalEvents)
         {
-            long eventSequence = fixedSequence ?? ++nextCarrierArrivalSequence;
-            if (!TryGetArrivalTarget(journalEvent, loadedRoute!.NextHop, out string? name, out long? address))
+            if (workingRouteRevision != beforeRevision || loadedRoute is null)
             {
-                if (recordUnresolved)
-                {
-                    RecordUnresolvedCarrierArrival(journalEvent, eventSequence);
-                }
+                break;
+            }
+
+            long eventSequence = fixedSequence ?? ++nextCarrierArrivalSequence;
+            if (!TryGetArrivalTarget(journalEvent, loadedRoute.NextHop, out string? name, out long? address))
+            {
+                RecordUnresolvedCarrierArrival(journalEvent, eventSequence, recordUnresolved);
                 continue;
             }
 
-            FollowRouteArrivalResult result = await routeService.ApplyArrivalAsync(loadedRoute, name, address);
+            FollowRouteDocument routeBeforeArrival = loadedRoute;
+            FollowRouteArrivalResult result = await routeService.ApplyArrivalAsync(routeBeforeArrival, name, address);
             if (!result.Changed)
             {
+                RecordAheadCarrierArrival(
+                    recordUnresolved && workingRouteRevision == beforeRevision,
+                    journalEvent,
+                    eventSequence,
+                    routeBeforeArrival.GetNavigationHops(),
+                    routeBeforeArrival.LastReachedIndex,
+                    name,
+                    address
+                );
                 continue;
             }
 
-            PrunePendingCarrierArrivalsBefore(eventSequence);
-            loadedRoute = result.Route;
-            if (result.Restarted && workingRouteRevision == beforeRevision)
-            {
-                ApplyDocument(result.Route);
-                CaptureCarrierFuel(journalEvent);
-            }
             changed = true;
             reachedIndex = result.ReachedIndex;
             restarted = result.Restarted;
+            if (!ApplyCommittedSavedArrival(routeBeforeArrival, result, journalEvent, eventSequence, beforeRevision))
+            {
+                break;
+            }
         }
 
         return (changed, reachedIndex, restarted);
+    }
+
+    private bool ApplyCommittedSavedArrival(
+        FollowRouteDocument routeBeforeArrival,
+        FollowRouteArrivalResult result,
+        JournalEventEnvelope journalEvent,
+        long eventSequence,
+        int beforeRevision
+    )
+    {
+        PrunePendingCarrierArrivalsBefore(eventSequence);
+        if (ReferenceEquals(loadedRoute, routeBeforeArrival))
+        {
+            loadedRoute = result.Route;
+        }
+        if (workingRouteRevision != beforeRevision)
+        {
+            return false;
+        }
+        if (result.Restarted)
+        {
+            ApplySavedArrivalProgress(result.Route);
+            CaptureCarrierFuel(journalEvent);
+        }
+        return true;
     }
 
     private static bool HasArrivalDestination(JournalEventEnvelope journalEvent) =>

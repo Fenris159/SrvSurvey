@@ -139,6 +139,11 @@ public sealed partial class RouteWorkspaceViewModel
         await arrivalLock.WaitAsync().ConfigureAwait(true);
         try
         {
+            if (carrierSnapshotSource is not null && !ReferenceEquals(carrierSnapshotSource(), snapshot))
+            {
+                return;
+            }
+
             latestCarrierFuel = carrierObservations.Read(snapshot, selectedCarrierKind, draftHops);
             PresentCarrierFuel();
             if (loadedRoute is null || !HasRoute || pendingCarrierArrivals.Count == 0)
@@ -182,16 +187,50 @@ public sealed partial class RouteWorkspaceViewModel
     private void PrunePendingCarrierArrivalsBefore(long sequence) =>
         pendingCarrierArrivals.RemoveAll(entry => entry.Sequence < sequence);
 
-    private void RecordUnresolvedCarrierArrival(JournalEventEnvelope journalEvent, long sequence)
+    private void RecordUnresolvedCarrierArrival(JournalEventEnvelope journalEvent, long sequence, bool recordUnresolved)
     {
         if (
-            !IsFleetCarrierWorkspace
+            !recordUnresolved
+            || !IsFleetCarrierWorkspace
             || !IsActive
             || NextHop is null
             || !HasArrivalDestination(journalEvent)
             || !carrierObservations.IsUnresolvedCarrierArrival(journalEvent)
-            || pendingCarrierArrivals.Any(entry => ReferenceEquals(entry.Event, journalEvent))
         )
+        {
+            return;
+        }
+
+        AddPendingCarrierArrival(journalEvent, sequence);
+    }
+
+    private void RecordAheadCarrierArrival(
+        bool recordUnresolved,
+        JournalEventEnvelope journalEvent,
+        long sequence,
+        IReadOnlyList<FollowRouteHop> navigationHops,
+        int currentLastReachedIndex,
+        string systemName,
+        long? systemAddress
+    )
+    {
+        if (
+            !recordUnresolved
+            || !IsFleetCarrierWorkspace
+            || !IsActive
+            || !HasPendingUnresolvedCarrierArrival()
+            || !IsFutureRouteHop(navigationHops, currentLastReachedIndex, systemName, systemAddress)
+        )
+        {
+            return;
+        }
+
+        AddPendingCarrierArrival(journalEvent, sequence);
+    }
+
+    private void AddPendingCarrierArrival(JournalEventEnvelope journalEvent, long sequence)
+    {
+        if (pendingCarrierArrivals.Any(entry => ReferenceEquals(entry.Event, journalEvent)))
         {
             return;
         }
@@ -203,6 +242,9 @@ public sealed partial class RouteWorkspaceViewModel
         pendingCarrierArrivals.Add(new PendingCarrierArrival(journalEvent, sequence));
     }
 
+    private bool HasPendingUnresolvedCarrierArrival() =>
+        pendingCarrierArrivals.Any(entry => carrierObservations.IsUnresolvedCarrierArrival(entry.Event));
+
     private async Task ReconcilePendingCarrierArrivalsAsync()
     {
         if (!IsFleetCarrierWorkspace || pendingCarrierArrivals.Count == 0)
@@ -210,20 +252,14 @@ public sealed partial class RouteWorkspaceViewModel
             return;
         }
 
+        int beforeRevision = workingRouteRevision;
         int index = 0;
-        while (index < pendingCarrierArrivals.Count)
+        while (index < pendingCarrierArrivals.Count && workingRouteRevision == beforeRevision)
         {
             PendingCarrierArrival pending = pendingCarrierArrivals[index];
             if (carrierObservations.AcceptsArrival(pending.Event, NextHop))
             {
-                await ApplyArrivalEventsAsync([pending.Event], recordUnresolved: false, pending.Sequence)
-                    .ConfigureAwait(true);
-                int currentIndex = pendingCarrierArrivals.IndexOf(pending);
-                if (currentIndex >= 0)
-                {
-                    pendingCarrierArrivals.RemoveAt(currentIndex);
-                    index = currentIndex;
-                }
+                index = await ReconcileAcceptedPendingArrivalAsync(pending, index).ConfigureAwait(true);
                 continue;
             }
 
@@ -235,6 +271,71 @@ public sealed partial class RouteWorkspaceViewModel
 
             index++;
         }
+    }
+
+    private async Task<int> ReconcileAcceptedPendingArrivalAsync(PendingCarrierArrival pending, int index)
+    {
+        bool applied = await ApplyArrivalEventsAsync([pending.Event], recordUnresolved: false, pending.Sequence)
+            .ConfigureAwait(true);
+        int currentIndex = pendingCarrierArrivals.IndexOf(pending);
+        if (currentIndex < 0)
+        {
+            return Math.Min(index, pendingCarrierArrivals.Count);
+        }
+
+        bool hasEarlierUnresolved = pendingCarrierArrivals
+            .Take(currentIndex)
+            .Any(entry => carrierObservations.IsUnresolvedCarrierArrival(entry.Event));
+        if (!applied && hasEarlierUnresolved && IsFutureArrivalEvent(pending.Event))
+        {
+            return currentIndex + 1;
+        }
+
+        pendingCarrierArrivals.RemoveAt(currentIndex);
+        return currentIndex;
+    }
+
+    private bool IsFutureArrivalEvent(JournalEventEnvelope journalEvent)
+    {
+        string systemName = GetString(journalEvent.Payload, "StarSystem") ?? string.Empty;
+        long? systemAddress = GetInt64(journalEvent.Payload, "SystemAddress");
+        if (string.IsNullOrWhiteSpace(systemName) && systemAddress is null)
+        {
+            return false;
+        }
+
+        bool useDraft =
+            !HasSavedRoute
+            || loadedRoute is null
+            || HasUnsavedTrackingEdits()
+            || (IsDirty && repeatMode != FollowRouteRepeatMode.None);
+        (IReadOnlyList<FollowRouteHop> navigationHops, int currentLastReachedIndex) = useDraft
+            ? (draftHops, lastReachedIndex)
+            : (loadedRoute!.GetNavigationHops(), loadedRoute.LastReachedIndex);
+        return IsFutureRouteHop(navigationHops, currentLastReachedIndex, systemName, systemAddress);
+    }
+
+    private static bool IsFutureRouteHop(
+        IReadOnlyList<FollowRouteHop> navigationHops,
+        int currentLastReachedIndex,
+        string systemName,
+        long? systemAddress
+    )
+    {
+        int firstFutureIndex = currentLastReachedIndex < 0 ? 1 : currentLastReachedIndex + 2;
+        for (int index = firstFutureIndex; index < navigationHops.Count; index++)
+        {
+            FollowRouteHop hop = navigationHops[index];
+            if (
+                (systemAddress is not null && hop.SystemAddress == systemAddress)
+                || string.Equals(hop.Name, systemName, StringComparison.OrdinalIgnoreCase)
+            )
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private readonly record struct PendingCarrierArrival(JournalEventEnvelope Event, long Sequence);

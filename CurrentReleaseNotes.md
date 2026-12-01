@@ -37,7 +37,7 @@ explicit reset.
   `libSrvSurveyLinuxOpenXrOverlay.so` in Linux AppImage and portable tarball
   releases so WiVRn and Monado overlays no longer require a system OpenXR loader
   package, while preserving `XR_RUNTIME_JSON` discovery and adding a
-  `--probe-vr` connection check.
+  `--check-linux-openxr <wivrn|monado>` connection check.
 - **Reliable Fleet Carrier and Squadron Carrier itinerary tracking** checks off
   reached waypoints and advances next-hop auto-copy on both `CarrierJump`
   (docked and on-foot) and remote `CarrierLocation` arrivals without cross-carrier

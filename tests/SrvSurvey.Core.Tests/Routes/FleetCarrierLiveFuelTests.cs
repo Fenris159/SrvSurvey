@@ -791,6 +791,94 @@ public sealed class FleetCarrierLiveFuelTests
         );
     }
 
+    [Fact]
+    public void DockedDoesNotLearnKnownOppositeCarrierIdWhenPersonalCapiLacksId()
+    {
+        FrontierCarrierSnapshot personalWithoutId = FrontierCapiSnapshotParser.ParseCarrier(
+            """{"name":{"callsign":"OWN-001"},"currentStarSystem":"A","fuel":1000,"capacity":{"cargoNotForSale":1000,"freeSpace":24000},"cargo":[{"commodity":"tritium","qty":500}]}""",
+            Origin
+        );
+        FrontierCarrierSnapshot squadronWithId = Carrier(2, "SQU-002", 900, 400, 5000);
+        FrontierAccountSnapshot account = Account(personalWithoutId, squadronWithId);
+
+        var journal = new FleetCarrierFuelJournal();
+        journal.Observe([
+            Event(1, "Docked", "\"StationName\":\"OWN-001\",\"StationType\":\"FleetCarrier\",\"MarketID\":2"),
+            Event(2, "CarrierDepositFuel", "\"CarrierID\":2,\"Total\":500"),
+            Event(3, "CarrierStats", "\"CarrierID\":2,\"Callsign\":\"OWN-001\",\"FuelLevel\":400"),
+        ]);
+
+        FleetCarrierFuelSnapshot personal = journal.Read(account, FollowRouteCarrierKind.Personal, Hops())!;
+        Assert.Null(personal.CarrierId);
+        Assert.Equal(1000, personal.TankTonnes);
+
+        // Once a non-conflicting dock supplies the personal carrier ID, subsequent deposits apply normally.
+        journal.Observe([
+            Event(4, "Docked", "\"StationName\":\"OWN-001\",\"StationType\":\"FleetCarrier\",\"MarketID\":1"),
+            Event(5, "CarrierDepositFuel", "\"CarrierID\":1,\"Total\":850"),
+        ]);
+        FleetCarrierFuelSnapshot updated = journal.Read(account, FollowRouteCarrierKind.Personal, Hops())!;
+        Assert.Equal(1, updated.CarrierId);
+        Assert.Equal(850, updated.TankTonnes);
+
+        // Authoritative squadron stats also block learning that squadron ID even when squadron CAPI omits it.
+        var statsJournal = new FleetCarrierFuelJournal();
+        statsJournal.Observe([
+            Event(
+                1,
+                "CarrierStats",
+                "\"CarrierID\":2,\"CarrierType\":\"SquadronCarrier\",\"Callsign\":\"SQU-002\",\"FuelLevel\":900"
+            ),
+            Event(2, "Docked", "\"StationName\":\"OWN-001\",\"StationType\":\"FleetCarrier\",\"MarketID\":2"),
+            Event(3, "CarrierDepositFuel", "\"CarrierID\":2,\"Total\":450"),
+        ]);
+        FleetCarrierFuelSnapshot personalWithoutSquadronCapi = statsJournal.Read(
+            Account(personalWithoutId),
+            FollowRouteCarrierKind.Personal,
+            Hops()
+        )!;
+        Assert.Null(personalWithoutSquadronCapi.CarrierId);
+        Assert.Equal(1000, personalWithoutSquadronCapi.TankTonnes);
+    }
+
+    [Fact]
+    public void PairedCarrierJumpRecoversFuelDebitWhenOffRouteCarrierLocationLackedCoordinates()
+    {
+        FrontierAccountSnapshot account = Account(Carrier(1, "OWN-001", 1000, 500, 1000));
+        double expectedTank = 1000 - FleetCarrierFuelPlanner.JumpFuel(FollowRouteCarrierKind.Personal, 100, 1000, 1000);
+
+        var journal = new FleetCarrierFuelJournal();
+        journal.Observe([Event(10, "CarrierLocation", "\"CarrierID\":1,\"StarSystem\":\"OffRoute\"")]);
+        FleetCarrierFuelSnapshot incomplete = journal.Read(account, FollowRouteCarrierKind.Personal, Hops())!;
+        Assert.Equal("OffRoute", incomplete.SystemName);
+        Assert.Null(incomplete.Position);
+        Assert.Null(incomplete.TankTonnes);
+
+        journal.Observe([
+            Event(12, "CarrierJump", "\"CarrierID\":1,\"StarSystem\":\"OffRoute\",\"StarPos\":[100,0,0]"),
+        ]);
+        FleetCarrierFuelSnapshot recovered = journal.Read(account, FollowRouteCarrierKind.Personal, Hops())!;
+        Assert.Equal(new GalacticCoordinate(100, 0, 0), recovered.Position);
+        Assert.Equal(expectedTank, recovered.TankTonnes);
+        Assert.True(recovered.IsEstimated);
+
+        // A newer explicit fuel reading before the paired CarrierJump must not be overwritten by the recovered estimate.
+        var newerFuelJournal = new FleetCarrierFuelJournal();
+        newerFuelJournal.Observe([
+            Event(10, "CarrierLocation", "\"CarrierID\":1,\"StarSystem\":\"OffRoute\""),
+            Event(11, "CarrierDepositFuel", "\"CarrierID\":1,\"Total\":995"),
+            Event(12, "CarrierJump", "\"CarrierID\":1,\"StarSystem\":\"OffRoute\",\"StarPos\":[100,0,0]"),
+        ]);
+        FleetCarrierFuelSnapshot explicitFuel = newerFuelJournal.Read(
+            account,
+            FollowRouteCarrierKind.Personal,
+            Hops()
+        )!;
+        Assert.Equal(new GalacticCoordinate(100, 0, 0), explicitFuel.Position);
+        Assert.Equal(995, explicitFuel.TankTonnes);
+        Assert.False(explicitFuel.IsEstimated);
+    }
+
     private static FollowRouteHop[] Hops() =>
         [
             new("A", 1, new(0, 0, 0), null, false, false),

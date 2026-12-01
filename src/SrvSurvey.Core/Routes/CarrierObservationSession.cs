@@ -128,7 +128,8 @@ public sealed class CarrierObservationSession(bool dedicated)
             selectedCarrierKind,
             hops,
             through,
-            dedicated ? MatchesDedicatedCarrierMovement : null
+            dedicated ? MatchesDedicatedCarrierMovement : null,
+            IsConfirmedOtherCarrier
         );
         return Fuel;
     }
@@ -179,7 +180,36 @@ public sealed class CarrierObservationSession(bool dedicated)
         };
         return declaredKind is { } kind
             && GetCarrierId(entry) is { } observedId
-            && !CanRecordObservedCarrierId(kind, observedId, isLocationOnly: entry.EventName == CarrierLocationEvent);
+            && IsConfirmedTypedCarrierConflict(
+                kind,
+                observedId,
+                isLocationOnly: entry.EventName == CarrierLocationEvent
+            );
+    }
+
+    private bool IsConfirmedTypedCarrierConflict(FollowRouteCarrierKind kind, long observedId, bool isLocationOnly)
+    {
+        FollowRouteCarrierKind other =
+            kind == FollowRouteCarrierKind.Personal ? FollowRouteCarrierKind.Squadron : FollowRouteCarrierKind.Personal;
+        if (
+            GetAccountCarrierId(other) == observedId
+            || (
+                observedCarrierIds.TryGetValue(other, out ObservedCarrierId otherEntry)
+                && otherEntry.IsAuthoritative
+                && otherEntry.Id == observedId
+            )
+        )
+        {
+            return true;
+        }
+        if (GetAccountCarrierId(kind) is { } accountId && accountId != observedId)
+        {
+            return true;
+        }
+        return isLocationOnly
+            && observedCarrierIds.TryGetValue(kind, out ObservedCarrierId existing)
+            && existing.IsAuthoritative
+            && existing.Id != observedId;
     }
 
     private void TrackAboardCarrier(JournalEventEnvelope entry)
@@ -495,11 +525,15 @@ public sealed class CarrierObservationSession(bool dedicated)
     /// <summary>Reports whether an unaccepted dedicated-carrier arrival could still match once carrier identity loads.</summary>
     public bool IsUnresolvedCarrierArrival(JournalEventEnvelope entry)
     {
-        if (
-            !dedicated
-            || entry.EventName is not (CarrierJumpEvent or CarrierLocationEvent)
-            || GetString(entry.Payload, CarrierTypePropertyName) is not null
-        )
+        if (!dedicated || entry.EventName is not (CarrierJumpEvent or CarrierLocationEvent))
+        {
+            return false;
+        }
+
+        string? type = GetString(entry.Payload, CarrierTypePropertyName);
+        string expectedType =
+            selectedCarrierKind == FollowRouteCarrierKind.Squadron ? SquadronCarrierType : PersonalCarrierType;
+        if (type is not null && !string.Equals(type, expectedType, StringComparison.Ordinal))
         {
             return false;
         }
@@ -511,21 +545,36 @@ public sealed class CarrierObservationSession(bool dedicated)
             return false;
         }
 
-        long? selectedId = ResolveSelectedCarrierId(Fuel?.CarrierId);
+        long? confirmedSelectedId = ResolveConfirmedSelectedCarrierId(Fuel?.CarrierId);
         FrontierCarrierSnapshot? accountCarrier =
             selectedCarrierKind == FollowRouteCarrierKind.Squadron ? account?.SquadronCarrier : account?.Carrier;
         string? knownCallsign = Fuel?.Callsign ?? accountCarrier?.Callsign;
-        if (HasConflictingCarrierIdentity(id, selectedId, callsign, station, knownCallsign))
+        if (HasConflictingCarrierIdentity(id, confirmedSelectedId, callsign, station, knownCallsign))
         {
             return false;
         }
 
-        return (id is not null && selectedId is null) || (hasTextIdentity && string.IsNullOrWhiteSpace(knownCallsign));
+        return (id is not null && confirmedSelectedId is null)
+            || (type is null && hasTextIdentity && string.IsNullOrWhiteSpace(knownCallsign));
+    }
+
+    private long? ResolveConfirmedSelectedCarrierId(long? snapshotId)
+    {
+        long? resolved =
+            snapshotId
+            ?? GetAccountCarrierId(selectedCarrierKind)
+            ?? (
+                observedCarrierIds.TryGetValue(selectedCarrierKind, out ObservedCarrierId observed)
+                && observed.IsAuthoritative
+                    ? observed.Id
+                    : null
+            );
+        return resolved is { } candidate && !IsConfirmedOtherCarrier(candidate) ? candidate : null;
     }
 
     private bool HasConflictingCarrierIdentity(
         long? id,
-        long? selectedId,
+        long? confirmedSelectedId,
         string? callsign,
         string? station,
         string? knownCallsign
@@ -535,15 +584,24 @@ public sealed class CarrierObservationSession(bool dedicated)
         || (string.IsNullOrWhiteSpace(knownCallsign) && MatchesOtherCarrierCallsign(callsign, station))
         || (
             id is { } candidate
-            && (IsKnownOtherCarrier(candidate) || (selectedId is { } selected && candidate != selected))
+            && (IsConfirmedOtherCarrier(candidate) || (confirmedSelectedId is { } selected && candidate != selected))
         );
+
+    private bool IsConfirmedOtherCarrier(long candidate)
+    {
+        FollowRouteCarrierKind other = OtherCarrierKind;
+        return GetAccountCarrierId(other) == candidate
+            || (
+                observedCarrierIds.TryGetValue(other, out ObservedCarrierId observed)
+                && observed.IsAuthoritative
+                && candidate == observed.Id
+            );
+    }
 
     private bool IsKnownOtherCarrier(long candidate)
     {
         FollowRouteCarrierKind other = OtherCarrierKind;
-        FrontierCarrierSnapshot? accountCarrier =
-            other == FollowRouteCarrierKind.Squadron ? account?.SquadronCarrier : account?.Carrier;
-        return accountCarrier?.FuelData?.CarrierId == candidate
+        return GetAccountCarrierId(other) == candidate
             || (observedCarrierIds.TryGetValue(other, out ObservedCarrierId observed) && candidate == observed.Id);
     }
 
