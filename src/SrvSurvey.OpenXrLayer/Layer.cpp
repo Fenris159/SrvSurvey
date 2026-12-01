@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Original SrvSurvey implementation. OpenXR declarations are supplied by the pinned Khronos SDK.
-#include "ControllerBeam.h"
 #include "FrameProtocol.h"
+#include "OpenXrBeamLayer.h"
 #include "OpenXrInteraction.h"
 #include <algorithm>
 #include <atomic>
@@ -553,27 +553,11 @@ std::optional<XrCompositionLayerQuad> ControllerBeamQuad(Session &session, const
         return {};
     uint32_t state = BeamState(beam);
     const auto &pixels = BeamPixels(state);
-    Descriptor descriptor{};
-    descriptor.width = BeamTextureWidth;
-    descriptor.height = BeamTextureHeight;
-    descriptor.length = static_cast<uint32_t>(pixels.size());
-    descriptor.alpha = 1;
     auto &texture = session.beamTextures[index];
-    UploadPixels(session, texture, descriptor, state + 1, pixels.data());
+    UploadPixels(session, texture, BeamImageDescriptor, state + 1, pixels.data());
     if (!texture.ready)
         return {};
-    XrCompositionLayerQuad quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
-    quad.layerFlags =
-        XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT | XR_COMPOSITION_LAYER_UNPREMULTIPLIED_ALPHA_BIT;
-    quad.space = session.local;
-    quad.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
-    quad.subImage.swapchain = texture.handle;
-    quad.subImage.imageRect.extent = {BeamTextureWidth, BeamTextureHeight};
-    const auto &pose = geometry->pose;
-    quad.pose = {{pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w},
-                 {pose.position.x, pose.position.y, pose.position.z}};
-    quad.size = {geometry->width, geometry->height};
-    return quad;
+    return MakeBeamLayer(*geometry, session.local, texture.handle);
 }
 
 bool HasPointerLayerBudget(const Session &session, uint32_t gameLayerCount)

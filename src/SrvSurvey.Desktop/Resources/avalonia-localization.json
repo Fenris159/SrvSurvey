@@ -14837,6 +14837,10 @@
       "translation": "Wenn die Overlay-Unterstützung für Pakete OpenVR oder Linux OpenXR als nicht verfügbar gemeldet wird, installieren Sie SrvSurvey neu und überprüfen Sie, ob das Paket mit der Systemarchitektur übereinstimmt."
     },
     {
+      "source": "If the VR connection fails, restart the selected VR session and use Check connection. For WiVRn or Monado, verify that libvulkan.so.1 is installed. If SrvSurvey reports that packaged OpenXR support is missing, reinstall SrvSurvey.",
+      "translation": "Wenn die VR-Verbindung fehlschlägt, starten Sie die ausgewählte VR-Sitzung neu und wählen Sie „Verbindung prüfen“. Prüfen Sie für WiVRn oder Monado, ob libvulkan.so.1 installiert ist. Wenn SrvSurvey fehlende OpenXR-Unterstützung im Paket meldet, installieren Sie SrvSurvey neu."
+    },
+    {
       "source": "If the existing primary port cannot be identified or the order cannot be verified, the operation reports the problem. Review Raven before trying again.",
       "translation": "Wenn der vorhandene primäre Port nicht identifiziert oder die Bestellung nicht überprüft werden kann, meldet der Betrieb das Problem. Überprüfen Sie Raven, bevor Sie es erneut versuchen."
     },
@@ -16645,8 +16649,8 @@
       "translation": "Linux-Overlays OpenXR erfordern Linux."
     },
     {
-      "source": "Linux OpenXR: packaged XR_EXTX_overlay Vulkan support is ready. Requires libopenxr_loader and Vulkan.",
-      "translation": "Linux OpenXR: verpackt XR_EXTX_overlay Vulkan-Unterstützung ist bereit. Erfordert libopenxr_loader und Vulkan."
+      "source": "Linux OpenXR. The portable package includes the OpenXR loader. WiVRn or Monado requires Vulkan (libvulkan.so.1) and a running headset session.",
+      "translation": "Linux OpenXR. Das portable Paket enthält den OpenXR-Loader. WiVRn oder Monado benötigt Vulkan (libvulkan.so.1) und eine laufende Headset-Sitzung."
     },
     {
       "source": "Linux OpenXR: packaged XR_EXTX_overlay support (libSrvSurveyLinuxOpenXrOverlay.so) is unavailable. Reinstall SrvSurvey or verify that the package matches your system architecture.",
@@ -16661,8 +16665,8 @@
       "translation": "Nur Linux."
     },
     {
-      "source": "Linux packages include the OpenVR client library for SteamVR routes and the XR_EXTX_overlay Vulkan helper for WiVRn and Monado; no custom library location is required, though your Linux distribution must provide libopenxr_loader.so.1 and libvulkan.so.1 for WiVRn or Monado.",
-      "translation": "Linux-Pakete umfassen die OpenVR Client-Bibliothek für SteamVR Routen und den XR_EXTX_overlay Vulkan-Helper für WiVRn und Monado; Es ist kein benutzerdefinierter Bibliotheksspeicherort erforderlich, obwohl Ihre Linux-Distribution libopenxr_loader.so.1 und libvulkan.so.1 für WiVRn oder Monado bereitstellen muss."
+      "source": "Linux portable packages include the OpenVR client library for SteamVR and libopenxr_loader.so.1 with the XR_EXTX_overlay Vulkan helper for WiVRn and Monado. For WiVRn or Monado, install the runtime and your distribution’s Vulkan loader (libvulkan.so.1). No custom library location is required.",
+      "translation": "Portable Linux-Pakete enthalten die OpenVR-Clientbibliothek für SteamVR sowie libopenxr_loader.so.1 und den XR_EXTX_overlay-Vulkan-Helfer für WiVRn und Monado. Installieren Sie für WiVRn oder Monado die Laufzeit und den Vulkan-Loader Ihrer Distribution (libvulkan.so.1). Ein benutzerdefinierter Bibliothekspfad ist nicht erforderlich."
     },
     {
       "source": "Linux: packaged OpenVR support is ready.",
@@ -36915,10 +36919,6 @@
     {
       "source": "VR connection failed",
       "translation": "VR-Verbindung fehlgeschlagen"
-    },
-    {
-      "source": "VR connection failed: restart the selected VR session and use Check connection. On Linux, confirm libopenxr_loader.so.1 and libvulkan.so.1 are installed for WiVRn/Monado and restart SrvSurvey after installing missing loaders, or reinstall SrvSurvey if packaged support is reported unavailable.",
-      "translation": "VR-Verbindung fehlgeschlagen: Starten Sie die ausgewählte VR-Sitzung neu und verwenden Sie „Verbindung prüfen“. Vergewissern Sie sich unter Linux, dass libopenxr_loader.so.1 und libvulkan.so.1 für WiVRn/Monado installiert sind, und starten Sie SrvSurvey neu, nachdem Sie fehlende Loader installiert haben, oder installieren Sie SrvSurvey neu, wenn die Paketunterstützung als nicht verfügbar gemeldet wird."
     },
     {
       "source": "VR overlay adjustment captures and resets orientation through dedicated actions; capability and status are reported when the runtime is unavailable.",
@@ -58219,6 +58219,10 @@
       "translation": "Si se informa que el soporte de superposición empaquetado OpenVR o Linux OpenXR no está disponible, reinstale SrvSurvey y verifique que el paquete coincida con la arquitectura del sistema."
     },
     {
+      "source": "If the VR connection fails, restart the selected VR session and use Check connection. For WiVRn or Monado, verify that libvulkan.so.1 is installed. If SrvSurvey reports that packaged OpenXR support is missing, reinstall SrvSurvey.",
+      "translation": "Si falla la conexión de realidad virtual, reinicia la sesión seleccionada y usa Comprobar conexión. Para WiVRn o Monado, verifica que libvulkan.so.1 esté instalado. Si SrvSurvey indica que falta la compatibilidad con OpenXR incluida en el paquete, reinstala SrvSurvey."
+    },
+    {
       "source": "If the existing primary port cannot be identified or the order cannot be verified, the operation reports the problem. Review Raven before trying again.",
       "translation": "Si no se puede identificar el puerto principal existente o no se puede verificar el pedido, la operación informa el problema. Revise Raven antes de volver a intentarlo."
     },
@@ -60027,8 +60031,8 @@
       "translation": "Las superposiciones de Linux OpenXR requieren Linux."
     },
     {
-      "source": "Linux OpenXR: packaged XR_EXTX_overlay Vulkan support is ready. Requires libopenxr_loader and Vulkan.",
-      "translation": "Linux OpenXR: el soporte de Vulkan empaquetado XR_EXTX_overlay está listo. Requiere libopenxr_loader y Vulkan."
+      "source": "Linux OpenXR. The portable package includes the OpenXR loader. WiVRn or Monado requires Vulkan (libvulkan.so.1) and a running headset session.",
+      "translation": "OpenXR en Linux. El paquete portátil incluye el cargador de OpenXR. WiVRn o Monado necesita Vulkan (libvulkan.so.1) y una sesión activa del visor."
     },
     {
       "source": "Linux OpenXR: packaged XR_EXTX_overlay support (libSrvSurveyLinuxOpenXrOverlay.so) is unavailable. Reinstall SrvSurvey or verify that the package matches your system architecture.",
@@ -60043,8 +60047,8 @@
       "translation": "Sólo Linux."
     },
     {
-      "source": "Linux packages include the OpenVR client library for SteamVR routes and the XR_EXTX_overlay Vulkan helper for WiVRn and Monado; no custom library location is required, though your Linux distribution must provide libopenxr_loader.so.1 and libvulkan.so.1 for WiVRn or Monado.",
-      "translation": "Los paquetes de Linux incluyen la biblioteca cliente OpenVR para rutas SteamVR y el asistente Vulkan XR_EXTX_overlay para WiVRn y Monado; no se requiere una ubicación de biblioteca personalizada, aunque su distribución de Linux debe proporcionar libopenxr_loader.so.1 y libvulkan.so.1 para WiVRn o Monado."
+      "source": "Linux portable packages include the OpenVR client library for SteamVR and libopenxr_loader.so.1 with the XR_EXTX_overlay Vulkan helper for WiVRn and Monado. For WiVRn or Monado, install the runtime and your distribution’s Vulkan loader (libvulkan.so.1). No custom library location is required.",
+      "translation": "Los paquetes portátiles de Linux incluyen la biblioteca cliente de OpenVR para SteamVR y libopenxr_loader.so.1 con el componente auxiliar Vulkan XR_EXTX_overlay para WiVRn y Monado. Para WiVRn o Monado, instala el entorno de ejecución y el cargador de Vulkan de tu distribución (libvulkan.so.1). No se requiere una ubicación personalizada para las bibliotecas."
     },
     {
       "source": "Linux: packaged OpenVR support is ready.",
@@ -80297,10 +80301,6 @@
     {
       "source": "VR connection failed",
       "translation": "La conexión de realidad virtual falló"
-    },
-    {
-      "source": "VR connection failed: restart the selected VR session and use Check connection. On Linux, confirm libopenxr_loader.so.1 and libvulkan.so.1 are installed for WiVRn/Monado and restart SrvSurvey after installing missing loaders, or reinstall SrvSurvey if packaged support is reported unavailable.",
-      "translation": "La conexión de VR falló: reinicie la sesión de VR seleccionada y use Comprobar conexión. En Linux, confirme que libopenxr_loader.so.1 y libvulkan.so.1 estén instalados para WiVRn/Monado y reinicie SrvSurvey después de instalar los cargadores que faltan, o reinstale SrvSurvey si se informa que el soporte del paquete no está disponible."
     },
     {
       "source": "VR overlay adjustment captures and resets orientation through dedicated actions; capability and status are reported when the runtime is unavailable.",
@@ -101601,6 +101601,10 @@
       "translation": "Si la prise en charge de la superposition packagée OpenVR ou Linux OpenXR est signalée indisponible, réinstallez SrvSurvey et vérifiez que le package correspond à l'architecture du système."
     },
     {
+      "source": "If the VR connection fails, restart the selected VR session and use Check connection. For WiVRn or Monado, verify that libvulkan.so.1 is installed. If SrvSurvey reports that packaged OpenXR support is missing, reinstall SrvSurvey.",
+      "translation": "Si la connexion VR échoue, redémarrez la session VR sélectionnée et utilisez Vérifier la connexion. Pour WiVRn ou Monado, vérifiez que libvulkan.so.1 est installé. Si SrvSurvey signale que la prise en charge OpenXR du paquet est absente, réinstallez SrvSurvey."
+    },
+    {
       "source": "If the existing primary port cannot be identified or the order cannot be verified, the operation reports the problem. Review Raven before trying again.",
       "translation": "Si le port principal existant ne peut pas être identifié ou si la commande ne peut pas être vérifiée, l'opération signale le problème. Passez en revue Raven avant de réessayer."
     },
@@ -103409,8 +103413,8 @@
       "translation": "Les superpositions Linux OpenXR nécessitent Linux."
     },
     {
-      "source": "Linux OpenXR: packaged XR_EXTX_overlay Vulkan support is ready. Requires libopenxr_loader and Vulkan.",
-      "translation": "Linux OpenXR : le support Vulkan packagé XR_EXTX_overlay est prêt. Nécessite libopenxr_loader et Vulkan."
+      "source": "Linux OpenXR. The portable package includes the OpenXR loader. WiVRn or Monado requires Vulkan (libvulkan.so.1) and a running headset session.",
+      "translation": "OpenXR sous Linux. Le paquet portable inclut le chargeur OpenXR. WiVRn ou Monado nécessite Vulkan (libvulkan.so.1) et une session active avec le casque."
     },
     {
       "source": "Linux OpenXR: packaged XR_EXTX_overlay support (libSrvSurveyLinuxOpenXrOverlay.so) is unavailable. Reinstall SrvSurvey or verify that the package matches your system architecture.",
@@ -103425,8 +103429,8 @@
       "translation": "Linux uniquement."
     },
     {
-      "source": "Linux packages include the OpenVR client library for SteamVR routes and the XR_EXTX_overlay Vulkan helper for WiVRn and Monado; no custom library location is required, though your Linux distribution must provide libopenxr_loader.so.1 and libvulkan.so.1 for WiVRn or Monado.",
-      "translation": "Les packages Linux incluent la bibliothèque client OpenVR pour les routes SteamVR et l'assistant Vulkan XR_EXTX_overlay pour WiVRn et Monado ; aucun emplacement de bibliothèque personnalisé n'est requis, bien que votre distribution Linux doive fournir libopenxr_loader.so.1 et libvulkan.so.1 pour WiVRn ou Monado."
+      "source": "Linux portable packages include the OpenVR client library for SteamVR and libopenxr_loader.so.1 with the XR_EXTX_overlay Vulkan helper for WiVRn and Monado. For WiVRn or Monado, install the runtime and your distribution’s Vulkan loader (libvulkan.so.1). No custom library location is required.",
+      "translation": "Les paquets portables Linux incluent la bibliothèque cliente OpenVR pour SteamVR et libopenxr_loader.so.1 avec le composant Vulkan XR_EXTX_overlay pour WiVRn et Monado. Pour WiVRn ou Monado, installez le moteur d’exécution et le chargeur Vulkan de votre distribution (libvulkan.so.1). Aucun chemin personnalisé n’est nécessaire pour les bibliothèques."
     },
     {
       "source": "Linux: packaged OpenVR support is ready.",
@@ -123679,10 +123683,6 @@
     {
       "source": "VR connection failed",
       "translation": "La connexion VR a échoué"
-    },
-    {
-      "source": "VR connection failed: restart the selected VR session and use Check connection. On Linux, confirm libopenxr_loader.so.1 and libvulkan.so.1 are installed for WiVRn/Monado and restart SrvSurvey after installing missing loaders, or reinstall SrvSurvey if packaged support is reported unavailable.",
-      "translation": "Échec de la connexion VR : redémarrez la session VR sélectionnée et utilisez Vérifier la connexion. Sous Linux, vérifiez que libopenxr_loader.so.1 et libvulkan.so.1 sont installés pour WiVRn/Monado et redémarrez SrvSurvey après avoir installé les chargeurs manquants, ou réinstallez SrvSurvey si le support packagé est signalé comme indisponible."
     },
     {
       "source": "VR overlay adjustment captures and resets orientation through dedicated actions; capability and status are reported when the runtime is unavailable.",
@@ -144983,6 +144983,10 @@
       "translation": "Se o suporte de sobreposição empacotado OpenVR ou Linux OpenXR for relatado como indisponível, reinstale SrvSurvey e verifique se o pacote corresponde à arquitetura do sistema."
     },
     {
+      "source": "If the VR connection fails, restart the selected VR session and use Check connection. For WiVRn or Monado, verify that libvulkan.so.1 is installed. If SrvSurvey reports that packaged OpenXR support is missing, reinstall SrvSurvey.",
+      "translation": "Se a conexão de RV falhar, reinicie a sessão selecionada e use Verificar conexão. Para WiVRn ou Monado, verifique se libvulkan.so.1 está instalado. Se o SrvSurvey informar que o suporte a OpenXR está ausente no pacote, reinstale o SrvSurvey."
+    },
+    {
       "source": "If the existing primary port cannot be identified or the order cannot be verified, the operation reports the problem. Review Raven before trying again.",
       "translation": "Se a porta primária existente não puder ser identificada ou o pedido não puder ser verificado, a operação reportará o problema. Revise Raven antes de tentar novamente."
     },
@@ -146791,8 +146795,8 @@
       "translation": "As sobreposições do Linux OpenXR requerem Linux."
     },
     {
-      "source": "Linux OpenXR: packaged XR_EXTX_overlay Vulkan support is ready. Requires libopenxr_loader and Vulkan.",
-      "translation": "Linux OpenXR: pacote de suporte Vulkan XR_EXTX_overlay está pronto. Requer libopenxr_loader e Vulkan."
+      "source": "Linux OpenXR. The portable package includes the OpenXR loader. WiVRn or Monado requires Vulkan (libvulkan.so.1) and a running headset session.",
+      "translation": "OpenXR no Linux. O pacote portátil inclui o carregador OpenXR. O WiVRn ou o Monado precisa do Vulkan (libvulkan.so.1) e de uma sessão ativa do headset."
     },
     {
       "source": "Linux OpenXR: packaged XR_EXTX_overlay support (libSrvSurveyLinuxOpenXrOverlay.so) is unavailable. Reinstall SrvSurvey or verify that the package matches your system architecture.",
@@ -146807,8 +146811,8 @@
       "translation": "Apenas Linux."
     },
     {
-      "source": "Linux packages include the OpenVR client library for SteamVR routes and the XR_EXTX_overlay Vulkan helper for WiVRn and Monado; no custom library location is required, though your Linux distribution must provide libopenxr_loader.so.1 and libvulkan.so.1 for WiVRn or Monado.",
-      "translation": "Os pacotes Linux incluem a biblioteca cliente OpenVR para rotas SteamVR e o auxiliar Vulkan XR_EXTX_overlay para WiVRn e Monado; nenhum local de biblioteca personalizado é necessário, embora sua distribuição Linux deva fornecer libopenxr_loader.so.1 e libvulkan.so.1 para WiVRn ou Monado."
+      "source": "Linux portable packages include the OpenVR client library for SteamVR and libopenxr_loader.so.1 with the XR_EXTX_overlay Vulkan helper for WiVRn and Monado. For WiVRn or Monado, install the runtime and your distribution’s Vulkan loader (libvulkan.so.1). No custom library location is required.",
+      "translation": "Os pacotes portáteis para Linux incluem a biblioteca cliente OpenVR para SteamVR e libopenxr_loader.so.1 com o componente auxiliar Vulkan XR_EXTX_overlay para WiVRn e Monado. Para WiVRn ou Monado, instale o ambiente de execução e o carregador Vulkan da sua distribuição (libvulkan.so.1). Não é necessário usar um caminho personalizado para as bibliotecas."
     },
     {
       "source": "Linux: packaged OpenVR support is ready.",
@@ -167061,10 +167065,6 @@
     {
       "source": "VR connection failed",
       "translation": "Falha na conexão VR"
-    },
-    {
-      "source": "VR connection failed: restart the selected VR session and use Check connection. On Linux, confirm libopenxr_loader.so.1 and libvulkan.so.1 are installed for WiVRn/Monado and restart SrvSurvey after installing missing loaders, or reinstall SrvSurvey if packaged support is reported unavailable.",
-      "translation": "Falha na conexão VR: reinicie a sessão VR selecionada e use Verificar conexão. No Linux, confirme libopenxr_loader.so.1 e libvulkan.so.1 estão instalados para WiVRn/Monado e reinicie SrvSurvey após instalar carregadores ausentes ou reinstale SrvSurvey se o suporte do pacote for relatado como indisponível."
     },
     {
       "source": "VR overlay adjustment captures and resets orientation through dedicated actions; capability and status are reported when the runtime is unavailable.",
@@ -188365,6 +188365,10 @@
       "translation": "Если поддержка наложения в пакете OpenVR или Linux OpenXR недоступна, переустановите SrvSurvey и убедитесь, что пакет соответствует архитектуре системы."
     },
     {
+      "source": "If the VR connection fails, restart the selected VR session and use Check connection. For WiVRn or Monado, verify that libvulkan.so.1 is installed. If SrvSurvey reports that packaged OpenXR support is missing, reinstall SrvSurvey.",
+      "translation": "Если подключение к VR не удалось, перезапустите выбранный сеанс VR и нажмите «Проверить подключение». Для WiVRn или Monado убедитесь, что libvulkan.so.1 установлена. Если SrvSurvey сообщает об отсутствии поддержки OpenXR в пакете, переустановите SrvSurvey."
+    },
+    {
       "source": "If the existing primary port cannot be identified or the order cannot be verified, the operation reports the problem. Review Raven before trying again.",
       "translation": "Если существующий основной порт не может быть идентифицирован или порядок не может быть проверен, операция сообщает о проблеме. Прежде чем повторить попытку, просмотрите Raven."
     },
@@ -190173,8 +190177,8 @@
       "translation": "Для наложений Linux OpenXR требуется Linux."
     },
     {
-      "source": "Linux OpenXR: packaged XR_EXTX_overlay Vulkan support is ready. Requires libopenxr_loader and Vulkan.",
-      "translation": "Linux OpenXR: пакетная поддержка Vulkan XR_EXTX_overlay готова. Требуется libopenxr_loader и Vulkan."
+      "source": "Linux OpenXR. The portable package includes the OpenXR loader. WiVRn or Monado requires Vulkan (libvulkan.so.1) and a running headset session.",
+      "translation": "OpenXR в Linux. Переносимый пакет включает загрузчик OpenXR. Для WiVRn или Monado нужны Vulkan (libvulkan.so.1) и активный сеанс гарнитуры."
     },
     {
       "source": "Linux OpenXR: packaged XR_EXTX_overlay support (libSrvSurveyLinuxOpenXrOverlay.so) is unavailable. Reinstall SrvSurvey or verify that the package matches your system architecture.",
@@ -190189,8 +190193,8 @@
       "translation": "Только Линукс."
     },
     {
-      "source": "Linux packages include the OpenVR client library for SteamVR routes and the XR_EXTX_overlay Vulkan helper for WiVRn and Monado; no custom library location is required, though your Linux distribution must provide libopenxr_loader.so.1 and libvulkan.so.1 for WiVRn or Monado.",
-      "translation": "Пакеты Linux включают клиентскую библиотеку OpenVR для маршрутов SteamVR и вспомогательную программу Vulkan XR_EXTX_overlay для WiVRn и Monado; никакого специального местоположения библиотеки не требуется, хотя ваш дистрибутив Linux должен предоставлять libopenxr_loader.so.1 и libvulkan.so.1 для WiVRn или Monado."
+      "source": "Linux portable packages include the OpenVR client library for SteamVR and libopenxr_loader.so.1 with the XR_EXTX_overlay Vulkan helper for WiVRn and Monado. For WiVRn or Monado, install the runtime and your distribution’s Vulkan loader (libvulkan.so.1). No custom library location is required.",
+      "translation": "Переносимые пакеты Linux включают клиентскую библиотеку OpenVR для SteamVR и libopenxr_loader.so.1 со вспомогательным компонентом Vulkan XR_EXTX_overlay для WiVRn и Monado. Для WiVRn или Monado установите среду выполнения и загрузчик Vulkan из вашего дистрибутива (libvulkan.so.1). Указывать собственный путь к библиотекам не нужно."
     },
     {
       "source": "Linux: packaged OpenVR support is ready.",
@@ -210443,10 +210447,6 @@
     {
       "source": "VR connection failed",
       "translation": "Не удалось подключиться к VR"
-    },
-    {
-      "source": "VR connection failed: restart the selected VR session and use Check connection. On Linux, confirm libopenxr_loader.so.1 and libvulkan.so.1 are installed for WiVRn/Monado and restart SrvSurvey after installing missing loaders, or reinstall SrvSurvey if packaged support is reported unavailable.",
-      "translation": "Не удалось подключиться к VR: перезапустите выбранный сеанс VR и используйте «Проверить соединение». В Linux убедитесь, что libopenxr_loader.so.1 и libvulkan.so.1 установлены для WiVRn/Monado, и перезапустите SrvSurvey после установки отсутствующих загрузчиков или переустановите SrvSurvey, если пакетная поддержка недоступна."
     },
     {
       "source": "VR overlay adjustment captures and resets orientation through dedicated actions; capability and status are reported when the runtime is unavailable.",
@@ -231747,6 +231747,10 @@
       "translation": "如果报告软件包 OpenVR 或 Linux OpenXR 覆盖支持不可用，请重新安装 SrvSurvey 并验证软件包是否与系统架构匹配。"
     },
     {
+      "source": "If the VR connection fails, restart the selected VR session and use Check connection. For WiVRn or Monado, verify that libvulkan.so.1 is installed. If SrvSurvey reports that packaged OpenXR support is missing, reinstall SrvSurvey.",
+      "translation": "如果 VR 连接失败，请重启所选的 VR 会话并使用“检查连接”。对于 WiVRn 或 Monado，请确认已安装 libvulkan.so.1。如果 SrvSurvey 报告软件包缺少 OpenXR 支持，请重新安装 SrvSurvey。"
+    },
+    {
       "source": "If the existing primary port cannot be identified or the order cannot be verified, the operation reports the problem. Review Raven before trying again.",
       "translation": "如果无法识别现有主端口或无法验证顺序，则操作会报告问题。在重试之前先回顾一下 Raven。"
     },
@@ -233555,8 +233559,8 @@
       "translation": "Linux OpenXR 覆盖需要 Linux。"
     },
     {
-      "source": "Linux OpenXR: packaged XR_EXTX_overlay Vulkan support is ready. Requires libopenxr_loader and Vulkan.",
-      "translation": "Linux OpenXR：打包 XR_EXTX_overlay Vulkan 支持已准备就绪。需要 libopenxr_loader 和 Vulkan。"
+      "source": "Linux OpenXR. The portable package includes the OpenXR loader. WiVRn or Monado requires Vulkan (libvulkan.so.1) and a running headset session.",
+      "translation": "Linux OpenXR。便携软件包已包含 OpenXR 加载器。WiVRn 或 Monado 需要 Vulkan (libvulkan.so.1) 和正在运行的头显会话。"
     },
     {
       "source": "Linux OpenXR: packaged XR_EXTX_overlay support (libSrvSurveyLinuxOpenXrOverlay.so) is unavailable. Reinstall SrvSurvey or verify that the package matches your system architecture.",
@@ -233571,8 +233575,8 @@
       "translation": "仅限 Linux。"
     },
     {
-      "source": "Linux packages include the OpenVR client library for SteamVR routes and the XR_EXTX_overlay Vulkan helper for WiVRn and Monado; no custom library location is required, though your Linux distribution must provide libopenxr_loader.so.1 and libvulkan.so.1 for WiVRn or Monado.",
-      "translation": "Linux 软件包包括用于 SteamVR 路由的 OpenVR 客户端库以及用于 WiVRn 和 Monado 的 XR_EXTX_overlay Vulkan 帮助程序；不需要自定义库位置，但您的 Linux 发行版必须为 WiVRn 或 Monado 提供 libopenxr_loader.so.1 和 libvulkan.so.1。"
+      "source": "Linux portable packages include the OpenVR client library for SteamVR and libopenxr_loader.so.1 with the XR_EXTX_overlay Vulkan helper for WiVRn and Monado. For WiVRn or Monado, install the runtime and your distribution’s Vulkan loader (libvulkan.so.1). No custom library location is required.",
+      "translation": "Linux 便携软件包包含 SteamVR 所需的 OpenVR 客户端库，以及 WiVRn 和 Monado 所需的 libopenxr_loader.so.1 和 XR_EXTX_overlay Vulkan 辅助组件。使用 WiVRn 或 Monado 时，请安装运行时和发行版提供的 Vulkan 加载器 (libvulkan.so.1)。 无需自定义库路径。"
     },
     {
       "source": "Linux: packaged OpenVR support is ready.",
@@ -253825,10 +253829,6 @@
     {
       "source": "VR connection failed",
       "translation": "VR连接失败"
-    },
-    {
-      "source": "VR connection failed: restart the selected VR session and use Check connection. On Linux, confirm libopenxr_loader.so.1 and libvulkan.so.1 are installed for WiVRn/Monado and restart SrvSurvey after installing missing loaders, or reinstall SrvSurvey if packaged support is reported unavailable.",
-      "translation": "VR 连接失败：重新启动选定的 VR 会话并使用检查连接。在 Linux 上，确认已为 WiVRn/Monado 安装 libopenxr_loader.so.1 和 libvulkan.so.1，并在安装缺少的加载程序后重新启动 SrvSurvey，或者如果报告打包支持不可用，请重新安装 SrvSurvey。"
     },
     {
       "source": "VR overlay adjustment captures and resets orientation through dedicated actions; capability and status are reported when the runtime is unavailable.",
@@ -275129,6 +275129,10 @@
       "translation": "* IF PACKAGED OPENVR OR LINUX OPENXR OVERLAY SUPPORT IS REPORTED UNAVAILABLE, REINSTALL SRVSURVEY AND VERIFY THAT THE PACKAGE MATCHES THE SYSTEM ARCHITECTURE. >>>!"
     },
     {
+      "source": "If the VR connection fails, restart the selected VR session and use Check connection. For WiVRn or Monado, verify that libvulkan.so.1 is installed. If SrvSurvey reports that packaged OpenXR support is missing, reinstall SrvSurvey.",
+      "translation": "* IF THE VR CONNECTION FAILS, RESTART THE SELECTED VR SESSION AND USE CHECK CONNECTION. FOR WIVRN OR MONADO, VERIFY THAT LIBVULKAN.SO.1 IS INSTALLED. IF SRVSURVEY REPORTS THAT PACKAGED OPENXR SUPPORT IS MISSING, REINSTALL SRVSURVEY. >>>!"
+    },
+    {
       "source": "If the existing primary port cannot be identified or the order cannot be verified, the operation reports the problem. Review Raven before trying again.",
       "translation": "* IF THE EXISTING PRIMARY PORT CANNOT BE IDENTIFIED OR THE ORDER CANNOT BE VERIFIED, THE OPERATION REPORTS THE PROBLEM. REVIEW RAVEN BEFORE TRYING AGAIN. >>>!"
     },
@@ -276937,8 +276941,8 @@
       "translation": "* LINUX OPENXR OVERLAYS REQUIRE LINUX. >>>!"
     },
     {
-      "source": "Linux OpenXR: packaged XR_EXTX_overlay Vulkan support is ready. Requires libopenxr_loader and Vulkan.",
-      "translation": "* LINUX OPENXR: PACKAGED XR_EXTX_OVERLAY VULKAN SUPPORT IS READY. REQUIRES LIBOPENXR_LOADER AND VULKAN. >>>!"
+      "source": "Linux OpenXR. The portable package includes the OpenXR loader. WiVRn or Monado requires Vulkan (libvulkan.so.1) and a running headset session.",
+      "translation": "* LINUX OPENXR. THE PORTABLE PACKAGE INCLUDES THE OPENXR LOADER. WIVRN OR MONADO REQUIRES VULKAN (LIBVULKAN.SO.1) AND A RUNNING HEADSET SESSION. >>>!"
     },
     {
       "source": "Linux OpenXR: packaged XR_EXTX_overlay support (libSrvSurveyLinuxOpenXrOverlay.so) is unavailable. Reinstall SrvSurvey or verify that the package matches your system architecture.",
@@ -276953,8 +276957,8 @@
       "translation": "* LINUX ONLY. >>>!"
     },
     {
-      "source": "Linux packages include the OpenVR client library for SteamVR routes and the XR_EXTX_overlay Vulkan helper for WiVRn and Monado; no custom library location is required, though your Linux distribution must provide libopenxr_loader.so.1 and libvulkan.so.1 for WiVRn or Monado.",
-      "translation": "* LINUX PACKAGES INCLUDE THE OPENVR CLIENT LIBRARY FOR STEAMVR ROUTES AND THE XR_EXTX_OVERLAY VULKAN HELPER FOR WIVRN AND MONADO; NO CUSTOM LIBRARY LOCATION IS REQUIRED, THOUGH YOUR LINUX DISTRIBUTION MUST PROVIDE LIBOPENXR_LOADER.SO.1 AND LIBVULKAN.SO.1 FOR WIVRN OR MONADO. >>>!"
+      "source": "Linux portable packages include the OpenVR client library for SteamVR and libopenxr_loader.so.1 with the XR_EXTX_overlay Vulkan helper for WiVRn and Monado. For WiVRn or Monado, install the runtime and your distribution’s Vulkan loader (libvulkan.so.1). No custom library location is required.",
+      "translation": "* LINUX PORTABLE PACKAGES INCLUDE THE OPENVR CLIENT LIBRARY FOR STEAMVR AND LIBOPENXR_LOADER.SO.1 WITH THE XR_EXTX_OVERLAY VULKAN HELPER FOR WIVRN AND MONADO. FOR WIVRN OR MONADO, INSTALL THE RUNTIME AND YOUR DISTRIBUTION’S VULKAN LOADER (LIBVULKAN.SO.1). NO CUSTOM LIBRARY LOCATION IS REQUIRED. >>>!"
     },
     {
       "source": "Linux: packaged OpenVR support is ready.",
@@ -297207,10 +297211,6 @@
     {
       "source": "VR connection failed",
       "translation": "* VR CONNECTION FAILED >>>!"
-    },
-    {
-      "source": "VR connection failed: restart the selected VR session and use Check connection. On Linux, confirm libopenxr_loader.so.1 and libvulkan.so.1 are installed for WiVRn/Monado and restart SrvSurvey after installing missing loaders, or reinstall SrvSurvey if packaged support is reported unavailable.",
-      "translation": "* VR CONNECTION FAILED: RESTART THE SELECTED VR SESSION AND USE CHECK CONNECTION. ON LINUX, CONFIRM LIBOPENXR_LOADER.SO.1 AND LIBVULKAN.SO.1 ARE INSTALLED FOR WIVRN/MONADO AND RESTART SRVSURVEY AFTER INSTALLING MISSING LOADERS, OR REINSTALL SRVSURVEY IF PACKAGED SUPPORT IS REPORTED UNAVAILABLE. >>>!"
     },
     {
       "source": "VR overlay adjustment captures and resets orientation through dedicated actions; capability and status are reported when the runtime is unavailable.",

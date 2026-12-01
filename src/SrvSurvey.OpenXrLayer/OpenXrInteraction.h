@@ -1,5 +1,6 @@
 #pragma once
 #include "InputMailbox.h"
+#include "OpenXrControllerProfiles.h"
 #include <array>
 #include <atomic>
 #include <cstring>
@@ -61,7 +62,6 @@ class InteractionActions
     std::array<XrActionSet, 2> sets{};
     std::array<XrPath, 2> hands{};
     XrAction aim{}, select{}, secondary{}, middle{}, scroll{};
-    XrPath touchProfile{};
     std::map<XrPath, std::vector<XrActionSuggestedBinding>> profileBindings;
     std::atomic<bool> ready{false};
     bool everAttached = false;
@@ -99,47 +99,17 @@ class InteractionActions
             Create(sets[1], "middle", XR_ACTION_TYPE_BOOLEAN_INPUT, middle);
             Create(sets[1], "scroll", XR_ACTION_TYPE_VECTOR2F_INPUT, scroll);
             XrResult lastProfileError = XR_ERROR_PATH_UNSUPPORTED;
-            auto addProfile = [&](const char *name, const char *primary, const char *secondaryPath,
-                                  const char *middlePath, const char *scrollPath) {
+            for (const auto &spec : CoreControllerProfiles)
+            {
                 XrPath profile = XR_NULL_PATH;
-                XrResult result = stringPath(instance, name, &profile);
-                if (XR_FAILED(result))
-                {
-                    lastProfileError = result;
-                    return;
-                }
                 std::vector<XrActionSuggestedBinding> own;
-                for (const char *hand : {"/user/hand/left", "/user/hand/right"})
-                    for (auto [action, suffix] :
-                         std::array<std::pair<XrAction, const char *>, 5>{{{aim, "/input/aim/pose"},
-                                                                           {select, primary},
-                                                                           {secondary, secondaryPath},
-                                                                           {middle, middlePath},
-                                                                           {scroll, scrollPath}}})
-                    {
-                        if (!suffix)
-                            continue;
-                        XrPath path{};
-                        result = stringPath(instance, (std::string(hand) + suffix).c_str(), &path);
-                        if (XR_FAILED(result))
-                        {
-                            lastProfileError = result;
-                            return;
-                        }
-                        own.push_back({action, path});
-                    }
-                profileBindings.emplace(profile, std::move(own));
-            };
-            addProfile("/interaction_profiles/valve/index_controller", "/input/trigger/value", "/input/squeeze/value",
-                       "/input/thumbstick/click", "/input/thumbstick");
-            addProfile("/interaction_profiles/microsoft/motion_controller", "/input/trigger/value",
-                       "/input/squeeze/click", "/input/thumbstick/click", "/input/thumbstick");
-            addProfile("/interaction_profiles/htc/vive_controller", "/input/trigger/value", "/input/squeeze/click",
-                       "/input/trackpad/click", "/input/trackpad");
-            addProfile("/interaction_profiles/khr/simple_controller", "/input/select/click", nullptr, nullptr, nullptr);
-            addProfile("/interaction_profiles/oculus/touch_controller", "/input/trigger/value", "/input/squeeze/value",
-                       "/input/thumbstick/click", "/input/thumbstick");
-            Check(stringPath(instance, "/interaction_profiles/oculus/touch_controller", &touchProfile));
+                XrResult result = ResolveControllerProfile(instance, stringPath, spec, {aim, select, secondary, middle, scroll},
+                                                           profile, own);
+                if (XR_FAILED(result))
+                    lastProfileError = result;
+                else
+                    profileBindings.emplace(profile, std::move(own));
+            }
             if (profileBindings.empty())
                 throw lastProfileError;
             ready = true;

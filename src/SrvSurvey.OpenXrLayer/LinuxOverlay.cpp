@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Native Linux OpenXR overlay runtime (XR_EXTX_overlay + headless Vulkan) for WiVRn and Monado.
 #include "LinuxOverlay.h"
-#include "ControllerBeam.h"
+#include "OpenXrBeamLayer.h"
+#include "OpenXrControllerProfiles.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -884,76 +885,28 @@ void OverlaySession::InitializeInteraction()
         return;
     }
 
-    struct ActionBindingSpec
-    {
-        XrAction action;
-        const char *suffix;
-    };
-
-    auto suggestProfile = [&](const char *profileName, std::initializer_list<ActionBindingSpec> specs) -> XrResult {
-        XrPath profilePath = XR_NULL_PATH;
-        XrResult pathRes = xr.stringToPath(instance, profileName, &profilePath);
-        if (XR_FAILED(pathRes))
-            return pathRes;
-
-        std::vector<XrActionSuggestedBinding> bindings;
-        bindings.reserve(specs.size() * 2);
-        for (const char *handPrefix : {"/user/hand/left", "/user/hand/right"})
-        {
-            for (const ActionBindingSpec &spec : specs)
-            {
-                XrPath bindingPath = XR_NULL_PATH;
-                std::string fullPath = std::string(handPrefix) + spec.suffix;
-                pathRes = xr.stringToPath(instance, fullPath.c_str(), &bindingPath);
-                if (XR_FAILED(pathRes))
-                    return pathRes;
-                bindings.push_back({spec.action, bindingPath});
-            }
-        }
-
-        XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
-        suggested.interactionProfile = profilePath;
-        suggested.countSuggestedBindings = static_cast<uint32_t>(bindings.size());
-        suggested.suggestedBindings = bindings.data();
-        return xr.suggestInteractionProfileBindings(instance, &suggested);
-    };
-
     int suggestedProfiles = 0;
     XrResult lastSuggestError = XR_SUCCESS;
-    auto trySuggest = [&](const char *profileName, std::initializer_list<ActionBindingSpec> specs) {
-        XrResult suggestRes = suggestProfile(profileName, specs);
-        if (XR_SUCCEEDED(suggestRes))
+    for (const auto &spec : CoreControllerProfiles)
+    {
+        XrPath profile = XR_NULL_PATH;
+        std::vector<XrActionSuggestedBinding> bindings;
+        XrResult result = ResolveControllerProfile(instance, xr.stringToPath, spec,
+                                                  {aimAction, selectAction, secondaryAction, middleAction, scrollAction},
+                                                  profile, bindings);
+        if (XR_SUCCEEDED(result))
+        {
+            XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
+            suggested.interactionProfile = profile;
+            suggested.countSuggestedBindings = static_cast<uint32_t>(bindings.size());
+            suggested.suggestedBindings = bindings.data();
+            result = xr.suggestInteractionProfileBindings(instance, &suggested);
+        }
+        if (XR_SUCCEEDED(result))
             ++suggestedProfiles;
         else
-            lastSuggestError = suggestRes;
-    };
-
-    trySuggest("/interaction_profiles/oculus/touch_controller",
-               {{aimAction, "/input/aim/pose"},
-                {selectAction, "/input/trigger/value"},
-                {secondaryAction, "/input/squeeze/value"},
-                {middleAction, "/input/thumbstick/click"},
-                {scrollAction, "/input/thumbstick"}});
-    trySuggest("/interaction_profiles/valve/index_controller",
-               {{aimAction, "/input/aim/pose"},
-                {selectAction, "/input/trigger/value"},
-                {secondaryAction, "/input/squeeze/value"},
-                {middleAction, "/input/thumbstick/click"},
-                {scrollAction, "/input/thumbstick"}});
-    trySuggest("/interaction_profiles/microsoft/motion_controller",
-               {{aimAction, "/input/aim/pose"},
-                {selectAction, "/input/trigger/value"},
-                {secondaryAction, "/input/squeeze/click"},
-                {middleAction, "/input/thumbstick/click"},
-                {scrollAction, "/input/thumbstick"}});
-    trySuggest("/interaction_profiles/htc/vive_controller",
-               {{aimAction, "/input/aim/pose"},
-                {selectAction, "/input/trigger/value"},
-                {secondaryAction, "/input/squeeze/click"},
-                {middleAction, "/input/trackpad/click"},
-                {scrollAction, "/input/trackpad"}});
-    trySuggest("/interaction_profiles/khr/simple_controller",
-               {{aimAction, "/input/aim/pose"}, {selectAction, "/input/select/click"}});
+            lastSuggestError = result;
+    }
 
     if (suggestedProfiles == 0)
     {
@@ -1812,26 +1765,11 @@ std::optional<XrCompositionLayerQuad> OverlaySession::BuildControllerBeamQuad(co
         return {};
     uint32_t state = BeamState(beam);
     const auto &pixels = BeamPixels(state);
-    Descriptor descriptor{};
-    descriptor.width = BeamTextureWidth;
-    descriptor.height = BeamTextureHeight;
-    descriptor.length = static_cast<uint32_t>(pixels.size());
-    descriptor.alpha = 1;
     auto &texture = beamTextures[index];
-    if (!UploadPanel(texture, descriptor, state + 1, pixels.data(), outXrError, outError, outFatal) || !texture.ready)
+    if (!UploadPanel(texture, BeamImageDescriptor, state + 1, pixels.data(), outXrError, outError, outFatal) ||
+        !texture.ready)
         return {};
-    XrCompositionLayerQuad quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
-    quad.layerFlags =
-        XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT | XR_COMPOSITION_LAYER_UNPREMULTIPLIED_ALPHA_BIT;
-    quad.space = localSpace;
-    quad.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
-    quad.subImage.swapchain = texture.handle;
-    quad.subImage.imageRect.extent = {BeamTextureWidth, BeamTextureHeight};
-    const auto &pose = geometry->pose;
-    quad.pose = {{pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w},
-                 {pose.position.x, pose.position.y, pose.position.z}};
-    quad.size = {geometry->width, geometry->height};
-    return quad;
+    return MakeBeamLayer(*geometry, localSpace, texture.handle);
 }
 
 void OverlaySession::SetStatus(OverlayStatus status, int32_t xrError, uint32_t renderedCount, const std::string &message)

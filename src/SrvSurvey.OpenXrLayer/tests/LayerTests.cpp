@@ -681,7 +681,7 @@ int main()
             EnsureInput(*instance, true);
             XrActionSuggestedBinding gameBinding{reinterpret_cast<XrAction>(uintptr_t(44)), 45};
             XrInteractionProfileSuggestedBinding bindings{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
-            bindings.interactionProfile = instance->input->touchProfile;
+            bindings.interactionProfile = testPaths.at("/interaction_profiles/oculus/touch_controller");
             bindings.countSuggestedBindings = 1;
             bindings.suggestedBindings = &gameBinding;
             failMergedSuggestion = true;

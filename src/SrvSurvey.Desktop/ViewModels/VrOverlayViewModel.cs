@@ -305,7 +305,7 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
         string? library = LinuxVrRuntimeInspector.Default.FindOverlayLibrary();
         return library is null
             ? "Linux OpenXR: packaged XR_EXTX_overlay support (libSrvSurveyLinuxOpenXrOverlay.so) is unavailable. Reinstall SrvSurvey or verify that the package matches your system architecture."
-            : "Linux OpenXR: packaged XR_EXTX_overlay Vulkan support is ready. Requires libopenxr_loader and Vulkan.";
+            : "Linux OpenXR. The portable package includes the OpenXR loader. WiVRn or Monado requires Vulkan (libvulkan.so.1) and a running headset session.";
     }
 
     private static string CreatePlatformSupportMessage()

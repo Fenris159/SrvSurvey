@@ -179,7 +179,7 @@ void TestBindings(Session &session, InputFixture &input)
     int chain = 0;
     XrInteractionProfileSuggestedBinding bindings{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
     bindings.next = &chain;
-    bindings.interactionProfile = instance.input->touchProfile;
+    bindings.interactionProfile = testPaths.at("/interaction_profiles/oculus/touch_controller");
     bindings.countSuggestedBindings = 1;
     bindings.suggestedBindings = &gameBinding;
     Require(LayerSuggestBindings(instance.handle, &bindings) == XR_SUCCESS && suggested.size() == 11 &&
@@ -196,7 +196,7 @@ void TestBindings(Session &session, InputFixture &input)
                                 return binding.binding == testPaths.at("/user/hand/right/input/trackpad");
                             }),
             "Merge non-Meta application bindings with the runtime's trackpad aim profile");
-    bindings.interactionProfile = instance.input->touchProfile;
+    bindings.interactionProfile = testPaths.at("/interaction_profiles/oculus/touch_controller");
     XrActionSet gameSet = reinterpret_cast<XrActionSet>(uintptr_t(77));
     XrSessionActionSetsAttachInfo attach{XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO};
     attach.next = &chain;

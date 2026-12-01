@@ -308,10 +308,10 @@ public sealed class OpenVrRuntimeInteractionTests
     }
 
     [Theory]
-    [InlineData(EVREventType.VREvent_FocusLeave)]
-    [InlineData(EVREventType.VREvent_OverlayHidden)]
-    [InlineData(EVREventType.VREvent_DashboardActivated)]
-    public void InterruptedLaserInputCancelsHeldPanelInteraction(EVREventType eventType)
+    [InlineData(EVREventType.VREvent_FocusLeave, "PlotJumpInfo")]
+    [InlineData(EVREventType.VREvent_OverlayHidden, "PlotJumpInfo")]
+    [InlineData(EVREventType.VREvent_DashboardActivated, "")]
+    public void InterruptedLaserInputCancelsHeldPanelInteraction(EVREventType eventType, string expectedPlotterName)
     {
         (double X, double Y) position = (12, 34);
         bool converted = OpenVrRuntime.TryCreatePointerEvent(
@@ -323,10 +323,7 @@ public sealed class OpenVrRuntimeInteractionTests
 
         Assert.True(converted);
         Assert.Equal(VrOverlayPointerEventKind.Reset, result!.Kind);
-        Assert.Equal(
-            eventType == EVREventType.VREvent_DashboardActivated ? string.Empty : "PlotJumpInfo",
-            result.PlotterName
-        );
+        Assert.Equal(expectedPlotterName, result.PlotterName);
         Assert.Equal(0, result.WheelX);
         Assert.Equal(0, result.WheelY);
     }

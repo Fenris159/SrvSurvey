@@ -324,8 +324,8 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         Func<ulong, VROverlayFlags, bool, EVROverlayError>? SetOverlayFlag
     )
     {
-        public bool PreviousScrollEnabled => PreviousMethod != VROverlayInputMethod.None;
-        public bool NextScrollEnabled => NextMethod != VROverlayInputMethod.None;
+        public bool PreviousFlagsEnabled => PreviousMethod != VROverlayInputMethod.None;
+        public bool NextFlagsEnabled => NextMethod != VROverlayInputMethod.None;
     }
 
     private static void ApplyOverlayInteraction(
@@ -334,7 +334,7 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         ref bool rollbackFailed
     )
     {
-        if (transition.NextScrollEnabled)
+        if (transition.NextFlagsEnabled)
         {
             Check(transition.SetInputMethod(handle, transition.NextMethod));
             if (transition.SetOverlayFlag is null)
@@ -366,16 +366,7 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         }
         catch (InvalidOperationException)
         {
-            if (transition.SetOverlayFlag is not null)
-            {
-                foreach (VROverlayFlags flag in InteractionFlags)
-                {
-                    rollbackFailed |= !TryInvoke(() =>
-                        transition.SetOverlayFlag(handle, flag, transition.PreviousScrollEnabled)
-                    );
-                }
-            }
-
+            rollbackFailed |= !TryRestoreInteractionFlags(handle, transition, InteractionFlags);
             throw;
         }
     }
@@ -387,38 +378,44 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         ref bool rollbackFailed
     )
     {
-        var applied = new List<VROverlayFlags>();
+        int applied = 0;
         try
         {
             foreach (VROverlayFlags flag in InteractionFlags)
             {
                 Check(transition.SetOverlayFlag!(handle, flag, enabled));
-                applied.Add(flag);
+                applied++;
             }
         }
         catch (InvalidOperationException)
         {
-            foreach (VROverlayFlags flag in applied)
-            {
-                rollbackFailed |= !TryInvoke(() =>
-                    transition.SetOverlayFlag!(handle, flag, transition.PreviousScrollEnabled)
-                );
-            }
+            rollbackFailed |= !TryRestoreInteractionFlags(handle, transition, InteractionFlags.AsSpan(0, applied));
             throw;
         }
     }
 
     private static bool TryRollbackOverlayInteraction(ulong handle, OverlayInteractionTransition transition)
     {
-        bool ok = TryInvoke(() => transition.SetInputMethod(handle, transition.PreviousMethod));
-        if (transition.SetOverlayFlag is not null)
-        {
-            foreach (VROverlayFlags flag in InteractionFlags)
-            {
-                ok &= TryInvoke(() => transition.SetOverlayFlag(handle, flag, transition.PreviousScrollEnabled));
-            }
-        }
+        bool methodRestored = TryInvoke(() => transition.SetInputMethod(handle, transition.PreviousMethod));
+        bool flagsRestored = TryRestoreInteractionFlags(handle, transition, InteractionFlags);
+        return methodRestored && flagsRestored;
+    }
 
+    private static bool TryRestoreInteractionFlags(
+        ulong handle,
+        OverlayInteractionTransition transition,
+        ReadOnlySpan<VROverlayFlags> flags
+    )
+    {
+        if (transition.SetOverlayFlag is null)
+        {
+            return true;
+        }
+        bool ok = true;
+        foreach (VROverlayFlags flag in flags)
+        {
+            ok &= TryInvoke(() => transition.SetOverlayFlag(handle, flag, transition.PreviousFlagsEnabled));
+        }
         return ok;
     }
 
