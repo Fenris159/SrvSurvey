@@ -583,6 +583,11 @@
                               HorizontalAlignment="Left"
                               Command="{Binding VrOverlay.ToggleInteractionCommand}"
                               Content="Toggle VR overlay interaction" />
+                      <TextBlock x:Name="VrRuntimeStatusText"
+                                 Classes="muted"
+                                 IsVisible="{Binding VrOverlay.HasDistinctRuntimeStatus}"
+                                 Text="{Binding VrOverlay.StatusMessage}"
+                                 TextWrapping="Wrap" />
                       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
                         <Button Grid.Column="1"
                                 Classes="secondary"

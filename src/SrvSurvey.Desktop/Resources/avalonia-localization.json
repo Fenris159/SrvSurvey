@@ -36089,10 +36089,6 @@
       "translation": "Nicht gespeicherte Änderungen"
     },
     {
-      "source": "Unsaved route edits were kept.",
-      "translation": "Nicht gespeicherte Routenänderungen wurden beibehalten."
-    },
-    {
       "source": "Unscanned system",
       "translation": "Nicht gescanntes System"
     },
@@ -79469,10 +79465,6 @@
     {
       "source": "Unsaved changes",
       "translation": "Cambios no guardados"
-    },
-    {
-      "source": "Unsaved route edits were kept.",
-      "translation": "Se mantuvieron las ediciones de ruta no guardadas."
     },
     {
       "source": "Unscanned system",
@@ -122853,10 +122845,6 @@
       "translation": "Modifications non enregistrées"
     },
     {
-      "source": "Unsaved route edits were kept.",
-      "translation": "Les modifications d'itinéraire non enregistrées ont été conservées."
-    },
-    {
       "source": "Unscanned system",
       "translation": "Système non analysé"
     },
@@ -166233,10 +166221,6 @@
     {
       "source": "Unsaved changes",
       "translation": "Alterações não salvas"
-    },
-    {
-      "source": "Unsaved route edits were kept.",
-      "translation": "As edições de rota não salvas foram mantidas."
     },
     {
       "source": "Unscanned system",
@@ -209617,10 +209601,6 @@
       "translation": "Несохраненные изменения"
     },
     {
-      "source": "Unsaved route edits were kept.",
-      "translation": "Несохраненные изменения маршрута были сохранены."
-    },
-    {
       "source": "Unscanned system",
       "translation": "Несканированная система"
     },
@@ -252999,10 +252979,6 @@
       "translation": "未保存的更改"
     },
     {
-      "source": "Unsaved route edits were kept.",
-      "translation": "保留未保存的路线编辑。"
-    },
-    {
       "source": "Unscanned system",
       "translation": "未扫描系统"
     },
@@ -296379,10 +296355,6 @@
     {
       "source": "Unsaved changes",
       "translation": "* UNSAVED CHANGES >>>!"
-    },
-    {
-      "source": "Unsaved route edits were kept.",
-      "translation": "* UNSAVED ROUTE EDITS WERE KEPT. >>>!"
     },
     {
       "source": "Unscanned system",

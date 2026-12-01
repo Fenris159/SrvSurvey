@@ -61,6 +61,196 @@ public sealed class FleetCarrierLiveFuelTests
     }
 
     [Fact]
+    public void TypedCarrierLocationRetainsCarrierKindForLaterUntypedStats()
+    {
+        var journal = new FleetCarrierFuelJournal();
+        journal.Observe([
+            Event(1, "CarrierLocation", "\"CarrierID\":2,\"CarrierType\":\"SquadronCarrier\",\"StarSystem\":\"A\""),
+            Event(2, "CarrierStats", "\"CarrierID\":2,\"Callsign\":\"SQU-002\",\"FuelLevel\":700"),
+        ]);
+        FleetCarrierFuelSnapshot squadron = Assert.IsType<FleetCarrierFuelSnapshot>(
+            journal.Read(null, FollowRouteCarrierKind.Squadron, [])
+        );
+        Assert.Equal(2, squadron.CarrierId);
+        Assert.Equal(700, squadron.TankTonnes);
+        Assert.Null(journal.Read(null, FollowRouteCarrierKind.Personal, []));
+    }
+
+    [Theory]
+    [InlineData("{\"id\":\"3705241088\",\"name\":{\"callsign\":\"T2X-58F\"}}", 3705241088L)]
+    [InlineData("{\"carrierId\":\"3705241088\",\"name\":{\"callsign\":\"T2X-58F\"}}", 3705241088L)]
+    [InlineData("{\"marketId\":\"3705241088\",\"name\":{\"callsign\":\"T2X-58F\"}}", 3705241088L)]
+    [InlineData("{\"market\":{\"id\":\" 3705241088 \"},\"name\":{\"callsign\":\"T2X-58F\"}}", 3705241088L)]
+    [InlineData("{\"id\":\"not-an-id\",\"name\":{\"callsign\":\"T2X-58F\"}}", null)]
+    [InlineData("{\"id\":true,\"name\":{\"callsign\":\"T2X-58F\"}}", null)]
+    public void CapiStringCarrierIdentifiersPopulateFuelCarrierId(string payload, long? expected)
+    {
+        FrontierCarrierSnapshot personal = FrontierCapiSnapshotParser.ParseCarrier(payload, Origin);
+        Assert.Equal(expected, personal.FuelData!.CarrierId);
+        FrontierCarrierSnapshot squadron = FrontierCapiSnapshotParser
+            .ParseSquadronEndpoint("{\"squadronCarrier\":" + payload + "}", Origin)
+            .Carrier!;
+        Assert.Equal(expected, squadron.FuelData!.CarrierId);
+    }
+
+    [Fact]
+    public void DockedCallsignLearnsMissingCapiCarrierIdForLaterFuelEvents()
+    {
+        var journal = new FleetCarrierFuelJournal();
+        journal.Observe([
+            Event(1, "Docked", "\"StationName\":\"OTH-999\",\"StationType\":\"FleetCarrier\",\"MarketID\":999"),
+            Event(2, "Docked", "\"StationName\":\"T2X-58F\",\"StationType\":\"FleetCarrier\",\"MarketID\":3705241088"),
+            Event(3, "CarrierDepositFuel", "\"CarrierID\":3705241088,\"Total\":950"),
+        ]);
+        FrontierCarrierSnapshot carrier = FrontierCapiSnapshotParser.ParseCarrier(
+            """{"name":{"callsign":"T2X-58F"},"currentStarSystem":"A","fuel":900,"capacity":{"freeSpace":24000,"cargoNotForSale":1000},"cargo":[]}""",
+            Origin
+        );
+        FleetCarrierFuelSnapshot snapshot = Assert.IsType<FleetCarrierFuelSnapshot>(
+            journal.Read(Account(carrier), FollowRouteCarrierKind.Personal, Hops())
+        );
+        Assert.Equal(3705241088, snapshot.CarrierId);
+        Assert.Equal(950, snapshot.TankTonnes);
+    }
+
+    [Fact]
+    public void ConflictingCarrierLocationDoesNotOverwriteKnownKindOrPoisonOtherCarrierIdentity()
+    {
+        var journal = new FleetCarrierFuelJournal();
+        journal.Observe([
+            Event(1, "CarrierJumpRequest", "\"CarrierID\":2,\"CarrierType\":\"SquadronCarrier\",\"SystemName\":\"B\""),
+            Event(2, "CarrierLocation", "\"CarrierID\":2,\"CarrierType\":\"FleetCarrier\",\"StarSystem\":\"B\""),
+            Event(3, "CarrierStats", "\"CarrierID\":2,\"Callsign\":\"SQU-002\",\"FuelLevel\":700"),
+        ]);
+        Assert.Equal(FollowRouteCarrierKind.Squadron, journal.GetKnownCarrierKind(2));
+        FleetCarrierFuelSnapshot squadron = Assert.IsType<FleetCarrierFuelSnapshot>(
+            journal.Read(null, FollowRouteCarrierKind.Squadron, [])
+        );
+        Assert.Equal(2, squadron.CarrierId);
+        Assert.Equal(700, squadron.TankTonnes);
+        Assert.Null(journal.Read(null, FollowRouteCarrierKind.Personal, []));
+
+        // Even when the squadron carrier ID is known only from CAPI, a conflicting location cannot seed personal fuel.
+        var capiOnlyJournal = new FleetCarrierFuelJournal();
+        capiOnlyJournal.Observe([
+            Event(1, "CarrierLocation", "\"CarrierID\":2,\"CarrierType\":\"FleetCarrier\",\"StarSystem\":\"B\""),
+            Event(2, "CarrierStats", "\"CarrierID\":2,\"Callsign\":\"SQU-002\",\"FuelLevel\":700"),
+        ]);
+        FrontierAccountSnapshot squadronOnlyAccount = new(
+            "CMDR",
+            0,
+            0,
+            false,
+            true,
+            "A",
+            "",
+            null,
+            [],
+            [],
+            [],
+            null,
+            Origin,
+            SquadronCarrier: Carrier(2, "SQU-002", 800, 500, 1000)
+        );
+        Assert.Null(capiOnlyJournal.Read(squadronOnlyAccount, FollowRouteCarrierKind.Personal, []));
+    }
+
+    [Fact]
+    public void AuthoritativeCarrierStatsCorrectsEarlierMislabeledCarrierLocation()
+    {
+        var journal = new FleetCarrierFuelJournal();
+        journal.Observe([
+            Event(1, "CarrierLocation", "\"CarrierID\":2,\"CarrierType\":\"FleetCarrier\",\"StarSystem\":\"A\""),
+            Event(
+                2,
+                "CarrierStats",
+                "\"CarrierID\":2,\"CarrierType\":\"SquadronCarrier\",\"Callsign\":\"SQU-002\",\"FuelLevel\":700"
+            ),
+        ]);
+        Assert.Equal(FollowRouteCarrierKind.Squadron, journal.GetKnownCarrierKind(2));
+        FleetCarrierFuelSnapshot squadron = Assert.IsType<FleetCarrierFuelSnapshot>(
+            journal.Read(null, FollowRouteCarrierKind.Squadron, [])
+        );
+        Assert.Equal(2, squadron.CarrierId);
+        Assert.Equal(700, squadron.TankTonnes);
+        Assert.Null(journal.Read(null, FollowRouteCarrierKind.Personal, []));
+    }
+
+    [Fact]
+    public void CarrierLocationFollowedBySameJumpCarrierJumpCoalescesFuelWhilePreservingSameSystemJumps()
+    {
+        var journal = new FleetCarrierFuelJournal();
+        journal.Observe([
+            Event(10, "CarrierLocation", "\"CarrierID\":1,\"CarrierType\":\"FleetCarrier\",\"StarSystem\":\"B\""),
+            Event(
+                11,
+                "CarrierJump",
+                "\"MarketID\":1,\"StationName\":\"OWN-001\",\"StarSystem\":\"B\",\"StarPos\":[100,0,0]"
+            ),
+        ]);
+        FleetCarrierFuelSnapshot afterCoalesced = Assert.IsType<FleetCarrierFuelSnapshot>(
+            journal.Read(Account(Carrier(1, "OWN-001", 1000, 500, 1000)), FollowRouteCarrierKind.Personal, Hops())
+        );
+        Assert.Equal("B", afterCoalesced.SystemName);
+        Assert.Equal(981, afterCoalesced.TankTonnes);
+        Assert.Equal(new GalacticCoordinate(100, 0, 0), afterCoalesced.Position);
+
+        // A genuine subsequent same-system jump requested later still debits 5 t.
+        journal.Observe([
+            Event(
+                15,
+                "CarrierJumpRequest",
+                $"\"CarrierID\":1,\"SystemName\":\"B\",\"DepartureTime\":\"{Origin.AddSeconds(20):O}\""
+            ),
+            Event(21, "CarrierJump", "\"MarketID\":1,\"StarSystem\":\"B\",\"StarPos\":[100,0,0]"),
+        ]);
+        FleetCarrierFuelSnapshot afterSameSystem = Assert.IsType<FleetCarrierFuelSnapshot>(
+            journal.Read(Account(Carrier(1, "OWN-001", 1000, 500, 1000)), FollowRouteCarrierKind.Personal, Hops())
+        );
+        Assert.Equal(976, afterSameSystem.TankTonnes);
+
+        // When CarrierLocation lands in an off-route system without coordinates, the paired CarrierJump supplies StarPos.
+        var offRoute = new FleetCarrierFuelJournal();
+        offRoute.Observe([
+            Event(10, "CarrierLocation", "\"CarrierID\":1,\"StarSystem\":\"OffRoute\""),
+            Event(
+                11,
+                "CarrierJump",
+                "\"MarketID\":1,\"StationName\":\"OWN-001\",\"StarSystem\":\"OffRoute\",\"StarPos\":[50,0,0]"
+            ),
+        ]);
+        FrontierCarrierSnapshot noIdCarrier = FrontierCapiSnapshotParser.ParseCarrier(
+            """{"name":{"callsign":"OWN-001"},"currentStarSystem":"A","fuel":1000,"capacity":{"freeSpace":24000,"cargoNotForSale":1000},"cargo":[]}""",
+            Origin
+        );
+        FleetCarrierFuelSnapshot offRouteWithId = Assert.IsType<FleetCarrierFuelSnapshot>(
+            offRoute.Read(Account(Carrier(1, "OWN-001", 1000, 500, 1000)), FollowRouteCarrierKind.Personal, Hops())
+        );
+        Assert.Equal(new GalacticCoordinate(50, 0, 0), offRouteWithId.Position);
+
+        // CarrierJump alone also learns a missing CAPI CarrierId when StationName matches Callsign.
+        var jumpOnly = new FleetCarrierFuelJournal();
+        jumpOnly.Observe([
+            Event(
+                11,
+                "CarrierJump",
+                "\"MarketID\":3705241088,\"StationName\":\"OWN-001\",\"StarSystem\":\"B\",\"StarPos\":[100,0,0]"
+            ),
+            Event(12, "CarrierDepositFuel", "\"CarrierID\":3705241088,\"Total\":999"),
+        ]);
+        FleetCarrierFuelSnapshot learnedFromJump = Assert.IsType<FleetCarrierFuelSnapshot>(
+            jumpOnly.Read(
+                Account(noIdCarrier),
+                FollowRouteCarrierKind.Personal,
+                Hops(),
+                movementMatches: (_, _) => true
+            )
+        );
+        Assert.Equal(3705241088, learnedFromJump.CarrierId);
+        Assert.Equal(999, learnedFromJump.TankTonnes);
+    }
+
+    [Fact]
     public void ClearingCommanderObservationsAlsoClearsCarrierTypeHints()
     {
         var journal = new FleetCarrierFuelJournal();

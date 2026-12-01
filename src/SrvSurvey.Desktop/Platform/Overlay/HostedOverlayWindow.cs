@@ -490,13 +490,13 @@ internal sealed class HostedOverlayWindow : IDisposable
             return;
         }
 
+        gameWindow = gameWindowTracker.GetSnapshot();
         if (offscreenPresentation is not null)
         {
             ReconcileOffscreenPresentation();
             return;
         }
 
-        gameWindow = gameWindowTracker.GetSnapshot();
         if (
             !platform.Capabilities.SupportsPassiveOverlay
             || !platform.Capabilities.SupportsClickThrough

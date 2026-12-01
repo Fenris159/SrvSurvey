@@ -7,8 +7,12 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Platform;
 using SrvSurvey.Desktop.Platform.Overlay;
 using SrvSurvey.Desktop.Tests.Infrastructure;
+using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Tests.Platform;
 
@@ -136,6 +140,12 @@ public sealed class OffscreenLiveOverlayTests
         Assert.Equal(1, clicks);
         Assert.Equal(0, mappedWindows);
         Assert.False(Assert.IsType<Window>(host.CurrentWindow).IsVisible);
+
+        // Accessible game windows still update GameWindow for capture gates without gating offscreen VR presentation.
+        Assert.False(host.GameWindow.IsAvailable);
+        harness.GameWindow = HostedOverlayTestHarness.AvailableGameWindow;
+        harness.Tick();
+        Assert.Equal(HostedOverlayTestHarness.AvailableGameWindow, host.GameWindow);
     }
 
     [AvaloniaFact]
@@ -203,6 +213,81 @@ public sealed class OffscreenLiveOverlayTests
         Assert.Equal(2, ended);
     }
 
+    [AvaloniaFact]
+    public void MultiGameCommanderPanelOpensInOffscreenVrModeWithoutADesktopGameWindow()
+    {
+        string tempDirectory = Path.Combine(Path.GetTempPath(), $"SrvSurvey-offscreen-multigame-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDirectory);
+        try
+        {
+            var registry = new OverlayWindowRegistry();
+            using var harness = new HostedOverlayTestHarness(
+                registry,
+                presentationMode: OverlayPresentationMode.OffscreenVr
+            )
+            {
+                GameWindow = GameWindowSnapshot.Unavailable,
+            };
+            var switcher = new StubGameWindowSwitcher { AvailableWindowCount = 0 };
+            var processDetector = new StubEliteGameProcessDetector { ProcessCount = 2 };
+            using var commanderInstances = new CommanderInstancesViewModel(
+                new CommanderProfileCatalog(tempDirectory),
+                new StubCommanderLauncher(),
+                tempDirectory,
+                "F123",
+                switcher,
+                processDetector
+            );
+            commanderInstances.UpdateCurrent("F123", "Drew");
+            var overlayBehavior = new OverlayBehaviorViewModel(
+                new OverlayBehaviorSettingsStore(Path.Combine(tempDirectory, "ui-settings.json"))
+            );
+            using var coordinator = new MultiGameCommanderOverlayCoordinator(
+                commanderInstances,
+                overlayBehavior,
+                harness.Session,
+                isApplicationActive: () => false
+            );
+
+            Assert.False(coordinator.IsVisible);
+            Assert.Empty(registry.Snapshot());
+
+            registry.SetVrPresentationActive(true);
+            CommitComposition();
+
+            Assert.True(coordinator.IsVisible);
+            RegisteredOverlayWindow surface = Assert.Single(registry.Snapshot());
+            Assert.Equal("PlotMultiGameCommander", surface.PlotterName);
+            Assert.True(surface.IsVisible);
+            Assert.False(surface.Window.IsVisible);
+
+            overlayBehavior.HideMultiGameCommanderOverlay = true;
+            Assert.False(coordinator.IsVisible);
+            Assert.Empty(registry.Snapshot());
+
+            overlayBehavior.HideMultiGameCommanderOverlay = false;
+            Assert.True(coordinator.IsVisible);
+
+            coordinator.SetSuppressed(true);
+            Assert.False(coordinator.IsVisible);
+
+            coordinator.SetSuppressed(false);
+            Assert.True(coordinator.IsVisible);
+
+            processDetector.ProcessCount = 1;
+            commanderInstances.RefreshGameWindowCount();
+            Assert.False(coordinator.IsVisible);
+            Assert.Empty(registry.Snapshot());
+        }
+        finally
+        {
+            if (Directory.Exists(tempDirectory))
+            {
+                Directory.Delete(tempDirectory, recursive: true);
+            }
+        }
+    }
+
     private static void CommitComposition()
     {
         Dispatcher.UIThread.RunJobs();
@@ -233,5 +318,36 @@ public sealed class OffscreenLiveOverlayTests
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PanelWidth)));
             }
         }
+    }
+
+    private sealed class StubCommanderLauncher : ICommanderInstanceLauncher
+    {
+        public Task LaunchAsync(
+            string frontierId,
+            string journalDirectory,
+            CancellationToken cancellationToken = default
+        ) => Task.CompletedTask;
+    }
+
+    private sealed class StubGameWindowSwitcher : IGameWindowSwitcher
+    {
+        public int AvailableWindowCount { get; set; }
+
+        public int GetAvailableWindowCount() => AvailableWindowCount;
+
+        public bool TryActivateCurrent() => true;
+
+        public bool TryActivateNext() => true;
+
+        public void Dispose() { }
+    }
+
+    private sealed class StubEliteGameProcessDetector : IEliteGameProcessDetector
+    {
+        public int? ProcessCount { get; set; }
+
+        public bool IsRunning() => ProcessCount is > 0;
+
+        public int? TryGetRunningProcessCount() => ProcessCount;
     }
 }

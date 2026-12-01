@@ -7,10 +7,14 @@ namespace SrvSurvey.Desktop.ViewModels;
 
 public sealed partial class RouteWorkspaceViewModel
 {
+    private const int MaxPendingCarrierArrivals = 16;
     private readonly FollowRouteCarrierKind? dedicatedCarrier;
     public bool CanSelectCarrier => IsFleetCarrierWorkspace && dedicatedCarrier is null;
     public string CarrierIdentityLabel => IsSquadronCarrierWorkspace ? "Squadron carrier" : "Personal fleet carrier";
     private readonly CarrierObservationSession carrierObservations;
+    private readonly List<PendingCarrierArrival> pendingCarrierArrivals = [];
+    private long nextCarrierArrivalSequence;
+    private int workingRouteRevision;
     private readonly Func<FrontierAccountSnapshot?>? carrierSnapshotSource;
     private readonly Func<Task>? refreshCarrierSnapshot;
     private FollowRouteCarrierKind selectedCarrierKind;
@@ -47,6 +51,7 @@ public sealed partial class RouteWorkspaceViewModel
             }
             profileRevision++;
             SpanshSearch?.Cancel();
+            ClearPendingCarrierArrivals();
             ResetCarrierJumpCountdown();
             ResetCarrierDestination();
             ApplyCarrierKind(value.Kind);
@@ -123,6 +128,39 @@ public sealed partial class RouteWorkspaceViewModel
         }
     }
 
+    /// <summary>Updates the carrier CAPI baseline and reconciles any live arrivals that waited on identity.</summary>
+    public async Task ApplyCarrierAccountSnapshotAsync(FrontierAccountSnapshot? snapshot)
+    {
+        if (!IsFleetCarrierWorkspace || snapshot is null)
+        {
+            return;
+        }
+
+        await arrivalLock.WaitAsync().ConfigureAwait(true);
+        try
+        {
+            latestCarrierFuel = carrierObservations.Read(snapshot, selectedCarrierKind, draftHops);
+            PresentCarrierFuel();
+            if (loadedRoute is null || !HasRoute || pendingCarrierArrivals.Count == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                await ReconcilePendingCarrierArrivalsAsync().ConfigureAwait(true);
+            }
+            catch (Exception exception) when (IsExpectedException(exception))
+            {
+                StatusMessage = "Route progress could not be saved: " + exception.Message;
+            }
+        }
+        finally
+        {
+            arrivalLock.Release();
+        }
+    }
+
     private FleetCarrierFuelSnapshot? ReadCarrierFuel(JournalEventEnvelope? through = null)
     {
         latestCarrierFuel = carrierObservations.Read(
@@ -134,6 +172,72 @@ public sealed partial class RouteWorkspaceViewModel
         PresentCarrierFuel();
         return latestCarrierFuel;
     }
+
+    private void ClearPendingCarrierArrivals()
+    {
+        workingRouteRevision++;
+        pendingCarrierArrivals.Clear();
+    }
+
+    private void PrunePendingCarrierArrivalsBefore(long sequence) =>
+        pendingCarrierArrivals.RemoveAll(entry => entry.Sequence < sequence);
+
+    private void RecordUnresolvedCarrierArrival(JournalEventEnvelope journalEvent, long sequence)
+    {
+        if (
+            !IsFleetCarrierWorkspace
+            || !IsActive
+            || NextHop is null
+            || !HasArrivalDestination(journalEvent)
+            || !carrierObservations.IsUnresolvedCarrierArrival(journalEvent)
+            || pendingCarrierArrivals.Any(entry => ReferenceEquals(entry.Event, journalEvent))
+        )
+        {
+            return;
+        }
+
+        if (pendingCarrierArrivals.Count >= MaxPendingCarrierArrivals)
+        {
+            pendingCarrierArrivals.RemoveAt(0);
+        }
+        pendingCarrierArrivals.Add(new PendingCarrierArrival(journalEvent, sequence));
+    }
+
+    private async Task ReconcilePendingCarrierArrivalsAsync()
+    {
+        if (!IsFleetCarrierWorkspace || pendingCarrierArrivals.Count == 0)
+        {
+            return;
+        }
+
+        int index = 0;
+        while (index < pendingCarrierArrivals.Count)
+        {
+            PendingCarrierArrival pending = pendingCarrierArrivals[index];
+            if (carrierObservations.AcceptsArrival(pending.Event, NextHop))
+            {
+                await ApplyArrivalEventsAsync([pending.Event], recordUnresolved: false, pending.Sequence)
+                    .ConfigureAwait(true);
+                int currentIndex = pendingCarrierArrivals.IndexOf(pending);
+                if (currentIndex >= 0)
+                {
+                    pendingCarrierArrivals.RemoveAt(currentIndex);
+                    index = currentIndex;
+                }
+                continue;
+            }
+
+            if (!carrierObservations.IsUnresolvedCarrierArrival(pending.Event))
+            {
+                pendingCarrierArrivals.RemoveAt(index);
+                continue;
+            }
+
+            index++;
+        }
+    }
+
+    private readonly record struct PendingCarrierArrival(JournalEventEnvelope Event, long Sequence);
 
     private void PresentCarrierFuel()
     {
@@ -158,6 +262,7 @@ public sealed partial class RouteWorkspaceViewModel
 
     private void ResetCarrierFuelContext()
     {
+        ClearPendingCarrierArrivals();
         carrierObservations.Reset();
         latestCarrierFuel = null;
         SpanshSearch?.ApplyCarrierContext(null);
@@ -202,13 +307,27 @@ public sealed partial class RouteWorkspaceViewModel
     }
 
     /// <summary>Captures a forecast at generation, refresh, selection and pass boundaries.</summary>
-    private void CaptureCarrierFuel(JournalEventEnvelope? through = null, FleetCarrierFuelSnapshot? plannedFuel = null)
+    private void CaptureCarrierFuel(
+        JournalEventEnvelope? through = null,
+        FleetCarrierFuelSnapshot? plannedFuel = null,
+        bool useCachedSnapshot = false
+    )
     {
         if (!IsFleetCarrierWorkspace || !HasRoute)
         {
             return;
         }
-        FleetCarrierFuelSnapshot? observedFuel = ReadCarrierFuel(through);
+        FleetCarrierFuelSnapshot? observedFuel;
+        if (useCachedSnapshot)
+        {
+            latestCarrierFuel = carrierObservations.Read(null, selectedCarrierKind, draftHops, through);
+            PresentCarrierFuel();
+            observedFuel = latestCarrierFuel;
+        }
+        else
+        {
+            observedFuel = ReadCarrierFuel(through);
+        }
         passFuel = plannedFuel ?? observedFuel;
         hasUnsavedCarrierSearchForecast = plannedFuel is not null;
         fuelStartIndex = Math.Clamp(lastReachedIndex, 0, draftHops.Length - 1);

@@ -1480,6 +1480,21 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
             Assert.False(coordinator.ToggleInteraction());
             Assert.False(coordinator.IsInteractionEnabled);
             Assert.Contains("Interaction rejected", viewModel.StatusMessage, StringComparison.Ordinal);
+
+            // Outside calibration, an interaction rejection surfaces via HasDistinctRuntimeStatus
+            // and survives steady-state connection polls until an explicit refresh or state change.
+            viewModel.CancelCommand.Execute(null);
+            viewModel.RefreshConnectionCommand.Execute(null);
+            Assert.False(viewModel.HasDistinctRuntimeStatus);
+            runtime.FailNextSetInteractionTrue = true;
+            Assert.False(coordinator.ToggleInteraction());
+            Assert.True(viewModel.HasDistinctRuntimeStatus);
+            Assert.Contains("Interaction rejected", viewModel.StatusMessage, StringComparison.Ordinal);
+            registry.SetUserVisibility("PlotBioStatus", false);
+            Assert.True(viewModel.HasDistinctRuntimeStatus);
+            Assert.Contains("Interaction rejected", viewModel.StatusMessage, StringComparison.Ordinal);
+            viewModel.RefreshConnectionCommand.Execute(null);
+            Assert.False(viewModel.HasDistinctRuntimeStatus);
         }
         finally
         {

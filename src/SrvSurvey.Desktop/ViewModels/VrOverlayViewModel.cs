@@ -376,7 +376,13 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
     public string ConnectionDetail
     {
         get => connectionDetail;
-        private set => SetField(ref connectionDetail, value);
+        private set
+        {
+            if (SetField(ref connectionDetail, value))
+            {
+                OnPropertyChanged(nameof(HasDistinctRuntimeStatus));
+            }
+        }
     }
 
     public IReadOnlyList<string> AvailableCategories
@@ -625,8 +631,18 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
     public string StatusMessage
     {
         get => statusMessage;
-        private set => SetField(ref statusMessage, value);
+        private set
+        {
+            if (SetField(ref statusMessage, value))
+            {
+                OnPropertyChanged(nameof(HasDistinctRuntimeStatus));
+            }
+        }
     }
+
+    public bool HasDistinctRuntimeStatus =>
+        !string.IsNullOrWhiteSpace(StatusMessage)
+        && !string.Equals(StatusMessage, ConnectionDetail, StringComparison.Ordinal);
 
     public ICommand SaveCommand { get; }
 
@@ -869,7 +885,8 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(headline);
         ArgumentException.ThrowIfNullOrWhiteSpace(detail);
-        if (ConnectionState != state || ConnectionHeadline != headline || ConnectionDetail != detail)
+        bool changed = ConnectionState != state || ConnectionHeadline != headline || ConnectionDetail != detail;
+        if (changed)
         {
             Trace.TraceInformation(
                 $"vr_overlay_connection;state={state};route={SelectedPlatformProfile.Id};detail={detail}"
@@ -878,7 +895,10 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
         ConnectionState = state;
         ConnectionHeadline = headline;
         ConnectionDetail = detail;
-        SetRuntimeStatus(detail);
+        if (changed || string.IsNullOrWhiteSpace(StatusMessage))
+        {
+            SetRuntimeStatus(detail);
+        }
     }
 
     private void SaveCalibration()
@@ -1043,6 +1063,7 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(PlatformSupportMessage));
         }
 
+        SetRuntimeStatus(ConnectionDetail);
         ConnectionCheckRequested?.Invoke(this, EventArgs.Empty);
     }
 

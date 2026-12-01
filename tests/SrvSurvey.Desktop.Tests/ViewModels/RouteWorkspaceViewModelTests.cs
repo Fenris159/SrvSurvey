@@ -937,6 +937,61 @@ public sealed class RouteWorkspaceViewModelTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UndoPreservesConfirmedShipArrivalWhenOnlyAutoCopyWasDirty()
+    {
+        await SaveRouteAsync(isActive: true, lastReachedIndex: 0);
+        RouteWorkspaceViewModel viewModel = CreateViewModel();
+        await viewModel.UpdateContextAsync("F123", "Sol", 1, null);
+        bool savedAutoCopy = viewModel.AutoCopy;
+
+        viewModel.AutoCopy = !savedAutoCopy;
+        Assert.True(viewModel.IsDirty);
+
+        await viewModel.ApplyJournalEventsAsync([
+            Parse(
+                """
+                {"timestamp":"2026-07-24T12:00:00Z","event":"FSDJump","StarSystem":"Second","SystemAddress":2,"StarPos":[3,4,0]}
+                """
+            ),
+        ]);
+
+        Assert.Equal(2, viewModel.ReachedCount);
+        Assert.Equal("Third", viewModel.NextHopName);
+        Assert.Equal(!savedAutoCopy, viewModel.AutoCopy);
+        Assert.True(viewModel.IsDirty);
+        FollowRouteLoadResult saved = await new FollowRouteStore(temporaryDirectory).LoadAsync("F123");
+        Assert.Equal(1, saved.Route!.LastReachedIndex);
+
+        await viewModel.DiscardAsync();
+
+        Assert.Equal(2, viewModel.ReachedCount);
+        Assert.Equal("Third", viewModel.NextHopName);
+        Assert.Equal(savedAutoCopy, viewModel.AutoCopy);
+        Assert.False(viewModel.IsDirty);
+    }
+
+    [Fact]
+    public async Task InFlightArrivalSaveDoesNotRestoreRemovedWaypoint()
+    {
+        await SaveRouteAsync(isActive: true, lastReachedIndex: 0);
+        RouteWorkspaceViewModel viewModel = CreateViewModel();
+        await viewModel.UpdateContextAsync("F123", "Sol", 1, null);
+
+        Task arrival = viewModel.ApplyJournalEventsAsync([
+            Parse(
+                """
+                {"timestamp":"2026-07-24T12:00:00Z","event":"FSDJump","StarSystem":"Second","SystemAddress":2,"StarPos":[3,4,0]}
+                """
+            ),
+        ]);
+        viewModel.RemoveHop(viewModel.Hops[2]);
+        await arrival;
+
+        Assert.Equal(["Sol", "Second"], viewModel.Hops.Select(hop => hop.Name));
+        Assert.True(viewModel.HasDefinitionChanges);
+    }
+
+    [Fact]
     public async Task OutOfOrderArrivalDoesNotChangeRouteButFinalArrivalCompletes()
     {
         await SaveRouteAsync(isActive: true, lastReachedIndex: -1);

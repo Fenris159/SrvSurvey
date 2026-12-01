@@ -772,6 +772,8 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             FleetCarrierRoute.ShareCarrierLibraryWith(SquadronCarrierRoute);
             rollback.Add(SquadronCarrierRoute.SpanshSearch!.Dispose);
             rollback.Add(SquadronCarrierRoute.CancelCarrierDestinationLookup);
+            FrontierProfile.PropertyChanged += OnFrontierProfilePropertyChanged;
+            rollback.Add(() => FrontierProfile.PropertyChanged -= OnFrontierProfilePropertyChanged);
             routeAutoCopyCoordinator = new RouteAutoCopyCoordinator(
                 Route,
                 FleetCarrierRoute,
@@ -994,7 +996,8 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 new ApplicationCommanderInstanceLauncher(),
                 JournalFolderPath,
                 TargetFrontierId,
-                sharedGameWindowSwitcher
+                sharedGameWindowSwitcher,
+                eliteGameProcessDetector
             );
             CommanderInstances.PropertyChanged += OnCommanderInstancesPropertyChanged;
             rollback.Add(CommanderInstances.Dispose);
@@ -5450,6 +5453,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         TryDispose(CommanderInstances.Dispose);
         BiologyRewards.PropertyChanged -= OnBiologyRewardsChanged;
         TryDispose(OverlayInteraction.Dispose);
+        FrontierProfile.PropertyChanged -= OnFrontierProfilePropertyChanged;
         TryDispose(FrontierProfile.Dispose);
         TryDispose(() => visitedStarsHttpClient?.Dispose());
         NetworkPrivacy.EdAstroUploadEnabledChanged -= OnEdAstroUploadEnabledChanged;
@@ -5590,6 +5594,36 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         catch (ObjectDisposedException) when (Volatile.Read(ref disposed))
         {
             // Shutdown can dispose the mining model after a final map notification was queued.
+        }
+    }
+
+    private async void OnFrontierProfilePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (
+            Volatile.Read(ref disposed)
+            || eventArgs.PropertyName
+                is not (
+                    nameof(CommanderProfileViewModel.Snapshot)
+                    or nameof(CommanderProfileViewModel.IsViewingJournalCommander)
+                )
+        )
+        {
+            return;
+        }
+
+        if (GetRouteCarrierSnapshot() is not { } snapshot)
+        {
+            return;
+        }
+
+        try
+        {
+            await FleetCarrierRoute.ApplyCarrierAccountSnapshotAsync(snapshot).ConfigureAwait(true);
+            await SquadronCarrierRoute.ApplyCarrierAccountSnapshotAsync(snapshot).ConfigureAwait(true);
+        }
+        catch (ObjectDisposedException) when (Volatile.Read(ref disposed))
+        {
+            // Shutdown can dispose route dependencies after a final profile update was queued.
         }
     }
 
