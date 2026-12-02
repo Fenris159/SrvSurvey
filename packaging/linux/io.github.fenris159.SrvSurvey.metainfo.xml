@@ -3,19 +3,68 @@
   <id>io.github.fenris159.SrvSurvey</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
-  <name>SrvSurvey</name>
-  <summary>Exploration and surface-survey companion for Elite Dangerous</summary>
+  <name>SrvSurvey-XP</name>
+  <summary>Live exploration, exobiology, mining, route, and overlay companion for Elite Dangerous</summary>
+  <developer id="io.github.fenris159">
+    <name>Fenris159</name>
+  </developer>
   <description>
     <p>
-      SrvSurvey reads Elite Dangerous journal files and provides exploration,
-      exobiology, Guardian-site, ground-target, route, and colonisation tools.
+      SrvSurvey-XP is a cross-platform companion for Elite Dangerous. It reads the game's
+      live and historical journal files and turns them into exploration, exobiology, mining,
+      navigation, Guardian, colonization, combat, and Fleet Carrier tools with configurable
+      in-game overlays that keep key details in view without switching windows.
     </p>
+    <ul>
+      <li>Exploration and exobiology: FSS/DSS tracking, body value estimates, organism predictions, live sampling distance, Codex Bingo, and Canonn-backed discoveries.</li>
+      <li>Navigation and carrier itineraries: Spansh route following, dedicated personal Fleet Carrier and Squadron Carrier tracking with jump countdowns and tritium fuel forecasting, expedition journeys, and shared bookmarks.</li>
+      <li>Ship and surface mining: live prospector alerts, refinery and cargo tracking, surface mining maps, and exportable offline reports.</li>
+      <li>Colonization, Guardian sites, quests, and optional integrations: Frontier CAPI account linking plus Inara, EDSM, Canonn, and EDDN synchronization.</li>
+      <li>Desktop, Gamescope, and VR overlays: separate or combined X11/XWayland panels alongside OpenVR and native Linux OpenXR overlays for WiVRn and Monado.</li>
+    </ul>
   </description>
   <launchable type="desktop-id">io.github.fenris159.SrvSurvey.desktop</launchable>
+  <categories>
+    <category>Game</category>
+    <category>Utility</category>
+  </categories>
+  <keywords>
+    <keyword>Elite Dangerous</keyword>
+    <keyword>SrvSurvey</keyword>
+    <keyword>exploration</keyword>
+    <keyword>exobiology</keyword>
+    <keyword>mining</keyword>
+    <keyword>fleet carrier</keyword>
+    <keyword>guardian</keyword>
+    <keyword>colonization</keyword>
+    <keyword>overlay</keyword>
+    <keyword>VR</keyword>
+  </keywords>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Commander overview and live Elite Dangerous journal state</caption>
+      <image type="source" width="2122" height="1424">https://raw.githubusercontent.com/Fenris159/SrvSurvey/SrvSurvey-Avalonia/docs/images/readme/commander-overview.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Overlay position editor with configurable HUD panels</caption>
+      <image type="source" width="3840" height="2154">https://raw.githubusercontent.com/Fenris159/SrvSurvey/SrvSurvey-Avalonia/docs/images/readme/overlay-editor.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Coordinated light and dark application themes</caption>
+      <image type="source" width="1584" height="1148">https://raw.githubusercontent.com/Fenris159/SrvSurvey/SrvSurvey-Avalonia/docs/images/readme/application-themes.png</image>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/Fenris159/SrvSurvey</url>
   <url type="bugtracker">https://github.com/Fenris159/SrvSurvey/issues</url>
+  <url type="vcs-browser">https://github.com/Fenris159/SrvSurvey</url>
+  <url type="help">https://github.com/Fenris159/SrvSurvey/blob/SrvSurvey-Avalonia/docs/INSTALL_LINUX.md</url>
   <provides>
+    <binary>srvsurvey</binary>
     <binary>SrvSurvey.Desktop</binary>
   </provides>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
   <content_rating type="oars-1.1" />
 </component>

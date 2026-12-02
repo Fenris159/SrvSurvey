@@ -1,3 +1,5 @@
+using SrvSurvey.Core.Updates;
+
 namespace SrvSurvey.Desktop.Platform;
 
 /// <summary>Provides the canonical host application identity without requiring Frontier account linking.</summary>
@@ -15,7 +17,11 @@ internal static class LinuxDesktopEntryRegistration
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 Environment.GetEnvironmentVariable("XDG_DATA_HOME")
             ),
-            ResolveExecutable(Environment.GetEnvironmentVariable("APPIMAGE"), Environment.ProcessPath),
+            ResolveExecutable(
+                Environment.GetEnvironmentVariable("APPIMAGE"),
+                LinuxPackageInstallation.ResolvePreferredLauncherPath(Environment.GetEnvironmentVariable("APPIMAGE"))
+                    ?? Environment.ProcessPath
+            ),
             (Environment.GetEnvironmentVariable("XDG_DATA_DIRS") ?? "/usr/local/share:/usr/share")
                 .Split(':', StringSplitOptions.RemoveEmptyEntries)
                 .Where(Path.IsPathFullyQualified)

@@ -1,12 +1,14 @@
 [Desktop Entry]
+Version=1.0
 Type=Application
-Name=SrvSurvey
-Comment=Exploration and surface-survey companion for Elite Dangerous
-Exec=SrvSurvey %u
+Name=SrvSurvey-XP
+GenericName=Elite Dangerous Companion
+Comment=Live exploration, exobiology, mining, Fleet Carrier, and overlay companion for Elite Dangerous
+Exec=srvsurvey %u
 Icon=srvsurvey
 Terminal=false
 Categories=Game;Utility;
-Keywords=Elite Dangerous;exploration;exobiology;guardian;SRV;
+Keywords=Elite Dangerous;SrvSurvey;exploration;exobiology;mining;fleet carrier;guardian;colonization;overlay;VR;SRV;
 StartupNotify=true
 StartupWMClass=SrvSurvey.Desktop
 MimeType=x-scheme-handler/srvsurvey;

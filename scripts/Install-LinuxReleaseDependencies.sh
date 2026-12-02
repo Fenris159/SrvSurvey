@@ -20,7 +20,7 @@ esac
 # Hosted images normally provide the graphics/globalization libraries already.
 # Declare them explicitly so smaller runner images can still run the same checks.
 # The probe needs the host Vulkan loader, but no GPU driver or OpenXR runtime.
-packages=(binutils file "$icu_package" libfontconfig1 libice6 libsm6 libvulkan1 libx11-6 libxext6 xauth xvfb)
+packages=(binutils file "$icu_package" libfontconfig1 libice6 libsm6 libvulkan1 libx11-6 libxext6 libxinerama1 libxkbcommon0 libxt6t64 libxtst6 xauth xvfb)
 case "$1" in
     build)
         packages+=(appstream desktop-file-utils imagemagick libx11-dev patchelf)

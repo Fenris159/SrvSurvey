@@ -47,6 +47,7 @@ public sealed class CrossPlatformReleaseClient : ICrossPlatformReleaseClient
     private const string WinX64RuntimeIdentifier = "win-x64";
     private const string LinuxX64RuntimeIdentifier = "linux-x64";
     public const string LinuxX64AppImageRuntimeIdentifier = "linux-x64-appimage";
+    public const string LinuxX64DebRuntimeIdentifier = "linux-x64-deb";
     private static readonly Uri DefaultDevelopmentReleasesApiUri = new(
         $"https://api.github.com/repos/{ReleaseRepository}/releases?per_page=100"
     );
@@ -142,23 +143,43 @@ public sealed class CrossPlatformReleaseClient : ICrossPlatformReleaseClient
         return new CrossPlatformRelease(candidate.Version, candidate.ReleaseUri, package, candidate.ReleaseNotes);
     }
 
-    public static string ResolveCurrentRuntimeIdentifier()
+    public static string ResolveCurrentRuntimeIdentifier() =>
+        ResolveRuntimeIdentifier(
+            RuntimeInformation.ProcessArchitecture,
+            OperatingSystem.IsWindows(),
+            OperatingSystem.IsLinux(),
+            AppImageRuntimeResolver.ResolveCurrentPath(),
+            LinuxPackageInstallation.DetectCurrent()
+        );
+
+    internal static string ResolveRuntimeIdentifier(
+        Architecture architecture,
+        bool isWindows,
+        bool isLinux,
+        string? appImagePath,
+        LinuxPackageInstallationInfo? linuxPackage
+    )
     {
-        if (RuntimeInformation.ProcessArchitecture != Architecture.X64)
+        if (architecture != Architecture.X64)
         {
             throw new PlatformNotSupportedException("Automatic updates currently require an x64 SrvSurvey package.");
         }
 
-        if (OperatingSystem.IsWindows())
+        if (isWindows)
         {
             return WinX64RuntimeIdentifier;
         }
 
-        if (OperatingSystem.IsLinux())
+        if (isLinux)
         {
-            return AppImageRuntimeResolver.ResolveCurrentPath() is null
-                ? LinuxX64RuntimeIdentifier
-                : LinuxX64AppImageRuntimeIdentifier;
+            if (!string.IsNullOrWhiteSpace(appImagePath))
+            {
+                return LinuxX64AppImageRuntimeIdentifier;
+            }
+
+            return linuxPackage?.PackageManager == LinuxPackageManagerKind.Deb
+                ? LinuxX64DebRuntimeIdentifier
+                : LinuxX64RuntimeIdentifier;
         }
 
         throw new PlatformNotSupportedException("Automatic updates are available only on Windows and Linux.");
@@ -361,12 +382,19 @@ public sealed class CrossPlatformReleaseClient : ICrossPlatformReleaseClient
                         assets
                     )
                     : null;
+            CrossPlatformReleasePackage? debian = ParseOptionalDebianPackage(
+                root,
+                schemaVersion,
+                expectedVersion,
+                assets
+            );
             return runtimeIdentifier switch
             {
                 WinX64RuntimeIdentifier => windows,
                 LinuxX64RuntimeIdentifier => linux,
                 LinuxX64AppImageRuntimeIdentifier => appImage
                     ?? throw new InvalidDataException("The release does not contain an indexed AppImage update."),
+                LinuxX64DebRuntimeIdentifier => debian ?? linux,
                 _ => throw new PlatformNotSupportedException(
                     $"The runtime '{runtimeIdentifier}' has no SrvSurvey update package."
                 ),
@@ -376,6 +404,40 @@ public sealed class CrossPlatformReleaseClient : ICrossPlatformReleaseClient
         {
             throw new InvalidDataException("The cross-platform release index is not valid JSON.", exception);
         }
+    }
+
+    private static CrossPlatformReleasePackage? ParseOptionalDebianPackage(
+        JsonElement root,
+        int schemaVersion,
+        ReleaseVersion expectedVersion,
+        IReadOnlyList<ReleaseAsset> assets
+    )
+    {
+        if (schemaVersion != 2 || !root.TryGetProperty("distributionPackages", out JsonElement distributionElement))
+        {
+            return null;
+        }
+
+        if (distributionElement.ValueKind != JsonValueKind.Array)
+        {
+            throw new InvalidDataException("The release index distributionPackages field must be an array.");
+        }
+
+        JsonElement[] distributionPackages = distributionElement.EnumerateArray().ToArray();
+        if (
+            !distributionPackages.Any(package =>
+                string.Equals(
+                    ReadRequiredString(package, "runtimeIdentifier"),
+                    LinuxX64DebRuntimeIdentifier,
+                    StringComparison.Ordinal
+                )
+            )
+        )
+        {
+            return null;
+        }
+
+        return ParseIndexedPackage(distributionPackages, expectedVersion, LinuxX64DebRuntimeIdentifier, "deb", assets);
     }
 
     private static CrossPlatformReleasePackage ParseIndexedPackage(
@@ -400,6 +462,7 @@ public sealed class CrossPlatformReleaseClient : ICrossPlatformReleaseClient
             "zip" => $"{PackageNamePrefix}-{version}-{runtimeIdentifier}.zip",
             "tar.gz" => $"{PackageNamePrefix}-{version}-{runtimeIdentifier}.tar.gz",
             "appimage" => $"{PackageNamePrefix}-{version}-x86_64.AppImage",
+            "deb" => $"{PackageNamePrefix}-{version}-amd64.deb",
             _ => throw new InvalidDataException($"The release index has an unsupported package type '{archiveType}'."),
         };
         if (
@@ -580,7 +643,12 @@ public sealed class CrossPlatformReleaseClient : ICrossPlatformReleaseClient
     {
         if (
             runtimeIdentifier
-            is not (WinX64RuntimeIdentifier or LinuxX64RuntimeIdentifier or LinuxX64AppImageRuntimeIdentifier)
+            is not (
+                WinX64RuntimeIdentifier
+                or LinuxX64RuntimeIdentifier
+                or LinuxX64AppImageRuntimeIdentifier
+                or LinuxX64DebRuntimeIdentifier
+            )
         )
         {
             throw new PlatformNotSupportedException(

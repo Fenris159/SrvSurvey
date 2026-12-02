@@ -320,6 +320,37 @@ jobs:
             Write-Host "The SDK did not publish the optional LTTng provider."
           }
 
+      - name: Stage Linux desktop integration assets
+        if: matrix.rid == 'linux-x64'
+        shell: bash
+        run: |
+          mkdir -p artifacts/appimage \
+            "artifacts/${{ matrix.rid }}/share/applications" \
+            "artifacts/${{ matrix.rid }}/share/icons/hicolor/256x256/apps" \
+            "artifacts/${{ matrix.rid }}/share/licenses/srvsurvey" \
+            "artifacts/${{ matrix.rid }}/share/metainfo" \
+            "artifacts/${{ matrix.rid }}/share/srvsurvey"
+          convert "src/SrvSurvey.Desktop/Assets/logo-remastered-linux-windows-split.png" \
+            -background none \
+            -resize 256x256 \
+            "artifacts/appimage/srvsurvey.png"
+          release_date=$(git show -s --format=%cs HEAD 2>/dev/null || date -u +%Y-%m-%d)
+          install -m 0644 packaging/linux/srvsurvey-launcher \
+            "artifacts/${{ matrix.rid }}/share/srvsurvey/srvsurvey-launcher"
+          install -m 0644 packaging/linux/io.github.fenris159.SrvSurvey.desktop \
+            "artifacts/${{ matrix.rid }}/share/applications/io.github.fenris159.SrvSurvey.desktop"
+          install -m 0644 artifacts/appimage/srvsurvey.png \
+            "artifacts/${{ matrix.rid }}/share/icons/hicolor/256x256/apps/srvsurvey.png"
+          install -m 0644 LICENSE \
+            "artifacts/${{ matrix.rid }}/share/licenses/srvsurvey/LICENSE"
+          python3 ./scripts/Render-LinuxMetainfo.py \
+            packaging/linux/io.github.fenris159.SrvSurvey.metainfo.xml \
+            "artifacts/${{ matrix.rid }}/share/metainfo/io.github.fenris159.SrvSurvey.metainfo.xml" \
+            "${{ needs.release-metadata.outputs.package_version }}" \
+            "${{ needs.release-metadata.outputs.release_tag }}" \
+            "$release_date" \
+            "${RELEASE_REPOSITORY}"
+
       - name: Generate package manifest
         shell: pwsh
         run: >-
@@ -432,6 +463,39 @@ jobs:
           bash ./scripts/Test-LinuxAppImageRuntime.sh
           "packages/SrvSurvey-XP-${{ needs.release-metadata.outputs.package_version }}-x86_64.AppImage"
 
+      - name: Build Linux Debian package
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: >-
+          bash ./scripts/New-LinuxDebPackage.sh
+          "artifacts/${{ matrix.rid }}"
+          "${{ needs.release-metadata.outputs.package_version }}"
+          "artifacts/appimage/srvsurvey.png"
+          "packages/SrvSurvey-XP-${{ needs.release-metadata.outputs.package_version }}-amd64.deb"
+
+      - name: Validate Linux Debian package
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: >-
+          bash ./scripts/Test-LinuxDebPackage.sh
+          "packages/SrvSurvey-XP-${{ needs.release-metadata.outputs.package_version }}-amd64.deb"
+
+      - name: Build Linux AUR package metadata
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          aur_dir="artifacts/aur"
+          rm -rf "$aur_dir"
+          bash ./scripts/New-LinuxAurPackage.sh \
+            "${{ needs.release-metadata.outputs.package_version }}" \
+            "${{ needs.release-metadata.outputs.release_tag }}" \
+            "packages/SrvSurvey-XP-${{ needs.release-metadata.outputs.package_version }}-${{ matrix.rid }}.tar.gz" \
+            "$aur_dir" \
+            "${RELEASE_REPOSITORY}"
+          tar --create --gzip \
+            --file "packages/SrvSurvey-XP-${{ needs.release-metadata.outputs.package_version }}-aur.tar.gz" \
+            --directory "$aur_dir" PKGBUILD .SRCINFO
+
       - name: Upload package artifact
         uses: actions/upload-artifact@v7
         with:
@@ -474,6 +538,12 @@ jobs:
           chmod +x "$appimage"
           bash ./scripts/Test-LinuxAppImageRuntime.sh "$appimage"
 
+      - name: Validate Debian package dependency closure and XWayland startup
+        shell: bash
+        run: >-
+          bash ./scripts/Test-LinuxDebPackage.sh
+          "packages/SrvSurvey-XP-${{ needs.release-metadata.outputs.package_version }}-amd64.deb"
+
   publish-release:
     name: Publish GitHub release assets
     if: needs.release-metadata.outputs.is_release == 'true'
@@ -505,7 +575,8 @@ jobs:
           ./scripts/New-CrossPlatformReleaseIndex.ps1 `
             -PackageDirectory packages `
             -Version "${{ needs.release-metadata.outputs.package_version }}" `
-            -OutputPath packages/release-index.json
+            -OutputPath packages/release-index.json `
+            -RequireDistributionPackages
           $index = Get-Content packages/release-index.json -Raw | ConvertFrom-Json
           $expectedSchema = [int]'${{ needs.release-metadata.outputs.release_index_schema }}'
           if ($index.schemaVersion -ne $expectedSchema) {
@@ -600,3 +671,47 @@ jobs:
             --latest="$publish_latest"
 
           echo "Release successfully published!"
+
+      - name: Publish AUR package
+        shell: bash
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          AUR_GIT_NAME: ${{ vars.AUR_GIT_NAME || 'Fenris159' }}
+          AUR_GIT_EMAIL: ${{ vars.AUR_GIT_EMAIL || 'Fenris159@users.noreply.github.com' }}
+          RELEASE_VERSION: ${{ needs.release-metadata.outputs.package_version }}
+          IS_PRERELEASE: ${{ needs.release-metadata.outputs.is_prerelease }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${AUR_SSH_PRIVATE_KEY}" ]]; then
+            echo "AUR_SSH_PRIVATE_KEY secret is not configured; skipping automated AUR push. The generated PKGBUILD and .SRCINFO remain attached to the GitHub release."
+            exit 0
+          fi
+
+          aur_pkgname="srvsurvey-bin"
+          if [[ "$IS_PRERELEASE" == "true" ]]; then
+            aur_pkgname="srvsurvey-rc-bin"
+          fi
+
+          aur_work="$RUNNER_TEMP/aur-publish"
+          rm -rf "$aur_work"
+          mkdir -p "$aur_work/ssh" "$aur_work/extracted"
+          chmod 0700 "$aur_work/ssh"
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > "$aur_work/ssh/id_ed25519"
+          chmod 0600 "$aur_work/ssh/id_ed25519"
+          ssh-keyscan -t ed25519,rsa aur.archlinux.org > "$aur_work/ssh/known_hosts" 2>/dev/null
+
+          tar -xzf "packages/SrvSurvey-XP-${RELEASE_VERSION}-aur.tar.gz" -C "$aur_work/extracted"
+          export GIT_SSH_COMMAND="ssh -i $aur_work/ssh/id_ed25519 -o UserKnownHostsFile=$aur_work/ssh/known_hosts -o IdentitiesOnly=yes"
+          git clone "ssh://aur@aur.archlinux.org/${aur_pkgname}.git" "$aur_work/repo"
+          cp "$aur_work/extracted/PKGBUILD" "$aur_work/extracted/.SRCINFO" "$aur_work/repo/"
+          cd "$aur_work/repo"
+          git config user.name "$AUR_GIT_NAME"
+          git config user.email "$AUR_GIT_EMAIL"
+          git add PKGBUILD .SRCINFO
+          if git diff --cached --quiet; then
+            echo "AUR package ${aur_pkgname} is already up to date for ${RELEASE_VERSION}."
+          else
+            git commit -m "Update ${aur_pkgname} to ${RELEASE_VERSION}"
+            git push origin master
+            echo "Published ${aur_pkgname} ${RELEASE_VERSION} to AUR."
+          fi

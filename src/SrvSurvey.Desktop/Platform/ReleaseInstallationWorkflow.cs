@@ -10,13 +10,22 @@ internal enum ReleaseInstallationCapabilityStatus
     Supported,
     Unpackaged,
     ReadOnlyAppImage,
+    PackageManagerManual,
 }
 
-internal sealed record ReleaseInstallationCapability(ReleaseInstallationCapabilityStatus Status)
+internal sealed record ReleaseInstallationCapability(
+    ReleaseInstallationCapabilityStatus Status,
+    LinuxPackageManagerKind PackageManager = LinuxPackageManagerKind.None,
+    string? PackageName = null
+)
 {
     public bool CanInstall => Status == ReleaseInstallationCapabilityStatus.Supported;
 
-    public static ReleaseInstallationCapability Detect(string installationDirectory, string? appImagePath)
+    public static ReleaseInstallationCapability Detect(
+        string installationDirectory,
+        string? appImagePath,
+        bool? debianInstallerSupported = null
+    )
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(installationDirectory);
         if (!string.IsNullOrWhiteSpace(appImagePath))
@@ -28,10 +37,39 @@ internal sealed record ReleaseInstallationCapability(ReleaseInstallationCapabili
             );
         }
 
+        if (LinuxPackageInstallation.Detect(installationDirectory) is { } managed)
+        {
+            return DetectManagedLinuxPackage(managed, debianInstallerSupported);
+        }
+
         return new ReleaseInstallationCapability(
             File.Exists(Path.Combine(Path.GetFullPath(installationDirectory), "release-package.json"))
                 ? ReleaseInstallationCapabilityStatus.Supported
                 : ReleaseInstallationCapabilityStatus.Unpackaged
+        );
+    }
+
+    private static ReleaseInstallationCapability DetectManagedLinuxPackage(
+        LinuxPackageInstallationInfo managed,
+        bool? debianInstallerSupported
+    )
+    {
+        if (managed.PackageManager == LinuxPackageManagerKind.Deb)
+        {
+            bool canElevate = debianInstallerSupported ?? DebianPackageUpdateInstaller.IsAvailableOnSystem();
+            return new ReleaseInstallationCapability(
+                canElevate
+                    ? ReleaseInstallationCapabilityStatus.Supported
+                    : ReleaseInstallationCapabilityStatus.PackageManagerManual,
+                LinuxPackageManagerKind.Deb,
+                managed.PackageName
+            );
+        }
+
+        return new ReleaseInstallationCapability(
+            ReleaseInstallationCapabilityStatus.PackageManagerManual,
+            managed.PackageManager,
+            managed.PackageName
         );
     }
 }
@@ -170,7 +208,9 @@ internal sealed record ReleaseInstallationWorkflowAdapters(
     IApplicationUpdateHandoff Handoff,
     IApplicationInstanceManager InstanceManager,
     ConfirmReleaseInstallationInstances ConfirmInstances,
-    IAppImageReleaseInstallationPreparer? AppImagePreparer = null
+    IAppImageReleaseInstallationPreparer? AppImagePreparer = null,
+    IDebianPackageUpdateInstaller? DebianInstaller = null,
+    Action<IReadOnlyList<string>>? RestartAfterPackageInstall = null
 );
 
 internal sealed record ReleaseInstallationWorkflowContext(
@@ -197,6 +237,8 @@ internal sealed class ReleaseInstallationWorkflow : IReleaseInstallationWorkflow
     private readonly IReleasePackageStagingService stagingService;
     private readonly IReleaseInstallationPreparer installationPreparer;
     private readonly IAppImageReleaseInstallationPreparer appImagePreparer;
+    private readonly IDebianPackageUpdateInstaller debianInstaller;
+    private readonly Action<IReadOnlyList<string>> restartAfterPackageInstall;
     private readonly IApplicationUpdateHandoff handoff;
     private readonly IApplicationInstanceManager instanceManager;
     private readonly ConfirmReleaseInstallationInstances confirmInstances;
@@ -222,7 +264,11 @@ internal sealed class ReleaseInstallationWorkflow : IReleaseInstallationWorkflow
                 new ReleaseInstallationOutcomeMonitor(log: context.Log),
                 () => true,
                 path => Directory.Exists(path) || File.Exists(path),
-                ReleaseInstallationCapability.Detect(context.InstallationDirectory, context.AppImagePath)
+                ReleaseInstallationCapability.Detect(
+                    context.InstallationDirectory,
+                    context.AppImagePath,
+                    adapters.DebianInstaller?.IsSupported
+                )
             )
         ) { }
 
@@ -239,6 +285,10 @@ internal sealed class ReleaseInstallationWorkflow : IReleaseInstallationWorkflow
         stagingService = adapters.StagingService;
         installationPreparer = adapters.InstallationPreparer;
         appImagePreparer = adapters.AppImagePreparer ?? new AppImageReleaseInstallationPreparer();
+        debianInstaller = adapters.DebianInstaller ?? new DebianPackageUpdateInstaller();
+        restartAfterPackageInstall =
+            adapters.RestartAfterPackageInstall
+            ?? (arguments => new ApplicationRestartService(arguments).StartRestartHelper());
         handoff = adapters.Handoff;
         instanceManager = adapters.InstanceManager;
         confirmInstances = adapters.ConfirmInstances;
@@ -259,7 +309,11 @@ internal sealed class ReleaseInstallationWorkflow : IReleaseInstallationWorkflow
 
     public ReleaseInstallationCapability RefreshCapability()
     {
-        Capability = ReleaseInstallationCapability.Detect(installationDirectory, appImagePath);
+        Capability = ReleaseInstallationCapability.Detect(
+            installationDirectory,
+            appImagePath,
+            debianInstaller.IsSupported
+        );
         return Capability;
     }
 
@@ -353,6 +407,12 @@ internal sealed class ReleaseInstallationWorkflow : IReleaseInstallationWorkflow
         CancellationToken cancellationToken
     )
     {
+        if (Capability.PackageManager == LinuxPackageManagerKind.Deb)
+        {
+            return await RunDebianPackageWorkflowAsync(request, progress, state, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         state.Stage = ReleaseInstallationWorkflowStage.ScanningInstances;
         if (
             !await CloseOtherInstancesAsync(ReleaseInstallationCheckpoint.BeforeDownload, progress, cancellationToken)
@@ -380,6 +440,126 @@ internal sealed class ReleaseInstallationWorkflow : IReleaseInstallationWorkflow
         }
 
         return await StartHelperAndShutdownAsync(prepared, progress, state, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<ReleaseInstallationWorkflowResult> RunDebianPackageWorkflowAsync(
+        ReleaseInstallationRequest request,
+        IProgress<ReleaseInstallationWorkflowProgress>? progress,
+        WorkflowExecutionState state,
+        CancellationToken cancellationToken
+    )
+    {
+        if (request.Package.RuntimeIdentifier != CrossPlatformReleaseClient.LinuxX64DebRuntimeIdentifier)
+        {
+            throw new InvalidDataException(
+                "This release does not provide an indexed Debian (.deb) update package. Open the releases page to install manually."
+            );
+        }
+
+        state.Stage = ReleaseInstallationWorkflowStage.ScanningInstances;
+        if (
+            !await CloseOtherInstancesAsync(ReleaseInstallationCheckpoint.BeforeDownload, progress, cancellationToken)
+                .ConfigureAwait(false)
+        )
+        {
+            return Rejected(ReleaseInstallationRejectionReason.InstancesDeclined, state.Stage);
+        }
+
+        state.Stage = ReleaseInstallationWorkflowStage.Downloading;
+        progress?.Report(new ReleaseInstallationWorkflowProgress(state.Stage));
+        ReleasePackageDownloadResult download = await downloadService
+            .DownloadAsync(
+                request.Version,
+                request.Package,
+                dataDirectory,
+                new DownloadProgressAdapter(progress),
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+
+        try
+        {
+            state.Stage = ReleaseInstallationWorkflowStage.ValidatingPackage;
+            progress?.Report(new ReleaseInstallationWorkflowProgress(state.Stage));
+            state.Stage = ReleaseInstallationWorkflowStage.ScanningInstances;
+            if (
+                !await CloseOtherInstancesAsync(
+                        ReleaseInstallationCheckpoint.BeforeHandoff,
+                        progress,
+                        cancellationToken
+                    )
+                    .ConfigureAwait(false)
+            )
+            {
+                return Rejected(ReleaseInstallationRejectionReason.InstancesDeclined, state.Stage);
+            }
+
+            state.Stage = ReleaseInstallationWorkflowStage.StartingHelper;
+            progress?.Report(new ReleaseInstallationWorkflowProgress(state.Stage) { RequiresElevation = true });
+            DebianPackageInstallResult installResult = await debianInstaller
+                .InstallAsync(download.ArchivePath, request.Package.Sha256, cancellationToken)
+                .ConfigureAwait(false);
+            return await CompleteDebianPackageInstallAsync(installResult, progress, state).ConfigureAwait(false);
+        }
+        finally
+        {
+            TryDeleteFile(download.ArchivePath);
+        }
+    }
+
+    private async Task<ReleaseInstallationWorkflowResult> CompleteDebianPackageInstallAsync(
+        DebianPackageInstallResult installResult,
+        IProgress<ReleaseInstallationWorkflowProgress>? progress,
+        WorkflowExecutionState state
+    )
+    {
+        if (installResult.Status == DebianPackageInstallStatus.Canceled)
+        {
+            return new ReleaseInstallationWorkflowResult(
+                ReleaseInstallationWorkflowStatus.Cancelled,
+                state.Stage,
+                ReleaseInstallationCleanupStatus.Succeeded,
+                Error: new OperationCanceledException(
+                    installResult.Error ?? "Administrator authorization was canceled."
+                )
+            );
+        }
+
+        if (installResult.Status != DebianPackageInstallStatus.Installed)
+        {
+            return new ReleaseInstallationWorkflowResult(
+                ReleaseInstallationWorkflowStatus.Failed,
+                state.Stage,
+                ReleaseInstallationCleanupStatus.Succeeded,
+                Error: new InvalidOperationException(installResult.Error ?? "Debian package installation failed.")
+            );
+        }
+
+        restartAfterPackageInstall(startupArguments);
+        state.Stage = ReleaseInstallationWorkflowStage.AwaitingApplicationExit;
+        progress?.Report(new ReleaseInstallationWorkflowProgress(state.Stage));
+        Exception? shutdownError = await TryRequestShutdownAsync().ConfigureAwait(false);
+        return new ReleaseInstallationWorkflowResult(
+            ReleaseInstallationWorkflowStatus.HandoffStarted,
+            state.Stage,
+            ReleaseInstallationCleanupStatus.Succeeded,
+            Error: shutdownError
+        );
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Best-effort cleanup of the downloaded package file.
+        }
     }
 
     private async Task<PreparedReleaseInstallation> PrepareCandidateAsync(

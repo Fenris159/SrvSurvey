@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
+using SrvSurvey.Core.Updates;
 using SrvSurvey.Desktop.Runtime;
 
 namespace SrvSurvey.Desktop.Platform;
@@ -314,7 +315,8 @@ public sealed class ApplicationRestartService
             processPath,
             Environment.GetEnvironmentVariable("APPIMAGE"),
             OperatingSystem.IsLinux(),
-            File.Exists
+            File.Exists,
+            AppContext.BaseDirectory
         );
     }
 
@@ -322,7 +324,8 @@ public sealed class ApplicationRestartService
         string processPath,
         string? appImagePath,
         bool isLinux,
-        Func<string, bool> fileExists
+        Func<string, bool> fileExists,
+        string? installationDirectory = null
     )
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(processPath);
@@ -330,6 +333,15 @@ public sealed class ApplicationRestartService
         if (isLinux && !string.IsNullOrWhiteSpace(appImagePath) && fileExists(appImagePath))
         {
             return Path.GetFullPath(appImagePath);
+        }
+
+        if (
+            isLinux
+            && LinuxPackageInstallation.ResolvePreferredLauncherPath(appImagePath, installationDirectory, fileExists)
+                is { } packageLauncher
+        )
+        {
+            return Path.GetFullPath(packageLauncher);
         }
 
         return Path.GetFullPath(processPath);

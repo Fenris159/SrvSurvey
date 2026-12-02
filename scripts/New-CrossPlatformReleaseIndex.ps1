@@ -8,7 +8,9 @@ param(
     [string] $Version,
 
     [Parameter(Mandatory)]
-    [string] $OutputPath
+    [string] $OutputPath,
+
+    [switch] $RequireDistributionPackages
 )
 
 $ErrorActionPreference = 'Stop'
@@ -55,11 +57,37 @@ $packages = @(
     }
 )
 
+$distributionPackages = [Collections.Generic.List[object]]::new()
+if ($contract.indexSchemaVersion -eq 2) {
+    $debArchive = "SrvSurvey-XP-$Version-amd64.deb"
+    $debPath = Join-Path $packageRoot $debArchive
+    if (Test-Path -LiteralPath $debPath -PathType Leaf) {
+        $debFile = Get-Item -LiteralPath $debPath -ErrorAction Stop
+        if ($debFile.Length -le 0) {
+            throw "Release package '$debPath' is empty."
+        }
+        $distributionPackages.Add(
+            [ordered]@{
+                runtimeIdentifier = 'linux-x64-deb'
+                archive = $debArchive
+                archiveType = 'deb'
+                size = $debFile.Length
+                sha256 = (Get-FileHash -LiteralPath $debFile.FullName -Algorithm SHA256).
+                    Hash.ToLowerInvariant()
+            })
+    } elseif ($RequireDistributionPackages) {
+        throw "Required distribution package '$debPath' was not found."
+    }
+}
+
 $index = [ordered]@{
     schemaVersion = $contract.indexSchemaVersion
     product = 'SrvSurvey.XP'
     version = $Version
     packages = $packages
+}
+if ($distributionPackages.Count -gt 0) {
+    $index['distributionPackages'] = $distributionPackages.ToArray()
 }
 
 $outputFile = [IO.Path]::GetFullPath($OutputPath)

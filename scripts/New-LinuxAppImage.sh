@@ -79,6 +79,7 @@ mkdir -p \
     "$app_dir/usr/share/licenses/srvsurvey"
 
 cp -a "$publish_directory/." "$app_dir/usr/lib/srvsurvey/"
+rm -rf "$app_dir/usr/lib/srvsurvey/share"
 install -m 0755 "$packaging_root/AppRun" "$app_dir/AppRun"
 install -m 0644 \
     "$packaging_root/io.github.fenris159.SrvSurvey.desktop" \
@@ -90,9 +91,12 @@ install -m 0644 "$icon_path" "$app_dir/srvsurvey.png"
 install -m 0644 \
     "$icon_path" \
     "$app_dir/usr/share/icons/hicolor/256x256/apps/srvsurvey.png"
-install -m 0644 \
+release_date=$(git -C "$repository_root" show -s --format=%cs HEAD 2>/dev/null || date -u +%Y-%m-%d)
+python3 "$repository_root/scripts/Render-LinuxMetainfo.py" \
     "$packaging_root/io.github.fenris159.SrvSurvey.metainfo.xml" \
-    "$app_dir/usr/share/metainfo/io.github.fenris159.SrvSurvey.metainfo.xml"
+    "$app_dir/usr/share/metainfo/io.github.fenris159.SrvSurvey.metainfo.xml" \
+    "$version" "xp2-v$version" "$release_date"
+chmod 0644 "$app_dir/usr/share/metainfo/io.github.fenris159.SrvSurvey.metainfo.xml"
 install -m 0644 \
     "$repository_root/LICENSE" \
     "$app_dir/usr/share/licenses/srvsurvey/LICENSE"

@@ -176,6 +176,7 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
                 OnPropertyChanged(nameof(ShowInstallUnavailable));
                 OnPropertyChanged(nameof(ShowGenericInstallUnavailable));
                 OnPropertyChanged(nameof(ShowAppImageManualInstall));
+                OnPropertyChanged(nameof(ShowPackageManagerManualInstall));
                 OnPropertyChanged(nameof(HasReleaseNotes));
                 RaiseNotificationPropertiesChanged();
                 openReleaseCommand.RaiseCanExecuteChanged();
@@ -225,18 +226,46 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
 
     public bool CanInstallCurrentInstallation => installationWorkflow?.Capability.CanInstall == true;
 
+    private bool IsDebianPackageInstall =>
+        installationWorkflow?.Capability.PackageManager == LinuxPackageManagerKind.Deb;
+
     public bool ShowInstallUnavailable => IsUpdateAvailable && !CanInstallCurrentInstallation;
 
     public bool ShowGenericInstallUnavailable =>
-        ShowInstallUnavailable
-        && installationWorkflow?.Capability.Status != ReleaseInstallationCapabilityStatus.ReadOnlyAppImage;
+        ShowInstallUnavailable && !ShowAppImageManualInstall && !ShowPackageManagerManualInstall;
 
     public bool ShowAppImageManualInstall =>
         IsUpdateAvailable
         && installationWorkflow?.Capability.Status == ReleaseInstallationCapabilityStatus.ReadOnlyAppImage;
 
+    public bool ShowPackageManagerManualInstall =>
+        IsUpdateAvailable
+        && installationWorkflow?.Capability.Status == ReleaseInstallationCapabilityStatus.PackageManagerManual;
+
     public static string AppImageManualInstallInstructions =>
         "Download the AppImage from this release, make it executable, replace your existing AppImage file, and launch it again.";
+
+    public string PackageManagerManualInstallInstructions
+    {
+        get
+        {
+            ReleaseInstallationCapability? capability = installationWorkflow?.Capability;
+            if (capability?.PackageManager == LinuxPackageManagerKind.Aur)
+            {
+                string packageName = string.IsNullOrWhiteSpace(capability.PackageName)
+                    ? "srvsurvey-bin"
+                    : capability.PackageName;
+                return $"This copy is managed through the Arch User Repository (AUR). Update it with your AUR helper (for example, yay -Syu {packageName} or paru -Syu {packageName}).";
+            }
+
+            return "This copy is managed by APT without a desktop privilege prompt. Download the .deb package from this release and install it with sudo apt install.";
+        }
+    }
+
+    public string InstallConfirmationText =>
+        CanInstallCurrentInstallation && IsDebianPackageInstall
+            ? "I understand SrvSurvey will prompt for administrator permission to install the verified .deb package and restart."
+            : "I understand SrvSurvey will close, verify the replacement, and automatically roll back if startup fails.";
 
     public bool CanInstall =>
         IsUpdateAvailable
@@ -261,7 +290,8 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
             ? $"SrvSurvey-XP {available} is available on the {SelectedChannelName} channel."
             : string.Empty;
 
-    public string UpdateNotificationActionText => ShowAppImageManualInstall ? "Review manual update" : "Review update";
+    public string UpdateNotificationActionText =>
+        ShowAppImageManualInstall || ShowPackageManagerManualInstall ? "Review manual update" : "Review update";
 
     public string CheckButtonText => IsChecking ? "Checking..." : "Check for updates";
 
@@ -282,12 +312,20 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
     internal void ConfigureInstallationWorkflow(IReleaseInstallationWorkflow workflow)
     {
         installationWorkflow = workflow ?? throw new ArgumentNullException(nameof(workflow));
+        RaiseCapabilityPropertiesChanged();
+        RaiseNotificationPropertiesChanged();
+        installCommand.RaiseCanExecuteChanged();
+    }
+
+    private void RaiseCapabilityPropertiesChanged()
+    {
         OnPropertyChanged(nameof(CanInstallCurrentInstallation));
         OnPropertyChanged(nameof(ShowInstallUnavailable));
         OnPropertyChanged(nameof(ShowGenericInstallUnavailable));
         OnPropertyChanged(nameof(ShowAppImageManualInstall));
-        RaiseNotificationPropertiesChanged();
-        installCommand.RaiseCanExecuteChanged();
+        OnPropertyChanged(nameof(ShowPackageManagerManualInstall));
+        OnPropertyChanged(nameof(PackageManagerManualInstallInstructions));
+        OnPropertyChanged(nameof(InstallConfirmationText));
     }
 
     public void SetPreviousInstallationOutcome(ReleaseInstallationOutcome outcome)
@@ -540,10 +578,7 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
         }
 
         installationWorkflow.RefreshCapability();
-        OnPropertyChanged(nameof(CanInstallCurrentInstallation));
-        OnPropertyChanged(nameof(ShowInstallUnavailable));
-        OnPropertyChanged(nameof(ShowGenericInstallUnavailable));
-        OnPropertyChanged(nameof(ShowAppImageManualInstall));
+        RaiseCapabilityPropertiesChanged();
         installCommand.RaiseCanExecuteChanged();
     }
 
@@ -651,24 +686,37 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
                     "The staged package is valid. Preparing a same-volume candidate without changing the running installation.";
                 break;
             case ReleaseInstallationWorkflowStage.StartingHelper:
-                InstallProgressText = progress.RequiresElevation
-                    ? "Starting elevated update helper; approve the Windows prompt..."
-                    : "Rollback candidate verified; starting external helper...";
-                if (progress.RequiresElevation)
-                {
-                    StatusMessage =
-                        "Windows administrator approval is required to update this protected installation. The player profile remains untouched.";
-                }
-
+                ApplyStartingHelperProgress(progress.RequiresElevation);
                 break;
             case ReleaseInstallationWorkflowStage.AwaitingApplicationExit:
                 InstallConfirmed = false;
-                StatusMessage =
-                    "The verified update helper is waiting. Close SrvSurvey to continue the update; the current installation remains available for rollback.";
+                StatusMessage = IsDebianPackageInstall
+                    ? "The verified Debian package is installed. SrvSurvey is restarting into the updated version."
+                    : "The verified update helper is waiting. Close SrvSurvey to continue the update; the current installation remains available for rollback.";
                 break;
             case ReleaseInstallationWorkflowStage.None:
             default:
                 break;
+        }
+    }
+
+    private void ApplyStartingHelperProgress(bool requiresElevation)
+    {
+        if (IsDebianPackageInstall)
+        {
+            InstallProgressText = "Installing verified Debian package; approve the administrator prompt...";
+            StatusMessage =
+                "Administrator approval is required to install the verified .deb package via APT. The player profile remains untouched.";
+            return;
+        }
+
+        InstallProgressText = requiresElevation
+            ? "Starting elevated update helper; approve the Windows prompt..."
+            : "Rollback candidate verified; starting external helper...";
+        if (requiresElevation)
+        {
+            StatusMessage =
+                "Windows administrator approval is required to update this protected installation. The player profile remains untouched.";
         }
     }
 
@@ -913,9 +961,20 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
 
     private string GetInstallationUnavailableMessage()
     {
-        return installationWorkflow?.Capability.Status == ReleaseInstallationCapabilityStatus.ReadOnlyAppImage
-            ? "This AppImage is mounted read-only and cannot replace itself; open the selected release and install its AppImage manually."
-            : "This development or unpackaged build cannot replace itself; use Open releases.";
+        ReleaseInstallationCapability? capability = installationWorkflow?.Capability;
+        if (capability?.Status == ReleaseInstallationCapabilityStatus.ReadOnlyAppImage)
+        {
+            return "This AppImage is mounted read-only and cannot replace itself; open the selected release and install its AppImage manually.";
+        }
+
+        if (capability?.Status == ReleaseInstallationCapabilityStatus.PackageManagerManual)
+        {
+            return capability.PackageManager == LinuxPackageManagerKind.Aur
+                ? "This AUR installation is updated through your Arch package manager; open the selected release for details."
+                : "This Debian package requires administrator approval via APT; open the selected release to install the .deb package manually.";
+        }
+
+        return "This development or unpackaged build cannot replace itself; use Open releases.";
     }
 
     private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)

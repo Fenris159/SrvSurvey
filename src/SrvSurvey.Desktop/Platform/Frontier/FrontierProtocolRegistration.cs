@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using Microsoft.Win32;
+using SrvSurvey.Core.Updates;
 
 namespace SrvSurvey.Desktop.Platform.Frontier;
 
@@ -61,7 +62,7 @@ public static class FrontierProtocolRegistration
         string? executable = Environment.GetEnvironmentVariable("APPIMAGE");
         if (string.IsNullOrWhiteSpace(executable))
         {
-            executable = Environment.ProcessPath;
+            executable = LinuxPackageInstallation.ResolvePreferredLauncherPath(executable) ?? Environment.ProcessPath;
         }
 
         if (string.IsNullOrWhiteSpace(executable))

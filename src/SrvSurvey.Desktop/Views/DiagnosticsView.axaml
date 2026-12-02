@@ -268,7 +268,7 @@
           <CheckBox IsVisible="{Binding ReleaseUpdates.IsUpdateAvailable}"
                     IsEnabled="{Binding ReleaseUpdates.CanInstallCurrentInstallation}"
                     IsChecked="{Binding ReleaseUpdates.InstallConfirmed, Mode=TwoWay}"
-                    Content="I understand SrvSurvey will close, verify the replacement, and automatically roll back if startup fails." />
+                    Content="{Binding ReleaseUpdates.InstallConfirmationText}" />
           <TextBlock Classes="muted"
                      IsVisible="{Binding ReleaseUpdates.ShowGenericInstallUnavailable}"
                      TextWrapping="Wrap"
@@ -284,6 +284,19 @@
               <TextBlock Classes="muted"
                          TextWrapping="Wrap"
                          Text="{x:Static vm:ReleaseUpdateViewModel.AppImageManualInstallInstructions}" />
+            </StackPanel>
+          </Border>
+          <Border IsVisible="{Binding ReleaseUpdates.ShowPackageManagerManualInstall}"
+                  BorderBrush="{DynamicResource RavenAccentBrush}"
+                  BorderThickness="1"
+                  CornerRadius="6"
+                  Padding="12">
+            <StackPanel Spacing="5">
+              <TextBlock FontWeight="SemiBold"
+                         Text="Package manager update" />
+              <TextBlock Classes="muted"
+                         TextWrapping="Wrap"
+                         Text="{Binding ReleaseUpdates.PackageManagerManualInstallInstructions}" />
             </StackPanel>
           </Border>
           <ProgressBar IsVisible="{Binding ReleaseUpdates.IsInstalling}"
