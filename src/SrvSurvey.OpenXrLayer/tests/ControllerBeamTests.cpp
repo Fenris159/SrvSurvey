@@ -103,6 +103,9 @@ int main()
         Require(exactStereo.count == 2 && checkFrontFacing(exactStereo.quads[0], ipd64.left) &&
                     checkFrontFacing(exactStereo.quads[1], ipd64.right),
                 "Exact midpoint-collinear beam stays visible to both eyes");
+        Require(MakeStereoBeamQuads(centerlineBeam, ipd64, /*allowStereoSplit=*/false).count == 0 &&
+                    MakeStereoBeamQuads(exactCenter, ipd64, /*allowStereoSplit=*/false).count == 0,
+                "Single-slot fallback omits beams that have no shared front-facing stereo plane");
 
         // Grazing near-eye-level beam (5 mm above eye level) also splits when budget allows, and uses a both-eye
         // bisector when only one slot remains.

@@ -1598,7 +1598,8 @@ void TestStereoControllerBeamVisibilityAtEyeLevel()
         session.Shutdown();
     }
 
-    // Under a tight single-beam budget (panel + cursor + 1 slot), degrade to a single BOTH-eye beam without overflow.
+    // Under a tight single-beam budget (panel + cursor + 1 slot), omit eye-level centerline beams that cannot face
+    // both eyes with one quad, while grazing poses that have a valid shared bisector still submit one BOTH-eye quad.
     {
         MockRuntime mock;
         mock.maxLayerCount = 3;
@@ -1617,6 +1618,12 @@ void TestStereoControllerBeamVisibilityAtEyeLevel()
         mock.headPose = {{0, 0, 0, 1}, {0, 1.5f, 0}};
         mock.hands[1].poseActive = true;
         mock.hands[1].pose = {{0, 0, 0, 1}, {0.02f, 1.5f, -0.5f}};
+        mock.nextPredictedDisplayTime += 16'000'000;
+        REQUIRE(session.StepOnce());
+        REQUIRE(mock.lastSubmittedLayerCount == 2);
+        REQUIRE(mock.lastSubmittedQuads.back().subImage.imageRect.extent.height == 32);
+
+        mock.hands[1].pose = {{0, 0, 0, 1}, {0.02f, 1.51f, -0.5f}};
         mock.nextPredictedDisplayTime += 16'000'000;
         REQUIRE(session.StepOnce());
         REQUIRE(mock.lastSubmittedLayerCount == 3);
@@ -1644,7 +1651,7 @@ void TestControllerBeamsNeverDisplaceAdvertisedPanels()
         std::string message;
         REQUIRE(session.SetInteractionEnabled(true, error, message));
         mock.hands[0].poseActive = mock.hands[1].poseActive = true;
-        mock.hands[0].pose = mock.hands[1].pose = mock.headPose;
+        mock.hands[0].pose = mock.hands[1].pose = {{0, 0, 0, 1}, {0, 1.6f, 0}};
         REQUIRE(session.StepOnce());
         REQUIRE(mock.lastSubmittedLayerCount == limit);
         REQUIRE(mock.lastSubmittedQuads[0].subImage.imageRect.extent.width == 1);

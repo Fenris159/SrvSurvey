@@ -664,6 +664,10 @@ int main()
                             checkEyeFacing(submittedQuads[2], {1.032f, 2.0f, 3.0f}),
                         "Per-eye Windows beam quads face their respective stereo eyes");
             }
+            session->maximumLayers = 4;
+            Require(LayerEndFrame(session->handle, &frame) == XR_SUCCESS && submittedLayers == 3 &&
+                        submittedQuads.size() == 2 && submittedQuads.back().subImage.imageRect.extent.height == 32,
+                    "Single-slot tight budget omits eye-level centerline beams rather than emitting a monocular quad");
             aimPoseOverride.reset();
             WritePacket(path, 70, {{.id = 1}, {.id = 2}});
             session->maximumLayers = 4;

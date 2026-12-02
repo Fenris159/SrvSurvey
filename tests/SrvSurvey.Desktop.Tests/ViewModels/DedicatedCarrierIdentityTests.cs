@@ -1606,6 +1606,126 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
         Assert.False(reverseFc.IsDirty);
     }
 
+    [Fact]
+    public async Task ManualProgressEditDuringPersistedArrivalRetainsCommittedBaselineForLaterSavedArrivals()
+    {
+        var store = new FollowRouteStore(Path.Combine(directory, "stale-batch-baseline"), FollowRouteKind.Standard);
+        var routes = new Routes();
+        var model = new RouteWorkspaceViewModel(
+            new FollowRouteService(store),
+            new RouteNameImporter(new Resolver()),
+            routes,
+            new RouteWorkspaceOptions(FollowRouteKind.Standard, UtcNow: () => now)
+        );
+        workspaces.Add(model);
+        await model.UpdateContextAsync("F1", "A", 1, null);
+        await model.ImportNamesAsync(["A", "B", "C", "D"]);
+        model.SetProgressThrough(0, true);
+        model.SaveAsName = "StandardTrip";
+        await model.ConfirmSaveAsAsync();
+
+        var gate = new QueuedSynchronizationContext();
+        SynchronizationContext? previous = SynchronizationContext.Current;
+        try
+        {
+            now = Origin.AddMinutes(10);
+            Task arrivalTask = StartOnContext(
+                gate,
+                previous,
+                () =>
+                    model.ApplyJournalEventsAsync([
+                        Event("FSDJump", "\"StarSystem\":\"B\",\"SystemAddress\":2"),
+                        Event("FSDJump", "\"StarSystem\":\"C\",\"SystemAddress\":3"),
+                    ])
+            );
+            await gate.WaitForPendingAsync();
+
+            // User manually checks B while B's arrival persistence is already committed and awaiting UI continuation.
+            model.SetProgressThrough(1, true);
+
+            gate.ReleaseAll();
+            await arrivalTask.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            gate.ReleaseAll();
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        // Batch stops after B without applying C from the stale batch, while the committed baseline matches B (not dirty).
+        Assert.Equal(2, model.ReachedCount);
+        Assert.Equal("C", model.NextHopName);
+        Assert.False(model.IsDirty);
+
+        // Next live C arrival must persist to the saved library route rather than running as an unsaved draft.
+        now = Origin.AddMinutes(20);
+        await model.ApplyJournalEventsAsync([Event("FSDJump", "\"StarSystem\":\"C\",\"SystemAddress\":3")]);
+        Assert.Equal(3, model.ReachedCount);
+        Assert.Equal("D", model.NextHopName);
+        Assert.False(model.IsDirty);
+
+        // Reloading the saved route explicitly must preserve C's persisted progress.
+        await model.LoadSavedRouteAsync(Path.GetFileName(model.LoadedSavedRoutePath!), isLegacy: false);
+        Assert.Equal(3, model.ReachedCount);
+        Assert.Equal("D", model.NextHopName);
+    }
+
+    [Fact]
+    public async Task SwitchingToIdenticalSavedRouteDuringPersistedArrivalDoesNotCorruptNewRouteBaseline()
+    {
+        var store = new FollowRouteStore(Path.Combine(directory, "switch-identical-route"), FollowRouteKind.Standard);
+        var routes = new Routes();
+        var model = new RouteWorkspaceViewModel(
+            new FollowRouteService(store),
+            new RouteNameImporter(new Resolver()),
+            routes,
+            new RouteWorkspaceOptions(FollowRouteKind.Standard, UtcNow: () => now)
+        );
+        workspaces.Add(model);
+        await model.UpdateContextAsync("F1", "A", 1, null);
+        await model.ImportNamesAsync(["A", "B", "C", "D"]);
+        model.SetProgressThrough(0, true);
+        model.SaveAsName = "FirstTrip";
+        await model.ConfirmSaveAsAsync();
+        string firstFileName = Path.GetFileName(model.LoadedSavedRoutePath!);
+
+        model.SaveAsName = "SecondTrip";
+        await model.ConfirmSaveAsAsync();
+        string secondFileName = Path.GetFileName(model.LoadedSavedRoutePath!);
+
+        await model.LoadSavedRouteAsync(firstFileName, isLegacy: false);
+
+        var gate = new QueuedSynchronizationContext();
+        SynchronizationContext? previous = SynchronizationContext.Current;
+        try
+        {
+            now = Origin.AddMinutes(10);
+            Task arrivalTask = StartOnContext(
+                gate,
+                previous,
+                () => model.ApplyJournalEventsAsync([Event("FSDJump", "\"StarSystem\":\"B\",\"SystemAddress\":2")])
+            );
+            await gate.WaitForPendingAsync();
+
+            // Switch to another saved route that shares the exact same hops while FirstTrip's arrival awaits UI continuation.
+            await model.LoadSavedRouteAsync(secondFileName, isLegacy: false);
+
+            gate.ReleaseAll();
+            await arrivalTask.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            gate.ReleaseAll();
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        // SecondTrip must keep its own untouched baseline (only A reached, not dirty).
+        Assert.Equal(secondFileName, Path.GetFileName(model.LoadedSavedRoutePath!));
+        Assert.Equal(1, model.ReachedCount);
+        Assert.Equal("B", model.NextHopName);
+        Assert.False(model.IsDirty);
+    }
+
     private static Task StartOnContext(
         SynchronizationContext target,
         SynchronizationContext? restore,

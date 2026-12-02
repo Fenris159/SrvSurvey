@@ -174,11 +174,7 @@ inline BeamQuadSet MakeStereoBeamQuads(const PointerUpdate::Beam &beam, const St
         if (auto shared = MakeBeamQuadFacing(q, *direction, center, height, *bisector))
             return {{{*shared, {}}}, 1};
     }
-    Point3 midpoint{(eyes.left.x + eyes.right.x) * 0.5f, (eyes.left.y + eyes.right.y) * 0.5f,
-                    (eyes.left.z + eyes.right.z) * 0.5f};
-    if (auto fallback = MakeBeamQuadFacing(q, *direction, center, height,
-                                           {midpoint.x - center.x, midpoint.y - center.y, midpoint.z - center.z}))
-        return {{{*fallback, {}}}, 1};
+    // Omit the optional guide when only one slot remains and no single front-facing plane is visible to both eyes.
     return {};
 }
 inline const std::array<uint8_t, BeamTextureWidth * BeamTextureHeight * 4> &BeamPixels(uint32_t state)

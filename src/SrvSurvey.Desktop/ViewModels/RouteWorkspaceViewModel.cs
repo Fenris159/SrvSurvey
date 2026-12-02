@@ -807,12 +807,15 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             return false;
         }
 
-        return string.Equals(
-            Path.GetFullPath(loadedRoute.FilePath),
-            Path.GetFullPath(path),
+        return AreSamePath(loadedRoute.FilePath, path);
+    }
+
+    private static bool AreSamePath(string first, string second) =>
+        string.Equals(
+            Path.GetFullPath(first),
+            Path.GetFullPath(second),
             OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal
         );
-    }
 
     public void ApplyExternalNotes(string path, string? notes)
     {
@@ -1196,16 +1199,18 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     )
     {
         PrunePendingCarrierArrivalsBefore(eventSequence);
+        bool hasSameRevision = workingRouteRevision == beforeRevision;
         if (
-            workingRouteRevision != beforeRevision
+            !HasSavedRoute
             || loadedRoute is not { } current
-            || !HasMatchingSavedRouteBaseline(current, routeBeforeArrival)
+            || !HasMatchingSavedRouteBaseline(current, routeBeforeArrival, allowRenamedPath: hasSameRevision)
         )
         {
             return false;
         }
 
-        // Preserve concurrent metadata edits (notes, favorite, rename, bio updates) on the same itinerary.
+        // Preserve concurrent metadata edits (notes, favorite, rename, bio updates) on the same itinerary,
+        // and retain the already-persisted baseline even when newer draft edits stop the remaining batch.
         FollowRouteDocument merged = ReferenceEquals(current, routeBeforeArrival)
             ? result.Route
             : current with
@@ -1215,6 +1220,11 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
                 IsReversed = result.Route.IsReversed,
             };
         loadedRoute = merged;
+        if (!hasSameRevision)
+        {
+            RefreshPresentation();
+            return false;
+        }
         if (result.Restarted)
         {
             ApplySavedArrivalProgress(merged);
@@ -1223,7 +1233,11 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         return true;
     }
 
-    private static bool HasMatchingSavedRouteBaseline(FollowRouteDocument current, FollowRouteDocument baseline) =>
+    private static bool HasMatchingSavedRouteBaseline(
+        FollowRouteDocument current,
+        FollowRouteDocument baseline,
+        bool allowRenamedPath
+    ) =>
         ReferenceEquals(current, baseline)
         || (
             string.Equals(current.FrontierId, baseline.FrontierId, StringComparison.OrdinalIgnoreCase)
@@ -1233,6 +1247,10 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             && current.IsReversed == baseline.IsReversed
             && current.RepeatMode == baseline.RepeatMode
             && current.Hops.Count == baseline.Hops.Count
+            && (
+                AreSamePath(current.FilePath, baseline.FilePath)
+                || (allowRenamedPath && current.Hops.SequenceEqual(baseline.Hops))
+            )
         );
 
     private static bool HasArrivalDestination(JournalEventEnvelope journalEvent) =>
