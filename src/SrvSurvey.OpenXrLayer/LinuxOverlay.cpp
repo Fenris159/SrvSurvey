@@ -776,6 +776,7 @@ bool OverlaySession::LoadInstanceFunctions()
     ok &= BindXr(loader.getInstanceProcAddr, instance, "xrCreateReferenceSpace", xr.createReferenceSpace);
     ok &= BindXr(loader.getInstanceProcAddr, instance, "xrDestroySpace", xr.destroySpace);
     ok &= BindXr(loader.getInstanceProcAddr, instance, "xrLocateSpace", xr.locateSpace);
+    BindXr(loader.getInstanceProcAddr, instance, "xrLocateViews", xr.locateViews);
     ok &= BindXr(loader.getInstanceProcAddr, instance, "xrEnumerateSwapchainFormats", xr.enumerateSwapchainFormats);
     ok &= BindXr(loader.getInstanceProcAddr, instance, "xrCreateSwapchain", xr.createSwapchain);
     ok &= BindXr(loader.getInstanceProcAddr, instance, "xrDestroySwapchain", xr.destroySwapchain);
@@ -1755,13 +1756,40 @@ std::optional<XrCompositionLayerQuad> OverlaySession::BuildCursorQuad(const Poin
     return quad;
 }
 
-std::optional<XrCompositionLayerQuad> OverlaySession::BuildControllerBeamQuad(const PointerUpdate::Beam &beam,
-                                                                              Point3 eye, size_t index,
-                                                                              int32_t &outXrError,
-                                                                              std::string &outError, bool &outFatal)
+std::optional<StereoEyes> OverlaySession::ResolveBeamEyes(XrTime displayTime, const XrSpaceLocation &headLocation,
+                                                          bool headValid) const
 {
-    auto geometry = MakeBeamQuad(beam, eye);
-    if (!geometry)
+    if (xr.locateViews && displayTime > 0)
+    {
+        XrViewLocateInfo locateInfo{XR_TYPE_VIEW_LOCATE_INFO};
+        locateInfo.viewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
+        locateInfo.displayTime = displayTime;
+        locateInfo.space = localSpace;
+        XrViewState viewState{XR_TYPE_VIEW_STATE};
+        std::array<XrView, 2> views{{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}}};
+        uint32_t viewCount = 0;
+        if (XR_SUCCEEDED(xr.locateViews(session, &locateInfo, &viewState, static_cast<uint32_t>(views.size()),
+                                        &viewCount, views.data())) &&
+            viewCount >= 2 && (viewState.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT))
+        {
+            return StereoEyes{{views[0].pose.position.x, views[0].pose.position.y, views[0].pose.position.z},
+                              {views[1].pose.position.x, views[1].pose.position.y, views[1].pose.position.z}};
+        }
+    }
+    if (!headValid)
+        return {};
+    Pose head{{headLocation.pose.orientation.x, headLocation.pose.orientation.y, headLocation.pose.orientation.z,
+               headLocation.pose.orientation.w},
+              {headLocation.pose.position.x, headLocation.pose.position.y, headLocation.pose.position.z}};
+    return MakeStereoEyes(head);
+}
+
+BeamLayerSet OverlaySession::BuildControllerBeamQuads(const PointerUpdate::Beam &beam, const StereoEyes &eyes,
+                                                      size_t index, bool allowStereoSplit, int32_t &outXrError,
+                                                      std::string &outError, bool &outFatal)
+{
+    auto geometry = MakeStereoBeamQuads(beam, eyes, allowStereoSplit);
+    if (geometry.count == 0)
         return {};
     uint32_t state = BeamState(beam);
     const auto &pixels = BeamPixels(state);
@@ -1769,7 +1797,7 @@ std::optional<XrCompositionLayerQuad> OverlaySession::BuildControllerBeamQuad(co
     if (!UploadPanel(texture, BeamImageDescriptor, state + 1, pixels.data(), outXrError, outError, outFatal) ||
         !texture.ready)
         return {};
-    return MakeBeamLayer(*geometry, localSpace, texture.handle);
+    return MakeBeamLayers(geometry, localSpace, texture.handle);
 }
 
 void OverlaySession::SetStatus(OverlayStatus status, int32_t xrError, uint32_t renderedCount, const std::string &message)
@@ -2284,7 +2312,7 @@ bool OverlaySession::RenderFrame()
         // so trim from the front when the layer budget is tight to preserve topmost controls.
         size_t firstIncluded = visible.size() > maxPanelLayers ? (visible.size() - maxPanelLayers) : 0u;
         uint32_t reserveCount = static_cast<uint32_t>(visible.size() - firstIncluded);
-        quads.reserve(reserveCount + 3);
+        quads.reserve(reserveCount + 5);
         surfaces.reserve(reserveCount);
         for (size_t i = firstIncluded; i < visible.size(); ++i)
         {
@@ -2374,27 +2402,30 @@ bool OverlaySession::RenderFrame()
         }
     }
 
-    if (!needsInteractionReset && !uploadFatal && !sampled.resetOnly && headValid)
-        for (size_t index = 0; index < sampled.update.beams.size() && quads.size() < maxLayers; ++index)
-        {
-            int32_t beamXrError = 0;
-            std::string beamError;
-            bool beamFatal = false;
-            auto beam = BuildControllerBeamQuad(
-                sampled.update.beams[index],
-                {headLocation.pose.position.x, headLocation.pose.position.y, headLocation.pose.position.z}, index,
-                beamXrError, beamError, beamFatal);
-            if (beam)
-                quads.push_back(*beam);
-            else if (beamFatal)
+    if (!needsInteractionReset && !uploadFatal && !sampled.resetOnly && !sampled.update.beams.empty() &&
+        quads.size() < maxLayers)
+    {
+        if (auto eyes = ResolveBeamEyes(frameState.predictedDisplayTime, headLocation, headValid))
+            for (size_t index = 0; index < sampled.update.beams.size() && quads.size() < maxLayers; ++index)
             {
-                uploadFailed = uploadFatal = true;
-                uploadXrError = beamXrError;
-                uploadErrorMessage = std::move(beamError);
-                break;
+                int32_t beamXrError = 0;
+                std::string beamError;
+                bool beamFatal = false;
+                bool allowStereoSplit = (maxLayers - quads.size()) >= 2;
+                auto beamLayers = BuildControllerBeamQuads(sampled.update.beams[index], *eyes, index, allowStereoSplit,
+                                                           beamXrError, beamError, beamFatal);
+                for (uint32_t layerIndex = 0; layerIndex < beamLayers.count && quads.size() < maxLayers; ++layerIndex)
+                    quads.push_back(beamLayers.layers[layerIndex]);
+                if (beamFatal)
+                {
+                    uploadFailed = uploadFatal = true;
+                    uploadXrError = beamXrError;
+                    uploadErrorMessage = std::move(beamError);
+                    break;
+                }
+                // Nonfatal guide failures retain the reticle; cursor failures above still cancel clicks.
             }
-            // Nonfatal guide failures retain the reticle; cursor failures above still cancel clicks.
-        }
+    }
 
     // Paint the reticle above the ribbons, while keeping existing quad storage/pointers stable.
     if (sampled.update.cursor && quads.size() > panelLayerCount + 1)

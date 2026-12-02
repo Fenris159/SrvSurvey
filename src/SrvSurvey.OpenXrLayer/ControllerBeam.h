@@ -11,6 +11,20 @@ struct BeamQuad
     Pose pose;
     float width, height;
 };
+struct StereoEyes
+{
+    Point3 left, right;
+};
+struct BeamQuadSet
+{
+    std::array<BeamQuad, 2> quads{};
+    // 1 = shared XR_EYE_VISIBILITY_BOTH quad; 2 = per-eye [0] LEFT and [1] RIGHT quads.
+    uint32_t count = 0;
+};
+inline float BeamDot(Point3 a, Point3 b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
 inline Point3 BeamCross(Point3 a, Point3 b)
 {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
@@ -21,6 +35,24 @@ inline std::optional<Point3> BeamUnit(Point3 p)
     if (!std::isfinite(length) || length < 0.00001f)
         return {};
     return Point3{p.x / length, p.y / length, p.z / length};
+}
+inline StereoEyes MakeStereoEyes(const Pose &headPose, float halfIpd = 0.032f)
+{
+    auto q = headPose.orientation;
+    float rotationLength = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
+    Point3 right{1, 0, 0};
+    if (std::isfinite(rotationLength) && rotationLength >= 0.00001f)
+    {
+        float inverseRotationLength = 1 / std::sqrt(rotationLength);
+        q = {q.x * inverseRotationLength, q.y * inverseRotationLength, q.z * inverseRotationLength,
+             q.w * inverseRotationLength};
+        if (auto axis = BeamUnit(Rotate(q, {1, 0, 0})))
+            right = *axis;
+    }
+    return {{headPose.position.x - right.x * halfIpd, headPose.position.y - right.y * halfIpd,
+             headPose.position.z - right.z * halfIpd},
+            {headPose.position.x + right.x * halfIpd, headPose.position.y + right.y * halfIpd,
+             headPose.position.z + right.z * halfIpd}};
 }
 inline Quaternion BeamOrientation(Point3 x, Point3 y, Point3 z)
 {
@@ -43,6 +75,26 @@ inline Quaternion BeamOrientation(Point3 x, Point3 y, Point3 z)
     float s = std::sqrt(1 + z.z - x.x - y.y) * 2;
     return {(x.z + z.x) / s, (y.z + z.y) / s, s * 0.25f, (x.y - y.x) / s};
 }
+inline std::optional<BeamQuad> MakeBeamQuadFacing(Quaternion normalizedAim, Point3 direction, Point3 center,
+                                                  float height, Point3 towardTarget)
+{
+    auto x = BeamUnit(BeamCross(direction, towardTarget));
+    if (!x)
+        x = BeamUnit(Rotate(normalizedAim, {1, 0, 0}));
+    if (!x)
+        return {};
+    auto normal = BeamUnit(BeamCross(*x, direction));
+    if (!normal || !std::isfinite(center.x) || !std::isfinite(center.y) || !std::isfinite(center.z))
+        return {};
+    auto orientation = BeamOrientation(*x, direction, *normal);
+    float inverseLength = 1 / std::sqrt(orientation.x * orientation.x + orientation.y * orientation.y +
+                                        orientation.z * orientation.z + orientation.w * orientation.w);
+    if (!std::isfinite(inverseLength))
+        return {};
+    orientation = {orientation.x * inverseLength, orientation.y * inverseLength, orientation.z * inverseLength,
+                   orientation.w * inverseLength};
+    return BeamQuad{{orientation, center}, 0.006f, height};
+}
 inline std::optional<BeamQuad> MakeBeamQuad(const PointerUpdate::Beam &beam, Point3 eye)
 {
     constexpr float startOffset = 0.025f;
@@ -62,22 +114,72 @@ inline std::optional<BeamQuad> MakeBeamQuad(const PointerUpdate::Beam &beam, Poi
                   beam.aim.position.y + direction->y * (beam.distance + startOffset) * 0.5f,
                   beam.aim.position.z + direction->z * (beam.distance + startOffset) * 0.5f};
     Point3 towardEye{eye.x - center.x, eye.y - center.y, eye.z - center.z};
-    auto x = BeamUnit(BeamCross(*direction, towardEye));
-    if (!x)
-        x = BeamUnit(Rotate(q, {1, 0, 0}));
-    if (!x)
+    return MakeBeamQuadFacing(q, *direction, center, beam.distance - startOffset, towardEye);
+}
+inline BeamQuadSet MakeStereoBeamQuads(const PointerUpdate::Beam &beam, const StereoEyes &eyes,
+                                       bool allowStereoSplit = true)
+{
+    constexpr float startOffset = 0.025f;
+    auto q = beam.aim.orientation;
+    float rotationLength = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
+    if (!std::isfinite(beam.distance) || beam.distance <= startOffset || beam.distance > 100 ||
+        !std::isfinite(rotationLength) || rotationLength < 0.00001f || !std::isfinite(eyes.left.x) ||
+        !std::isfinite(eyes.left.y) || !std::isfinite(eyes.left.z) || !std::isfinite(eyes.right.x) ||
+        !std::isfinite(eyes.right.y) || !std::isfinite(eyes.right.z))
         return {};
-    auto normal = BeamUnit(BeamCross(*x, *direction));
-    if (!normal || !std::isfinite(center.x) || !std::isfinite(center.y) || !std::isfinite(center.z))
+    float inverseRotationLength = 1 / std::sqrt(rotationLength);
+    q = {q.x * inverseRotationLength, q.y * inverseRotationLength, q.z * inverseRotationLength,
+         q.w * inverseRotationLength};
+    auto direction = BeamUnit(Rotate(q, {0, 0, -1}));
+    if (!direction)
         return {};
-    auto orientation = BeamOrientation(*x, *direction, *normal);
-    float inverseLength = 1 / std::sqrt(orientation.x * orientation.x + orientation.y * orientation.y +
-                                        orientation.z * orientation.z + orientation.w * orientation.w);
-    if (!std::isfinite(inverseLength))
+    Point3 center{beam.aim.position.x + direction->x * (beam.distance + startOffset) * 0.5f,
+                  beam.aim.position.y + direction->y * (beam.distance + startOffset) * 0.5f,
+                  beam.aim.position.z + direction->z * (beam.distance + startOffset) * 0.5f};
+    float height = beam.distance - startOffset;
+    auto projectPerp = [&](Point3 eye) -> std::optional<Point3> {
+        Point3 delta{eye.x - center.x, eye.y - center.y, eye.z - center.z};
+        float along = BeamDot(delta, *direction);
+        return BeamUnit(
+            {delta.x - direction->x * along, delta.y - direction->y * along, delta.z - direction->z * along});
+    };
+    auto leftPerp = projectPerp(eyes.left);
+    auto rightPerp = projectPerp(eyes.right);
+    std::optional<Point3> bisector;
+    float stereoCosine = -1.0f;
+    if (leftPerp && rightPerp)
+    {
+        bisector = BeamUnit({leftPerp->x + rightPerp->x, leftPerp->y + rightPerp->y, leftPerp->z + rightPerp->z});
+        if (bisector)
+            stereoCosine = std::min(BeamDot(*leftPerp, *bisector), BeamDot(*rightPerp, *bisector));
+    }
+    // Use one shared quad whenever both eyes view its front face comfortably (<= 60 degrees off normal).
+    if (bisector && stereoCosine >= 0.5f)
+    {
+        if (auto shared = MakeBeamQuadFacing(q, *direction, center, height, *bisector))
+            return {{{*shared, {}}}, 1};
         return {};
-    orientation = {orientation.x * inverseLength, orientation.y * inverseLength, orientation.z * inverseLength,
-                   orientation.w * inverseLength};
-    return BeamQuad{{orientation, center}, 0.006f, beam.distance - startOffset};
+    }
+    if (allowStereoSplit)
+    {
+        auto leftQuad = MakeBeamQuadFacing(q, *direction, center, height,
+                                           {eyes.left.x - center.x, eyes.left.y - center.y, eyes.left.z - center.z});
+        auto rightQuad = MakeBeamQuadFacing(q, *direction, center, height,
+                                            {eyes.right.x - center.x, eyes.right.y - center.y, eyes.right.z - center.z});
+        if (leftQuad && rightQuad)
+            return {{{*leftQuad, *rightQuad}}, 2};
+    }
+    if (bisector && stereoCosine > 0.001f)
+    {
+        if (auto shared = MakeBeamQuadFacing(q, *direction, center, height, *bisector))
+            return {{{*shared, {}}}, 1};
+    }
+    Point3 midpoint{(eyes.left.x + eyes.right.x) * 0.5f, (eyes.left.y + eyes.right.y) * 0.5f,
+                    (eyes.left.z + eyes.right.z) * 0.5f};
+    if (auto fallback = MakeBeamQuadFacing(q, *direction, center, height,
+                                           {midpoint.x - center.x, midpoint.y - center.y, midpoint.z - center.z}))
+        return {{{*fallback, {}}}, 1};
+    return {};
 }
 inline const std::array<uint8_t, BeamTextureWidth * BeamTextureHeight * 4> &BeamPixels(uint32_t state)
 {

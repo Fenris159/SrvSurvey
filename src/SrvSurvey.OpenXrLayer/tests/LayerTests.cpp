@@ -24,6 +24,7 @@ XrCompositionLayerFlags submittedFlags = 0;
 XrSwapchain submittedSwapchain = XR_NULL_HANDLE;
 XrPosef submittedPose{};
 XrPosef headPose{{0, 0, 0, 1}, {1, 2, 3}};
+std::optional<XrPosef> aimPoseOverride;
 std::map<XrSwapchain, std::array<uint8_t, 4>> uploadedPixels;
 const XrFrameEndInfo *lastInfo = nullptr;
 std::optional<XrEventDataSessionStateChanged> pendingSessionState;
@@ -81,11 +82,24 @@ XrResult XRAPI_CALL DestroySpace(XrSpace)
 {
     return XR_SUCCESS;
 }
-XrResult XRAPI_CALL Locate(XrSpace, XrSpace, XrTime, XrSpaceLocation *output)
+XrResult XRAPI_CALL Locate(XrSpace space, XrSpace, XrTime, XrSpaceLocation *output)
 {
     ++locateCount;
     output->locationFlags = XR_SPACE_LOCATION_ORIENTATION_VALID_BIT | XR_SPACE_LOCATION_POSITION_VALID_BIT;
-    output->pose = headPose;
+    output->pose = (reinterpret_cast<uintptr_t>(space) >= 1000 && aimPoseOverride) ? *aimPoseOverride : headPose;
+    return XR_SUCCESS;
+}
+XrResult XRAPI_CALL LocateViews(XrSession, const XrViewLocateInfo *, XrViewState *state, uint32_t capacity,
+                                uint32_t *count, XrView *views)
+{
+    *count = 2;
+    state->viewStateFlags = XR_VIEW_STATE_POSITION_VALID_BIT | XR_VIEW_STATE_ORIENTATION_VALID_BIT;
+    if (capacity >= 2 && views)
+    {
+        StereoEyes eyes = MakeStereoEyes(PointerPose(headPose));
+        views[0].pose = {headPose.orientation, {eyes.left.x, eyes.left.y, eyes.left.z}};
+        views[1].pose = {headPose.orientation, {eyes.right.x, eyes.right.y, eyes.right.z}};
+    }
     return XR_SUCCESS;
 }
 XrResult XRAPI_CALL Formats(XrSession, uint32_t capacity, uint32_t *count, int64_t *output)
@@ -244,6 +258,7 @@ XrResult XRAPI_CALL GetProc(XrInstance, const char *name, PFN_xrVoidFunction *ou
     PROC("xrCreateReferenceSpace", CreateSpace)
     PROC("xrDestroySpace", DestroySpace)
     PROC("xrLocateSpace", Locate)
+    PROC("xrLocateViews", LocateViews)
     PROC("xrEnumerateSwapchainFormats", Formats)
     PROC("xrCreateSwapchain", CreateTexture)
     PROC("xrDestroySwapchain", DestroyTexture)
@@ -599,6 +614,7 @@ int main()
                 Require(reported.availableLayersEncoded == 3u,
                         "Report available overlay layers above the game's submitted layer");
             }
+            aimPoseOverride = XrPosef{{0, 0, 0, 1}, {1.0f, 1.8f, 3.0f}};
             session->maximumLayers = 4;
             Require(LayerEndFrame(session->handle, &frame) == XR_SUCCESS && submittedLayers == 4 &&
                         submittedQuads.size() == 3 && submittedQuads[1].subImage.imageRect.extent.height == 128 &&
@@ -626,6 +642,29 @@ int main()
                 Require(LayerEndFrame(session->handle, &frame) == XR_SUCCESS && submittedLayers == 5,
                         "A fresh beam swapchain recovers on the next frame after a transient upload error");
             }
+            // Eye-level centerline aiming splits into per-eye stereo quads so neither eye back-face culls the guide.
+            aimPoseOverride = XrPosef{{0, 0, 0, 1}, {1.02f, 2.0f, 2.5f}};
+            session->maximumLayers = 7;
+            Require(LayerEndFrame(session->handle, &frame) == XR_SUCCESS && submittedLayers == 7 &&
+                        submittedQuads.size() == 6 && submittedQuads[1].eyeVisibility == XR_EYE_VISIBILITY_LEFT &&
+                        submittedQuads[2].eyeVisibility == XR_EYE_VISIBILITY_RIGHT &&
+                        submittedQuads[1].subImage.swapchain == submittedQuads[2].subImage.swapchain &&
+                        submittedQuads.back().subImage.imageRect.extent.height == 32,
+                    "Eye-level centerline beams submit per-eye stereo quads sharing one swapchain per hand");
+            {
+                auto checkEyeFacing = [](const XrCompositionLayerQuad &quad, Point3 eyePos) {
+                    Point3 normal = Rotate({quad.pose.orientation.x, quad.pose.orientation.y, quad.pose.orientation.z,
+                                            quad.pose.orientation.w},
+                                           {0, 0, 1});
+                    Point3 toEye{eyePos.x - quad.pose.position.x, eyePos.y - quad.pose.position.y,
+                                 eyePos.z - quad.pose.position.z};
+                    return BeamDot(normal, toEye) > 0.005f;
+                };
+                Require(checkEyeFacing(submittedQuads[1], {0.968f, 2.0f, 3.0f}) &&
+                            checkEyeFacing(submittedQuads[2], {1.032f, 2.0f, 3.0f}),
+                        "Per-eye Windows beam quads face their respective stereo eyes");
+            }
+            aimPoseOverride.reset();
             WritePacket(path, 70, {{.id = 1}, {.id = 2}});
             session->maximumLayers = 4;
             Require(LayerEndFrame(session->handle, &frame) == XR_SUCCESS && submittedLayers == 4 &&

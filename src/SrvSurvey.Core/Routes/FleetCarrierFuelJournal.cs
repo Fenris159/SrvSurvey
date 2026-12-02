@@ -44,6 +44,21 @@ public sealed class FleetCarrierFuelJournal
     public FollowRouteCarrierKind? GetKnownCarrierKind(long carrierId) =>
         knownCarrierKinds.TryGetValue(carrierId, out KnownCarrierKind known) ? known.Kind : null;
 
+    /// <summary>Reports the remembered carrier kind together with whether it came from an authoritative source.</summary>
+    internal bool TryGetKnownCarrierKind(long carrierId, out FollowRouteCarrierKind kind, out bool isAuthoritative)
+    {
+        if (knownCarrierKinds.TryGetValue(carrierId, out KnownCarrierKind known))
+        {
+            kind = known.Kind;
+            isAuthoritative = known.IsAuthoritative;
+            return true;
+        }
+
+        kind = default;
+        isAuthoritative = false;
+        return false;
+    }
+
     private void RememberCarrierKind(JournalEventEnvelope entry)
     {
         JsonElement data = entry.Payload;

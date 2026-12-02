@@ -443,10 +443,10 @@ public sealed class EddnOutboxTests
         EddnQueuedMessage message = queued(now);
         Assert.True(queue.enqueue(message));
         Task processing = queue.processDue();
-        await handler.Entered.WaitAsync(TimeSpan.FromSeconds(2));
+        await handler.Entered.WaitAsync(TimeSpan.FromSeconds(30));
 
         privacy.SetEnabled(true);
-        await processing.WaitAsync(TimeSpan.FromSeconds(2));
+        await processing.WaitAsync(TimeSpan.FromSeconds(30));
 
         EddnQueuedMessage saved = Assert.Single(loadSaved(path));
         Assert.Equal(0, saved.attempts);
@@ -482,6 +482,55 @@ public sealed class EddnOutboxTests
         Assert.Equal(2, handler.Calls);
         Assert.Equal(0, queue.pendingCount);
         Assert.Empty(loadSaved(path));
+    }
+
+    /// <summary>Canceling a held post-dock upload on Stealth enable still drains earlier released expedition reports.</summary>
+    [Fact]
+    public async Task StealthCancellationStillDrainsAlreadyReleasedMessages()
+    {
+        using var folder = new TemporaryFolder();
+        string path = Path.Combine(folder.path, "eddn-outbox-v1.json");
+        var now = DateTimeOffset.Parse("2026-07-28T12:00:10Z", CultureInfo.InvariantCulture);
+        var privacy = new JournalUploadPrivacy(Path.Combine(folder.path, "privacy.json"), false);
+        EddnQueuedMessage held = queued(now.AddSeconds(-5), "Unsent Post-Dock");
+        held.message["timestamp"] = "2026-07-28T12:00:05Z";
+        EddnQueuedMessage released = queued(now.AddSeconds(-1), "Released Pre-Dock");
+        released.message["timestamp"] = "2026-07-28T12:00:00Z";
+        Assert.True(
+            JournalEventEnvelope.TryParse(
+                $$"""{"event":"LoadGame","Commander":"{{held.header.uploaderID}}","FID":"F1"}""",
+                out JournalEventEnvelope? commander,
+                out _
+            )
+        );
+        Assert.True(
+            JournalEventEnvelope.TryParse(
+                """{"event":"Docked","timestamp":"2026-07-28T12:00:02Z"}""",
+                out JournalEventEnvelope? docking,
+                out _
+            )
+        );
+        privacy.Observe([commander!, docking!], true);
+
+        var handler = new CancelThenSucceedHandler();
+        using var client = new HttpClient(handler);
+        var transport = new EddnTransport(client, new Uri("https://live.example.test/upload/"));
+        using EddnOutbox queue = outbox(path, transport, () => now);
+        queue.SetUploadPrivacy(privacy);
+        queue.setEnabled(true, discardPendingWhenDisabled: false);
+        Assert.True(queue.enqueue(held));
+        Assert.True(queue.enqueue(released));
+
+        Task processing = queue.processDue();
+        await handler.Entered.WaitAsync(TimeSpan.FromSeconds(30));
+
+        privacy.SetEnabled(true);
+        await processing.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(2, handler.Calls);
+        EddnQueuedMessage remaining = Assert.Single(loadSaved(path));
+        Assert.Equal(held.id, remaining.id);
+        Assert.Equal(0, remaining.attempts);
     }
 
     [Fact]

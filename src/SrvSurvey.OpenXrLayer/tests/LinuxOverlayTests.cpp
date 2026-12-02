@@ -91,6 +91,8 @@ struct MockRuntime
     XrTime nextPredictedDisplayTime = 1000;
 
     bool exposeActionFunctions = true;
+    bool exposeLocateViews = true;
+    float stereoHalfIpd = 0.032f;
     std::string rejectProfile;
     std::vector<std::string> suggestedProfiles;
     std::map<XrPath, std::string> pathNames;
@@ -295,6 +297,26 @@ XrResult MockCreateReferenceSpace(XrSession, const XrReferenceSpaceCreateInfo *i
 XrResult MockDestroySpace(XrSpace)
 {
     ++gMock->destroyedSpaces;
+    return XR_SUCCESS;
+}
+
+XrResult MockLocateViews(XrSession, const XrViewLocateInfo *info, XrViewState *state, uint32_t capacity,
+                         uint32_t *count, XrView *views)
+{
+    if (!info || !state || !count)
+        return XR_ERROR_VALIDATION_FAILURE;
+    *count = 2;
+    state->viewStateFlags = gMock->headPoseValid
+                                ? (XR_VIEW_STATE_POSITION_VALID_BIT | XR_VIEW_STATE_ORIENTATION_VALID_BIT)
+                                : 0;
+    if (capacity < 2 || !views || !gMock->headPoseValid)
+        return XR_SUCCESS;
+    Pose head{{gMock->headPose.orientation.x, gMock->headPose.orientation.y, gMock->headPose.orientation.z,
+               gMock->headPose.orientation.w},
+              {gMock->headPose.position.x, gMock->headPose.position.y, gMock->headPose.position.z}};
+    StereoEyes eyes = MakeStereoEyes(head, gMock->stereoHalfIpd);
+    views[0].pose = {gMock->headPose.orientation, {eyes.left.x, eyes.left.y, eyes.left.z}};
+    views[1].pose = {gMock->headPose.orientation, {eyes.right.x, eyes.right.y, eyes.right.z}};
     return XR_SUCCESS;
 }
 
@@ -577,6 +599,8 @@ XrResult MockXrGetInstanceProcAddr(XrInstance, const char *name, PFN_xrVoidFunct
         match("xrGetVulkanInstanceExtensionsKHR", MockGetVulkanInstanceExtensions) ||
         match("xrGetVulkanDeviceExtensionsKHR", MockGetVulkanDeviceExtensions) ||
         match("xrGetVulkanGraphicsDeviceKHR", MockGetVulkanDevice1))
+        return XR_SUCCESS;
+    if (gMock->exposeLocateViews && match("xrLocateViews", MockLocateViews))
         return XR_SUCCESS;
     if (gMock->exposeActionFunctions &&
         (match("xrCreateActionSet", MockCreateActionSet) || match("xrDestroyActionSet", MockDestroyActionSet) ||
@@ -1528,6 +1552,80 @@ void TestControllerBeamLifecycleAndBudgets()
     }
 }
 
+void TestStereoControllerBeamVisibilityAtEyeLevel()
+{
+    for (bool exposeLocateViews : {true, false})
+    {
+        MockRuntime mock;
+        mock.exposeLocateViews = exposeLocateViews;
+        mock.maxLayerCount = 8;
+        // Anchor the panel at y = 1.3 + 0.2 = 1.5, then lift head to y = 1.5 so eye-level aiming hits panel center.
+        mock.headPose = {{0, 0, 0, 1}, {0, 1.3f, 0}};
+        mock.nextPredictedDisplayTime = 1'000'000'000;
+        gMock = &mock;
+        OverlaySession session(MakeMockLoader(), "wivrn", false);
+        REQUIRE(session.Initialize().status == OverlayStatus::Ok);
+        PushSessionState(XR_SESSION_STATE_READY);
+        PushSessionState(XR_SESSION_STATE_FOCUSED);
+        REQUIRE(session.PublishPacket(BuildPacket(0, 42, 2, 1, 1)));
+        REQUIRE(session.StepOnce());
+        int32_t error = 0;
+        std::string message;
+        REQUIRE(session.SetInteractionEnabled(true, error, message));
+        mock.headPose = {{0, 0, 0, 1}, {0, 1.5f, 0}};
+        mock.hands[1].poseActive = true;
+        mock.hands[1].pose = {{0, 0, 0, 1}, {0.02f, 1.5f, -0.5f}};
+        mock.nextPredictedDisplayTime += 16'000'000;
+        REQUIRE(session.StepOnce());
+        // 1 panel + 2 per-eye beam quads (left + right) + 1 cursor = 4 layers.
+        REQUIRE(mock.lastSubmittedLayerCount == 4);
+        REQUIRE(mock.lastSubmittedQuads.size() == 4);
+        const auto &leftQuad = mock.lastSubmittedQuads[1];
+        const auto &rightQuad = mock.lastSubmittedQuads[2];
+        REQUIRE(leftQuad.subImage.imageRect.extent.height == 128 && rightQuad.subImage.imageRect.extent.height == 128);
+        REQUIRE(leftQuad.eyeVisibility == XR_EYE_VISIBILITY_LEFT && rightQuad.eyeVisibility == XR_EYE_VISIBILITY_RIGHT);
+        REQUIRE(leftQuad.subImage.swapchain == rightQuad.subImage.swapchain);
+        REQUIRE(mock.lastSubmittedQuads.back().subImage.imageRect.extent.height == 32);
+        auto checkFrontFacing = [](const XrCompositionLayerQuad &quad, Point3 eye) {
+            Quaternion q{quad.pose.orientation.x, quad.pose.orientation.y, quad.pose.orientation.z,
+                         quad.pose.orientation.w};
+            Point3 normal = Rotate(q, {0, 0, 1});
+            Point3 toEye{eye.x - quad.pose.position.x, eye.y - quad.pose.position.y, eye.z - quad.pose.position.z};
+            return BeamDot(normal, toEye) > 0.005f;
+        };
+        REQUIRE(checkFrontFacing(leftQuad, {-0.032f, 1.5f, 0}));
+        REQUIRE(checkFrontFacing(rightQuad, {0.032f, 1.5f, 0}));
+        session.Shutdown();
+    }
+
+    // Under a tight single-beam budget (panel + cursor + 1 slot), degrade to a single BOTH-eye beam without overflow.
+    {
+        MockRuntime mock;
+        mock.maxLayerCount = 3;
+        mock.headPose = {{0, 0, 0, 1}, {0, 1.3f, 0}};
+        mock.nextPredictedDisplayTime = 1'000'000'000;
+        gMock = &mock;
+        OverlaySession session(MakeMockLoader(), "wivrn", false);
+        REQUIRE(session.Initialize().status == OverlayStatus::Ok);
+        PushSessionState(XR_SESSION_STATE_READY);
+        PushSessionState(XR_SESSION_STATE_FOCUSED);
+        REQUIRE(session.PublishPacket(BuildPacket(0, 42, 2, 1, 1)));
+        REQUIRE(session.StepOnce());
+        int32_t error = 0;
+        std::string message;
+        REQUIRE(session.SetInteractionEnabled(true, error, message));
+        mock.headPose = {{0, 0, 0, 1}, {0, 1.5f, 0}};
+        mock.hands[1].poseActive = true;
+        mock.hands[1].pose = {{0, 0, 0, 1}, {0.02f, 1.5f, -0.5f}};
+        mock.nextPredictedDisplayTime += 16'000'000;
+        REQUIRE(session.StepOnce());
+        REQUIRE(mock.lastSubmittedLayerCount == 3);
+        REQUIRE(mock.lastSubmittedQuads[1].eyeVisibility == XR_EYE_VISIBILITY_BOTH);
+        REQUIRE(mock.lastSubmittedQuads.back().subImage.imageRect.extent.height == 32);
+        session.Shutdown();
+    }
+}
+
 void TestControllerBeamsNeverDisplaceAdvertisedPanels()
 {
     for (uint32_t limit : {3u, 4u})
@@ -1829,8 +1927,10 @@ void TestInteractionEdgeCasesOverflowUnreadableAlphaAndLayerLimit()
         mock.hands[1].poseActive = true;
         mock.hands[1].pose = {{0, 0, 0, 1}, {0.0f, 1.5f, 0.0f}};
         REQUIRE(session.StepOnce());
-        // One visible panel, reticle and beam; transparent panel id 20 must not intercept the pointer.
-        REQUIRE(mock.lastSubmittedQuads.size() == 3);
+        // One visible panel, per-eye eye-level stereo beam (left + right), and reticle; transparent panel id 20 must
+        // not intercept the pointer.
+        REQUIRE(session.GetStatus().renderedCount == 1);
+        REQUIRE(mock.lastSubmittedQuads.size() == 4);
         std::array<PointerEvent, 16> events{};
         size_t count = session.PollPointerEvents(events);
         REQUIRE(count == 1);
@@ -2124,6 +2224,7 @@ int main()
     TestInFlightUploadWaitFailureSafety();
     TestControllerPointerInteractionAndCursorQuad();
     TestControllerBeamLifecycleAndBudgets();
+    TestStereoControllerBeamVisibilityAtEyeLevel();
     TestControllerBeamsNeverDisplaceAdvertisedPanels();
     TestOptionalBeamFailureRetainsVisibleCursorInteraction();
     TestBeamGpuFailurePreservesInFlightResources();

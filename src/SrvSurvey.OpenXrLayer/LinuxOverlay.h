@@ -34,6 +34,7 @@
 #endif
 #include <openxr/openxr.h>
 #include <openxr/openxr_platform.h>
+#include "OpenXrBeamLayer.h"
 
 namespace srvsurvey::linux_openxr
 {
@@ -146,6 +147,7 @@ class OverlaySession
         PFN_xrCreateReferenceSpace createReferenceSpace = nullptr;
         PFN_xrDestroySpace destroySpace = nullptr;
         PFN_xrLocateSpace locateSpace = nullptr;
+        PFN_xrLocateViews locateViews = nullptr;
         PFN_xrEnumerateSwapchainFormats enumerateSwapchainFormats = nullptr;
         PFN_xrCreateSwapchain createSwapchain = nullptr;
         PFN_xrDestroySwapchain destroySwapchain = nullptr;
@@ -248,9 +250,11 @@ class OverlaySession
                                          uint64_t frameInteractionGeneration);
     std::optional<XrCompositionLayerQuad> BuildCursorQuad(const PointerHit &hit, int32_t &outXrError,
                                                           std::string &outError, bool &outFatal);
-    std::optional<XrCompositionLayerQuad> BuildControllerBeamQuad(const PointerUpdate::Beam &beam, Point3 eye,
-                                                                  size_t index, int32_t &outXrError,
-                                                                  std::string &outError, bool &outFatal);
+    BeamLayerSet BuildControllerBeamQuads(const PointerUpdate::Beam &beam, const StereoEyes &eyes, size_t index,
+                                          bool allowStereoSplit, int32_t &outXrError, std::string &outError,
+                                          bool &outFatal);
+    std::optional<StereoEyes> ResolveBeamEyes(XrTime displayTime, const XrSpaceLocation &headLocation,
+                                              bool headValid) const;
     bool EnsureSwapchain(SwapchainTexture &texture, uint32_t width, uint32_t height, int32_t &outXrError,
                          std::string &outError, bool &outFatal);
     bool UploadPanel(SwapchainTexture &texture, const Descriptor &descriptor, uint32_t sequence, const uint8_t *pixels,

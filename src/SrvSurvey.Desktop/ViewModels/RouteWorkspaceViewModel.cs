@@ -1174,13 +1174,14 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
                 continue;
             }
 
-            changed = true;
-            reachedIndex = result.ReachedIndex;
-            restarted = result.Restarted;
             if (!ApplyCommittedSavedArrival(routeBeforeArrival, result, journalEvent, eventSequence, beforeRevision))
             {
                 break;
             }
+
+            changed = true;
+            reachedIndex = result.ReachedIndex;
+            restarted = result.Restarted;
         }
 
         return (changed, reachedIndex, restarted);
@@ -1195,21 +1196,44 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     )
     {
         PrunePendingCarrierArrivalsBefore(eventSequence);
-        if (ReferenceEquals(loadedRoute, routeBeforeArrival))
-        {
-            loadedRoute = result.Route;
-        }
-        if (workingRouteRevision != beforeRevision)
+        if (
+            workingRouteRevision != beforeRevision
+            || loadedRoute is not { } current
+            || !HasMatchingSavedRouteBaseline(current, routeBeforeArrival)
+        )
         {
             return false;
         }
+
+        // Preserve concurrent metadata edits (notes, favorite, rename, bio updates) on the same itinerary.
+        FollowRouteDocument merged = ReferenceEquals(current, routeBeforeArrival)
+            ? result.Route
+            : current with
+            {
+                LastReachedIndex = result.Route.LastReachedIndex,
+                IsActive = result.Route.IsActive,
+                IsReversed = result.Route.IsReversed,
+            };
+        loadedRoute = merged;
         if (result.Restarted)
         {
-            ApplySavedArrivalProgress(result.Route);
+            ApplySavedArrivalProgress(merged);
             CaptureCarrierFuel(journalEvent);
         }
         return true;
     }
+
+    private static bool HasMatchingSavedRouteBaseline(FollowRouteDocument current, FollowRouteDocument baseline) =>
+        ReferenceEquals(current, baseline)
+        || (
+            string.Equals(current.FrontierId, baseline.FrontierId, StringComparison.OrdinalIgnoreCase)
+            && current.Kind == baseline.Kind
+            && current.LastReachedIndex == baseline.LastReachedIndex
+            && current.IsActive == baseline.IsActive
+            && current.IsReversed == baseline.IsReversed
+            && current.RepeatMode == baseline.RepeatMode
+            && current.Hops.Count == baseline.Hops.Count
+        );
 
     private static bool HasArrivalDestination(JournalEventEnvelope journalEvent) =>
         !string.IsNullOrWhiteSpace(GetString(journalEvent.Payload, "StarSystem"))
@@ -1938,9 +1962,18 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         try
         {
             IsBusy = true;
-            if (HasSavedRoute && loadedRoute is not null)
+            if (HasSavedRoute && loadedRoute is { } beforeSave)
             {
-                loadedRoute = await routeService.SaveNotesAsync(loadedRoute, normalized);
+                FollowRouteDocument savedNotes = await routeService.SaveNotesAsync(beforeSave, normalized);
+                if (loadedRoute is { } current && IsLoadedSavedRoute(savedNotes.FilePath))
+                {
+                    loadedRoute = ReferenceEquals(current, beforeSave)
+                        ? savedNotes
+                        : current with
+                        {
+                            Notes = savedNotes.Notes,
+                        };
+                }
             }
 
             draftNotes = normalized;

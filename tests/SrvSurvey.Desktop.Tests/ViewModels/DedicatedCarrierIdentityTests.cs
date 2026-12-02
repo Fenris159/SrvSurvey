@@ -1394,6 +1394,303 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
         Assert.Equal("B", rejectedFc.NextHopName);
     }
 
+    [Fact]
+    public async Task UntypedCarrierStatsCannotPromoteProvisionalCarrierLocationToConfirmedOwnership()
+    {
+        FrontierAccountSnapshot? snapshot = null;
+        var library = new FollowRouteStore(
+            Path.Combine(directory, "untyped-provisional"),
+            FollowRouteKind.FleetCarrier
+        );
+        RouteWorkspaceViewModel fc = await CreateAsync(
+            library,
+            FollowRouteCarrierKind.Personal,
+            saved: true,
+            carrierSnapshotSource: () => snapshot
+        );
+
+        // Without CAPI, a mislabeled CarrierLocation for squadron ID 2 followed by untyped CarrierStats must stay provisional.
+        fc.ApplyFleetCarrierJumpEvents([
+            Event("CarrierLocation", "\"CarrierID\":3705241099,\"CarrierType\":\"FleetCarrier\",\"StarSystem\":\"A\""),
+            Event("CarrierStats", "\"CarrierID\":3705241099,\"Callsign\":\"SQU-002\",\"FuelLevel\":700"),
+        ]);
+
+        // A real personal CarrierLocation for ID 1 arrives before CAPI loads; it must be queued rather than dropped.
+        now = Origin.AddMinutes(16);
+        await fc.ApplyJournalEventsAsync([
+            Event(
+                "CarrierLocation",
+                "\"CarrierID\":3705241088,\"CarrierType\":\"FleetCarrier\",\"StarSystem\":\"B\",\"SystemAddress\":2"
+            ),
+        ]);
+        Assert.Equal(1, fc.ReachedCount);
+
+        // Loading CAPI confirms personal ID 3705241088 and squadron ID 3705241099, reconciling the deferred arrival.
+        snapshot = CreateCapiSnapshot(personalCallsign: "T2X-58F", squadronCallsign: "SQU-002", includeIds: true);
+        await fc.ApplyCarrierAccountSnapshotAsync(snapshot);
+        Assert.Equal(2, fc.ReachedCount);
+        Assert.Equal("C", fc.NextHopName);
+
+        // Also verify untyped CarrierJumpRequest cannot promote a provisional location; later typed CarrierStats corrects it.
+        var statsLibrary = new FollowRouteStore(
+            Path.Combine(directory, "untyped-request-provisional"),
+            FollowRouteKind.FleetCarrier
+        );
+        RouteWorkspaceViewModel fc2 = await CreateAsync(statsLibrary, FollowRouteCarrierKind.Personal, saved: true);
+        fc2.ApplyFleetCarrierJumpEvents([
+            Event("CarrierLocation", "\"CarrierID\":2,\"CarrierType\":\"FleetCarrier\",\"StarSystem\":\"A\""),
+            Event(
+                "CarrierJumpRequest",
+                $"\"CarrierID\":2,\"SystemName\":\"B\",\"DepartureTime\":\"{Origin.AddMinutes(30):O}\""
+            ),
+        ]);
+        now = Origin.AddMinutes(31);
+        await fc2.ApplyJournalEventsAsync([
+            Event(
+                "CarrierLocation",
+                "\"CarrierID\":1,\"CarrierType\":\"FleetCarrier\",\"StarSystem\":\"B\",\"SystemAddress\":2"
+            ),
+        ]);
+        Assert.Equal(1, fc2.ReachedCount);
+
+        now = Origin.AddMinutes(32);
+        await fc2.ApplyJournalEventsAsync([
+            Event(
+                "CarrierStats",
+                "\"CarrierID\":2,\"CarrierType\":\"SquadronCarrier\",\"Callsign\":\"SQU-002\",\"FuelLevel\":700"
+            ),
+            Event(
+                "CarrierStats",
+                "\"CarrierID\":1,\"CarrierType\":\"FleetCarrier\",\"Callsign\":\"OWN-001\",\"FuelLevel\":800"
+            ),
+        ]);
+        Assert.Equal(2, fc2.ReachedCount);
+        Assert.Equal("C", fc2.NextHopName);
+    }
+
+    [Fact]
+    public async Task ConcurrentMetadataEditsPreserveCommittedSavedArrivalProgress()
+    {
+        var library = new FollowRouteStore(
+            Path.Combine(directory, "concurrent-metadata"),
+            FollowRouteKind.FleetCarrier
+        );
+        RouteWorkspaceViewModel fc = await CreateAsync(library, FollowRouteCarrierKind.Personal, saved: true);
+        fc.ApplyFleetCarrierJumpEvents(KnownCarrierStats());
+        string savedPath = fc.LoadedSavedRoutePath!;
+
+        // 1. ApplyExternalNotes and ApplyExternalFavorite replace loadedRoute while ApplyArrivalAsync is awaiting persistence.
+        var gate = new QueuedSynchronizationContext();
+        SynchronizationContext? previous = SynchronizationContext.Current;
+        try
+        {
+            now = Origin.AddMinutes(16);
+            Task arrivalTask = StartOnContext(
+                gate,
+                previous,
+                () =>
+                    fc.ApplyJournalEventsAsync([
+                        Event(
+                            "CarrierLocation",
+                            "\"CarrierID\":1,\"CarrierType\":\"FleetCarrier\",\"StarSystem\":\"B\",\"SystemAddress\":2"
+                        ),
+                    ])
+            );
+            await gate.WaitForPendingAsync();
+
+            fc.ApplyExternalNotes(savedPath, "External note during arrival");
+            fc.ApplyExternalFavorite(savedPath, true);
+
+            gate.ReleaseAll();
+            await arrivalTask.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            gate.ReleaseAll();
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        Assert.Equal(2, fc.ReachedCount);
+        Assert.Equal("C", fc.NextHopName);
+        Assert.Equal("External note during arrival", fc.RouteNotesPreview);
+        Assert.True(fc.CreateSnapshot()!.IsFavorite);
+
+        // 2. SaveNotesAsync completes while the next arrival is awaiting persistence, preserving both arrival and saved notes.
+        gate.Reset();
+        try
+        {
+            now = Origin.AddMinutes(36);
+            Task arrivalTask = StartOnContext(
+                gate,
+                previous,
+                () =>
+                    fc.ApplyJournalEventsAsync([
+                        Event(
+                            "CarrierLocation",
+                            "\"CarrierID\":1,\"CarrierType\":\"FleetCarrier\",\"StarSystem\":\"C\",\"SystemAddress\":3"
+                        ),
+                    ])
+            );
+            await gate.WaitForPendingAsync();
+
+            fc.NotesDraft = "Saved note during arrival";
+            await fc.SaveNotesAsync();
+
+            gate.ReleaseAll();
+            await arrivalTask.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            gate.ReleaseAll();
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        Assert.Equal(3, fc.ReachedCount);
+        Assert.True(fc.IsComplete);
+        Assert.Equal("Saved note during arrival", fc.RouteNotesPreview);
+
+        await fc.FlushWorkspaceAsync();
+        RouteWorkspaceViewModel restarted = new(
+            new FollowRouteService(library.ForCarrier(FollowRouteCarrierKind.Personal)),
+            new RouteNameImporter(new Resolver()),
+            new Routes(),
+            new RouteWorkspaceOptions(
+                FollowRouteKind.FleetCarrier,
+                UtcNow: () => now,
+                DedicatedCarrier: FollowRouteCarrierKind.Personal
+            )
+        );
+        workspaces.Add(restarted);
+        await restarted.UpdateContextAsync("F1", "C", 3, null);
+        Assert.Equal(3, restarted.ReachedCount);
+        Assert.Equal("Saved note during arrival", restarted.RouteNotesPreview);
+
+        // 3. Reverse interleaving: SaveNotesAsync awaits persistence while an arrival completes first.
+        var reverseLibrary = new FollowRouteStore(
+            Path.Combine(directory, "concurrent-metadata-reverse"),
+            FollowRouteKind.FleetCarrier
+        );
+        RouteWorkspaceViewModel reverseFc = await CreateAsync(
+            reverseLibrary,
+            FollowRouteCarrierKind.Personal,
+            saved: true
+        );
+        reverseFc.ApplyFleetCarrierJumpEvents(KnownCarrierStats());
+        reverseFc.NotesDraft = "Saved note across arrival";
+        var reverseGate = new QueuedSynchronizationContext();
+        try
+        {
+            Task saveNotesTask = StartOnContext(reverseGate, previous, reverseFc.SaveNotesAsync);
+            await reverseGate.WaitForPendingAsync();
+
+            now = Origin.AddMinutes(50);
+            await reverseFc.ApplyJournalEventsAsync([
+                Event(
+                    "CarrierLocation",
+                    "\"CarrierID\":1,\"CarrierType\":\"FleetCarrier\",\"StarSystem\":\"B\",\"SystemAddress\":2"
+                ),
+            ]);
+
+            reverseGate.ReleaseAll();
+            await saveNotesTask.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            reverseGate.ReleaseAll();
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        Assert.Equal(2, reverseFc.ReachedCount);
+        Assert.Equal("C", reverseFc.NextHopName);
+        Assert.Equal("Saved note across arrival", reverseFc.RouteNotesPreview);
+        Assert.False(reverseFc.IsDirty);
+    }
+
+    private static Task StartOnContext(
+        SynchronizationContext target,
+        SynchronizationContext? restore,
+        Func<Task> action
+    )
+    {
+        SynchronizationContext.SetSynchronizationContext(target);
+        try
+        {
+            return action();
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(restore);
+        }
+    }
+
+    private sealed class QueuedSynchronizationContext : SynchronizationContext
+    {
+        private readonly Queue<(SendOrPostCallback Callback, object? State)> queue = new();
+        private readonly Lock sync = new();
+        private TaskCompletionSource? arrived;
+        private bool passthrough;
+
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            TaskCompletionSource? signal = null;
+            bool dispatchImmediately;
+            lock (sync)
+            {
+                dispatchImmediately = passthrough;
+                if (!dispatchImmediately)
+                {
+                    queue.Enqueue((d, state));
+                    signal = arrived;
+                    arrived = null;
+                }
+            }
+            if (dispatchImmediately)
+            {
+                ThreadPool.QueueUserWorkItem(_ => d(state));
+                return;
+            }
+            signal?.TrySetResult();
+        }
+
+        public void Reset()
+        {
+            lock (sync)
+            {
+                passthrough = false;
+            }
+        }
+
+        public Task WaitForPendingAsync()
+        {
+            lock (sync)
+            {
+                if (queue.Count > 0)
+                {
+                    return Task.CompletedTask;
+                }
+                arrived ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                return arrived.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            }
+        }
+
+        public void ReleaseAll()
+        {
+            List<(SendOrPostCallback Callback, object? State)> pending = [];
+            lock (sync)
+            {
+                passthrough = true;
+                while (queue.Count > 0)
+                {
+                    pending.Add(queue.Dequeue());
+                }
+            }
+            foreach ((SendOrPostCallback callback, object? state) in pending)
+            {
+                callback(state);
+            }
+        }
+    }
+
     private async Task<(RouteWorkspaceViewModel Personal, RouteWorkspaceViewModel Squadron)> CreatePairAsync(
         bool saved = false,
         bool knownIdentities = true
