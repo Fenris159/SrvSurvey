@@ -1624,35 +1624,41 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
         model.SaveAsName = "StandardTrip";
         await model.ConfirmSaveAsAsync();
 
-        var gate = new QueuedSynchronizationContext();
-        SynchronizationContext? previous = SynchronizationContext.Current;
+        var bCommitted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseB = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int committedArrivals = 0;
+        model.BeforeApplyingCommittedSavedArrivalAsync = async arrival =>
+        {
+            Interlocked.Increment(ref committedArrivals);
+            if (arrival.ReachedIndex == 1)
+            {
+                bCommitted.TrySetResult();
+                await releaseB.Task;
+            }
+        };
         try
         {
             now = Origin.AddMinutes(10);
-            Task arrivalTask = StartOnContext(
-                gate,
-                previous,
-                () =>
-                    model.ApplyJournalEventsAsync([
-                        Event("FSDJump", "\"StarSystem\":\"B\",\"SystemAddress\":2"),
-                        Event("FSDJump", "\"StarSystem\":\"C\",\"SystemAddress\":3"),
-                    ])
-            );
-            await gate.WaitForPendingAsync();
+            Task arrivalTask = model.ApplyJournalEventsAsync([
+                Event("FSDJump", "\"StarSystem\":\"B\",\"SystemAddress\":2"),
+                Event("FSDJump", "\"StarSystem\":\"C\",\"SystemAddress\":3"),
+            ]);
+            await bCommitted.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
-            // User manually checks B while B's arrival persistence is already committed and awaiting UI continuation.
+            // User manually checks B after B's arrival save has committed, before its continuation applies.
             model.SetProgressThrough(1, true);
 
-            gate.ReleaseAll();
+            releaseB.TrySetResult();
             await arrivalTask.WaitAsync(TimeSpan.FromSeconds(10));
         }
         finally
         {
-            gate.ReleaseAll();
-            SynchronizationContext.SetSynchronizationContext(previous);
+            model.BeforeApplyingCommittedSavedArrivalAsync = null;
+            releaseB.TrySetResult();
         }
 
-        // Batch stops after B without applying C from the stale batch, while the committed baseline matches B (not dirty).
+        // Batch stops after B without persisting C from the stale batch, while the committed baseline matches B (not dirty).
+        Assert.Equal(1, committedArrivals);
         Assert.Equal(2, model.ReachedCount);
         Assert.Equal("C", model.NextHopName);
         Assert.False(model.IsDirty);
@@ -1695,28 +1701,34 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
 
         await model.LoadSavedRouteAsync(firstFileName, isLegacy: false);
 
-        var gate = new QueuedSynchronizationContext();
-        SynchronizationContext? previous = SynchronizationContext.Current;
+        var bCommitted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseB = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        model.BeforeApplyingCommittedSavedArrivalAsync = async arrival =>
+        {
+            if (arrival.ReachedIndex == 1)
+            {
+                bCommitted.TrySetResult();
+                await releaseB.Task;
+            }
+        };
         try
         {
             now = Origin.AddMinutes(10);
-            Task arrivalTask = StartOnContext(
-                gate,
-                previous,
-                () => model.ApplyJournalEventsAsync([Event("FSDJump", "\"StarSystem\":\"B\",\"SystemAddress\":2")])
-            );
-            await gate.WaitForPendingAsync();
+            Task arrivalTask = model.ApplyJournalEventsAsync([
+                Event("FSDJump", "\"StarSystem\":\"B\",\"SystemAddress\":2"),
+            ]);
+            await bCommitted.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
-            // Switch to another saved route that shares the exact same hops while FirstTrip's arrival awaits UI continuation.
+            // Switch to another saved route that shares the exact same hops while FirstTrip's B arrival awaits continuation.
             await model.LoadSavedRouteAsync(secondFileName, isLegacy: false);
 
-            gate.ReleaseAll();
+            releaseB.TrySetResult();
             await arrivalTask.WaitAsync(TimeSpan.FromSeconds(10));
         }
         finally
         {
-            gate.ReleaseAll();
-            SynchronizationContext.SetSynchronizationContext(previous);
+            model.BeforeApplyingCommittedSavedArrivalAsync = null;
+            releaseB.TrySetResult();
         }
 
         // SecondTrip must keep its own untouched baseline (only A reached, not dirty).
@@ -1724,6 +1736,88 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
         Assert.Equal(1, model.ReachedCount);
         Assert.Equal("B", model.NextHopName);
         Assert.False(model.IsDirty);
+    }
+
+    [Fact]
+    public async Task ReloadingReplacedRouteAtSameFilenameDuringPersistedArrivalDoesNotCorruptNewRouteBaseline()
+    {
+        var store = new FollowRouteStore(Path.Combine(directory, "reused-filename-route"), FollowRouteKind.Standard);
+        var routes = new Routes();
+        var model = new RouteWorkspaceViewModel(
+            new FollowRouteService(store),
+            new RouteNameImporter(new Resolver()),
+            routes,
+            new RouteWorkspaceOptions(FollowRouteKind.Standard, UtcNow: () => now)
+        );
+        workspaces.Add(model);
+        await model.UpdateContextAsync("F1", "A", 1, null);
+        await model.ImportNamesAsync(["A", "B", "C", "D"]);
+        model.SetProgressThrough(0, true);
+        model.SaveAsName = "StandardTrip";
+        await model.ConfirmSaveAsAsync();
+        string fileName = Path.GetFileName(model.LoadedSavedRoutePath!);
+
+        var bCommitted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseB = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        model.BeforeApplyingCommittedSavedArrivalAsync = async arrival =>
+        {
+            if (arrival.ReachedIndex == 1)
+            {
+                bCommitted.TrySetResult();
+                await releaseB.Task;
+            }
+        };
+        try
+        {
+            now = Origin.AddMinutes(10);
+            Task arrivalTask = model.ApplyJournalEventsAsync([
+                Event("FSDJump", "\"StarSystem\":\"B\",\"SystemAddress\":2"),
+            ]);
+            await bCommitted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            // Externally replace the saved JSON at the same filename with [A, X, Y, D] at progress A and reload it.
+            FollowRouteLoadResult committed = await store.LoadNamedAsync("F1", fileName, isLegacy: false);
+            Assert.NotNull(committed.Route);
+            await store.SaveAsync(
+                committed.Route with
+                {
+                    Hops =
+                    [
+                        new FollowRouteHop("A", 1, null, null, false, false),
+                        new FollowRouteHop("X", 20, null, null, false, false),
+                        new FollowRouteHop("Y", 21, null, null, false, false),
+                        new FollowRouteHop("D", 4, null, null, false, false),
+                    ],
+                    LastReachedIndex = 0,
+                    IsActive = true,
+                }
+            );
+            await model.LoadSavedRouteAsync(fileName, isLegacy: false);
+
+            releaseB.TrySetResult();
+            await arrivalTask.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            model.BeforeApplyingCommittedSavedArrivalAsync = null;
+            releaseB.TrySetResult();
+        }
+
+        // The reloaded [A, X, Y, D] route must stay at progress A (not falsely marked reached at X).
+        Assert.Equal(1, model.ReachedCount);
+        Assert.Equal("X", model.NextHopName);
+        Assert.False(model.IsDirty);
+
+        // Next live X arrival must persist to disk rather than running as an unsaved draft against a fabricated baseline.
+        now = Origin.AddMinutes(20);
+        await model.ApplyJournalEventsAsync([Event("FSDJump", "\"StarSystem\":\"X\",\"SystemAddress\":20")]);
+        Assert.Equal(2, model.ReachedCount);
+        Assert.Equal("Y", model.NextHopName);
+        Assert.False(model.IsDirty);
+
+        await model.LoadSavedRouteAsync(fileName, isLegacy: false);
+        Assert.Equal(2, model.ReachedCount);
+        Assert.Equal("Y", model.NextHopName);
     }
 
     private static Task StartOnContext(

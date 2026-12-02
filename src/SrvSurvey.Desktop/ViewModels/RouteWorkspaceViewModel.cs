@@ -96,7 +96,10 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     private Func<string, Task>? clipboardWriter;
     private FleetCarrierJumpCountdownState carrierJumpCountdownState = FleetCarrierJumpCountdownState.Inactive;
     private int profileRevision;
+    private int savedRouteLoadGeneration;
     private Task workspaceSave = Task.CompletedTask;
+
+    internal Func<FollowRouteArrivalResult, Task>? BeforeApplyingCommittedSavedArrivalAsync { get; set; }
 
     /// <summary>
     /// Connects the route service, importers and optional native planner to one workspace.
@@ -807,15 +810,12 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             return false;
         }
 
-        return AreSamePath(loadedRoute.FilePath, path);
-    }
-
-    private static bool AreSamePath(string first, string second) =>
-        string.Equals(
-            Path.GetFullPath(first),
-            Path.GetFullPath(second),
+        return string.Equals(
+            Path.GetFullPath(loadedRoute.FilePath),
+            Path.GetFullPath(path),
             OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal
         );
+    }
 
     public void ApplyExternalNotes(string path, string? notes)
     {
@@ -924,6 +924,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         if (frontierId is null)
         {
             loadedRoute = null;
+            savedRouteLoadGeneration++;
             HasSavedRoute = false;
             SavedRoutes = [];
             SelectedSavedRoute = null;
@@ -1162,6 +1163,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             }
 
             FollowRouteDocument routeBeforeArrival = loadedRoute;
+            int beforeLoadGeneration = savedRouteLoadGeneration;
             FollowRouteArrivalResult result = await routeService.ApplyArrivalAsync(routeBeforeArrival, name, address);
             if (!result.Changed)
             {
@@ -1177,7 +1179,21 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
                 continue;
             }
 
-            if (!ApplyCommittedSavedArrival(routeBeforeArrival, result, journalEvent, eventSequence, beforeRevision))
+            if (BeforeApplyingCommittedSavedArrivalAsync is { } onCommittedArrival)
+            {
+                await onCommittedArrival(result);
+            }
+
+            if (
+                !ApplyCommittedSavedArrival(
+                    routeBeforeArrival,
+                    result,
+                    journalEvent,
+                    eventSequence,
+                    beforeRevision,
+                    beforeLoadGeneration
+                )
+            )
             {
                 break;
             }
@@ -1195,15 +1211,16 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         FollowRouteArrivalResult result,
         JournalEventEnvelope journalEvent,
         long eventSequence,
-        int beforeRevision
+        int beforeRevision,
+        int beforeLoadGeneration
     )
     {
         PrunePendingCarrierArrivalsBefore(eventSequence);
-        bool hasSameRevision = workingRouteRevision == beforeRevision;
         if (
             !HasSavedRoute
             || loadedRoute is not { } current
-            || !HasMatchingSavedRouteBaseline(current, routeBeforeArrival, allowRenamedPath: hasSameRevision)
+            || savedRouteLoadGeneration != beforeLoadGeneration
+            || !HasMatchingSavedRouteBaseline(current, routeBeforeArrival)
         )
         {
             return false;
@@ -1220,7 +1237,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
                 IsReversed = result.Route.IsReversed,
             };
         loadedRoute = merged;
-        if (!hasSameRevision)
+        if (workingRouteRevision != beforeRevision)
         {
             RefreshPresentation();
             return false;
@@ -1233,11 +1250,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         return true;
     }
 
-    private static bool HasMatchingSavedRouteBaseline(
-        FollowRouteDocument current,
-        FollowRouteDocument baseline,
-        bool allowRenamedPath
-    ) =>
+    private static bool HasMatchingSavedRouteBaseline(FollowRouteDocument current, FollowRouteDocument baseline) =>
         ReferenceEquals(current, baseline)
         || (
             string.Equals(current.FrontierId, baseline.FrontierId, StringComparison.OrdinalIgnoreCase)
@@ -1246,12 +1259,22 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             && current.IsActive == baseline.IsActive
             && current.IsReversed == baseline.IsReversed
             && current.RepeatMode == baseline.RepeatMode
-            && current.Hops.Count == baseline.Hops.Count
-            && (
-                AreSamePath(current.FilePath, baseline.FilePath)
-                || (allowRenamedPath && current.Hops.SequenceEqual(baseline.Hops))
-            )
+            && HasSameHopItinerary(current.Hops, baseline.Hops)
         );
+
+    private static bool HasSameHopItinerary(
+        IReadOnlyList<FollowRouteHop> current,
+        IReadOnlyList<FollowRouteHop> baseline
+    ) =>
+        current.Count == baseline.Count
+        && current
+            .Zip(
+                baseline,
+                static (left, right) =>
+                    string.Equals(left.Name, right.Name, StringComparison.OrdinalIgnoreCase)
+                    && left.SystemAddress == right.SystemAddress
+            )
+            .All(static same => same);
 
     private static bool HasArrivalDestination(JournalEventEnvelope journalEvent) =>
         !string.IsNullOrWhiteSpace(GetString(journalEvent.Payload, "StarSystem"))
@@ -2391,6 +2414,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             if (result.Route is null)
             {
                 loadedRoute = null;
+                savedRouteLoadGeneration++;
                 HasSavedRoute = false;
                 ApplyCarrierKind(FollowRouteCarrierKind.Personal);
                 ApplyDraft([], -1, false, false, nextRepeatMode: FollowRouteRepeatMode.None, nextIsReversed: false);
@@ -2553,6 +2577,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     private void ApplyDocument(FollowRouteDocument route, bool requestAutoCopyOwnership = false)
     {
         loadedRoute = route;
+        savedRouteLoadGeneration++;
         draftNotes = route.Notes;
         ApplyCarrierKind(route.CarrierKind);
         ApplyDraft(
