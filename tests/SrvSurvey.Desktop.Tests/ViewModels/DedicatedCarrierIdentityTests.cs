@@ -1820,6 +1820,108 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
         Assert.Equal("Y", model.NextHopName);
     }
 
+    [Fact]
+    public async Task AutoCopyPreferenceSaveDuringPersistedArrivalRetainsCommittedArrivalAndPreference()
+    {
+        var store = new FollowRouteStore(Path.Combine(directory, "autocopy-during-arrival"), FollowRouteKind.Standard);
+        var routes = new Routes();
+        var model = new RouteWorkspaceViewModel(
+            new FollowRouteService(store),
+            new RouteNameImporter(new Resolver()),
+            routes,
+            new RouteWorkspaceOptions(FollowRouteKind.Standard, UtcNow: () => now)
+        );
+        workspaces.Add(model);
+        await model.UpdateContextAsync("F1", "A", 1, null);
+        await model.ImportNamesAsync(["A", "B", "C", "D"]);
+        model.SetProgressThrough(0, true);
+        model.SaveAsName = "AutoCopyTrip";
+        await model.ConfirmSaveAsAsync();
+        string fileName = Path.GetFileName(model.LoadedSavedRoutePath!);
+        Assert.True(model.AutoCopy);
+
+        // Interleave DisableAutoCopyForCompetingRouteAsync() after B captures load generation and commits, before B applies.
+        var bCommitted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseB = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        model.BeforeApplyingCommittedSavedArrivalAsync = async arrival =>
+        {
+            if (arrival.ReachedIndex == 1)
+            {
+                bCommitted.TrySetResult();
+                await releaseB.Task;
+            }
+        };
+        try
+        {
+            now = Origin.AddMinutes(10);
+            Task arrivalTask = model.ApplyJournalEventsAsync([
+                Event("FSDJump", "\"StarSystem\":\"B\",\"SystemAddress\":2"),
+            ]);
+            await bCommitted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            await model.DisableAutoCopyForCompetingRouteAsync();
+
+            releaseB.TrySetResult();
+            await arrivalTask.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            model.BeforeApplyingCommittedSavedArrivalAsync = null;
+            releaseB.TrySetResult();
+        }
+
+        Assert.Equal(2, model.ReachedCount);
+        Assert.Equal("C", model.NextHopName);
+        Assert.False(model.AutoCopy);
+        Assert.False(model.IsDirty);
+
+        // Interleave SetAutoCopyAsync(true) after C commits, before C applies.
+        var cCommitted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseC = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        model.BeforeApplyingCommittedSavedArrivalAsync = async arrival =>
+        {
+            if (arrival.ReachedIndex == 2)
+            {
+                cCommitted.TrySetResult();
+                await releaseC.Task;
+            }
+        };
+        try
+        {
+            now = Origin.AddMinutes(20);
+            Task arrivalTask = model.ApplyJournalEventsAsync([
+                Event("FSDJump", "\"StarSystem\":\"C\",\"SystemAddress\":3"),
+            ]);
+            await cCommitted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            Assert.True(await model.SetAutoCopyAsync(true));
+
+            releaseC.TrySetResult();
+            await arrivalTask.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            model.BeforeApplyingCommittedSavedArrivalAsync = null;
+            releaseC.TrySetResult();
+        }
+
+        Assert.Equal(3, model.ReachedCount);
+        Assert.Equal("D", model.NextHopName);
+        Assert.True(model.AutoCopy);
+        Assert.False(model.IsDirty);
+
+        // Next arrival D must still persist cleanly against the updated baseline.
+        now = Origin.AddMinutes(30);
+        await model.ApplyJournalEventsAsync([Event("FSDJump", "\"StarSystem\":\"D\",\"SystemAddress\":4")]);
+        Assert.Equal(4, model.ReachedCount);
+        Assert.True(model.AutoCopy);
+        Assert.False(model.IsDirty);
+
+        await model.LoadSavedRouteAsync(fileName, isLegacy: false);
+        Assert.Equal(4, model.ReachedCount);
+        Assert.True(model.AutoCopy);
+    }
+
     private static Task StartOnContext(
         SynchronizationContext target,
         SynchronizationContext? restore,

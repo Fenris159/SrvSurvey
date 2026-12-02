@@ -1130,7 +1130,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             return;
         }
 
-        ApplyDocument(route);
+        ApplyDocument(route, incrementLoadGeneration: false);
     }
 
     private bool HasUnsavedPreferenceEdits(FollowRouteDocument route) =>
@@ -2284,8 +2284,10 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         try
         {
             IsBusy = true;
+            FollowRouteDocument beforeSave = loadedRoute;
+            int beforeLoadGeneration = savedRouteLoadGeneration;
             FollowRouteDocument saved = await routeService.SaveProgressAsync(
-                loadedRoute with
+                beforeSave with
                 {
                     LastReachedIndex = lastReachedIndex,
                     IsActive = IsActive,
@@ -2296,7 +2298,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
                     CarrierKind = selectedCarrierKind,
                 }
             );
-            ApplyDocument(saved, requestAutoCopyOwnership: true);
+            ApplySavedAutoCopyPreference(beforeSave, beforeLoadGeneration, saved, requestAutoCopyOwnership: true);
             await RetainWorkspaceAsync();
             StatusMessage = enabled
                 ? "Next-hop auto-copy enabled for this route."
@@ -2346,8 +2348,10 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         try
         {
             IsBusy = true;
+            FollowRouteDocument beforeSave = loadedRoute;
+            int beforeLoadGeneration = savedRouteLoadGeneration;
             FollowRouteDocument saved = await routeService.SaveProgressAsync(
-                loadedRoute with
+                beforeSave with
                 {
                     LastReachedIndex = lastReachedIndex,
                     IsActive = IsActive,
@@ -2358,7 +2362,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
                     CarrierKind = selectedCarrierKind,
                 }
             );
-            ApplyDocument(saved);
+            ApplySavedAutoCopyPreference(beforeSave, beforeLoadGeneration, saved, requestAutoCopyOwnership: false);
             await RetainWorkspaceAsync();
             StatusMessage =
                 "Next-hop auto-copy was disabled because another Galaxy Map auto-copy setting was selected.";
@@ -2574,10 +2578,38 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         }
     }
 
-    private void ApplyDocument(FollowRouteDocument route, bool requestAutoCopyOwnership = false)
+    private void ApplySavedAutoCopyPreference(
+        FollowRouteDocument beforeSave,
+        int beforeLoadGeneration,
+        FollowRouteDocument saved,
+        bool requestAutoCopyOwnership
+    )
+    {
+        if (!HasSavedRoute || loadedRoute is not { } current || savedRouteLoadGeneration != beforeLoadGeneration)
+        {
+            return;
+        }
+
+        FollowRouteDocument merged = ReferenceEquals(current, beforeSave)
+            ? saved
+            : current with
+            {
+                AutoCopy = saved.AutoCopy,
+            };
+        ApplyDocument(merged, requestAutoCopyOwnership, incrementLoadGeneration: false);
+    }
+
+    private void ApplyDocument(
+        FollowRouteDocument route,
+        bool requestAutoCopyOwnership = false,
+        bool incrementLoadGeneration = true
+    )
     {
         loadedRoute = route;
-        savedRouteLoadGeneration++;
+        if (incrementLoadGeneration)
+        {
+            savedRouteLoadGeneration++;
+        }
         draftNotes = route.Notes;
         ApplyCarrierKind(route.CarrierKind);
         ApplyDraft(
