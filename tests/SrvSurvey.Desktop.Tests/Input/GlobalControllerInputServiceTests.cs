@@ -902,7 +902,31 @@ public sealed class GlobalControllerInputServiceTests
 
         using var captureResetGate = new ManualResetEventSlim(initialState: false);
         var captureResetEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var replacementStarting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var orderingLock = new Lock();
+        List<string> ordering = [];
         List<ControllerInputChange> replacementCaptured = [];
+        bool watchReplacementStarting = false;
+        restartService.StatusChanged += (_, _) =>
+        {
+            if (
+                Volatile.Read(ref watchReplacementStarting)
+                && string.Equals(restartService.Status, "Starting controller input...", StringComparison.Ordinal)
+            )
+            {
+                replacementStarting.TrySetResult();
+            }
+        };
+        restartBackend.OnRunStarted = runNumber =>
+        {
+            if (runNumber == 2)
+            {
+                lock (orderingLock)
+                {
+                    ordering.Add("run2-started");
+                }
+            }
+        };
         ShortcutCaptureSession.Begin(
             owner,
             change =>
@@ -911,6 +935,11 @@ public sealed class GlobalControllerInputServiceTests
                 {
                     captureResetEntered.TrySetResult();
                     captureResetGate.Wait(TimeSpan.FromSeconds(2));
+                    lock (orderingLock)
+                    {
+                        ordering.Add("cleanup-finished");
+                    }
+
                     return;
                 }
 
@@ -925,12 +954,21 @@ public sealed class GlobalControllerInputServiceTests
             await captureResetEntered.Task.WaitAsync(TimeSpan.FromSeconds(2));
 
             // Attempt to start a replacement run on another thread while Run 1's cleanup is still inside TryCapture:
-            // serialization under lifecycleLock must block Run 2 startup until Run 1's cleanup completes.
+            // wait until Start() has actually entered before asserting lifecycleLock keeps Run 2 blocked until cleanup finishes.
+            Volatile.Write(ref watchReplacementStarting, true);
             var startReplacement = Task.Run(() => restartService.Start());
+            await replacementStarting.Task.WaitAsync(TimeSpan.FromSeconds(2));
+            await Task.WhenAny(startReplacement, Task.Delay(50));
+            Assert.False(startReplacement.IsCompleted);
             Assert.False(restartBackend.HasRunCount(2));
+
             captureResetGate.Set();
             await startReplacement.WaitAsync(TimeSpan.FromSeconds(2));
             await restartBackend.WaitForRunCountAsync(2);
+            lock (orderingLock)
+            {
+                Assert.Equal(["cleanup-finished", "run2-started"], ordering);
+            }
 
             // Capture on Run 2 receives presses cleanly without any late reset from Run 1.
             restartBackend.Emit("B4", isPressed: true);
@@ -1410,6 +1448,8 @@ public sealed class GlobalControllerInputServiceTests
         private Action<ControllerInputChange>? onInputChanged;
         private int runCount;
 
+        public Action<int>? OnRunStarted { get; set; }
+
         public Task RunAsync(
             string deviceId,
             Action<ControllerInputChange> onInputChanged,
@@ -1418,9 +1458,11 @@ public sealed class GlobalControllerInputServiceTests
         )
         {
             TaskCompletionSource completion;
+            int currentRun;
             lock (sync)
             {
                 runCount++;
+                currentRun = runCount;
                 this.onInputChanged = onInputChanged;
                 completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 currentRunCompletion = completion;
@@ -1428,6 +1470,7 @@ public sealed class GlobalControllerInputServiceTests
                 runCountChanged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             }
 
+            OnRunStarted?.Invoke(currentRun);
             onStatusChanged(new ControllerBackendStatus(IsConnected: true, "Controller connected for testing."));
             cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken));
             return completion.Task;
