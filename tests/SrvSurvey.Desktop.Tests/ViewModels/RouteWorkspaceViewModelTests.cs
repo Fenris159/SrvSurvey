@@ -977,15 +977,25 @@ public sealed class RouteWorkspaceViewModelTests : IAsyncLifetime
         RouteWorkspaceViewModel viewModel = CreateViewModel();
         await viewModel.UpdateContextAsync("F123", "Sol", 1, null);
 
-        Task arrival = viewModel.ApplyJournalEventsAsync([
-            Parse(
-                """
-                {"timestamp":"2026-07-24T12:00:00Z","event":"FSDJump","StarSystem":"Second","SystemAddress":2,"StarPos":[3,4,0]}
-                """
-            ),
-        ]);
-        viewModel.RemoveHop(viewModel.Hops[2]);
-        await arrival;
+        viewModel.BeforeApplyingCommittedSavedArrivalAsync = _ =>
+        {
+            viewModel.RemoveHop(viewModel.Hops[2]);
+            return Task.CompletedTask;
+        };
+        try
+        {
+            await viewModel.ApplyJournalEventsAsync([
+                Parse(
+                    """
+                    {"timestamp":"2026-07-24T12:00:00Z","event":"FSDJump","StarSystem":"Second","SystemAddress":2,"StarPos":[3,4,0]}
+                    """
+                ),
+            ]);
+        }
+        finally
+        {
+            viewModel.BeforeApplyingCommittedSavedArrivalAsync = null;
+        }
 
         Assert.Equal(["Sol", "Second"], viewModel.Hops.Select(hop => hop.Name));
         Assert.True(viewModel.HasDefinitionChanges);

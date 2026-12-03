@@ -427,6 +427,14 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
 
         ControllerDevices = devices;
         selectedController = configured;
+        if (
+            matched is not null
+            && configured is not null
+            && !string.Equals(configured.Id, configuredId, StringComparison.Ordinal)
+        )
+        {
+            Apply(settings with { ControllerDeviceId = configured.Id });
+        }
         OnPropertyChanged(nameof(SelectedController));
         OnPropertyChanged(nameof(CanEnableControllerInput));
         ControllerDiscoveryStatus =

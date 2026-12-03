@@ -84,12 +84,62 @@ public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
             || path.StartsWith("/dev/input/js", StringComparison.Ordinal);
     }
 
-    public static string CreateStableId(string? path, ushort vendor, ushort product, ushort version, string name)
+    public static string CreateStableId(
+        string? path,
+        ushort vendor,
+        ushort product,
+        ushort version,
+        string name,
+        string? persistentDiscriminator = null
+    )
     {
-        return !string.IsNullOrWhiteSpace(path) && !IsVolatileLinuxDevicePath(path)
-            ? $"path:{path}"
-            : $"usb:{vendor:x4}:{product:x4}:{version:x4}:{name}";
+        if (!string.IsNullOrWhiteSpace(path) && !IsVolatileLinuxDevicePath(path))
+        {
+            return $"path:{path}";
+        }
+
+        string hardwareId = $"usb:{vendor:x4}:{product:x4}:{version:x4}:{name}";
+        return string.IsNullOrWhiteSpace(persistentDiscriminator)
+            ? hardwareId
+            : $"{hardwareId}:{persistentDiscriminator.Trim()}";
     }
+
+    private const string SysfsDeviceUniqSuffix = "/device/uniq";
+    private const string SysfsDevicePhysSuffix = "/device/phys";
+
+    internal static string? TryReadLinuxPersistentDiscriminator(
+        string? path,
+        string sysfsInputRoot = "/sys/class/input"
+    )
+    {
+        if (!IsVolatileLinuxDevicePath(path))
+        {
+            return null;
+        }
+
+        string nodeName = Path.GetFileName(path!);
+        if (!IsSafeLinuxInputNodeName(nodeName))
+        {
+            return null;
+        }
+
+        string nodeDirectory = Path.Combine(sysfsInputRoot, nodeName);
+        string? uniqueId = TryReadTrimmedSysfsAttribute($"{nodeDirectory}{SysfsDeviceUniqSuffix}");
+        if (!string.IsNullOrWhiteSpace(uniqueId))
+        {
+            return $"uniq={uniqueId}";
+        }
+
+        string? physicalPath = TryReadTrimmedSysfsAttribute($"{nodeDirectory}{SysfsDevicePhysSuffix}");
+        return string.IsNullOrWhiteSpace(physicalPath) ? null : $"phys={physicalPath}";
+    }
+
+    internal readonly record struct ControllerHardwareIdentity(
+        ushort Vendor,
+        ushort Product,
+        ushort Version,
+        string? PersistentDiscriminator = null
+    );
 
     internal static ControllerDeviceInfo CreateDevice(uint instanceId)
     {
@@ -99,23 +149,38 @@ public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
         ushort product = SDL.GetJoystickProductForID(instanceId);
         ushort version = SDL.GetJoystickProductVersionForID(instanceId);
         SDL.JoystickType type = SDL.GetJoystickTypeForID(instanceId);
-        return CreateDevice(instanceId, name, path, vendor, product, version, type);
+        string? persistentDiscriminator = OperatingSystem.IsLinux() ? TryReadLinuxPersistentDiscriminator(path) : null;
+        return CreateDevice(
+            instanceId,
+            name,
+            path,
+            type,
+            new ControllerHardwareIdentity(vendor, product, version, persistentDiscriminator)
+        );
     }
 
     internal static ControllerDeviceInfo CreateDevice(
         uint instanceId,
         string name,
         string? path,
-        ushort vendor,
-        ushort product,
-        ushort version,
-        SDL.JoystickType type
+        SDL.JoystickType type,
+        ControllerHardwareIdentity hardware
     )
     {
-        string description = vendor == 0 && product == 0 ? type.ToString() : $"{type} - USB {vendor:X4}:{product:X4}";
+        string description =
+            hardware.Vendor == 0 && hardware.Product == 0
+                ? type.ToString()
+                : $"{type} - USB {hardware.Vendor:X4}:{hardware.Product:X4}";
         string? legacyPathId = IsVolatileLinuxDevicePath(path) ? $"path:{path}" : null;
         return new ControllerDeviceInfo(
-            CreateStableId(path, vendor, product, version, name),
+            CreateStableId(
+                path,
+                hardware.Vendor,
+                hardware.Product,
+                hardware.Version,
+                name,
+                hardware.PersistentDiscriminator
+            ),
             name,
             description,
             instanceId,
@@ -128,10 +193,9 @@ public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
         ControllerDeviceInfo[] ordered = rawDevices
             .OrderBy(device => device.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(device => device.Id, StringComparer.Ordinal)
-            .ThenBy(device => device.LegacyPathId, StringComparer.Ordinal)
             .ThenBy(device => device.InstanceId)
             .ToArray();
-        return MakeDuplicatesDistinct(ordered);
+        return MakeDuplicateNamesDistinct(ordered);
     }
 
     internal static ControllerDeviceInfo? MatchDevice(IReadOnlyList<ControllerDeviceInfo> devices, string? configuredId)
@@ -145,40 +209,46 @@ public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
             ?? devices.FirstOrDefault(device => device.MatchesId(configuredId));
     }
 
-    private static ControllerDeviceInfo[] MakeDuplicatesDistinct(IReadOnlyList<ControllerDeviceInfo> devices)
+    private static ControllerDeviceInfo[] MakeDuplicateNamesDistinct(IReadOnlyList<ControllerDeviceInfo> devices)
     {
         var nameTotals = devices
             .GroupBy(device => device.Name, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
-        var idTotals = devices
-            .GroupBy(device => device.Id, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
         var nameOrdinals = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var idOrdinals = new Dictionary<string, int>(StringComparer.Ordinal);
         return devices
             .Select(device =>
             {
-                ControllerDeviceInfo updated = device;
-                if (nameTotals[device.Name] > 1)
+                if (nameTotals[device.Name] <= 1)
                 {
-                    int nameOrdinal = nameOrdinals.GetValueOrDefault(device.Name) + 1;
-                    nameOrdinals[device.Name] = nameOrdinal;
-                    updated = updated with { Name = $"{device.Name} ({nameOrdinal})" };
+                    return device;
                 }
 
-                if (idTotals[device.Id] > 1)
-                {
-                    int idOrdinal = idOrdinals.GetValueOrDefault(device.Id) + 1;
-                    idOrdinals[device.Id] = idOrdinal;
-                    if (idOrdinal > 1)
-                    {
-                        updated = updated with { Id = $"{device.Id}#{idOrdinal}" };
-                    }
-                }
-
-                return updated;
+                int nameOrdinal = nameOrdinals.GetValueOrDefault(device.Name) + 1;
+                nameOrdinals[device.Name] = nameOrdinal;
+                return device with { Name = $"{device.Name} ({nameOrdinal})" };
             })
             .ToArray();
+    }
+
+    private static bool IsSafeLinuxInputNodeName(string nodeName) =>
+        !string.IsNullOrEmpty(nodeName) && nodeName.All(char.IsAsciiLetterOrDigit);
+
+    private static string? TryReadTrimmedSysfsAttribute(string path)
+    {
+        try
+        {
+            if (!File.Exists(path))
+            {
+                return null;
+            }
+
+            string text = File.ReadAllText(path).Trim();
+            return string.IsNullOrWhiteSpace(text) ? null : text;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private static ControllerDeviceDiscoveryResult Failure(string message)

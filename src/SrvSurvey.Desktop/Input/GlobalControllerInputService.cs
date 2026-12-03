@@ -11,6 +11,7 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
     private readonly IGameWindowTracker gameWindowTracker;
     private readonly Func<bool> isApplicationActive;
     private readonly Func<bool> isGameRunning;
+    private readonly Func<bool> suppressShortcuts;
     private readonly OverlayHostKind host;
     private readonly GlobalInputBindingRouter router;
     private readonly ControllerChordTracker tracker = new();
@@ -34,7 +35,8 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
         IGameWindowTracker gameWindowTracker,
         Func<bool> isApplicationActive,
         IControllerInputBackend? backend = null,
-        Func<bool>? isGameRunning = null
+        Func<bool>? isGameRunning = null,
+        Func<bool>? suppressShortcuts = null
     )
     {
         this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -43,6 +45,7 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
         this.isApplicationActive = isApplicationActive ?? throw new ArgumentNullException(nameof(isApplicationActive));
         this.backend = backend ?? new SdlControllerInputBackend();
         this.isGameRunning = isGameRunning ?? EliteKeyboardDisplayDiscovery.IsGameRunning;
+        this.suppressShortcuts = suppressShortcuts ?? (() => false);
         router = new GlobalInputBindingRouter(settings);
         status = GetInactiveStatus(settings) ?? "Controller input is ready to start.";
     }
@@ -229,6 +232,11 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
 
     private bool IsInputContextActive()
     {
+        if (suppressShortcuts())
+        {
+            return false;
+        }
+
         if (isApplicationActive())
         {
             return true;

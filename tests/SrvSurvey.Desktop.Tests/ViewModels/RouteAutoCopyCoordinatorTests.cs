@@ -429,6 +429,78 @@ public sealed class RouteAutoCopyCoordinatorTests : IAsyncLifetime
         Assert.False(carrier.HasSavedRoute);
     }
 
+    [Fact]
+    public async Task DelayedCarrierAutoCopyPersistenceDoesNotOverrideNewerCarrierSelection()
+    {
+        RouteWorkspaceViewModel standard = await CreateWorkspaceAsync(FollowRouteKind.Standard);
+        RouteWorkspaceViewModel fc = await CreateWorkspaceAsync(
+            FollowRouteKind.FleetCarrier,
+            dedicatedCarrier: FollowRouteCarrierKind.Personal
+        );
+        RouteWorkspaceViewModel sc = await CreateWorkspaceAsync(
+            FollowRouteKind.FleetCarrier,
+            dedicatedCarrier: FollowRouteCarrierKind.Squadron
+        );
+        await standard.SetAutoCopyAsync(false);
+        await fc.SetAutoCopyAsync(false);
+        using var coordinator = new RouteAutoCopyCoordinator(standard, fc, CreateInactiveBoxel().Session, sc);
+        await coordinator.ClaimAsync(sc);
+
+        // User enables FC AutoCopy, then activates the SC route window before FC finishes persisting.
+        fc.BeforeApplyingSavedAutoCopyPreferenceAsync = _ =>
+        {
+            sc.SelectCarrierAutoCopyTarget();
+            return Task.CompletedTask;
+        };
+        try
+        {
+            Assert.True(await fc.SetAutoCopyAsync(true));
+        }
+        finally
+        {
+            fc.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+        }
+
+        // Drain any in-flight coordinator work without changing the chosen preferred carrier.
+        await coordinator.ReconcileAsync();
+
+        Assert.True(fc.AutoCopy);
+        Assert.True(sc.AutoCopy);
+        Assert.True(coordinator.CanAutoCopyOnMapOpen(sc));
+        Assert.False(coordinator.CanAutoCopyOnMapOpen(fc));
+    }
+
+    [Fact]
+    public async Task DelayedCarrierAutoCopyPersistenceYieldsToNewerStandardRouteSelection()
+    {
+        RouteWorkspaceViewModel standard = await CreateWorkspaceAsync(FollowRouteKind.Standard);
+        RouteWorkspaceViewModel fc = await CreateWorkspaceAsync(
+            FollowRouteKind.FleetCarrier,
+            dedicatedCarrier: FollowRouteCarrierKind.Personal
+        );
+        await standard.SetAutoCopyAsync(false);
+        await fc.SetAutoCopyAsync(false);
+        using var coordinator = new RouteAutoCopyCoordinator(standard, fc, CreateInactiveBoxel().Session);
+
+        fc.BeforeApplyingSavedAutoCopyPreferenceAsync = _ =>
+        {
+            standard.AutoCopy = true;
+            return Task.CompletedTask;
+        };
+        try
+        {
+            Assert.True(await fc.SetAutoCopyAsync(true));
+        }
+        finally
+        {
+            fc.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+        }
+
+        await WaitUntilAsync(() => !fc.AutoCopy);
+        Assert.True(standard.AutoCopy);
+        Assert.False(fc.AutoCopy);
+    }
+
     private async Task<RouteWorkspaceViewModel> CreateWorkspaceAsync(
         FollowRouteKind kind,
         bool isActive = true,

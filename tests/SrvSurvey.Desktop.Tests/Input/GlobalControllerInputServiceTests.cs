@@ -111,6 +111,40 @@ public sealed class GlobalControllerInputServiceTests
         Assert.Equal(1, triggerCount);
     }
 
+    [Theory]
+    [InlineData(OverlayHostKind.LinuxWayland)]
+    [InlineData(OverlayHostKind.LinuxXWayland)]
+    public async Task SuppressesWaylandAndXWaylandFallbackDuringTextEntry(OverlayHostKind host)
+    {
+        var backend = new StubControllerInputBackend();
+        bool suppress = true;
+        await using var service = new GlobalControllerInputService(
+            EnabledSettings(),
+            host,
+            new StubGameWindowTracker(),
+            isApplicationActive: () => false,
+            backend,
+            isGameRunning: () => true,
+            suppressShortcuts: () => suppress
+        );
+        int triggerCount = 0;
+        service.ActionTriggered += (_, _) => triggerCount++;
+
+        service.Start();
+        backend.Emit("B1", isPressed: true);
+        backend.Emit("B2", isPressed: true);
+        backend.Emit("B1", isPressed: false);
+        backend.Emit("B2", isPressed: false);
+        Assert.Equal(0, triggerCount);
+
+        suppress = false;
+        backend.Emit("B1", isPressed: true);
+        backend.Emit("B2", isPressed: true);
+        backend.Emit("B1", isPressed: false);
+        backend.Emit("B2", isPressed: false);
+        Assert.Equal(1, triggerCount);
+    }
+
     [Fact]
     public async Task IgnoresChordOnXWaylandWhenTrackableGameWindowIsUnfocused()
     {

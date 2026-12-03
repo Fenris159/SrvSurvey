@@ -190,7 +190,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
 
     public event EventHandler? CatalogChanged;
 
-    internal event EventHandler? AutoCopySelected;
+    internal event EventHandler<AutoCopySelectedEventArgs>? AutoCopySelected;
 
     public FollowRouteKind RouteKind => routeKind;
 
@@ -387,7 +387,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
                 _ = RetainWorkspaceAsync();
                 if (value && HasRoute)
                 {
-                    AutoCopySelected?.Invoke(this, EventArgs.Empty);
+                    NotifyAutoCopySelected();
                 }
             }
         }
@@ -2247,6 +2247,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
 
     public async Task<bool> SetAutoCopyAsync(bool enabled)
     {
+        long selectionSequence = enabled ? RouteAutoCopySequence.Next() : 0;
         (bool succeeded, bool notifyAutoCopyOwnership) result;
         await arrivalLock.WaitAsync().ConfigureAwait(true);
         try
@@ -2260,7 +2261,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
 
         if (result.notifyAutoCopyOwnership)
         {
-            AutoCopySelected?.Invoke(this, EventArgs.Empty);
+            NotifyAutoCopySelected(selectionSequence);
         }
 
         return result.succeeded;
@@ -2591,9 +2592,12 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     {
         if (IsFleetCarrierWorkspace && HasRoute && AutoCopy)
         {
-            AutoCopySelected?.Invoke(this, EventArgs.Empty);
+            NotifyAutoCopySelected();
         }
     }
+
+    private void NotifyAutoCopySelected(long? sequence = null) =>
+        AutoCopySelected?.Invoke(this, new AutoCopySelectedEventArgs(sequence ?? RouteAutoCopySequence.Next()));
 
     private void ApplyImportedHops(
         IReadOnlyList<FollowRouteHop> importedHops,
@@ -2629,7 +2633,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         CaptureCarrierFuel(plannedFuel: plannedFuel);
         if (HasRoute && AutoCopy)
         {
-            AutoCopySelected?.Invoke(this, EventArgs.Empty);
+            NotifyAutoCopySelected();
         }
     }
 
@@ -2662,7 +2666,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         if (workingRouteRevision != beforeRevision)
         {
             loadedRoute = merged;
-            autoCopy = merged.AutoCopy;
+            SetField(ref autoCopy, merged.AutoCopy, nameof(AutoCopy));
             RefreshPresentation();
             return true;
         }
@@ -2696,7 +2700,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         RaiseRouteMetadataProperties();
         if (requestAutoCopyOwnership && HasRoute && AutoCopy)
         {
-            AutoCopySelected?.Invoke(this, EventArgs.Empty);
+            NotifyAutoCopySelected();
         }
     }
 

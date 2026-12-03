@@ -2015,7 +2015,10 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
         Assert.False(model.IsActive);
         Assert.False(model.AutoCopy);
 
-        // A newer draft progress edit made while SetAutoCopyAsync awaits persistence must not be reverted.
+        // A newer draft progress edit made while SetAutoCopyAsync awaits persistence must not be reverted
+        // and must notify two-way AutoCopy bindings.
+        List<string?> changedProperties = [];
+        model.PropertyChanged += (_, args) => changedProperties.Add(args.PropertyName);
         model.BeforeApplyingSavedAutoCopyPreferenceAsync = _ =>
         {
             model.SetProgressThrough(1, true);
@@ -2033,6 +2036,32 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
         Assert.Equal(2, model.ReachedCount);
         Assert.True(model.AutoCopy);
         Assert.True(model.IsDirty);
+        Assert.Contains(nameof(RouteWorkspaceViewModel.AutoCopy), changedProperties);
+
+        // A competing-route disable that runs concurrently with pausing must also notify AutoCopy bindings.
+        await model.LoadSavedRouteAsync(fileName, isLegacy: false);
+        model.IsActive = true;
+        await model.SaveAsync();
+        Assert.True(model.AutoCopy);
+        Assert.True(model.IsActive);
+        changedProperties.Clear();
+        model.BeforeApplyingSavedAutoCopyPreferenceAsync = _ =>
+        {
+            model.IsActive = false;
+            return Task.CompletedTask;
+        };
+        try
+        {
+            await model.DisableAutoCopyForCompetingRouteAsync();
+        }
+        finally
+        {
+            model.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+        }
+
+        Assert.False(model.IsActive);
+        Assert.False(model.AutoCopy);
+        Assert.Contains(nameof(RouteWorkspaceViewModel.AutoCopy), changedProperties);
     }
 
     private static Task StartOnContext(

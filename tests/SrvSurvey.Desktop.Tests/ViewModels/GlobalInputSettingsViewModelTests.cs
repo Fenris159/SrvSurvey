@@ -196,9 +196,48 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
         Assert.Equal(connectedDevice.Id, option.Id);
         Assert.Equal(option, viewModel.SelectedController);
 
-        // Confirming the matched device upgrades persisted settings from the volatile event path to the stable USB ID.
-        viewModel.SelectedController = option;
+        // Matching a legacy volatile path immediately persists the upgraded stable USB ID without requiring ComboBox re-selection.
+        Assert.Equal(connectedDevice.Id, viewModel.CurrentSettings.ControllerDeviceId);
         Assert.Equal(connectedDevice.Id, store.Load().ControllerDeviceId);
+    }
+
+    [Fact]
+    public void RefreshingAfterReconnectMigratesSavedLegacyLinuxPathAndNotifiesRuntime()
+    {
+        string path = Path.Combine(temporaryDirectory, "legacy-linux-reconnect.json");
+        var store = new GlobalInputSettingsStore(path);
+        store.Save(
+            GlobalInputSettings.Default with
+            {
+                ControllerEnabled = true,
+                ControllerDeviceId = "path:/dev/input/event24",
+            }
+        );
+        var provider = new MutableControllerDeviceProvider();
+        var viewModel = new GlobalInputSettingsViewModel(
+            store,
+            OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
+            provider
+        );
+
+        Assert.Equal("path:/dev/input/event24", store.Load().ControllerDeviceId);
+
+        var connectedDevice = new ControllerDeviceInfo(
+            "usb:4711:0831:0001:WayVR X Button",
+            "WayVR X Button",
+            "Gamepad - USB 4711:0831",
+            1,
+            LegacyPathId: "path:/dev/input/event24"
+        );
+        GlobalInputSettings? notified = null;
+        viewModel.SettingsChanged += (_, args) => notified = args.Settings;
+        provider.Devices = [connectedDevice];
+
+        viewModel.RefreshControllersCommand.Execute(null);
+
+        Assert.Equal(connectedDevice.Id, store.Load().ControllerDeviceId);
+        Assert.Equal(connectedDevice.Id, notified?.ControllerDeviceId);
+        Assert.True(viewModel.SelectedController?.IsConnected);
     }
 
     [Fact]
@@ -245,6 +284,16 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
         public ControllerDeviceDiscoveryResult Discover()
         {
             return new ControllerDeviceDiscoveryResult(devices, ErrorMessage: null);
+        }
+    }
+
+    private sealed class MutableControllerDeviceProvider : IControllerDeviceProvider
+    {
+        public ControllerDeviceInfo[] Devices { get; set; } = [];
+
+        public ControllerDeviceDiscoveryResult Discover()
+        {
+            return new ControllerDeviceDiscoveryResult(Devices, ErrorMessage: null);
         }
     }
 }

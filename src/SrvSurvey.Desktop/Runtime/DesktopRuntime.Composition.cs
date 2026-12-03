@@ -1089,13 +1089,14 @@ internal sealed partial class DesktopRuntime
     )
     {
         Func<bool> areShortcutsActive = () => AreGlobalInputShortcutsActive(viewModel, desktop);
+        Func<bool> suppressShortcuts = () => desktop.Windows.Any(window => window.IsActive) && !areShortcutsActive();
         globalKeyboardHookService = new GlobalKeyboardHookService(
             inputSettings.CurrentSettings,
             capabilities.Host,
             CreateRawGameWindowTracker(),
             areShortcutsActive,
             additionalInput: new(
-                SuppressShortcuts: () => desktop.Windows.Any(window => window.IsActive) && !areShortcutsActive(),
+                SuppressShortcuts: suppressShortcuts,
                 OverlayMonitorBounds: () => mainWindow?.GetOverlayMonitorBounds()
             )
         );
@@ -1103,7 +1104,8 @@ internal sealed partial class DesktopRuntime
             inputSettings.CurrentSettings,
             capabilities.Host,
             CreateRawGameWindowTracker(),
-            areShortcutsActive
+            areShortcutsActive,
+            suppressShortcuts: suppressShortcuts
         );
         globalKeyboardHookService.StatusChanged += (_, _) => PostKeyboardRuntimeStatus(inputSettings);
         globalControllerInputService.StatusChanged += (_, _) => PostControllerRuntimeStatus(inputSettings);
