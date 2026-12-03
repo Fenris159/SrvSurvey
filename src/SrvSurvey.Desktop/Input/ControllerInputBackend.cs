@@ -169,16 +169,10 @@ public sealed class SdlControllerInputBackend : IControllerInputBackend
     private static ControllerDeviceInfo? FindDevice(string deviceId)
     {
         uint[] instanceIds = SDL.GetJoysticks(out _) ?? [];
-        foreach (uint instanceId in instanceIds)
-        {
-            ControllerDeviceInfo device = SdlControllerDeviceProvider.CreateDevice(instanceId);
-            if (string.Equals(device.Id, deviceId, StringComparison.Ordinal))
-            {
-                return device;
-            }
-        }
-
-        return null;
+        ControllerDeviceInfo[] devices = SdlControllerDeviceProvider.BuildDevices(
+            instanceIds.Select(SdlControllerDeviceProvider.CreateDevice)
+        );
+        return SdlControllerDeviceProvider.MatchDevice(devices, deviceId);
     }
 
     private static OpenController Open(ControllerDeviceInfo device)

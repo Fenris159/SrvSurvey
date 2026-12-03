@@ -1840,7 +1840,7 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
         string fileName = Path.GetFileName(model.LoadedSavedRoutePath!);
         Assert.True(model.AutoCopy);
 
-        // Interleave DisableAutoCopyForCompetingRouteAsync() after B captures load generation and commits, before B applies.
+        // 1. Interleave DisableAutoCopyForCompetingRouteAsync() while B arrival holds arrivalLock.
         var bCommitted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseB = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         model.BeforeApplyingCommittedSavedArrivalAsync = async arrival =>
@@ -1859,10 +1859,11 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
             ]);
             await bCommitted.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
-            await model.DisableAutoCopyForCompetingRouteAsync();
+            Task disableTask = model.DisableAutoCopyForCompetingRouteAsync();
+            Assert.False(disableTask.IsCompleted);
 
             releaseB.TrySetResult();
-            await arrivalTask.WaitAsync(TimeSpan.FromSeconds(10));
+            await Task.WhenAll(arrivalTask, disableTask).WaitAsync(TimeSpan.FromSeconds(10));
         }
         finally
         {
@@ -1875,7 +1876,13 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
         Assert.False(model.AutoCopy);
         Assert.False(model.IsDirty);
 
-        // Interleave SetAutoCopyAsync(true) after C commits, before C applies.
+        // Reload immediately after B + DisableAutoCopy to verify both reached B and AutoCopy=false persisted to disk.
+        await model.LoadSavedRouteAsync(fileName, isLegacy: false);
+        Assert.Equal(2, model.ReachedCount);
+        Assert.Equal("C", model.NextHopName);
+        Assert.False(model.AutoCopy);
+
+        // 2. Interleave SetAutoCopyAsync(true) while C arrival holds arrivalLock.
         var cCommitted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseC = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         model.BeforeApplyingCommittedSavedArrivalAsync = async arrival =>
@@ -1894,10 +1901,12 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
             ]);
             await cCommitted.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
-            Assert.True(await model.SetAutoCopyAsync(true));
+            Task<bool> enableTask = model.SetAutoCopyAsync(true);
+            Assert.False(enableTask.IsCompleted);
 
             releaseC.TrySetResult();
-            await arrivalTask.WaitAsync(TimeSpan.FromSeconds(10));
+            await Task.WhenAll(arrivalTask, enableTask).WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.True(await enableTask);
         }
         finally
         {
@@ -1910,16 +1919,120 @@ public sealed class DedicatedCarrierIdentityTests : IAsyncLifetime
         Assert.True(model.AutoCopy);
         Assert.False(model.IsDirty);
 
-        // Next arrival D must still persist cleanly against the updated baseline.
-        now = Origin.AddMinutes(30);
-        await model.ApplyJournalEventsAsync([Event("FSDJump", "\"StarSystem\":\"D\",\"SystemAddress\":4")]);
-        Assert.Equal(4, model.ReachedCount);
+        // Reload immediately after C + SetAutoCopy to verify both reached C and AutoCopy=true persisted to disk.
+        await model.LoadSavedRouteAsync(fileName, isLegacy: false);
+        Assert.Equal(3, model.ReachedCount);
+        Assert.Equal("D", model.NextHopName);
         Assert.True(model.AutoCopy);
+
+        // 3. Reverse interleaving: SetAutoCopyAsync(false) holds arrivalLock while D arrival arrives.
+        var prefSaved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releasePref = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        model.BeforeApplyingSavedAutoCopyPreferenceAsync = async _ =>
+        {
+            prefSaved.TrySetResult();
+            await releasePref.Task;
+        };
+        try
+        {
+            Task<bool> disableTask = model.SetAutoCopyAsync(false);
+            await prefSaved.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            now = Origin.AddMinutes(30);
+            Task arrivalTask = model.ApplyJournalEventsAsync([
+                Event("FSDJump", "\"StarSystem\":\"D\",\"SystemAddress\":4"),
+            ]);
+            Assert.False(arrivalTask.IsCompleted);
+
+            releasePref.TrySetResult();
+            await Task.WhenAll(disableTask, arrivalTask).WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.True(await disableTask);
+        }
+        finally
+        {
+            model.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+            releasePref.TrySetResult();
+        }
+
+        Assert.Equal(4, model.ReachedCount);
+        Assert.False(model.AutoCopy);
         Assert.False(model.IsDirty);
 
         await model.LoadSavedRouteAsync(fileName, isLegacy: false);
         Assert.Equal(4, model.ReachedCount);
+        Assert.False(model.AutoCopy);
+    }
+
+    [Fact]
+    public async Task CompetingAutoCopyDisableDuringExternalMetadataUpdateRetainsSavedTrackingEditsAndMetadata()
+    {
+        var store = new FollowRouteStore(
+            Path.Combine(directory, "competing-autocopy-metadata"),
+            FollowRouteKind.Standard
+        );
+        var routes = new Routes();
+        var model = new RouteWorkspaceViewModel(
+            new FollowRouteService(store),
+            new RouteNameImporter(new Resolver()),
+            routes,
+            new RouteWorkspaceOptions(FollowRouteKind.Standard, UtcNow: () => now)
+        );
+        workspaces.Add(model);
+        await model.UpdateContextAsync("F1", "A", 1, null);
+        await model.ImportNamesAsync(["A", "B", "C", "D"]);
+        model.SetProgressThrough(0, true);
+        model.SaveAsName = "PauseAndFavorite";
+        await model.ConfirmSaveAsAsync();
+        string path = model.LoadedSavedRoutePath!;
+        string fileName = Path.GetFileName(path);
+        Assert.True(model.IsActive);
         Assert.True(model.AutoCopy);
+
+        // User pauses the active saved route (pending tracking edit), then a competing route disables AutoCopy
+        // while an external favorite/notes metadata replacement runs before the save continuation applies.
+        model.IsActive = false;
+        model.BeforeApplyingSavedAutoCopyPreferenceAsync = _ =>
+        {
+            model.ApplyExternalFavorite(path, isFavorite: true);
+            model.ApplyExternalNotes(path, "Concurrent external note");
+            return Task.CompletedTask;
+        };
+        try
+        {
+            await model.DisableAutoCopyForCompetingRouteAsync();
+        }
+        finally
+        {
+            model.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+        }
+
+        Assert.False(model.IsActive);
+        Assert.False(model.AutoCopy);
+        Assert.Equal("Concurrent external note", model.RouteNotesPreview);
+        Assert.False(model.IsDirty);
+
+        await model.LoadSavedRouteAsync(fileName, isLegacy: false);
+        Assert.False(model.IsActive);
+        Assert.False(model.AutoCopy);
+
+        // A newer draft progress edit made while SetAutoCopyAsync awaits persistence must not be reverted.
+        model.BeforeApplyingSavedAutoCopyPreferenceAsync = _ =>
+        {
+            model.SetProgressThrough(1, true);
+            return Task.CompletedTask;
+        };
+        try
+        {
+            Assert.True(await model.SetAutoCopyAsync(true));
+        }
+        finally
+        {
+            model.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+        }
+
+        Assert.Equal(2, model.ReachedCount);
+        Assert.True(model.AutoCopy);
+        Assert.True(model.IsDirty);
     }
 
     private static Task StartOnContext(

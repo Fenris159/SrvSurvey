@@ -76,6 +76,89 @@ public sealed class GlobalControllerInputServiceTests
         Assert.Equal(1, triggerCount);
     }
 
+    [Theory]
+    [InlineData(OverlayHostKind.LinuxWayland)]
+    [InlineData(OverlayHostKind.LinuxXWayland)]
+    public async Task RoutesChordOnWaylandOrIsolatedXWaylandWhenGameWindowIsUntrackableAndEliteIsRunning(
+        OverlayHostKind host
+    )
+    {
+        var backend = new StubControllerInputBackend();
+        bool gameRunning = true;
+        await using var service = new GlobalControllerInputService(
+            EnabledSettings(),
+            host,
+            new StubGameWindowTracker(),
+            isApplicationActive: () => false,
+            backend,
+            isGameRunning: () => gameRunning
+        );
+        int triggerCount = 0;
+        service.ActionTriggered += (_, _) => triggerCount++;
+
+        service.Start();
+        backend.Emit("B1", isPressed: true);
+        backend.Emit("B2", isPressed: true);
+        backend.Emit("B1", isPressed: false);
+        backend.Emit("B2", isPressed: false);
+        Assert.Equal(1, triggerCount);
+
+        gameRunning = false;
+        backend.Emit("B1", isPressed: true);
+        backend.Emit("B2", isPressed: true);
+        backend.Emit("B1", isPressed: false);
+        backend.Emit("B2", isPressed: false);
+        Assert.Equal(1, triggerCount);
+    }
+
+    [Fact]
+    public async Task IgnoresChordOnXWaylandWhenTrackableGameWindowIsUnfocused()
+    {
+        var backend = new StubControllerInputBackend();
+        await using var service = new GlobalControllerInputService(
+            EnabledSettings(),
+            OverlayHostKind.LinuxXWayland,
+            new StubGameWindowTracker(isAvailable: true, isForeground: false),
+            isApplicationActive: () => false,
+            backend,
+            isGameRunning: () => true
+        );
+        int triggerCount = 0;
+        service.ActionTriggered += (_, _) => triggerCount++;
+
+        service.Start();
+        backend.Emit("B1", isPressed: true);
+        backend.Emit("B2", isPressed: true);
+        backend.Emit("B1", isPressed: false);
+
+        Assert.Equal(0, triggerCount);
+    }
+
+    [Theory]
+    [InlineData(OverlayHostKind.Windows)]
+    [InlineData(OverlayHostKind.LinuxX11)]
+    public async Task IgnoresUntrackableFallbackOnWindowsAndX11(OverlayHostKind host)
+    {
+        var backend = new StubControllerInputBackend();
+        await using var service = new GlobalControllerInputService(
+            EnabledSettings(),
+            host,
+            new StubGameWindowTracker(),
+            isApplicationActive: () => false,
+            backend,
+            isGameRunning: () => true
+        );
+        int triggerCount = 0;
+        service.ActionTriggered += (_, _) => triggerCount++;
+
+        service.Start();
+        backend.Emit("B1", isPressed: true);
+        backend.Emit("B2", isPressed: true);
+        backend.Emit("B1", isPressed: false);
+
+        Assert.Equal(0, triggerCount);
+    }
+
     [Fact]
     public async Task SendsInputToActiveShortcutCaptureInsteadOfActionRouter()
     {
@@ -424,17 +507,17 @@ public sealed class GlobalControllerInputServiceTests
         }
     }
 
-    private sealed class StubGameWindowTracker(bool isForeground = false) : IGameWindowTracker
+    private sealed class StubGameWindowTracker(bool isForeground = false, bool isAvailable = false) : IGameWindowTracker
     {
         public GameWindowSnapshot GetSnapshot()
         {
-            return isForeground
+            return isForeground || isAvailable
                 ? new GameWindowSnapshot(
                     NativeHandle: (nint)1,
                     ProcessId: 1,
                     ClientBounds: new PixelRect(0, 0, 1, 1),
                     IsVisible: true,
-                    IsForeground: true
+                    IsForeground: isForeground
                 )
                 : GameWindowSnapshot.Unavailable;
         }

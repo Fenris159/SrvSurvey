@@ -10,6 +10,7 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
     private readonly IControllerInputBackend backend;
     private readonly IGameWindowTracker gameWindowTracker;
     private readonly Func<bool> isApplicationActive;
+    private readonly Func<bool> isGameRunning;
     private readonly OverlayHostKind host;
     private readonly GlobalInputBindingRouter router;
     private readonly ControllerChordTracker tracker = new();
@@ -32,7 +33,8 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
         OverlayHostKind host,
         IGameWindowTracker gameWindowTracker,
         Func<bool> isApplicationActive,
-        IControllerInputBackend? backend = null
+        IControllerInputBackend? backend = null,
+        Func<bool>? isGameRunning = null
     )
     {
         this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -40,6 +42,7 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
         this.gameWindowTracker = gameWindowTracker ?? throw new ArgumentNullException(nameof(gameWindowTracker));
         this.isApplicationActive = isApplicationActive ?? throw new ArgumentNullException(nameof(isApplicationActive));
         this.backend = backend ?? new SdlControllerInputBackend();
+        this.isGameRunning = isGameRunning ?? EliteKeyboardDisplayDiscovery.IsGameRunning;
         router = new GlobalInputBindingRouter(settings);
         status = GetInactiveStatus(settings) ?? "Controller input is ready to start.";
     }
@@ -226,7 +229,21 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
 
     private bool IsInputContextActive()
     {
-        return isApplicationActive() || gameWindowTracker.GetSnapshot().IsForeground;
+        if (isApplicationActive())
+        {
+            return true;
+        }
+
+        GameWindowSnapshot snapshot = gameWindowTracker.GetSnapshot();
+        if (snapshot.IsForeground)
+        {
+            return true;
+        }
+
+        // Wayland and isolated XWayland hosts (such as WayVR's private display) cannot observe Elite's host window.
+        return host is OverlayHostKind.LinuxWayland or OverlayHostKind.LinuxXWayland
+            && !snapshot.IsAvailable
+            && isGameRunning();
     }
 
     private void OnBackendStatusChanged(long version, ControllerBackendStatus update)

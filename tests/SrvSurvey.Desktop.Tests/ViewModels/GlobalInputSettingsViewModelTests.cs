@@ -166,6 +166,42 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
     }
 
     [Fact]
+    public void MatchesLegacyLinuxPathToConnectedControllerAndPersistsStableIdWhenConfirmed()
+    {
+        string path = Path.Combine(temporaryDirectory, "legacy-linux-path.json");
+        var store = new GlobalInputSettingsStore(path);
+        store.Save(
+            GlobalInputSettings.Default with
+            {
+                ControllerEnabled = true,
+                ControllerDeviceId = "path:/dev/input/event24",
+            }
+        );
+        var connectedDevice = new ControllerDeviceInfo(
+            "usb:4711:0831:0001:WayVR X Button",
+            "WayVR X Button",
+            "Gamepad - USB 4711:0831",
+            1,
+            LegacyPathId: "path:/dev/input/event24"
+        );
+
+        var viewModel = new GlobalInputSettingsViewModel(
+            store,
+            OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
+            new StubControllerDeviceProvider(connectedDevice)
+        );
+
+        ControllerDeviceOptionViewModel option = Assert.Single(viewModel.ControllerDevices);
+        Assert.True(option.IsConnected);
+        Assert.Equal(connectedDevice.Id, option.Id);
+        Assert.Equal(option, viewModel.SelectedController);
+
+        // Confirming the matched device upgrades persisted settings from the volatile event path to the stable USB ID.
+        viewModel.SelectedController = option;
+        Assert.Equal(connectedDevice.Id, store.Load().ControllerDeviceId);
+    }
+
+    [Fact]
     public void ControllerCannotBeEnabledWithoutSelection()
     {
         GlobalInputSettingsViewModel viewModel = Create(OverlayHostKind.Windows);

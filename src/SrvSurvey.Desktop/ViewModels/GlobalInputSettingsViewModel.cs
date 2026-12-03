@@ -241,7 +241,10 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
         get => selectedController;
         set
         {
-            if (string.Equals(selectedController?.Id, value?.Id, StringComparison.Ordinal))
+            if (
+                string.Equals(selectedController?.Id, value?.Id, StringComparison.Ordinal)
+                && string.Equals(settings.ControllerDeviceId, value?.Id, StringComparison.Ordinal)
+            )
             {
                 return;
             }
@@ -395,6 +398,10 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
         }
 
         ControllerDeviceDiscoveryResult result = controllerDeviceProvider.Discover();
+        ControllerDeviceInfo? matched = SdlControllerDeviceProvider.MatchDevice(
+            result.Devices,
+            settings.ControllerDeviceId
+        );
         var devices = result
             .Devices.Select(device => new ControllerDeviceOptionViewModel(
                 device.Id,
@@ -404,9 +411,9 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
             ))
             .ToList();
         string? configuredId = settings.ControllerDeviceId;
-        ControllerDeviceOptionViewModel? configured = devices.FirstOrDefault(device =>
-            string.Equals(device.Id, configuredId, StringComparison.Ordinal)
-        );
+        ControllerDeviceOptionViewModel? configured = matched is null
+            ? null
+            : devices.FirstOrDefault(device => string.Equals(device.Id, matched.Id, StringComparison.Ordinal));
         if (configured is null && !string.IsNullOrWhiteSpace(configuredId))
         {
             configured = new ControllerDeviceOptionViewModel(

@@ -101,6 +101,8 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
 
     internal Func<FollowRouteArrivalResult, Task>? BeforeApplyingCommittedSavedArrivalAsync { get; set; }
 
+    internal Func<FollowRouteDocument, Task>? BeforeApplyingSavedAutoCopyPreferenceAsync { get; set; }
+
     /// <summary>
     /// Connects the route service, importers and optional native planner to one workspace.
     /// </summary>
@@ -2245,32 +2247,49 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
 
     public async Task<bool> SetAutoCopyAsync(bool enabled)
     {
+        (bool succeeded, bool notifyAutoCopyOwnership) result;
+        await arrivalLock.WaitAsync().ConfigureAwait(true);
+        try
+        {
+            result = await SetAutoCopyLockedAsync(enabled);
+        }
+        finally
+        {
+            arrivalLock.Release();
+        }
+
+        if (result.notifyAutoCopyOwnership)
+        {
+            AutoCopySelected?.Invoke(this, EventArgs.Empty);
+        }
+
+        return result.succeeded;
+    }
+
+    private async Task<(bool Succeeded, bool NotifyAutoCopyOwnership)> SetAutoCopyLockedAsync(bool enabled)
+    {
         await workspaceSave;
         if (frontierId is null || loadedRoute is null || !HasRoute || IsBusy)
         {
             StatusMessage = "Activate a saved route before changing next-hop auto-copy.";
-            return false;
+            return (false, false);
         }
 
         if (!HasSavedRoute)
         {
-            AutoCopy = enabled;
+            bool changed = SetField(ref autoCopy, enabled, nameof(AutoCopy));
+            if (changed)
+            {
+                RefreshPresentation();
+            }
             await RetainWorkspaceAsync();
-            return true;
+            return (true, changed && enabled && HasRoute);
         }
 
-        bool loadedIsActive = loadedRoute.IsActive && loadedRoute.Hops.Count > 0 && !loadedRoute.IsComplete;
-        bool hasTrackingChanges =
-            loadedIsActive != IsActive
-            || loadedRoute.LastReachedIndex != lastReachedIndex
-            || loadedRoute.RepeatMode != repeatMode
-            || loadedRoute.IsReversed != isReversed
-            || loadedRoute.CarrierKind != selectedCarrierKind
-            || loadedRoute.RestockOnlyWhenLow != RestockOnlyWhenLow;
-        if (HasDefinitionChanges || HasNotesChanges || hasTrackingChanges)
+        if (HasUnsavedTrackingEditsForAutoCopy(loadedRoute))
         {
             StatusMessage = "Save or undo the current Route Workspace changes before changing next-hop auto-copy here.";
-            return false;
+            return (false, false);
         }
 
         if (loadedRoute.AutoCopy == enabled && AutoCopy == enabled)
@@ -2278,14 +2297,33 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             StatusMessage = enabled
                 ? "Next-hop auto-copy is already enabled."
                 : "Next-hop auto-copy is already disabled.";
-            return true;
+            return (true, false);
         }
 
+        return await SaveAutoCopyPreferenceAsync(enabled);
+    }
+
+    private bool HasUnsavedTrackingEditsForAutoCopy(FollowRouteDocument route)
+    {
+        bool loadedIsActive = route.IsActive && route.Hops.Count > 0 && !route.IsComplete;
+        return HasDefinitionChanges
+            || HasNotesChanges
+            || loadedIsActive != IsActive
+            || route.LastReachedIndex != lastReachedIndex
+            || route.RepeatMode != repeatMode
+            || route.IsReversed != isReversed
+            || route.CarrierKind != selectedCarrierKind
+            || route.RestockOnlyWhenLow != RestockOnlyWhenLow;
+    }
+
+    private async Task<(bool Succeeded, bool NotifyAutoCopyOwnership)> SaveAutoCopyPreferenceAsync(bool enabled)
+    {
         try
         {
             IsBusy = true;
-            FollowRouteDocument beforeSave = loadedRoute;
+            FollowRouteDocument beforeSave = loadedRoute!;
             int beforeLoadGeneration = savedRouteLoadGeneration;
+            int beforeRevision = workingRouteRevision;
             FollowRouteDocument saved = await routeService.SaveProgressAsync(
                 beforeSave with
                 {
@@ -2298,17 +2336,21 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
                     CarrierKind = selectedCarrierKind,
                 }
             );
-            ApplySavedAutoCopyPreference(beforeSave, beforeLoadGeneration, saved, requestAutoCopyOwnership: true);
+            if (BeforeApplyingSavedAutoCopyPreferenceAsync is { } onPreferenceSaved)
+            {
+                await onPreferenceSaved(saved);
+            }
+            bool applied = ApplySavedAutoCopyPreference(beforeSave, beforeLoadGeneration, beforeRevision, saved);
             await RetainWorkspaceAsync();
             StatusMessage = enabled
                 ? "Next-hop auto-copy enabled for this route."
                 : "Next-hop auto-copy disabled for this route.";
-            return true;
+            return (true, applied && HasRoute && AutoCopy);
         }
         catch (Exception exception) when (IsExpectedException(exception))
         {
             StatusMessage = "Next-hop auto-copy could not be changed: " + exception.Message;
-            return false;
+            return (false, false);
         }
         finally
         {
@@ -2318,66 +2360,79 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
 
     public async Task DisableAutoCopyForCompetingRouteAsync()
     {
-        await workspaceSave;
-        if (!AutoCopy)
-        {
-            return;
-        }
-
-        if (
-            frontierId is null
-            || loadedRoute is null
-            || !HasSavedRoute
-            || IsBusy
-            || HasDefinitionChanges
-            || HasNotesChanges
-        )
-        {
-            if (!HasSavedRoute && loadedRoute is not null)
-            {
-                loadedRoute = loadedRoute with { AutoCopy = false };
-            }
-
-            AutoCopy = false;
-            StatusMessage =
-                "Next-hop auto-copy was disabled because another Galaxy Map auto-copy setting was selected.";
-            await workspaceSave;
-            return;
-        }
-
+        await arrivalLock.WaitAsync().ConfigureAwait(true);
         try
         {
-            IsBusy = true;
-            FollowRouteDocument beforeSave = loadedRoute;
-            int beforeLoadGeneration = savedRouteLoadGeneration;
-            FollowRouteDocument saved = await routeService.SaveProgressAsync(
-                beforeSave with
+            await workspaceSave;
+            if (!AutoCopy)
+            {
+                return;
+            }
+
+            if (
+                frontierId is null
+                || loadedRoute is null
+                || !HasSavedRoute
+                || IsBusy
+                || HasDefinitionChanges
+                || HasNotesChanges
+            )
+            {
+                if (!HasSavedRoute && loadedRoute is not null)
                 {
-                    LastReachedIndex = lastReachedIndex,
-                    IsActive = IsActive,
-                    AutoCopy = false,
-                    RestockOnlyWhenLow = RestockOnlyWhenLow,
-                    RepeatMode = repeatMode,
-                    IsReversed = isReversed,
-                    CarrierKind = selectedCarrierKind,
+                    loadedRoute = loadedRoute with { AutoCopy = false };
                 }
-            );
-            ApplySavedAutoCopyPreference(beforeSave, beforeLoadGeneration, saved, requestAutoCopyOwnership: false);
-            await RetainWorkspaceAsync();
-            StatusMessage =
-                "Next-hop auto-copy was disabled because another Galaxy Map auto-copy setting was selected.";
-        }
-        catch (Exception exception) when (IsExpectedException(exception))
-        {
-            AutoCopy = false;
-            StatusMessage =
-                "Next-hop auto-copy was disabled for this session, "
-                + "but the route file could not be updated: "
-                + exception.Message;
+
+                AutoCopy = false;
+                StatusMessage =
+                    "Next-hop auto-copy was disabled because another Galaxy Map auto-copy setting was selected.";
+                await workspaceSave;
+                return;
+            }
+
+            try
+            {
+                IsBusy = true;
+                FollowRouteDocument beforeSave = loadedRoute;
+                int beforeLoadGeneration = savedRouteLoadGeneration;
+                int beforeRevision = workingRouteRevision;
+                FollowRouteDocument saved = await routeService.SaveProgressAsync(
+                    beforeSave with
+                    {
+                        LastReachedIndex = lastReachedIndex,
+                        IsActive = IsActive,
+                        AutoCopy = false,
+                        RestockOnlyWhenLow = RestockOnlyWhenLow,
+                        RepeatMode = repeatMode,
+                        IsReversed = isReversed,
+                        CarrierKind = selectedCarrierKind,
+                    }
+                );
+                if (BeforeApplyingSavedAutoCopyPreferenceAsync is { } onPreferenceSaved)
+                {
+                    await onPreferenceSaved(saved);
+                }
+                ApplySavedAutoCopyPreference(beforeSave, beforeLoadGeneration, beforeRevision, saved);
+                await RetainWorkspaceAsync();
+                StatusMessage =
+                    "Next-hop auto-copy was disabled because another Galaxy Map auto-copy setting was selected.";
+            }
+            catch (Exception exception) when (IsExpectedException(exception))
+            {
+                AutoCopy = false;
+                StatusMessage =
+                    "Next-hop auto-copy was disabled for this session, "
+                    + "but the route file could not be updated: "
+                    + exception.Message;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
         }
         finally
         {
-            IsBusy = false;
+            arrivalLock.Release();
         }
     }
 
@@ -2578,25 +2633,42 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         }
     }
 
-    private void ApplySavedAutoCopyPreference(
+    private bool ApplySavedAutoCopyPreference(
         FollowRouteDocument beforeSave,
         int beforeLoadGeneration,
-        FollowRouteDocument saved,
-        bool requestAutoCopyOwnership
+        int beforeRevision,
+        FollowRouteDocument saved
     )
     {
         if (!HasSavedRoute || loadedRoute is not { } current || savedRouteLoadGeneration != beforeLoadGeneration)
         {
-            return;
+            return false;
         }
 
+        // Preserve concurrent metadata replacements (favorite, notes, rename, bio completion)
+        // while retaining every tracking field persisted by this save.
         FollowRouteDocument merged = ReferenceEquals(current, beforeSave)
             ? saved
             : current with
             {
+                LastReachedIndex = saved.LastReachedIndex,
+                IsActive = saved.IsActive,
                 AutoCopy = saved.AutoCopy,
+                RestockOnlyWhenLow = saved.RestockOnlyWhenLow,
+                RepeatMode = saved.RepeatMode,
+                IsReversed = saved.IsReversed,
+                CarrierKind = saved.CarrierKind,
             };
-        ApplyDocument(merged, requestAutoCopyOwnership, incrementLoadGeneration: false);
+        if (workingRouteRevision != beforeRevision)
+        {
+            loadedRoute = merged;
+            autoCopy = merged.AutoCopy;
+            RefreshPresentation();
+            return true;
+        }
+
+        ApplyDocument(merged, requestAutoCopyOwnership: false, incrementLoadGeneration: false);
+        return true;
     }
 
     private void ApplyDocument(
