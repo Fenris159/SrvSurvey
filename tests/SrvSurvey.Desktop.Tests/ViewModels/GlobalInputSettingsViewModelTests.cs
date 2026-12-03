@@ -241,6 +241,55 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
     }
 
     [Fact]
+    public void KeepsDistinctSelectableIdsForDuplicateControllersWithoutSysfsDiscriminators()
+    {
+        string path = Path.Combine(temporaryDirectory, "duplicate-no-discriminator.json");
+        var store = new GlobalInputSettingsStore(path);
+        store.Save(
+            GlobalInputSettings.Default with
+            {
+                ControllerEnabled = true,
+                ControllerDeviceId = "path:/dev/input/event8",
+            }
+        );
+        var hardware = new SdlControllerDeviceProvider.ControllerHardwareIdentity(0x045E, 0x028E, 0x0110);
+        ControllerDeviceInfo[] devices = SdlControllerDeviceProvider.BuildDevices([
+            SdlControllerDeviceProvider.CreateDevice(
+                1,
+                "Virtual Pad",
+                "/dev/input/event5",
+                SDL3.SDL.JoystickType.Gamepad,
+                hardware
+            ),
+            SdlControllerDeviceProvider.CreateDevice(
+                2,
+                "Virtual Pad",
+                "/dev/input/event8",
+                SDL3.SDL.JoystickType.Gamepad,
+                hardware
+            ),
+        ]);
+
+        var viewModel = new GlobalInputSettingsViewModel(
+            store,
+            OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
+            new StubControllerDeviceProvider(devices)
+        );
+
+        Assert.Equal(2, viewModel.ControllerDevices.Count);
+        Assert.Equal("path:/dev/input/event8", viewModel.SelectedController?.Id);
+        Assert.Equal("path:/dev/input/event8", store.Load().ControllerDeviceId);
+
+        viewModel.SelectedController = viewModel.ControllerDevices[0];
+        Assert.Equal("path:/dev/input/event5", viewModel.SelectedController?.Id);
+        Assert.Equal("path:/dev/input/event5", store.Load().ControllerDeviceId);
+
+        viewModel.SelectedController = viewModel.ControllerDevices[1];
+        Assert.Equal("path:/dev/input/event8", viewModel.SelectedController?.Id);
+        Assert.Equal("path:/dev/input/event8", store.Load().ControllerDeviceId);
+    }
+
+    [Fact]
     public void ControllerCannotBeEnabledWithoutSelection()
     {
         GlobalInputSettingsViewModel viewModel = Create(OverlayHostKind.Windows);

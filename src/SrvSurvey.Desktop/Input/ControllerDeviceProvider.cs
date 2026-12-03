@@ -193,9 +193,10 @@ public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
         ControllerDeviceInfo[] ordered = rawDevices
             .OrderBy(device => device.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(device => device.Id, StringComparer.Ordinal)
+            .ThenBy(device => device.LegacyPathId, StringComparer.Ordinal)
             .ThenBy(device => device.InstanceId)
             .ToArray();
-        return MakeDuplicateNamesDistinct(ordered);
+        return MakeDuplicatesDistinct(ordered);
     }
 
     internal static ControllerDeviceInfo? MatchDevice(IReadOnlyList<ControllerDeviceInfo> devices, string? configuredId)
@@ -209,25 +210,49 @@ public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
             ?? devices.FirstOrDefault(device => device.MatchesId(configuredId));
     }
 
-    private static ControllerDeviceInfo[] MakeDuplicateNamesDistinct(IReadOnlyList<ControllerDeviceInfo> devices)
+    private static ControllerDeviceInfo[] MakeDuplicatesDistinct(IReadOnlyList<ControllerDeviceInfo> devices)
     {
         var nameTotals = devices
             .GroupBy(device => device.Name, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
+        var idTotals = devices
+            .GroupBy(device => device.Id, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        var legacyPathTotals = devices
+            .Where(device => !string.IsNullOrWhiteSpace(device.LegacyPathId))
+            .GroupBy(device => device.LegacyPathId!, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
         var nameOrdinals = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         return devices
             .Select(device =>
             {
-                if (nameTotals[device.Name] <= 1)
+                ControllerDeviceInfo updated = device;
+                if (nameTotals[device.Name] > 1)
                 {
-                    return device;
+                    int nameOrdinal = nameOrdinals.GetValueOrDefault(device.Name) + 1;
+                    nameOrdinals[device.Name] = nameOrdinal;
+                    updated = updated with { Name = $"{device.Name} ({nameOrdinal})" };
                 }
 
-                int nameOrdinal = nameOrdinals.GetValueOrDefault(device.Name) + 1;
-                nameOrdinals[device.Name] = nameOrdinal;
-                return device with { Name = $"{device.Name} ({nameOrdinal})" };
+                if (idTotals[device.Id] > 1)
+                {
+                    string fallbackId =
+                        !string.IsNullOrWhiteSpace(device.LegacyPathId)
+                        && legacyPathTotals.GetValueOrDefault(device.LegacyPathId) == 1
+                            ? device.LegacyPathId
+                            : BuildInstanceFallbackId(device.Id, device.InstanceId);
+                    updated = updated with { Id = fallbackId, LegacyPathId = null };
+                }
+
+                return updated;
             })
             .ToArray();
+    }
+
+    private static string BuildInstanceFallbackId(string baseId, uint instanceId)
+    {
+        string instanceSuffix = $"instance={instanceId}";
+        return $"{baseId}:{instanceSuffix}";
     }
 
     private static bool IsSafeLinuxInputNodeName(string nodeName) =>

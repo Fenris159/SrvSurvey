@@ -138,6 +138,76 @@ public sealed class ControllerDeviceProviderTests
         Assert.Equal(11u, SdlControllerDeviceProvider.MatchDevice(renumbered, initial[1].Id)?.InstanceId);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("phys=py-evdev-uinput")]
+    public void DistinguishesDuplicateLinuxControllersWithoutDistinctDiscriminatorsAndRejectsAmbiguousId(
+        string? sharedDiscriminator
+    )
+    {
+        var hardware = new SdlControllerDeviceProvider.ControllerHardwareIdentity(
+            0x045E,
+            0x028E,
+            0x0110,
+            sharedDiscriminator
+        );
+        ControllerDeviceInfo[] both = SdlControllerDeviceProvider.BuildDevices([
+            SdlControllerDeviceProvider.CreateDevice(
+                2,
+                "Virtual Pad",
+                "/dev/input/event8",
+                SDL.JoystickType.Gamepad,
+                hardware
+            ),
+            SdlControllerDeviceProvider.CreateDevice(
+                1,
+                "Virtual Pad",
+                "/dev/input/event5",
+                SDL.JoystickType.Gamepad,
+                hardware
+            ),
+        ]);
+
+        Assert.Equal(2, both.Length);
+        Assert.Equal("Virtual Pad (1)", both[0].Name);
+        Assert.Equal("path:/dev/input/event5", both[0].Id);
+        Assert.Equal("Virtual Pad (2)", both[1].Name);
+        Assert.Equal("path:/dev/input/event8", both[1].Id);
+        Assert.Same(both[0], SdlControllerDeviceProvider.MatchDevice(both, "path:/dev/input/event5"));
+        Assert.Same(both[1], SdlControllerDeviceProvider.MatchDevice(both, "path:/dev/input/event8"));
+        string ambiguousSharedId = SdlControllerDeviceProvider.CreateStableId(
+            "/dev/input/event5",
+            hardware.Vendor,
+            hardware.Product,
+            hardware.Version,
+            "Virtual Pad",
+            sharedDiscriminator
+        );
+        Assert.Null(SdlControllerDeviceProvider.MatchDevice(both, ambiguousSharedId));
+
+        // After device A disconnects, B still reconnects under its saved event8 path, while A's path must not open B.
+        ControllerDeviceInfo[] onlyB = SdlControllerDeviceProvider.BuildDevices([
+            SdlControllerDeviceProvider.CreateDevice(
+                2,
+                "Virtual Pad",
+                "/dev/input/event8",
+                SDL.JoystickType.Gamepad,
+                hardware
+            ),
+        ]);
+        Assert.Same(onlyB[0], SdlControllerDeviceProvider.MatchDevice(onlyB, "path:/dev/input/event8"));
+        Assert.Null(SdlControllerDeviceProvider.MatchDevice(onlyB, "path:/dev/input/event5"));
+
+        // Colliding pathless devices fall back to distinct instance IDs and reject the ambiguous base ID.
+        ControllerDeviceInfo[] pathless = SdlControllerDeviceProvider.BuildDevices([
+            SdlControllerDeviceProvider.CreateDevice(1, "Virtual Pad", null, SDL.JoystickType.Gamepad, hardware),
+            SdlControllerDeviceProvider.CreateDevice(2, "Virtual Pad", null, SDL.JoystickType.Gamepad, hardware),
+        ]);
+        Assert.NotEqual(pathless[0].Id, pathless[1].Id);
+        Assert.Same(pathless[1], SdlControllerDeviceProvider.MatchDevice(pathless, pathless[1].Id));
+        Assert.Null(SdlControllerDeviceProvider.MatchDevice(pathless, ambiguousSharedId));
+    }
+
     [Fact]
     public void ReadsLinuxSysfsPersistentDiscriminatorWithUniqPriority()
     {

@@ -501,6 +501,49 @@ public sealed class RouteAutoCopyCoordinatorTests : IAsyncLifetime
         Assert.False(fc.AutoCopy);
     }
 
+    [Fact]
+    public async Task BackgroundReconciliationDoesNotUndoPendingCarrierAutoCopySelection()
+    {
+        RouteWorkspaceViewModel standard = await CreateWorkspaceAsync(FollowRouteKind.Standard);
+        RouteWorkspaceViewModel fc = await CreateWorkspaceAsync(
+            FollowRouteKind.FleetCarrier,
+            dedicatedCarrier: FollowRouteCarrierKind.Personal
+        );
+        await fc.SetAutoCopyAsync(false);
+        using var coordinator = new RouteAutoCopyCoordinator(standard, fc, CreateInactiveBoxel().Session);
+        await coordinator.ClaimAsync(standard);
+        Assert.True(standard.AutoCopy);
+        Assert.False(fc.AutoCopy);
+
+        // Background journal reconciliation runs while FC's user-initiated enable is awaiting persistence.
+        fc.BeforeApplyingSavedAutoCopyPreferenceAsync = async _ => await coordinator.ReconcileAsync();
+        try
+        {
+            Assert.True(await fc.SetAutoCopyAsync(true));
+        }
+        finally
+        {
+            fc.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+        }
+
+        await WaitUntilAsync(() => !standard.AutoCopy);
+        await coordinator.ReconcileAsync();
+
+        Assert.True(fc.AutoCopy);
+        Assert.False(standard.AutoCopy);
+        Assert.True(coordinator.CanAutoCopyOnMapOpen(fc));
+
+        FollowRouteLoadResult standardSaved = await new FollowRouteStore(temporaryDirectory).LoadAsync("F123");
+        FollowRouteLoadResult carrierSaved = await new FollowRouteStore(
+            temporaryDirectory,
+            FollowRouteKind.FleetCarrier
+        )
+            .ForCarrier(FollowRouteCarrierKind.Personal)
+            .LoadAsync("F123");
+        Assert.False(standardSaved.Route!.AutoCopy);
+        Assert.True(carrierSaved.Route!.AutoCopy);
+    }
+
     private async Task<RouteWorkspaceViewModel> CreateWorkspaceAsync(
         FollowRouteKind kind,
         bool isActive = true,
