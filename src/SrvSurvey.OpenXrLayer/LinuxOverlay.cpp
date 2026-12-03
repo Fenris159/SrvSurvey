@@ -12,6 +12,7 @@
 #include <type_traits>
 
 static_assert(std::is_trivially_copyable_v<srvsurvey::PointerEvent>);
+static_assert(std::is_trivially_copyable_v<srvsurvey::VrShortcutButtonEvent>);
 
 namespace srvsurvey::linux_openxr
 {
@@ -21,6 +22,7 @@ namespace
 
 constexpr uint32_t OverlayLayerPlacement = 1;
 constexpr size_t MaxQueuedPointerEvents = 256;
+constexpr size_t MaxQueuedControllerButtonEvents = 128;
 
 const std::array<uint8_t, 32 * 32 * 4> &GetCursorPixels()
 {
@@ -822,12 +824,16 @@ void OverlaySession::InitializeInteraction()
         }
         if (actionSet != XR_NULL_HANDLE && xr.destroyActionSet)
             xr.destroyActionSet(actionSet);
+        if (shortcutActionSet != XR_NULL_HANDLE && xr.destroyActionSet)
+            xr.destroyActionSet(shortcutActionSet);
         actionSet = XR_NULL_HANDLE;
+        shortcutActionSet = XR_NULL_HANDLE;
         aimAction = XR_NULL_HANDLE;
         selectAction = XR_NULL_HANDLE;
         secondaryAction = XR_NULL_HANDLE;
         middleAction = XR_NULL_HANDLE;
         scrollAction = XR_NULL_HANDLE;
+        shortcutActions.fill(XR_NULL_HANDLE);
         handPaths = {XR_NULL_PATH, XR_NULL_PATH};
 
         std::lock_guard lock(inputMutex);
@@ -857,6 +863,20 @@ void OverlaySession::InitializeInteraction()
         return;
     }
 
+    XrActionSetCreateInfo shortcutSetInfo{XR_TYPE_ACTION_SET_CREATE_INFO};
+    std::snprintf(shortcutSetInfo.actionSetName, sizeof(shortcutSetInfo.actionSetName), "%s",
+                  "srvsurvey_overlay_shortcuts");
+    std::snprintf(shortcutSetInfo.localizedActionSetName, sizeof(shortcutSetInfo.localizedActionSetName), "%s",
+                  "SrvSurvey Overlay Shortcuts");
+    shortcutSetInfo.priority = 0;
+    res = xr.createActionSet(instance, &shortcutSetInfo, &shortcutActionSet);
+    if (XR_FAILED(res))
+    {
+        failInput(res,
+                  "Could not create the OpenXR overlay shortcut action set (OpenXR error " + std::to_string(res) + ").");
+        return;
+    }
+
     res = xr.stringToPath(instance, "/user/hand/left", &handPaths[0]);
     if (XR_SUCCEEDED(res))
         res = xr.stringToPath(instance, "/user/hand/right", &handPaths[1]);
@@ -866,21 +886,35 @@ void OverlaySession::InitializeInteraction()
         return;
     }
 
-    auto createAction = [&](const char *name, const char *label, XrActionType type, XrAction &outAction) -> XrResult {
+    auto createAction = [&](XrActionSet targetSet, const char *name, const char *label, XrActionType type,
+                            XrAction &outAction) -> XrResult {
         XrActionCreateInfo actionInfo{XR_TYPE_ACTION_CREATE_INFO};
         std::snprintf(actionInfo.actionName, sizeof(actionInfo.actionName), "%s", name);
         std::snprintf(actionInfo.localizedActionName, sizeof(actionInfo.localizedActionName), "%s", label);
         actionInfo.actionType = type;
         actionInfo.countSubactionPaths = static_cast<uint32_t>(handPaths.size());
         actionInfo.subactionPaths = handPaths.data();
-        return xr.createAction(actionSet, &actionInfo, &outAction);
+        return xr.createAction(targetSet, &actionInfo, &outAction);
     };
 
-    if (XR_FAILED(res = createAction("aim", "Pointer aim", XR_ACTION_TYPE_POSE_INPUT, aimAction)) ||
-        XR_FAILED(res = createAction("select", "Primary click", XR_ACTION_TYPE_BOOLEAN_INPUT, selectAction)) ||
-        XR_FAILED(res = createAction("secondary", "Secondary click", XR_ACTION_TYPE_BOOLEAN_INPUT, secondaryAction)) ||
-        XR_FAILED(res = createAction("middle", "Middle click", XR_ACTION_TYPE_BOOLEAN_INPUT, middleAction)) ||
-        XR_FAILED(res = createAction("scroll", "Scroll", XR_ACTION_TYPE_VECTOR2F_INPUT, scrollAction)))
+    if (XR_FAILED(res = createAction(actionSet, "aim", "Pointer aim", XR_ACTION_TYPE_POSE_INPUT, aimAction)) ||
+        XR_FAILED(res = createAction(actionSet, "select", "Primary click", XR_ACTION_TYPE_BOOLEAN_INPUT, selectAction)) ||
+        XR_FAILED(res = createAction(actionSet, "secondary", "Secondary click", XR_ACTION_TYPE_BOOLEAN_INPUT,
+                                     secondaryAction)) ||
+        XR_FAILED(res = createAction(actionSet, "middle", "Middle click", XR_ACTION_TYPE_BOOLEAN_INPUT, middleAction)) ||
+        XR_FAILED(res = createAction(actionSet, "scroll", "Scroll", XR_ACTION_TYPE_VECTOR2F_INPUT, scrollAction)) ||
+        XR_FAILED(res = createAction(shortcutActionSet, "vr_face_primary", "VR face primary",
+                                     XR_ACTION_TYPE_BOOLEAN_INPUT, shortcutActions[0])) ||
+        XR_FAILED(res = createAction(shortcutActionSet, "vr_face_secondary", "VR face secondary",
+                                     XR_ACTION_TYPE_BOOLEAN_INPUT, shortcutActions[1])) ||
+        XR_FAILED(res = createAction(shortcutActionSet, "vr_menu", "VR menu", XR_ACTION_TYPE_BOOLEAN_INPUT,
+                                     shortcutActions[2])) ||
+        XR_FAILED(res = createAction(shortcutActionSet, "vr_stick", "VR stick click", XR_ACTION_TYPE_BOOLEAN_INPUT,
+                                     shortcutActions[3])) ||
+        XR_FAILED(res = createAction(shortcutActionSet, "vr_grip", "VR grip", XR_ACTION_TYPE_BOOLEAN_INPUT,
+                                     shortcutActions[4])) ||
+        XR_FAILED(res = createAction(shortcutActionSet, "vr_trigger", "VR trigger", XR_ACTION_TYPE_BOOLEAN_INPUT,
+                                     shortcutActions[5])))
     {
         failInput(res, "Could not create OpenXR overlay controller actions (OpenXR error " + std::to_string(res) + ").");
         return;
@@ -895,6 +929,8 @@ void OverlaySession::InitializeInteraction()
         XrResult result = ResolveControllerProfile(instance, xr.stringToPath, spec,
                                                   {aimAction, selectAction, secondaryAction, middleAction, scrollAction},
                                                   profile, bindings);
+        if (XR_SUCCEEDED(result))
+            result = AppendShortcutProfileBindings(instance, xr.stringToPath, spec.path, shortcutActions, bindings);
         if (XR_SUCCEEDED(result))
         {
             XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
@@ -917,9 +953,10 @@ void OverlaySession::InitializeInteraction()
         return;
     }
 
+    std::array<XrActionSet, 2> setsToAttach{actionSet, shortcutActionSet};
     XrSessionActionSetsAttachInfo attachInfo{XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO};
-    attachInfo.countActionSets = 1;
-    attachInfo.actionSets = &actionSet;
+    attachInfo.countActionSets = static_cast<uint32_t>(setsToAttach.size());
+    attachInfo.actionSets = setsToAttach.data();
     res = xr.attachSessionActionSets(session, &attachInfo);
     if (XR_FAILED(res))
     {
@@ -1325,13 +1362,16 @@ void OverlaySession::CleanupResources()
 {
     ClearHeadPose();
     interactionEnabled.store(false, std::memory_order_release);
+    vrShortcutsEnabled.store(false, std::memory_order_release);
     sessionFocused = false;
     previousHandButtons = {0, 0};
+    previousShortcutButtonMask = 0;
     (void)pointer.Reset();
     {
         std::lock_guard lock(inputMutex);
         inputReady = false;
         pointerEvents.clear();
+        controllerButtonEvents.clear();
     }
     if (!WaitForGpuIdle())
     {
@@ -1343,11 +1383,13 @@ void OverlaySession::CleanupResources()
         staging = {};
         aimSpaces = {XR_NULL_HANDLE, XR_NULL_HANDLE};
         actionSet = XR_NULL_HANDLE;
+        shortcutActionSet = XR_NULL_HANDLE;
         aimAction = XR_NULL_HANDLE;
         selectAction = XR_NULL_HANDLE;
         secondaryAction = XR_NULL_HANDLE;
         middleAction = XR_NULL_HANDLE;
         scrollAction = XR_NULL_HANDLE;
+        shortcutActions.fill(XR_NULL_HANDLE);
         handPaths = {XR_NULL_PATH, XR_NULL_PATH};
         localSpace = XR_NULL_HANDLE;
         viewSpace = XR_NULL_HANDLE;
@@ -1391,11 +1433,17 @@ void OverlaySession::CleanupResources()
         xr.destroyActionSet(actionSet);
         actionSet = XR_NULL_HANDLE;
     }
+    if (shortcutActionSet != XR_NULL_HANDLE && xr.destroyActionSet)
+    {
+        xr.destroyActionSet(shortcutActionSet);
+        shortcutActionSet = XR_NULL_HANDLE;
+    }
     aimAction = XR_NULL_HANDLE;
     selectAction = XR_NULL_HANDLE;
     secondaryAction = XR_NULL_HANDLE;
     middleAction = XR_NULL_HANDLE;
     scrollAction = XR_NULL_HANDLE;
+    shortcutActions.fill(XR_NULL_HANDLE);
     handPaths = {XR_NULL_PATH, XR_NULL_PATH};
     sessionRunning = false;
     anchored = false;
@@ -1516,6 +1564,158 @@ size_t OverlaySession::PollPointerEvents(std::span<PointerEvent> outEvents)
     return count;
 }
 
+void OverlaySession::SetVrShortcutsEnabled(bool enabled)
+{
+    std::lock_guard lock(inputMutex);
+    bool changed = vrShortcutsEnabled.exchange(enabled, std::memory_order_acq_rel) != enabled;
+    if (!enabled)
+    {
+        controllerButtonEvents.clear();
+        shortcutGeneration.fetch_add(1, std::memory_order_acq_rel);
+    }
+    else if (changed)
+    {
+        shortcutGeneration.fetch_add(1, std::memory_order_acq_rel);
+    }
+}
+
+size_t OverlaySession::PollControllerButtonEvents(std::span<VrShortcutButtonEvent> outEvents)
+{
+    if (outEvents.empty())
+        return 0;
+    std::lock_guard lock(inputMutex);
+    size_t count = std::min(outEvents.size(), controllerButtonEvents.size());
+    for (size_t i = 0; i < count; ++i)
+    {
+        outEvents[i] = controllerButtonEvents.front();
+        controllerButtonEvents.pop_front();
+    }
+    return count;
+}
+
+bool OverlaySession::QueueControllerButtonEvents(const std::vector<VrShortcutButtonEvent> &events)
+{
+    if (events.empty())
+        return false;
+    std::lock_guard lock(inputMutex);
+    for (const VrShortcutButtonEvent &ev : events)
+    {
+        if (ev.button == VrShortcutResetButton && !controllerButtonEvents.empty() &&
+            controllerButtonEvents.back().button == VrShortcutResetButton)
+        {
+            continue;
+        }
+        if (controllerButtonEvents.size() >= MaxQueuedControllerButtonEvents)
+        {
+            controllerButtonEvents.clear();
+            controllerButtonEvents.push_back({VrShortcutResetButton, 0u});
+            return true;
+        }
+        controllerButtonEvents.push_back(ev);
+    }
+    return false;
+}
+
+void OverlaySession::ResetShortcutButtonState(bool emitReset)
+{
+    if (previousShortcutButtonMask != 0)
+    {
+        previousShortcutButtonMask = 0;
+        if (emitReset)
+        {
+            std::vector<VrShortcutButtonEvent> reset{{VrShortcutResetButton, 0u}};
+            (void)QueueControllerButtonEvents(reset);
+        }
+    }
+}
+
+void OverlaySession::ReadShortcutButtons(bool pointerSetSynced)
+{
+    uint32_t nextMask = 0;
+    for (size_t hand = 0; hand < handPaths.size(); ++hand)
+    {
+        XrActionStateGetInfo getInfo{XR_TYPE_ACTION_STATE_GET_INFO};
+        getInfo.subactionPath = handPaths[hand];
+        for (size_t index = 0; index < shortcutActions.size(); ++index)
+        {
+            bool pressed = false;
+            getInfo.action = shortcutActions[index];
+            XrActionStateBoolean state{XR_TYPE_ACTION_STATE_BOOLEAN};
+            XrResult res = xr.getActionStateBoolean(session, &getInfo, &state);
+            if (XR_FAILED(res))
+            {
+                ResetShortcutButtonState();
+                return;
+            }
+            if (state.isActive && state.currentState == XR_TRUE)
+                pressed = true;
+            if (!pressed && pointerSetSynced && index >= 3)
+            {
+                XrAction pointerAction = index == 3 ? middleAction : (index == 4 ? secondaryAction : selectAction);
+                getInfo.action = pointerAction;
+                XrActionStateBoolean pointerState{XR_TYPE_ACTION_STATE_BOOLEAN};
+                res = xr.getActionStateBoolean(session, &getInfo, &pointerState);
+                if (XR_FAILED(res))
+                {
+                    ResetShortcutButtonState();
+                    return;
+                }
+                if (pointerState.isActive && pointerState.currentState == XR_TRUE)
+                    pressed = true;
+            }
+            if (pressed)
+                nextMask |= 1u << static_cast<uint32_t>(hand * 6 + index);
+        }
+    }
+    if (nextMask != previousShortcutButtonMask)
+    {
+        std::vector<VrShortcutButtonEvent> events;
+        DiffVrShortcutButtonMask(previousShortcutButtonMask, nextMask, events);
+        previousShortcutButtonMask = nextMask;
+        if (QueueControllerButtonEvents(events))
+        {
+            previousShortcutButtonMask = 0;
+        }
+    }
+}
+
+void OverlaySession::SampleShortcutButtonsOnly()
+{
+    uint64_t shortcutGen = 0;
+    bool shortcutsEnabled = false;
+    bool ready = false;
+    {
+        std::lock_guard lock(inputMutex);
+        shortcutGen = shortcutGeneration.load(std::memory_order_acquire);
+        shortcutsEnabled = vrShortcutsEnabled.load(std::memory_order_acquire);
+        ready = inputReady;
+    }
+
+    if (shortcutGen != appliedShortcutGeneration)
+    {
+        appliedShortcutGeneration = shortcutGen;
+        previousShortcutButtonMask = 0;
+    }
+
+    if (!shortcutsEnabled || !ready || !sessionFocused)
+    {
+        ResetShortcutButtonState(/*emitReleases=*/shortcutsEnabled);
+        return;
+    }
+
+    XrActiveActionSet activeSet{shortcutActionSet, XR_NULL_PATH};
+    XrActionsSyncInfo syncInfo{XR_TYPE_ACTIONS_SYNC_INFO};
+    syncInfo.countActiveActionSets = 1;
+    syncInfo.activeActionSets = &activeSet;
+    if (xr.syncActions(session, &syncInfo) != XR_SUCCESS)
+    {
+        ResetShortcutButtonState();
+        return;
+    }
+
+    ReadShortcutButtons(/*pointerSetSynced=*/false);
+}
+
 OverlaySession::EnqueueResult OverlaySession::QueuePointerEvents(const std::vector<PointerEvent> &events,
                                                                  std::optional<uint64_t> expectedGeneration)
 {
@@ -1577,12 +1777,16 @@ OverlaySession::SampledInteraction OverlaySession::SampleInteraction(std::span<c
                                                                      uint64_t frameInteractionGeneration)
 {
     uint64_t generation = 0;
+    uint64_t shortcutGen = 0;
     bool enabled = false;
+    bool shortcutsEnabled = false;
     bool ready = false;
     {
         std::lock_guard lock(inputMutex);
         generation = interactionGeneration.load(std::memory_order_acquire);
+        shortcutGen = shortcutGeneration.load(std::memory_order_acquire);
         enabled = interactionEnabled.load(std::memory_order_acquire);
+        shortcutsEnabled = vrShortcutsEnabled.load(std::memory_order_acquire);
         ready = inputReady;
     }
 
@@ -1592,27 +1796,55 @@ OverlaySession::SampledInteraction OverlaySession::SampleInteraction(std::span<c
         previousHandButtons = {0, 0};
         (void)pointer.Reset();
     }
-
-    if (generation != frameInteractionGeneration)
+    if (shortcutGen != appliedShortcutGeneration)
     {
-        // SetInteractionEnabled ran after this frame snapshotted its packet;
-        // skip sampling against potentially replaced surfaces for this frame.
-        return {{}, frameInteractionGeneration, true};
+        appliedShortcutGeneration = shortcutGen;
+        previousShortcutButtonMask = 0;
     }
 
-    if (!enabled || !ready || !sessionFocused || displayTime <= 0)
+    bool generationMismatch = generation != frameInteractionGeneration;
+    bool pointerActive = !generationMismatch && enabled && ready && sessionFocused && displayTime > 0;
+    bool shortcutsActive = shortcutsEnabled && ready && sessionFocused;
+
+    if (!shortcutsActive)
+        ResetShortcutButtonState(/*emitReleases=*/shortcutsEnabled);
+
+    if (!pointerActive && !shortcutsActive)
     {
+        if (generationMismatch)
+            return {{}, frameInteractionGeneration, true};
         previousHandButtons = {0, 0};
         return {pointer.Reset(), generation, true};
     }
 
-    XrActiveActionSet activeSet{actionSet, XR_NULL_PATH};
+    std::array<XrActiveActionSet, 2> activeSets{};
+    uint32_t activeSetCount = 0;
+    if (pointerActive)
+        activeSets[activeSetCount++] = {actionSet, XR_NULL_PATH};
+    if (shortcutsActive)
+        activeSets[activeSetCount++] = {shortcutActionSet, XR_NULL_PATH};
+
     XrActionsSyncInfo syncInfo{XR_TYPE_ACTIONS_SYNC_INFO};
-    syncInfo.countActiveActionSets = 1;
-    syncInfo.activeActionSets = &activeSet;
+    syncInfo.countActiveActionSets = activeSetCount;
+    syncInfo.activeActionSets = activeSets.data();
     XrResult syncRes = xr.syncActions(session, &syncInfo);
     if (syncRes != XR_SUCCESS)
     {
+        if (shortcutsActive)
+            ResetShortcutButtonState();
+        if (generationMismatch)
+            return {{}, frameInteractionGeneration, true};
+        previousHandButtons = {0, 0};
+        return {pointer.Reset(), generation, true};
+    }
+
+    if (shortcutsActive)
+        ReadShortcutButtons(/*pointerSetSynced=*/pointerActive);
+
+    if (!pointerActive)
+    {
+        if (generationMismatch)
+            return {{}, frameInteractionGeneration, true};
         previousHandButtons = {0, 0};
         return {pointer.Reset(), generation, true};
     }
@@ -1849,6 +2081,7 @@ bool OverlaySession::PollEvents()
         {
             sessionFocused = false;
             ResetInteractionState();
+            ResetShortcutButtonState();
             ClearHeadPose();
             SetStatus(OverlayStatus::SessionLost, static_cast<int32_t>(result), 0,
                       "The OpenXR overlay event stream failed (OpenXR error " + std::to_string(result) + ").");
@@ -1859,6 +2092,7 @@ bool OverlaySession::PollEvents()
         {
             sessionFocused = false;
             ResetInteractionState();
+            ResetShortcutButtonState();
             ClearHeadPose();
             SetStatus(OverlayStatus::SessionLost, 0, 0, "The OpenXR runtime disconnected.");
             return false;
@@ -1881,7 +2115,10 @@ bool OverlaySession::PollEvents()
             const auto *stateChanged = reinterpret_cast<const XrEventDataSessionStateChanged *>(&event);
             bool nextFocused = stateChanged->state == XR_SESSION_STATE_FOCUSED;
             if (sessionFocused && !nextFocused)
+            {
                 ResetInteractionState();
+                ResetShortcutButtonState();
+            }
             sessionFocused = nextFocused;
 
             if (stateChanged->state == XR_SESSION_STATE_READY)
@@ -1892,6 +2129,7 @@ bool OverlaySession::PollEvents()
                 if (XR_FAILED(beginRes))
                 {
                     ResetInteractionState();
+                    ResetShortcutButtonState();
                     ClearHeadPose();
                     SetStatus(OverlayStatus::Error, static_cast<int32_t>(beginRes), 0,
                               "Could not begin the OpenXR overlay session (OpenXR error " + std::to_string(beginRes) + ").");
@@ -1902,6 +2140,7 @@ bool OverlaySession::PollEvents()
             else if (stateChanged->state == XR_SESSION_STATE_STOPPING)
             {
                 ResetInteractionState();
+                ResetShortcutButtonState();
                 ClearHeadPose();
                 if (sessionRunning)
                 {
@@ -1913,6 +2152,7 @@ bool OverlaySession::PollEvents()
                      stateChanged->state == XR_SESSION_STATE_LOSS_PENDING)
             {
                 ResetInteractionState();
+                ResetShortcutButtonState();
                 ClearHeadPose();
                 SetStatus(OverlayStatus::SessionLost, 0, 0, "The OpenXR overlay session ended.");
                 return false;
@@ -2189,6 +2429,7 @@ bool OverlaySession::RenderFrame()
     if (XR_FAILED(res))
     {
         ResetInteractionState();
+        ResetShortcutButtonState();
         ClearHeadPose();
         SetStatus(OverlayStatus::SessionLost, static_cast<int32_t>(res), 0,
                   "OpenXR waitFrame failed (OpenXR error " + std::to_string(res) + ").");
@@ -2200,6 +2441,7 @@ bool OverlaySession::RenderFrame()
     if (XR_FAILED(res))
     {
         ResetInteractionState();
+        ResetShortcutButtonState();
         ClearHeadPose();
         SetStatus(OverlayStatus::SessionLost, static_cast<int32_t>(res), 0,
                   "OpenXR beginFrame failed (OpenXR error " + std::to_string(res) + ").");
@@ -2401,6 +2643,10 @@ bool OverlaySession::RenderFrame()
             }
         }
     }
+    else if (!uploadFatal)
+    {
+        SampleShortcutButtonsOnly();
+    }
 
     if (!needsInteractionReset && !uploadFatal && !sampled.resetOnly && !sampled.update.beams.empty() &&
         quads.size() < maxLayers)
@@ -2471,6 +2717,7 @@ bool OverlaySession::RenderFrame()
     if (XR_FAILED(res))
     {
         ResetInteractionState(/*forceResetEvent=*/!sampled.update.events.empty());
+        ResetShortcutButtonState();
         ClearHeadPose();
         SetStatus(OverlayStatus::Error, static_cast<int32_t>(res), 0,
                   "OpenXR endFrame failed (OpenXR error " + std::to_string(res) + ").");
@@ -2480,6 +2727,7 @@ bool OverlaySession::RenderFrame()
     if (uploadFatal)
     {
         ResetInteractionState(/*forceResetEvent=*/!sampled.update.events.empty());
+        ResetShortcutButtonState();
         ClearHeadPose();
         SetStatus(OverlayStatus::Error, uploadXrError, 0,
                   uploadErrorMessage.empty() ? "Vulkan overlay upload completion could not be confirmed."
@@ -2733,6 +2981,37 @@ uint32_t srvsurvey_linux_openxr_poll_pointer_events(void *handle, void *outEvent
         auto *session = static_cast<OverlaySession *>(handle);
         auto *events = static_cast<srvsurvey::PointerEvent *>(outEvents);
         return static_cast<uint32_t>(session->PollPointerEvents({events, capacity}));
+    }
+    catch (...)
+    {
+        return 0;
+    }
+}
+
+void srvsurvey_linux_openxr_set_vr_shortcuts_enabled(void *handle, int32_t enabled)
+{
+    try
+    {
+        if (!handle)
+            return;
+        auto *session = static_cast<OverlaySession *>(handle);
+        session->SetVrShortcutsEnabled(enabled != 0);
+    }
+    catch (...)
+    {
+        // Never allow exceptions to unwind across the C ABI boundary.
+    }
+}
+
+uint32_t srvsurvey_linux_openxr_poll_controller_buttons(void *handle, void *outEvents, uint32_t capacity)
+{
+    try
+    {
+        if (!handle || !outEvents || capacity == 0)
+            return 0;
+        auto *session = static_cast<OverlaySession *>(handle);
+        auto *events = static_cast<srvsurvey::VrShortcutButtonEvent *>(outEvents);
+        return static_cast<uint32_t>(session->PollControllerButtonEvents({events, capacity}));
     }
     catch (...)
     {

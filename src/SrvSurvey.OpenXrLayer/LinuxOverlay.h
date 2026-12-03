@@ -35,6 +35,7 @@
 #include <openxr/openxr.h>
 #include <openxr/openxr_platform.h>
 #include "OpenXrBeamLayer.h"
+#include "OpenXrControllerProfiles.h"
 
 namespace srvsurvey::linux_openxr
 {
@@ -127,6 +128,8 @@ class OverlaySession
     HeadPose GetHeadPose(uint32_t expectedOriginRevision) const;
     bool SetInteractionEnabled(bool enabled, int32_t &outXrError, std::string &outMessage);
     size_t PollPointerEvents(std::span<PointerEvent> outEvents);
+    void SetVrShortcutsEnabled(bool enabled);
+    size_t PollControllerButtonEvents(std::span<VrShortcutButtonEvent> outEvents);
     void Shutdown();
 
   private:
@@ -245,7 +248,11 @@ class OverlaySession
     bool RenderFrame();
     EnqueueResult QueuePointerEvents(const std::vector<PointerEvent> &events,
                                      std::optional<uint64_t> expectedGeneration = std::nullopt);
+    bool QueueControllerButtonEvents(const std::vector<VrShortcutButtonEvent> &events);
     void ResetInteractionState(bool forceResetEvent = false);
+    void ResetShortcutButtonState(bool emitReset = true);
+    void ReadShortcutButtons(bool pointerSetSynced);
+    void SampleShortcutButtonsOnly();
     SampledInteraction SampleInteraction(std::span<const PointerSurface> surfaces, XrTime displayTime,
                                          uint64_t frameInteractionGeneration);
     std::optional<XrCompositionLayerQuad> BuildCursorQuad(const PointerHit &hit, int32_t &outXrError,
@@ -295,12 +302,15 @@ class OverlaySession
     std::array<SwapchainTexture, 2> beamTextures{};
 
     XrActionSet actionSet = XR_NULL_HANDLE;
+    XrActionSet shortcutActionSet = XR_NULL_HANDLE;
     std::array<XrPath, 2> handPaths{XR_NULL_PATH, XR_NULL_PATH};
     XrAction aimAction = XR_NULL_HANDLE;
     XrAction selectAction = XR_NULL_HANDLE;
     XrAction secondaryAction = XR_NULL_HANDLE;
     XrAction middleAction = XR_NULL_HANDLE;
     XrAction scrollAction = XR_NULL_HANDLE;
+    std::array<XrAction, 6> shortcutActions{XR_NULL_HANDLE, XR_NULL_HANDLE, XR_NULL_HANDLE,
+                                            XR_NULL_HANDLE, XR_NULL_HANDLE, XR_NULL_HANDLE};
     std::array<XrSpace, 2> aimSpaces{XR_NULL_HANDLE, XR_NULL_HANDLE};
 
     bool sessionRunning = false;
@@ -312,7 +322,9 @@ class OverlaySession
     XrPosef anchor{{0, 0, 0, 1}, {0, 0, 0}};
     PointerInteraction pointer{};
     std::array<uint32_t, 2> previousHandButtons{0, 0};
+    uint32_t previousShortcutButtonMask = 0;
     uint64_t appliedInteractionGeneration = 0;
+    uint64_t appliedShortcutGeneration = 0;
 
     mutable std::mutex packetMutex;
     std::shared_ptr<const std::vector<uint8_t>> latestPacket;
@@ -327,8 +339,11 @@ class OverlaySession
     int32_t inputError = 0;
     std::string inputErrorMessage;
     std::deque<PointerEvent> pointerEvents;
+    std::deque<VrShortcutButtonEvent> controllerButtonEvents;
     std::atomic<bool> interactionEnabled{false};
     std::atomic<uint64_t> interactionGeneration{0};
+    std::atomic<bool> vrShortcutsEnabled{false};
+    std::atomic<uint64_t> shortcutGeneration{0};
 
     std::atomic<bool> stopRequested{false};
     std::thread worker;
@@ -357,6 +372,10 @@ extern "C"
                                                            char *outMessage, int32_t messageCapacity);
 
     uint32_t srvsurvey_linux_openxr_poll_pointer_events(void *handle, void *outEvents, uint32_t capacity);
+
+    void srvsurvey_linux_openxr_set_vr_shortcuts_enabled(void *handle, int32_t enabled);
+
+    uint32_t srvsurvey_linux_openxr_poll_controller_buttons(void *handle, void *outEvents, uint32_t capacity);
 
     void srvsurvey_linux_openxr_destroy(void *handle);
 }

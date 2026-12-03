@@ -95,6 +95,9 @@ struct MockRuntime
     float stereoHalfIpd = 0.032f;
     std::string rejectProfile;
     std::vector<std::string> suggestedProfiles;
+    std::map<std::string, std::vector<std::string>> suggestedBindingPaths;
+    std::map<XrActionSet, uint32_t> actionSetPriorities;
+    std::vector<XrActionSet> lastSyncedSets;
     std::map<XrPath, std::string> pathNames;
     XrPath nextPath = 1;
     XrResult syncActionsResult = XR_SUCCESS;
@@ -108,6 +111,7 @@ struct MockRuntime
         bool select = false;
         bool secondary = false;
         bool middle = false;
+        std::array<bool, 6> shortcutButtons{};
         float scrollX = 0;
         float scrollY = 0;
     };
@@ -346,10 +350,12 @@ XrResult MockLocateSpace(XrSpace space, XrSpace, XrTime, XrSpaceLocation *loc)
     return XR_SUCCESS;
 }
 
-XrResult MockCreateActionSet(XrInstance, const XrActionSetCreateInfo *, XrActionSet *out)
+XrResult MockCreateActionSet(XrInstance, const XrActionSetCreateInfo *info, XrActionSet *out)
 {
     ++gMock->createdActionSets;
-    *out = reinterpret_cast<XrActionSet>(0x5001);
+    uintptr_t handle = std::strcmp(info->actionSetName, "srvsurvey_overlay_shortcuts") == 0 ? 0x5002 : 0x5001;
+    *out = reinterpret_cast<XrActionSet>(handle);
+    gMock->actionSetPriorities[*out] = info->priority;
     return XR_SUCCESS;
 }
 
@@ -371,6 +377,18 @@ XrResult MockCreateAction(XrActionSet, const XrActionCreateInfo *info, XrAction 
         *out = reinterpret_cast<XrAction>(0x5104);
     else if (std::strcmp(info->actionName, "scroll") == 0)
         *out = reinterpret_cast<XrAction>(0x5105);
+    else if (std::strcmp(info->actionName, "vr_face_primary") == 0)
+        *out = reinterpret_cast<XrAction>(0x5200);
+    else if (std::strcmp(info->actionName, "vr_face_secondary") == 0)
+        *out = reinterpret_cast<XrAction>(0x5201);
+    else if (std::strcmp(info->actionName, "vr_menu") == 0)
+        *out = reinterpret_cast<XrAction>(0x5202);
+    else if (std::strcmp(info->actionName, "vr_stick") == 0)
+        *out = reinterpret_cast<XrAction>(0x5203);
+    else if (std::strcmp(info->actionName, "vr_grip") == 0)
+        *out = reinterpret_cast<XrAction>(0x5204);
+    else if (std::strcmp(info->actionName, "vr_trigger") == 0)
+        *out = reinterpret_cast<XrAction>(0x5205);
     else
         *out = reinterpret_cast<XrAction>(0x5199);
     return XR_SUCCESS;
@@ -399,6 +417,14 @@ XrResult MockSuggestInteractionProfileBindings(XrInstance, const XrInteractionPr
     if (!gMock->rejectProfile.empty() && profile == gMock->rejectProfile)
         return XR_ERROR_PATH_UNSUPPORTED;
     gMock->suggestedProfiles.push_back(profile);
+    auto &paths = gMock->suggestedBindingPaths[profile];
+    paths.clear();
+    for (uint32_t i = 0; i < suggested->countSuggestedBindings; ++i)
+    {
+        auto pathIt = gMock->pathNames.find(suggested->suggestedBindings[i].binding);
+        if (pathIt != gMock->pathNames.end())
+            paths.push_back(pathIt->second);
+    }
     return XR_SUCCESS;
 }
 
@@ -417,9 +443,15 @@ XrResult MockCreateActionSpace(XrSession, const XrActionSpaceCreateInfo *info, X
     return XR_SUCCESS;
 }
 
-XrResult MockSyncActions(XrSession, const XrActionsSyncInfo *)
+XrResult MockSyncActions(XrSession, const XrActionsSyncInfo *syncInfo)
 {
     ++gMock->syncActionsCalls;
+    gMock->lastSyncedSets.clear();
+    if (syncInfo && syncInfo->activeActionSets)
+    {
+        for (uint32_t i = 0; i < syncInfo->countActiveActionSets; ++i)
+            gMock->lastSyncedSets.push_back(syncInfo->activeActionSets[i].actionSet);
+    }
     return gMock->syncActionsResult;
 }
 
@@ -441,7 +473,13 @@ XrResult MockGetActionStateBoolean(XrSession, const XrActionStateGetInfo *info, 
     if (gMock->getBooleanStateResult != XR_SUCCESS)
         return gMock->getBooleanStateResult;
     size_t hand = ResolveHandIndex(info->subactionPath);
-    if (info->action == reinterpret_cast<XrAction>(0x5102))
+    uintptr_t actionValue = reinterpret_cast<uintptr_t>(info->action);
+    if (actionValue >= 0x5200 && actionValue <= 0x5205)
+    {
+        state->isActive = XR_TRUE;
+        state->currentState = gMock->hands[hand].shortcutButtons[actionValue - 0x5200] ? XR_TRUE : XR_FALSE;
+    }
+    else if (info->action == reinterpret_cast<XrAction>(0x5102))
     {
         state->isActive = gMock->hands[hand].selectActive ? XR_TRUE : XR_FALSE;
         state->currentState = gMock->hands[hand].select ? XR_TRUE : XR_FALSE;
@@ -1359,7 +1397,9 @@ void TestControllerPointerInteractionAndCursorQuad()
 
     OverlaySession session(MakeMockLoader(), "wivrn", false);
     REQUIRE(session.Initialize().status == OverlayStatus::Ok);
-    REQUIRE(mock.createdActionSets == 1);
+    REQUIRE(mock.createdActionSets == 2);
+    REQUIRE(mock.actionSetPriorities[reinterpret_cast<XrActionSet>(0x5001)] == 100);
+    REQUIRE(mock.actionSetPriorities[reinterpret_cast<XrActionSet>(0x5002)] == 0);
     REQUIRE(mock.attachActionSetsCalls == 1);
     REQUIRE(mock.createdActionSpaces == 2);
     REQUIRE(mock.suggestedProfiles.size() == 5);
@@ -1492,11 +1532,105 @@ void TestControllerPointerInteractionAndCursorQuad()
     REQUIRE(mock.syncActionsCalls == syncsBeforeFocusLoss);
     REQUIRE(mock.lastSubmittedQuads.size() == 1);
 
-    // Shutdown destroys panel + cursor + beam swapchains, all 4 spaces (2 ref + 2 aim), and the action set.
+    // Shutdown destroys panel + cursor + beam swapchains, all 4 spaces (2 ref + 2 aim), and both action sets.
     session.Shutdown();
     REQUIRE(mock.destroyedSwapchains == 3);
     REQUIRE(mock.destroyedSpaces == 4);
-    REQUIRE(mock.destroyedActionSets == 1);
+    REQUIRE(mock.destroyedActionSets == 2);
+}
+
+void TestVrControllerShortcutButtons()
+{
+    MockRuntime mock;
+    mock.headPose = {{0, 0, 0, 1}, {1.0f, 1.5f, -0.5f}};
+    mock.nextPredictedDisplayTime = 1'000'000'000;
+    gMock = &mock;
+
+    OverlaySession session(MakeMockLoader(), "wivrn", false);
+    REQUIRE(session.Initialize().status == OverlayStatus::Ok);
+
+    // Touch profile binds left X/Y/Menu and right A/B, and never binds unsupported right /input/menu/click.
+    const auto &touchPaths = mock.suggestedBindingPaths.at("/interaction_profiles/oculus/touch_controller");
+    auto hasTouchPath = [&](const char *path) {
+        return std::find(touchPaths.begin(), touchPaths.end(), path) != touchPaths.end();
+    };
+    REQUIRE(hasTouchPath("/user/hand/left/input/x/click"));
+    REQUIRE(hasTouchPath("/user/hand/left/input/y/click"));
+    REQUIRE(hasTouchPath("/user/hand/left/input/menu/click"));
+    REQUIRE(hasTouchPath("/user/hand/right/input/a/click"));
+    REQUIRE(hasTouchPath("/user/hand/right/input/b/click"));
+    REQUIRE(!hasTouchPath("/user/hand/right/input/menu/click"));
+
+    PushSessionState(XR_SESSION_STATE_READY);
+    PushSessionState(XR_SESSION_STATE_FOCUSED);
+
+    // With neither interaction nor VR shortcuts enabled, zero syncs happen.
+    REQUIRE(session.StepOnce());
+    REQUIRE(mock.syncActionsCalls == 0);
+
+    // Enabling VR shortcuts syncs priority-0 shortcutActionSet even with no packet published and interaction OFF.
+    srvsurvey_linux_openxr_set_vr_shortcuts_enabled(&session, 1);
+    mock.hands[0].shortcutButtons[0] = true; // VrLX
+    mock.nextPredictedDisplayTime = 1'016'000'000;
+    REQUIRE(session.StepOnce());
+    REQUIRE(mock.syncActionsCalls == 1);
+    REQUIRE(mock.lastSyncedSets.size() == 1);
+    REQUIRE(mock.lastSyncedSets[0] == reinterpret_cast<XrActionSet>(0x5002));
+
+    std::array<VrShortcutButtonEvent, 16> buttonEvents{};
+    uint32_t count = srvsurvey_linux_openxr_poll_controller_buttons(&session, buttonEvents.data(),
+                                                                    static_cast<uint32_t>(buttonEvents.size()));
+    REQUIRE(count == 1);
+    REQUIRE(buttonEvents[0].button == static_cast<uint32_t>(VrShortcutButton::LeftFacePrimary));
+    REQUIRE(buttonEvents[0].pressed == 1);
+
+    // Release VrLX and press VrRGrip + VrRA while interaction is also enabled (combined single xrSyncActions call).
+    REQUIRE(session.PublishPacket(BuildPacket(0, 42, 2, 1, 1.0f)));
+    int32_t xrErr = 0;
+    std::string message;
+    REQUIRE(session.SetInteractionEnabled(true, xrErr, message));
+    mock.hands[0].shortcutButtons[0] = false;
+    mock.hands[1].shortcutButtons[0] = true; // VrRA
+    mock.hands[1].select = true;             // High-priority pointer trigger owns right trigger -> VrRTrigger
+    mock.nextPredictedDisplayTime = 1'032'000'000;
+    REQUIRE(session.StepOnce());
+    REQUIRE(mock.syncActionsCalls == 2);
+    REQUIRE(mock.lastSyncedSets.size() == 2);
+    REQUIRE(mock.lastSyncedSets[0] == reinterpret_cast<XrActionSet>(0x5001));
+    REQUIRE(mock.lastSyncedSets[1] == reinterpret_cast<XrActionSet>(0x5002));
+
+    count = srvsurvey_linux_openxr_poll_controller_buttons(&session, buttonEvents.data(),
+                                                           static_cast<uint32_t>(buttonEvents.size()));
+    REQUIRE(count == 3);
+    REQUIRE(buttonEvents[0].button == static_cast<uint32_t>(VrShortcutButton::LeftFacePrimary));
+    REQUIRE(buttonEvents[0].pressed == 0);
+    REQUIRE(buttonEvents[1].button == static_cast<uint32_t>(VrShortcutButton::RightFacePrimary));
+    REQUIRE(buttonEvents[1].pressed == 1);
+    REQUIRE(buttonEvents[2].button == static_cast<uint32_t>(VrShortcutButton::RightTrigger));
+    REQUIRE(buttonEvents[2].pressed == 1);
+
+    // Losing session focus emits a distinct reset event instead of synthetic button releases so held chords do not fire.
+    PushSessionState(XR_SESSION_STATE_VISIBLE);
+    mock.nextPredictedDisplayTime = 1'048'000'000;
+    REQUIRE(session.StepOnce());
+    count = srvsurvey_linux_openxr_poll_controller_buttons(&session, buttonEvents.data(),
+                                                           static_cast<uint32_t>(buttonEvents.size()));
+    REQUIRE(count == 1);
+    REQUIRE(buttonEvents[0].button == VrShortcutResetButton);
+    REQUIRE(buttonEvents[0].pressed == 0);
+
+    // Disabling shortcuts and interaction stops xrSyncActions again.
+    REQUIRE(session.SetInteractionEnabled(false, xrErr, message));
+    srvsurvey_linux_openxr_set_vr_shortcuts_enabled(&session, 0);
+    PushSessionState(XR_SESSION_STATE_FOCUSED);
+    int syncsBeforeIdle = mock.syncActionsCalls;
+    mock.nextPredictedDisplayTime = 1'064'000'000;
+    REQUIRE(session.StepOnce());
+    REQUIRE(mock.syncActionsCalls == syncsBeforeIdle);
+    REQUIRE(srvsurvey_linux_openxr_poll_controller_buttons(nullptr, buttonEvents.data(), 1) == 0);
+
+    session.Shutdown();
+    REQUIRE(mock.destroyedActionSets == 2);
 }
 
 void TestControllerBeamLifecycleAndBudgets()
@@ -1756,7 +1890,7 @@ void TestInteractionGracefulDegradationAndCursorUploadFailureSafety()
         std::string message;
         REQUIRE(session.SetInteractionEnabled(true, xrErr, message));
         session.Shutdown();
-        REQUIRE(mock.destroyedActionSets == 1);
+        REQUIRE(mock.destroyedActionSets == 2);
     }
 
     // Unconfirmed GPU wait during cursor upload detaches without destroying GPU/OpenXR handles.
@@ -2230,6 +2364,7 @@ int main()
     TestPostWaitStagingFailureRecoveryAndUploadErrors();
     TestInFlightUploadWaitFailureSafety();
     TestControllerPointerInteractionAndCursorQuad();
+    TestVrControllerShortcutButtons();
     TestControllerBeamLifecycleAndBudgets();
     TestStereoControllerBeamVisibilityAtEyeLevel();
     TestControllerBeamsNeverDisplaceAdvertisedPanels();

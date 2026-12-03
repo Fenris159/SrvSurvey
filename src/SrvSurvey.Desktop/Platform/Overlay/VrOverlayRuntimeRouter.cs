@@ -1,3 +1,5 @@
+using SrvSurvey.Desktop.Input;
+
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
 public enum VrOverlayTransportKind
@@ -108,6 +110,10 @@ public sealed class VrOverlayRuntimeRouter : IVrOverlayRuntime
     public VrRuntimeResult SetInteractionEnabled(bool enabled) => Current.SetInteractionEnabled(enabled);
 
     public IReadOnlyList<VrOverlayPointerEvent> PollPointerEvents() => Current.PollPointerEvents();
+
+    public void SetVrShortcutsEnabled(bool enabled) => Current.SetVrShortcutsEnabled(enabled);
+
+    public IReadOnlyList<VrControllerButtonEvent> PollControllerButtons() => Current.PollControllerButtons();
 
     public void Shutdown() => active?.Shutdown();
 

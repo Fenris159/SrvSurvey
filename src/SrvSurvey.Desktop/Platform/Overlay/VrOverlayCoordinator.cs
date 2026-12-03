@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Threading;
+using SrvSurvey.Desktop.Input;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
@@ -18,6 +19,8 @@ public sealed class VrOverlayCoordinator : IDisposable
     private readonly OverlayDispatcherTimer timer;
     private readonly OverlayDispatcherTimer interactionTimer;
     private VrOverlayInputRouter? inputRouter;
+    private VrControllerInputService? vrControllerInput;
+    private bool lastVrShortcutsEnabled;
     private readonly Dictionary<string, VrOverlaySurface> published = new(StringComparer.Ordinal);
     private readonly Queue<VrOverlayPointerEvent> retainedPointerEvents = new();
     private readonly VrOverlayCalibrationSession calibrationSession = new();
@@ -75,6 +78,18 @@ public sealed class VrOverlayCoordinator : IDisposable
 
     public bool IsInteractionEnabled { get; private set; }
 
+    public void SetVrControllerInput(VrControllerInputService? service)
+    {
+        if (ReferenceEquals(vrControllerInput, service))
+        {
+            return;
+        }
+
+        vrControllerInput?.Reset();
+        vrControllerInput = service;
+        UpdateVrShortcutsPollingState();
+    }
+
     public bool ToggleInteraction()
     {
         if (disposed || !viewModel.Enabled || !runtime.IsInitialized)
@@ -112,14 +127,14 @@ public sealed class VrOverlayCoordinator : IDisposable
         if (enabled)
         {
             inputRouter ??= new VrOverlayInputRouter();
-            interactionTimer.Start();
+            UpdateVrShortcutsPollingState();
         }
         else
         {
-            interactionTimer.Stop();
             retainedPointerEvents.Clear();
             ClearDragState();
             inputRouter?.Reset();
+            UpdateVrShortcutsPollingState();
         }
 
         Synchronize();
@@ -169,6 +184,9 @@ public sealed class VrOverlayCoordinator : IDisposable
         registry.Changed -= OnRegistryChanged;
         retainedPointerEvents.Clear();
         ClearDragState();
+        vrControllerInput?.Reset();
+        vrControllerInput = null;
+        lastVrShortcutsEnabled = false;
         inputRouter?.Dispose();
         inputRouter = null;
         calibrationSession.Dispose();
@@ -187,7 +205,13 @@ public sealed class VrOverlayCoordinator : IDisposable
 
     internal void PollInteractionEvents()
     {
-        if (disposed || !IsInteractionEnabled)
+        if (disposed)
+        {
+            return;
+        }
+
+        PollVrControllerButtons();
+        if (!IsInteractionEnabled)
         {
             return;
         }
@@ -580,6 +604,8 @@ public sealed class VrOverlayCoordinator : IDisposable
             return;
         }
 
+        UpdateVrShortcutsPollingState();
+
         IReadOnlyList<VrOverlaySurface> registrations = registry
             .Snapshot()
             .Select(VrOverlaySurface.FromWindow)
@@ -837,10 +863,65 @@ public sealed class VrOverlayCoordinator : IDisposable
         return true;
     }
 
+    private void PollVrControllerButtons()
+    {
+        if (vrControllerInput is null || !runtime.IsInitialized)
+        {
+            return;
+        }
+
+        bool wantsNativeShortcuts = vrControllerInput.NeedsVrShortcutPolling;
+        if (wantsNativeShortcuts != lastVrShortcutsEnabled)
+        {
+            lastVrShortcutsEnabled = wantsNativeShortcuts;
+            runtime.SetVrShortcutsEnabled(wantsNativeShortcuts);
+        }
+
+        if (!wantsNativeShortcuts)
+        {
+            return;
+        }
+
+        foreach (VrControllerButtonEvent buttonEvent in runtime.PollControllerButtons())
+        {
+            if (disposed || vrControllerInput is null)
+            {
+                break;
+            }
+
+            vrControllerInput.ProcessButtonEvent(buttonEvent);
+        }
+    }
+
+    private void UpdateVrShortcutsPollingState()
+    {
+        bool shouldPollShortcuts = !disposed && runtime.IsInitialized && vrControllerInput is not null;
+        bool wantsNativeShortcuts = shouldPollShortcuts && vrControllerInput!.NeedsVrShortcutPolling;
+        if (wantsNativeShortcuts != lastVrShortcutsEnabled)
+        {
+            lastVrShortcutsEnabled = wantsNativeShortcuts;
+            if (runtime.IsInitialized || !wantsNativeShortcuts)
+            {
+                runtime.SetVrShortcutsEnabled(wantsNativeShortcuts);
+            }
+        }
+
+        if (IsInteractionEnabled || shouldPollShortcuts)
+        {
+            interactionTimer.Start();
+        }
+        else
+        {
+            interactionTimer.Stop();
+        }
+    }
+
     private void ResetInteractionLocally()
     {
         IsInteractionEnabled = false;
         viewModel.SetInteractionState(false);
+        lastVrShortcutsEnabled = false;
+        vrControllerInput?.Reset();
         interactionTimer.Stop();
         retainedPointerEvents.Clear();
         ClearDragState();

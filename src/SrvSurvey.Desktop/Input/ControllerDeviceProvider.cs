@@ -13,7 +13,8 @@ public sealed record ControllerDeviceInfo(
     string Description,
     uint InstanceId,
     string? LegacyPathId = null,
-    string? FallbackId = null
+    string? FallbackId = null,
+    string? BaseId = null
 )
 {
     public bool MatchesLegacyPathId(string? configuredId) =>
@@ -36,6 +37,11 @@ public sealed record ControllerDeviceInfo(
             )
         );
 
+    public bool MatchesBaseId(string? configuredId) =>
+        !string.IsNullOrWhiteSpace(configuredId)
+        && !string.IsNullOrWhiteSpace(BaseId)
+        && string.Equals(BaseId, configuredId, StringComparison.Ordinal);
+
     public bool MatchesId(string? configuredId) =>
         !string.IsNullOrWhiteSpace(configuredId)
         && (
@@ -52,8 +58,13 @@ public sealed record ControllerDeviceDiscoveryResult(IReadOnlyList<ControllerDev
 
 public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
 {
+    public const string AllControllersId = "*";
+
     private static readonly Lock SdlLifecycleLock = new();
     private const SDL.InitFlags InputSubsystems = SDL.InitFlags.Joystick | SDL.InitFlags.Gamepad;
+
+    public static bool IsAllControllersSelection(string? deviceId) =>
+        string.Equals(deviceId, AllControllersId, StringComparison.Ordinal);
 
     public ControllerDeviceDiscoveryResult Discover()
     {
@@ -258,7 +269,7 @@ public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
                         && fallbackTotals.GetValueOrDefault(device.FallbackId) == 1
                             ? device.FallbackId
                             : BuildInstanceFallbackId(device.Id, device.InstanceId);
-                    updated = updated with { Id = fallbackId, FallbackId = fallbackId };
+                    updated = updated with { Id = fallbackId, FallbackId = fallbackId, BaseId = device.Id };
                 }
 
                 return updated;

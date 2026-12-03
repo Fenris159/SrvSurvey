@@ -1997,6 +1997,10 @@
       "translation": "Alle Träger"
     },
     {
+      "source": "All connected controllers",
+      "translation": "Alle angeschlossenen Controller"
+    },
+    {
       "source": "All data",
       "translation": "Alle Daten"
     },
@@ -3763,6 +3767,10 @@
     {
       "source": "Beta ruins #1",
       "translation": "Beta-Ruinen #1"
+    },
+    {
+      "source": "BindingDevices",
+      "translation": "Bindungsgeräte"
     },
     {
       "source": "Bindings",
@@ -6373,12 +6381,8 @@
       "translation": "Klicken Sie zum Kopieren"
     },
     {
-      "source": "Click, then hold keys or controller buttons",
-      "translation": "Klicken Sie und halten Sie dann die Tasten oder Controller-Tasten gedrückt"
-    },
-    {
-      "source": "Click, then hold shortcut keys",
-      "translation": "Klicken Sie und halten Sie dann die Tastenkombinationen gedrückt"
+      "source": "Click, then press keys, controller, or VR buttons",
+      "translation": "Klicken Sie und drücken Sie dann die Tasten, den Controller oder die VR-Tasten"
     },
     {
       "source": "Clicking a matching obelisk marker on the map selects this metadata row.",
@@ -7751,6 +7755,10 @@
     {
       "source": "Controller input has a conflicting OpenXR action attachment (error -47). Turn off Experimental EDVR controller input and restart Elite. Overlay rendering remains available.",
       "translation": "Die Controller-Eingabe weist einen widersprüchlichen Aktionsanhang OpenXR auf (Fehler -47). Schalten Sie den experimentellen EDVR-Controller-Eingang aus und starten Sie Elite neu. Overlay-Rendering bleibt verfügbar."
+    },
+    {
+      "source": "Controller input is active ({0} controllers): {1}.",
+      "translation": "Controller-Eingang ist aktiv ({0}-Controller): {1}."
     },
     {
       "source": "Controller input is active: {0}.",
@@ -9365,6 +9373,18 @@
       "translation": "Aktualisierung des Entwicklungsstatus fehlgeschlagen: {0}"
     },
     {
+      "source": "Device: Any connected controller",
+      "translation": "Gerät: Jeder angeschlossene Controller"
+    },
+    {
+      "source": "Device: OpenXR VR controllers",
+      "translation": "Gerät: OpenXR VR-Controller"
+    },
+    {
+      "source": "Device: {0}",
+      "translation": "Gerät: {0}"
+    },
+    {
       "source": "Diagnostic replay is waiting for commander identity from the imported journal.",
       "translation": "Die Diagnosewiedergabe wartet auf die Identität des Kommandanten aus dem importierten Journal."
     },
@@ -9523,6 +9543,10 @@
     {
       "source": "Disconnect Google Drive before replacing its application setup.",
       "translation": "Trennen Sie Google Drive, bevor Sie das Anwendungssetup ersetzen."
+    },
+    {
+      "source": "Disconnected controller",
+      "translation": "Controller nicht angeschlossen"
     },
     {
       "source": "Discord",
@@ -14501,12 +14525,8 @@
       "translation": "GeschichteTonnen"
     },
     {
-      "source": "Hold a key combination, then release all keys to save. Esc cancels; Backspace or Delete clears.",
-      "translation": "Halten Sie eine Tastenkombination gedrückt und lassen Sie dann alle Tasten los, um zu speichern. Esc bricht ab; Rücktaste oder Entf löschen."
-    },
-    {
-      "source": "Hold a keyboard shortcut or controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
-      "translation": "Halten Sie eine Tastenkombination oder Controller-Tasten gedrückt und lassen Sie sie zum Speichern los. Esc bricht ab; Rücktaste oder Entf löschen."
+      "source": "Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
+      "translation": "Halten Sie die Tasten, Controller-Tasten oder OpenXR VR-Controller-Tasten gedrückt und lassen Sie sie dann los, um zu speichern. Esc bricht ab; Rücktaste oder Entf löschen."
     },
     {
       "source": "Home system",
@@ -16687,6 +16707,10 @@
     {
       "source": "List route destinations where the carrier can refill. One per line.",
       "translation": "Listen Sie Routenziele auf, an denen der Spediteur Nachschub leisten kann. Eine pro Zeile."
+    },
+    {
+      "source": "Listen to every connected SDL gamepad, joystick, or HOTAS with per-binding device matching.",
+      "translation": "Hören Sie sich jedes verbundene SDL-Gamepad, Joystick oder HOTAS mit Geräteanpassung pro Bindung an."
     },
     {
       "source": "Listening for live carrier jump events while SrvSurvey is running.",
@@ -26853,8 +26877,8 @@
       "translation": "SDL-Controller-Eingabe konnte nicht gestartet werden: {0}"
     },
     {
-      "source": "SDL supports standard gamepads, joysticks, and HOTAS devices. Select a device, enable it, then click a shortcut field and press controller buttons to assign them. Input is accepted while SrvSurvey or Elite Dangerous has focus.",
-      "translation": "SDL unterstützt Standard-Gamepads, Joysticks und HOTAS-Geräte. Wählen Sie ein Gerät aus, aktivieren Sie es, klicken Sie dann auf ein Verknüpfungsfeld und drücken Sie die Controller-Tasten, um es zuzuweisen. Die Eingabe wird akzeptiert, solange SrvSurvey oder Elite Dangerous den Fokus hat."
+      "source": "SDL supports standard gamepads, joysticks, and HOTAS devices. Choose All connected controllers or a single device, enable controller input, then click any shortcut field and press buttons to assign them per device. OpenXR VR controller buttons can also be captured while VR overlays are connected.",
+      "translation": "SDL unterstützt Standard-Gamepads, Joysticks und HOTAS-Geräte. Wählen Sie „Alle angeschlossenen Controller oder ein einzelnes Gerät“, aktivieren Sie die Controller-Eingabe, klicken Sie dann auf ein beliebiges Verknüpfungsfeld und drücken Sie die Tasten, um sie jedem Gerät zuzuweisen. OpenXR VR-Controller-Tasten können auch erfasst werden, während VR-Overlays angeschlossen sind."
     },
     {
       "source": "SEARCH",
@@ -36745,8 +36769,8 @@
       "translation": "Verwenden Sie diese Verknüpfung, um vorhandene Live-Overlays anklickbar und ziehbar zu machen. Verwenden Sie es erneut, um Positionen zu speichern und den Click-through-Modus wiederherzustellen; Der vollständige Editor wird nie geöffnet."
     },
     {
-      "source": "Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode.",
-      "translation": "Verwenden Sie diese Verknüpfung, um SteamVR, VDXR, WiVRn oder Monado-Overlays zwischen Click-through und Controller-Zeiger-Interaktion zu wechseln. Zeigen Sie auf OpenXR-Routen (VDXR, WiVRn, Monado) auf ein Panel: Triggerklicks, Griff-Rechtsklicks und Scrollen mit dem Daumenstift oder Trackpad. Verwenden Sie die Verknüpfung erneut, um den Klickmodus wiederherzustellen."
+      "source": "Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. Bind keyboard keys, SDL controller/HOTAS buttons, or OpenXR VR controller buttons directly here. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode.",
+      "translation": "Verwenden Sie diese Verknüpfung, um SteamVR, VDXR, WiVRn oder Monado-Overlays zwischen Click-through und Controller-Zeiger-Interaktion zu wechseln. Binden Sie Tastaturtasten, SDL-Controller/HOTAS-Tasten oder OpenXR VR-Controller-Tasten direkt hier. Zeigen Sie auf OpenXR-Routen (VDXR, WiVRn, Monado) auf ein Panel: Triggerklicks, Griff-Rechtsklicks und Scrollen mit dem Daumenstift oder Trackpad. Verwenden Sie die Verknüpfung erneut, um den Klickmodus wiederherzustellen."
     },
     {
       "source": "UseAutomaticSourceFolder",
@@ -37351,6 +37375,10 @@
     {
       "source": "Waiting for a complete ship loadout.",
       "translation": "Warten auf eine vollständige Schiffsbeladung."
+    },
+    {
+      "source": "Waiting for a controller to connect...",
+      "translation": "Warten auf die Verbindung eines Controllers..."
     },
     {
       "source": "Waiting for a current system.",
@@ -41717,6 +41745,10 @@
       "translation": "Urne"
     },
     {
+      "source": "usb",
+      "translation": "USB"
+    },
+    {
       "source": "usb:{0}:{1}:{2}:{3}",
       "translation": "usb:{0}:{1}:{2}:{3}"
     },
@@ -41995,6 +42027,10 @@
     {
       "source": "{0} (BodyID {1})",
       "translation": "{0} (BodyID {1})"
+    },
+    {
+      "source": "{0} (disconnected)",
+      "translation": "{0} (getrennt)"
     },
     {
       "source": "{0} (owner)",
@@ -45375,6 +45411,10 @@
       "translation": "Todos los transportistas"
     },
     {
+      "source": "All connected controllers",
+      "translation": "Todos los controladores conectados"
+    },
+    {
       "source": "All data",
       "translation": "Todos los datos"
     },
@@ -47141,6 +47181,10 @@
     {
       "source": "Beta ruins #1",
       "translation": "Ruinas beta n.° 1"
+    },
+    {
+      "source": "BindingDevices",
+      "translation": "Dispositivos vinculantes"
     },
     {
       "source": "Bindings",
@@ -49751,12 +49795,8 @@
       "translation": "Haga clic para copiar"
     },
     {
-      "source": "Click, then hold keys or controller buttons",
-      "translation": "Haga clic y luego mantenga presionadas las teclas o los botones del controlador"
-    },
-    {
-      "source": "Click, then hold shortcut keys",
-      "translation": "Haga clic y luego mantenga presionadas las teclas de método abreviado"
+      "source": "Click, then press keys, controller, or VR buttons",
+      "translation": "Haga clic y luego presione las teclas, el controlador o los botones VR"
     },
     {
       "source": "Clicking a matching obelisk marker on the map selects this metadata row.",
@@ -51129,6 +51169,10 @@
     {
       "source": "Controller input has a conflicting OpenXR action attachment (error -47). Turn off Experimental EDVR controller input and restart Elite. Overlay rendering remains available.",
       "translation": "La entrada del controlador tiene un archivo adjunto de acción conflictivo OpenXR (error -47). Apague la entrada del controlador EDVR experimental y reinicie Elite. La representación superpuesta sigue estando disponible."
+    },
+    {
+      "source": "Controller input is active ({0} controllers): {1}.",
+      "translation": "La entrada del controlador está activa (controladores {0}): {1}."
     },
     {
       "source": "Controller input is active: {0}.",
@@ -52743,6 +52787,18 @@
       "translation": "Error en la actualización del estado de desarrollo: {0}"
     },
     {
+      "source": "Device: Any connected controller",
+      "translation": "Dispositivo: cualquier controlador conectado"
+    },
+    {
+      "source": "Device: OpenXR VR controllers",
+      "translation": "Dispositivo: OpenXR Controladores VR"
+    },
+    {
+      "source": "Device: {0}",
+      "translation": "Dispositivo: {0}"
+    },
+    {
       "source": "Diagnostic replay is waiting for commander identity from the imported journal.",
       "translation": "La repetición de diagnóstico está esperando la identidad del comandante del diario importado."
     },
@@ -52901,6 +52957,10 @@
     {
       "source": "Disconnect Google Drive before replacing its application setup.",
       "translation": "Desconecte Google Drive antes de reemplazar la configuración de su aplicación."
+    },
+    {
+      "source": "Disconnected controller",
+      "translation": "Controlador desconectado"
     },
     {
       "source": "Discord",
@@ -57879,12 +57939,8 @@
       "translation": "HistoriaToneladas"
     },
     {
-      "source": "Hold a key combination, then release all keys to save. Esc cancels; Backspace or Delete clears.",
-      "translation": "Mantenga presionada una combinación de teclas, luego suelte todas las teclas para guardar. Esc cancela; Se borra la tecla Retroceso o Eliminar."
-    },
-    {
-      "source": "Hold a keyboard shortcut or controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
-      "translation": "Mantenga presionado un atajo de teclado o botones del controlador, luego suéltelo para guardar. Esc cancela; Se borra la tecla Retroceso o Eliminar."
+      "source": "Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
+      "translation": "Mantenga presionadas las teclas, los botones del controlador o OpenXR los botones del controlador VR y luego suéltelos para guardar. Esc cancela; Se borra la tecla Retroceso o Eliminar."
     },
     {
       "source": "Home system",
@@ -60065,6 +60121,10 @@
     {
       "source": "List route destinations where the carrier can refill. One per line.",
       "translation": "Enumere los destinos de ruta donde el transportista puede recargar. Uno por línea."
+    },
+    {
+      "source": "Listen to every connected SDL gamepad, joystick, or HOTAS with per-binding device matching.",
+      "translation": "Escuche cada gamepad, joystick o HOTAS SDL conectado con coincidencia de dispositivo por enlace."
     },
     {
       "source": "Listening for live carrier jump events while SrvSurvey is running.",
@@ -70231,8 +70291,8 @@
       "translation": "La entrada del controlador SDL no pudo iniciarse: {0}"
     },
     {
-      "source": "SDL supports standard gamepads, joysticks, and HOTAS devices. Select a device, enable it, then click a shortcut field and press controller buttons to assign them. Input is accepted while SrvSurvey or Elite Dangerous has focus.",
-      "translation": "SDL admite gamepads, joysticks y dispositivos HOTAS estándar. Seleccione un dispositivo, habilítelo, luego haga clic en un campo de acceso directo y presione los botones del controlador para asignarlos. Se aceptan entradas mientras SrvSurvey o Elite Dangerous tienen el foco."
+      "source": "SDL supports standard gamepads, joysticks, and HOTAS devices. Choose All connected controllers or a single device, enable controller input, then click any shortcut field and press buttons to assign them per device. OpenXR VR controller buttons can also be captured while VR overlays are connected.",
+      "translation": "SDL admite gamepads, joysticks y dispositivos HOTAS estándar. Elija Todos los controladores conectados o un solo dispositivo, habilite la entrada del controlador, luego haga clic en cualquier campo de acceso directo y presione los botones para asignarlos por dispositivo. OpenXR Los botones del controlador de realidad virtual también se pueden capturar mientras las superposiciones de realidad virtual están conectadas."
     },
     {
       "source": "SEARCH",
@@ -80123,8 +80183,8 @@
       "translation": "Utilice este acceso directo para hacer que se pueda hacer clic y arrastrar las superposiciones en vivo existentes. Úselo nuevamente para guardar posiciones y restaurar el modo de clic; nunca abre el editor completo."
     },
     {
-      "source": "Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode.",
-      "translation": "Utilice este acceso directo para cambiar las superposiciones SteamVR, VDXR, WiVRn o Monado entre clic y interacción controlador-puntero. En las rutas OpenXR (VDXR, WiVRn, Monado), apunte a un panel: clics del disparador, clics con el botón derecho y desplazamientos con el joystick o el panel táctil. Utilice el acceso directo nuevamente para restaurar el modo de clic."
+      "source": "Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. Bind keyboard keys, SDL controller/HOTAS buttons, or OpenXR VR controller buttons directly here. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode.",
+      "translation": "Utilice este acceso directo para cambiar las superposiciones SteamVR, VDXR, WiVRn o Monado entre clic y interacción controlador-puntero. Vincule las teclas del teclado, los botones del controlador SDL/HOTAS o los botones del controlador VR OpenXR directamente aquí. En las rutas OpenXR (VDXR, WiVRn, Monado), apunte a un panel: clics del disparador, clics con el botón derecho y desplazamientos con el joystick o el panel táctil. Utilice el acceso directo nuevamente para restaurar el modo de clic."
     },
     {
       "source": "UseAutomaticSourceFolder",
@@ -80729,6 +80789,10 @@
     {
       "source": "Waiting for a complete ship loadout.",
       "translation": "Esperando un equipamiento completo del barco."
+    },
+    {
+      "source": "Waiting for a controller to connect...",
+      "translation": "Esperando que se conecte un controlador..."
     },
     {
       "source": "Waiting for a current system.",
@@ -85095,6 +85159,10 @@
       "translation": "urna"
     },
     {
+      "source": "usb",
+      "translation": "USB"
+    },
+    {
       "source": "usb:{0}:{1}:{2}:{3}",
       "translation": "usb:{0}:{1}:{2}:{3}"
     },
@@ -85373,6 +85441,10 @@
     {
       "source": "{0} (BodyID {1})",
       "translation": "{0} (ID de cuerpo {1})"
+    },
+    {
+      "source": "{0} (disconnected)",
+      "translation": "{0} (desconectado)"
     },
     {
       "source": "{0} (owner)",
@@ -88753,6 +88825,10 @@
       "translation": "Tous les transporteurs"
     },
     {
+      "source": "All connected controllers",
+      "translation": "Tous les contrôleurs connectés"
+    },
+    {
       "source": "All data",
       "translation": "Toutes les données"
     },
@@ -90519,6 +90595,10 @@
     {
       "source": "Beta ruins #1",
       "translation": "Ruines bêta #1"
+    },
+    {
+      "source": "BindingDevices",
+      "translation": "ReliureDevices"
     },
     {
       "source": "Bindings",
@@ -93129,12 +93209,8 @@
       "translation": "Cliquez pour copier"
     },
     {
-      "source": "Click, then hold keys or controller buttons",
-      "translation": "Cliquez, puis maintenez les touches ou les boutons du contrôleur"
-    },
-    {
-      "source": "Click, then hold shortcut keys",
-      "translation": "Cliquez, puis maintenez les touches de raccourci"
+      "source": "Click, then press keys, controller, or VR buttons",
+      "translation": "Cliquez, puis appuyez sur les touches, le contrôleur ou les boutons VR"
     },
     {
       "source": "Clicking a matching obelisk marker on the map selects this metadata row.",
@@ -94507,6 +94583,10 @@
     {
       "source": "Controller input has a conflicting OpenXR action attachment (error -47). Turn off Experimental EDVR controller input and restart Elite. Overlay rendering remains available.",
       "translation": "L’entrée du contrôleur présente une pièce jointe d’action en conflit OpenXR (erreur -47). Désactivez l’entrée du contrôleur expérimental EDVR et redémarrez Elite. Le rendu par superposition reste disponible."
+    },
+    {
+      "source": "Controller input is active ({0} controllers): {1}.",
+      "translation": "L'entrée du contrôleur est active (contrôleurs {0}) : {1}."
     },
     {
       "source": "Controller input is active: {0}.",
@@ -96121,6 +96201,18 @@
       "translation": "Échec de la mise à jour de l'état de développement : {0}"
     },
     {
+      "source": "Device: Any connected controller",
+      "translation": "Appareil : tout contrôleur connecté"
+    },
+    {
+      "source": "Device: OpenXR VR controllers",
+      "translation": "Appareil : OpenXR contrôleurs VR"
+    },
+    {
+      "source": "Device: {0}",
+      "translation": "Appareil : {0}"
+    },
+    {
       "source": "Diagnostic replay is waiting for commander identity from the imported journal.",
       "translation": "La relecture du diagnostic attend l'identité du commandant à partir du journal importé."
     },
@@ -96279,6 +96371,10 @@
     {
       "source": "Disconnect Google Drive before replacing its application setup.",
       "translation": "Déconnectez Google Drive avant de remplacer la configuration de son application."
+    },
+    {
+      "source": "Disconnected controller",
+      "translation": "Contrôleur déconnecté"
     },
     {
       "source": "Discord",
@@ -101257,12 +101353,8 @@
       "translation": "HistoireTons"
     },
     {
-      "source": "Hold a key combination, then release all keys to save. Esc cancels; Backspace or Delete clears.",
-      "translation": "Maintenez une combinaison de touches, puis relâchez toutes les touches pour enregistrer. Esc annule ; Retour arrière ou Supprimer s'efface."
-    },
-    {
-      "source": "Hold a keyboard shortcut or controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
-      "translation": "Maintenez enfoncé un raccourci clavier ou les boutons du contrôleur, puis relâchez pour enregistrer. Esc annule ; Retour arrière ou Supprimer s'efface."
+      "source": "Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
+      "translation": "Maintenez les touches, les boutons du contrôleur ou les boutons du contrôleur VR OpenXR, puis relâchez pour enregistrer. Esc annule ; Retour arrière ou Supprimer s'efface."
     },
     {
       "source": "Home system",
@@ -103443,6 +103535,10 @@
     {
       "source": "List route destinations where the carrier can refill. One per line.",
       "translation": "Répertoriez les destinations d'itinéraire où le transporteur peut faire le plein. Un par ligne."
+    },
+    {
+      "source": "Listen to every connected SDL gamepad, joystick, or HOTAS with per-binding device matching.",
+      "translation": "Écoutez chaque manette de jeu, joystick ou HOTAS SDL connectés avec une correspondance par périphérique de liaison."
     },
     {
       "source": "Listening for live carrier jump events while SrvSurvey is running.",
@@ -113609,8 +113705,8 @@
       "translation": "L'entrée du contrôleur SDL n'a pas pu démarrer : {0}"
     },
     {
-      "source": "SDL supports standard gamepads, joysticks, and HOTAS devices. Select a device, enable it, then click a shortcut field and press controller buttons to assign them. Input is accepted while SrvSurvey or Elite Dangerous has focus.",
-      "translation": "SDL prend en charge les manettes de jeu, les joysticks et les appareils HOTAS standard. Sélectionnez un appareil, activez-le, puis cliquez sur un champ de raccourci et appuyez sur les boutons du contrôleur pour les attribuer. L'entrée est acceptée lorsque SrvSurvey ou Elite Dangerous a le focus."
+      "source": "SDL supports standard gamepads, joysticks, and HOTAS devices. Choose All connected controllers or a single device, enable controller input, then click any shortcut field and press buttons to assign them per device. OpenXR VR controller buttons can also be captured while VR overlays are connected.",
+      "translation": "SDL prend en charge les manettes de jeu, les joysticks et les appareils HOTAS standard. Choisissez Tous les contrôleurs connectés ou un seul appareil, activez la saisie du contrôleur, puis cliquez sur n'importe quel champ de raccourci et appuyez sur les boutons pour les attribuer par appareil. OpenXR Les boutons du contrôleur VR peuvent également être capturés lorsque les superpositions VR sont connectées."
     },
     {
       "source": "SEARCH",
@@ -123501,8 +123597,8 @@
       "translation": "Utilisez ce raccourci pour rendre les superpositions en direct existantes cliquables et déplaçables. Utilisez-le à nouveau pour enregistrer les positions et restaurer le mode clic ; il n'ouvre jamais l'éditeur complet."
     },
     {
-      "source": "Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode.",
-      "translation": "Utilisez ce raccourci pour basculer entre les superpositions SteamVR, VDXR, WiVRn ou Monado entre le clic et l'interaction contrôleur-pointeur. Sur les itinéraires OpenXR (VDXR, WiVRn, Monado), pointez sur un panneau : clics de déclenchement, clics droits de la poignée et défilement de la manette ou du trackpad. Utilisez à nouveau le raccourci pour restaurer le mode clic."
+      "source": "Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. Bind keyboard keys, SDL controller/HOTAS buttons, or OpenXR VR controller buttons directly here. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode.",
+      "translation": "Utilisez ce raccourci pour basculer entre les superpositions SteamVR, VDXR, WiVRn ou Monado entre le clic et l'interaction contrôleur-pointeur. Associez les touches du clavier, les boutons du contrôleur SDL/HOTAS ou les boutons du contrôleur VR OpenXR directement ici. Sur les itinéraires OpenXR (VDXR, WiVRn, Monado), pointez sur un panneau : clics de déclenchement, clics droits de la poignée et défilement de la manette ou du trackpad. Utilisez à nouveau le raccourci pour restaurer le mode clic."
     },
     {
       "source": "UseAutomaticSourceFolder",
@@ -124107,6 +124203,10 @@
     {
       "source": "Waiting for a complete ship loadout.",
       "translation": "En attente d'un chargement complet du navire."
+    },
+    {
+      "source": "Waiting for a controller to connect...",
+      "translation": "En attente de connexion d'un contrôleur..."
     },
     {
       "source": "Waiting for a current system.",
@@ -128473,6 +128573,10 @@
       "translation": "urne"
     },
     {
+      "source": "usb",
+      "translation": "USB"
+    },
+    {
       "source": "usb:{0}:{1}:{2}:{3}",
       "translation": "usb :{0}:{1}:{2}:{3}"
     },
@@ -128751,6 +128855,10 @@
     {
       "source": "{0} (BodyID {1})",
       "translation": "{0} (ID corps {1})"
+    },
+    {
+      "source": "{0} (disconnected)",
+      "translation": "{0} (déconnecté)"
     },
     {
       "source": "{0} (owner)",
@@ -132131,6 +132239,10 @@
       "translation": "Todas as operadoras"
     },
     {
+      "source": "All connected controllers",
+      "translation": "Todos os controladores conectados"
+    },
+    {
       "source": "All data",
       "translation": "Todos os dados"
     },
@@ -133897,6 +134009,10 @@
     {
       "source": "Beta ruins #1",
       "translation": "Ruínas beta #1"
+    },
+    {
+      "source": "BindingDevices",
+      "translation": "Dispositivos de ligação"
     },
     {
       "source": "Bindings",
@@ -136507,12 +136623,8 @@
       "translation": "Clique para copiar"
     },
     {
-      "source": "Click, then hold keys or controller buttons",
-      "translation": "Clique e segure as teclas ou botões do controlador"
-    },
-    {
-      "source": "Click, then hold shortcut keys",
-      "translation": "Clique e segure as teclas de atalho"
+      "source": "Click, then press keys, controller, or VR buttons",
+      "translation": "Clique e pressione as teclas, o controle ou os botões VR"
     },
     {
       "source": "Clicking a matching obelisk marker on the map selects this metadata row.",
@@ -137885,6 +137997,10 @@
     {
       "source": "Controller input has a conflicting OpenXR action attachment (error -47). Turn off Experimental EDVR controller input and restart Elite. Overlay rendering remains available.",
       "translation": "A entrada do controlador possui um anexo de ação conflitante OpenXR (erro -47). Desligue a entrada do controlador Experimental EDVR e reinicie o Elite. A renderização de sobreposição permanece disponível."
+    },
+    {
+      "source": "Controller input is active ({0} controllers): {1}.",
+      "translation": "A entrada do controlador está ativa (controladores {0}): {1}."
     },
     {
       "source": "Controller input is active: {0}.",
@@ -139499,6 +139615,18 @@
       "translation": "Falha na atualização do estado de desenvolvimento: {0}"
     },
     {
+      "source": "Device: Any connected controller",
+      "translation": "Dispositivo: Qualquer controlador conectado"
+    },
+    {
+      "source": "Device: OpenXR VR controllers",
+      "translation": "Dispositivo: OpenXR controladores VR"
+    },
+    {
+      "source": "Device: {0}",
+      "translation": "Dispositivo: {0}"
+    },
+    {
       "source": "Diagnostic replay is waiting for commander identity from the imported journal.",
       "translation": "A reprodução de diagnóstico está aguardando a identidade do comandante do diário importado."
     },
@@ -139657,6 +139785,10 @@
     {
       "source": "Disconnect Google Drive before replacing its application setup.",
       "translation": "Desconecte o Google Drive antes de substituir a configuração do aplicativo."
+    },
+    {
+      "source": "Disconnected controller",
+      "translation": "Controlador desconectado"
     },
     {
       "source": "Discord",
@@ -144635,12 +144767,8 @@
       "translation": "HistóriaToneladas"
     },
     {
-      "source": "Hold a key combination, then release all keys to save. Esc cancels; Backspace or Delete clears.",
-      "translation": "Mantenha pressionada uma combinação de teclas e solte todas as teclas para salvar. Esc cancela; Backspace ou Delete são limpos."
-    },
-    {
-      "source": "Hold a keyboard shortcut or controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
-      "translation": "Segure um atalho de teclado ou botões do controlador e solte para salvar. Esc cancela; Backspace ou Delete são limpos."
+      "source": "Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
+      "translation": "Segure as teclas, botões do controlador ou OpenXR botões do controlador VR e solte para salvar. Esc cancela; Backspace ou Delete são limpos."
     },
     {
       "source": "Home system",
@@ -146821,6 +146949,10 @@
     {
       "source": "List route destinations where the carrier can refill. One per line.",
       "translation": "Liste os destinos da rota onde a transportadora pode reabastecer. Um por linha."
+    },
+    {
+      "source": "Listen to every connected SDL gamepad, joystick, or HOTAS with per-binding device matching.",
+      "translation": "Ouça cada gamepad SDL, joystick ou HOTAS conectado com correspondência de dispositivo por ligação."
     },
     {
       "source": "Listening for live carrier jump events while SrvSurvey is running.",
@@ -156987,8 +157119,8 @@
       "translation": "A entrada do controlador SDL não pôde ser iniciada: {0}"
     },
     {
-      "source": "SDL supports standard gamepads, joysticks, and HOTAS devices. Select a device, enable it, then click a shortcut field and press controller buttons to assign them. Input is accepted while SrvSurvey or Elite Dangerous has focus.",
-      "translation": "SDL oferece suporte a gamepads, joysticks e dispositivos HOTAS padrão. Selecione um dispositivo, habilite-o, clique em um campo de atalho e pressione os botões do controlador para atribuí-los. A entrada é aceita enquanto SrvSurvey ou Elite Dangerous estiver em foco."
+      "source": "SDL supports standard gamepads, joysticks, and HOTAS devices. Choose All connected controllers or a single device, enable controller input, then click any shortcut field and press buttons to assign them per device. OpenXR VR controller buttons can also be captured while VR overlays are connected.",
+      "translation": "SDL oferece suporte a gamepads, joysticks e dispositivos HOTAS padrão. Escolha Todos os controladores conectados ou um único dispositivo, habilite a entrada do controlador, clique em qualquer campo de atalho e pressione os botões para atribuí-los por dispositivo. OpenXR Os botões do controlador VR também podem ser capturados enquanto as sobreposições VR estão conectadas."
     },
     {
       "source": "SEARCH",
@@ -166879,8 +167011,8 @@
       "translation": "Use este atalho para tornar as sobreposições ao vivo existentes clicáveis ​​e arrastáveis. Use-o novamente para salvar posições e restaurar o modo click-through; nunca abre o editor completo."
     },
     {
-      "source": "Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode.",
-      "translation": "Use este atalho para alternar as sobreposições SteamVR, VDXR, WiVRn ou Monado entre clique e interação do ponteiro do controlador. Em rotas OpenXR (VDXR, WiVRn, Monado), aponte para um painel: cliques no gatilho, cliques com o botão direito do mouse e rolagens do polegar ou do trackpad. Use o atalho novamente para restaurar o modo click-through."
+      "source": "Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. Bind keyboard keys, SDL controller/HOTAS buttons, or OpenXR VR controller buttons directly here. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode.",
+      "translation": "Use este atalho para alternar as sobreposições SteamVR, VDXR, WiVRn ou Monado entre clique e interação do ponteiro do controlador. Vincule teclas do teclado, botões do controlador SDL/HOTAS ou botões do controlador VR OpenXR diretamente aqui. Em rotas OpenXR (VDXR, WiVRn, Monado), aponte para um painel: cliques no gatilho, cliques com o botão direito do mouse e rolagens do polegar ou do trackpad. Use o atalho novamente para restaurar o modo click-through."
     },
     {
       "source": "UseAutomaticSourceFolder",
@@ -167485,6 +167617,10 @@
     {
       "source": "Waiting for a complete ship loadout.",
       "translation": "Esperando por um carregamento completo do navio."
+    },
+    {
+      "source": "Waiting for a controller to connect...",
+      "translation": "Aguardando a conexão de um controlador..."
     },
     {
       "source": "Waiting for a current system.",
@@ -171851,6 +171987,10 @@
       "translation": "urna"
     },
     {
+      "source": "usb",
+      "translation": "USB"
+    },
+    {
       "source": "usb:{0}:{1}:{2}:{3}",
       "translation": "usb:{0}:{1}:{2}:{3}"
     },
@@ -172129,6 +172269,10 @@
     {
       "source": "{0} (BodyID {1})",
       "translation": "{0} (ID do corpo {1})"
+    },
+    {
+      "source": "{0} (disconnected)",
+      "translation": "{0} (desconectado)"
     },
     {
       "source": "{0} (owner)",
@@ -175509,6 +175653,10 @@
       "translation": "Все операторы связи"
     },
     {
+      "source": "All connected controllers",
+      "translation": "Все подключенные контроллеры"
+    },
+    {
       "source": "All data",
       "translation": "Все данные"
     },
@@ -177275,6 +177423,10 @@
     {
       "source": "Beta ruins #1",
       "translation": "Бета-руины №1"
+    },
+    {
+      "source": "BindingDevices",
+      "translation": "Привязка устройств"
     },
     {
       "source": "Bindings",
@@ -179885,12 +180037,8 @@
       "translation": "Нажмите, чтобы скопировать"
     },
     {
-      "source": "Click, then hold keys or controller buttons",
-      "translation": "Нажмите, затем удерживайте клавиши или кнопки контроллера"
-    },
-    {
-      "source": "Click, then hold shortcut keys",
-      "translation": "Нажмите, затем удерживайте сочетания клавиш"
+      "source": "Click, then press keys, controller, or VR buttons",
+      "translation": "Щелкните, затем нажмите клавиши, контроллер или кнопки VR."
     },
     {
       "source": "Clicking a matching obelisk marker on the map selects this metadata row.",
@@ -181263,6 +181411,10 @@
     {
       "source": "Controller input has a conflicting OpenXR action attachment (error -47). Turn off Experimental EDVR controller input and restart Elite. Overlay rendering remains available.",
       "translation": "На входе контроллера имеется конфликтующее вложение действия OpenXR (ошибка -47). Отключите вход контроллера Experimental EDVR и перезапустите Elite. Наложение рендеринга остается доступным."
+    },
+    {
+      "source": "Controller input is active ({0} controllers): {1}.",
+      "translation": "Вход контроллера активен (контроллеры {0}): {1}."
     },
     {
       "source": "Controller input is active: {0}.",
@@ -182877,6 +183029,18 @@
       "translation": "Не удалось обновить состояние разработки: {0}"
     },
     {
+      "source": "Device: Any connected controller",
+      "translation": "Устройство: любой подключенный контроллер"
+    },
+    {
+      "source": "Device: OpenXR VR controllers",
+      "translation": "Устройство: OpenXR VR-контроллеры"
+    },
+    {
+      "source": "Device: {0}",
+      "translation": "Устройство: {0}"
+    },
+    {
       "source": "Diagnostic replay is waiting for commander identity from the imported journal.",
       "translation": "Диагностический повтор ожидает подтверждения личности командира из импортированного журнала."
     },
@@ -183035,6 +183199,10 @@
     {
       "source": "Disconnect Google Drive before replacing its application setup.",
       "translation": "Отключите Google Drive перед заменой настроек приложения."
+    },
+    {
+      "source": "Disconnected controller",
+      "translation": "Отключенный контроллер"
     },
     {
       "source": "Discord",
@@ -188013,12 +188181,8 @@
       "translation": "ИсторияТонны"
     },
     {
-      "source": "Hold a key combination, then release all keys to save. Esc cancels; Backspace or Delete clears.",
-      "translation": "Удерживайте комбинацию клавиш, затем отпустите все клавиши для сохранения. Esc отменяет; Backspace или Удалить очищаются."
-    },
-    {
-      "source": "Hold a keyboard shortcut or controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
-      "translation": "Удерживайте сочетание клавиш или кнопок контроллера, а затем отпустите, чтобы сохранить. Esc отменяет; Backspace или Удалить очищаются."
+      "source": "Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
+      "translation": "Удерживайте клавиши, кнопки контроллера или OpenXR кнопки контроллера VR, а затем отпустите, чтобы сохранить. Esc отменяет; Backspace или Удалить очищаются."
     },
     {
       "source": "Home system",
@@ -190199,6 +190363,10 @@
     {
       "source": "List route destinations where the carrier can refill. One per line.",
       "translation": "Перечислите пункты назначения маршрута, где перевозчик может пополнить счет. По одному на строку."
+    },
+    {
+      "source": "Listen to every connected SDL gamepad, joystick, or HOTAS with per-binding device matching.",
+      "translation": "Слушайте каждый подключенный SDL-геймпад, джойстик или HOTAS с сопоставлением устройств для каждой привязки."
     },
     {
       "source": "Listening for live carrier jump events while SrvSurvey is running.",
@@ -200365,8 +200533,8 @@
       "translation": "Не удалось запустить вход контроллера SDL: {0}"
     },
     {
-      "source": "SDL supports standard gamepads, joysticks, and HOTAS devices. Select a device, enable it, then click a shortcut field and press controller buttons to assign them. Input is accepted while SrvSurvey or Elite Dangerous has focus.",
-      "translation": "SDL поддерживает стандартные геймпады, джойстики и устройства HOTAS. Выберите устройство, включите его, затем щелкните поле ярлыка и нажмите кнопки контроллера, чтобы назначить их. Ввод принимается, пока SrvSurvey или Elite Dangerous имеет фокус."
+      "source": "SDL supports standard gamepads, joysticks, and HOTAS devices. Choose All connected controllers or a single device, enable controller input, then click any shortcut field and press buttons to assign them per device. OpenXR VR controller buttons can also be captured while VR overlays are connected.",
+      "translation": "SDL поддерживает стандартные геймпады, джойстики и устройства HOTAS. Выберите «Все подключенные контроллеры» или «одно устройство», включите вход контроллера, затем щелкните любое поле ярлыка и нажмите кнопки, чтобы назначить их для каждого устройства. OpenXR Кнопки контроллера VR также можно захватить, когда подключены наложения VR."
     },
     {
       "source": "SEARCH",
@@ -210257,8 +210425,8 @@
       "translation": "Используйте этот ярлык, чтобы сделать существующие живые наложения кликабельными и перетаскиваемыми. Используйте его еще раз, чтобы сохранить позиции и восстановить режим кликабельности; он никогда не открывает полный редактор."
     },
     {
-      "source": "Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode.",
-      "translation": "Используйте этот ярлык для переключения наложений SteamVR, VDXR, WiVRn или Monado между кликом и взаимодействием указателя контроллера. На маршрутах OpenXR (VDXR, WiVRn, Monado) наводите указатель на панель: запускайте щелчки, захватывайте щелчки правой кнопкой мыши и прокручивайте с помощью джойстика или трекпада. Используйте ярлык еще раз, чтобы восстановить режим перехода по клику."
+      "source": "Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. Bind keyboard keys, SDL controller/HOTAS buttons, or OpenXR VR controller buttons directly here. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode.",
+      "translation": "Используйте этот ярлык для переключения наложений SteamVR, VDXR, WiVRn или Monado между кликом и взаимодействием указателя контроллера. Привяжите клавиши клавиатуры, кнопки контроллера SDL/HOTAS или OpenXR кнопки контроллера VR прямо здесь. На маршрутах OpenXR (VDXR, WiVRn, Monado) наведите указатель мыши на панель: запускайте щелчки, захватывайте щелчки правой кнопкой мыши и прокручивайте с помощью джойстика или трекпада. Используйте ярлык еще раз, чтобы восстановить режим перехода по клику."
     },
     {
       "source": "UseAutomaticSourceFolder",
@@ -210863,6 +211031,10 @@
     {
       "source": "Waiting for a complete ship loadout.",
       "translation": "Ждем полной загрузки корабля."
+    },
+    {
+      "source": "Waiting for a controller to connect...",
+      "translation": "Ожидание подключения контроллера..."
     },
     {
       "source": "Waiting for a current system.",
@@ -215229,6 +215401,10 @@
       "translation": "урна"
     },
     {
+      "source": "usb",
+      "translation": "USB"
+    },
+    {
       "source": "usb:{0}:{1}:{2}:{3}",
       "translation": "usb:{0}:{1}:{2}:{3}"
     },
@@ -215507,6 +215683,10 @@
     {
       "source": "{0} (BodyID {1})",
       "translation": "{0} (идентификатор тела {1})"
+    },
+    {
+      "source": "{0} (disconnected)",
+      "translation": "{0} (отключен)"
     },
     {
       "source": "{0} (owner)",
@@ -218887,6 +219067,10 @@
       "translation": "所有运营商"
     },
     {
+      "source": "All connected controllers",
+      "translation": "所有连接的控制器"
+    },
+    {
       "source": "All data",
       "translation": "所有数据"
     },
@@ -220653,6 +220837,10 @@
     {
       "source": "Beta ruins #1",
       "translation": "贝塔废墟 #1"
+    },
+    {
+      "source": "BindingDevices",
+      "translation": "绑定设备"
     },
     {
       "source": "Bindings",
@@ -223263,12 +223451,8 @@
       "translation": "点击复制"
     },
     {
-      "source": "Click, then hold keys or controller buttons",
-      "translation": "单击，然后按住按键或控制器按钮"
-    },
-    {
-      "source": "Click, then hold shortcut keys",
-      "translation": "单击，然后按住快捷键"
+      "source": "Click, then press keys, controller, or VR buttons",
+      "translation": "单击，然后按下按键、控制器或 VR 按钮"
     },
     {
       "source": "Clicking a matching obelisk marker on the map selects this metadata row.",
@@ -224641,6 +224825,10 @@
     {
       "source": "Controller input has a conflicting OpenXR action attachment (error -47). Turn off Experimental EDVR controller input and restart Elite. Overlay rendering remains available.",
       "translation": "控制器输入具有冲突的 OpenXR 操作附件（错误 -47）。关闭实验 EDVR 控制器输入并重新启动 Elite。叠加渲染仍然可用。"
+    },
+    {
+      "source": "Controller input is active ({0} controllers): {1}.",
+      "translation": "控制器输入有效（{0} 控制器）：{1}。"
     },
     {
       "source": "Controller input is active: {0}.",
@@ -226255,6 +226443,18 @@
       "translation": "开发状态更新失败：{0}"
     },
     {
+      "source": "Device: Any connected controller",
+      "translation": "设备：任何连接的控制器"
+    },
+    {
+      "source": "Device: OpenXR VR controllers",
+      "translation": "设备：OpenXRVR控制器"
+    },
+    {
+      "source": "Device: {0}",
+      "translation": "设备：{0}"
+    },
+    {
       "source": "Diagnostic replay is waiting for commander identity from the imported journal.",
       "translation": "诊断重播正在等待导入日志中的指挥官身份。"
     },
@@ -226413,6 +226613,10 @@
     {
       "source": "Disconnect Google Drive before replacing its application setup.",
       "translation": "在替换其应用程序设置之前断开 Google 云端硬盘的连接。"
+    },
+    {
+      "source": "Disconnected controller",
+      "translation": "控制器断开连接"
     },
     {
       "source": "Discord",
@@ -231391,12 +231595,8 @@
       "translation": "历史吨"
     },
     {
-      "source": "Hold a key combination, then release all keys to save. Esc cancels; Backspace or Delete clears.",
-      "translation": "按住组合键，然后松开所有键即可保存。 Esc 取消；退格键或删除会清除。"
-    },
-    {
-      "source": "Hold a keyboard shortcut or controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
-      "translation": "按住键盘快捷键或控制器按钮，然后释放以保存。 Esc 取消；退格键或删除会清除。"
+      "source": "Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
+      "translation": "按住按键、控制器按钮或 OpenXR VR 控制器按钮，然后松开以保存。 Esc 取消；退格键或删除会清除。"
     },
     {
       "source": "Home system",
@@ -233577,6 +233777,10 @@
     {
       "source": "List route destinations where the carrier can refill. One per line.",
       "translation": "列出承运人可以加注的航线目的地。每行一个。"
+    },
+    {
+      "source": "Listen to every connected SDL gamepad, joystick, or HOTAS with per-binding device matching.",
+      "translation": "通过每个绑定设备匹配来监听每个连接的 SDL 游戏手柄、操纵杆或 HOTAS。"
     },
     {
       "source": "Listening for live carrier jump events while SrvSurvey is running.",
@@ -243743,8 +243947,8 @@
       "translation": "SDL 控制器输入无法启动：{0}"
     },
     {
-      "source": "SDL supports standard gamepads, joysticks, and HOTAS devices. Select a device, enable it, then click a shortcut field and press controller buttons to assign them. Input is accepted while SrvSurvey or Elite Dangerous has focus.",
-      "translation": "SDL 支持标准游戏手柄、操纵杆和 HOTAS 设备。选择一个设备，启用它，然后单击快捷方式字段并按控制器按钮进行分配。 SrvSurvey 或 Elite Dangerous 具有焦点时接受输入。"
+      "source": "SDL supports standard gamepads, joysticks, and HOTAS devices. Choose All connected controllers or a single device, enable controller input, then click any shortcut field and press buttons to assign them per device. OpenXR VR controller buttons can also be captured while VR overlays are connected.",
+      "translation": "SDL 支持标准游戏手柄、操纵杆和 HOTAS 设备。选择所有连接的控制器或单个设备，启用控制器输入，然后单击任何快捷方式字段并按按钮将其分配给每个设备。 OpenXR 连接 VR 叠加层时也可以捕获 VR 控制器按钮。"
     },
     {
       "source": "SEARCH",
@@ -253635,8 +253839,8 @@
       "translation": "使用此快捷方式可以使现有的实时叠加可单击和拖动。再次使用它可以保存位置并恢复点击模式；它永远不会打开完整的编辑器。"
     },
     {
-      "source": "Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode.",
-      "translation": "使用此快捷方式可在点击和控制器指针交互之间切换 SteamVR、VDXR、WiVRn 或 Monado 覆盖。在 OpenXR 路线（VDXR、WiVRn、Monado）上，指向面板：触发单击、右键单击以及摇杆或触控板滚动。再次使用该快捷方式可恢复点击模式。"
+      "source": "Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. Bind keyboard keys, SDL controller/HOTAS buttons, or OpenXR VR controller buttons directly here. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode.",
+      "translation": "使用此快捷方式可在点击和控制器指针交互之间切换 SteamVR、VDXR、WiVRn 或 Monado 覆盖。直接在此处绑定键盘按键、SDL 控制器/HOTAS 按钮或 OpenXR VR 控制器按钮。在 OpenXR 路线（VDXR、WiVRn、Monado）上，指向面板：触发单击、右键单击以及摇杆或触控板滚动。再次使用该快捷方式可恢复点击模式。"
     },
     {
       "source": "UseAutomaticSourceFolder",
@@ -254241,6 +254445,10 @@
     {
       "source": "Waiting for a complete ship loadout.",
       "translation": "等待完整的船舶装载。"
+    },
+    {
+      "source": "Waiting for a controller to connect...",
+      "translation": "正在等待控制器连接..."
     },
     {
       "source": "Waiting for a current system.",
@@ -258607,6 +258815,10 @@
       "translation": "瓮"
     },
     {
+      "source": "usb",
+      "translation": "USB"
+    },
+    {
       "source": "usb:{0}:{1}:{2}:{3}",
       "translation": "USB:{0}:{1}:{2}:{3}"
     },
@@ -258885,6 +259097,10 @@
     {
       "source": "{0} (BodyID {1})",
       "translation": "{0}（主体ID {1}）"
+    },
+    {
+      "source": "{0} (disconnected)",
+      "translation": "{0}（断开）"
     },
     {
       "source": "{0} (owner)",
@@ -262265,6 +262481,10 @@
       "translation": "* ALL CARRIERS >>>!"
     },
     {
+      "source": "All connected controllers",
+      "translation": "* ALL CONNECTED CONTROLLERS >>>!"
+    },
+    {
       "source": "All data",
       "translation": "* ALL DATA >>>!"
     },
@@ -264031,6 +264251,10 @@
     {
       "source": "Beta ruins #1",
       "translation": "* BETA RUINS #1 >>>!"
+    },
+    {
+      "source": "BindingDevices",
+      "translation": "* BINDINGDEVICES >>>!"
     },
     {
       "source": "Bindings",
@@ -266641,12 +266865,8 @@
       "translation": "* CLICK TO COPY >>>!"
     },
     {
-      "source": "Click, then hold keys or controller buttons",
-      "translation": "* CLICK, THEN HOLD KEYS OR CONTROLLER BUTTONS >>>!"
-    },
-    {
-      "source": "Click, then hold shortcut keys",
-      "translation": "* CLICK, THEN HOLD SHORTCUT KEYS >>>!"
+      "source": "Click, then press keys, controller, or VR buttons",
+      "translation": "* CLICK, THEN PRESS KEYS, CONTROLLER, OR VR BUTTONS >>>!"
     },
     {
       "source": "Clicking a matching obelisk marker on the map selects this metadata row.",
@@ -268019,6 +268239,10 @@
     {
       "source": "Controller input has a conflicting OpenXR action attachment (error -47). Turn off Experimental EDVR controller input and restart Elite. Overlay rendering remains available.",
       "translation": "* CONTROLLER INPUT HAS A CONFLICTING OPENXR ACTION ATTACHMENT (ERROR -47). TURN OFF EXPERIMENTAL EDVR CONTROLLER INPUT AND RESTART ELITE. OVERLAY RENDERING REMAINS AVAILABLE. >>>!"
+    },
+    {
+      "source": "Controller input is active ({0} controllers): {1}.",
+      "translation": "* CONTROLLER INPUT IS ACTIVE ({0} CONTROLLERS): {1}. >>>!"
     },
     {
       "source": "Controller input is active: {0}.",
@@ -269633,6 +269857,18 @@
       "translation": "* DEVELOPMENT STATE UPDATE FAILED: {0} >>>!"
     },
     {
+      "source": "Device: Any connected controller",
+      "translation": "* DEVICE: ANY CONNECTED CONTROLLER >>>!"
+    },
+    {
+      "source": "Device: OpenXR VR controllers",
+      "translation": "* DEVICE: OPENXR VR CONTROLLERS >>>!"
+    },
+    {
+      "source": "Device: {0}",
+      "translation": "* DEVICE: {0} >>>!"
+    },
+    {
       "source": "Diagnostic replay is waiting for commander identity from the imported journal.",
       "translation": "* DIAGNOSTIC REPLAY IS WAITING FOR COMMANDER IDENTITY FROM THE IMPORTED JOURNAL. >>>!"
     },
@@ -269791,6 +270027,10 @@
     {
       "source": "Disconnect Google Drive before replacing its application setup.",
       "translation": "* DISCONNECT GOOGLE DRIVE BEFORE REPLACING ITS APPLICATION SETUP. >>>!"
+    },
+    {
+      "source": "Disconnected controller",
+      "translation": "* DISCONNECTED CONTROLLER >>>!"
     },
     {
       "source": "Discord",
@@ -274769,12 +275009,8 @@
       "translation": "* HISTORYTONS >>>!"
     },
     {
-      "source": "Hold a key combination, then release all keys to save. Esc cancels; Backspace or Delete clears.",
-      "translation": "* HOLD A KEY COMBINATION, THEN RELEASE ALL KEYS TO SAVE. ESC CANCELS; BACKSPACE OR DELETE CLEARS. >>>!"
-    },
-    {
-      "source": "Hold a keyboard shortcut or controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
-      "translation": "* HOLD A KEYBOARD SHORTCUT OR CONTROLLER BUTTONS, THEN RELEASE TO SAVE. ESC CANCELS; BACKSPACE OR DELETE CLEARS. >>>!"
+      "source": "Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
+      "translation": "* HOLD KEYS, CONTROLLER BUTTONS, OR OPENXR VR CONTROLLER BUTTONS, THEN RELEASE TO SAVE. ESC CANCELS; BACKSPACE OR DELETE CLEARS. >>>!"
     },
     {
       "source": "Home system",
@@ -276955,6 +277191,10 @@
     {
       "source": "List route destinations where the carrier can refill. One per line.",
       "translation": "* LIST ROUTE DESTINATIONS WHERE THE CARRIER CAN REFILL. ONE PER LINE. >>>!"
+    },
+    {
+      "source": "Listen to every connected SDL gamepad, joystick, or HOTAS with per-binding device matching.",
+      "translation": "* LISTEN TO EVERY CONNECTED SDL GAMEPAD, JOYSTICK, OR HOTAS WITH PER-BINDING DEVICE MATCHING. >>>!"
     },
     {
       "source": "Listening for live carrier jump events while SrvSurvey is running.",
@@ -287121,8 +287361,8 @@
       "translation": "* SDL CONTROLLER INPUT COULD NOT START: {0} >>>!"
     },
     {
-      "source": "SDL supports standard gamepads, joysticks, and HOTAS devices. Select a device, enable it, then click a shortcut field and press controller buttons to assign them. Input is accepted while SrvSurvey or Elite Dangerous has focus.",
-      "translation": "* SDL SUPPORTS STANDARD GAMEPADS, JOYSTICKS, AND HOTAS DEVICES. SELECT A DEVICE, ENABLE IT, THEN CLICK A SHORTCUT FIELD AND PRESS CONTROLLER BUTTONS TO ASSIGN THEM. INPUT IS ACCEPTED WHILE SRVSURVEY OR ELITE DANGEROUS HAS FOCUS. >>>!"
+      "source": "SDL supports standard gamepads, joysticks, and HOTAS devices. Choose All connected controllers or a single device, enable controller input, then click any shortcut field and press buttons to assign them per device. OpenXR VR controller buttons can also be captured while VR overlays are connected.",
+      "translation": "* SDL SUPPORTS STANDARD GAMEPADS, JOYSTICKS, AND HOTAS DEVICES. CHOOSE ALL CONNECTED CONTROLLERS OR A SINGLE DEVICE, ENABLE CONTROLLER INPUT, THEN CLICK ANY SHORTCUT FIELD AND PRESS BUTTONS TO ASSIGN THEM PER DEVICE. OPENXR VR CONTROLLER BUTTONS CAN ALSO BE CAPTURED WHILE VR OVERLAYS ARE CONNECTED. >>>!"
     },
     {
       "source": "SEARCH",
@@ -297013,8 +297253,8 @@
       "translation": "* USE THIS SHORTCUT TO MAKE EXISTING LIVE OVERLAYS CLICKABLE AND DRAGGABLE. USE IT AGAIN TO SAVE POSITIONS AND RESTORE CLICK-THROUGH MODE; IT NEVER OPENS THE FULL EDITOR. >>>!"
     },
     {
-      "source": "Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode.",
-      "translation": "* USE THIS SHORTCUT TO SWITCH STEAMVR, VDXR, WIVRN, OR MONADO OVERLAYS BETWEEN CLICK-THROUGH AND CONTROLLER-POINTER INTERACTION. ON OPENXR ROUTES (VDXR, WIVRN, MONADO), POINT AT A PANEL: TRIGGER CLICKS, GRIP RIGHT-CLICKS, AND THUMBSTICK OR TRACKPAD SCROLLS. USE THE SHORTCUT AGAIN TO RESTORE CLICK-THROUGH MODE. >>>!"
+      "source": "Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. Bind keyboard keys, SDL controller/HOTAS buttons, or OpenXR VR controller buttons directly here. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode.",
+      "translation": "* USE THIS SHORTCUT TO SWITCH STEAMVR, VDXR, WIVRN, OR MONADO OVERLAYS BETWEEN CLICK-THROUGH AND CONTROLLER-POINTER INTERACTION. BIND KEYBOARD KEYS, SDL CONTROLLER/HOTAS BUTTONS, OR OPENXR VR CONTROLLER BUTTONS DIRECTLY HERE. ON OPENXR ROUTES (VDXR, WIVRN, MONADO), POINT AT A PANEL: TRIGGER CLICKS, GRIP RIGHT-CLICKS, AND THUMBSTICK OR TRACKPAD SCROLLS. USE THE SHORTCUT AGAIN TO RESTORE CLICK-THROUGH MODE. >>>!"
     },
     {
       "source": "UseAutomaticSourceFolder",
@@ -297619,6 +297859,10 @@
     {
       "source": "Waiting for a complete ship loadout.",
       "translation": "* WAITING FOR A COMPLETE SHIP LOADOUT. >>>!"
+    },
+    {
+      "source": "Waiting for a controller to connect...",
+      "translation": "* WAITING FOR A CONTROLLER TO CONNECT... >>>!"
     },
     {
       "source": "Waiting for a current system.",
@@ -301985,6 +302229,10 @@
       "translation": "* URN >>>!"
     },
     {
+      "source": "usb",
+      "translation": "* USB >>>!"
+    },
+    {
       "source": "usb:{0}:{1}:{2}:{3}",
       "translation": "* USB:{0}:{1}:{2}:{3} >>>!"
     },
@@ -302263,6 +302511,10 @@
     {
       "source": "{0} (BodyID {1})",
       "translation": "* {0} (BODYID {1}) >>>!"
+    },
+    {
+      "source": "{0} (disconnected)",
+      "translation": "* {0} (DISCONNECTED) >>>!"
     },
     {
       "source": "{0} (owner)",

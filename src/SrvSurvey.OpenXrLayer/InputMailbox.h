@@ -1,4 +1,5 @@
 #pragma once
+#include "OpenXrControllerProfiles.h"
 #include "PointerInteraction.h"
 #include <atomic>
 #include <openxr/openxr.h>
@@ -14,6 +15,7 @@ class InputMailbox
     uint64_t generation = 0;
     int64_t nextAttempt = 0;
     bool edvrInput = false;
+    bool vrShortcuts = false;
 
   public:
     explicit InputMailbox(std::wstring customPath = {}) : path(std::move(customPath))
@@ -69,12 +71,15 @@ class InputMailbox
         }
         if (data && (data->eventSequence & 1u))
             InterlockedIncrement(reinterpret_cast<volatile LONG *>(&data->eventSequence));
+        if (data && (data->vrButtonSequence & 1u))
+            InterlockedIncrement(reinterpret_cast<volatile LONG *>(&data->vrButtonSequence));
         return data != nullptr;
     }
     bool Requested(int64_t now, bool &newPublisher)
     {
         newPublisher = false;
         edvrInput = false;
+        vrShortcuts = false;
         if (!Open(now))
             return false;
         for (int attempt = 0; attempt < 3; ++attempt)
@@ -87,6 +92,7 @@ class InputMailbox
             uint64_t token = data->generation;
             uint32_t frameInput = data->edvrInput;
             uint64_t optInGeneration = data->edvrGeneration;
+            uint32_t shortcutFlag = data->vrShortcutsEnabled;
             MemoryBarrier();
             if (before != InterlockedCompareExchange(reinterpret_cast<volatile LONG *>(&data->controlSequence), 0, 0))
                 continue;
@@ -96,11 +102,13 @@ class InputMailbox
             newPublisher = generation != token;
             generation = token;
             edvrInput = frameInput == 1 && token != 0 && optInGeneration == token;
+            vrShortcuts = shortcutFlag != 0;
             return enabled != 0;
         }
         return false;
     }
     bool EdvrInputRequested() const { return edvrInput; }
+    bool VrShortcutsRequested() const { return vrShortcuts; }
 
     void Report(int64_t now, uint32_t state, XrResult error = XR_SUCCESS, uint32_t source = 0)
     {
@@ -124,6 +132,23 @@ class InputMailbox
         for (const auto &event : events)
             data->events[count++ % srvsurvey::InputEventCapacity] = event;
         data->eventCount = count;
+        MemoryBarrier();
+        InterlockedIncrement(sequence);
+    }
+    void WriteVrButtons(std::span<const srvsurvey::VrShortcutButtonEvent> events)
+    {
+        if (!data || events.empty())
+            return;
+        auto *sequence = reinterpret_cast<volatile LONG *>(&data->vrButtonSequence);
+        InterlockedIncrement(sequence);
+        uint32_t count = data->vrButtonCount;
+        for (const auto &event : events)
+        {
+            uint16_t packed = static_cast<uint16_t>((event.button & srvsurvey::VrButtonIndexMask) |
+                                                    (event.pressed ? srvsurvey::VrButtonPressedFlag : 0u));
+            data->vrButtonEvents[count++ % srvsurvey::VrButtonEventCapacity] = packed;
+        }
+        data->vrButtonCount = count;
         MemoryBarrier();
         InterlockedIncrement(sequence);
     }

@@ -9,11 +9,13 @@ std::vector<XrPath> rejectedProfiles;
 std::vector<XrActionSet> attachedSets;
 std::vector<XrActiveActionSet> synchronizedSets;
 std::map<XrAction, XrActionSet> actionOwners;
+std::map<XrAction, std::string> actionNames;
 const void *inputNext = nullptr;
 XrResult syncResult = XR_SUCCESS, attachResult = XR_SUCCESS;
 uint32_t attachCalls = 0;
 bool failMergedSuggestion = false, failActionSpace = false, failMergedAttach = false;
 uint32_t controllerButtons = 0;
+uint32_t shortcutButtonsMask = 0;
 XrResult XRAPI_CALL InputPath(XrInstance, const char *name, XrPath *output)
 {
     auto [it, inserted] = testPaths.emplace(name, testPaths.size() + 1);
@@ -38,6 +40,7 @@ XrResult XRAPI_CALL InputCreateAction(XrActionSet set, const XrActionCreateInfo 
     Require(info->countSubactionPaths == 2, "Create two-handed actions");
     *output = reinterpret_cast<XrAction>(nextInputHandle++);
     actionOwners[*output] = set;
+    actionNames[*output] = info->actionName;
     return XR_SUCCESS;
 }
 XrResult XRAPI_CALL InputSuggest(XrInstance, const XrInteractionProfileSuggestedBinding *info)
@@ -91,6 +94,23 @@ XrResult XRAPI_CALL InputPose(XrSession, const XrActionStateGetInfo *info, XrAct
 XrResult XRAPI_CALL InputBoolean(XrSession, const XrActionStateGetInfo *info, XrActionStateBoolean *value)
 {
     value->isActive = InputActionActive(info) ? XR_TRUE : XR_FALSE;
+    auto nameIt = actionNames.find(info->action);
+    if (nameIt != actionNames.end())
+    {
+        static constexpr std::array<const char *, 6> shortcutNames{
+            "vr_face_primary", "vr_face_secondary", "vr_menu", "vr_stick", "vr_grip", "vr_trigger"};
+        for (size_t idx = 0; idx < shortcutNames.size(); ++idx)
+        {
+            if (nameIt->second == shortcutNames[idx])
+            {
+                auto leftIt = testPaths.find("/user/hand/left");
+                size_t hand = (leftIt != testPaths.end() && info->subactionPath == leftIt->second) ? 0 : 1;
+                bool pressed = (shortcutButtonsMask & (1u << static_cast<uint32_t>(hand * 6 + idx))) != 0;
+                value->currentState = value->isActive && pressed ? XR_TRUE : XR_FALSE;
+                return XR_SUCCESS;
+            }
+        }
+    }
     value->currentState = value->isActive && controllerButtons ? XR_TRUE : XR_FALSE;
     return XR_SUCCESS;
 }
@@ -142,6 +162,23 @@ class InputFixture
         MemoryBarrier();
         ++header->controlSequence;
     }
+    void EnableVrShortcuts(bool enabled)
+    {
+        ++header->controlSequence;
+        header->vrShortcutsEnabled = enabled ? 1 : 0;
+        header->controlTime = clock();
+        MemoryBarrier();
+        ++header->controlSequence;
+    }
+    bool HasVrButton(uint32_t start, VrShortcutButton button, bool pressed)
+    {
+        uint16_t expected = static_cast<uint16_t>((static_cast<uint32_t>(button) & VrButtonIndexMask) |
+                                                  (pressed ? VrButtonPressedFlag : 0u));
+        for (uint32_t i = start; i < header->vrButtonCount; ++i)
+            if (header->vrButtonEvents[i % VrButtonEventCapacity] == expected)
+                return true;
+        return false;
+    }
     bool Has(uint32_t start, PointerKind kind)
     {
         for (uint32_t i = start; i < header->eventCount; ++i)
@@ -165,8 +202,8 @@ void TestBindings(Session &session, InputFixture &input)
     EnsureInput(instance);
     Require(instance.input && instance.input->ready && acceptedProfileSuggestions.empty(),
             "Do not suggest profiles before observing the application's input configuration");
-    Require(priorities == std::vector<uint32_t>({0, 1000}),
-            "Share aim poses and capture buttons only in active high-priority set");
+    Require(priorities == std::vector<uint32_t>({0, 1000, 0}),
+            "Share aim poses and shortcuts at priority 0 and capture pointer buttons only in high-priority set");
     XrActionSuggestedBinding gameBinding{reinterpret_cast<XrAction>(uintptr_t(44)), 45};
     XrInteractionProfileSuggestedBinding rejected{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
     rejected.countSuggestedBindings = 1;
@@ -182,14 +219,14 @@ void TestBindings(Session &session, InputFixture &input)
     bindings.interactionProfile = testPaths.at("/interaction_profiles/oculus/touch_controller");
     bindings.countSuggestedBindings = 1;
     bindings.suggestedBindings = &gameBinding;
-    Require(LayerSuggestBindings(instance.handle, &bindings) == XR_SUCCESS && suggested.size() == 11 &&
+    Require(LayerSuggestBindings(instance.handle, &bindings) == XR_SUCCESS && suggested.size() == 22 &&
                 suggested[0].action == gameBinding.action && inputNext == &chain,
             "Merge app Touch suggestions without replacing game bindings or extension chain");
     Require(acceptedProfileSuggestions.size() == 1 &&
                 !acceptedProfileSuggestions.contains(testPaths.at("/interaction_profiles/valve/index_controller")),
             "Touch-only games retain their selected profile even when Index emulation is available");
     bindings.interactionProfile = testPaths.at("/interaction_profiles/htc/vive_controller");
-    Require(LayerSuggestBindings(instance.handle, &bindings) == XR_SUCCESS && suggested.size() == 11 &&
+    Require(LayerSuggestBindings(instance.handle, &bindings) == XR_SUCCESS && suggested.size() == 19 &&
                 suggested[0].action == gameBinding.action && inputNext == &chain &&
                 std::any_of(suggested.begin(), suggested.end(),
                             [](const auto &binding) {
@@ -202,7 +239,7 @@ void TestBindings(Session &session, InputFixture &input)
     attach.next = &chain;
     attach.countActionSets = 1;
     attach.actionSets = &gameSet;
-    Require(LayerAttachSets(session.handle, &attach) == XR_SUCCESS && attachedSets.size() == 3 &&
+    Require(LayerAttachSets(session.handle, &attach) == XR_SUCCESS && attachedSets.size() == 4 &&
                 attachedSets[0] == gameSet && inputNext == &chain && instance.inputSessions == 1,
             "Append own sets to OpenComposite's one-shot attachment");
     Require(attach.countActionSets == 1 && attach.actionSets == &gameSet, "Preserve app attach arguments");
@@ -212,7 +249,7 @@ void TestBindings(Session &session, InputFixture &input)
     EnsureInput(instance);
     Require(instance.input->sets == firstGeneration, "Graphics restart reuses existing action sets");
     Require(LayerSuggestBindings(instance.handle, &bindings) == XR_SUCCESS && instance.input->sets != firstGeneration &&
-                destroyedActionSets == 2 && suggested.size() == 11,
+                destroyedActionSets == 3 && suggested.size() == 22,
             "Replace attached discovery generation when real input bindings follow session restart");
     Require(LayerAttachSets(session.handle, &attach) == XR_SUCCESS, "Attach fresh real-input generation");
     session.input->focused = true;
@@ -242,6 +279,31 @@ void TestBindings(Session &session, InputFixture &input)
     input.Enable(false);
     LayerSyncActions(session.handle, &sync);
     Require(synchronizedSets.size() == 1, "Toggle off immediately restores game-only input sync");
+    input.EnableVrShortcuts(true);
+    shortcutButtonsMask = 1u << static_cast<uint32_t>(VrShortcutButton::LeftFacePrimary);
+    uint32_t vrStart = input.header->vrButtonCount;
+    Require(LayerSyncActions(session.handle, &sync) == XR_SUCCESS && synchronizedSets.size() == 2 &&
+                synchronizedSets[0].actionSet == gameSet &&
+                synchronizedSets[1].actionSet == instance.input->sets[2],
+            "VR shortcuts activate only priority-0 shortcut set alongside game sync when pointer interaction is off");
+    Require(input.HasVrButton(vrStart, VrShortcutButton::LeftFacePrimary, true),
+            "VR shortcut button press is published to mailbox ring buffer");
+    shortcutButtonsMask = 0;
+    vrStart = input.header->vrButtonCount;
+    Require(LayerSyncActions(session.handle, &sync) == XR_SUCCESS &&
+                input.HasVrButton(vrStart, VrShortcutButton::LeftFacePrimary, false),
+            "VR shortcut button release is published to mailbox ring buffer");
+    shortcutButtonsMask = 1u << static_cast<uint32_t>(VrShortcutButton::LeftFacePrimary);
+    Require(LayerSyncActions(session.handle, &sync) == XR_SUCCESS, "Press VR shortcut button before focus loss");
+    vrStart = input.header->vrButtonCount;
+    session.input->CancelShortcuts();
+    Require(input.header->vrButtonCount == vrStart + 1 &&
+                input.header->vrButtonEvents[vrStart % VrButtonEventCapacity] == static_cast<uint16_t>(VrShortcutResetButton),
+            "Shortcut cancellation emits distinct reset sentinel rather than a synthetic release");
+    shortcutButtonsMask = 0;
+    input.EnableVrShortcuts(false);
+    LayerSyncActions(session.handle, &sync);
+    Require(synchronizedSets.size() == 1, "Disabling VR shortcuts restores game-only sync");
     input.Enable(true);
     input.header->controlTime = Now() - 4000;
     LayerSyncActions(session.handle, &sync);

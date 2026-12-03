@@ -14,7 +14,7 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
     private readonly Func<bool> suppressShortcuts;
     private readonly OverlayHostKind host;
     private readonly GlobalInputBindingRouter router;
-    private readonly ControllerChordTracker tracker = new();
+    private readonly Dictionary<string, ControllerChordTracker> trackersByDevice = new(StringComparer.Ordinal);
     private GlobalInputSettings settings;
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -204,16 +204,23 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
         {
             lock (trackerLock)
             {
-                tracker.Clear();
+                trackersByDevice.Clear();
             }
 
             return;
         }
 
+        string deviceKey = change.TrackerKey;
         string? chord;
         lock (trackerLock)
         {
-            chord = tracker.UpdateToken(change.Token, change.IsPressed);
+            if (!trackersByDevice.TryGetValue(deviceKey, out ControllerChordTracker? deviceTracker))
+            {
+                deviceTracker = new ControllerChordTracker();
+                trackersByDevice[deviceKey] = deviceTracker;
+            }
+
+            chord = deviceTracker.UpdateToken(change.Token, change.IsPressed);
         }
 
         GlobalInputSettings currentSettings = Volatile.Read(ref settings);
@@ -221,7 +228,7 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
             chord is null
             || !currentSettings.ControllerEnabled
             || !IsInputContextActive()
-            || !router.TryResolve(chord, out GlobalInputAction action)
+            || !router.TryResolve(chord, change.DeviceId, out GlobalInputAction action, change.Device)
         )
         {
             return;
@@ -261,11 +268,22 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
             return;
         }
 
-        if (!update.IsConnected)
+        if (update.DisconnectedTrackerKey is { } disconnectedTrackerKey)
         {
             lock (trackerLock)
             {
-                tracker.Clear();
+                trackersByDevice.Remove(disconnectedTrackerKey);
+                if (update.DisconnectedDeviceId is { } disconnectedDeviceId)
+                {
+                    trackersByDevice.Remove(disconnectedDeviceId);
+                }
+            }
+        }
+        else if (!update.IsConnected)
+        {
+            lock (trackerLock)
+            {
+                trackersByDevice.Clear();
             }
         }
 
@@ -322,7 +340,7 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
         cancellation?.Cancel();
         lock (trackerLock)
         {
-            tracker.Clear();
+            trackersByDevice.Clear();
         }
 
         return task;

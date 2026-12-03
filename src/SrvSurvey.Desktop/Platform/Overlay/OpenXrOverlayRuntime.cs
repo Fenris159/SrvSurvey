@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using SrvSurvey.Desktop.Input;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
@@ -14,6 +15,7 @@ public sealed class OpenXrOverlayRuntime : IVrOverlayRuntime
     private OpenXrFrameBridge? bridge;
     private uint originRevision;
     private bool interactionEnabled;
+    private bool vrShortcutsEnabled;
     private int nextFrameSortOrder;
     private readonly Dictionary<ulong, string> identities = [];
 
@@ -65,6 +67,7 @@ public sealed class OpenXrOverlayRuntime : IVrOverlayRuntime
         {
             bridge ??= createBridge();
             bridge.SetEdvrControllerInput(edvrControllerInput());
+            bridge.SetVrShortcutsEnabled(vrShortcutsEnabled);
             if (!IsInitialized)
             {
                 bridge.Publish(OpenXrFramePacket.Encode(frames, originRevision));
@@ -247,10 +250,22 @@ public sealed class OpenXrOverlayRuntime : IVrOverlayRuntime
         return result;
     }
 
+    public void SetVrShortcutsEnabled(bool enabled)
+    {
+        vrShortcutsEnabled = enabled;
+        bridge?.SetVrShortcutsEnabled(enabled);
+    }
+
+    public IReadOnlyList<VrControllerButtonEvent> PollControllerButtons()
+    {
+        return IsInitialized && bridge is not null ? bridge.ReadVrButtonEvents() : [];
+    }
+
     public void Shutdown()
     {
         IsInitialized = false;
         interactionEnabled = false;
+        vrShortcutsEnabled = false;
         nextFrameSortOrder = 0;
         identities.Clear();
         activeOverlayIds.Clear();

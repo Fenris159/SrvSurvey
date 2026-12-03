@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.IO.MemoryMappedFiles;
 using System.Numerics;
+using SrvSurvey.Desktop.Input;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.Tests.Platform;
@@ -544,6 +545,38 @@ public sealed class OpenXrOverlayTests : IDisposable
         {
             Directory.Delete(directory, true);
         }
+    }
+
+    [Fact]
+    public void OpenXrRuntimeAndRouterForwardVrShortcutsWhilePointerInteractionIsOff()
+    {
+        using var runtime = new OpenXrOverlayRuntime(
+            () => new OpenXrFrameBridge(MailboxPath, () => Now),
+            platformSupported: () => true
+        );
+        using var router = new VrOverlayRuntimeRouter(() => VrPlatformProfileCatalog.MetaVdxrProfileId, _ => runtime);
+        router.SetVrShortcutsEnabled(true);
+        Assert.Empty(router.PollControllerButtons());
+
+        Assert.False(router.Probe().HeadsetPresent);
+        WriteState(OpenXrLayerState.Ready, Now);
+        Assert.True(router.Probe().HeadsetPresent);
+        Assert.True(router.Initialize().Succeeded);
+
+        using var nativeInput = new OpenXrInputWriter(MailboxPath + OpenXrInputBridge.FileSuffix);
+        Assert.Equal(1u, nativeInput.View.ReadUInt32(OpenXrInputBridge.VrShortcutsEnabledOffset));
+        nativeInput.Ready(Now);
+        nativeInput.AddVrButton(VrControllerButton.VrLX, pressed: true);
+        nativeInput.AddVrButton(VrControllerButton.VrLX, pressed: false);
+
+        IReadOnlyList<VrControllerButtonEvent> events = router.PollControllerButtons();
+        Assert.Equal(
+            [
+                new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: true),
+                new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: false),
+            ],
+            events
+        );
     }
 
     private OpenXrOverlayRuntime Runtime() => new(() => new OpenXrFrameBridge(MailboxPath, () => Now), () => true);

@@ -777,11 +777,23 @@ int main()
             fallback.Initialize();
             Require(fallback.PrepareBindings() && acceptedProfileSuggestions.size() == 5,
                     "Attachment-time fallback binds all five core profiles when the game has no input bindings");
-            for (const char *profile :
-                 {"/interaction_profiles/oculus/touch_controller", "/interaction_profiles/valve/index_controller",
-                  "/interaction_profiles/microsoft/motion_controller", "/interaction_profiles/htc/vive_controller"})
-                Require(acceptedProfileSuggestions.at(testPaths.at(profile)).size() == 10,
-                        "Core full-controller fallback profiles bind both hands' aim, buttons and scroll");
+            const std::array<std::pair<const char *, size_t>, 4> expectedFullProfiles{{
+                {"/interaction_profiles/oculus/touch_controller", 21},
+                {"/interaction_profiles/valve/index_controller", 20},
+                {"/interaction_profiles/microsoft/motion_controller", 18},
+                {"/interaction_profiles/htc/vive_controller", 18},
+            }};
+            for (const auto &[profile, expectedCount] : expectedFullProfiles)
+                Require(acceptedProfileSuggestions.at(testPaths.at(profile)).size() == expectedCount,
+                        "Core full-controller fallback profiles bind both hands' aim, pointer, scroll and shortcut actions");
+            const auto &touchBindings =
+                acceptedProfileSuggestions.at(testPaths.at("/interaction_profiles/oculus/touch_controller"));
+            Require(std::none_of(touchBindings.begin(), touchBindings.end(),
+                                 [&](const auto &binding) {
+                                     auto it = testPaths.find("/user/hand/right/input/menu/click");
+                                     return it != testPaths.end() && binding.binding == it->second;
+                                 }),
+                    "Touch profile never binds unsupported right /input/menu/click");
         }
         acceptedProfileSuggestions.clear();
         {
@@ -808,7 +820,7 @@ int main()
             Require(
                 simple.ready && simple.PrepareBindings() && acceptedProfileSuggestions.size() == 1 &&
                     acceptedProfileSuggestions.at(testPaths.at("/interaction_profiles/khr/simple_controller")).size() ==
-                        4,
+                        8,
                 "An unsupported vendor profile cannot disable a runtime's working simple-controller fallback");
         }
         rejectedProfiles.clear();

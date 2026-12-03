@@ -13,16 +13,35 @@ public interface IControllerInputBackend
     );
 }
 
-public sealed record ControllerInputChange(string Token, bool IsPressed);
+public sealed record ControllerInputChange(
+    string Token,
+    bool IsPressed,
+    string? DeviceId = null,
+    string? DeviceName = null,
+    ControllerDeviceInfo? Device = null,
+    bool IsReset = false
+)
+{
+    internal string TrackerKey =>
+        Device is { InstanceId: > 0 } info ? $"#sdl:{info.InstanceId}" : (DeviceId ?? string.Empty);
+}
 
-public sealed record ControllerBackendStatus(bool IsConnected, string Message);
+public sealed record ControllerBackendStatus(
+    bool IsConnected,
+    string Message,
+    string? DisconnectedDeviceId = null,
+    uint? DisconnectedInstanceId = null
+)
+{
+    internal string? DisconnectedTrackerKey =>
+        DisconnectedInstanceId is > 0 ? $"#sdl:{DisconnectedInstanceId}" : DisconnectedDeviceId;
+}
 
 public sealed class SdlControllerInputBackend : IControllerInputBackend
 {
     private const int TriggerThreshold = 30_000;
     private const int EventBufferSize = 32;
     private const int PollDelayMilliseconds = 12;
-    private const int ReconnectDelayMilliseconds = 1_000;
     private const SDL.InitFlags InputSubsystems = SDL.InitFlags.Joystick | SDL.InitFlags.Gamepad;
     private static readonly SemaphoreSlim SdlLifecycleGate = new(1, 1);
 
@@ -65,16 +84,7 @@ public sealed class SdlControllerInputBackend : IControllerInputBackend
         bool initialized = false;
         try
         {
-            await SdlLifecycleGate.WaitAsync(cancellationToken);
-            try
-            {
-                initialized = await Dispatcher.UIThread.InvokeAsync(() => SDL.InitSubSystem(InputSubsystems));
-            }
-            finally
-            {
-                SdlLifecycleGate.Release();
-            }
-
+            initialized = await InitializeSdlAsync(cancellationToken).ConfigureAwait(false);
             if (!initialized)
             {
                 onStatusChanged(
@@ -87,48 +97,8 @@ public sealed class SdlControllerInputBackend : IControllerInputBackend
             }
 
             SDL.SetGamepadEventsEnabled(enabled: true);
-
-            while (!cancellationToken.IsCancellationRequested)
-            {
-                SDL.UpdateJoysticks();
-                ControllerDeviceInfo? device = FindDevice(deviceId);
-                if (device is null)
-                {
-                    onStatusChanged(
-                        new ControllerBackendStatus(IsConnected: false, "Waiting for the selected controller...")
-                    );
-                    await Task.Delay(ReconnectDelayMilliseconds, cancellationToken).ConfigureAwait(false);
-                    continue;
-                }
-
-                using OpenController controller = Open(device);
-                if (!controller.IsOpen)
-                {
-                    onStatusChanged(
-                        new ControllerBackendStatus(IsConnected: false, $"Could not open {device.Name}: {GetError()}")
-                    );
-                    await Task.Delay(ReconnectDelayMilliseconds, cancellationToken).ConfigureAwait(false);
-                    continue;
-                }
-
-                onStatusChanged(
-                    new ControllerBackendStatus(IsConnected: true, $"Controller input is active: {device.Name}.")
-                );
-                if (controller.IsGamepad)
-                {
-                    await MonitorGamepadAsync(controller, onInputChanged, cancellationToken).ConfigureAwait(false);
-                }
-                else
-                {
-                    await PollJoystickAsync(controller, onInputChanged, cancellationToken).ConfigureAwait(false);
-                }
-                onStatusChanged(
-                    new ControllerBackendStatus(
-                        IsConnected: false,
-                        $"{device.Name} disconnected; waiting for it to return..."
-                    )
-                );
-            }
+            await MonitorControllersAsync(deviceId, onInputChanged, onStatusChanged, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -153,137 +123,63 @@ public sealed class SdlControllerInputBackend : IControllerInputBackend
         {
             if (initialized)
             {
-                await SdlLifecycleGate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
-                try
-                {
-                    await Dispatcher.UIThread.InvokeAsync(() => SDL.QuitSubSystem(InputSubsystems));
-                }
-                finally
-                {
-                    SdlLifecycleGate.Release();
-                }
+                await QuitSdlAsync().ConfigureAwait(false);
             }
         }
     }
 
-    private static ControllerDeviceInfo? FindDevice(string deviceId)
+    private static async Task<bool> InitializeSdlAsync(CancellationToken cancellationToken)
     {
-        uint[] instanceIds = SDL.GetJoysticks(out _) ?? [];
-        ControllerDeviceInfo[] devices = SdlControllerDeviceProvider.BuildDevices(
-            instanceIds.Select(SdlControllerDeviceProvider.CreateDevice)
-        );
-        return SdlControllerDeviceProvider.MatchDevice(devices, deviceId);
-    }
-
-    private static OpenController Open(ControllerDeviceInfo device)
-    {
-        if (SDL.IsGamepad(device.InstanceId))
+        await SdlLifecycleGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            nint gamepad = SDL.OpenGamepad(device.InstanceId);
-            return new OpenController(
-                device,
-                gamepad == IntPtr.Zero ? IntPtr.Zero : SDL.GetGamepadJoystick(gamepad),
-                gamepad
-            );
+            return await Dispatcher.UIThread.InvokeAsync(() => SDL.InitSubSystem(InputSubsystems));
         }
-
-        return new OpenController(device, SDL.OpenJoystick(device.InstanceId), gamepad: IntPtr.Zero);
+        finally
+        {
+            SdlLifecycleGate.Release();
+        }
     }
 
-    private static async Task MonitorGamepadAsync(
-        OpenController controller,
+    private static async Task QuitSdlAsync()
+    {
+        await SdlLifecycleGate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+        try
+        {
+            await Dispatcher.UIThread.InvokeAsync(() => SDL.QuitSubSystem(InputSubsystems));
+        }
+        finally
+        {
+            SdlLifecycleGate.Release();
+        }
+    }
+
+    private static async Task MonitorControllersAsync(
+        string deviceId,
         Action<ControllerInputChange> onInputChanged,
+        Action<ControllerBackendStatus> onStatusChanged,
         CancellationToken cancellationToken
     )
     {
-        var state = new SdlGamepadInputState(onInputChanged);
-        SynchronizeGamepadState(controller.Gamepad, state);
+        using var session = new SdlMultiControllerSession(
+            deviceId,
+            NativeSdlControllerMonitorHost.Instance,
+            onInputChanged,
+            onStatusChanged
+        );
         var events = new SDL.Event[EventBufferSize];
-        while (!cancellationToken.IsCancellationRequested && SDL.JoystickConnected(controller.Joystick))
+        while (!cancellationToken.IsCancellationRequested)
         {
             SDL.UpdateGamepads();
-            bool connected = DrainGamepadEvents(controller.Device.InstanceId, state, events);
-            if (!connected)
-            {
-                break;
-            }
-
+            SDL.UpdateJoysticks();
+            session.Step(events, Environment.TickCount64);
             await Task.Delay(PollDelayMilliseconds, cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private static bool DrainGamepadEvents(uint instanceId, SdlGamepadInputState state, SDL.Event[] events)
+    internal static void SynchronizeGamepadState(IntPtr gamepad, SdlGamepadInputState state, bool emitChanges = true)
     {
-        state.BeginBatch();
-        try
-        {
-            int count;
-            do
-            {
-                count = SDL.PeepEvents(
-                    events,
-                    events.Length,
-                    SDL.EventAction.GetEvent,
-                    (uint)SDL.EventType.GamepadAxisMotion,
-                    (uint)SDL.EventType.GamepadSteamHandleUpdated
-                );
-                if (count < 0)
-                {
-                    throw new InvalidOperationException($"Could not read SDL gamepad events: {GetError()}");
-                }
-
-                for (int index = 0; index < count; index++)
-                {
-                    if (!ProcessGamepadEvent(instanceId, state, in events[index]))
-                    {
-                        return false;
-                    }
-                }
-            } while (count == events.Length);
-
-            return true;
-        }
-        finally
-        {
-            state.EndBatch();
-        }
-    }
-
-    private static bool ProcessGamepadEvent(uint instanceId, SdlGamepadInputState state, in SDL.Event inputEvent)
-    {
-        var type = (SDL.EventType)inputEvent.Type;
-        if (type is SDL.EventType.GamepadButtonDown or SDL.EventType.GamepadButtonUp)
-        {
-            if (inputEvent.GButton.Which == instanceId)
-            {
-                state.UpdateButton((SDL.GamepadButton)inputEvent.GButton.Button, inputEvent.GButton.Down);
-            }
-
-            return true;
-        }
-
-        if (type == SDL.EventType.GamepadAxisMotion)
-        {
-            if (inputEvent.GAxis.Which == instanceId)
-            {
-                state.UpdateAxis((SDL.GamepadAxis)inputEvent.GAxis.Axis, inputEvent.GAxis.Value);
-            }
-
-            return true;
-        }
-
-        if (type != SDL.EventType.GamepadRemoved || inputEvent.GDevice.Which != instanceId)
-        {
-            return true;
-        }
-
-        state.Clear();
-        return false;
-    }
-
-    private static void SynchronizeGamepadState(IntPtr gamepad, SdlGamepadInputState state)
-    {
-        state.BeginBatch();
+        state.BeginBatch(suppressEvents: !emitChanges);
         try
         {
             foreach (SDL.GamepadButton button in StandardButtons)
@@ -304,33 +200,7 @@ public sealed class SdlControllerInputBackend : IControllerInputBackend
         }
     }
 
-    private static async Task PollJoystickAsync(
-        OpenController controller,
-        Action<ControllerInputChange> onInputChanged,
-        CancellationToken cancellationToken
-    )
-    {
-        HashSet<string> previous = [];
-        while (!cancellationToken.IsCancellationRequested && SDL.JoystickConnected(controller.Joystick))
-        {
-            SDL.UpdateJoysticks();
-            HashSet<string> current = ReadJoystick(controller);
-            foreach (string? token in previous.Except(current))
-            {
-                onInputChanged(new ControllerInputChange(token, IsPressed: false));
-            }
-
-            foreach (string? token in current.Except(previous))
-            {
-                onInputChanged(new ControllerInputChange(token, IsPressed: true));
-            }
-
-            previous = current;
-            await Task.Delay(PollDelayMilliseconds, cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    private static HashSet<string> ReadJoystick(OpenController controller)
+    internal static HashSet<string> ReadJoystick(SdlOpenController controller)
     {
         HashSet<string> pressed = [];
         int buttonCount = Math.Min(SDL.GetNumJoystickButtons(controller.Joystick), 128);
@@ -386,35 +256,418 @@ public sealed class SdlControllerInputBackend : IControllerInputBackend
         }
     }
 
-    private static string GetError()
+    internal static string GetError()
     {
         string error = SDL.GetError();
         return string.IsNullOrWhiteSpace(error) ? "No native error was reported." : error;
     }
+}
 
-    private sealed class OpenController(ControllerDeviceInfo device, IntPtr joystick, IntPtr gamepad) : IDisposable
+internal readonly record struct SdlOpenController(ControllerDeviceInfo Device, IntPtr Joystick, IntPtr Gamepad)
+{
+    public bool IsGamepad => Gamepad != IntPtr.Zero;
+
+    public bool IsOpen => Joystick != IntPtr.Zero;
+}
+
+internal interface ISdlControllerMonitorHost
+{
+    ControllerDeviceInfo[] DiscoverDevices();
+
+    SdlOpenController Open(ControllerDeviceInfo device);
+
+    bool IsConnected(SdlOpenController controller);
+
+    void Close(SdlOpenController controller);
+
+    void SynchronizeGamepadInitialState(SdlOpenController controller, SdlGamepadInputState state);
+
+    HashSet<string> ReadJoystickTokens(SdlOpenController controller);
+
+    int PeepEvents(SDL.Event[] events);
+
+    string GetError();
+}
+
+internal sealed class NativeSdlControllerMonitorHost : ISdlControllerMonitorHost
+{
+    public static NativeSdlControllerMonitorHost Instance { get; } = new();
+
+    public ControllerDeviceInfo[] DiscoverDevices()
     {
-        public ControllerDeviceInfo Device { get; } = device;
+        uint[] instanceIds = SDL.GetJoysticks(out _) ?? [];
+        return SdlControllerDeviceProvider.BuildDevices(instanceIds.Select(SdlControllerDeviceProvider.CreateDevice));
+    }
 
-        public IntPtr Joystick { get; } = joystick;
-
-        public IntPtr Gamepad { get; } = gamepad;
-
-        public bool IsGamepad => Gamepad != IntPtr.Zero;
-
-        public bool IsOpen => Joystick != IntPtr.Zero;
-
-        public void Dispose()
+    public SdlOpenController Open(ControllerDeviceInfo device)
+    {
+        if (SDL.IsGamepad(device.InstanceId))
         {
-            if (Gamepad != IntPtr.Zero)
+            nint gamepad = SDL.OpenGamepad(device.InstanceId);
+            return new SdlOpenController(
+                device,
+                gamepad == IntPtr.Zero ? IntPtr.Zero : SDL.GetGamepadJoystick(gamepad),
+                gamepad
+            );
+        }
+
+        return new SdlOpenController(device, SDL.OpenJoystick(device.InstanceId), Gamepad: IntPtr.Zero);
+    }
+
+    public bool IsConnected(SdlOpenController controller) => SDL.JoystickConnected(controller.Joystick);
+
+    public void Close(SdlOpenController controller)
+    {
+        if (controller.Gamepad != IntPtr.Zero)
+        {
+            SDL.CloseGamepad(controller.Gamepad);
+        }
+        else if (controller.Joystick != IntPtr.Zero)
+        {
+            SDL.CloseJoystick(controller.Joystick);
+        }
+    }
+
+    public void SynchronizeGamepadInitialState(SdlOpenController controller, SdlGamepadInputState state) =>
+        SdlControllerInputBackend.SynchronizeGamepadState(controller.Gamepad, state, emitChanges: false);
+
+    public HashSet<string> ReadJoystickTokens(SdlOpenController controller) =>
+        SdlControllerInputBackend.ReadJoystick(controller);
+
+    public int PeepEvents(SDL.Event[] events) =>
+        SDL.PeepEvents(
+            events,
+            events.Length,
+            SDL.EventAction.GetEvent,
+            (uint)SDL.EventType.JoystickAxisMotion,
+            (uint)SDL.EventType.GamepadSteamHandleUpdated
+        );
+
+    public string GetError() => SdlControllerInputBackend.GetError();
+}
+
+internal sealed class SdlMultiControllerSession : IDisposable
+{
+    private const int RescanIntervalMilliseconds = 500;
+    private readonly string deviceId;
+    private readonly bool monitorAll;
+    private readonly ISdlControllerMonitorHost host;
+    private readonly Action<ControllerInputChange> onInputChanged;
+    private readonly Action<ControllerBackendStatus> onStatusChanged;
+    private readonly Dictionary<uint, MonitoredController> active = [];
+    private string? lastReportedStatus;
+    private bool lastConnectedState;
+    private long nextRescanTicks;
+
+    public SdlMultiControllerSession(
+        string deviceId,
+        ISdlControllerMonitorHost host,
+        Action<ControllerInputChange> onInputChanged,
+        Action<ControllerBackendStatus> onStatusChanged
+    )
+    {
+        this.deviceId = deviceId;
+        monitorAll = SdlControllerDeviceProvider.IsAllControllersSelection(deviceId);
+        this.host = host;
+        this.onInputChanged = onInputChanged;
+        this.onStatusChanged = onStatusChanged;
+    }
+
+    public void Step(SDL.Event[] events, long nowTicks)
+    {
+        bool topologyChanged = RemoveDisconnectedControllers();
+        if (topologyChanged || nowTicks >= nextRescanTicks)
+        {
+            SyncConnectedControllers();
+            nextRescanTicks = nowTicks + RescanIntervalMilliseconds;
+            ReportMonitoringStatus();
+        }
+
+        if (DrainGamepadEvents(events))
+        {
+            nextRescanTicks = 0;
+        }
+
+        PollRawJoysticks();
+    }
+
+    public void Dispose()
+    {
+        foreach (MonitoredController entry in active.Values)
+        {
+            entry.GamepadState?.Clear();
+            host.Close(entry.Controller);
+        }
+
+        active.Clear();
+    }
+
+    private bool RemoveDisconnectedControllers()
+    {
+        uint[] disconnected = active
+            .Where(pair => !host.IsConnected(pair.Value.Controller))
+            .Select(pair => pair.Key)
+            .ToArray();
+
+        if (disconnected.Length == 0)
+        {
+            return false;
+        }
+
+        foreach (uint instanceId in disconnected)
+        {
+            RemoveAndReportDisconnected(instanceId);
+        }
+
+        return true;
+    }
+
+    private void SyncConnectedControllers()
+    {
+        ControllerDeviceInfo[] discovered = SelectTargets(host.DiscoverDevices());
+        Dictionary<uint, ControllerDeviceInfo> desiredByInstance = discovered.ToDictionary(device => device.InstanceId);
+
+        foreach (uint instanceId in active.Keys.Where(id => !desiredByInstance.ContainsKey(id)).ToArray())
+        {
+            RemoveAndReportDisconnected(instanceId);
+        }
+
+        foreach (ControllerDeviceInfo target in discovered)
+        {
+            if (active.TryGetValue(target.InstanceId, out MonitoredController? existing))
             {
-                SDL.CloseGamepad(Gamepad);
+                existing.UpdateDeviceInfo(target);
+                continue;
             }
-            else if (Joystick != IntPtr.Zero)
+
+            SdlOpenController opened = host.Open(target);
+            if (!opened.IsOpen)
             {
-                SDL.CloseJoystick(Joystick);
+                host.Close(opened);
+                if (!monitorAll)
+                {
+                    onStatusChanged(
+                        new ControllerBackendStatus(
+                            IsConnected: false,
+                            $"Could not open {target.Name}: {host.GetError()}"
+                        )
+                    );
+                }
+                continue;
+            }
+
+            active[target.InstanceId] = CreateMonitoredController(opened);
+        }
+    }
+
+    private void RemoveAndReportDisconnected(uint instanceId)
+    {
+        if (!active.Remove(instanceId, out MonitoredController? removed))
+        {
+            return;
+        }
+
+        string removedId = removed.Device.Id;
+        string removedName = removed.Device.Name;
+        removed.GamepadState?.Clear();
+        host.Close(removed.Controller);
+        onStatusChanged(
+            new ControllerBackendStatus(
+                IsConnected: active.Count > 0,
+                $"{removedName} disconnected; waiting for it to return...",
+                DisconnectedDeviceId: removedId,
+                DisconnectedInstanceId: instanceId
+            )
+        );
+    }
+
+    private ControllerDeviceInfo[] SelectTargets(ControllerDeviceInfo[] discovered)
+    {
+        if (monitorAll)
+        {
+            return discovered;
+        }
+
+        ControllerDeviceInfo? matched = SdlControllerDeviceProvider.MatchDevice(discovered, deviceId);
+        return matched is null ? [] : [matched];
+    }
+
+    private MonitoredController CreateMonitoredController(SdlOpenController opened)
+    {
+        if (opened.IsGamepad)
+        {
+            var entry = new MonitoredController(opened, gamepadState: null, initialJoystickTokens: null);
+            var state = new SdlGamepadInputState(change =>
+                onInputChanged(
+                    change with
+                    {
+                        DeviceId = entry.Device.Id,
+                        DeviceName = entry.Device.Name,
+                        Device = entry.Device,
+                    }
+                )
+            );
+            host.SynchronizeGamepadInitialState(opened, state);
+            entry.AttachGamepadState(state);
+            return entry;
+        }
+
+        return new MonitoredController(opened, gamepadState: null, host.ReadJoystickTokens(opened));
+    }
+
+    private void ReportMonitoringStatus()
+    {
+        bool connected = active.Count > 0;
+        string message = FormatMonitoringStatus();
+        if (connected == lastConnectedState && string.Equals(message, lastReportedStatus, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        lastConnectedState = connected;
+        lastReportedStatus = message;
+        onStatusChanged(new ControllerBackendStatus(connected, message));
+    }
+
+    private string FormatMonitoringStatus()
+    {
+        if (active.Count == 0)
+        {
+            return monitorAll ? "Waiting for a controller to connect..." : "Waiting for the selected controller...";
+        }
+
+        string[] names = active
+            .Values.Select(entry => entry.Device.Name)
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        return names.Length == 1
+            ? $"Controller input is active: {names[0]}."
+            : $"Controller input is active ({names.Length} controllers): {string.Join(", ", names)}.";
+    }
+
+    private bool DrainGamepadEvents(SDL.Event[] events)
+    {
+        bool topologyChanged = false;
+        foreach (MonitoredController entry in active.Values)
+        {
+            entry.GamepadState?.BeginBatch();
+        }
+
+        try
+        {
+            int count;
+            do
+            {
+                count = host.PeepEvents(events);
+                if (count < 0)
+                {
+                    throw new InvalidOperationException($"Could not read SDL gamepad events: {host.GetError()}");
+                }
+
+                for (int index = 0; index < count; index++)
+                {
+                    topologyChanged |= ProcessSdlEvent(in events[index]);
+                }
+            } while (count == events.Length);
+        }
+        finally
+        {
+            foreach (MonitoredController entry in active.Values)
+            {
+                entry.GamepadState?.EndBatch();
             }
         }
+
+        return topologyChanged;
+    }
+
+    private bool ProcessSdlEvent(in SDL.Event inputEvent)
+    {
+        var type = (SDL.EventType)inputEvent.Type;
+        if (type is SDL.EventType.GamepadButtonDown or SDL.EventType.GamepadButtonUp)
+        {
+            if (active.TryGetValue(inputEvent.GButton.Which, out MonitoredController? entry))
+            {
+                entry.GamepadState?.UpdateButton((SDL.GamepadButton)inputEvent.GButton.Button, inputEvent.GButton.Down);
+            }
+
+            return false;
+        }
+
+        if (type == SDL.EventType.GamepadAxisMotion)
+        {
+            if (active.TryGetValue(inputEvent.GAxis.Which, out MonitoredController? entry))
+            {
+                entry.GamepadState?.UpdateAxis((SDL.GamepadAxis)inputEvent.GAxis.Axis, inputEvent.GAxis.Value);
+            }
+
+            return false;
+        }
+
+        if (
+            type
+            is SDL.EventType.GamepadAdded
+                or SDL.EventType.GamepadRemoved
+                or SDL.EventType.JoystickAdded
+                or SDL.EventType.JoystickRemoved
+        )
+        {
+            if (
+                type == SDL.EventType.GamepadRemoved
+                && active.TryGetValue(inputEvent.GDevice.Which, out MonitoredController? removed)
+            )
+            {
+                removed.GamepadState?.Clear();
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private void PollRawJoysticks()
+    {
+        foreach (MonitoredController entry in active.Values)
+        {
+            if (entry.GamepadState is not null || !host.IsConnected(entry.Controller))
+            {
+                continue;
+            }
+
+            HashSet<string> current = host.ReadJoystickTokens(entry.Controller);
+            ControllerDeviceInfo device = entry.Device;
+            foreach (string token in entry.PreviousJoystickTokens.Except(current))
+            {
+                onInputChanged(new ControllerInputChange(token, IsPressed: false, device.Id, device.Name, device));
+            }
+
+            foreach (string token in current.Except(entry.PreviousJoystickTokens))
+            {
+                onInputChanged(new ControllerInputChange(token, IsPressed: true, device.Id, device.Name, device));
+            }
+
+            entry.PreviousJoystickTokens = current;
+        }
+    }
+
+    private sealed class MonitoredController(
+        SdlOpenController controller,
+        SdlGamepadInputState? gamepadState,
+        HashSet<string>? initialJoystickTokens
+    )
+    {
+        public SdlOpenController Controller { get; } = controller;
+
+        public ControllerDeviceInfo Device { get; private set; } = controller.Device;
+
+        public SdlGamepadInputState? GamepadState { get; private set; } = gamepadState;
+
+        public HashSet<string> PreviousJoystickTokens { get; set; } = initialJoystickTokens ?? [];
+
+        public void AttachGamepadState(SdlGamepadInputState state) => GamepadState = state;
+
+        public void UpdateDeviceInfo(ControllerDeviceInfo updated) => Device = updated;
     }
 }
 
@@ -428,11 +681,16 @@ internal sealed class SdlGamepadInputState(Action<ControllerInputChange> onInput
     private bool dPadLeft;
     private string? hatToken;
     private int batchDepth;
+    private int suppressDepth;
     private bool hatChanged;
 
-    public void BeginBatch()
+    public void BeginBatch(bool suppressEvents = false)
     {
         batchDepth++;
+        if (suppressEvents)
+        {
+            suppressDepth++;
+        }
     }
 
     public void EndBatch()
@@ -443,10 +701,15 @@ internal sealed class SdlGamepadInputState(Action<ControllerInputChange> onInput
         }
 
         batchDepth--;
-        if (batchDepth == 0 && hatChanged)
+        if (batchDepth == 0)
         {
-            hatChanged = false;
-            UpdateHat();
+            if (hatChanged)
+            {
+                hatChanged = false;
+                UpdateHat();
+            }
+
+            suppressDepth = 0;
         }
     }
 
@@ -564,6 +827,9 @@ internal sealed class SdlGamepadInputState(Action<ControllerInputChange> onInput
             return;
         }
 
-        onInputChanged(new ControllerInputChange(token, isPressed));
+        if (suppressDepth == 0)
+        {
+            onInputChanged(new ControllerInputChange(token, isPressed));
+        }
     }
 }

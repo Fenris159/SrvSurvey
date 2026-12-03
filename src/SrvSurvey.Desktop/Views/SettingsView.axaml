@@ -1000,8 +1000,14 @@
                   </StackPanel>
                   <StackPanel Grid.Column="1" Spacing="3">
                     <controls:ShortcutCaptureBox Chord="{Binding Chord, Mode=TwoWay}"
-                                                 PlaceholderText="Click, then hold keys or controller buttons"
-                                                 ToolTip.Tip="Hold a keyboard shortcut or controller buttons, then release to save. Esc cancels; Backspace or Delete clears." />
+                                                 DeviceId="{Binding DeviceId, Mode=TwoWay}"
+                                                 PlaceholderText="Click, then press keys, controller, or VR buttons"
+                                                 ToolTip.Tip="Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears." />
+                    <TextBlock Classes="muted"
+                               FontSize="10"
+                               IsVisible="{Binding HasDeviceLabel}"
+                               TextTrimming="CharacterEllipsis"
+                               Text="{Binding DeviceLabel}" />
                     <TextBlock Classes="muted"
                                FontSize="10"
                                Text="{Binding DefaultChord}" />
@@ -1027,7 +1033,7 @@
               <TextBlock Classes="card-title" Text="Controller input" />
               <TextBlock Classes="muted"
                          TextWrapping="Wrap"
-                         Text="SDL supports standard gamepads, joysticks, and HOTAS devices. Select a device, enable it, then click a shortcut field and press controller buttons to assign them. Input is accepted while SrvSurvey or Elite Dangerous has focus." />
+                         Text="SDL supports standard gamepads, joysticks, and HOTAS devices. Choose All connected controllers or a single device, enable controller input, then click any shortcut field and press buttons to assign them per device. OpenXR VR controller buttons can also be captured while VR overlays are connected." />
             </StackPanel>
             <CheckBox x:Name="ControllerEnabledCheckBox"
                       Grid.Column="1"

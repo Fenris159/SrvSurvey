@@ -601,21 +601,28 @@ bool HasPointerLayerBudget(const Session &session, uint32_t gameLayerCount)
 
 bool UpdateFrameInput(Session &session, int64_t now, bool hasPointerLayerBudget);
 
-XrResult SyncFrameActions(Session &session, bool enabled)
+XrResult SyncFrameActions(Session &session, bool pointerEnabled, bool shortcutsEnabled = false)
 {
-    std::array<XrActiveActionSet, 2> active{};
-    XrActionsSyncInfo sync{XR_TYPE_ACTIONS_SYNC_INFO};
-    if (enabled)
+    std::array<XrActiveActionSet, 3> active{};
+    uint32_t count = 0;
+    if (pointerEnabled)
     {
-        for (size_t index = 0; index < active.size(); ++index)
-            active[index] = {session.input->actions->sets[index], XR_NULL_PATH};
-        sync.countActiveActionSets = static_cast<uint32_t>(active.size());
+        active[count++] = {session.input->actions->sets[0], XR_NULL_PATH};
+        active[count++] = {session.input->actions->sets[1], XR_NULL_PATH};
+    }
+    if (shortcutsEnabled)
+        active[count++] = {session.input->actions->sets[2], XR_NULL_PATH};
+    XrActionsSyncInfo sync{XR_TYPE_ACTIONS_SYNC_INFO};
+    if (count > 0)
+    {
+        sync.countActiveActionSets = count;
         sync.activeActionSets = active.data();
     }
     XrResult result = session.instance->syncActions(session.handle, &sync);
+    bool anyEnabled = pointerEnabled || shortcutsEnabled;
     if (XR_SUCCEEDED(result))
-        session.frameActionsActive = enabled && result == XR_SUCCESS;
-    else if (enabled)
+        session.frameActionsActive = anyEnabled && result == XR_SUCCESS;
+    else if (anyEnabled)
         session.frameActionsActive = true;
     return result;
 }
@@ -623,7 +630,26 @@ XrResult SyncFrameActions(Session &session, bool enabled)
 void SuspendFrameInput(Session &session)
 {
     if (session.frameInputOwned && !session.frameInputBlocked && session.running && session.frameActionsActive)
-        session.input->Synced(SyncFrameActions(session, false), false);
+        session.input->Synced(SyncFrameActions(session, false, false), false, false);
+    else
+    {
+        session.input->Cancel();
+        session.input->CancelShortcuts();
+    }
+}
+
+void SuspendPointerInput(Session &session)
+{
+    if (!session.running)
+    {
+        SuspendFrameInput(session);
+        return;
+    }
+    if (session.frameInputOwned && !session.frameInputBlocked && session.frameActionsActive)
+    {
+        bool keepShortcuts = session.input->AreShortcutsActive();
+        session.input->Synced(SyncFrameActions(session, false, keepShortcuts), false, keepShortcuts);
+    }
     else
         session.input->Cancel();
 }
@@ -667,7 +693,7 @@ XrResult XRAPI_CALL LayerEndFrame(XrSession handle, const XrFrameEndInfo *info)
         if (!s.running || !s.shouldRender || !info->layerCount || !s.mailbox.Read(s.packet))
         {
             s.mailbox.ClearHeadPose();
-            SuspendFrameInput(s);
+            SuspendPointerInput(s);
             return s.instance->endFrame(handle, info);
         }
         Header header{};
@@ -687,7 +713,7 @@ XrResult XRAPI_CALL LayerEndFrame(XrSession handle, const XrFrameEndInfo *info)
             if ((location.locationFlags & valid) != valid)
             {
                 s.mailbox.ClearHeadPose();
-                SuspendFrameInput(s);
+                SuspendPointerInput(s);
                 return s.instance->endFrame(handle, info);
             }
             s.anchor = HeadingAnchor(location.pose);
@@ -889,7 +915,7 @@ XrResult XRAPI_CALL LayerEndSession(XrSession handle)
         return XR_ERROR_HANDLE_INVALID;
     std::lock_guard lock(session->mutex);
     if (session->frameInputOwned && !session->frameInputBlocked && session->running)
-        session->input->Synced(SyncFrameActions(*session, false), false);
+        session->input->Synced(SyncFrameActions(*session, false, false), false, false);
     XrResult result = session->instance->endSession(handle);
     if (XR_SUCCEEDED(result))
     {
@@ -898,6 +924,7 @@ XrResult XRAPI_CALL LayerEndSession(XrSession handle)
         session->lastAvailableLayersEncoded = 0;
         session->input->focused = false;
         session->input->Cancel();
+        session->input->CancelShortcuts();
         if (session->instance->elite)
             session->mailbox.Report(0);
     }
@@ -982,7 +1009,10 @@ XrResult XRAPI_CALL LayerPollEvent(XrInstance handle, XrEventDataBuffer *event)
             std::lock_guard lock(session->mutex);
             session->input->focused = state->state == XR_SESSION_STATE_FOCUSED;
             if (!session->input->focused)
+            {
                 session->input->Cancel();
+                session->input->CancelShortcuts();
+            }
         }
     }
     if (result == XR_SUCCESS && event && event->type == XR_TYPE_EVENT_DATA_REFERENCE_SPACE_CHANGE_PENDING)
@@ -1066,7 +1096,10 @@ bool UpdateFrameInput(Session &session, int64_t now, bool hasPointerLayerBudget)
     bool publishing = session.mailbox.IsPublishing();
     bool available =
         session.running && session.shouldRender && session.input->focused && publishing && hasPointerLayerBudget;
-    bool enabled = session.input->Requested(now, available, session.frameInputOwned);
+    bool shortcutsAvailable = session.running && session.input->focused && !session.failed;
+    bool shortcutsEnabled = false;
+    bool enabled = session.input->Requested(now, available, session.frameInputOwned, shortcutsAvailable,
+                                            shortcutsEnabled);
     std::lock_guard inputLock(session.instance->inputMutex);
     try
     {
@@ -1076,11 +1109,13 @@ bool UpdateFrameInput(Session &session, int64_t now, bool hasPointerLayerBudget)
             AttachFrameInput(session, now);
         if (!session.frameInputOwned || session.frameInputBlocked)
             return enabled;
-        enabled = session.input->Requested(now, available, true);
+        enabled = session.input->Requested(now, available, true, shortcutsAvailable, shortcutsEnabled);
         if (!session.running)
             return false;
-        XrResult result = SyncFrameActions(session, enabled);
-        session.input->Synced(result, enabled);
+        XrResult result = SyncFrameActions(session, enabled, shortcutsEnabled);
+        session.input->Synced(result, enabled, shortcutsEnabled);
+        if (shortcutsEnabled && result == XR_SUCCESS)
+            session.input->SampleVrShortcuts();
         session.input->Report(now);
         return enabled && result == XR_SUCCESS;
     }
@@ -1100,7 +1135,7 @@ void BlockFrameInput(Session &session)
     if (!session.frameInputOwned || session.frameInputBlocked)
         return;
     session.frameInputBlocked = true;
-    SyncFrameActions(session, false);
+    SyncFrameActions(session, false, false);
     session.input->Fail(XR_ERROR_ACTIONSETS_ALREADY_ATTACHED, session.clock());
 }
 
@@ -1188,28 +1223,39 @@ XrResult XRAPI_CALL LayerSyncActions(XrSession handle, const XrActionsSyncInfo *
     {
         bool available = session->running && session->input->focused && session->shouldRender && !session->failed &&
                          session->mailbox.IsPublishing() && HasPointerLayerBudget(*session, 0);
-        bool enabled = session->input->Requested(session->clock(), available);
-        if (enabled && info)
+        bool shortcutsAvailable = session->running && session->input->focused && !session->failed;
+        bool shortcutsEnabled = false;
+        bool enabled =
+            session->input->Requested(session->clock(), available, false, shortcutsAvailable, shortcutsEnabled);
+        if ((enabled || shortcutsEnabled) && info)
         {
             std::vector<XrActiveActionSet> active;
             if (info->countActiveActionSets)
                 active.assign(info->activeActionSets, info->activeActionSets + info->countActiveActionSets);
-            for (auto set : session->input->actions->sets)
-                active.push_back({set, XR_NULL_PATH});
+            if (enabled)
+            {
+                active.push_back({session->input->actions->sets[0], XR_NULL_PATH});
+                active.push_back({session->input->actions->sets[1], XR_NULL_PATH});
+            }
+            if (shortcutsEnabled)
+                active.push_back({session->input->actions->sets[2], XR_NULL_PATH});
             auto merged = *info;
             merged.countActiveActionSets = static_cast<uint32_t>(active.size());
             merged.activeActionSets = active.data();
             XrResult result = session->instance->syncActions(handle, &merged);
-            session->input->Synced(result, true);
+            session->input->Synced(result, enabled, shortcutsEnabled);
+            if (shortcutsEnabled && result == XR_SUCCESS)
+                session->input->SampleVrShortcuts();
             return result;
         }
     }
     catch (...)
     {
         session->input->Cancel();
+        session->input->CancelShortcuts();
     }
     XrResult result = session->instance->syncActions(handle, info);
-    session->input->Synced(result, false);
+    session->input->Synced(result, false, false);
     return result;
 }
 XrResult XRAPI_CALL LayerGetInstanceProcAddr(XrInstance handle, const char *name, PFN_xrVoidFunction *output)

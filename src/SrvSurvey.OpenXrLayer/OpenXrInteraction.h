@@ -59,9 +59,10 @@ class InteractionActions
     PFN_xrGetActionStateVector2f vectorState{};
     PFN_xrGetActionStatePose poseState{};
     PFN_xrLocateSpace locate{};
-    std::array<XrActionSet, 2> sets{};
+    std::array<XrActionSet, 3> sets{};
     std::array<XrPath, 2> hands{};
     XrAction aim{}, select{}, secondary{}, middle{}, scroll{};
+    std::array<XrAction, 6> shortcutActions{};
     std::map<XrPath, std::vector<XrActionSuggestedBinding>> profileBindings;
     std::atomic<bool> ready{false};
     bool everAttached = false;
@@ -91,6 +92,7 @@ class InteractionActions
                 throw XR_ERROR_FUNCTION_UNSUPPORTED;
             CreateSet("srvsurvey_aim", "SrvSurvey pointer tracking", 0, sets[0]);
             CreateSet("srvsurvey_buttons", "SrvSurvey panel interaction", 1000, sets[1]);
+            CreateSet("srvsurvey_shortcuts", "SrvSurvey global shortcuts", 0, sets[2]);
             Check(stringPath(instance, "/user/hand/left", &hands[0]));
             Check(stringPath(instance, "/user/hand/right", &hands[1]));
             Create(sets[0], "aim", XR_ACTION_TYPE_POSE_INPUT, aim);
@@ -98,13 +100,19 @@ class InteractionActions
             Create(sets[1], "secondary", XR_ACTION_TYPE_BOOLEAN_INPUT, secondary);
             Create(sets[1], "middle", XR_ACTION_TYPE_BOOLEAN_INPUT, middle);
             Create(sets[1], "scroll", XR_ACTION_TYPE_VECTOR2F_INPUT, scroll);
+            constexpr std::array<const char *, 6> shortcutNames{
+                "vr_face_primary", "vr_face_secondary", "vr_menu", "vr_stick", "vr_grip", "vr_trigger"};
+            for (size_t index = 0; index < shortcutNames.size(); ++index)
+                Create(sets[2], shortcutNames[index], XR_ACTION_TYPE_BOOLEAN_INPUT, shortcutActions[index]);
             XrResult lastProfileError = XR_ERROR_PATH_UNSUPPORTED;
             for (const auto &spec : CoreControllerProfiles)
             {
                 XrPath profile = XR_NULL_PATH;
                 std::vector<XrActionSuggestedBinding> own;
-                XrResult result = ResolveControllerProfile(instance, stringPath, spec, {aim, select, secondary, middle, scroll},
-                                                           profile, own);
+                XrResult result = ResolveControllerProfile(instance, stringPath, spec,
+                                                           {aim, select, secondary, middle, scroll}, profile, own);
+                if (XR_SUCCEEDED(result))
+                    result = AppendShortcutProfileBindings(instance, stringPath, spec.path, shortcutActions, own);
                 if (XR_FAILED(result))
                     lastProfileError = result;
                 else
@@ -206,6 +214,8 @@ class InteractionSession
     std::array<XrSpace, 2> spaces{};
     PointerInteraction pointer;
     bool active = false;
+    bool shortcutsActive = false;
+    uint32_t previousShortcutMask = 0;
     bool inputAvailable = true;
     XrResult error = XR_SUCCESS;
     static void Check(XrResult result)
@@ -230,6 +240,7 @@ class InteractionSession
     void Clear()
     {
         Cancel();
+        CancelShortcuts();
         if (actions)
             for (auto &space : spaces)
             {
@@ -248,6 +259,17 @@ class InteractionSession
         auto update = pointer.Reset();
         mailbox.Write(update.events);
     }
+    void CancelShortcuts()
+    {
+        shortcutsActive = false;
+        if (previousShortcutMask != 0)
+        {
+            previousShortcutMask = 0;
+            const std::array<VrShortcutButtonEvent, 1> reset{{{VrShortcutResetButton, 0u}}};
+            mailbox.WriteVrButtons(reset);
+        }
+    }
+    bool AreShortcutsActive() const { return shortcutsActive; }
     void Attach(std::shared_ptr<InteractionActions> owned, XrSession handle, XrResult result = XR_SUCCESS)
     {
         actions = std::move(owned);
@@ -279,21 +301,34 @@ class InteractionSession
             error = XR_ERROR_RUNTIME_FAILURE;
         }
     }
-    bool Requested(int64_t now, bool available, bool independent = false)
+    bool Requested(int64_t now, bool available, bool independent, bool shortcutsAvailable, bool &shortcutsEnabled)
     {
         bool publisherChanged = false;
         bool requested = mailbox.Requested(now, publisherChanged);
         inputAvailable = !independent || mailbox.EdvrInputRequested();
-        if (publisherChanged || !requested || !available || !inputAvailable)
+        bool baseReady = inputAvailable && attached && actions && actions->ready && error == XR_SUCCESS;
+        bool pointerEnabled = requested && available && baseReady;
+        shortcutsEnabled = mailbox.VrShortcutsRequested() && shortcutsAvailable && baseReady;
+        if (publisherChanged || !pointerEnabled)
             Cancel();
+        if (publisherChanged || !shortcutsEnabled)
+            CancelShortcuts();
         Report(now);
-        return requested && available && inputAvailable && attached && actions->ready && error == XR_SUCCESS;
+        return pointerEnabled;
     }
-    void Synced(XrResult result, bool enabled)
+    bool Requested(int64_t now, bool available, bool independent = false)
+    {
+        bool ignored = false;
+        return Requested(now, available, independent, false, ignored);
+    }
+    void Synced(XrResult result, bool enabled, bool shortcuts = false)
     {
         active = enabled && result == XR_SUCCESS;
+        shortcutsActive = shortcuts && result == XR_SUCCESS;
         if (!active)
             Cancel();
+        if (!shortcutsActive)
+            CancelShortcuts();
         if (XR_FAILED(result))
             error = result;
     }
@@ -301,18 +336,69 @@ class InteractionSession
     {
         error = failure;
         Cancel();
+        CancelShortcuts();
         mailbox.Report(now, 2, error);
     }
     void Report(int64_t now)
     {
         XrResult failure = error != XR_SUCCESS ? error : (actions ? actions->error.load() : XR_SUCCESS);
-        mailbox.Report(now, failure != XR_SUCCESS ? 2u : (inputAvailable && attached && actions->ready ? 1u : 0u),
+        mailbox.Report(now, failure != XR_SUCCESS ? 2u : (inputAvailable && attached && actions && actions->ready ? 1u : 0u),
                        failure, attached ? source : 0);
     }
     void Publish(const PointerUpdate &update, int64_t now)
     {
         mailbox.Write(update.events);
         Report(now);
+    }
+    void SampleVrShortcuts()
+    {
+        if (!shortcutsActive || !focused || !attached || !actions || !actions->ready)
+        {
+            CancelShortcuts();
+            return;
+        }
+        uint32_t nextMask = 0;
+        try
+        {
+            for (size_t hand = 0; hand < 2; ++hand)
+            {
+                XrActionStateGetInfo info{XR_TYPE_ACTION_STATE_GET_INFO};
+                info.subactionPath = actions->hands[hand];
+                for (size_t index = 0; index < actions->shortcutActions.size(); ++index)
+                {
+                    bool pressed = false;
+                    info.action = actions->shortcutActions[index];
+                    XrActionStateBoolean value{XR_TYPE_ACTION_STATE_BOOLEAN};
+                    Check(actions->booleanState(session, &info, &value));
+                    if (value.isActive && value.currentState == XR_TRUE)
+                        pressed = true;
+                    if (!pressed && active && index >= 3)
+                    {
+                        XrAction pointerAction =
+                            index == 3 ? actions->middle : (index == 4 ? actions->secondary : actions->select);
+                        info.action = pointerAction;
+                        XrActionStateBoolean pointerValue{XR_TYPE_ACTION_STATE_BOOLEAN};
+                        Check(actions->booleanState(session, &info, &pointerValue));
+                        if (pointerValue.isActive && pointerValue.currentState == XR_TRUE)
+                            pressed = true;
+                    }
+                    if (pressed)
+                        nextMask |= 1u << static_cast<uint32_t>(hand * 6 + index);
+                }
+            }
+        }
+        catch (...)
+        {
+            CancelShortcuts();
+            return;
+        }
+        if (nextMask != previousShortcutMask)
+        {
+            std::vector<VrShortcutButtonEvent> events;
+            DiffVrShortcutButtonMask(previousShortcutMask, nextMask, events);
+            previousShortcutMask = nextMask;
+            mailbox.WriteVrButtons(events);
+        }
     }
     PointerUpdate Update(XrSpace local, std::span<const PointerSurface> surfaces, XrTime time, int64_t now)
     {

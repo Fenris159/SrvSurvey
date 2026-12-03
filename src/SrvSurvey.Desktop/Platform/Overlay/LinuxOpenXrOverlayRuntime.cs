@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text;
+using SrvSurvey.Desktop.Input;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
@@ -49,6 +50,10 @@ public interface ILinuxOpenXrOverlayBackend
 
     IReadOnlyList<OpenXrPointerEvent> PollPointerEvents(nint session);
 
+    void SetVrShortcutsEnabled(nint session, bool enabled) { }
+
+    IReadOnlyList<VrControllerButtonEvent> PollControllerButtons(nint session) => [];
+
     void Destroy(nint session);
 }
 
@@ -71,6 +76,7 @@ public sealed class LinuxOpenXrOverlayRuntime : IVrOverlayRuntime
     private nint sessionHandle;
     private uint originRevision;
     private bool interactionEnabled;
+    private bool vrShortcutsEnabled;
     private bool pendingInteractionReset;
     private ulong? activePointerOverlayId;
     private int maximumOverlays = OpenXrFramePacket.MaximumOverlays;
@@ -208,6 +214,11 @@ public sealed class LinuxOpenXrOverlayRuntime : IVrOverlayRuntime
         if (status.MaxLayers > 0)
         {
             maximumOverlays = Math.Clamp((int)status.MaxLayers, 1, OpenXrFramePacket.MaximumOverlays);
+        }
+
+        if (vrShortcutsEnabled)
+        {
+            backend.SetVrShortcutsEnabled(sessionHandle, true);
         }
 
         _ = CompleteFrame();
@@ -418,9 +429,29 @@ public sealed class LinuxOpenXrOverlayRuntime : IVrOverlayRuntime
         );
     }
 
+    public void SetVrShortcutsEnabled(bool enabled)
+    {
+        if (vrShortcutsEnabled == enabled)
+        {
+            return;
+        }
+
+        vrShortcutsEnabled = enabled;
+        if (IsInitialized)
+        {
+            backend.SetVrShortcutsEnabled(sessionHandle, enabled);
+        }
+    }
+
+    public IReadOnlyList<VrControllerButtonEvent> PollControllerButtons()
+    {
+        return IsInitialized && vrShortcutsEnabled ? backend.PollControllerButtons(sessionHandle) : [];
+    }
+
     public void Shutdown()
     {
         interactionEnabled = false;
+        vrShortcutsEnabled = false;
         ClearInteractionBuffers();
         if (sessionHandle != nint.Zero)
         {
@@ -523,6 +554,7 @@ internal sealed class NativeLinuxOpenXrOverlayBackend : ILinuxOpenXrOverlayBacke
 {
     private const int MessageBufferBytes = 512;
     private const int PointerEventBatchCapacity = 64;
+    private const int ControllerButtonBatchCapacity = 32;
     private readonly LinuxVrRuntimeInspector inspector;
     private readonly Lock loadLock = new();
     private nint libraryHandle;
@@ -533,6 +565,8 @@ internal sealed class NativeLinuxOpenXrOverlayBackend : ILinuxOpenXrOverlayBacke
     private GetHeadPoseDelegate? getHeadPoseFn;
     private SetInteractionEnabledDelegate? setInteractionEnabledFn;
     private PollPointerEventsDelegate? pollPointerEventsFn;
+    private SetVrShortcutsEnabledDelegate? setVrShortcutsEnabledFn;
+    private PollControllerButtonsDelegate? pollControllerButtonsFn;
     private DestroyDelegate? destroyFn;
 
     public NativeLinuxOpenXrOverlayBackend(LinuxVrRuntimeInspector inspector)
@@ -665,6 +699,54 @@ internal sealed class NativeLinuxOpenXrOverlayBackend : ILinuxOpenXrOverlayBacke
         return ConvertPointerEvents(buffer.AsSpan(0, (int)Math.Min(count, (uint)buffer.Length)));
     }
 
+    public void SetVrShortcutsEnabled(nint session, bool enabled)
+    {
+        if (EnsureLoaded() && setVrShortcutsEnabledFn is not null && session != nint.Zero)
+        {
+            setVrShortcutsEnabledFn(session, enabled ? 1 : 0);
+        }
+    }
+
+    public IReadOnlyList<VrControllerButtonEvent> PollControllerButtons(nint session)
+    {
+        if (!EnsureLoaded() || pollControllerButtonsFn is null || session == nint.Zero)
+        {
+            return [];
+        }
+
+        var buffer = new NativeControllerButtonEvent[ControllerButtonBatchCapacity];
+        uint count = pollControllerButtonsFn(session, buffer, (uint)buffer.Length);
+        return ConvertControllerButtons(buffer.AsSpan(0, (int)Math.Min(count, (uint)buffer.Length)));
+    }
+
+    internal static IReadOnlyList<VrControllerButtonEvent> ConvertControllerButtons(
+        ReadOnlySpan<NativeControllerButtonEvent> rawEvents
+    )
+    {
+        if (rawEvents.IsEmpty)
+        {
+            return [];
+        }
+
+        var results = new List<VrControllerButtonEvent>(rawEvents.Length);
+        foreach (NativeControllerButtonEvent raw in rawEvents)
+        {
+            if (raw.Button == VrControllerTokens.ResetButtonCode)
+            {
+                results.Add(VrControllerButtonEvent.Reset);
+                continue;
+            }
+
+            var button = (VrControllerButton)raw.Button;
+            if (Enum.IsDefined(button))
+            {
+                results.Add(new VrControllerButtonEvent(button, raw.Pressed != 0));
+            }
+        }
+
+        return results;
+    }
+
     internal static IReadOnlyList<OpenXrPointerEvent> ConvertPointerEvents(ReadOnlySpan<NativePointerEvent> rawEvents)
     {
         if (rawEvents.IsEmpty)
@@ -743,6 +825,8 @@ internal sealed class NativeLinuxOpenXrOverlayBackend : ILinuxOpenXrOverlayBacke
 
             _ = TryBind(handle, "srvsurvey_linux_openxr_set_interaction_enabled", out setInteractionEnabledFn);
             _ = TryBind(handle, "srvsurvey_linux_openxr_poll_pointer_events", out pollPointerEventsFn);
+            _ = TryBind(handle, "srvsurvey_linux_openxr_set_vr_shortcuts_enabled", out setVrShortcutsEnabledFn);
+            _ = TryBind(handle, "srvsurvey_linux_openxr_poll_controller_buttons", out pollControllerButtonsFn);
 
             libraryHandle = handle;
             return true;
@@ -833,6 +917,23 @@ internal sealed class NativeLinuxOpenXrOverlayBackend : ILinuxOpenXrOverlayBacke
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate uint PollPointerEventsDelegate(nint handle, [Out] NativePointerEvent[] outEvents, uint capacity);
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct NativeControllerButtonEvent
+    {
+        public uint Button;
+        public uint Pressed;
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void SetVrShortcutsEnabledDelegate(nint handle, int enabled);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate uint PollControllerButtonsDelegate(
+        nint handle,
+        [Out] NativeControllerButtonEvent[] outEvents,
+        uint capacity
+    );
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate void DestroyDelegate(nint handle);

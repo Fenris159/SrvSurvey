@@ -405,6 +405,319 @@ public sealed class GlobalControllerInputServiceTests
         Assert.Equal(["controller-1"], backend.StartedDeviceIds);
     }
 
+    [Fact]
+    public async Task TracksIndependentChordsAndPerDeviceDisconnectsAcrossMultipleControllers()
+    {
+        var bindings = GlobalInputSettings.Default.Bindings.ToDictionary();
+        bindings[GlobalInputAction.ToggleAllVisibility] = "B4";
+        bindings[GlobalInputAction.ToggleVrOverlayInteraction] = "B4";
+        bindings[GlobalInputAction.CopyNextBoxel] = "B1 B2";
+        var bindingDevices = new Dictionary<GlobalInputAction, string>
+        {
+            [GlobalInputAction.ToggleAllVisibility] = "usb:stick",
+            [GlobalInputAction.ToggleVrOverlayInteraction] = "usb:throttle",
+            [GlobalInputAction.CopyNextBoxel] = "usb:stick",
+        };
+        GlobalInputSettings settings = GlobalInputSettings.Default with
+        {
+            ControllerEnabled = true,
+            ControllerDeviceId = SdlControllerDeviceProvider.AllControllersId,
+            Bindings = bindings,
+            BindingDevices = bindingDevices,
+        };
+        var backend = new StubControllerInputBackend();
+        await using var service = new GlobalControllerInputService(
+            settings,
+            OverlayHostKind.LinuxXWayland,
+            new StubGameWindowTracker(),
+            isApplicationActive: () => true,
+            backend
+        );
+        List<GlobalInputActionTriggeredEventArgs> triggered = [];
+        service.ActionTriggered += (_, args) => triggered.Add(args);
+
+        service.Start();
+        Assert.Equal([SdlControllerDeviceProvider.AllControllersId], backend.StartedDeviceIds);
+
+        // Same button B4 pressed on stick vs throttle triggers their distinct actions.
+        backend.Emit("B4", isPressed: true, "usb:stick");
+        backend.Emit("B4", isPressed: false, "usb:stick");
+        backend.Emit("B4", isPressed: true, "usb:throttle");
+        backend.Emit("B4", isPressed: false, "usb:throttle");
+
+        Assert.Equal(2, triggered.Count);
+        Assert.Equal(GlobalInputAction.ToggleAllVisibility, triggered[0].Action);
+        Assert.Equal(GlobalInputAction.ToggleVrOverlayInteraction, triggered[1].Action);
+
+        // Simultaneous partial chord on stick does not get disturbed when throttle disconnects.
+        backend.Emit("B1", isPressed: true, "usb:stick");
+        backend.Emit("B2", isPressed: true, "usb:throttle");
+        backend.ReportDisconnected("usb:throttle", isConnected: true);
+        backend.Emit("B2", isPressed: true, "usb:stick");
+        backend.Emit("B2", isPressed: false, "usb:stick");
+        backend.Emit("B1", isPressed: false, "usb:stick");
+
+        Assert.Equal(3, triggered.Count);
+        Assert.Equal(GlobalInputAction.CopyNextBoxel, triggered[2].Action);
+    }
+
+    [Fact]
+    public async Task HotPluggingAnIdenticalControllerPreservesHeldChordAndSavedBaseBinding()
+    {
+        var hardware = new SdlControllerDeviceProvider.ControllerHardwareIdentity(0x045E, 0x028E, 0x0110);
+        ControllerDeviceInfo singlePad = SdlControllerDeviceProvider.BuildDevices([
+            SdlControllerDeviceProvider.CreateDevice(
+                1,
+                "Virtual Pad",
+                "/dev/input/event5",
+                SDL3.SDL.JoystickType.Gamepad,
+                hardware
+            ),
+        ])[0];
+        ControllerDeviceInfo[] dualPads = SdlControllerDeviceProvider.BuildDevices([
+            SdlControllerDeviceProvider.CreateDevice(
+                1,
+                "Virtual Pad",
+                "/dev/input/event5",
+                SDL3.SDL.JoystickType.Gamepad,
+                hardware
+            ),
+            SdlControllerDeviceProvider.CreateDevice(
+                2,
+                "Virtual Pad",
+                "/dev/input/event8",
+                SDL3.SDL.JoystickType.Gamepad,
+                hardware
+            ),
+        ]);
+        Assert.NotEqual(singlePad.Id, dualPads[0].Id);
+        Assert.Equal(singlePad.Id, dualPads[0].BaseId);
+
+        var bindings = GlobalInputSettings.Default.Bindings.ToDictionary();
+        bindings[GlobalInputAction.ToggleAllVisibility] = "B4";
+        var bindingDevices = new Dictionary<GlobalInputAction, string>
+        {
+            [GlobalInputAction.ToggleAllVisibility] = singlePad.Id,
+        };
+        GlobalInputSettings settings = GlobalInputSettings.Default with
+        {
+            ControllerEnabled = true,
+            ControllerDeviceId = SdlControllerDeviceProvider.AllControllersId,
+            Bindings = bindings,
+            BindingDevices = bindingDevices,
+        };
+        var backend = new StubControllerInputBackend();
+        await using var service = new GlobalControllerInputService(
+            settings,
+            OverlayHostKind.LinuxXWayland,
+            new StubGameWindowTracker(),
+            isApplicationActive: () => true,
+            backend
+        );
+        List<GlobalInputActionTriggeredEventArgs> triggered = [];
+        service.ActionTriggered += (_, args) => triggered.Add(args);
+
+        service.Start();
+        // Press while only one controller is attached (Id = base USB ID), then release after identical pad plugs in (Id = fallback ID).
+        backend.Emit("B4", isPressed: true, singlePad.Id, singlePad);
+        backend.Emit("B4", isPressed: false, dualPads[0].Id, dualPads[0]);
+
+        GlobalInputActionTriggeredEventArgs fired = Assert.Single(triggered);
+        Assert.Equal(GlobalInputAction.ToggleAllVisibility, fired.Action);
+    }
+
+    [Fact]
+    public void SdlMultiControllerSessionMonitorsMultipleDevicesWithHotplugSilentSyncAndAttribution()
+    {
+        var pad = new ControllerDeviceInfo("usb:045e:028e:0110:Xbox Pad", "Xbox Pad", "Gamepad", 1);
+        var stick = new ControllerDeviceInfo("usb:231d:0200:0001:VKB Stick", "VKB Stick", "FlightStick", 2);
+        var host = new FakeSdlControllerMonitorHost
+        {
+            Discovered = [pad, stick],
+            GamepadInstances = { 1 },
+            InitialGamepadButtons = { [1] = [SDL3.SDL.GamepadButton.North] }, // Held at attach -> suppressed!
+            JoystickTokens = { [2] = ["B1"] }, // Latched switch at attach -> suppressed!
+        };
+        List<ControllerInputChange> changes = [];
+        List<ControllerBackendStatus> statuses = [];
+        var eventBuffer = new SDL3.SDL.Event[8];
+
+        using (
+            var session = new SdlMultiControllerSession(
+                SdlControllerDeviceProvider.AllControllersId,
+                host,
+                changes.Add,
+                statuses.Add
+            )
+        )
+        {
+            session.Step(eventBuffer, nowTicks: 0);
+            Assert.Empty(changes); // Initial held button & latched toggle must not fire phantom presses!
+            Assert.Contains(statuses, status => status.IsConnected && status.Message.Contains("2 controllers"));
+
+            // Gamepad button down/up + trigger axis + raw joystick button press/release emit attributed changes.
+            host.QueuedEvents.Enqueue(MakeGamepadButtonEvent(1, SDL3.SDL.GamepadButton.South, down: true));
+            host.QueuedEvents.Enqueue(MakeGamepadAxisEvent(1, SDL3.SDL.GamepadAxis.RightTrigger, 32_000));
+            host.JoystickTokens[2] = ["B1", "B4"];
+            session.Step(eventBuffer, nowTicks: 100);
+
+            Assert.Contains(changes, change => change.Token == "B1" && change.IsPressed && change.DeviceId == pad.Id);
+            Assert.Contains(changes, change => change.Token == "RT" && change.IsPressed && change.DeviceId == pad.Id);
+            Assert.Contains(changes, change => change.Token == "B4" && change.IsPressed && change.DeviceId == stick.Id);
+
+            // Release B4 on stick; disconnect pad via GamepadRemoved + topology rescan.
+            changes.Clear();
+            host.JoystickTokens[2] = ["B1"];
+            host.QueuedEvents.Enqueue(MakeGamepadDeviceEvent(1, SDL3.SDL.EventType.GamepadRemoved));
+            host.DisconnectedInstances.Add(1);
+            host.Discovered = [stick];
+            session.Step(eventBuffer, nowTicks: 120);
+            session.Step(eventBuffer, nowTicks: 140);
+
+            Assert.Contains(
+                changes,
+                change => change.Token == "B4" && !change.IsPressed && change.DeviceId == stick.Id
+            );
+            Assert.Contains(statuses, status => status.DisconnectedDeviceId == pad.Id && status.IsConnected);
+            Assert.Contains(statuses, status => status.Message == "Controller input is active: VKB Stick.");
+
+            // Disconnect remaining stick -> waiting message for all controllers.
+            host.Discovered = [];
+            session.Step(eventBuffer, nowTicks: 1000);
+            Assert.Contains(statuses, status => !status.IsConnected && status.DisconnectedDeviceId == stick.Id);
+            Assert.Contains(
+                statuses,
+                status => !status.IsConnected && status.Message == "Waiting for a controller to connect..."
+            );
+        }
+
+        // Single-device mode reports waiting and open failures cleanly.
+        var singleHost = new FakeSdlControllerMonitorHost { Discovered = [stick], FailOpenInstances = { 2 } };
+        List<ControllerBackendStatus> singleStatuses = [];
+        using (var singleSession = new SdlMultiControllerSession(stick.Id, singleHost, _ => { }, singleStatuses.Add))
+        {
+            singleSession.Step(eventBuffer, nowTicks: 0);
+            Assert.Contains(singleStatuses, status => status.Message.Contains("Could not open VKB Stick"));
+            Assert.Contains(singleStatuses, status => status.Message == "Waiting for the selected controller...");
+        }
+
+        // PeepEvents error surfaces as InvalidOperationException.
+        var errorHost = new FakeSdlControllerMonitorHost { FailPeepEvents = true };
+        using var errorSession = new SdlMultiControllerSession(
+            SdlControllerDeviceProvider.AllControllersId,
+            errorHost,
+            _ => { },
+            _ => { }
+        );
+        Assert.Throws<InvalidOperationException>(() => errorSession.Step(eventBuffer, nowTicks: 0));
+    }
+
+    private static SDL3.SDL.Event MakeGamepadButtonEvent(uint which, SDL3.SDL.GamepadButton button, bool down)
+    {
+        var ev = new SDL3.SDL.Event
+        {
+            Type = (uint)(down ? SDL3.SDL.EventType.GamepadButtonDown : SDL3.SDL.EventType.GamepadButtonUp),
+        };
+        ev.GButton.Which = which;
+        ev.GButton.Button = (byte)button;
+        ev.GButton.Down = down;
+        return ev;
+    }
+
+    private static SDL3.SDL.Event MakeGamepadAxisEvent(uint which, SDL3.SDL.GamepadAxis axis, short value)
+    {
+        var ev = new SDL3.SDL.Event { Type = (uint)SDL3.SDL.EventType.GamepadAxisMotion };
+        ev.GAxis.Which = which;
+        ev.GAxis.Axis = (byte)axis;
+        ev.GAxis.Value = value;
+        return ev;
+    }
+
+    private static SDL3.SDL.Event MakeGamepadDeviceEvent(uint which, SDL3.SDL.EventType type)
+    {
+        var ev = new SDL3.SDL.Event { Type = (uint)type };
+        ev.GDevice.Which = which;
+        return ev;
+    }
+
+    private sealed class FakeSdlControllerMonitorHost : ISdlControllerMonitorHost
+    {
+        public ControllerDeviceInfo[] Discovered { get; set; } = [];
+        public HashSet<uint> GamepadInstances { get; } = [];
+        public HashSet<uint> DisconnectedInstances { get; } = [];
+        public HashSet<uint> FailOpenInstances { get; } = [];
+        public Dictionary<uint, SDL3.SDL.GamepadButton[]> InitialGamepadButtons { get; } = [];
+        public Dictionary<uint, HashSet<string>> JoystickTokens { get; } = [];
+        public Queue<SDL3.SDL.Event> QueuedEvents { get; } = new();
+        public bool FailPeepEvents { get; set; }
+
+        public ControllerDeviceInfo[] DiscoverDevices() => Discovered;
+
+        public SdlOpenController Open(ControllerDeviceInfo device)
+        {
+            if (FailOpenInstances.Contains(device.InstanceId))
+            {
+                return new SdlOpenController(device, IntPtr.Zero, IntPtr.Zero);
+            }
+
+            nint joystick = new((int)device.InstanceId);
+            nint gamepad = GamepadInstances.Contains(device.InstanceId)
+                ? new((int)device.InstanceId + 100)
+                : IntPtr.Zero;
+            return new SdlOpenController(device, joystick, gamepad);
+        }
+
+        public bool IsConnected(SdlOpenController controller) =>
+            !DisconnectedInstances.Contains(controller.Device.InstanceId);
+
+        public void Close(SdlOpenController controller) { }
+
+        public void SynchronizeGamepadInitialState(SdlOpenController controller, SdlGamepadInputState state)
+        {
+            state.BeginBatch(suppressEvents: true);
+            try
+            {
+                if (
+                    InitialGamepadButtons.TryGetValue(
+                        controller.Device.InstanceId,
+                        out SDL3.SDL.GamepadButton[]? buttons
+                    )
+                )
+                {
+                    foreach (SDL3.SDL.GamepadButton button in buttons)
+                    {
+                        state.UpdateButton(button, isPressed: true);
+                    }
+                }
+            }
+            finally
+            {
+                state.EndBatch();
+            }
+        }
+
+        public HashSet<string> ReadJoystickTokens(SdlOpenController controller) =>
+            JoystickTokens.TryGetValue(controller.Device.InstanceId, out HashSet<string>? tokens) ? [.. tokens] : [];
+
+        public int PeepEvents(SDL3.SDL.Event[] events)
+        {
+            if (FailPeepEvents)
+            {
+                return -1;
+            }
+
+            int count = 0;
+            while (count < events.Length && QueuedEvents.TryDequeue(out SDL3.SDL.Event next))
+            {
+                events[count++] = next;
+            }
+
+            return count;
+        }
+
+        public string GetError() => "simulated SDL error";
+    }
+
     private static GlobalInputSettings EnabledSettings()
     {
         var bindings = GlobalInputSettings.Default.Bindings.ToDictionary();
@@ -463,15 +776,19 @@ public sealed class GlobalControllerInputServiceTests
             }
         }
 
-        public void Emit(string token, bool isPressed)
+        public void Emit(string token, bool isPressed, string? deviceId = null, ControllerDeviceInfo? device = null)
         {
-            onInputChanged?.Invoke(new ControllerInputChange(token, isPressed));
+            onInputChanged?.Invoke(new ControllerInputChange(token, isPressed, deviceId, device?.Name, device));
         }
 
-        public void ReportDisconnected()
+        public void ReportDisconnected(string? disconnectedDeviceId = null, bool isConnected = false)
         {
             onStatusChanged?.Invoke(
-                new ControllerBackendStatus(IsConnected: false, "Controller disconnected for testing.")
+                new ControllerBackendStatus(
+                    IsConnected: isConnected,
+                    "Controller disconnected for testing.",
+                    disconnectedDeviceId
+                )
             );
         }
     }
