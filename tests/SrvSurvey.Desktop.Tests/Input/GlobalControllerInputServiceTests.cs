@@ -670,6 +670,92 @@ public sealed class GlobalControllerInputServiceTests
         ambiguousHost.Discovered = [remainingB];
         ambiguousSession.Step(eventBuffer, nowTicks: 600);
         Assert.Empty(ambiguousHost.OpenedInstances);
+
+        // Coalesced [GamepadAdded(B), GamepadRemoved(A)] between scans (going directly from [A] to [B]) also fails closed.
+        var coalescedHost = new FakeSdlControllerMonitorHost { Discovered = [singlePad], GamepadInstances = { 1, 2 } };
+        List<ControllerInputChange> coalescedChanges = [];
+        using var coalescedSession = new SdlMultiControllerSession(
+            singlePad.Id,
+            coalescedHost,
+            coalescedChanges.Add,
+            _ => { }
+        );
+        coalescedSession.Step(eventBuffer, nowTicks: 0);
+        Assert.Equal([1u], coalescedHost.OpenedInstances);
+
+        coalescedHost.QueuedEvents.Enqueue(MakeGamepadDeviceEvent(2, SDL3.SDL.EventType.GamepadAdded));
+        coalescedHost.QueuedEvents.Enqueue(MakeGamepadDeviceEvent(1, SDL3.SDL.EventType.GamepadRemoved));
+        coalescedHost.DisconnectedInstances.Add(1);
+        coalescedHost.Discovered = [remainingB];
+        coalescedSession.Step(eventBuffer, nowTicks: 50);
+        coalescedHost.QueuedEvents.Enqueue(MakeGamepadButtonEvent(2, SDL3.SDL.GamepadButton.North, down: true));
+        coalescedSession.Step(eventBuffer, nowTicks: 600);
+
+        Assert.Equal([1u], coalescedHost.OpenedInstances);
+        Assert.Equal([1u], coalescedHost.ClosedInstances);
+        Assert.Empty(coalescedChanges);
+
+        // Coalesced raw-joystick [JoystickAdded(B), JoystickRemoved(A)] also fails closed.
+        var joyCoalescedHost = new FakeSdlControllerMonitorHost { Discovered = [singlePad] };
+        using var joyCoalescedSession = new SdlMultiControllerSession(
+            singlePad.Id,
+            joyCoalescedHost,
+            _ => { },
+            _ => { }
+        );
+        joyCoalescedSession.Step(eventBuffer, nowTicks: 0);
+        joyCoalescedHost.QueuedEvents.Enqueue(MakeJoystickDeviceEvent(2, SDL3.SDL.EventType.JoystickAdded));
+        joyCoalescedHost.QueuedEvents.Enqueue(MakeJoystickDeviceEvent(1, SDL3.SDL.EventType.JoystickRemoved));
+        joyCoalescedHost.DisconnectedInstances.Add(1);
+        joyCoalescedHost.Discovered = [remainingB];
+        joyCoalescedSession.Step(eventBuffer, nowTicks: 50);
+        Assert.Equal([1u], joyCoalescedHost.OpenedInstances);
+
+        // Coalesced [GamepadAdded(B), GamepadRemoved(A)] in all-controllers mode narrows B to its fallback ID so it cannot hijack A's base ID.
+        var allCoalescedHost = new FakeSdlControllerMonitorHost
+        {
+            Discovered = [singlePad],
+            GamepadInstances = { 1, 2 },
+        };
+        List<ControllerInputChange> allCoalescedChanges = [];
+        using var allCoalescedSession = new SdlMultiControllerSession(
+            SdlControllerDeviceProvider.AllControllersId,
+            allCoalescedHost,
+            allCoalescedChanges.Add,
+            _ => { }
+        );
+        allCoalescedSession.Step(eventBuffer, nowTicks: 0);
+        allCoalescedHost.QueuedEvents.Enqueue(MakeGamepadDeviceEvent(2, SDL3.SDL.EventType.GamepadAdded));
+        allCoalescedHost.QueuedEvents.Enqueue(MakeGamepadDeviceEvent(1, SDL3.SDL.EventType.GamepadRemoved));
+        allCoalescedHost.DisconnectedInstances.Add(1);
+        allCoalescedHost.Discovered = [remainingB];
+        allCoalescedSession.Step(eventBuffer, nowTicks: 50);
+        allCoalescedHost.QueuedEvents.Enqueue(MakeGamepadButtonEvent(2, SDL3.SDL.GamepadButton.North, down: true));
+        allCoalescedSession.Step(eventBuffer, nowTicks: 100);
+
+        ControllerInputChange siblingChange = Assert.Single(allCoalescedChanges);
+        Assert.Equal(remainingB.FallbackId, siblingChange.DeviceId);
+        Assert.False(siblingChange.Device?.MatchesId(singlePad.Id));
+
+        // Conversely, removing A BEFORE a fresh instance connects ([GamepadRemoved(A), GamepadAdded(3)]) allows A to reconnect.
+        ControllerDeviceInfo reconnectedA = SdlControllerDeviceProvider.BuildDevices([
+            SdlControllerDeviceProvider.CreateDevice(
+                3,
+                "Virtual Pad",
+                "/dev/input/event9",
+                SDL3.SDL.JoystickType.Gamepad,
+                hardware
+            ),
+        ])[0];
+        var reconnectHost = new FakeSdlControllerMonitorHost { Discovered = [singlePad], GamepadInstances = { 1, 3 } };
+        using var reconnectSession = new SdlMultiControllerSession(singlePad.Id, reconnectHost, _ => { }, _ => { });
+        reconnectSession.Step(eventBuffer, nowTicks: 0);
+        reconnectHost.QueuedEvents.Enqueue(MakeGamepadDeviceEvent(1, SDL3.SDL.EventType.GamepadRemoved));
+        reconnectHost.QueuedEvents.Enqueue(MakeGamepadDeviceEvent(3, SDL3.SDL.EventType.GamepadAdded));
+        reconnectHost.DisconnectedInstances.Add(1);
+        reconnectHost.Discovered = [reconnectedA];
+        reconnectSession.Step(eventBuffer, nowTicks: 50);
+        Assert.Equal([1u, 3u], reconnectHost.OpenedInstances);
     }
 
     [Fact]
@@ -855,6 +941,13 @@ public sealed class GlobalControllerInputServiceTests
     {
         var ev = new SDL3.SDL.Event { Type = (uint)type };
         ev.GDevice.Which = which;
+        return ev;
+    }
+
+    private static SDL3.SDL.Event MakeJoystickDeviceEvent(uint which, SDL3.SDL.EventType type)
+    {
+        var ev = new SDL3.SDL.Event { Type = (uint)type };
+        ev.JDevice.Which = which;
         return ev;
     }
 
