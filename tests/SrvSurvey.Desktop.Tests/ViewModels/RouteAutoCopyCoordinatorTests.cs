@@ -544,6 +544,87 @@ public sealed class RouteAutoCopyCoordinatorTests : IAsyncLifetime
         Assert.True(carrierSaved.Route!.AutoCopy);
     }
 
+    [Fact]
+    public async Task ReconciledBoxelWinnerStillCleansUpSupersededDelayedCarrierEnable()
+    {
+        RouteWorkspaceViewModel standard = await CreateWorkspaceAsync(FollowRouteKind.Standard);
+        RouteWorkspaceViewModel fc = await CreateWorkspaceAsync(
+            FollowRouteKind.FleetCarrier,
+            dedicatedCarrier: FollowRouteCarrierKind.Personal
+        );
+        RouteWorkspaceViewModel sc = await CreateWorkspaceAsync(
+            FollowRouteKind.FleetCarrier,
+            dedicatedCarrier: FollowRouteCarrierKind.Squadron
+        );
+        BoxelSearchViewModel boxel = await CreateConfiguredBoxelAsync(autoCopy: true);
+        await standard.SetAutoCopyAsync(false);
+        await fc.SetAutoCopyAsync(false);
+        using var coordinator = new RouteAutoCopyCoordinator(standard, fc, boxel.Session, sc);
+
+        var scDisableEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseScDisable = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fcSaveEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseFcSave = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        sc.BeforeApplyingSavedAutoCopyPreferenceAsync = async _ =>
+        {
+            scDisableEntered.TrySetResult();
+            await releaseScDisable.Task;
+        };
+        fc.BeforeApplyingSavedAutoCopyPreferenceAsync = async _ =>
+        {
+            fcSaveEntered.TrySetResult();
+            await releaseFcSave.Task;
+        };
+
+        try
+        {
+            // Hold a boxel claim inside SC's disable hook so the ownership gate is occupied.
+            Task boxelClaim = coordinator.ClaimAsync(boxel.Session);
+            await scDisableEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            // Start FC enable (S1) and pause it while FC is still false.
+            Task<bool> fcEnable = fc.SetAutoCopyAsync(true);
+            await fcSaveEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            // Complete a newer Standard enable (S2), whose ownership claim queues behind the gate.
+            Assert.True(await standard.SetAutoCopyAsync(true));
+
+            // Start reconciliation while boxel is enabled; boxel becomes the reconciled active owner and disables Standard.
+            Task reconcile = coordinator.ReconcileAsync();
+            releaseScDisable.TrySetResult();
+            await Task.WhenAll(boxelClaim, reconcile).WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.True(boxel.AutoCopy);
+            Assert.False(standard.AutoCopy);
+            Assert.False(sc.AutoCopy);
+
+            // Release FC (S1): rejected against S2, and cleanup must still see the reconciled boxel winner and disable FC.
+            releaseFcSave.TrySetResult();
+            Assert.True(await fcEnable.WaitAsync(TimeSpan.FromSeconds(5)));
+
+            await WaitUntilAsync(() => !fc.AutoCopy);
+            Assert.True(boxel.AutoCopy);
+            Assert.False(standard.AutoCopy);
+            Assert.False(fc.AutoCopy);
+            Assert.False(sc.AutoCopy);
+
+            FollowRouteLoadResult carrierSaved = await new FollowRouteStore(
+                temporaryDirectory,
+                FollowRouteKind.FleetCarrier
+            )
+                .ForCarrier(FollowRouteCarrierKind.Personal)
+                .LoadAsync("F123");
+            Assert.False(carrierSaved.Route!.AutoCopy);
+        }
+        finally
+        {
+            sc.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+            fc.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+            releaseScDisable.TrySetResult();
+            releaseFcSave.TrySetResult();
+        }
+    }
+
     private async Task<RouteWorkspaceViewModel> CreateWorkspaceAsync(
         FollowRouteKind kind,
         bool isActive = true,

@@ -241,7 +241,7 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
     }
 
     [Fact]
-    public void KeepsDistinctSelectableIdsForDuplicateControllersWithoutSysfsDiscriminators()
+    public void KeepsFallbackIdentityAcrossDisconnectRefreshAndReconnectForDuplicateControllers()
     {
         string path = Path.Combine(temporaryDirectory, "duplicate-no-discriminator.json");
         var store = new GlobalInputSettingsStore(path);
@@ -253,7 +253,7 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
             }
         );
         var hardware = new SdlControllerDeviceProvider.ControllerHardwareIdentity(0x045E, 0x028E, 0x0110);
-        ControllerDeviceInfo[] devices = SdlControllerDeviceProvider.BuildDevices([
+        ControllerDeviceInfo[] bothDevices = SdlControllerDeviceProvider.BuildDevices([
             SdlControllerDeviceProvider.CreateDevice(
                 1,
                 "Virtual Pad",
@@ -269,24 +269,92 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
                 hardware
             ),
         ]);
+        ControllerDeviceInfo[] onlyDeviceB = SdlControllerDeviceProvider.BuildDevices([
+            SdlControllerDeviceProvider.CreateDevice(
+                2,
+                "Virtual Pad",
+                "/dev/input/event8",
+                SDL3.SDL.JoystickType.Gamepad,
+                hardware
+            ),
+        ]);
+        string expectedAId = bothDevices[0].Id;
+        string expectedBId = bothDevices[1].Id;
+        var provider = new MutableControllerDeviceProvider { Devices = bothDevices };
 
         var viewModel = new GlobalInputSettingsViewModel(
             store,
             OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
-            new StubControllerDeviceProvider(devices)
+            provider
         );
 
+        // Legacy event8 migrates to B's distinct fallback ID and stays selectable independently from A.
         Assert.Equal(2, viewModel.ControllerDevices.Count);
-        Assert.Equal("path:/dev/input/event8", viewModel.SelectedController?.Id);
-        Assert.Equal("path:/dev/input/event8", store.Load().ControllerDeviceId);
+        Assert.Equal(expectedBId, viewModel.SelectedController?.Id);
+        Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
 
         viewModel.SelectedController = viewModel.ControllerDevices[0];
-        Assert.Equal("path:/dev/input/event5", viewModel.SelectedController?.Id);
-        Assert.Equal("path:/dev/input/event5", store.Load().ControllerDeviceId);
+        Assert.Equal(expectedAId, viewModel.SelectedController?.Id);
+        Assert.Equal(expectedAId, store.Load().ControllerDeviceId);
 
         viewModel.SelectedController = viewModel.ControllerDevices[1];
-        Assert.Equal("path:/dev/input/event8", viewModel.SelectedController?.Id);
-        Assert.Equal("path:/dev/input/event8", store.Load().ControllerDeviceId);
+        Assert.Equal(expectedBId, viewModel.SelectedController?.Id);
+        Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
+
+        // Disconnecting A and refreshing must preserve B's fallback ID instead of downgrading to a temporarily unique shared USB ID.
+        provider.Devices = onlyDeviceB;
+        viewModel.RefreshControllersCommand.Execute(null);
+        Assert.True(viewModel.SelectedController?.IsConnected);
+        Assert.Equal(expectedBId, viewModel.SelectedController?.Id);
+        Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
+
+        // Reconnecting A and refreshing must keep B connected and selected.
+        provider.Devices = bothDevices;
+        viewModel.RefreshControllersCommand.Execute(null);
+        Assert.True(viewModel.SelectedController?.IsConnected);
+        Assert.Equal(expectedBId, viewModel.SelectedController?.Id);
+        Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
+        Assert.Same(
+            bothDevices[1],
+            SdlControllerDeviceProvider.MatchDevice(bothDevices, store.Load().ControllerDeviceId)
+        );
+    }
+
+    [Fact]
+    public void KeepsPathlessFallbackIdentityAcrossDisconnectRefreshAndReconnect()
+    {
+        string path = Path.Combine(temporaryDirectory, "duplicate-pathless.json");
+        var store = new GlobalInputSettingsStore(path);
+        var hardware = new SdlControllerDeviceProvider.ControllerHardwareIdentity(0x045E, 0x028E, 0x0110);
+        ControllerDeviceInfo[] bothDevices = SdlControllerDeviceProvider.BuildDevices([
+            SdlControllerDeviceProvider.CreateDevice(1, "Virtual Pad", null, SDL3.SDL.JoystickType.Gamepad, hardware),
+            SdlControllerDeviceProvider.CreateDevice(2, "Virtual Pad", null, SDL3.SDL.JoystickType.Gamepad, hardware),
+        ]);
+        ControllerDeviceInfo[] onlyDeviceB = SdlControllerDeviceProvider.BuildDevices([
+            SdlControllerDeviceProvider.CreateDevice(2, "Virtual Pad", null, SDL3.SDL.JoystickType.Gamepad, hardware),
+        ]);
+        var provider = new MutableControllerDeviceProvider { Devices = bothDevices };
+
+        var viewModel = new GlobalInputSettingsViewModel(
+            store,
+            OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
+            provider
+        );
+        viewModel.SelectedController = viewModel.ControllerDevices[1];
+        string expectedBId = bothDevices[1].Id;
+        Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
+
+        provider.Devices = onlyDeviceB;
+        viewModel.RefreshControllersCommand.Execute(null);
+        Assert.True(viewModel.SelectedController?.IsConnected);
+        Assert.Equal(expectedBId, viewModel.SelectedController?.Id);
+        Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
+
+        provider.Devices = bothDevices;
+        viewModel.RefreshControllersCommand.Execute(null);
+        Assert.True(viewModel.SelectedController?.IsConnected);
+        Assert.Equal(expectedBId, viewModel.SelectedController?.Id);
+        Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
     }
 
     [Fact]

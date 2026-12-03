@@ -398,40 +398,12 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
         }
 
         ControllerDeviceDiscoveryResult result = controllerDeviceProvider.Discover();
-        ControllerDeviceInfo? matched = SdlControllerDeviceProvider.MatchDevice(
-            result.Devices,
-            settings.ControllerDeviceId
-        );
-        var devices = result
-            .Devices.Select(device => new ControllerDeviceOptionViewModel(
-                device.Id,
-                device.Name,
-                device.Description,
-                IsConnected: true
-            ))
-            .ToList();
-        string? configuredId = settings.ControllerDeviceId;
-        ControllerDeviceOptionViewModel? configured = matched is null
-            ? null
-            : devices.FirstOrDefault(device => string.Equals(device.Id, matched.Id, StringComparison.Ordinal));
-        if (configured is null && !string.IsNullOrWhiteSpace(configuredId))
-        {
-            configured = new ControllerDeviceOptionViewModel(
-                configuredId,
-                "Previously selected controller",
-                "Not currently connected; input will resume when it returns.",
-                IsConnected: false
-            );
-            devices.Add(configured);
-        }
+        (List<ControllerDeviceOptionViewModel> devices, ControllerDeviceOptionViewModel? configured, bool migrateId) =
+            BuildControllerOptions(result.Devices, settings.ControllerDeviceId);
 
         ControllerDevices = devices;
         selectedController = configured;
-        if (
-            matched is not null
-            && configured is not null
-            && !string.Equals(configured.Id, configuredId, StringComparison.Ordinal)
-        )
+        if (migrateId && configured is not null)
         {
             Apply(settings with { ControllerDeviceId = configured.Id });
         }
@@ -447,6 +419,52 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
                     _ => $"Found {result.Devices.Count} connected controllers.",
                 }
             );
+    }
+
+    private static (
+        List<ControllerDeviceOptionViewModel> Devices,
+        ControllerDeviceOptionViewModel? Configured,
+        bool MigrateId
+    ) BuildControllerOptions(IReadOnlyList<ControllerDeviceInfo> discovered, string? configuredId)
+    {
+        ControllerDeviceInfo? matched = SdlControllerDeviceProvider.MatchDevice(discovered, configuredId);
+        bool preserveFallbackId =
+            matched is not null
+            && !string.Equals(matched.Id, configuredId, StringComparison.Ordinal)
+            && matched.MatchesFallbackId(configuredId);
+        var devices = discovered
+            .Select(device =>
+            {
+                string optionId = preserveFallbackId && ReferenceEquals(device, matched) ? configuredId! : device.Id;
+                return new ControllerDeviceOptionViewModel(
+                    optionId,
+                    device.Name,
+                    device.Description,
+                    IsConnected: true
+                );
+            })
+            .ToList();
+        string? targetId = preserveFallbackId ? configuredId : matched?.Id;
+        ControllerDeviceOptionViewModel? configured = matched is null
+            ? null
+            : devices.FirstOrDefault(device => string.Equals(device.Id, targetId, StringComparison.Ordinal));
+        if (configured is null && !string.IsNullOrWhiteSpace(configuredId))
+        {
+            configured = new ControllerDeviceOptionViewModel(
+                configuredId,
+                "Previously selected controller",
+                "Not currently connected; input will resume when it returns.",
+                IsConnected: false
+            );
+            devices.Add(configured);
+        }
+
+        bool migrateId =
+            matched is not null
+            && configured is not null
+            && !preserveFallbackId
+            && !string.Equals(configured.Id, configuredId, StringComparison.Ordinal);
+        return (devices, configured, migrateId);
     }
 
     private void Apply(GlobalInputSettings updatedSettings)

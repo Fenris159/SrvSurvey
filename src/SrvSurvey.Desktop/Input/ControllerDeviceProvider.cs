@@ -12,17 +12,26 @@ public sealed record ControllerDeviceInfo(
     string Name,
     string Description,
     uint InstanceId,
-    string? LegacyPathId = null
+    string? LegacyPathId = null,
+    string? FallbackId = null
 )
 {
+    public bool MatchesLegacyPathId(string? configuredId) =>
+        !string.IsNullOrWhiteSpace(configuredId)
+        && !string.IsNullOrWhiteSpace(LegacyPathId)
+        && string.Equals(LegacyPathId, configuredId, StringComparison.Ordinal);
+
+    public bool MatchesFallbackId(string? configuredId) =>
+        !string.IsNullOrWhiteSpace(configuredId)
+        && !string.IsNullOrWhiteSpace(FallbackId)
+        && string.Equals(FallbackId, configuredId, StringComparison.Ordinal);
+
     public bool MatchesId(string? configuredId) =>
         !string.IsNullOrWhiteSpace(configuredId)
         && (
             string.Equals(Id, configuredId, StringComparison.Ordinal)
-            || (
-                !string.IsNullOrWhiteSpace(LegacyPathId)
-                && string.Equals(LegacyPathId, configuredId, StringComparison.Ordinal)
-            )
+            || MatchesFallbackId(configuredId)
+            || MatchesLegacyPathId(configuredId)
         );
 }
 
@@ -171,21 +180,17 @@ public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
             hardware.Vendor == 0 && hardware.Product == 0
                 ? type.ToString()
                 : $"{type} - USB {hardware.Vendor:X4}:{hardware.Product:X4}";
-        string? legacyPathId = IsVolatileLinuxDevicePath(path) ? $"path:{path}" : null;
-        return new ControllerDeviceInfo(
-            CreateStableId(
-                path,
-                hardware.Vendor,
-                hardware.Product,
-                hardware.Version,
-                name,
-                hardware.PersistentDiscriminator
-            ),
+        string stableId = CreateStableId(
+            path,
+            hardware.Vendor,
+            hardware.Product,
+            hardware.Version,
             name,
-            description,
-            instanceId,
-            legacyPathId
+            hardware.PersistentDiscriminator
         );
+        string? legacyPathId = IsVolatileLinuxDevicePath(path) ? $"path:{path}" : null;
+        string? fallbackId = CreateFallbackId(stableId, path, instanceId);
+        return new ControllerDeviceInfo(stableId, name, description, instanceId, legacyPathId, fallbackId);
     }
 
     internal static ControllerDeviceInfo[] BuildDevices(IEnumerable<ControllerDeviceInfo> rawDevices)
@@ -193,6 +198,7 @@ public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
         ControllerDeviceInfo[] ordered = rawDevices
             .OrderBy(device => device.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(device => device.Id, StringComparer.Ordinal)
+            .ThenBy(device => device.FallbackId, StringComparer.Ordinal)
             .ThenBy(device => device.LegacyPathId, StringComparer.Ordinal)
             .ThenBy(device => device.InstanceId)
             .ToArray();
@@ -207,7 +213,8 @@ public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
         }
 
         return devices.FirstOrDefault(device => string.Equals(device.Id, configuredId, StringComparison.Ordinal))
-            ?? devices.FirstOrDefault(device => device.MatchesId(configuredId));
+            ?? devices.FirstOrDefault(device => device.MatchesFallbackId(configuredId))
+            ?? devices.FirstOrDefault(device => device.MatchesLegacyPathId(configuredId));
     }
 
     private static ControllerDeviceInfo[] MakeDuplicatesDistinct(IReadOnlyList<ControllerDeviceInfo> devices)
@@ -218,9 +225,9 @@ public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
         var idTotals = devices
             .GroupBy(device => device.Id, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
-        var legacyPathTotals = devices
-            .Where(device => !string.IsNullOrWhiteSpace(device.LegacyPathId))
-            .GroupBy(device => device.LegacyPathId!, StringComparer.Ordinal)
+        var fallbackTotals = devices
+            .Where(device => !string.IsNullOrWhiteSpace(device.FallbackId))
+            .GroupBy(device => device.FallbackId!, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
         var nameOrdinals = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         return devices
@@ -237,11 +244,11 @@ public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
                 if (idTotals[device.Id] > 1)
                 {
                     string fallbackId =
-                        !string.IsNullOrWhiteSpace(device.LegacyPathId)
-                        && legacyPathTotals.GetValueOrDefault(device.LegacyPathId) == 1
-                            ? device.LegacyPathId
+                        !string.IsNullOrWhiteSpace(device.FallbackId)
+                        && fallbackTotals.GetValueOrDefault(device.FallbackId) == 1
+                            ? device.FallbackId
                             : BuildInstanceFallbackId(device.Id, device.InstanceId);
-                    updated = updated with { Id = fallbackId, LegacyPathId = null };
+                    updated = updated with { Id = fallbackId, FallbackId = fallbackId };
                 }
 
                 return updated;
@@ -249,10 +256,26 @@ public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
             .ToArray();
     }
 
+    private static string? CreateFallbackId(string stableId, string? path, uint instanceId)
+    {
+        if (!string.IsNullOrWhiteSpace(path) && !IsVolatileLinuxDevicePath(path))
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            string pathSuffix = $"#path={path}";
+            return $"{stableId}{pathSuffix}";
+        }
+
+        return BuildInstanceFallbackId(stableId, instanceId);
+    }
+
     private static string BuildInstanceFallbackId(string baseId, uint instanceId)
     {
-        string instanceSuffix = $"instance={instanceId}";
-        return $"{baseId}:{instanceSuffix}";
+        string instanceSuffix = $"#instance={instanceId}";
+        return $"{baseId}{instanceSuffix}";
     }
 
     private static bool IsSafeLinuxInputNodeName(string nodeName) =>
