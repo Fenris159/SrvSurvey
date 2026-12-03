@@ -330,39 +330,31 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
         }
         finally
         {
+            long stoppedVersion = 0;
             bool isCurrent = false;
             lock (lifecycleLock)
             {
                 if (version == runVersion && ReferenceEquals(runCancellation, cancellation))
                 {
+                    stoppedVersion = Interlocked.Increment(ref runVersion);
                     runCancellation = null;
                     runTask = null;
                     isCurrent = true;
+                    ClearTrackersAndResetSdlCapture();
                 }
             }
 
             cancellation.Dispose();
-            if (isCurrent)
+            if (
+                isCurrent
+                && Volatile.Read(ref runVersion) == stoppedVersion
+                && !disposed
+                && Volatile.Read(ref settings).ControllerEnabled
+            )
             {
-                lock (trackerLock)
-                {
-                    trackersByDevice.Clear();
-                }
-
-                ShortcutCaptureSession.TryCapture(
-                    new ControllerInputChange(
-                        string.Empty,
-                        IsPressed: false,
-                        SdlControllerDeviceProvider.AllControllersId,
-                        IsReset: true
-                    )
+                SetStatus(
+                    failure is null ? "Controller input stopped." : $"Controller input stopped: {failure.Message}"
                 );
-                if (!disposed && Volatile.Read(ref settings).ControllerEnabled)
-                {
-                    SetStatus(
-                        failure is null ? "Controller input stopped." : $"Controller input stopped: {failure.Message}"
-                    );
-                }
             }
         }
     }
@@ -378,27 +370,38 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
             runCancellation = null;
             task = runTask;
             runTask = null;
+            if (cancellation is not null)
+            {
+                ClearTrackersAndResetSdlCapture();
+            }
+            else
+            {
+                lock (trackerLock)
+                {
+                    trackersByDevice.Clear();
+                }
+            }
         }
 
         cancellation?.Cancel();
+        return task;
+    }
+
+    private void ClearTrackersAndResetSdlCapture()
+    {
         lock (trackerLock)
         {
             trackersByDevice.Clear();
         }
 
-        if (cancellation is not null)
-        {
-            ShortcutCaptureSession.TryCapture(
-                new ControllerInputChange(
-                    string.Empty,
-                    IsPressed: false,
-                    SdlControllerDeviceProvider.AllControllersId,
-                    IsReset: true
-                )
-            );
-        }
-
-        return task;
+        ShortcutCaptureSession.TryCapture(
+            new ControllerInputChange(
+                string.Empty,
+                IsPressed: false,
+                SdlControllerDeviceProvider.AllControllersId,
+                IsReset: true
+            )
+        );
     }
 
     private async Task RestartAfterStopAsync(Task? stoppedTask)

@@ -886,6 +886,70 @@ public sealed class GlobalControllerInputServiceTests
             ShortcutCaptureSession.End(owner);
             ShortcutCaptureSession.ResetForTesting();
         }
+
+        // Fault/restart interleaving: restarting while a prior run faults must not let the finishing observer clear
+        // the replacement run's held chord or overwrite its active status.
+        var restartBackend = new FaultingControllerInputBackend();
+        await using var restartService = new GlobalControllerInputService(
+            EnabledSettings(),
+            OverlayHostKind.LinuxXWayland,
+            new StubGameWindowTracker(),
+            isApplicationActive: () => true,
+            restartBackend
+        );
+        List<GlobalInputActionTriggeredEventArgs> restartTriggered = [];
+        restartService.ActionTriggered += (_, args) => restartTriggered.Add(args);
+
+        using var captureResetGate = new ManualResetEventSlim(initialState: false);
+        var captureResetEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        List<ControllerInputChange> replacementCaptured = [];
+        ShortcutCaptureSession.Begin(
+            owner,
+            change =>
+            {
+                if (change.IsReset)
+                {
+                    captureResetEntered.TrySetResult();
+                    captureResetGate.Wait(TimeSpan.FromSeconds(2));
+                    return;
+                }
+
+                replacementCaptured.Add(change);
+            }
+        );
+        try
+        {
+            restartService.Start();
+            await restartBackend.WaitForRunCountAsync(1);
+            restartBackend.Fail(new InvalidOperationException("fault before restart"));
+            await captureResetEntered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+
+            // Attempt to start a replacement run on another thread while Run 1's cleanup is still inside TryCapture:
+            // serialization under lifecycleLock must block Run 2 startup until Run 1's cleanup completes.
+            var startReplacement = Task.Run(() => restartService.Start());
+            Assert.False(restartBackend.HasRunCount(2));
+            captureResetGate.Set();
+            await startReplacement.WaitAsync(TimeSpan.FromSeconds(2));
+            await restartBackend.WaitForRunCountAsync(2);
+
+            // Capture on Run 2 receives presses cleanly without any late reset from Run 1.
+            restartBackend.Emit("B4", isPressed: true);
+            Assert.Single(replacementCaptured);
+        }
+        finally
+        {
+            captureResetGate.Set();
+            ShortcutCaptureSession.End(owner);
+            ShortcutCaptureSession.ResetForTesting();
+        }
+
+        // Held chord on Run 2 resolves cleanly and Run 2's status is not clobbered by Run 1's fault message.
+        restartBackend.Emit("B1", isPressed: true);
+        restartBackend.Emit("B2", isPressed: true);
+        restartBackend.Emit("B2", isPressed: false);
+        GlobalInputActionTriggeredEventArgs restartedAction = Assert.Single(restartTriggered);
+        Assert.Equal(GlobalInputAction.ToggleAllVisibility, restartedAction.Action);
+        Assert.Equal("Controller connected for testing.", restartService.Status);
     }
 
     [Fact]
@@ -1340,15 +1404,74 @@ public sealed class GlobalControllerInputServiceTests
 
     private sealed class FaultingControllerInputBackend : IControllerInputBackend
     {
-        private readonly TaskCompletionSource runCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly Lock sync = new();
+        private TaskCompletionSource currentRunCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private TaskCompletionSource runCountChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private Action<ControllerInputChange>? onInputChanged;
+        private int runCount;
 
         public Task RunAsync(
             string deviceId,
             Action<ControllerInputChange> onInputChanged,
             Action<ControllerBackendStatus> onStatusChanged,
             CancellationToken cancellationToken
-        ) => runCompletion.Task;
+        )
+        {
+            TaskCompletionSource completion;
+            lock (sync)
+            {
+                runCount++;
+                this.onInputChanged = onInputChanged;
+                completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                currentRunCompletion = completion;
+                runCountChanged.TrySetResult();
+                runCountChanged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            }
 
-        public void Fail(Exception exception) => runCompletion.TrySetException(exception);
+            onStatusChanged(new ControllerBackendStatus(IsConnected: true, "Controller connected for testing."));
+            cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken));
+            return completion.Task;
+        }
+
+        public bool HasRunCount(int expected)
+        {
+            lock (sync)
+            {
+                return runCount >= expected;
+            }
+        }
+
+        public async Task WaitForRunCountAsync(int expected)
+        {
+            while (true)
+            {
+                Task changed;
+                lock (sync)
+                {
+                    if (runCount >= expected)
+                    {
+                        return;
+                    }
+
+                    changed = runCountChanged.Task;
+                }
+
+                await changed.WaitAsync(TimeSpan.FromSeconds(2));
+            }
+        }
+
+        public void Emit(string token, bool isPressed) =>
+            onInputChanged?.Invoke(new ControllerInputChange(token, isPressed));
+
+        public void Fail(Exception exception)
+        {
+            TaskCompletionSource completion;
+            lock (sync)
+            {
+                completion = currentRunCompletion;
+            }
+
+            completion.TrySetException(exception);
+        }
     }
 }
