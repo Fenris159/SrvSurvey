@@ -355,6 +355,7 @@ internal sealed class SdlMultiControllerSession : IDisposable
     private readonly Action<ControllerInputChange> onInputChanged;
     private readonly Action<ControllerBackendStatus> onStatusChanged;
     private readonly Dictionary<uint, MonitoredController> active = [];
+    private readonly HashSet<uint> excludedDuplicateInstances = [];
     private string? lastReportedStatus;
     private bool lastConnectedState;
     private long nextRescanTicks;
@@ -487,17 +488,32 @@ internal sealed class SdlMultiControllerSession : IDisposable
             return discovered;
         }
 
+        excludedDuplicateInstances.IntersectWith(discovered.Select(device => device.InstanceId));
+
         ControllerDeviceInfo? matched = SdlControllerDeviceProvider.MatchDevice(discovered, deviceId);
         if (matched is not null)
         {
-            return [matched];
+            return excludedDuplicateInstances.Contains(matched.InstanceId) ? [] : [matched];
         }
 
-        // Preserve an already-open selected controller if a duplicate hotplug narrowed its ID to a fallback ID.
+        // Preserve an already-open selected controller if a duplicate hotplug narrowed its ID to a fallback ID,
+        // and exclude identical siblings so unplugging the selected controller never transfers ownership to them.
         ControllerDeviceInfo? preserved = discovered.FirstOrDefault(candidate =>
             active.TryGetValue(candidate.InstanceId, out MonitoredController? existing)
             && existing.MatchesConfiguredDevice(deviceId)
         );
+        string duplicatePrefix = $"{deviceId}#";
+        foreach (ControllerDeviceInfo candidate in discovered)
+        {
+            if (
+                (preserved is null || candidate.InstanceId != preserved.InstanceId)
+                && candidate.Id.StartsWith(duplicatePrefix, StringComparison.Ordinal)
+            )
+            {
+                excludedDuplicateInstances.Add(candidate.InstanceId);
+            }
+        }
+
         return preserved is null ? [] : [preserved];
     }
 

@@ -635,6 +635,41 @@ public sealed class GlobalControllerInputServiceTests
         Assert.Equal("B4", emitted.Token);
         Assert.Equal(1u, emitted.Device?.InstanceId);
         Assert.True(emitted.Device?.MatchesId(singlePad.Id));
+
+        // When selected controller A later unplugs, BuildDevices widens remaining sibling B back to the base ID.
+        // Single-device mode must fail closed and NOT open B or attribute B's buttons to A's selection.
+        changes.Clear();
+        ControllerDeviceInfo remainingB = SdlControllerDeviceProvider.BuildDevices([
+            SdlControllerDeviceProvider.CreateDevice(
+                2,
+                "Virtual Pad",
+                "/dev/input/event8",
+                SDL3.SDL.JoystickType.Gamepad,
+                hardware
+            ),
+        ])[0];
+        Assert.Equal(singlePad.Id, remainingB.Id);
+        host.DisconnectedInstances.Add(1);
+        host.Discovered = [remainingB];
+        session.Step(eventBuffer, nowTicks: 700);
+        host.QueuedEvents.Enqueue(MakeGamepadButtonEvent(2, SDL3.SDL.GamepadButton.North, down: true));
+        host.QueuedEvents.Enqueue(MakeGamepadButtonEvent(2, SDL3.SDL.GamepadButton.North, down: false));
+        session.Step(eventBuffer, nowTicks: 720);
+
+        Assert.Equal([1u], host.OpenedInstances);
+        Assert.Equal([1u], host.ClosedInstances);
+        Assert.Empty(changes);
+        Assert.False(statuses[^1].IsConnected);
+        Assert.Equal("Waiting for the selected controller...", statuses[^1].Message);
+
+        // Starting a single-device session while both identical pads are already connected also fails closed if A unplugs.
+        var ambiguousHost = new FakeSdlControllerMonitorHost { Discovered = dualPads, GamepadInstances = { 1, 2 } };
+        using var ambiguousSession = new SdlMultiControllerSession(singlePad.Id, ambiguousHost, _ => { }, _ => { });
+        ambiguousSession.Step(eventBuffer, nowTicks: 0);
+        Assert.Empty(ambiguousHost.OpenedInstances);
+        ambiguousHost.Discovered = [remainingB];
+        ambiguousSession.Step(eventBuffer, nowTicks: 600);
+        Assert.Empty(ambiguousHost.OpenedInstances);
     }
 
     [Fact]
