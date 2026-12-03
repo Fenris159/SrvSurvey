@@ -377,8 +377,10 @@ internal sealed class SdlMultiControllerSession : IDisposable
 
     public void Step(SDL.Event[] events, long nowTicks)
     {
-        bool eventTopologyChanged = DrainGamepadEvents(events);
-        bool disconnected = RemoveDisconnectedControllers();
+        List<SDL.Event> drainedEvents = DrainSdlEvents(events);
+        bool eventTopologyChanged = ProcessTopologyEvents(drainedEvents, out HashSet<uint>? removedActiveInstances);
+        bool disconnected = RemoveDisconnectedControllers(removedActiveInstances);
+        DispatchGamepadInputEvents(drainedEvents);
         if (eventTopologyChanged || disconnected || nowTicks >= nextRescanTicks)
         {
             string? openFailureMessage = SyncConnectedControllers();
@@ -400,10 +402,13 @@ internal sealed class SdlMultiControllerSession : IDisposable
         active.Clear();
     }
 
-    private bool RemoveDisconnectedControllers()
+    private bool RemoveDisconnectedControllers(HashSet<uint>? removedActiveInstances = null)
     {
         uint[] disconnected = active
-            .Where(pair => !host.IsConnected(pair.Value.Controller))
+            .Where(pair =>
+                !host.IsConnected(pair.Value.Controller)
+                || (removedActiveInstances is not null && removedActiveInstances.Contains(pair.Key))
+            )
             .Select(pair => pair.Key)
             .ToArray();
 
@@ -452,7 +457,7 @@ internal sealed class SdlMultiControllerSession : IDisposable
 
             ControllerDeviceInfo targetToOpen = target;
             if (
-                coexistingBaseIdsByInstance.Remove(target.InstanceId, out HashSet<string>? siblingIds)
+                coexistingBaseIdsByInstance.TryGetValue(target.InstanceId, out HashSet<string>? siblingIds)
                 && siblingIds.Contains(target.Id)
                 && !string.IsNullOrWhiteSpace(target.FallbackId)
             )
@@ -471,6 +476,7 @@ internal sealed class SdlMultiControllerSession : IDisposable
                 continue;
             }
 
+            coexistingBaseIdsByInstance.Remove(targetToOpen.InstanceId);
             active[targetToOpen.InstanceId] = CreateMonitoredController(opened);
         }
 
@@ -588,10 +594,67 @@ internal sealed class SdlMultiControllerSession : IDisposable
             : $"Controller input is active ({names.Length} controllers): {string.Join(", ", names)}.";
     }
 
-    private bool DrainGamepadEvents(SDL.Event[] events)
+    private List<SDL.Event> DrainSdlEvents(SDL.Event[] events)
+    {
+        var drained = new List<SDL.Event>();
+        int count;
+        do
+        {
+            count = host.PeepEvents(events);
+            if (count < 0)
+            {
+                throw new InvalidOperationException($"Could not read SDL gamepad events: {host.GetError()}");
+            }
+
+            for (int index = 0; index < count; index++)
+            {
+                drained.Add(events[index]);
+            }
+        } while (count == events.Length);
+
+        return drained;
+    }
+
+    private bool ProcessTopologyEvents(List<SDL.Event> drainedEvents, out HashSet<uint>? removedActiveInstances)
     {
         bool topologyChanged = false;
-        HashSet<uint>? removedActiveInstances = null;
+        removedActiveInstances = null;
+        foreach (SDL.Event inputEvent in drainedEvents)
+        {
+            switch ((SDL.EventType)inputEvent.Type)
+            {
+                case SDL.EventType.GamepadAdded:
+                    RecordCoexistingDeviceAdded(inputEvent.GDevice.Which, removedActiveInstances);
+                    topologyChanged = true;
+                    break;
+
+                case SDL.EventType.JoystickAdded:
+                    RecordCoexistingDeviceAdded(inputEvent.JDevice.Which, removedActiveInstances);
+                    topologyChanged = true;
+                    break;
+
+                case SDL.EventType.GamepadRemoved:
+                    RecordDeviceRemoved(inputEvent.GDevice.Which, clearGamepadState: true, ref removedActiveInstances);
+                    topologyChanged = true;
+                    break;
+
+                case SDL.EventType.JoystickRemoved:
+                    RecordDeviceRemoved(inputEvent.JDevice.Which, clearGamepadState: false, ref removedActiveInstances);
+                    topologyChanged = true;
+                    break;
+            }
+        }
+
+        return topologyChanged;
+    }
+
+    private void DispatchGamepadInputEvents(List<SDL.Event> drainedEvents)
+    {
+        if (drainedEvents.Count == 0 || active.Count == 0)
+        {
+            return;
+        }
+
         foreach (MonitoredController entry in active.Values)
         {
             entry.GamepadState?.BeginBatch();
@@ -599,20 +662,10 @@ internal sealed class SdlMultiControllerSession : IDisposable
 
         try
         {
-            int count;
-            do
+            foreach (SDL.Event inputEvent in drainedEvents)
             {
-                count = host.PeepEvents(events);
-                if (count < 0)
-                {
-                    throw new InvalidOperationException($"Could not read SDL gamepad events: {host.GetError()}");
-                }
-
-                for (int index = 0; index < count; index++)
-                {
-                    topologyChanged |= ProcessSdlEvent(in events[index], ref removedActiveInstances);
-                }
-            } while (count == events.Length);
+                DispatchGamepadInputEvent(in inputEvent);
+            }
         }
         finally
         {
@@ -621,11 +674,9 @@ internal sealed class SdlMultiControllerSession : IDisposable
                 entry.GamepadState?.EndBatch();
             }
         }
-
-        return topologyChanged;
     }
 
-    private bool ProcessSdlEvent(in SDL.Event inputEvent, ref HashSet<uint>? removedActiveInstances)
+    private void DispatchGamepadInputEvent(in SDL.Event inputEvent)
     {
         switch ((SDL.EventType)inputEvent.Type)
         {
@@ -638,7 +689,7 @@ internal sealed class SdlMultiControllerSession : IDisposable
                     );
                 }
 
-                return false;
+                break;
 
             case SDL.EventType.GamepadAxisMotion:
                 if (active.TryGetValue(inputEvent.GAxis.Which, out MonitoredController? axisEntry))
@@ -646,26 +697,7 @@ internal sealed class SdlMultiControllerSession : IDisposable
                     axisEntry.GamepadState?.UpdateAxis((SDL.GamepadAxis)inputEvent.GAxis.Axis, inputEvent.GAxis.Value);
                 }
 
-                return false;
-
-            case SDL.EventType.GamepadAdded:
-                RecordCoexistingDeviceAdded(inputEvent.GDevice.Which, removedActiveInstances);
-                return true;
-
-            case SDL.EventType.JoystickAdded:
-                RecordCoexistingDeviceAdded(inputEvent.JDevice.Which, removedActiveInstances);
-                return true;
-
-            case SDL.EventType.GamepadRemoved:
-                RecordDeviceRemoved(inputEvent.GDevice.Which, clearGamepadState: true, ref removedActiveInstances);
-                return true;
-
-            case SDL.EventType.JoystickRemoved:
-                RecordDeviceRemoved(inputEvent.JDevice.Which, clearGamepadState: false, ref removedActiveInstances);
-                return true;
-
-            default:
-                return false;
+                break;
         }
     }
 

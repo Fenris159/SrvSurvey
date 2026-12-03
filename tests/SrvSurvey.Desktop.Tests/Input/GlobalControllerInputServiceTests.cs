@@ -711,11 +711,12 @@ public sealed class GlobalControllerInputServiceTests
         joyCoalescedSession.Step(eventBuffer, nowTicks: 50);
         Assert.Equal([1u], joyCoalescedHost.OpenedInstances);
 
-        // Coalesced [GamepadAdded(B), GamepadRemoved(A)] in all-controllers mode narrows B to its fallback ID so it cannot hijack A's base ID.
+        // Coalesced [GamepadAdded(B), GamepadRemoved(A)] in all-controllers mode narrows B to its fallback ID even if B's first open fails and retries.
         var allCoalescedHost = new FakeSdlControllerMonitorHost
         {
             Discovered = [singlePad],
             GamepadInstances = { 1, 2 },
+            FailOpenInstances = { 2 },
         };
         List<ControllerInputChange> allCoalescedChanges = [];
         using var allCoalescedSession = new SdlMultiControllerSession(
@@ -730,12 +731,47 @@ public sealed class GlobalControllerInputServiceTests
         allCoalescedHost.DisconnectedInstances.Add(1);
         allCoalescedHost.Discovered = [remainingB];
         allCoalescedSession.Step(eventBuffer, nowTicks: 50);
+        Assert.Equal([1u], allCoalescedHost.OpenedInstances);
+
+        allCoalescedHost.FailOpenInstances.Remove(2);
+        allCoalescedSession.Step(eventBuffer, nowTicks: 600);
         allCoalescedHost.QueuedEvents.Enqueue(MakeGamepadButtonEvent(2, SDL3.SDL.GamepadButton.North, down: true));
-        allCoalescedSession.Step(eventBuffer, nowTicks: 100);
+        allCoalescedSession.Step(eventBuffer, nowTicks: 650);
 
         ControllerInputChange siblingChange = Assert.Single(allCoalescedChanges);
         Assert.Equal(remainingB.FallbackId, siblingChange.DeviceId);
         Assert.False(siblingChange.Device?.MatchesId(singlePad.Id));
+
+        // Disconnecting a pad with a held button and a queued [GamepadButtonUp, GamepadRemoved] batch cancels input instead of firing a release.
+        var disconnectReleaseHost = new FakeSdlControllerMonitorHost
+        {
+            Discovered = [singlePad],
+            GamepadInstances = { 1 },
+        };
+        List<ControllerInputChange> disconnectReleaseChanges = [];
+        List<ControllerBackendStatus> disconnectReleaseStatuses = [];
+        using var disconnectReleaseSession = new SdlMultiControllerSession(
+            singlePad.Id,
+            disconnectReleaseHost,
+            disconnectReleaseChanges.Add,
+            disconnectReleaseStatuses.Add
+        );
+        disconnectReleaseSession.Step(eventBuffer, nowTicks: 0);
+        disconnectReleaseHost.QueuedEvents.Enqueue(MakeGamepadButtonEvent(1, SDL3.SDL.GamepadButton.North, down: true));
+        disconnectReleaseSession.Step(eventBuffer, nowTicks: 50);
+        Assert.Single(disconnectReleaseChanges);
+        disconnectReleaseChanges.Clear();
+
+        disconnectReleaseHost.QueuedEvents.Enqueue(
+            MakeGamepadButtonEvent(1, SDL3.SDL.GamepadButton.North, down: false)
+        );
+        disconnectReleaseHost.QueuedEvents.Enqueue(MakeGamepadDeviceEvent(1, SDL3.SDL.EventType.GamepadRemoved));
+        disconnectReleaseHost.DisconnectedInstances.Add(1);
+        disconnectReleaseHost.Discovered = [];
+        disconnectReleaseSession.Step(eventBuffer, nowTicks: 100);
+
+        Assert.Empty(disconnectReleaseChanges);
+        Assert.Contains(disconnectReleaseStatuses, status => status.DisconnectedInstanceId == 1u);
 
         // Conversely, removing A BEFORE a fresh instance connects ([GamepadRemoved(A), GamepadAdded(3)]) allows A to reconnect.
         ControllerDeviceInfo reconnectedA = SdlControllerDeviceProvider.BuildDevices([
