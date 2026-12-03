@@ -396,11 +396,168 @@ public sealed class ReleaseInstallationWorkflowTests
             Assert.Equal(ReleaseInstallationCapabilityStatus.Unpackaged, packaged.RefreshCapability().Status);
             File.WriteAllText(manifestPath, "{}");
             Assert.Equal(ReleaseInstallationCapabilityStatus.Supported, packaged.RefreshCapability().Status);
+
+            // System-managed Debian and AUR markers take precedence over release-package.json.
+            string markerPath = Path.Combine(installationDirectory, LinuxPackageInstallation.MetadataFileName);
+            File.WriteAllText(
+                markerPath,
+                """{"schemaVersion":1,"packageManager":"deb","packageName":"srvsurvey","launcherPath":"/usr/bin/srvsurvey"}"""
+            );
+            var debSupported = ReleaseInstallationCapability.Detect(
+                installationDirectory,
+                appImagePath: null,
+                debianInstallerSupported: true
+            );
+            var debManual = ReleaseInstallationCapability.Detect(
+                installationDirectory,
+                appImagePath: null,
+                debianInstallerSupported: false
+            );
+            Assert.Equal(ReleaseInstallationCapabilityStatus.Supported, debSupported.Status);
+            Assert.Equal(LinuxPackageManagerKind.Deb, debSupported.PackageManager);
+            Assert.Equal("srvsurvey", debSupported.PackageName);
+            Assert.Equal(ReleaseInstallationCapabilityStatus.PackageManagerManual, debManual.Status);
+            Assert.Equal(LinuxPackageManagerKind.Deb, debManual.PackageManager);
+
+            File.WriteAllText(
+                markerPath,
+                """{"schemaVersion":1,"packageManager":"aur","packageName":"srvsurvey-rc-bin","launcherPath":"/usr/bin/srvsurvey"}"""
+            );
+            var aurManual = ReleaseInstallationCapability.Detect(
+                installationDirectory,
+                appImagePath: null,
+                debianInstallerSupported: true
+            );
+            Assert.Equal(ReleaseInstallationCapabilityStatus.PackageManagerManual, aurManual.Status);
+            Assert.Equal(LinuxPackageManagerKind.Aur, aurManual.PackageManager);
+            Assert.Equal("srvsurvey-rc-bin", aurManual.PackageName);
         }
         finally
         {
             Directory.Delete(installationDirectory, recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task DebianPackageInstallDownloadsVerifiesInstallsRestartsAndCleansArchive()
+    {
+        string tempArchive = Path.Combine(Path.GetTempPath(), $"SrvSurvey-deb-flow-{Guid.NewGuid():N}.deb");
+        await File.WriteAllBytesAsync(tempArchive, "!<arch>\nfake-deb"u8.ToArray());
+        var progressStages = new List<ReleaseInstallationWorkflowStage>();
+        IReadOnlyList<string>? restartedArgs = null;
+        var fixture = new WorkflowFixture
+        {
+            Capability = new ReleaseInstallationCapability(
+                ReleaseInstallationCapabilityStatus.Supported,
+                LinuxPackageManagerKind.Deb,
+                "srvsurvey"
+            ),
+            DownloadedArchivePath = tempArchive,
+            DebianInstallResult = new DebianPackageInstallResult(DebianPackageInstallStatus.Installed),
+            RestartCallback = args => restartedArgs = args,
+        };
+        var debRequest = new ReleaseInstallationRequest(
+            new Version(2, 1, 3, 1),
+            new CrossPlatformReleasePackage(
+                CrossPlatformReleaseClient.LinuxX64DebRuntimeIdentifier,
+                "SrvSurvey-XP-2.1.3.1-amd64.deb",
+                "deb",
+                16,
+                new string('d', 64),
+                new Uri("https://example.test/SrvSurvey-XP-2.1.3.1-amd64.deb")
+            )
+        );
+
+        ReleaseInstallationWorkflowResult result = await fixture
+            .CreateWorkflow()
+            .ExecuteAsync(debRequest, new SyncProgressRecorder(progressStages));
+
+        Assert.Equal(ReleaseInstallationWorkflowStatus.HandoffStarted, result.Status);
+        Assert.Equal(ReleaseInstallationCleanupStatus.Succeeded, result.CleanupStatus);
+        Assert.NotNull(restartedArgs);
+        Assert.Contains("shutdown", fixture.Calls);
+        Assert.Contains(ReleaseInstallationWorkflowStage.StartingHelper, progressStages);
+        Assert.Contains(ReleaseInstallationWorkflowStage.AwaitingApplicationExit, progressStages);
+        Assert.False(File.Exists(tempArchive));
+    }
+
+    [Fact]
+    public async Task DebianPackageInstallHandlesCancelFailureAndMissingDebAssetCleanly()
+    {
+        string cancelArchive = Path.Combine(Path.GetTempPath(), $"SrvSurvey-deb-cancel-{Guid.NewGuid():N}.deb");
+        await File.WriteAllBytesAsync(cancelArchive, "!<arch>\ncancel"u8.ToArray());
+        bool restarted = false;
+        var cancelFixture = new WorkflowFixture
+        {
+            Capability = new ReleaseInstallationCapability(
+                ReleaseInstallationCapabilityStatus.Supported,
+                LinuxPackageManagerKind.Deb,
+                "srvsurvey"
+            ),
+            DownloadedArchivePath = cancelArchive,
+            DebianInstallResult = new DebianPackageInstallResult(
+                DebianPackageInstallStatus.Canceled,
+                "Administrator authorization was canceled."
+            ),
+            RestartCallback = _ => restarted = true,
+        };
+        var debRequest = new ReleaseInstallationRequest(
+            new Version(2, 1, 3, 1),
+            new CrossPlatformReleasePackage(
+                CrossPlatformReleaseClient.LinuxX64DebRuntimeIdentifier,
+                "SrvSurvey-XP-2.1.3.1-amd64.deb",
+                "deb",
+                16,
+                new string('d', 64),
+                new Uri("https://example.test/SrvSurvey-XP-2.1.3.1-amd64.deb")
+            )
+        );
+
+        ReleaseInstallationWorkflowResult canceled = await cancelFixture.CreateWorkflow().ExecuteAsync(debRequest);
+        Assert.Equal(ReleaseInstallationWorkflowStatus.Cancelled, canceled.Status);
+        Assert.False(restarted);
+        Assert.DoesNotContain("shutdown", cancelFixture.Calls);
+        Assert.False(File.Exists(cancelArchive));
+
+        string failArchive = Path.Combine(Path.GetTempPath(), $"SrvSurvey-deb-fail-{Guid.NewGuid():N}.deb");
+        await File.WriteAllBytesAsync(failArchive, "!<arch>\nfail"u8.ToArray());
+        var failFixture = new WorkflowFixture
+        {
+            Capability = new ReleaseInstallationCapability(
+                ReleaseInstallationCapabilityStatus.Supported,
+                LinuxPackageManagerKind.Deb,
+                "srvsurvey"
+            ),
+            DownloadedArchivePath = failArchive,
+            DebianInstallResult = new DebianPackageInstallResult(DebianPackageInstallStatus.Failed, "dpkg error"),
+            RestartCallback = _ => restarted = true,
+        };
+        ReleaseInstallationWorkflowResult failed = await failFixture.CreateWorkflow().ExecuteAsync(debRequest);
+        Assert.Equal(ReleaseInstallationWorkflowStatus.Failed, failed.Status);
+        Assert.False(restarted);
+        Assert.False(File.Exists(failArchive));
+
+        // Falling back to a non-.deb release package rejects safely without downloading or invoking pkexec.
+        var missingDebFixture = new WorkflowFixture
+        {
+            Capability = new ReleaseInstallationCapability(
+                ReleaseInstallationCapabilityStatus.Supported,
+                LinuxPackageManagerKind.Deb,
+                "srvsurvey"
+            ),
+        };
+        ReleaseInstallationWorkflowResult wrongAsset = await missingDebFixture
+            .CreateWorkflow()
+            .ExecuteAsync(missingDebFixture.Request);
+        Assert.Equal(ReleaseInstallationWorkflowStatus.Failed, wrongAsset.Status);
+        Assert.Contains("Debian (.deb)", wrongAsset.Error?.Message);
+        Assert.Empty(missingDebFixture.Calls);
+    }
+
+    private sealed class SyncProgressRecorder(List<ReleaseInstallationWorkflowStage> stages)
+        : IProgress<ReleaseInstallationWorkflowProgress>
+    {
+        public void Report(ReleaseInstallationWorkflowProgress value) => stages.Add(value.Stage);
     }
 
     [Fact]
@@ -551,6 +708,13 @@ public sealed class ReleaseInstallationWorkflowTests
         public ReleaseInstallationCapability Capability { get; init; } =
             new(ReleaseInstallationCapabilityStatus.Supported);
 
+        public string? DownloadedArchivePath { get; init; }
+
+        public DebianPackageInstallResult DebianInstallResult { get; init; } =
+            new(DebianPackageInstallStatus.Installed);
+
+        public Action<IReadOnlyList<string>>? RestartCallback { get; init; }
+
         public ReleaseInstallationPreparation Preparation { get; }
 
         public ReleaseInstallationHandoffPlan Plan { get; }
@@ -621,8 +785,25 @@ public sealed class ReleaseInstallationWorkflowTests
                 new Handoff(this),
                 new InstanceManager(this),
                 ConfirmAsync,
-                new AppImagePreparer(this)
+                new AppImagePreparer(this),
+                new StubDebianInstaller(this),
+                RestartCallback ?? (_ => Calls.Add("restart"))
             );
+        }
+
+        private sealed class StubDebianInstaller(WorkflowFixture owner) : IDebianPackageUpdateInstaller
+        {
+            public bool IsSupported => true;
+
+            public Task<DebianPackageInstallResult> InstallAsync(
+                string packagePath,
+                string expectedSha256,
+                CancellationToken cancellationToken = default
+            )
+            {
+                owner.Calls.Add("deb-install");
+                return Task.FromResult(owner.DebianInstallResult);
+            }
         }
 
         private ReleaseInstallationWorkflowContext CreateContext(string installationDirectory, bool isAppImage)
@@ -708,7 +889,7 @@ public sealed class ReleaseInstallationWorkflowTests
 
                 progress?.Report(new ReleasePackageDownloadProgress(1_024, 1_024));
                 return new ReleasePackageDownloadResult(
-                    Path.Combine(dataDirectory, package.ArchiveName),
+                    owner.DownloadedArchivePath ?? Path.Combine(dataDirectory, package.ArchiveName),
                     true,
                     1_024,
                     package.Sha256

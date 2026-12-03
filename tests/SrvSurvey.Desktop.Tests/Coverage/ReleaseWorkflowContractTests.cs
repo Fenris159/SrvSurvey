@@ -233,6 +233,31 @@ public sealed partial class ReleaseWorkflowContractTests
                     .EnumerateArray()
                     .Any(package => package.GetProperty("runtimeIdentifier").GetString() == "linux-x64-appimage")
             );
+            Assert.False(index.RootElement.TryGetProperty("distributionPackages", out _));
+
+            if (expectedSchema == 2)
+            {
+                string debName = $"SrvSurvey-XP-{version}-amd64.deb";
+                File.WriteAllText(Path.Combine(temporaryDirectory, debName), debName);
+                RunPowerShell(
+                    root,
+                    "scripts/New-CrossPlatformReleaseIndex.ps1",
+                    "-PackageDirectory",
+                    temporaryDirectory,
+                    "-Version",
+                    version,
+                    "-OutputPath",
+                    indexPath,
+                    "-RequireDistributionPackages"
+                );
+                using var debIndex = JsonDocument.Parse(File.ReadAllText(indexPath));
+                Assert.Equal(3, debIndex.RootElement.GetProperty("packages").GetArrayLength());
+                JsonElement dist = debIndex.RootElement.GetProperty("distributionPackages");
+                Assert.Equal(1, dist.GetArrayLength());
+                Assert.Equal("linux-x64-deb", dist[0].GetProperty("runtimeIdentifier").GetString());
+                Assert.Equal(debName, dist[0].GetProperty("archive").GetString());
+                Assert.Equal("deb", dist[0].GetProperty("archiveType").GetString());
+            }
         }
         finally
         {
@@ -241,6 +266,28 @@ public sealed partial class ReleaseWorkflowContractTests
                 Directory.Delete(temporaryDirectory, recursive: true);
             }
         }
+    }
+
+    [Fact]
+    public void LinuxReleaseWorkflowBuildsDebAndAurPackagesWithAppManagerMetadata()
+    {
+        string root = FindRepositoryRoot();
+        string workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "build-srvsurvey-xp.yml"));
+        string metainfo = File.ReadAllText(
+            Path.Combine(root, "packaging", "linux", "io.github.fenris159.SrvSurvey.metainfo.xml")
+        );
+        string desktop = File.ReadAllText(
+            Path.Combine(root, "packaging", "linux", "io.github.fenris159.SrvSurvey.desktop")
+        );
+
+        Assert.Contains("bash ./scripts/New-LinuxDebPackage.sh", workflow, StringComparison.Ordinal);
+        Assert.Contains("bash ./scripts/Test-LinuxDebPackage.sh", workflow, StringComparison.Ordinal);
+        Assert.Contains("bash ./scripts/New-LinuxAurPackage.sh", workflow, StringComparison.Ordinal);
+        Assert.Contains("-RequireDistributionPackages", workflow, StringComparison.Ordinal);
+        Assert.Contains("https://github.com/Fenris159/SrvSurvey", metainfo, StringComparison.Ordinal);
+        Assert.Contains("<url type=\"vcs-browser\">", metainfo, StringComparison.Ordinal);
+        Assert.Contains("<screenshots>", metainfo, StringComparison.Ordinal);
+        Assert.Contains("Exec=srvsurvey %u", desktop, StringComparison.Ordinal);
     }
 
     private static string RunPowerShell(string workingDirectory, params string[] arguments)

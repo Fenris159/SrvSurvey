@@ -3795,6 +3795,22 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuardianTemplateAuthoringViewModel.cs"
   },
   {
+    "Text": "Administrator approval is required to install the verified .deb package via APT. The player profile remains untouched.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.cs"
+  },
+  {
+    "Text": "Administrator authorization was canceled.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/DebianPackageUpdateInstaller.cs"
+  },
+  {
     "Text": "Advanced setups with an OpenVR-compatible compositor",
     "IsFormat": false,
     "SourceKinds": [
@@ -17604,6 +17620,22 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JournalPostProcessorViewModel.cs"
   },
   {
+    "Text": "Debian package installation failed.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/ReleaseInstallationWorkflow.cs"
+  },
+  {
+    "Text": "Debian package installation failed: {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/DebianPackageUpdateInstaller.cs"
+  },
+  {
     "Text": "Debt",
     "IsFormat": false,
     "SourceKinds": [
@@ -19854,6 +19886,22 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Dpkg::Options::=--force-confdef",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/DebianPackageUpdateInstaller.cs"
+  },
+  {
+    "Text": "Dpkg::Options::=--force-confold",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/DebianPackageUpdateInstaller.cs"
+  },
+  {
     "Text": "Draft changes preview immediately but remain session-only until verified export. Starting a draft naturally unlocks the same selected-point form that was read only in reference mode.",
     "IsFormat": false,
     "SourceKinds": [
@@ -20938,6 +20986,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSearchViewModel.cs"
+  },
+  {
+    "Text": "Elevated Debian package installation requires pkexec and apt-get.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/DebianPackageUpdateInstaller.cs"
   },
   {
     "Text": "Eligible live events enter a bounded durable retry queue. Startup history and multicrew activity are not uploaded. Multiple Elite clients can upload when every commander is bound to a distinct physical journal folder, such as separate Steam and Epic prefixes. Shared folders and folder aliases do not qualify.",
@@ -29426,9 +29482,17 @@
     "Text": "I understand SrvSurvey will close, verify the replacement, and automatically roll back if startup fails.",
     "IsFormat": false,
     "SourceKinds": [
-      "xaml"
+      "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/DiagnosticsView.axaml"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.cs"
+  },
+  {
+    "Text": "I understand SrvSurvey will prompt for administrator permission to install the verified .deb package and restart.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.cs"
   },
   {
     "Text": "I understand replay may change and save active quest progress",
@@ -30932,6 +30996,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/DiagnosticsView.axaml"
+  },
+  {
+    "Text": "Installing verified Debian package; approve the administrator prompt...",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.cs"
   },
   {
     "Text": "Instructions",
@@ -44204,6 +44276,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SurfaceMiningSearchViewModel.cs"
+  },
+  {
+    "Text": "Package manager update",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/DiagnosticsView.axaml"
   },
   {
     "Text": "Packaged Linux OpenXR overlay library is unavailable.",
@@ -64847,6 +64927,22 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "The Debian package installer could not start: {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/DebianPackageUpdateInstaller.cs"
+  },
+  {
+    "Text": "The Debian package installer process did not start.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/DebianPackageUpdateInstaller.cs"
+  },
+  {
     "Text": "The Discord invite could not be opened.",
     "IsFormat": false,
     "SourceKinds": [
@@ -66685,6 +66781,38 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "The downloaded Debian package SHA-256 did not match the release index.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/DebianPackageUpdateInstaller.cs"
+  },
+  {
+    "Text": "The downloaded Debian package cannot be a symbolic link.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/DebianPackageUpdateInstaller.cs"
+  },
+  {
+    "Text": "The downloaded Debian package was not found.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/DebianPackageUpdateInstaller.cs"
+  },
+  {
+    "Text": "The downloaded file is not a valid Debian (.deb) archive.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/DebianPackageUpdateInstaller.cs"
   },
   {
     "Text": "The edited system is no longer selected. Your notes were retained; restore that system or discard the draft.",
@@ -69631,6 +69759,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/VoxStellarInformationWindow.axaml"
   },
   {
+    "Text": "The verified Debian package is installed. SrvSurvey is restarting into the updated version.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.cs"
+  },
+  {
     "Text": "The verified Gamescope compositor has one external-overlay slot; panels share a passive output-sized canvas.",
     "IsFormat": false,
     "SourceKinds": [
@@ -69984,7 +70120,23 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewCatalog.cs"
   },
   {
+    "Text": "This AUR installation is updated through your Arch package manager; open the selected release for details.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.cs"
+  },
+  {
     "Text": "This AppImage is mounted read-only and cannot replace itself; open the selected release and install its AppImage manually.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.cs"
+  },
+  {
+    "Text": "This Debian package requires administrator approval via APT; open the selected release to install the .deb package manually.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -70102,6 +70254,22 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationCommodityOverlayViewModel.cs"
+  },
+  {
+    "Text": "This copy is managed by APT without a desktop privilege prompt. Download the .deb package from this release and install it with sudo apt install.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.cs"
+  },
+  {
+    "Text": "This copy is managed through the Arch User Repository (AUR). Update it with your AUR helper (for example, yay -Syu {0} or paru -Syu {1}).",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.cs"
   },
   {
     "Text": "This development or unpackaged build cannot replace itself; use Open releases.",
@@ -70231,6 +70399,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/JourneysView.axaml"
+  },
+  {
+    "Text": "This release does not provide an indexed Debian (.deb) update package. Open the releases page to install manually.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/ReleaseInstallationWorkflow.cs"
   },
   {
     "Text": "This release uses EDDN\u0027s Live upload gateway with production schema references fixed internally.",
@@ -77039,6 +77215,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Input/DbusGlobalShortcutSession.cs"
   },
   {
+    "Text": "apt-get exited with code {0}.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/DebianPackageUpdateInstaller.cs"
+  },
+  {
     "Text": "arg{0}",
     "IsFormat": true,
     "SourceKinds": [
@@ -80119,6 +80303,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SettingsWorkspaceViewModel.cs"
   },
   {
+    "Text": "install",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/DebianPackageUpdateInstaller.cs"
+  },
+  {
     "Text": "installed",
     "IsFormat": false,
     "SourceKinds": [
@@ -82637,6 +82829,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierOAuthCallback.cs"
+  },
+  {
+    "Text": "srvsurvey-bin",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.cs"
   },
   {
     "Text": "stable",

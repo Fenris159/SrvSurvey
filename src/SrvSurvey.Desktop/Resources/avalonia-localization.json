@@ -1897,6 +1897,14 @@
       "translation": "Passen Sie die vorhandene freigegebene Karte an. Hintergrund, Ausrichtung, Masterpunkte und Gruppenbeschriftungen werden in diesen Entwurf kopiert."
     },
     {
+      "source": "Administrator approval is required to install the verified .deb package via APT. The player profile remains untouched.",
+      "translation": "Für die Installation des verifizierten Pakets .deb über APT ist die Genehmigung des Administrators erforderlich. Das Spielerprofil bleibt unangetastet."
+    },
+    {
+      "source": "Administrator authorization was canceled.",
+      "translation": "Die Administratorberechtigung wurde aufgehoben."
+    },
+    {
       "source": "Advanced setups with an OpenVR-compatible compositor",
       "translation": "Erweiterte Setups mit einem OpenVR-kompatiblen Compositor"
     },
@@ -8777,6 +8785,14 @@
       "translation": "Todesfälle"
     },
     {
+      "source": "Debian package installation failed.",
+      "translation": "Debian Paketinstallation fehlgeschlagen."
+    },
+    {
+      "source": "Debian package installation failed: {0}",
+      "translation": "Debian Paketinstallation fehlgeschlagen: {0}"
+    },
+    {
       "source": "Debt",
       "translation": "Schulden"
     },
@@ -9897,6 +9913,14 @@
       "translation": "Downloads werden vor dem Herunterfahren bereitgestellt; Abgebrochene oder fehlgeschlagene Pre-Handoff-Versuche bereinigen ihre Kandidaten, veraltete Pläne werden automatisch entfernt und fehlgeschlagene Startvorgänge können sicher rückgängig gemacht werden."
     },
     {
+      "source": "Dpkg::Options::=--force-confdef",
+      "translation": "Dpkg::Options::=--force-confdef"
+    },
+    {
+      "source": "Dpkg::Options::=--force-confold",
+      "translation": "Dpkg::Options::=--force-confold"
+    },
+    {
       "source": "Draft changes preview immediately but remain session-only until verified export. Starting a draft naturally unlocks the same selected-point form that was read only in reference mode.",
       "translation": "Entwurfsänderungen werden sofort in der Vorschau angezeigt, bleiben aber bis zur Überprüfung des Exports nur in der Sitzung verfügbar. Durch das Starten eines Entwurfs wird natürlich das gleiche ausgewählte Punktformular entsperrt, das im Referenzmodus schreibgeschützt war."
     },
@@ -10435,6 +10459,10 @@
     {
       "source": "Election",
       "translation": "Wahl"
+    },
+    {
+      "source": "Elevated Debian package installation requires pkexec and apt-get.",
+      "translation": "Für die Installation des erhöhten Pakets Debian sind pkexec und apt-get erforderlich."
     },
     {
       "source": "Eligible live events enter a bounded durable retry queue. Startup history and multicrew activity are not uploaded. Multiple Elite clients can upload when every commander is bound to a distinct physical journal folder, such as separate Steam and Epic prefixes. Shared folders and folder aliases do not qualify.",
@@ -14669,6 +14697,10 @@
       "translation": "Ich verstehe, dass SrvSurvey geschlossen wird, den Austausch überprüft und automatisch zurückgesetzt wird, wenn der Start fehlschlägt."
     },
     {
+      "source": "I understand SrvSurvey will prompt for administrator permission to install the verified .deb package and restart.",
+      "translation": "Ich verstehe, dass SrvSurvey um Administratorberechtigung bittet, um das verifizierte Paket .deb zu installieren und neu zu starten."
+    },
+    {
       "source": "I understand replay may change and save active quest progress",
       "translation": "Mir ist bewusst, dass sich die Wiederholung ändern und der Fortschritt der aktiven Quest gespeichert werden kann"
     },
@@ -15415,6 +15447,10 @@
     {
       "source": "Installed release notes",
       "translation": "Installierte Versionshinweise"
+    },
+    {
+      "source": "Installing verified Debian package; approve the administrator prompt...",
+      "translation": "Verifiziertes Paket Debian wird installiert; Genehmigen Sie die Eingabeaufforderung des Administrators ..."
     },
     {
       "source": "Instructions",
@@ -22023,6 +22059,10 @@
     {
       "source": "PYR",
       "translation": "PYR"
+    },
+    {
+      "source": "Package manager update",
+      "translation": "Paketmanager-Update"
     },
     {
       "source": "Packaged Linux OpenXR overlay library is unavailable.",
@@ -32313,6 +32353,14 @@
       "translation": "Der D-Scanner, die SC-Suite, der Data Link Scanner und der Composition Scanner sind immer als integrierte Aktionen verfügbar."
     },
     {
+      "source": "The Debian package installer could not start: {0}",
+      "translation": "Das Paketinstallationsprogramm Debian konnte nicht gestartet werden: {0}"
+    },
+    {
+      "source": "The Debian package installer process did not start.",
+      "translation": "Der Paketinstallationsprozess Debian wurde nicht gestartet."
+    },
+    {
       "source": "The Discord invite could not be opened.",
       "translation": "Die Discord-Einladung konnte nicht geöffnet werden."
     },
@@ -33231,6 +33279,22 @@
     {
       "source": "The dot is a scan/sample location and the circle is its colony radius. Warning inside means too close; success outside means valid spacing.",
       "translation": "Der Punkt ist ein Scan-/Probenort und der Kreis ist der Radius seiner Kolonie. Warnung im Inneren bedeutet zu nah; Erfolg außerhalb bedeutet gültigen Abstand."
+    },
+    {
+      "source": "The downloaded Debian package SHA-256 did not match the release index.",
+      "translation": "Das heruntergeladene Paket Debian SHA-256 stimmte nicht mit dem Release-Index überein."
+    },
+    {
+      "source": "The downloaded Debian package cannot be a symbolic link.",
+      "translation": "Das heruntergeladene Paket Debian darf kein symbolischer Link sein."
+    },
+    {
+      "source": "The downloaded Debian package was not found.",
+      "translation": "Das heruntergeladene Paket Debian wurde nicht gefunden."
+    },
+    {
+      "source": "The downloaded file is not a valid Debian (.deb) archive.",
+      "translation": "Die heruntergeladene Datei ist kein gültiges Debian (.deb) Archiv."
     },
     {
       "source": "The edited system is no longer selected. Your notes were retained; restore that system or discard the draft.",
@@ -34705,6 +34769,10 @@
       "translation": "Das Upload-Protokoll wurde vom VoxStellar-Plugin für EDMC angepasst. Copyright © 2023 Sven Ziereis. Die MIT-Lizenz des Plugins erlaubt die Nutzung und Änderung mit ihrem Urheberrechts- und Erlaubnishinweis und stellt die Software ohne Gewährleistung zur Verfügung. Diese Implementierung wird weiterhin unter der GPL-3.0-Lizenz von SrvSurvey vertrieben."
     },
     {
+      "source": "The verified Debian package is installed. SrvSurvey is restarting into the updated version.",
+      "translation": "Das verifizierte Paket Debian ist installiert. SrvSurvey wird mit der aktualisierten Version neu gestartet."
+    },
+    {
       "source": "The verified Gamescope compositor has one external-overlay slot; panels share a passive output-sized canvas.",
       "translation": "Der verifizierte Gamescope-Compositor verfügt über einen externen Overlay-Steckplatz; Panels teilen sich eine passive Leinwand in Ausgabegröße."
     },
@@ -34881,8 +34949,16 @@
       "translation": "Dünnes Kohlendioxid"
     },
     {
+      "source": "This AUR installation is updated through your Arch package manager; open the selected release for details.",
+      "translation": "Diese AUR-Installation wird über Ihren Arch Paketmanager aktualisiert; Öffnen Sie die ausgewählte Version, um Einzelheiten zu erfahren."
+    },
+    {
       "source": "This AppImage is mounted read-only and cannot replace itself; open the selected release and install its AppImage manually.",
       "translation": "Dieses AppImage ist schreibgeschützt gemountet und kann sich nicht selbst ersetzen; Öffnen Sie die ausgewählte Version und installieren Sie ihr AppImage manuell."
+    },
+    {
+      "source": "This Debian package requires administrator approval via APT; open the selected release to install the .deb package manually.",
+      "translation": "Dieses Debian Paket erfordert die Genehmigung des Administrators über APT; Öffnen Sie die ausgewählte Version, um das Paket .deb manuell zu installieren."
     },
     {
       "source": "This Elite Dangerous journal folder is available. Add it to the list below.",
@@ -34939,6 +35015,14 @@
     {
       "source": "This construction site is not in the active project list.",
       "translation": "Diese Baustelle ist nicht in der aktiven Projektliste."
+    },
+    {
+      "source": "This copy is managed by APT without a desktop privilege prompt. Download the .deb package from this release and install it with sudo apt install.",
+      "translation": "Diese Kopie wird von APT ohne eine Desktop-Berechtigungsaufforderung verwaltet. Laden Sie das Paket .deb aus dieser Version herunter und installieren Sie es mit der Installation sudo apt."
+    },
+    {
+      "source": "This copy is managed through the Arch User Repository (AUR). Update it with your AUR helper (for example, yay -Syu {0} or paru -Syu {1}).",
+      "translation": "Diese Kopie wird über das Arch User Repository (AUR) verwaltet. Aktualisieren Sie es mit Ihrem AUR-Helfer (zum Beispiel yay -Syu {0} oder paru -Syu {1})."
     },
     {
       "source": "This development or unpackaged build cannot replace itself; use Open releases.",
@@ -35003,6 +35087,10 @@
     {
       "source": "This rebuilds all visit statistics from the starting journal. Legacy note and screenshot tags in the journey timeline are removed, while the underlying system notes and PNG files remain untouched.",
       "translation": "Dadurch werden alle Besuchsstatistiken aus dem Startjournal neu erstellt. Ältere Notiz- und Screenshot-Tags in der Reisezeitleiste werden entfernt, während die zugrunde liegenden Systemnotizen und PNG-Dateien unberührt bleiben."
+    },
+    {
+      "source": "This release does not provide an indexed Debian (.deb) update package. Open the releases page to install manually.",
+      "translation": "Diese Version stellt kein indiziertes Debian (.deb) Updatepaket bereit. Öffnen Sie die Release-Seite, um die Version manuell zu installieren."
     },
     {
       "source": "This release uses EDDN's Live upload gateway with production schema references fixed internally.",
@@ -38401,6 +38489,10 @@
       "translation": "Anwendungen"
     },
     {
+      "source": "apt-get exited with code {0}.",
+      "translation": "apt – wird mit dem Code {0} beendet."
+    },
+    {
       "source": "arg{0}",
       "translation": "arg{0}"
     },
@@ -39941,6 +40033,10 @@
       "translation": "Eingang"
     },
     {
+      "source": "install",
+      "translation": "installieren"
+    },
+    {
       "source": "installed",
       "translation": "installiert"
     },
@@ -41199,6 +41295,10 @@
     {
       "source": "srvsurvey",
       "translation": "srvsurvey"
+    },
+    {
+      "source": "srvsurvey-bin",
+      "translation": "srvsurvey-bin"
     },
     {
       "source": "stable",
@@ -45273,6 +45373,14 @@
     {
       "source": "Adjust the existing shared map. Its background, alignment, master points, and group labels are copied into this draft.",
       "translation": "Ajusta el mapa compartido existente. Su fondo, alineación, puntos maestros y etiquetas de grupo se copian en este borrador."
+    },
+    {
+      "source": "Administrator approval is required to install the verified .deb package via APT. The player profile remains untouched.",
+      "translation": "Se requiere la aprobación del administrador para instalar el paquete verificado .deb a través de APT. El perfil del jugador permanece intacto."
+    },
+    {
+      "source": "Administrator authorization was canceled.",
+      "translation": "Se canceló la autorización del administrador."
     },
     {
       "source": "Advanced setups with an OpenVR-compatible compositor",
@@ -52155,6 +52263,14 @@
       "translation": "Muertes"
     },
     {
+      "source": "Debian package installation failed.",
+      "translation": "Debian falló la instalación del paquete."
+    },
+    {
+      "source": "Debian package installation failed: {0}",
+      "translation": "Debian falló la instalación del paquete: {0}"
+    },
+    {
       "source": "Debt",
       "translation": "Deuda"
     },
@@ -53275,6 +53391,14 @@
       "translation": "Las descargas se realizan antes del cierre; Los intentos previos a la transferencia cancelados o fallidos limpian a sus candidatos, los planes obsoletos se eliminan automáticamente y el inicio fallido puede revertirse de forma segura."
     },
     {
+      "source": "Dpkg::Options::=--force-confdef",
+      "translation": "Dpkg::Opciones::=--force-confdef"
+    },
+    {
+      "source": "Dpkg::Options::=--force-confold",
+      "translation": "Dpkg::Opciones::=--force-confold"
+    },
+    {
       "source": "Draft changes preview immediately but remain session-only until verified export. Starting a draft naturally unlocks the same selected-point form that was read only in reference mode.",
       "translation": "Los borradores obtienen una vista previa de los cambios inmediatamente, pero permanecen solo para la sesión hasta que se verifique la exportación. Al iniciar un borrador, naturalmente se desbloquea el mismo formulario de punto seleccionado que se leyó solo en el modo de referencia."
     },
@@ -53813,6 +53937,10 @@
     {
       "source": "Election",
       "translation": "Elección"
+    },
+    {
+      "source": "Elevated Debian package installation requires pkexec and apt-get.",
+      "translation": "La instalación del paquete elevado Debian requiere pkexec y apt -get."
     },
     {
       "source": "Eligible live events enter a bounded durable retry queue. Startup history and multicrew activity are not uploaded. Multiple Elite clients can upload when every commander is bound to a distinct physical journal folder, such as separate Steam and Epic prefixes. Shared folders and folder aliases do not qualify.",
@@ -58047,6 +58175,10 @@
       "translation": "Entiendo que SrvSurvey se cerrará, verificará el reemplazo y se revertirá automáticamente si falla el inicio."
     },
     {
+      "source": "I understand SrvSurvey will prompt for administrator permission to install the verified .deb package and restart.",
+      "translation": "Entiendo que SrvSurvey solicitará permiso de administrador para instalar el paquete verificado .deb y reiniciar."
+    },
+    {
       "source": "I understand replay may change and save active quest progress",
       "translation": "Entiendo que la repetición puede cambiar y guardar el progreso de la misión activa."
     },
@@ -58793,6 +58925,10 @@
     {
       "source": "Installed release notes",
       "translation": "Notas de la versión instalada"
+    },
+    {
+      "source": "Installing verified Debian package; approve the administrator prompt...",
+      "translation": "Instalación del paquete verificado Debian; aprobar el mensaje del administrador..."
     },
     {
       "source": "Instructions",
@@ -65401,6 +65537,10 @@
     {
       "source": "PYR",
       "translation": "PIR"
+    },
+    {
+      "source": "Package manager update",
+      "translation": "Actualización del administrador de paquetes"
     },
     {
       "source": "Packaged Linux OpenXR overlay library is unavailable.",
@@ -75691,6 +75831,14 @@
       "translation": "D-Scanner, SC-Suite, Data Link Scanner y Composition Scanner siempre están disponibles como acciones integradas."
     },
     {
+      "source": "The Debian package installer could not start: {0}",
+      "translation": "El instalador del paquete Debian no pudo iniciarse: {0}"
+    },
+    {
+      "source": "The Debian package installer process did not start.",
+      "translation": "El proceso de instalación del paquete Debian no se inició."
+    },
+    {
       "source": "The Discord invite could not be opened.",
       "translation": "No se pudo abrir la invitación Discord."
     },
@@ -76609,6 +76757,22 @@
     {
       "source": "The dot is a scan/sample location and the circle is its colony radius. Warning inside means too close; success outside means valid spacing.",
       "translation": "El punto es una ubicación de escaneo/muestra y el círculo es el radio de su colonia. Advertencia en el interior significa demasiado cerca; el éxito en el exterior significa un espaciamiento válido."
+    },
+    {
+      "source": "The downloaded Debian package SHA-256 did not match the release index.",
+      "translation": "El paquete SHA-256 descargado Debian no coincidía con el índice de versión."
+    },
+    {
+      "source": "The downloaded Debian package cannot be a symbolic link.",
+      "translation": "El paquete descargado Debian no puede ser un enlace simbólico."
+    },
+    {
+      "source": "The downloaded Debian package was not found.",
+      "translation": "No se encontró el paquete descargado Debian."
+    },
+    {
+      "source": "The downloaded file is not a valid Debian (.deb) archive.",
+      "translation": "El archivo descargado no es un archivo válido Debian (.deb)."
     },
     {
       "source": "The edited system is no longer selected. Your notes were retained; restore that system or discard the draft.",
@@ -78083,6 +78247,10 @@
       "translation": "El protocolo de carga se adaptó del complemento VoxStellar para EDMC. Copyright © 2023 Sven Ziereis. La licencia MIT del complemento permite el uso y la modificación con su aviso de permiso y derechos de autor y proporciona el software sin garantía. Esta implementación permanece distribuida bajo la licencia GPL-3.0 de SrvSurvey."
     },
     {
+      "source": "The verified Debian package is installed. SrvSurvey is restarting into the updated version.",
+      "translation": "El paquete verificado Debian está instalado. SrvSurvey se está reiniciando en la versión actualizada."
+    },
+    {
       "source": "The verified Gamescope compositor has one external-overlay slot; panels share a passive output-sized canvas.",
       "translation": "El compositor Gamescope verificado tiene una ranura de superposición externa; Los paneles comparten un lienzo pasivo del tamaño de una salida."
     },
@@ -78259,8 +78427,16 @@
       "translation": "Dióxido de carbono fino"
     },
     {
+      "source": "This AUR installation is updated through your Arch package manager; open the selected release for details.",
+      "translation": "Esta instalación de AUR se actualiza a través de su administrador de paquetes Arch; abra la versión seleccionada para obtener más detalles."
+    },
+    {
       "source": "This AppImage is mounted read-only and cannot replace itself; open the selected release and install its AppImage manually.",
       "translation": "Esta AppImage está montada como de solo lectura y no puede reemplazarse a sí misma; abra la versión seleccionada e instale su AppImage manualmente."
+    },
+    {
+      "source": "This Debian package requires administrator approval via APT; open the selected release to install the .deb package manually.",
+      "translation": "Este paquete Debian requiere la aprobación del administrador a través de APT; Abra la versión seleccionada para instalar el paquete .deb manualmente."
     },
     {
       "source": "This Elite Dangerous journal folder is available. Add it to the list below.",
@@ -78317,6 +78493,14 @@
     {
       "source": "This construction site is not in the active project list.",
       "translation": "Este sitio de construcción no está en la lista de proyectos activos."
+    },
+    {
+      "source": "This copy is managed by APT without a desktop privilege prompt. Download the .deb package from this release and install it with sudo apt install.",
+      "translation": "Esta copia la administra APT sin que se le solicite privilegios de escritorio. Descargue el paquete .deb de esta versión e instálelo con la instalación sudo apt."
+    },
+    {
+      "source": "This copy is managed through the Arch User Repository (AUR). Update it with your AUR helper (for example, yay -Syu {0} or paru -Syu {1}).",
+      "translation": "Esta copia se gestiona a través del Repositorio de Usuarios (AUR) Arch. Actualízalo con tu ayudante AUR (por ejemplo, yay -Syu {0} o paru -Syu {1})."
     },
     {
       "source": "This development or unpackaged build cannot replace itself; use Open releases.",
@@ -78381,6 +78565,10 @@
     {
       "source": "This rebuilds all visit statistics from the starting journal. Legacy note and screenshot tags in the journey timeline are removed, while the underlying system notes and PNG files remain untouched.",
       "translation": "Esto reconstruye todas las estadísticas de visitas del diario inicial. Las etiquetas de notas y capturas de pantalla heredadas en la línea de tiempo del viaje se eliminan, mientras que las notas del sistema subyacentes y los archivos PNG permanecen intactos."
+    },
+    {
+      "source": "This release does not provide an indexed Debian (.deb) update package. Open the releases page to install manually.",
+      "translation": "Esta versión no proporciona un paquete de actualización indexado Debian (.deb). Abra la página de versiones para instalar manualmente."
     },
     {
       "source": "This release uses EDDN's Live upload gateway with production schema references fixed internally.",
@@ -81779,6 +81967,10 @@
       "translation": "aplicaciones"
     },
     {
+      "source": "apt-get exited with code {0}.",
+      "translation": "apt: salga con el código {0}."
+    },
+    {
       "source": "arg{0}",
       "translation": "arg{0}"
     },
@@ -83319,6 +83511,10 @@
       "translation": "aporte"
     },
     {
+      "source": "install",
+      "translation": "instalar"
+    },
+    {
       "source": "installed",
       "translation": "instalado"
     },
@@ -84577,6 +84773,10 @@
     {
       "source": "srvsurvey",
       "translation": "srvsurvey"
+    },
+    {
+      "source": "srvsurvey-bin",
+      "translation": "srvsurvey -contenedor"
     },
     {
       "source": "stable",
@@ -88651,6 +88851,14 @@
     {
       "source": "Adjust the existing shared map. Its background, alignment, master points, and group labels are copied into this draft.",
       "translation": "Ajustez la carte partagée existante. Son arrière-plan, son alignement, ses points principaux et ses étiquettes de groupe sont copiés dans ce brouillon."
+    },
+    {
+      "source": "Administrator approval is required to install the verified .deb package via APT. The player profile remains untouched.",
+      "translation": "L'approbation de l'administrateur est requise pour installer le package vérifié .deb via APT. Le profil du joueur reste inchangé."
+    },
+    {
+      "source": "Administrator authorization was canceled.",
+      "translation": "L'autorisation de l'administrateur a été annulée."
     },
     {
       "source": "Advanced setups with an OpenVR-compatible compositor",
@@ -95533,6 +95741,14 @@
       "translation": "Décès"
     },
     {
+      "source": "Debian package installation failed.",
+      "translation": "L'installation du package Debian a échoué."
+    },
+    {
+      "source": "Debian package installation failed: {0}",
+      "translation": "Échec de l'installation du package Debian : {0}"
+    },
+    {
       "source": "Debt",
       "translation": "Dette"
     },
@@ -96653,6 +96869,14 @@
       "translation": "Les téléchargements sont effectués avant l'arrêt ; les tentatives de pré-transfert annulées ou échouées nettoient leurs candidats, les plans obsolètes sont automatiquement supprimés et le démarrage échoué peut être annulé en toute sécurité."
     },
     {
+      "source": "Dpkg::Options::=--force-confdef",
+      "translation": "Dpkg::Options::=--force-confdef"
+    },
+    {
+      "source": "Dpkg::Options::=--force-confold",
+      "translation": "Dpkg::Options::=--force-confold"
+    },
+    {
       "source": "Draft changes preview immediately but remain session-only until verified export. Starting a draft naturally unlocks the same selected-point form that was read only in reference mode.",
       "translation": "Les brouillons de modifications sont prévisualisés immédiatement mais restent réservés à la session jusqu'à ce que l'exportation soit vérifiée. Démarrer un brouillon déverrouille naturellement le même formulaire de points sélectionnés qui était en lecture seule en mode référence."
     },
@@ -97191,6 +97415,10 @@
     {
       "source": "Election",
       "translation": "Élection"
+    },
+    {
+      "source": "Elevated Debian package installation requires pkexec and apt-get.",
+      "translation": "L'installation du package élevé Debian nécessite pkexec et apt-get."
     },
     {
       "source": "Eligible live events enter a bounded durable retry queue. Startup history and multicrew activity are not uploaded. Multiple Elite clients can upload when every commander is bound to a distinct physical journal folder, such as separate Steam and Epic prefixes. Shared folders and folder aliases do not qualify.",
@@ -101425,6 +101653,10 @@
       "translation": "Je comprends que SrvSurvey se fermera, vérifiera le remplacement et annulera automatiquement si le démarrage échoue."
     },
     {
+      "source": "I understand SrvSurvey will prompt for administrator permission to install the verified .deb package and restart.",
+      "translation": "Je comprends que SrvSurvey demandera l'autorisation de l'administrateur pour installer le package vérifié .deb et redémarrer."
+    },
+    {
       "source": "I understand replay may change and save active quest progress",
       "translation": "Je comprends que la relecture peut changer et enregistrer la progression de la quête active"
     },
@@ -102171,6 +102403,10 @@
     {
       "source": "Installed release notes",
       "translation": "Notes de version installées"
+    },
+    {
+      "source": "Installing verified Debian package; approve the administrator prompt...",
+      "translation": "Installation du package vérifié Debian ; approuvez l'invite de l'administrateur..."
     },
     {
       "source": "Instructions",
@@ -108779,6 +109015,10 @@
     {
       "source": "PYR",
       "translation": "PYR"
+    },
+    {
+      "source": "Package manager update",
+      "translation": "Mise à jour du gestionnaire de packages"
     },
     {
       "source": "Packaged Linux OpenXR overlay library is unavailable.",
@@ -119069,6 +119309,14 @@
       "translation": "Le D-Scanner, le SC-Suite, le Data Link Scanner et le Composition Scanner sont toujours disponibles en tant qu'actions intégrées."
     },
     {
+      "source": "The Debian package installer could not start: {0}",
+      "translation": "Le programme d'installation du package Debian n'a pas pu démarrer : {0}"
+    },
+    {
+      "source": "The Debian package installer process did not start.",
+      "translation": "Le processus d'installation du package Debian n'a pas démarré."
+    },
+    {
       "source": "The Discord invite could not be opened.",
       "translation": "L'invitation Discord n'a pas pu être ouverte."
     },
@@ -119987,6 +120235,22 @@
     {
       "source": "The dot is a scan/sample location and the circle is its colony radius. Warning inside means too close; success outside means valid spacing.",
       "translation": "Le point est un emplacement de numérisation/échantillon et le cercle est le rayon de sa colonie. Avertissement à l'intérieur signifie trop près ; le succès à l’extérieur signifie un espacement valide."
+    },
+    {
+      "source": "The downloaded Debian package SHA-256 did not match the release index.",
+      "translation": "Le package SHA-256 téléchargé Debian ne correspondait pas à l'index de version."
+    },
+    {
+      "source": "The downloaded Debian package cannot be a symbolic link.",
+      "translation": "Le package téléchargé Debian ne peut pas être un lien symbolique."
+    },
+    {
+      "source": "The downloaded Debian package was not found.",
+      "translation": "Le package téléchargé Debian est introuvable."
+    },
+    {
+      "source": "The downloaded file is not a valid Debian (.deb) archive.",
+      "translation": "Le fichier téléchargé n'est pas une archive Debian (.deb) valide."
     },
     {
       "source": "The edited system is no longer selected. Your notes were retained; restore that system or discard the draft.",
@@ -121461,6 +121725,10 @@
       "translation": "Le protocole de téléchargement a été adapté du plugin VoxStellar pour EDMC. Copyright © 2023 Sven Ziereis. La licence MIT du plugin permet l'utilisation et la modification avec son avis de droit d'auteur et d'autorisation et fournit le logiciel sans garantie. Cette implémentation reste distribuée sous la licence SrvSurvey GPL-3.0 de SrvSurvey."
     },
     {
+      "source": "The verified Debian package is installed. SrvSurvey is restarting into the updated version.",
+      "translation": "Le package vérifié Debian est installé. SrvSurvey redémarre dans la version mise à jour."
+    },
+    {
       "source": "The verified Gamescope compositor has one external-overlay slot; panels share a passive output-sized canvas.",
       "translation": "Le compositeur Gamescope vérifié dispose d'un emplacement de superposition externe ; les panneaux partagent un canevas passif de taille de sortie."
     },
@@ -121637,8 +121905,16 @@
       "translation": "Dioxyde de carbone mince"
     },
     {
+      "source": "This AUR installation is updated through your Arch package manager; open the selected release for details.",
+      "translation": "Cette installation AUR est mise à jour via votre gestionnaire de packages Arch ; ouvrez la version sélectionnée pour plus de détails."
+    },
+    {
       "source": "This AppImage is mounted read-only and cannot replace itself; open the selected release and install its AppImage manually.",
       "translation": "Cette AppImage est montée en lecture seule et ne peut pas se remplacer ; ouvrez la version sélectionnée et installez son AppImage manuellement."
+    },
+    {
+      "source": "This Debian package requires administrator approval via APT; open the selected release to install the .deb package manually.",
+      "translation": "Ce package Debian nécessite l'approbation de l'administrateur via APT ; ouvrez la version sélectionnée pour installer le package .deb manuellement."
     },
     {
       "source": "This Elite Dangerous journal folder is available. Add it to the list below.",
@@ -121695,6 +121971,14 @@
     {
       "source": "This construction site is not in the active project list.",
       "translation": "Ce chantier n'est pas dans la liste des projets actifs."
+    },
+    {
+      "source": "This copy is managed by APT without a desktop privilege prompt. Download the .deb package from this release and install it with sudo apt install.",
+      "translation": "Cette copie est gérée par APT sans invite de privilèges sur le bureau. Téléchargez le package .deb à partir de cette version et installez-le avec l'installation sudo apt."
+    },
+    {
+      "source": "This copy is managed through the Arch User Repository (AUR). Update it with your AUR helper (for example, yay -Syu {0} or paru -Syu {1}).",
+      "translation": "Cette copie est gérée via le référentiel utilisateur Arch (AUR). Mettez-le à jour avec votre assistant AUR (par exemple, yay -Syu {0} ou paru -Syu {1})."
     },
     {
       "source": "This development or unpackaged build cannot replace itself; use Open releases.",
@@ -121759,6 +122043,10 @@
     {
       "source": "This rebuilds all visit statistics from the starting journal. Legacy note and screenshot tags in the journey timeline are removed, while the underlying system notes and PNG files remain untouched.",
       "translation": "Cela reconstruit toutes les statistiques de visite du journal de départ. Les anciennes balises de note et de capture d'écran dans la chronologie du voyage sont supprimées, tandis que les notes système sous-jacentes et les fichiers PNG restent intacts."
+    },
+    {
+      "source": "This release does not provide an indexed Debian (.deb) update package. Open the releases page to install manually.",
+      "translation": "Cette version ne fournit pas de package de mise à jour indexé Debian (.deb). Ouvrez la page des versions pour installer manuellement."
     },
     {
       "source": "This release uses EDDN's Live upload gateway with production schema references fixed internally.",
@@ -125157,6 +125445,10 @@
       "translation": "candidatures"
     },
     {
+      "source": "apt-get exited with code {0}.",
+      "translation": "apt - quittez-le avec le code {0}."
+    },
+    {
       "source": "arg{0}",
       "translation": "arg{0}"
     },
@@ -126697,6 +126989,10 @@
       "translation": "saisir"
     },
     {
+      "source": "install",
+      "translation": "installer"
+    },
+    {
       "source": "installed",
       "translation": "installé"
     },
@@ -127955,6 +128251,10 @@
     {
       "source": "srvsurvey",
       "translation": "srvsurvey"
+    },
+    {
+      "source": "srvsurvey-bin",
+      "translation": "srvsurvey-bac"
     },
     {
       "source": "stable",
@@ -132029,6 +132329,14 @@
     {
       "source": "Adjust the existing shared map. Its background, alignment, master points, and group labels are copied into this draft.",
       "translation": "Ajuste o mapa compartilhado existente. Seu plano de fundo, alinhamento, pontos mestres e rótulos de grupo são copiados neste rascunho."
+    },
+    {
+      "source": "Administrator approval is required to install the verified .deb package via APT. The player profile remains untouched.",
+      "translation": "A aprovação do administrador é necessária para instalar o pacote verificado .deb via APT. O perfil do jogador permanece intacto."
+    },
+    {
+      "source": "Administrator authorization was canceled.",
+      "translation": "A autorização do administrador foi cancelada."
     },
     {
       "source": "Advanced setups with an OpenVR-compatible compositor",
@@ -138911,6 +139219,14 @@
       "translation": "Mortes"
     },
     {
+      "source": "Debian package installation failed.",
+      "translation": "Debian falha na instalação do pacote."
+    },
+    {
+      "source": "Debian package installation failed: {0}",
+      "translation": "Debian falha na instalação do pacote: {0}"
+    },
+    {
       "source": "Debt",
       "translation": "Dívida"
     },
@@ -140031,6 +140347,14 @@
       "translation": "Os downloads são testados antes do desligamento; tentativas de pré-transferência canceladas ou fracassadas limpam seus candidatos, planos obsoletos são removidos automaticamente e a inicialização com falha pode ser revertida com segurança."
     },
     {
+      "source": "Dpkg::Options::=--force-confdef",
+      "translation": "Dpkg::Options::=--force-confdef"
+    },
+    {
+      "source": "Dpkg::Options::=--force-confold",
+      "translation": "Dpkg::Options::=--force-confold"
+    },
+    {
       "source": "Draft changes preview immediately but remain session-only until verified export. Starting a draft naturally unlocks the same selected-point form that was read only in reference mode.",
       "translation": "As alterações de rascunho são visualizadas imediatamente, mas permanecem apenas na sessão até a exportação verificada. Iniciar um rascunho desbloqueia naturalmente o mesmo formulário de ponto selecionado que era somente leitura no modo de referência."
     },
@@ -140569,6 +140893,10 @@
     {
       "source": "Election",
       "translation": "Eleição"
+    },
+    {
+      "source": "Elevated Debian package installation requires pkexec and apt-get.",
+      "translation": "A instalação elevada do pacote Debian requer pkexec e apt-get."
     },
     {
       "source": "Eligible live events enter a bounded durable retry queue. Startup history and multicrew activity are not uploaded. Multiple Elite clients can upload when every commander is bound to a distinct physical journal folder, such as separate Steam and Epic prefixes. Shared folders and folder aliases do not qualify.",
@@ -144803,6 +145131,10 @@
       "translation": "Entendo que SrvSurvey fechará, verificará a substituição e reverterá automaticamente se a inicialização falhar."
     },
     {
+      "source": "I understand SrvSurvey will prompt for administrator permission to install the verified .deb package and restart.",
+      "translation": "Entendo que SrvSurvey solicitará permissão do administrador para instalar o pacote verificado .deb e reiniciar."
+    },
+    {
       "source": "I understand replay may change and save active quest progress",
       "translation": "Entendo que o replay pode mudar e salvar o progresso da missão ativa"
     },
@@ -145549,6 +145881,10 @@
     {
       "source": "Installed release notes",
       "translation": "Notas de versão instaladas"
+    },
+    {
+      "source": "Installing verified Debian package; approve the administrator prompt...",
+      "translation": "Instalando pacote verificado Debian; aprove o prompt do administrador..."
     },
     {
       "source": "Instructions",
@@ -152157,6 +152493,10 @@
     {
       "source": "PYR",
       "translation": "PIR"
+    },
+    {
+      "source": "Package manager update",
+      "translation": "Atualização do gerenciador de pacotes"
     },
     {
       "source": "Packaged Linux OpenXR overlay library is unavailable.",
@@ -162447,6 +162787,14 @@
       "translation": "O D-Scanner, SC-Suite, Data Link Scanner e Composition Scanner estão sempre disponíveis como ações integradas."
     },
     {
+      "source": "The Debian package installer could not start: {0}",
+      "translation": "O instalador do pacote Debian não pôde ser iniciado: {0}"
+    },
+    {
+      "source": "The Debian package installer process did not start.",
+      "translation": "O processo de instalação do pacote Debian não foi iniciado."
+    },
+    {
       "source": "The Discord invite could not be opened.",
       "translation": "O convite Discord não pôde ser aberto."
     },
@@ -163365,6 +163713,22 @@
     {
       "source": "The dot is a scan/sample location and the circle is its colony radius. Warning inside means too close; success outside means valid spacing.",
       "translation": "O ponto é um local de varredura/amostra e o círculo é o raio da colônia. Aviso dentro significa muito perto; sucesso fora significa espaçamento válido."
+    },
+    {
+      "source": "The downloaded Debian package SHA-256 did not match the release index.",
+      "translation": "O pacote SHA-256 baixado Debian não corresponde ao índice de lançamento."
+    },
+    {
+      "source": "The downloaded Debian package cannot be a symbolic link.",
+      "translation": "O pacote baixado Debian não pode ser um link simbólico."
+    },
+    {
+      "source": "The downloaded Debian package was not found.",
+      "translation": "O pacote baixado Debian não foi encontrado."
+    },
+    {
+      "source": "The downloaded file is not a valid Debian (.deb) archive.",
+      "translation": "O arquivo baixado não é um arquivo válido Debian (.deb)."
     },
     {
       "source": "The edited system is no longer selected. Your notes were retained; restore that system or discard the draft.",
@@ -164839,6 +165203,10 @@
       "translation": "O protocolo de upload foi adaptado do plugin VoxStellar para EDMC. Direitos autorais © 2023 Sven Ziereis. A licença MIT do plugin permite o uso e modificação com seu aviso de direitos autorais e permissão e fornece o software sem garantia. Esta implementação permanece distribuída sob a licença GPL-3.0 de SrvSurvey."
     },
     {
+      "source": "The verified Debian package is installed. SrvSurvey is restarting into the updated version.",
+      "translation": "O pacote verificado Debian está instalado. SrvSurvey está reiniciando na versão atualizada."
+    },
+    {
       "source": "The verified Gamescope compositor has one external-overlay slot; panels share a passive output-sized canvas.",
       "translation": "O compositor Gamescope verificado possui um slot de sobreposição externa; os painéis compartilham uma tela de tamanho de saída passiva."
     },
@@ -165015,8 +165383,16 @@
       "translation": "Dióxido de carbono fino"
     },
     {
+      "source": "This AUR installation is updated through your Arch package manager; open the selected release for details.",
+      "translation": "Esta instalação do AUR é atualizada através do seu gerenciador de pacotes Arch; abra a versão selecionada para obter detalhes."
+    },
+    {
       "source": "This AppImage is mounted read-only and cannot replace itself; open the selected release and install its AppImage manually.",
       "translation": "Este AppImage é montado somente leitura e não pode se substituir; abra a versão selecionada e instale seu AppImage manualmente."
+    },
+    {
+      "source": "This Debian package requires administrator approval via APT; open the selected release to install the .deb package manually.",
+      "translation": "Este pacote Debian requer aprovação do administrador via APT; abra a versão selecionada para instalar o pacote .deb manualmente."
     },
     {
       "source": "This Elite Dangerous journal folder is available. Add it to the list below.",
@@ -165073,6 +165449,14 @@
     {
       "source": "This construction site is not in the active project list.",
       "translation": "Este canteiro de obras não está na lista de projetos ativos."
+    },
+    {
+      "source": "This copy is managed by APT without a desktop privilege prompt. Download the .deb package from this release and install it with sudo apt install.",
+      "translation": "Esta cópia é gerenciada por APT sem solicitação de privilégios na área de trabalho. Baixe o pacote .deb desta versão e instale-o com a instalação sudo apt."
+    },
+    {
+      "source": "This copy is managed through the Arch User Repository (AUR). Update it with your AUR helper (for example, yay -Syu {0} or paru -Syu {1}).",
+      "translation": "Esta cópia é gerenciada por meio do Repositório do Usuário Arch (AUR). Atualize-o com seu auxiliar AUR (por exemplo, yay -Syu {0} ou paru -Syu {1})."
     },
     {
       "source": "This development or unpackaged build cannot replace itself; use Open releases.",
@@ -165137,6 +165521,10 @@
     {
       "source": "This rebuilds all visit statistics from the starting journal. Legacy note and screenshot tags in the journey timeline are removed, while the underlying system notes and PNG files remain untouched.",
       "translation": "Isso reconstrói todas as estatísticas de visitas do diário inicial. Notas legadas e tags de captura de tela na linha do tempo da jornada são removidas, enquanto as notas do sistema subjacentes e os arquivos PNG permanecem intactos."
+    },
+    {
+      "source": "This release does not provide an indexed Debian (.deb) update package. Open the releases page to install manually.",
+      "translation": "Esta versão não fornece um pacote de atualização indexado Debian (.deb). Abra a página de lançamentos para instalar manualmente."
     },
     {
       "source": "This release uses EDDN's Live upload gateway with production schema references fixed internally.",
@@ -168535,6 +168923,10 @@
       "translation": "aplicações"
     },
     {
+      "source": "apt-get exited with code {0}.",
+      "translation": "apt - saia com o código {0}."
+    },
+    {
       "source": "arg{0}",
       "translation": "arg{0}"
     },
@@ -170075,6 +170467,10 @@
       "translation": "entrada"
     },
     {
+      "source": "install",
+      "translation": "instalar"
+    },
+    {
       "source": "installed",
       "translation": "instalado"
     },
@@ -171333,6 +171729,10 @@
     {
       "source": "srvsurvey",
       "translation": "srvsurvey"
+    },
+    {
+      "source": "srvsurvey-bin",
+      "translation": "srvsurvey-bin"
     },
     {
       "source": "stable",
@@ -175407,6 +175807,14 @@
     {
       "source": "Adjust the existing shared map. Its background, alignment, master points, and group labels are copied into this draft.",
       "translation": "Настройте существующую общую карту. Его фон, выравнивание, основные точки и метки групп копируются в этот черновик."
+    },
+    {
+      "source": "Administrator approval is required to install the verified .deb package via APT. The player profile remains untouched.",
+      "translation": "Для установки проверенного пакета .deb через APT требуется одобрение администратора. Профиль игрока остается нетронутым."
+    },
+    {
+      "source": "Administrator authorization was canceled.",
+      "translation": "Авторизация администратора отменена."
     },
     {
       "source": "Advanced setups with an OpenVR-compatible compositor",
@@ -182289,6 +182697,14 @@
       "translation": "Смерти"
     },
     {
+      "source": "Debian package installation failed.",
+      "translation": "Debian не удалось установить пакет."
+    },
+    {
+      "source": "Debian package installation failed: {0}",
+      "translation": "Debian не удалось установить пакет: {0}"
+    },
+    {
       "source": "Debt",
       "translation": "Долг"
     },
@@ -183409,6 +183825,14 @@
       "translation": "Загрузки выполняются перед выключением; отмененные или неудачные попытки предварительной передачи обслуживания очищают кандидатов, устаревшие планы удаляются автоматически, а неудачный запуск можно безопасно откатить."
     },
     {
+      "source": "Dpkg::Options::=--force-confdef",
+      "translation": "Dpkg::Options::=--force-confdef"
+    },
+    {
+      "source": "Dpkg::Options::=--force-confold",
+      "translation": "Dpkg::Options::=--force-confold"
+    },
+    {
       "source": "Draft changes preview immediately but remain session-only until verified export. Starting a draft naturally unlocks the same selected-point form that was read only in reference mode.",
       "translation": "Предварительный просмотр черновых изменений осуществляется немедленно, но остается только сеансовым до тех пор, пока экспорт не будет проверен. При запуске черновика естественным образом разблокируется та же форма выбранной точки, которая была доступна только для чтения в справочном режиме."
     },
@@ -183947,6 +184371,10 @@
     {
       "source": "Election",
       "translation": "Выборы"
+    },
+    {
+      "source": "Elevated Debian package installation requires pkexec and apt-get.",
+      "translation": "Для установки пакета с повышенными правами Debian требуются pkexec и apt-get."
     },
     {
       "source": "Eligible live events enter a bounded durable retry queue. Startup history and multicrew activity are not uploaded. Multiple Elite clients can upload when every commander is bound to a distinct physical journal folder, such as separate Steam and Epic prefixes. Shared folders and folder aliases do not qualify.",
@@ -188181,6 +188609,10 @@
       "translation": "Я понимаю, что SrvSurvey закроется, проверит замену и автоматически откатится в случае сбоя запуска."
     },
     {
+      "source": "I understand SrvSurvey will prompt for administrator permission to install the verified .deb package and restart.",
+      "translation": "Насколько я понимаю, SrvSurvey запросит разрешение администратора на установку проверенного пакета .deb и перезапуск."
+    },
+    {
       "source": "I understand replay may change and save active quest progress",
       "translation": "Я понимаю, что повтор может измениться и сохранить прогресс активного квеста."
     },
@@ -188927,6 +189359,10 @@
     {
       "source": "Installed release notes",
       "translation": "Установленные примечания к выпуску"
+    },
+    {
+      "source": "Installing verified Debian package; approve the administrator prompt...",
+      "translation": "Установка проверенного Debian пакета; одобрите предложение администратора..."
     },
     {
       "source": "Instructions",
@@ -195535,6 +195971,10 @@
     {
       "source": "PYR",
       "translation": "ПИР"
+    },
+    {
+      "source": "Package manager update",
+      "translation": "Обновление менеджера пакетов"
     },
     {
       "source": "Packaged Linux OpenXR overlay library is unavailable.",
@@ -205825,6 +206265,14 @@
       "translation": "D-Scanner, SC-Suite, Data Link Scanner и Composition Scanner всегда доступны как встроенные действия."
     },
     {
+      "source": "The Debian package installer could not start: {0}",
+      "translation": "Не удалось запустить установщик пакета Debian: {0}."
+    },
+    {
+      "source": "The Debian package installer process did not start.",
+      "translation": "Процесс установки пакета Debian не запустился."
+    },
+    {
       "source": "The Discord invite could not be opened.",
       "translation": "Не удалось открыть приглашение Discord."
     },
@@ -206743,6 +207191,22 @@
     {
       "source": "The dot is a scan/sample location and the circle is its colony radius. Warning inside means too close; success outside means valid spacing.",
       "translation": "Точка — это место сканирования/образца, а круг — радиус колонии. Предупреждение внутри означает слишком близко; успех снаружи означает допустимый интервал."
+    },
+    {
+      "source": "The downloaded Debian package SHA-256 did not match the release index.",
+      "translation": "Загруженный Debian пакет SHA-256 не соответствует индексу выпуска."
+    },
+    {
+      "source": "The downloaded Debian package cannot be a symbolic link.",
+      "translation": "Загруженный пакет Debian не может быть символической ссылкой."
+    },
+    {
+      "source": "The downloaded Debian package was not found.",
+      "translation": "Загруженный пакет Debian не найден."
+    },
+    {
+      "source": "The downloaded file is not a valid Debian (.deb) archive.",
+      "translation": "Загруженный файл не является действительным архивом Debian (.deb)."
     },
     {
       "source": "The edited system is no longer selected. Your notes were retained; restore that system or discard the draft.",
@@ -208217,6 +208681,10 @@
       "translation": "Протокол загрузки был адаптирован из плагина VoxStellar для EDMC. Copyright © 2023 Свен Зирайс. Лицензия MIT плагина разрешает использование и модификацию с уведомлением об авторских правах и разрешениях и предоставляет программное обеспечение без гарантии. Эта реализация по-прежнему распространяется по лицензии SrvSurvey GPL-3.0 компании GPL-3.0."
     },
     {
+      "source": "The verified Debian package is installed. SrvSurvey is restarting into the updated version.",
+      "translation": "Проверенный пакет Debian установлен. SrvSurvey перезапускается с использованием обновленной версии."
+    },
+    {
       "source": "The verified Gamescope compositor has one external-overlay slot; panels share a passive output-sized canvas.",
       "translation": "Проверенный композитор Gamescope имеет один слот для внешнего оверлея; панели используют общий холст выходного размера."
     },
@@ -208393,8 +208861,16 @@
       "translation": "Тонкий углекислый газ"
     },
     {
+      "source": "This AUR installation is updated through your Arch package manager; open the selected release for details.",
+      "translation": "Эта установка AUR обновляется через ваш менеджер пакетов Arch; откройте выбранный выпуск для получения подробной информации."
+    },
+    {
       "source": "This AppImage is mounted read-only and cannot replace itself; open the selected release and install its AppImage manually.",
       "translation": "Этот AppImage монтируется только для чтения и не может заменить себя; откройте выбранный выпуск и установите его AppImage вручную."
+    },
+    {
+      "source": "This Debian package requires administrator approval via APT; open the selected release to install the .deb package manually.",
+      "translation": "Этот пакет Debian требует одобрения администратора через APT; откройте выбранную версию, чтобы установить пакет .deb вручную."
     },
     {
       "source": "This Elite Dangerous journal folder is available. Add it to the list below.",
@@ -208451,6 +208927,14 @@
     {
       "source": "This construction site is not in the active project list.",
       "translation": "Этой строительной площадки нет в списке активных проектов."
+    },
+    {
+      "source": "This copy is managed by APT without a desktop privilege prompt. Download the .deb package from this release and install it with sudo apt install.",
+      "translation": "Эта копия управляется APT без запроса привилегий рабочего стола. Загрузите пакет .deb из этого выпуска и установите его с помощью установки sudo apt."
+    },
+    {
+      "source": "This copy is managed through the Arch User Repository (AUR). Update it with your AUR helper (for example, yay -Syu {0} or paru -Syu {1}).",
+      "translation": "Эта копия управляется через Arch пользовательский репозиторий (AUR). Обновите его с помощью помощника AUR (например, yay -Syu {0} или paru -Syu {1})."
     },
     {
       "source": "This development or unpackaged build cannot replace itself; use Open releases.",
@@ -208515,6 +208999,10 @@
     {
       "source": "This rebuilds all visit statistics from the starting journal. Legacy note and screenshot tags in the journey timeline are removed, while the underlying system notes and PNG files remain untouched.",
       "translation": "При этом восстанавливается вся статистика посещений из начального журнала. Теги устаревших заметок и снимков экрана на временной шкале путешествия удаляются, а базовые системные заметки и файлы PNG остаются нетронутыми."
+    },
+    {
+      "source": "This release does not provide an indexed Debian (.deb) update package. Open the releases page to install manually.",
+      "translation": "В этом выпуске не предусмотрен индексированный пакет обновлений Debian (.deb). Откройте страницу выпусков для установки вручную."
     },
     {
       "source": "This release uses EDDN's Live upload gateway with production schema references fixed internally.",
@@ -211913,6 +212401,10 @@
       "translation": "приложения"
     },
     {
+      "source": "apt-get exited with code {0}.",
+      "translation": "apt — выйти с кодом {0}."
+    },
+    {
       "source": "arg{0}",
       "translation": "arg{0}"
     },
@@ -213453,6 +213945,10 @@
       "translation": "вход"
     },
     {
+      "source": "install",
+      "translation": "установить"
+    },
+    {
       "source": "installed",
       "translation": "установлен"
     },
@@ -214711,6 +215207,10 @@
     {
       "source": "srvsurvey",
       "translation": "srvsurvey"
+    },
+    {
+      "source": "srvsurvey-bin",
+      "translation": "srvsurvey-бин"
     },
     {
       "source": "stable",
@@ -218785,6 +219285,14 @@
     {
       "source": "Adjust the existing shared map. Its background, alignment, master points, and group labels are copied into this draft.",
       "translation": "调整现有的共享地图。其背景、对齐方式、主点和组标签将复制到此草稿中。"
+    },
+    {
+      "source": "Administrator approval is required to install the verified .deb package via APT. The player profile remains untouched.",
+      "translation": "需要管理员批准才能通过APT安装经过验证的.deb软件包。玩家资料保持不变。"
+    },
+    {
+      "source": "Administrator authorization was canceled.",
+      "translation": "管理员授权被取消。"
     },
     {
       "source": "Advanced setups with an OpenVR-compatible compositor",
@@ -225667,6 +226175,14 @@
       "translation": "死亡人数"
     },
     {
+      "source": "Debian package installation failed.",
+      "translation": "Debian 软件包安装失败。"
+    },
+    {
+      "source": "Debian package installation failed: {0}",
+      "translation": "Debian软件包安装失败：{0}"
+    },
+    {
       "source": "Debt",
       "translation": "债务"
     },
@@ -226787,6 +227303,14 @@
       "translation": "下载在关机前进行；取消或失败的预切换尝试会清理候选者，过时的计划会自动删除，失败的启动可以安全地回滚。"
     },
     {
+      "source": "Dpkg::Options::=--force-confdef",
+      "translation": "Dpkg::选项::=--force-confdef"
+    },
+    {
+      "source": "Dpkg::Options::=--force-confold",
+      "translation": "Dpkg::选项::=--force-confold"
+    },
+    {
       "source": "Draft changes preview immediately but remain session-only until verified export. Starting a draft naturally unlocks the same selected-point form that was read only in reference mode.",
       "translation": "草稿更改会立即预览，但在验证导出之前仍保持会话状态。开始草稿自然会解锁在参考模式下只读的相同选定点表单。"
     },
@@ -227325,6 +227849,10 @@
     {
       "source": "Election",
       "translation": "选举"
+    },
+    {
+      "source": "Elevated Debian package installation requires pkexec and apt-get.",
+      "translation": "提升的 Debian 软件包安装需要 pkexec 和 apt-get。"
     },
     {
       "source": "Eligible live events enter a bounded durable retry queue. Startup history and multicrew activity are not uploaded. Multiple Elite clients can upload when every commander is bound to a distinct physical journal folder, such as separate Steam and Epic prefixes. Shared folders and folder aliases do not qualify.",
@@ -231559,6 +232087,10 @@
       "translation": "我了解 SrvSurvey 将关闭、验证替换，并在启动失败时自动回滚。"
     },
     {
+      "source": "I understand SrvSurvey will prompt for administrator permission to install the verified .deb package and restart.",
+      "translation": "据我了解SrvSurvey将提示管理员权限以安装经过验证的.deb软件包并重新启动。"
+    },
+    {
       "source": "I understand replay may change and save active quest progress",
       "translation": "我了解重播可能会改变并保存活动任务进度"
     },
@@ -232305,6 +232837,10 @@
     {
       "source": "Installed release notes",
       "translation": "已安装的发行说明"
+    },
+    {
+      "source": "Installing verified Debian package; approve the administrator prompt...",
+      "translation": "安装经过验证的Debian包；批准管理员提示..."
     },
     {
       "source": "Instructions",
@@ -238913,6 +239449,10 @@
     {
       "source": "PYR",
       "translation": "吡咯烷酮"
+    },
+    {
+      "source": "Package manager update",
+      "translation": "包管理器更新"
     },
     {
       "source": "Packaged Linux OpenXR overlay library is unavailable.",
@@ -249203,6 +249743,14 @@
       "translation": "D-Scanner、SC-Suite、Data Link Scanner 和 Composition Scanner 始终作为内置操作提供。"
     },
     {
+      "source": "The Debian package installer could not start: {0}",
+      "translation": "Debian 软件包安装程序无法启动：{0}"
+    },
+    {
+      "source": "The Debian package installer process did not start.",
+      "translation": "Debian 软件包安装程序进程未启动。"
+    },
+    {
       "source": "The Discord invite could not be opened.",
       "translation": "无法打开 Discord 邀请。"
     },
@@ -250121,6 +250669,22 @@
     {
       "source": "The dot is a scan/sample location and the circle is its colony radius. Warning inside means too close; success outside means valid spacing.",
       "translation": "点是扫描/采样位置，圆圈是其菌落半径。警告内侧表示距离太近；外部成功意味着有效的间距。"
+    },
+    {
+      "source": "The downloaded Debian package SHA-256 did not match the release index.",
+      "translation": "下载的Debian包SHA-256与发布索引不匹配。"
+    },
+    {
+      "source": "The downloaded Debian package cannot be a symbolic link.",
+      "translation": "下载的Debian包不能是符号链接。"
+    },
+    {
+      "source": "The downloaded Debian package was not found.",
+      "translation": "找不到下载的Debian包。"
+    },
+    {
+      "source": "The downloaded file is not a valid Debian (.deb) archive.",
+      "translation": "下载的文件不是有效的 Debian (.deb) 存档。"
     },
     {
       "source": "The edited system is no longer selected. Your notes were retained; restore that system or discard the draft.",
@@ -251595,6 +252159,10 @@
       "translation": "上传协议改编自 EDMC 的 VoxStellar 插件。版权所有 © 2023 斯文·齐雷斯。该插件的 MIT 许可证允许使用和修改其版权和许可声明，并提供无担保的软件。此实现仍然根据 SrvSurvey 的 GPL-3.0 许可证进行分发。"
     },
     {
+      "source": "The verified Debian package is installed. SrvSurvey is restarting into the updated version.",
+      "translation": "已安装经过验证的Debian软件包。 SrvSurvey 正在重新启动进入更新版本。"
+    },
+    {
       "source": "The verified Gamescope compositor has one external-overlay slot; panels share a passive output-sized canvas.",
       "translation": "经过验证的 Gamescope 合成器有一个外部覆盖插槽；面板共享一个无源输出大小的画布。"
     },
@@ -251771,8 +252339,16 @@
       "translation": "稀薄的二氧化碳"
     },
     {
+      "source": "This AUR installation is updated through your Arch package manager; open the selected release for details.",
+      "translation": "此 AUR 安装通过您的 Arch 包管理器进行更新；打开所选版本以了解详细信息。"
+    },
+    {
       "source": "This AppImage is mounted read-only and cannot replace itself; open the selected release and install its AppImage manually.",
       "translation": "此AppImage以只读方式安装，无法替换自身；打开所选版本并手动安装其 AppImage。"
+    },
+    {
+      "source": "This Debian package requires administrator approval via APT; open the selected release to install the .deb package manually.",
+      "translation": "此Debian软件包需要管理员通过APT批准；打开所选版本以手动安装 .deb 软件包。"
     },
     {
       "source": "This Elite Dangerous journal folder is available. Add it to the list below.",
@@ -251829,6 +252405,14 @@
     {
       "source": "This construction site is not in the active project list.",
       "translation": "该建筑工地不在活动项目列表中。"
+    },
+    {
+      "source": "This copy is managed by APT without a desktop privilege prompt. Download the .deb package from this release and install it with sudo apt install.",
+      "translation": "此副本由 APT 管理，无需桌面权限提示。从该版本下载 .deb 软件包并通过 sudo apt 安装进行安装。"
+    },
+    {
+      "source": "This copy is managed through the Arch User Repository (AUR). Update it with your AUR helper (for example, yay -Syu {0} or paru -Syu {1}).",
+      "translation": "该副本通过 Arch 用户存储库 (AUR) 进行管理。使用 AUR 帮助程序更新它（例如，yay -Syu {0} 或 paru -Syu {1}）。"
     },
     {
       "source": "This development or unpackaged build cannot replace itself; use Open releases.",
@@ -251893,6 +252477,10 @@
     {
       "source": "This rebuilds all visit statistics from the starting journal. Legacy note and screenshot tags in the journey timeline are removed, while the underlying system notes and PNG files remain untouched.",
       "translation": "这会从起始日志重建所有访问统计数据。旅程时间线中的旧注释和屏幕截图标签将被删除，而底层系统注释和 PNG 文件保持不变。"
+    },
+    {
+      "source": "This release does not provide an indexed Debian (.deb) update package. Open the releases page to install manually.",
+      "translation": "此版本不提供索引的 Debian (.deb) 更新包。打开发布页面以手动安装。"
     },
     {
       "source": "This release uses EDDN's Live upload gateway with production schema references fixed internally.",
@@ -255291,6 +255879,10 @@
       "translation": "应用"
     },
     {
+      "source": "apt-get exited with code {0}.",
+      "translation": "apt - 退出，代码为 {0}。"
+    },
+    {
       "source": "arg{0}",
       "translation": "arg{0}"
     },
@@ -256831,6 +257423,10 @@
       "translation": "输入"
     },
     {
+      "source": "install",
+      "translation": "安装"
+    },
+    {
       "source": "installed",
       "translation": "已安装"
     },
@@ -258089,6 +258685,10 @@
     {
       "source": "srvsurvey",
       "translation": "srvsurvey"
+    },
+    {
+      "source": "srvsurvey-bin",
+      "translation": "srvsurvey-bin"
     },
     {
       "source": "stable",
@@ -262163,6 +262763,14 @@
     {
       "source": "Adjust the existing shared map. Its background, alignment, master points, and group labels are copied into this draft.",
       "translation": "* ADJUST THE EXISTING SHARED MAP. ITS BACKGROUND, ALIGNMENT, MASTER POINTS, AND GROUP LABELS ARE COPIED INTO THIS DRAFT. >>>!"
+    },
+    {
+      "source": "Administrator approval is required to install the verified .deb package via APT. The player profile remains untouched.",
+      "translation": "* ADMINISTRATOR APPROVAL IS REQUIRED TO INSTALL THE VERIFIED .DEB PACKAGE VIA APT. THE PLAYER PROFILE REMAINS UNTOUCHED. >>>!"
+    },
+    {
+      "source": "Administrator authorization was canceled.",
+      "translation": "* ADMINISTRATOR AUTHORIZATION WAS CANCELED. >>>!"
     },
     {
       "source": "Advanced setups with an OpenVR-compatible compositor",
@@ -269045,6 +269653,14 @@
       "translation": "* DEATHS >>>!"
     },
     {
+      "source": "Debian package installation failed.",
+      "translation": "* DEBIAN PACKAGE INSTALLATION FAILED. >>>!"
+    },
+    {
+      "source": "Debian package installation failed: {0}",
+      "translation": "* DEBIAN PACKAGE INSTALLATION FAILED: {0} >>>!"
+    },
+    {
       "source": "Debt",
       "translation": "* DEBT >>>!"
     },
@@ -270165,6 +270781,14 @@
       "translation": "* DOWNLOADS ARE STAGED BEFORE SHUTDOWN; CANCELLED OR FAILED PRE-HANDOFF ATTEMPTS CLEAN THEIR CANDIDATES, STALE PLANS ARE REMOVED AUTOMATICALLY, AND FAILED STARTUP CAN ROLL BACK SAFELY. >>>!"
     },
     {
+      "source": "Dpkg::Options::=--force-confdef",
+      "translation": "* DPKG::OPTIONS::=--FORCE-CONFDEF >>>!"
+    },
+    {
+      "source": "Dpkg::Options::=--force-confold",
+      "translation": "* DPKG::OPTIONS::=--FORCE-CONFOLD >>>!"
+    },
+    {
       "source": "Draft changes preview immediately but remain session-only until verified export. Starting a draft naturally unlocks the same selected-point form that was read only in reference mode.",
       "translation": "* DRAFT CHANGES PREVIEW IMMEDIATELY BUT REMAIN SESSION-ONLY UNTIL VERIFIED EXPORT. STARTING A DRAFT NATURALLY UNLOCKS THE SAME SELECTED-POINT FORM THAT WAS READ ONLY IN REFERENCE MODE. >>>!"
     },
@@ -270703,6 +271327,10 @@
     {
       "source": "Election",
       "translation": "* ELECTION >>>!"
+    },
+    {
+      "source": "Elevated Debian package installation requires pkexec and apt-get.",
+      "translation": "* ELEVATED DEBIAN PACKAGE INSTALLATION REQUIRES PKEXEC AND APT-GET. >>>!"
     },
     {
       "source": "Eligible live events enter a bounded durable retry queue. Startup history and multicrew activity are not uploaded. Multiple Elite clients can upload when every commander is bound to a distinct physical journal folder, such as separate Steam and Epic prefixes. Shared folders and folder aliases do not qualify.",
@@ -274937,6 +275565,10 @@
       "translation": "* I UNDERSTAND SRVSURVEY WILL CLOSE, VERIFY THE REPLACEMENT, AND AUTOMATICALLY ROLL BACK IF STARTUP FAILS. >>>!"
     },
     {
+      "source": "I understand SrvSurvey will prompt for administrator permission to install the verified .deb package and restart.",
+      "translation": "* I UNDERSTAND SRVSURVEY WILL PROMPT FOR ADMINISTRATOR PERMISSION TO INSTALL THE VERIFIED .DEB PACKAGE AND RESTART. >>>!"
+    },
+    {
       "source": "I understand replay may change and save active quest progress",
       "translation": "* I UNDERSTAND REPLAY MAY CHANGE AND SAVE ACTIVE QUEST PROGRESS >>>!"
     },
@@ -275683,6 +276315,10 @@
     {
       "source": "Installed release notes",
       "translation": "* INSTALLED RELEASE NOTES >>>!"
+    },
+    {
+      "source": "Installing verified Debian package; approve the administrator prompt...",
+      "translation": "* INSTALLING VERIFIED DEBIAN PACKAGE; APPROVE THE ADMINISTRATOR PROMPT... >>>!"
     },
     {
       "source": "Instructions",
@@ -282291,6 +282927,10 @@
     {
       "source": "PYR",
       "translation": "* PYR >>>!"
+    },
+    {
+      "source": "Package manager update",
+      "translation": "* PACKAGE MANAGER UPDATE >>>!"
     },
     {
       "source": "Packaged Linux OpenXR overlay library is unavailable.",
@@ -292581,6 +293221,14 @@
       "translation": "* THE D-SCANNER, SC-SUITE, DATA LINK SCANNER, AND COMPOSITION SCANNER ARE ALWAYS AVAILABLE AS BUILT-IN ACTIONS. >>>!"
     },
     {
+      "source": "The Debian package installer could not start: {0}",
+      "translation": "* THE DEBIAN PACKAGE INSTALLER COULD NOT START: {0} >>>!"
+    },
+    {
+      "source": "The Debian package installer process did not start.",
+      "translation": "* THE DEBIAN PACKAGE INSTALLER PROCESS DID NOT START. >>>!"
+    },
+    {
       "source": "The Discord invite could not be opened.",
       "translation": "* THE DISCORD INVITE COULD NOT BE OPENED. >>>!"
     },
@@ -293499,6 +294147,22 @@
     {
       "source": "The dot is a scan/sample location and the circle is its colony radius. Warning inside means too close; success outside means valid spacing.",
       "translation": "* THE DOT IS A SCAN/SAMPLE LOCATION AND THE CIRCLE IS ITS COLONY RADIUS. WARNING INSIDE MEANS TOO CLOSE; SUCCESS OUTSIDE MEANS VALID SPACING. >>>!"
+    },
+    {
+      "source": "The downloaded Debian package SHA-256 did not match the release index.",
+      "translation": "* THE DOWNLOADED DEBIAN PACKAGE SHA-256 DID NOT MATCH THE RELEASE INDEX. >>>!"
+    },
+    {
+      "source": "The downloaded Debian package cannot be a symbolic link.",
+      "translation": "* THE DOWNLOADED DEBIAN PACKAGE CANNOT BE A SYMBOLIC LINK. >>>!"
+    },
+    {
+      "source": "The downloaded Debian package was not found.",
+      "translation": "* THE DOWNLOADED DEBIAN PACKAGE WAS NOT FOUND. >>>!"
+    },
+    {
+      "source": "The downloaded file is not a valid Debian (.deb) archive.",
+      "translation": "* THE DOWNLOADED FILE IS NOT A VALID DEBIAN (.DEB) ARCHIVE. >>>!"
     },
     {
       "source": "The edited system is no longer selected. Your notes were retained; restore that system or discard the draft.",
@@ -294973,6 +295637,10 @@
       "translation": "* THE UPLOAD PROTOCOL WAS ADAPTED FROM THE VOXSTELLAR PLUGIN FOR EDMC. COPYRIGHT © 2023 SVEN ZIEREIS. THE PLUGIN'S MIT LICENSE PERMITS USE AND MODIFICATION WITH ITS COPYRIGHT AND PERMISSION NOTICE AND PROVIDES THE SOFTWARE WITHOUT WARRANTY. THIS IMPLEMENTATION REMAINS DISTRIBUTED UNDER SRVSURVEY'S GPL-3.0 LICENSE. >>>!"
     },
     {
+      "source": "The verified Debian package is installed. SrvSurvey is restarting into the updated version.",
+      "translation": "* THE VERIFIED DEBIAN PACKAGE IS INSTALLED. SRVSURVEY IS RESTARTING INTO THE UPDATED VERSION. >>>!"
+    },
+    {
       "source": "The verified Gamescope compositor has one external-overlay slot; panels share a passive output-sized canvas.",
       "translation": "* THE VERIFIED GAMESCOPE COMPOSITOR HAS ONE EXTERNAL-OVERLAY SLOT; PANELS SHARE A PASSIVE OUTPUT-SIZED CANVAS. >>>!"
     },
@@ -295149,8 +295817,16 @@
       "translation": "* THIN CARBON DIOXIDE >>>!"
     },
     {
+      "source": "This AUR installation is updated through your Arch package manager; open the selected release for details.",
+      "translation": "* THIS AUR INSTALLATION IS UPDATED THROUGH YOUR ARCH PACKAGE MANAGER; OPEN THE SELECTED RELEASE FOR DETAILS. >>>!"
+    },
+    {
       "source": "This AppImage is mounted read-only and cannot replace itself; open the selected release and install its AppImage manually.",
       "translation": "* THIS APPIMAGE IS MOUNTED READ-ONLY AND CANNOT REPLACE ITSELF; OPEN THE SELECTED RELEASE AND INSTALL ITS APPIMAGE MANUALLY. >>>!"
+    },
+    {
+      "source": "This Debian package requires administrator approval via APT; open the selected release to install the .deb package manually.",
+      "translation": "* THIS DEBIAN PACKAGE REQUIRES ADMINISTRATOR APPROVAL VIA APT; OPEN THE SELECTED RELEASE TO INSTALL THE .DEB PACKAGE MANUALLY. >>>!"
     },
     {
       "source": "This Elite Dangerous journal folder is available. Add it to the list below.",
@@ -295207,6 +295883,14 @@
     {
       "source": "This construction site is not in the active project list.",
       "translation": "* THIS CONSTRUCTION SITE IS NOT IN THE ACTIVE PROJECT LIST. >>>!"
+    },
+    {
+      "source": "This copy is managed by APT without a desktop privilege prompt. Download the .deb package from this release and install it with sudo apt install.",
+      "translation": "* THIS COPY IS MANAGED BY APT WITHOUT A DESKTOP PRIVILEGE PROMPT. DOWNLOAD THE .DEB PACKAGE FROM THIS RELEASE AND INSTALL IT WITH SUDO APT INSTALL. >>>!"
+    },
+    {
+      "source": "This copy is managed through the Arch User Repository (AUR). Update it with your AUR helper (for example, yay -Syu {0} or paru -Syu {1}).",
+      "translation": "* THIS COPY IS MANAGED THROUGH THE ARCH USER REPOSITORY (AUR). UPDATE IT WITH YOUR AUR HELPER (FOR EXAMPLE, YAY -SYU {0} OR PARU -SYU {1}). >>>!"
     },
     {
       "source": "This development or unpackaged build cannot replace itself; use Open releases.",
@@ -295271,6 +295955,10 @@
     {
       "source": "This rebuilds all visit statistics from the starting journal. Legacy note and screenshot tags in the journey timeline are removed, while the underlying system notes and PNG files remain untouched.",
       "translation": "* THIS REBUILDS ALL VISIT STATISTICS FROM THE STARTING JOURNAL. LEGACY NOTE AND SCREENSHOT TAGS IN THE JOURNEY TIMELINE ARE REMOVED, WHILE THE UNDERLYING SYSTEM NOTES AND PNG FILES REMAIN UNTOUCHED. >>>!"
+    },
+    {
+      "source": "This release does not provide an indexed Debian (.deb) update package. Open the releases page to install manually.",
+      "translation": "* THIS RELEASE DOES NOT PROVIDE AN INDEXED DEBIAN (.DEB) UPDATE PACKAGE. OPEN THE RELEASES PAGE TO INSTALL MANUALLY. >>>!"
     },
     {
       "source": "This release uses EDDN's Live upload gateway with production schema references fixed internally.",
@@ -298669,6 +299357,10 @@
       "translation": "* APPLICATIONS >>>!"
     },
     {
+      "source": "apt-get exited with code {0}.",
+      "translation": "* APT-GET EXITED WITH CODE {0}. >>>!"
+    },
+    {
       "source": "arg{0}",
       "translation": "* ARG{0} >>>!"
     },
@@ -300209,6 +300901,10 @@
       "translation": "* INPUT >>>!"
     },
     {
+      "source": "install",
+      "translation": "* INSTALL >>>!"
+    },
+    {
       "source": "installed",
       "translation": "* INSTALLED >>>!"
     },
@@ -301467,6 +302163,10 @@
     {
       "source": "srvsurvey",
       "translation": "* SRVSURVEY >>>!"
+    },
+    {
+      "source": "srvsurvey-bin",
+      "translation": "* SRVSURVEY-BIN >>>!"
     },
     {
       "source": "stable",

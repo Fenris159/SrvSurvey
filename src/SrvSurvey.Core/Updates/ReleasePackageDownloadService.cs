@@ -195,6 +195,7 @@ public sealed class ReleasePackageDownloadService : IReleasePackageDownloadServi
             "win-x64" => "zip",
             "linux-x64" => "tar.gz",
             CrossPlatformReleaseClient.LinuxX64AppImageRuntimeIdentifier => "appimage",
+            CrossPlatformReleaseClient.LinuxX64DebRuntimeIdentifier => "deb",
             _ => throw new PlatformNotSupportedException(
                 $"The runtime '{package.RuntimeIdentifier}' has no update package."
             ),
@@ -204,6 +205,7 @@ public sealed class ReleasePackageDownloadService : IReleasePackageDownloadServi
             "zip" => $"SrvSurvey-XP-{version}-{package.RuntimeIdentifier}.zip",
             "tar.gz" => $"SrvSurvey-XP-{version}-{package.RuntimeIdentifier}.tar.gz",
             "appimage" => $"SrvSurvey-XP-{version}-x86_64.AppImage",
+            "deb" => $"SrvSurvey-XP-{version}-amd64.deb",
             _ => throw new InvalidDataException("The update package type is invalid."),
         };
         if (

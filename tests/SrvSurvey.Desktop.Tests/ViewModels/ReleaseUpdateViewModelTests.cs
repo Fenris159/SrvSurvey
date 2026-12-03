@@ -90,6 +90,107 @@ public sealed class ReleaseUpdateViewModelTests
     }
 
     [Fact]
+    public async Task AurAndManualDebianPackagesDisplayPackageManagerUpdateGuidance()
+    {
+        var aurWorkflow = new StubWorkflow(
+            new ReleaseInstallationCapability(
+                ReleaseInstallationCapabilityStatus.PackageManagerManual,
+                LinuxPackageManagerKind.Aur,
+                "srvsurvey-rc-bin"
+            )
+        );
+        var aurModel = new ReleaseUpdateViewModel(
+            new StubService(CreateResult(isAvailable: true)),
+            new Version(2, 0, 95, 0)
+        );
+        aurModel.ConfigureInstallationWorkflow(aurWorkflow);
+
+        await aurModel.CheckAsync();
+
+        Assert.True(aurModel.IsUpdateAvailable);
+        Assert.False(aurModel.CanInstallCurrentInstallation);
+        Assert.True(aurModel.ShowPackageManagerManualInstall);
+        Assert.False(aurModel.ShowAppImageManualInstall);
+        Assert.False(aurModel.ShowGenericInstallUnavailable);
+        Assert.Equal("Review manual update", aurModel.UpdateNotificationActionText);
+        Assert.Contains("yay -Syu srvsurvey-rc-bin", aurModel.PackageManagerManualInstallInstructions);
+        Assert.Contains("AUR", aurModel.StatusMessage);
+
+        var manualDebWorkflow = new StubWorkflow(
+            new ReleaseInstallationCapability(
+                ReleaseInstallationCapabilityStatus.PackageManagerManual,
+                LinuxPackageManagerKind.Deb,
+                "srvsurvey"
+            )
+        );
+        var manualDebModel = new ReleaseUpdateViewModel(
+            new StubService(CreateResult(isAvailable: true)),
+            new Version(2, 0, 95, 0)
+        );
+        manualDebModel.ConfigureInstallationWorkflow(manualDebWorkflow);
+
+        await manualDebModel.CheckAsync();
+
+        Assert.True(manualDebModel.ShowPackageManagerManualInstall);
+        Assert.Contains("sudo apt install", manualDebModel.PackageManagerManualInstallInstructions);
+        Assert.Contains("APT", manualDebModel.StatusMessage);
+    }
+
+    [Fact]
+    public async Task SupportedDebianPackageShowsAptConfirmationAndElevationProgressText()
+    {
+        string? startingStatus = null;
+        string? restartingStatus = null;
+        ReleaseUpdateViewModel? viewModel = null;
+        var workflow = new StubWorkflow(
+            new ReleaseInstallationCapability(
+                ReleaseInstallationCapabilityStatus.Supported,
+                LinuxPackageManagerKind.Deb,
+                "srvsurvey"
+            ),
+            new ReleaseInstallationWorkflowResult(
+                ReleaseInstallationWorkflowStatus.HandoffStarted,
+                ReleaseInstallationWorkflowStage.AwaitingApplicationExit,
+                ReleaseInstallationCleanupStatus.Succeeded
+            ),
+            [
+                new ReleaseInstallationWorkflowProgress(ReleaseInstallationWorkflowStage.StartingHelper)
+                {
+                    RequiresElevation = true,
+                },
+                new ReleaseInstallationWorkflowProgress(ReleaseInstallationWorkflowStage.AwaitingApplicationExit),
+            ],
+            index =>
+            {
+                if (index == 0)
+                {
+                    startingStatus = viewModel!.StatusMessage;
+                }
+                else if (index == 1)
+                {
+                    restartingStatus = viewModel!.StatusMessage;
+                }
+            }
+        );
+        viewModel = new ReleaseUpdateViewModel(
+            new StubService(CreateResult(isAvailable: true)),
+            new Version(2, 0, 95, 0)
+        );
+        viewModel.ConfigureInstallationWorkflow(workflow);
+
+        await viewModel.CheckAsync();
+        Assert.True(viewModel.CanInstallCurrentInstallation);
+        Assert.Contains(".deb package", viewModel.InstallConfirmationText);
+
+        viewModel.InstallConfirmed = true;
+        await viewModel.InstallAsync();
+
+        Assert.Contains("APT", startingStatus);
+        Assert.DoesNotContain("Windows", startingStatus, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("restarting into the updated version", restartingStatus);
+    }
+
+    [Fact]
     public async Task CheckingAgainReenablesConfirmationWhenInstallationBecomesWritable()
     {
         var workflow = new StubWorkflow(ReleaseInstallationCapabilityStatus.ReadOnlyAppImage);
@@ -649,8 +750,17 @@ public sealed class ReleaseUpdateViewModelTests
             Action<int>? afterProgress = null,
             Exception? exception = null
         )
+            : this(new ReleaseInstallationCapability(capabilityStatus), result, progress, afterProgress, exception) { }
+
+        public StubWorkflow(
+            ReleaseInstallationCapability capability,
+            ReleaseInstallationWorkflowResult? result = null,
+            IReadOnlyList<ReleaseInstallationWorkflowProgress>? progress = null,
+            Action<int>? afterProgress = null,
+            Exception? exception = null
+        )
         {
-            Capability = new ReleaseInstallationCapability(capabilityStatus);
+            Capability = capability;
             this.result =
                 result
                 ?? new ReleaseInstallationWorkflowResult(

@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+script_path="$0"
+if command -v readlink >/dev/null 2>&1; then
+    resolved_path=$(readlink -f -- "$script_path" 2>/dev/null || true)
+    if [ -n "$resolved_path" ]; then
+        script_path="$resolved_path"
+    fi
+fi
+
+bin_directory=$(CDPATH= cd -- "$(dirname -- "$script_path")" && pwd)
+prefix_directory=$(CDPATH= cd -- "$bin_directory/.." && pwd)
+app_library_directory="$prefix_directory/lib/srvsurvey"
+openxr_library_directory="$app_library_directory/OpenXR"
+
+if [ -n "${LD_LIBRARY_PATH:-}" ]; then
+    LD_LIBRARY_PATH="$openxr_library_directory:$app_library_directory:$LD_LIBRARY_PATH"
+else
+    LD_LIBRARY_PATH="$openxr_library_directory:$app_library_directory"
+fi
+export LD_LIBRARY_PATH
+
+if [ "${1:-}" = "--replay-controller" ]; then
+    shift
+    exec "$app_library_directory/SrvSurvey.ReplayController" "$@"
+fi
+
+exec "$app_library_directory/SrvSurvey.Desktop" "$@"

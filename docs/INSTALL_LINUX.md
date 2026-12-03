@@ -2,9 +2,13 @@
 
 Current release candidate version: **SrvSurvey-XP 2.1.3.0-rc.77.5**.
 
-The Linux review build targets 64-bit x86 Linux. The AppImage is the simplest
-package for most desktops; the `.tar.gz` archive is a portable fallback. Both
-are self-contained and do not require a separate .NET installation.
+The Linux build targets 64-bit x86 Linux and is distributed in four formats:
+- **AppImage** (`SrvSurvey-XP-<version>-x86_64.AppImage`): portable across distros (including SteamOS and Bazzite) with one-click in-app self-updates.
+- **Debian / Ubuntu `.deb`** (`SrvSurvey-XP-<version>-amd64.deb`): native desktop package for Ubuntu 24.04+, Debian 13+, Linux Mint, and Pop!_OS with checksum-verified in-app updates via `pkexec` and `apt-get`.
+- **Arch User Repository (AUR)** (`srvsurvey-bin` for stable releases, `srvsurvey-rc-bin` for release candidates): native Arch / CachyOS / EndeavourOS packaging updated through your AUR helper (`yay`, `paru`, etc.).
+- **Portable `.tar.gz` archive** (`SrvSurvey-XP-<version>-linux-x64.tar.gz`): self-contained fallback with in-app updates when extracted to a user-writable directory.
+
+All formats are self-contained and do not require a separate .NET installation.
 
 Ubuntu 26.04 users running Elite through Gamescope can follow the dedicated
 [Ubuntu 26.04, Elite Dangerous, and Gamescope guide](UBUNTU_26_GAMESCOPE.md).
@@ -113,6 +117,59 @@ the same folder:
 cd "$HOME/Applications/SrvSurvey"
 ./SrvSurvey.AppImage --appimage-extract-and-run
 ```
+
+## Install the Debian / Ubuntu `.deb` package
+
+Download `SrvSurvey-XP-<version>-amd64.deb` from the
+[GitHub releases page](https://github.com/Fenris159/SrvSurvey/releases) and
+install it with APT so runtime dependencies are resolved automatically:
+
+```bash
+sudo apt install ./SrvSurvey-XP-<version>-amd64.deb
+```
+
+Launch SrvSurvey from your application menu or with `srvsurvey` (or
+`srvsurvey --replay-controller` for the standalone replay controller). The
+package installs desktop integration files, icons, AppStream metadata, licenses,
+and the bundled Khronos OpenXR loader.
+
+### Update a `.deb` installation
+
+When a newer release is published, SrvSurvey checks `release-index.json`,
+downloads and verifies the SHA-256 of the new `.deb`, prompts for administrator
+approval via Polkit (`pkexec`), upgrades the package cleanly through `apt-get`,
+and restarts into the new version. On headless systems without `pkexec`,
+SrvSurvey displays manual `sudo apt install` instructions and links directly to
+the release.
+
+## Install from the Arch User Repository (AUR)
+
+Arch Linux, CachyOS, EndeavourOS, and Manjaro users can install either the
+stable package (`srvsurvey-bin`) or the release-candidate package
+(`srvsurvey-rc-bin`):
+
+```bash
+# Stable releases
+yay -S srvsurvey-bin
+# or: paru -S srvsurvey-bin
+
+# Development / release-candidate builds
+yay -S srvsurvey-rc-bin
+# or: paru -S srvsurvey-rc-bin
+```
+
+Each GitHub release also attaches `SrvSurvey-XP-<version>-aur.tar.gz` containing
+the verified `PKGBUILD` and `.SRCINFO` for manual `makepkg -si` builds. When
+running from an AUR package, SrvSurvey still checks for new releases and shows
+release notes inside **Diagnostics → Updates**, while deferring installation to
+your AUR helper (`yay -Syu` / `paru -Syu`) so `pacman` ownership stays intact.
+
+Repository maintainers can enable automatic AUR publishing on release by
+configuring the `AUR_SSH_PRIVATE_KEY` repository secret (and optional
+`AUR_GIT_NAME` / `AUR_GIT_EMAIL` repository variables). When that secret is set,
+the release workflow pushes the generated `PKGBUILD` and `.SRCINFO` to
+`ssh://aur@aur.archlinux.org/<pkgname>.git` immediately after publishing the
+GitHub release.
 
 ## Run the portable archive
 
