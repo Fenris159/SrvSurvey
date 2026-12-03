@@ -16,6 +16,7 @@ uint32_t attachCalls = 0;
 bool failMergedSuggestion = false, failActionSpace = false, failMergedAttach = false;
 uint32_t controllerButtons = 0;
 uint32_t shortcutButtonsMask = 0;
+uint32_t inactiveShortcutButtonsMask = 0;
 XrResult XRAPI_CALL InputPath(XrInstance, const char *name, XrPath *output)
 {
     auto [it, inserted] = testPaths.emplace(name, testPaths.size() + 1);
@@ -105,7 +106,10 @@ XrResult XRAPI_CALL InputBoolean(XrSession, const XrActionStateGetInfo *info, Xr
             {
                 auto leftIt = testPaths.find("/user/hand/left");
                 size_t hand = (leftIt != testPaths.end() && info->subactionPath == leftIt->second) ? 0 : 1;
-                bool pressed = (shortcutButtonsMask & (1u << static_cast<uint32_t>(hand * 6 + idx))) != 0;
+                uint32_t bit = 1u << static_cast<uint32_t>(hand * 6 + idx);
+                if ((inactiveShortcutButtonsMask & bit) != 0)
+                    value->isActive = XR_FALSE;
+                bool pressed = (shortcutButtonsMask & bit) != 0;
                 value->currentState = value->isActive && pressed ? XR_TRUE : XR_FALSE;
                 return XR_SUCCESS;
             }
@@ -300,6 +304,14 @@ void TestBindings(Session &session, InputFixture &input)
     Require(input.header->vrButtonCount == vrStart + 1 &&
                 input.header->vrButtonEvents[vrStart % VrButtonEventCapacity] == static_cast<uint16_t>(VrShortcutResetButton),
             "Shortcut cancellation emits distinct reset sentinel rather than a synthetic release");
+    shortcutButtonsMask = 1u << static_cast<uint32_t>(VrShortcutButton::LeftFacePrimary);
+    Require(LayerSyncActions(session.handle, &sync) == XR_SUCCESS, "Press VR shortcut button before controller disconnect");
+    vrStart = input.header->vrButtonCount;
+    inactiveShortcutButtonsMask = 1u << static_cast<uint32_t>(VrShortcutButton::LeftFacePrimary);
+    Require(LayerSyncActions(session.handle, &sync) == XR_SUCCESS && input.header->vrButtonCount == vrStart + 1 &&
+                input.header->vrButtonEvents[vrStart % VrButtonEventCapacity] == static_cast<uint16_t>(VrShortcutResetButton),
+            "Inactive held shortcut action emits reset sentinel rather than a synthetic release");
+    inactiveShortcutButtonsMask = 0;
     shortcutButtonsMask = 0;
     input.EnableVrShortcuts(false);
     LayerSyncActions(session.handle, &sync);

@@ -460,9 +460,7 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
             return null;
         }
 
-        ControllerDeviceInfo? matched =
-            SdlControllerDeviceProvider.MatchDevice(discoveredDevices, deviceId)
-            ?? discoveredDevices.FirstOrDefault(device => device.MatchesBaseId(deviceId));
+        ControllerDeviceInfo? matched = SdlControllerDeviceProvider.MatchDevice(discoveredDevices, deviceId);
         if (matched is not null)
         {
             return matched.Name;

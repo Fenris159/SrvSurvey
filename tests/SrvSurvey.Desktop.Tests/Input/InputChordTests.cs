@@ -50,8 +50,10 @@ public sealed class InputChordTests
         Assert.False(VrControllerTokens.TryParse("0", out _));
         Assert.False(VrControllerTokens.TryParse("+1", out _));
         Assert.False(VrControllerTokens.TryParse("-1", out _));
+        Assert.False(VrControllerTokens.TryParse("VrLY,VrLMenu", out _));
         Assert.False(InputChord.IsVrControllerChord("0"));
         Assert.False(InputChord.IsVrControllerChord("+1"));
+        Assert.False(InputChord.IsVrControllerChord("VrLY,VrLMenu"));
 
         Assert.True(InputChord.IsSdlControllerChord("B1 B4"));
         Assert.True(InputChord.IsControllerToken("B1"));

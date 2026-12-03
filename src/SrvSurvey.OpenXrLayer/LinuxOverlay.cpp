@@ -1575,6 +1575,7 @@ void OverlaySession::SetVrShortcutsEnabled(bool enabled)
     }
     else if (changed)
     {
+        controllerButtonEvents.clear();
         shortcutGeneration.fetch_add(1, std::memory_order_acq_rel);
     }
 }
@@ -1593,11 +1594,16 @@ size_t OverlaySession::PollControllerButtonEvents(std::span<VrShortcutButtonEven
     return count;
 }
 
-bool OverlaySession::QueueControllerButtonEvents(const std::vector<VrShortcutButtonEvent> &events)
+OverlaySession::EnqueueResult OverlaySession::QueueControllerButtonEvents(
+    const std::vector<VrShortcutButtonEvent> &events, std::optional<uint64_t> expectedGeneration)
 {
     if (events.empty())
-        return false;
+        return EnqueueResult::Ok;
     std::lock_guard lock(inputMutex);
+    if (!vrShortcutsEnabled.load(std::memory_order_acquire))
+        return EnqueueResult::StaleGeneration;
+    if (expectedGeneration && shortcutGeneration.load(std::memory_order_acquire) != *expectedGeneration)
+        return EnqueueResult::StaleGeneration;
     for (const VrShortcutButtonEvent &ev : events)
     {
         if (ev.button == VrShortcutResetButton && !controllerButtonEvents.empty() &&
@@ -1609,14 +1615,14 @@ bool OverlaySession::QueueControllerButtonEvents(const std::vector<VrShortcutBut
         {
             controllerButtonEvents.clear();
             controllerButtonEvents.push_back({VrShortcutResetButton, 0u});
-            return true;
+            return EnqueueResult::Overflow;
         }
         controllerButtonEvents.push_back(ev);
     }
-    return false;
+    return EnqueueResult::Ok;
 }
 
-void OverlaySession::ResetShortcutButtonState(bool emitReset)
+void OverlaySession::ResetShortcutButtonState(bool emitReset, std::optional<uint64_t> expectedGeneration)
 {
     if (previousShortcutButtonMask != 0)
     {
@@ -1624,12 +1630,12 @@ void OverlaySession::ResetShortcutButtonState(bool emitReset)
         if (emitReset)
         {
             std::vector<VrShortcutButtonEvent> reset{{VrShortcutResetButton, 0u}};
-            (void)QueueControllerButtonEvents(reset);
+            (void)QueueControllerButtonEvents(reset, expectedGeneration);
         }
     }
 }
 
-void OverlaySession::ReadShortcutButtons(bool pointerSetSynced)
+void OverlaySession::ReadShortcutButtons(bool pointerSetSynced, uint64_t expectedGeneration)
 {
     uint32_t nextMask = 0;
     for (size_t hand = 0; hand < handPaths.size(); ++hand)
@@ -1638,17 +1644,17 @@ void OverlaySession::ReadShortcutButtons(bool pointerSetSynced)
         getInfo.subactionPath = handPaths[hand];
         for (size_t index = 0; index < shortcutActions.size(); ++index)
         {
-            bool pressed = false;
+            const uint32_t bit = 1u << static_cast<uint32_t>(hand * 6 + index);
             getInfo.action = shortcutActions[index];
             XrActionStateBoolean state{XR_TYPE_ACTION_STATE_BOOLEAN};
             XrResult res = xr.getActionStateBoolean(session, &getInfo, &state);
             if (XR_FAILED(res))
             {
-                ResetShortcutButtonState();
+                ResetShortcutButtonState(/*emitReset=*/true, expectedGeneration);
                 return;
             }
-            if (state.isActive && state.currentState == XR_TRUE)
-                pressed = true;
+            bool sourceActive = state.isActive == XR_TRUE;
+            bool pressed = sourceActive && state.currentState == XR_TRUE;
             if (!pressed && pointerSetSynced && index >= 3)
             {
                 XrAction pointerAction = index == 3 ? middleAction : (index == 4 ? secondaryAction : selectAction);
@@ -1657,25 +1663,31 @@ void OverlaySession::ReadShortcutButtons(bool pointerSetSynced)
                 res = xr.getActionStateBoolean(session, &getInfo, &pointerState);
                 if (XR_FAILED(res))
                 {
-                    ResetShortcutButtonState();
+                    ResetShortcutButtonState(/*emitReset=*/true, expectedGeneration);
                     return;
                 }
-                if (pointerState.isActive && pointerState.currentState == XR_TRUE)
-                    pressed = true;
+                if (pointerState.isActive == XR_TRUE)
+                {
+                    sourceActive = true;
+                    if (pointerState.currentState == XR_TRUE)
+                        pressed = true;
+                }
+            }
+            if (!sourceActive && (previousShortcutButtonMask & bit) != 0)
+            {
+                ResetShortcutButtonState(/*emitReset=*/true, expectedGeneration);
+                return;
             }
             if (pressed)
-                nextMask |= 1u << static_cast<uint32_t>(hand * 6 + index);
+                nextMask |= bit;
         }
     }
     if (nextMask != previousShortcutButtonMask)
     {
         std::vector<VrShortcutButtonEvent> events;
         DiffVrShortcutButtonMask(previousShortcutButtonMask, nextMask, events);
-        previousShortcutButtonMask = nextMask;
-        if (QueueControllerButtonEvents(events))
-        {
-            previousShortcutButtonMask = 0;
-        }
+        EnqueueResult enqueueResult = QueueControllerButtonEvents(events, expectedGeneration);
+        previousShortcutButtonMask = enqueueResult == EnqueueResult::Ok ? nextMask : 0;
     }
 }
 
@@ -1699,7 +1711,7 @@ void OverlaySession::SampleShortcutButtonsOnly()
 
     if (!shortcutsEnabled || !ready || !sessionFocused)
     {
-        ResetShortcutButtonState(/*emitReleases=*/shortcutsEnabled);
+        ResetShortcutButtonState(/*emitReset=*/shortcutsEnabled, shortcutGen);
         return;
     }
 
@@ -1709,11 +1721,11 @@ void OverlaySession::SampleShortcutButtonsOnly()
     syncInfo.activeActionSets = &activeSet;
     if (xr.syncActions(session, &syncInfo) != XR_SUCCESS)
     {
-        ResetShortcutButtonState();
+        ResetShortcutButtonState(/*emitReset=*/true, shortcutGen);
         return;
     }
 
-    ReadShortcutButtons(/*pointerSetSynced=*/false);
+    ReadShortcutButtons(/*pointerSetSynced=*/false, shortcutGen);
 }
 
 OverlaySession::EnqueueResult OverlaySession::QueuePointerEvents(const std::vector<PointerEvent> &events,
@@ -1807,7 +1819,7 @@ OverlaySession::SampledInteraction OverlaySession::SampleInteraction(std::span<c
     bool shortcutsActive = shortcutsEnabled && ready && sessionFocused;
 
     if (!shortcutsActive)
-        ResetShortcutButtonState(/*emitReleases=*/shortcutsEnabled);
+        ResetShortcutButtonState(/*emitReset=*/shortcutsEnabled, shortcutGen);
 
     if (!pointerActive && !shortcutsActive)
     {
@@ -1831,7 +1843,7 @@ OverlaySession::SampledInteraction OverlaySession::SampleInteraction(std::span<c
     if (syncRes != XR_SUCCESS)
     {
         if (shortcutsActive)
-            ResetShortcutButtonState();
+            ResetShortcutButtonState(/*emitReset=*/true, shortcutGen);
         if (generationMismatch)
             return {{}, frameInteractionGeneration, true};
         previousHandButtons = {0, 0};
@@ -1839,7 +1851,7 @@ OverlaySession::SampledInteraction OverlaySession::SampleInteraction(std::span<c
     }
 
     if (shortcutsActive)
-        ReadShortcutButtons(/*pointerSetSynced=*/pointerActive);
+        ReadShortcutButtons(/*pointerSetSynced=*/pointerActive, shortcutGen);
 
     if (!pointerActive)
     {

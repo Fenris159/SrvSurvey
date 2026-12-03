@@ -85,7 +85,7 @@ public sealed class VrOverlayCoordinator : IDisposable
             return;
         }
 
-        vrControllerInput?.Reset();
+        vrControllerInput?.Cancel();
         vrControllerInput = service;
         UpdateVrShortcutsPollingState();
     }
@@ -184,7 +184,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         registry.Changed -= OnRegistryChanged;
         retainedPointerEvents.Clear();
         ClearDragState();
-        vrControllerInput?.Reset();
+        vrControllerInput?.Cancel();
         vrControllerInput = null;
         lastVrShortcutsEnabled = false;
         inputRouter?.Dispose();
@@ -875,6 +875,10 @@ public sealed class VrOverlayCoordinator : IDisposable
         {
             lastVrShortcutsEnabled = wantsNativeShortcuts;
             runtime.SetVrShortcutsEnabled(wantsNativeShortcuts);
+            if (!wantsNativeShortcuts)
+            {
+                vrControllerInput.Cancel();
+            }
         }
 
         if (!wantsNativeShortcuts)
@@ -904,6 +908,11 @@ public sealed class VrOverlayCoordinator : IDisposable
             {
                 runtime.SetVrShortcutsEnabled(wantsNativeShortcuts);
             }
+
+            if (!wantsNativeShortcuts)
+            {
+                vrControllerInput?.Cancel();
+            }
         }
 
         if (IsInteractionEnabled || shouldPollShortcuts)
@@ -921,7 +930,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         IsInteractionEnabled = false;
         viewModel.SetInteractionState(false);
         lastVrShortcutsEnabled = false;
-        vrControllerInput?.Reset();
+        vrControllerInput?.Cancel();
         interactionTimer.Stop();
         retainedPointerEvents.Clear();
         ClearDragState();

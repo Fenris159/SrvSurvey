@@ -26,15 +26,18 @@ public static class VrControllerTokens
     public const string DeviceId = ":vr-openxr";
     public const uint ResetButtonCode = 0xFFu;
 
+    private static readonly Dictionary<string, VrControllerButton> ButtonsByName = Enum.GetValues<VrControllerButton>()
+        .ToDictionary(button => button.ToString(), button => button, StringComparer.OrdinalIgnoreCase);
+
     public static bool TryParse(string? token, out VrControllerButton button)
     {
-        button = default;
-        if (string.IsNullOrWhiteSpace(token) || char.IsDigit(token[0]) || token[0] is '+' or '-')
+        if (string.IsNullOrWhiteSpace(token))
         {
+            button = default;
             return false;
         }
 
-        return Enum.TryParse(token, ignoreCase: true, out button) && Enum.IsDefined(button);
+        return ButtonsByName.TryGetValue(token, out button);
     }
 
     public static string ToToken(VrControllerButton button) => button.ToString();

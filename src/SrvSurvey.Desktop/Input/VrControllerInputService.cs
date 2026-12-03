@@ -31,10 +31,7 @@ public sealed class VrControllerInputService
         ArgumentNullException.ThrowIfNull(buttonEvent);
         if (buttonEvent.IsReset)
         {
-            Reset();
-            ShortcutCaptureSession.TryCapture(
-                new ControllerInputChange(string.Empty, IsPressed: false, VrControllerTokens.DeviceId, IsReset: true)
-            );
+            Cancel();
             return;
         }
 
@@ -68,6 +65,14 @@ public sealed class VrControllerInputService
         }
 
         ActionTriggered?.Invoke(this, new GlobalInputActionTriggeredEventArgs(action, chord));
+    }
+
+    public void Cancel()
+    {
+        Reset();
+        ShortcutCaptureSession.TryCapture(
+            new ControllerInputChange(string.Empty, IsPressed: false, VrControllerTokens.DeviceId, IsReset: true)
+        );
     }
 
     public void Reset()

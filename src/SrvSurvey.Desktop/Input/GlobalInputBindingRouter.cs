@@ -122,16 +122,6 @@ public sealed class GlobalInputBindingRouter
             return true;
         }
 
-        DeviceScopedRoute? baseMatch = scoped.FirstOrDefault(route =>
-            string.Equals(route.Chord, normalizedChord, StringComparison.OrdinalIgnoreCase)
-            && device.MatchesBaseId(route.DeviceId)
-        );
-        if (baseMatch is not null)
-        {
-            action = baseMatch.Action;
-            return true;
-        }
-
         return false;
     }
 

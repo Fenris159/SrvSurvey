@@ -112,11 +112,13 @@ struct MockRuntime
         bool secondary = false;
         bool middle = false;
         std::array<bool, 6> shortcutButtons{};
+        std::array<bool, 6> shortcutButtonsActive{true, true, true, true, true, true};
         float scrollX = 0;
         float scrollY = 0;
     };
     std::array<MockHandState, 2> hands{};
     XrResult endFrameResult = XR_SUCCESS;
+    std::function<void()> onSyncActions;
     std::function<void()> onLocateSpace;
     std::function<void()> onEndFrame;
 };
@@ -452,6 +454,8 @@ XrResult MockSyncActions(XrSession, const XrActionsSyncInfo *syncInfo)
         for (uint32_t i = 0; i < syncInfo->countActiveActionSets; ++i)
             gMock->lastSyncedSets.push_back(syncInfo->activeActionSets[i].actionSet);
     }
+    if (gMock->onSyncActions)
+        gMock->onSyncActions();
     return gMock->syncActionsResult;
 }
 
@@ -476,8 +480,10 @@ XrResult MockGetActionStateBoolean(XrSession, const XrActionStateGetInfo *info, 
     uintptr_t actionValue = reinterpret_cast<uintptr_t>(info->action);
     if (actionValue >= 0x5200 && actionValue <= 0x5205)
     {
-        state->isActive = XR_TRUE;
-        state->currentState = gMock->hands[hand].shortcutButtons[actionValue - 0x5200] ? XR_TRUE : XR_FALSE;
+        size_t idx = actionValue - 0x5200;
+        state->isActive = gMock->hands[hand].shortcutButtonsActive[idx] ? XR_TRUE : XR_FALSE;
+        state->currentState =
+            (state->isActive == XR_TRUE && gMock->hands[hand].shortcutButtons[idx]) ? XR_TRUE : XR_FALSE;
     }
     else if (info->action == reinterpret_cast<XrAction>(0x5102))
     {
@@ -1619,12 +1625,87 @@ void TestVrControllerShortcutButtons()
     REQUIRE(buttonEvents[0].button == VrShortcutResetButton);
     REQUIRE(buttonEvents[0].pressed == 0);
 
-    // Disabling shortcuts and interaction stops xrSyncActions again.
-    REQUIRE(session.SetInteractionEnabled(false, xrErr, message));
-    srvsurvey_linux_openxr_set_vr_shortcuts_enabled(&session, 0);
+    // Controller powering off (action becomes inactive) while a shortcut button is held must emit Reset, not Up.
     PushSessionState(XR_SESSION_STATE_FOCUSED);
-    int syncsBeforeIdle = mock.syncActionsCalls;
+    mock.hands[0].shortcutButtons[0] = true;
+    mock.hands[1].shortcutButtons[0] = false;
+    mock.hands[1].select = false;
+    mock.nextPredictedDisplayTime = 1'056'000'000;
+    REQUIRE(session.StepOnce());
+    count = srvsurvey_linux_openxr_poll_controller_buttons(&session, buttonEvents.data(),
+                                                           static_cast<uint32_t>(buttonEvents.size()));
+    REQUIRE(count == 1);
+    REQUIRE(buttonEvents[0].button == static_cast<uint32_t>(VrShortcutButton::LeftFacePrimary));
+    REQUIRE(buttonEvents[0].pressed == 1);
+
+    mock.hands[0].shortcutButtonsActive[0] = false;
     mock.nextPredictedDisplayTime = 1'064'000'000;
+    REQUIRE(session.StepOnce());
+    count = srvsurvey_linux_openxr_poll_controller_buttons(&session, buttonEvents.data(),
+                                                           static_cast<uint32_t>(buttonEvents.size()));
+    REQUIRE(count == 1);
+    REQUIRE(buttonEvents[0].button == VrShortcutResetButton);
+    REQUIRE(buttonEvents[0].pressed == 0);
+    mock.hands[0].shortcutButtonsActive[0] = true;
+    mock.hands[0].shortcutButtons[0] = false;
+
+    // Pointer-action fallback keeps trigger active when shortcutAction is shadowed, and emits Reset if both go inactive.
+    mock.hands[1].shortcutButtonsActive[5] = false;
+    mock.hands[1].selectActive = true;
+    mock.hands[1].select = true;
+    mock.nextPredictedDisplayTime = 1'072'000'000;
+    REQUIRE(session.StepOnce());
+    count = srvsurvey_linux_openxr_poll_controller_buttons(&session, buttonEvents.data(),
+                                                           static_cast<uint32_t>(buttonEvents.size()));
+    REQUIRE(count == 1);
+    REQUIRE(buttonEvents[0].button == static_cast<uint32_t>(VrShortcutButton::RightTrigger));
+    REQUIRE(buttonEvents[0].pressed == 1);
+
+    mock.hands[1].select = false;
+    mock.nextPredictedDisplayTime = 1'080'000'000;
+    REQUIRE(session.StepOnce());
+    count = srvsurvey_linux_openxr_poll_controller_buttons(&session, buttonEvents.data(),
+                                                           static_cast<uint32_t>(buttonEvents.size()));
+    REQUIRE(count == 1);
+    REQUIRE(buttonEvents[0].button == static_cast<uint32_t>(VrShortcutButton::RightTrigger));
+    REQUIRE(buttonEvents[0].pressed == 0);
+
+    mock.hands[1].select = true;
+    mock.nextPredictedDisplayTime = 1'088'000'000;
+    REQUIRE(session.StepOnce());
+    (void)srvsurvey_linux_openxr_poll_controller_buttons(&session, buttonEvents.data(),
+                                                         static_cast<uint32_t>(buttonEvents.size()));
+    mock.hands[1].selectActive = false;
+    mock.nextPredictedDisplayTime = 1'096'000'000;
+    REQUIRE(session.StepOnce());
+    count = srvsurvey_linux_openxr_poll_controller_buttons(&session, buttonEvents.data(),
+                                                           static_cast<uint32_t>(buttonEvents.size()));
+    REQUIRE(count == 1);
+    REQUIRE(buttonEvents[0].button == VrShortcutResetButton);
+    REQUIRE(buttonEvents[0].pressed == 0);
+    mock.hands[1].shortcutButtonsActive[5] = true;
+    mock.hands[1].selectActive = true;
+    mock.hands[1].select = false;
+
+    // Disabling (or toggling) VR shortcuts mid-sample must reject stale events sampled for the old generation.
+    REQUIRE(session.SetInteractionEnabled(false, xrErr, message));
+    mock.hands[0].shortcutButtons[0] = true;
+    mock.onSyncActions = [&]() {
+        mock.onSyncActions = nullptr;
+        srvsurvey_linux_openxr_set_vr_shortcuts_enabled(&session, 0);
+        srvsurvey_linux_openxr_set_vr_shortcuts_enabled(&session, 1);
+    };
+    mock.nextPredictedDisplayTime = 1'104'000'000;
+    REQUIRE(session.StepOnce());
+    count = srvsurvey_linux_openxr_poll_controller_buttons(&session, buttonEvents.data(),
+                                                           static_cast<uint32_t>(buttonEvents.size()));
+    REQUIRE(count == 0);
+    mock.hands[0].shortcutButtons[0] = false;
+
+    // Disabling shortcuts and interaction stops xrSyncActions again.
+    srvsurvey_linux_openxr_set_vr_shortcuts_enabled(&session, 0);
+    int syncsBeforeIdle = mock.syncActionsCalls;
+    mock.nextPredictedDisplayTime = 1'112'000'000;
     REQUIRE(session.StepOnce());
     REQUIRE(mock.syncActionsCalls == syncsBeforeIdle);
     REQUIRE(srvsurvey_linux_openxr_poll_controller_buttons(nullptr, buttonEvents.data(), 1) == 0);

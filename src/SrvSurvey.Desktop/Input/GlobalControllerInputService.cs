@@ -278,6 +278,24 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
                     trackersByDevice.Remove(disconnectedDeviceId);
                 }
             }
+
+            ControllerDeviceInfo? disconnectedDevice = update.DisconnectedInstanceId is > 0
+                ? new ControllerDeviceInfo(
+                    update.DisconnectedDeviceId ?? string.Empty,
+                    string.Empty,
+                    string.Empty,
+                    update.DisconnectedInstanceId.Value
+                )
+                : null;
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange(
+                    string.Empty,
+                    IsPressed: false,
+                    update.DisconnectedDeviceId,
+                    Device: disconnectedDevice,
+                    IsReset: true
+                )
+            );
         }
         else if (!update.IsConnected)
         {
@@ -285,6 +303,15 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
             {
                 trackersByDevice.Clear();
             }
+
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange(
+                    string.Empty,
+                    IsPressed: false,
+                    SdlControllerDeviceProvider.AllControllersId,
+                    IsReset: true
+                )
+            );
         }
 
         SetStatus(update.Message);
@@ -341,6 +368,18 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
         lock (trackerLock)
         {
             trackersByDevice.Clear();
+        }
+
+        if (cancellation is not null)
+        {
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange(
+                    string.Empty,
+                    IsPressed: false,
+                    SdlControllerDeviceProvider.AllControllersId,
+                    IsReset: true
+                )
+            );
         }
 
         return task;

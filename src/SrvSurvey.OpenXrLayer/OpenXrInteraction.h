@@ -366,12 +366,12 @@ class InteractionSession
                 info.subactionPath = actions->hands[hand];
                 for (size_t index = 0; index < actions->shortcutActions.size(); ++index)
                 {
-                    bool pressed = false;
+                    const uint32_t bit = 1u << static_cast<uint32_t>(hand * 6 + index);
                     info.action = actions->shortcutActions[index];
                     XrActionStateBoolean value{XR_TYPE_ACTION_STATE_BOOLEAN};
                     Check(actions->booleanState(session, &info, &value));
-                    if (value.isActive && value.currentState == XR_TRUE)
-                        pressed = true;
+                    bool sourceActive = value.isActive == XR_TRUE;
+                    bool pressed = sourceActive && value.currentState == XR_TRUE;
                     if (!pressed && active && index >= 3)
                     {
                         XrAction pointerAction =
@@ -379,11 +379,20 @@ class InteractionSession
                         info.action = pointerAction;
                         XrActionStateBoolean pointerValue{XR_TYPE_ACTION_STATE_BOOLEAN};
                         Check(actions->booleanState(session, &info, &pointerValue));
-                        if (pointerValue.isActive && pointerValue.currentState == XR_TRUE)
-                            pressed = true;
+                        if (pointerValue.isActive == XR_TRUE)
+                        {
+                            sourceActive = true;
+                            if (pointerValue.currentState == XR_TRUE)
+                                pressed = true;
+                        }
+                    }
+                    if (!sourceActive && (previousShortcutMask & bit) != 0)
+                    {
+                        CancelShortcuts();
+                        return;
                     }
                     if (pressed)
-                        nextMask |= 1u << static_cast<uint32_t>(hand * 6 + index);
+                        nextMask |= bit;
                 }
             }
         }

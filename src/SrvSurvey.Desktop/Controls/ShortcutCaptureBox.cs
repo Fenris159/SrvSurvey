@@ -253,7 +253,18 @@ public sealed class ShortcutCaptureBox : TextBox
 
     private void HandleControllerReset(string incomingTrackerKey)
     {
-        if (!deviceLocked || !string.Equals(capturingTrackerKey, incomingTrackerKey, StringComparison.Ordinal))
+        if (!deviceLocked)
+        {
+            return;
+        }
+
+        bool matchesLockedDevice =
+            string.Equals(capturingTrackerKey, incomingTrackerKey, StringComparison.Ordinal)
+            || (
+                SdlControllerDeviceProvider.IsAllControllersSelection(incomingTrackerKey)
+                && !string.Equals(capturingTrackerKey, VrControllerTokens.DeviceId, StringComparison.Ordinal)
+            );
+        if (!matchesLockedDevice)
         {
             return;
         }

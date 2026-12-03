@@ -2147,32 +2147,62 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
     [AvaloniaFact]
     public void CoordinatorPollsVrControllerButtonsToToggleInteractionAndCaptureWithoutPointerMode()
     {
-        VrOverlayViewModel model = CreateViewModel();
-        model.Enabled = true;
-        var runtime = new StubOpenVrRuntime();
-        using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime);
-
-        var bindings = GlobalInputSettings.Default.Bindings.ToDictionary();
-        var vrInput = new VrControllerInputService(GlobalInputSettings.Default with { Bindings = bindings });
-        vrInput.ActionTriggered += (_, args) =>
-        {
-            if (args.Action == GlobalInputAction.ToggleVrOverlayInteraction)
-            {
-                coordinator.ToggleInteraction();
-            }
-        };
-
-        // Attached without VR bindings: native VR shortcut polling stays off until capture or VR binding is active.
-        coordinator.SetVrControllerInput(vrInput);
-        Assert.False(runtime.VrShortcutsEnabled);
-
-        object captureOwner = new();
-        List<ControllerInputChange> captured = [];
-        ShortcutCaptureSession.Begin(captureOwner, captured.Add);
+        ShortcutCaptureSession.ResetForTesting();
         try
         {
+            VrOverlayViewModel model = CreateViewModel();
+            model.Enabled = true;
+            var runtime = new StubOpenVrRuntime();
+            using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime);
+
+            var bindings = GlobalInputSettings.Default.Bindings.ToDictionary();
+            var vrInput = new VrControllerInputService(GlobalInputSettings.Default with { Bindings = bindings });
+            vrInput.ActionTriggered += (_, args) =>
+            {
+                if (args.Action == GlobalInputAction.ToggleVrOverlayInteraction)
+                {
+                    coordinator.ToggleInteraction();
+                }
+            };
+
+            // Attached without VR bindings: native VR shortcut polling stays off until capture or VR binding is active.
+            coordinator.SetVrControllerInput(vrInput);
+            Assert.False(runtime.VrShortcutsEnabled);
+
+            object captureOwner = new();
+            List<ControllerInputChange> captured = [];
+            ShortcutCaptureSession.Begin(captureOwner, captured.Add);
+            try
+            {
+                coordinator.PollInteractionEvents();
+                Assert.True(runtime.VrShortcutsEnabled);
+
+                runtime.ControllerButtonEvents.Enqueue(
+                    new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: true)
+                );
+                runtime.ControllerButtonEvents.Enqueue(
+                    new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: false)
+                );
+                coordinator.PollInteractionEvents();
+                Assert.Equal(2, captured.Count);
+                Assert.False(coordinator.IsInteractionEnabled);
+            }
+            finally
+            {
+                ShortcutCaptureSession.End(captureOwner);
+            }
+
+            // Bind VrLX to ToggleVrOverlayInteraction -> toggles ON while interaction was OFF, then OFF while ON.
+            bindings[GlobalInputAction.ToggleVrOverlayInteraction] = "VrLX";
+            vrInput.Update(GlobalInputSettings.Default with { Bindings = bindings });
+            runtime.ControllerButtonEvents.Enqueue(
+                new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: true)
+            );
+            runtime.ControllerButtonEvents.Enqueue(
+                new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: false)
+            );
             coordinator.PollInteractionEvents();
-            Assert.True(runtime.VrShortcutsEnabled);
+            Assert.True(coordinator.IsInteractionEnabled);
 
             runtime.ControllerButtonEvents.Enqueue(
                 new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: true)
@@ -2181,29 +2211,115 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
                 new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: false)
             );
             coordinator.PollInteractionEvents();
-            Assert.Equal(2, captured.Count);
             Assert.False(coordinator.IsInteractionEnabled);
+
+            // Detaching service clears polling cleanly.
+            coordinator.SetVrControllerInput(null);
+            Assert.False(runtime.VrShortcutsEnabled);
         }
         finally
         {
-            ShortcutCaptureSession.End(captureOwner);
+            ShortcutCaptureSession.ResetForTesting();
         }
+    }
 
-        // Bind VrLX to ToggleVrOverlayInteraction -> toggles ON while interaction was OFF, then OFF while ON.
-        bindings[GlobalInputAction.ToggleVrOverlayInteraction] = "VrLX";
-        vrInput.Update(GlobalInputSettings.Default with { Bindings = bindings });
-        runtime.ControllerButtonEvents.Enqueue(new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: true));
-        runtime.ControllerButtonEvents.Enqueue(new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: false));
-        coordinator.PollInteractionEvents();
-        Assert.True(coordinator.IsInteractionEnabled);
+    [AvaloniaFact]
+    public void CoordinatorClearsHeldVrStateWhenShortcutPollingStopsAndForwardsSessionLossToCapture()
+    {
+        ShortcutCaptureSession.ResetForTesting();
+        try
+        {
+            VrOverlayViewModel model = CreateViewModel();
+            model.Enabled = true;
+            var runtime = new StubOpenVrRuntime();
+            using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime);
 
-        runtime.ControllerButtonEvents.Enqueue(new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: true));
-        runtime.ControllerButtonEvents.Enqueue(new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: false));
-        coordinator.PollInteractionEvents();
-        Assert.False(coordinator.IsInteractionEnabled);
+            var bindings = GlobalInputSettings.Default.Bindings.ToDictionary();
+            bindings[GlobalInputAction.ResetVr] = "VrLGrip VrLX";
+            var vrInput = new VrControllerInputService(GlobalInputSettings.Default with { Bindings = bindings });
+            List<GlobalInputActionTriggeredEventArgs> triggered = [];
+            vrInput.ActionTriggered += (_, args) => triggered.Add(args);
+            coordinator.SetVrControllerInput(vrInput);
+            Assert.True(runtime.VrShortcutsEnabled);
 
-        // Detaching service clears polling cleanly.
-        coordinator.SetVrControllerInput(null);
-        Assert.False(runtime.VrShortcutsEnabled);
+            // Hold VrLGrip, remove the VR binding so polling stops, then re-add the binding and tap VrLX alone.
+            runtime.ControllerButtonEvents.Enqueue(
+                new VrControllerButtonEvent(VrControllerButton.VrLGrip, IsPressed: true)
+            );
+            coordinator.PollInteractionEvents();
+
+            bindings[GlobalInputAction.ResetVr] = string.Empty;
+            vrInput.Update(GlobalInputSettings.Default with { Bindings = bindings });
+            coordinator.PollInteractionEvents();
+            Assert.False(runtime.VrShortcutsEnabled);
+
+            bindings[GlobalInputAction.ResetVr] = "VrLGrip VrLX";
+            vrInput.Update(GlobalInputSettings.Default with { Bindings = bindings });
+            runtime.ControllerButtonEvents.Enqueue(
+                new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: true)
+            );
+            runtime.ControllerButtonEvents.Enqueue(
+                new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: false)
+            );
+            coordinator.PollInteractionEvents();
+            Assert.Empty(triggered);
+
+            // Also verify UpdateVrShortcutsPollingState (triggered via ToggleInteraction) resets held state on disable.
+            runtime.ControllerButtonEvents.Enqueue(
+                new VrControllerButtonEvent(VrControllerButton.VrLGrip, IsPressed: true)
+            );
+            coordinator.PollInteractionEvents();
+            bindings[GlobalInputAction.ResetVr] = string.Empty;
+            vrInput.Update(GlobalInputSettings.Default with { Bindings = bindings });
+            Assert.True(coordinator.ToggleInteraction());
+            Assert.False(runtime.VrShortcutsEnabled);
+            bindings[GlobalInputAction.ResetVr] = "VrLGrip VrLX";
+            vrInput.Update(GlobalInputSettings.Default with { Bindings = bindings });
+            runtime.ControllerButtonEvents.Enqueue(
+                new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: true)
+            );
+            runtime.ControllerButtonEvents.Enqueue(
+                new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: false)
+            );
+            coordinator.PollInteractionEvents();
+            Assert.Empty(triggered);
+
+            // Losing the VR session mid-capture forwards a reset to the active ShortcutCaptureBox so held tokens clear.
+            var captureBox = new SrvSurvey.Desktop.Controls.ShortcutCaptureBox { Chord = "ALT X" };
+            captureBox.BeginCapture();
+            try
+            {
+                runtime.ControllerButtonEvents.Enqueue(
+                    new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: true)
+                );
+                coordinator.PollInteractionEvents();
+                Assert.Equal("VrLX", captureBox.Text);
+
+                runtime.SimulateSessionLostOnNextProbe = true;
+                model.RefreshConnectionCommand.Execute(null);
+                Assert.True(captureBox.IsCapturing);
+                Assert.NotEqual("VrLX", captureBox.Text);
+
+                // Reconnect and capture VrRA -> commits only VrRA, not VrLX VrRA.
+                model.RefreshConnectionCommand.Execute(null);
+                runtime.ControllerButtonEvents.Enqueue(
+                    new VrControllerButtonEvent(VrControllerButton.VrRA, IsPressed: true)
+                );
+                runtime.ControllerButtonEvents.Enqueue(
+                    new VrControllerButtonEvent(VrControllerButton.VrRA, IsPressed: false)
+                );
+                coordinator.PollInteractionEvents();
+                Assert.False(captureBox.IsCapturing);
+                Assert.Equal("VrRA", captureBox.Chord);
+            }
+            finally
+            {
+                captureBox.CancelCapture();
+            }
+        }
+        finally
+        {
+            ShortcutCaptureSession.ResetForTesting();
+        }
     }
 }

@@ -378,9 +378,9 @@ internal sealed class SdlMultiControllerSession : IDisposable
         bool topologyChanged = RemoveDisconnectedControllers();
         if (topologyChanged || nowTicks >= nextRescanTicks)
         {
-            SyncConnectedControllers();
+            string? openFailureMessage = SyncConnectedControllers();
             nextRescanTicks = nowTicks + RescanIntervalMilliseconds;
-            ReportMonitoringStatus();
+            ReportMonitoringStatus(openFailureMessage);
         }
 
         if (DrainGamepadEvents(events))
@@ -422,7 +422,7 @@ internal sealed class SdlMultiControllerSession : IDisposable
         return true;
     }
 
-    private void SyncConnectedControllers()
+    private string? SyncConnectedControllers()
     {
         ControllerDeviceInfo[] discovered = SelectTargets(host.DiscoverDevices());
         Dictionary<uint, ControllerDeviceInfo> desiredByInstance = discovered.ToDictionary(device => device.InstanceId);
@@ -432,6 +432,7 @@ internal sealed class SdlMultiControllerSession : IDisposable
             RemoveAndReportDisconnected(instanceId);
         }
 
+        string? openFailureMessage = null;
         foreach (ControllerDeviceInfo target in discovered)
         {
             if (active.TryGetValue(target.InstanceId, out MonitoredController? existing))
@@ -446,18 +447,15 @@ internal sealed class SdlMultiControllerSession : IDisposable
                 host.Close(opened);
                 if (!monitorAll)
                 {
-                    onStatusChanged(
-                        new ControllerBackendStatus(
-                            IsConnected: false,
-                            $"Could not open {target.Name}: {host.GetError()}"
-                        )
-                    );
+                    openFailureMessage = $"Could not open {target.Name}: {host.GetError()}";
                 }
                 continue;
             }
 
             active[target.InstanceId] = CreateMonitoredController(opened);
         }
+
+        return openFailureMessage;
     }
 
     private void RemoveAndReportDisconnected(uint instanceId)
@@ -471,14 +469,15 @@ internal sealed class SdlMultiControllerSession : IDisposable
         string removedName = removed.Device.Name;
         removed.GamepadState?.Clear();
         host.Close(removed.Controller);
-        onStatusChanged(
-            new ControllerBackendStatus(
-                IsConnected: active.Count > 0,
-                $"{removedName} disconnected; waiting for it to return...",
-                DisconnectedDeviceId: removedId,
-                DisconnectedInstanceId: instanceId
-            )
+        ControllerBackendStatus status = new(
+            IsConnected: active.Count > 0,
+            $"{removedName} disconnected; waiting for it to return...",
+            DisconnectedDeviceId: removedId,
+            DisconnectedInstanceId: instanceId
         );
+        lastConnectedState = status.IsConnected;
+        lastReportedStatus = status.Message;
+        onStatusChanged(status);
     }
 
     private ControllerDeviceInfo[] SelectTargets(ControllerDeviceInfo[] discovered)
@@ -489,7 +488,17 @@ internal sealed class SdlMultiControllerSession : IDisposable
         }
 
         ControllerDeviceInfo? matched = SdlControllerDeviceProvider.MatchDevice(discovered, deviceId);
-        return matched is null ? [] : [matched];
+        if (matched is not null)
+        {
+            return [matched];
+        }
+
+        // Preserve an already-open selected controller if a duplicate hotplug narrowed its ID to a fallback ID.
+        ControllerDeviceInfo? preserved = discovered.FirstOrDefault(candidate =>
+            active.TryGetValue(candidate.InstanceId, out MonitoredController? existing)
+            && existing.MatchesConfiguredDevice(deviceId)
+        );
+        return preserved is null ? [] : [preserved];
     }
 
     private MonitoredController CreateMonitoredController(SdlOpenController opened)
@@ -515,10 +524,10 @@ internal sealed class SdlMultiControllerSession : IDisposable
         return new MonitoredController(opened, gamepadState: null, host.ReadJoystickTokens(opened));
     }
 
-    private void ReportMonitoringStatus()
+    private void ReportMonitoringStatus(string? openFailureMessage)
     {
         bool connected = active.Count > 0;
-        string message = FormatMonitoringStatus();
+        string message = !connected && openFailureMessage is not null ? openFailureMessage : FormatMonitoringStatus();
         if (connected == lastConnectedState && string.Equals(message, lastReportedStatus, StringComparison.Ordinal))
         {
             return;
@@ -657,6 +666,8 @@ internal sealed class SdlMultiControllerSession : IDisposable
         HashSet<string>? initialJoystickTokens
     )
     {
+        private readonly ControllerDeviceInfo initialDevice = controller.Device;
+
         public SdlOpenController Controller { get; } = controller;
 
         public ControllerDeviceInfo Device { get; private set; } = controller.Device;
@@ -665,9 +676,28 @@ internal sealed class SdlMultiControllerSession : IDisposable
 
         public HashSet<string> PreviousJoystickTokens { get; set; } = initialJoystickTokens ?? [];
 
+        public bool MatchesConfiguredDevice(string configuredId) =>
+            Device.MatchesId(configuredId) || initialDevice.MatchesId(configuredId);
+
         public void AttachGamepadState(SdlGamepadInputState state) => GamepadState = state;
 
-        public void UpdateDeviceInfo(ControllerDeviceInfo updated) => Device = updated;
+        public void UpdateDeviceInfo(ControllerDeviceInfo updated)
+        {
+            bool narrowedFromInitialId =
+                !string.Equals(updated.Id, initialDevice.Id, StringComparison.Ordinal)
+                && updated.Id.StartsWith($"{initialDevice.Id}#", StringComparison.Ordinal);
+            if (narrowedFromInitialId)
+            {
+                Device = updated with { PreservedUniqueId = initialDevice.Id };
+                return;
+            }
+
+            // If this controller opened as a duplicate fallback ID, do not let it inherit the shared base ID if its sibling unplugs.
+            bool widenedFromDuplicateId =
+                !string.Equals(updated.Id, initialDevice.Id, StringComparison.Ordinal)
+                && initialDevice.Id.StartsWith($"{updated.Id}#", StringComparison.Ordinal);
+            Device = widenedFromDuplicateId ? updated with { Id = initialDevice.Id } : updated;
+        }
     }
 }
 

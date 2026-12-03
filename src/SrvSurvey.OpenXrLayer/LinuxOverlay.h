@@ -248,10 +248,11 @@ class OverlaySession
     bool RenderFrame();
     EnqueueResult QueuePointerEvents(const std::vector<PointerEvent> &events,
                                      std::optional<uint64_t> expectedGeneration = std::nullopt);
-    bool QueueControllerButtonEvents(const std::vector<VrShortcutButtonEvent> &events);
+    EnqueueResult QueueControllerButtonEvents(const std::vector<VrShortcutButtonEvent> &events,
+                                              std::optional<uint64_t> expectedGeneration = std::nullopt);
     void ResetInteractionState(bool forceResetEvent = false);
-    void ResetShortcutButtonState(bool emitReset = true);
-    void ReadShortcutButtons(bool pointerSetSynced);
+    void ResetShortcutButtonState(bool emitReset = true, std::optional<uint64_t> expectedGeneration = std::nullopt);
+    void ReadShortcutButtons(bool pointerSetSynced, uint64_t expectedGeneration);
     void SampleShortcutButtonsOnly();
     SampledInteraction SampleInteraction(std::span<const PointerSurface> surfaces, XrTime displayTime,
                                          uint64_t frameInteractionGeneration);

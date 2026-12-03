@@ -14,7 +14,7 @@ public sealed record ControllerDeviceInfo(
     uint InstanceId,
     string? LegacyPathId = null,
     string? FallbackId = null,
-    string? BaseId = null
+    string? PreservedUniqueId = null
 )
 {
     public bool MatchesLegacyPathId(string? configuredId) =>
@@ -37,10 +37,10 @@ public sealed record ControllerDeviceInfo(
             )
         );
 
-    public bool MatchesBaseId(string? configuredId) =>
+    public bool MatchesPreservedUniqueId(string? configuredId) =>
         !string.IsNullOrWhiteSpace(configuredId)
-        && !string.IsNullOrWhiteSpace(BaseId)
-        && string.Equals(BaseId, configuredId, StringComparison.Ordinal);
+        && !string.IsNullOrWhiteSpace(PreservedUniqueId)
+        && string.Equals(PreservedUniqueId, configuredId, StringComparison.Ordinal);
 
     public bool MatchesId(string? configuredId) =>
         !string.IsNullOrWhiteSpace(configuredId)
@@ -48,6 +48,7 @@ public sealed record ControllerDeviceInfo(
             string.Equals(Id, configuredId, StringComparison.Ordinal)
             || MatchesFallbackId(configuredId)
             || MatchesLegacyPathId(configuredId)
+            || MatchesPreservedUniqueId(configuredId)
         );
 }
 
@@ -269,7 +270,7 @@ public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
                         && fallbackTotals.GetValueOrDefault(device.FallbackId) == 1
                             ? device.FallbackId
                             : BuildInstanceFallbackId(device.Id, device.InstanceId);
-                    updated = updated with { Id = fallbackId, FallbackId = fallbackId, BaseId = device.Id };
+                    updated = updated with { Id = fallbackId, FallbackId = fallbackId };
                 }
 
                 return updated;
