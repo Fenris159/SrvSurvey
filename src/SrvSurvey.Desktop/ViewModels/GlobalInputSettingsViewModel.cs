@@ -428,14 +428,13 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
     ) BuildControllerOptions(IReadOnlyList<ControllerDeviceInfo> discovered, string? configuredId)
     {
         ControllerDeviceInfo? matched = SdlControllerDeviceProvider.MatchDevice(discovered, configuredId);
-        bool preserveFallbackId =
-            matched is not null
-            && !string.Equals(matched.Id, configuredId, StringComparison.Ordinal)
-            && matched.MatchesFallbackId(configuredId);
+        bool matchedFallback = matched is not null && matched.MatchesFallbackId(configuredId);
+        string? targetId = matchedFallback ? matched!.FallbackId : matched?.Id;
         var devices = discovered
             .Select(device =>
             {
-                string optionId = preserveFallbackId && ReferenceEquals(device, matched) ? configuredId! : device.Id;
+                string optionId =
+                    matchedFallback && ReferenceEquals(device, matched) && targetId is not null ? targetId : device.Id;
                 return new ControllerDeviceOptionViewModel(
                     optionId,
                     device.Name,
@@ -444,7 +443,6 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
                 );
             })
             .ToList();
-        string? targetId = preserveFallbackId ? configuredId : matched?.Id;
         ControllerDeviceOptionViewModel? configured = matched is null
             ? null
             : devices.FirstOrDefault(device => string.Equals(device.Id, targetId, StringComparison.Ordinal));
@@ -462,7 +460,6 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
         bool migrateId =
             matched is not null
             && configured is not null
-            && !preserveFallbackId
             && !string.Equals(configured.Id, configuredId, StringComparison.Ordinal);
         return (devices, configured, migrateId);
     }

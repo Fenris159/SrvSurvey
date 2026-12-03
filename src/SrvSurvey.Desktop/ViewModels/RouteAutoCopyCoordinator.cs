@@ -85,32 +85,41 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
     public async Task ReconcileAsync()
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        if (boxel.Current.Search.AutoCopy)
-        {
-            await ClaimBoxelAsync(boxel, BeginReconcileOperation(boxel));
-            return;
-        }
-
-        if (CanOwnAutoCopy(standardRoute))
-        {
-            await ClaimRouteAsync(standardRoute, BeginReconcileOperation(standardRoute));
-            return;
-        }
-
-        RouteWorkspaceViewModel? carrier =
-            preferredCarrier is not null && CanOwnAutoCopy(preferredCarrier)
-                ? preferredCarrier
-                : carrierRoutes.FirstOrDefault(CanOwnAutoCopy);
-        if (carrier is not null)
-        {
-            await ClaimRouteAsync(carrier, BeginReconcileOperation(carrier));
-            return;
-        }
-
-        long opVersion = BeginReconcileOperation(owner: null);
+        long opVersion = BeginReconcileOperation();
         await ownershipGate.WaitAsync();
         try
         {
+            if (disposed || !IsCurrentOperation(opVersion))
+            {
+                return;
+            }
+
+            if (boxel.Current.Search.AutoCopy)
+            {
+                SetActiveOwnerIfCurrent(opVersion, boxel);
+                await DisableRoutesAsync([standardRoute, .. carrierRoutes], opVersion);
+                return;
+            }
+
+            if (CanOwnAutoCopy(standardRoute))
+            {
+                SetActiveOwnerIfCurrent(opVersion, standardRoute);
+                await DisableCompetingForRouteLockedAsync(standardRoute, opVersion);
+                return;
+            }
+
+            RouteWorkspaceViewModel? carrier =
+                preferredCarrier is not null && CanOwnAutoCopy(preferredCarrier)
+                    ? preferredCarrier
+                    : carrierRoutes.FirstOrDefault(CanOwnAutoCopy);
+            if (carrier is not null)
+            {
+                SetActiveOwnerIfCurrent(opVersion, carrier);
+                await DisableCompetingForRouteLockedAsync(carrier, opVersion);
+                return;
+            }
+
+            SetActiveOwnerIfCurrent(opVersion, owner: null);
             await DisableRoutesAsync([standardRoute, .. carrierRoutes], opVersion);
         }
         finally
@@ -170,28 +179,33 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
                 return;
             }
 
-            if (carrierRoutes.Contains(source))
-            {
-                preferredCarrier = source;
-            }
-
-            IEnumerable<RouteWorkspaceViewModel> competingRoutes = ReferenceEquals(source, standardRoute)
-                ? carrierRoutes
-                : [standardRoute];
-            await DisableRoutesAsync(competingRoutes, opVersion);
-            if (!IsCurrentOperation(opVersion))
-            {
-                return;
-            }
-
-            if (boxel.Current.Search.AutoCopy)
-            {
-                await boxel.ExecuteAsync(new SetBoxelAutoCopy(false));
-            }
+            await DisableCompetingForRouteLockedAsync(source, opVersion);
         }
         finally
         {
             ownershipGate.Release();
+        }
+    }
+
+    private async Task DisableCompetingForRouteLockedAsync(RouteWorkspaceViewModel source, long opVersion)
+    {
+        if (carrierRoutes.Contains(source))
+        {
+            preferredCarrier = source;
+        }
+
+        IEnumerable<RouteWorkspaceViewModel> competingRoutes = ReferenceEquals(source, standardRoute)
+            ? carrierRoutes
+            : [standardRoute];
+        await DisableRoutesAsync(competingRoutes, opVersion);
+        if (!IsCurrentOperation(opVersion))
+        {
+            return;
+        }
+
+        if (boxel.Current.Search.AutoCopy)
+        {
+            await boxel.ExecuteAsync(new SetBoxelAutoCopy(false));
         }
     }
 
@@ -324,12 +338,22 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
         }
     }
 
-    private long BeginReconcileOperation(object? owner)
+    private long BeginReconcileOperation()
     {
         lock (claimLock)
         {
-            activeOwner = owner;
             return ++operationVersion;
+        }
+    }
+
+    private void SetActiveOwnerIfCurrent(long opVersion, object? owner)
+    {
+        lock (claimLock)
+        {
+            if (opVersion == operationVersion)
+            {
+                activeOwner = owner;
+            }
         }
     }
 

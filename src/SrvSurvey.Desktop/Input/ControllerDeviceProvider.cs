@@ -24,7 +24,17 @@ public sealed record ControllerDeviceInfo(
     public bool MatchesFallbackId(string? configuredId) =>
         !string.IsNullOrWhiteSpace(configuredId)
         && !string.IsNullOrWhiteSpace(FallbackId)
-        && string.Equals(FallbackId, configuredId, StringComparison.Ordinal);
+        && (
+            string.Equals(FallbackId, configuredId, StringComparison.Ordinal)
+            || (
+                FallbackId.Contains("#instance=", StringComparison.Ordinal)
+                && string.Equals(
+                    FallbackId.Replace("#instance=", ":instance=", StringComparison.Ordinal),
+                    configuredId,
+                    StringComparison.Ordinal
+                )
+            )
+        );
 
     public bool MatchesId(string? configuredId) =>
         !string.IsNullOrWhiteSpace(configuredId)

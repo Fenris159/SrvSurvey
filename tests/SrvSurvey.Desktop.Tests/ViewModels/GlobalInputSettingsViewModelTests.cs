@@ -355,6 +355,31 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
         Assert.True(viewModel.SelectedController?.IsConnected);
         Assert.Equal(expectedBId, viewModel.SelectedController?.Id);
         Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
+
+        // A previously saved `:instance=2` fallback ID also matches and migrates cleanly to `#instance=2` even when only B is connected.
+        string legacyInstancePath = Path.Combine(temporaryDirectory, "legacy-instance-pathless.json");
+        var legacyStore = new GlobalInputSettingsStore(legacyInstancePath);
+        legacyStore.Save(
+            GlobalInputSettings.Default with
+            {
+                ControllerEnabled = true,
+                ControllerDeviceId = expectedBId.Replace("#instance=", ":instance=", StringComparison.Ordinal),
+            }
+        );
+        var legacyProvider = new MutableControllerDeviceProvider { Devices = onlyDeviceB };
+        var legacyViewModel = new GlobalInputSettingsViewModel(
+            legacyStore,
+            OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
+            legacyProvider
+        );
+        Assert.True(legacyViewModel.SelectedController?.IsConnected);
+        Assert.Equal(expectedBId, legacyViewModel.SelectedController?.Id);
+        Assert.Equal(expectedBId, legacyStore.Load().ControllerDeviceId);
+
+        legacyProvider.Devices = bothDevices;
+        legacyViewModel.RefreshControllersCommand.Execute(null);
+        Assert.True(legacyViewModel.SelectedController?.IsConnected);
+        Assert.Equal(expectedBId, legacyViewModel.SelectedController?.Id);
     }
 
     [Fact]

@@ -216,6 +216,13 @@ public sealed class ControllerDeviceProviderTests
         ]);
         Assert.Same(onlyPathlessB[0], SdlControllerDeviceProvider.MatchDevice(onlyPathlessB, pathless[1].Id));
         Assert.Null(SdlControllerDeviceProvider.MatchDevice(onlyPathlessB, pathless[0].Id));
+
+        // Previously saved `:instance=` fallback IDs stay matchable both with duplicates and after duplicate removal.
+        string legacyInstanceBId = $"{ambiguousSharedId}:instance=2";
+        string legacyInstanceAId = $"{ambiguousSharedId}:instance=1";
+        Assert.Same(pathless[1], SdlControllerDeviceProvider.MatchDevice(pathless, legacyInstanceBId));
+        Assert.Same(onlyPathlessB[0], SdlControllerDeviceProvider.MatchDevice(onlyPathlessB, legacyInstanceBId));
+        Assert.Null(SdlControllerDeviceProvider.MatchDevice(onlyPathlessB, legacyInstanceAId));
     }
 
     [Fact]
