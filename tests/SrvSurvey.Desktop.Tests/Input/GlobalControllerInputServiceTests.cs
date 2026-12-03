@@ -731,10 +731,13 @@ public sealed class GlobalControllerInputServiceTests
         allCoalescedHost.DisconnectedInstances.Add(1);
         allCoalescedHost.Discovered = [remainingB];
         allCoalescedSession.Step(eventBuffer, nowTicks: 50);
+        Assert.Equal([1u, 2u], allCoalescedHost.AttemptedOpenInstances);
         Assert.Equal([1u], allCoalescedHost.OpenedInstances);
 
         allCoalescedHost.FailOpenInstances.Remove(2);
         allCoalescedSession.Step(eventBuffer, nowTicks: 600);
+        Assert.Equal([1u, 2u, 2u], allCoalescedHost.AttemptedOpenInstances);
+        Assert.Equal([1u, 2u], allCoalescedHost.OpenedInstances);
         allCoalescedHost.QueuedEvents.Enqueue(MakeGamepadButtonEvent(2, SDL3.SDL.GamepadButton.North, down: true));
         allCoalescedSession.Step(eventBuffer, nowTicks: 650);
 
@@ -742,7 +745,8 @@ public sealed class GlobalControllerInputServiceTests
         Assert.Equal(remainingB.FallbackId, siblingChange.DeviceId);
         Assert.False(siblingChange.Device?.MatchesId(singlePad.Id));
 
-        // Disconnecting a pad with a held button and a queued [GamepadButtonUp, GamepadRemoved] batch cancels input instead of firing a release.
+        // Disconnecting a pad with a held button and a queued [GamepadButtonUp, GamepadRemoved] batch cancels input
+        // via GamepadRemoved alone (even while IsConnected still reports true) instead of firing a release.
         var disconnectReleaseHost = new FakeSdlControllerMonitorHost
         {
             Discovered = [singlePad],
@@ -766,7 +770,6 @@ public sealed class GlobalControllerInputServiceTests
             MakeGamepadButtonEvent(1, SDL3.SDL.GamepadButton.North, down: false)
         );
         disconnectReleaseHost.QueuedEvents.Enqueue(MakeGamepadDeviceEvent(1, SDL3.SDL.EventType.GamepadRemoved));
-        disconnectReleaseHost.DisconnectedInstances.Add(1);
         disconnectReleaseHost.Discovered = [];
         disconnectReleaseSession.Step(eventBuffer, nowTicks: 100);
 
@@ -829,6 +832,54 @@ public sealed class GlobalControllerInputServiceTests
             ControllerInputChange wildcardReset = Assert.Single(captured);
             Assert.True(wildcardReset.IsReset);
             Assert.Equal(SdlControllerDeviceProvider.AllControllersId, wildcardReset.TrackerKey);
+        }
+        finally
+        {
+            ShortcutCaptureSession.End(owner);
+            ShortcutCaptureSession.ResetForTesting();
+        }
+
+        // Backend fault mid-capture also forwards an SDL wildcard reset so ShortcutCaptureBox cannot stay locked.
+        var faultingBackend = new FaultingControllerInputBackend();
+        await using var faultingService = new GlobalControllerInputService(
+            EnabledSettings() with
+            {
+                ControllerDeviceId = SdlControllerDeviceProvider.AllControllersId,
+            },
+            OverlayHostKind.LinuxXWayland,
+            new StubGameWindowTracker(),
+            isApplicationActive: () => true,
+            faultingBackend
+        );
+        var faultResetReceived = new TaskCompletionSource<ControllerInputChange>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var statusStopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        faultingService.StatusChanged += (_, _) =>
+        {
+            if (faultingService.Status.Contains("simulated backend fault", StringComparison.Ordinal))
+            {
+                statusStopped.TrySetResult();
+            }
+        };
+        ShortcutCaptureSession.Begin(
+            owner,
+            change =>
+            {
+                if (change.IsReset)
+                {
+                    faultResetReceived.TrySetResult(change);
+                }
+            }
+        );
+        try
+        {
+            faultingService.Start();
+            faultingBackend.Fail(new InvalidOperationException("simulated backend fault"));
+            ControllerInputChange faultReset = await faultResetReceived.Task.WaitAsync(TimeSpan.FromSeconds(2));
+            await statusStopped.Task.WaitAsync(TimeSpan.FromSeconds(2));
+            Assert.True(faultReset.IsReset);
+            Assert.Equal(SdlControllerDeviceProvider.AllControllersId, faultReset.TrackerKey);
         }
         finally
         {
@@ -917,7 +968,30 @@ public sealed class GlobalControllerInputServiceTests
             Assert.Equal("Waiting for the selected controller...", singleStatuses[^1].Message);
         }
 
-        // Same-step controller replacement publishes active status after the disconnect status instead of staying stuck on disconnected.
+        // All-controller mode also reports open failures when no controller opened, and stays active when another opens.
+        var allFailHost = new FakeSdlControllerMonitorHost { Discovered = [stick], FailOpenInstances = { 2 } };
+        List<ControllerBackendStatus> allFailStatuses = [];
+        using (
+            var allFailSession = new SdlMultiControllerSession(
+                SdlControllerDeviceProvider.AllControllersId,
+                allFailHost,
+                _ => { },
+                allFailStatuses.Add
+            )
+        )
+        {
+            allFailSession.Step(eventBuffer, nowTicks: 0);
+            ControllerBackendStatus failure = Assert.Single(allFailStatuses);
+            Assert.Contains("Could not open VKB Stick", failure.Message);
+            Assert.False(failure.IsConnected);
+
+            allFailHost.Discovered = [pad, stick];
+            allFailSession.Step(eventBuffer, nowTicks: 600);
+            Assert.True(allFailStatuses[^1].IsConnected);
+            Assert.Equal("Controller input is active: Xbox Pad.", allFailStatuses[^1].Message);
+        }
+
+        // Same-step controller replacement publishes a disconnect for instance 10 followed by a new active status.
         var swapPad1 = new ControllerDeviceInfo("usb:045e:028e:0110:Xbox Pad", "Xbox Pad", "Gamepad", 10);
         var swapPad2 = new ControllerDeviceInfo("usb:045e:028e:0110:Xbox Pad", "Xbox Pad", "Gamepad", 11);
         var swapHost = new FakeSdlControllerMonitorHost { Discovered = [swapPad1], GamepadInstances = { 10, 11 } };
@@ -934,11 +1008,15 @@ public sealed class GlobalControllerInputServiceTests
             swapSession.Step(eventBuffer, nowTicks: 0);
             Assert.Equal("Controller input is active: Xbox Pad.", swapStatuses[^1].Message);
 
+            int beforeSwapCount = swapStatuses.Count;
             swapHost.DisconnectedInstances.Add(10);
             swapHost.Discovered = [swapPad2];
             swapSession.Step(eventBuffer, nowTicks: 600);
-            Assert.True(swapStatuses[^1].IsConnected);
-            Assert.Equal("Controller input is active: Xbox Pad.", swapStatuses[^1].Message);
+            var swapDelta = swapStatuses.Skip(beforeSwapCount).ToList();
+            Assert.Equal(2, swapDelta.Count);
+            Assert.Equal(10u, swapDelta[0].DisconnectedInstanceId);
+            Assert.True(swapDelta[1].IsConnected);
+            Assert.Equal("Controller input is active: Xbox Pad.", swapDelta[1].Message);
         }
 
         // PeepEvents error surfaces as InvalidOperationException.
@@ -993,6 +1071,7 @@ public sealed class GlobalControllerInputServiceTests
         public HashSet<uint> GamepadInstances { get; } = [];
         public HashSet<uint> DisconnectedInstances { get; } = [];
         public HashSet<uint> FailOpenInstances { get; } = [];
+        public List<uint> AttemptedOpenInstances { get; } = [];
         public List<uint> OpenedInstances { get; } = [];
         public List<uint> ClosedInstances { get; } = [];
         public Dictionary<uint, SDL3.SDL.GamepadButton[]> InitialGamepadButtons { get; } = [];
@@ -1004,6 +1083,7 @@ public sealed class GlobalControllerInputServiceTests
 
         public SdlOpenController Open(ControllerDeviceInfo device)
         {
+            AttemptedOpenInstances.Add(device.InstanceId);
             if (FailOpenInstances.Contains(device.InstanceId))
             {
                 return new SdlOpenController(device, IntPtr.Zero, IntPtr.Zero);
@@ -1256,5 +1336,19 @@ public sealed class GlobalControllerInputServiceTests
         {
             Interlocked.Increment(ref disposeCount);
         }
+    }
+
+    private sealed class FaultingControllerInputBackend : IControllerInputBackend
+    {
+        private readonly TaskCompletionSource runCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task RunAsync(
+            string deviceId,
+            Action<ControllerInputChange> onInputChanged,
+            Action<ControllerBackendStatus> onStatusChanged,
+            CancellationToken cancellationToken
+        ) => runCompletion.Task;
+
+        public void Fail(Exception exception) => runCompletion.TrySetException(exception);
     }
 }

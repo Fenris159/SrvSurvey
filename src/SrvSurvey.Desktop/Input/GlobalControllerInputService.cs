@@ -342,11 +342,27 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
             }
 
             cancellation.Dispose();
-            if (isCurrent && !disposed && Volatile.Read(ref settings).ControllerEnabled)
+            if (isCurrent)
             {
-                SetStatus(
-                    failure is null ? "Controller input stopped." : $"Controller input stopped: {failure.Message}"
+                lock (trackerLock)
+                {
+                    trackersByDevice.Clear();
+                }
+
+                ShortcutCaptureSession.TryCapture(
+                    new ControllerInputChange(
+                        string.Empty,
+                        IsPressed: false,
+                        SdlControllerDeviceProvider.AllControllersId,
+                        IsReset: true
+                    )
                 );
+                if (!disposed && Volatile.Read(ref settings).ControllerEnabled)
+                {
+                    SetStatus(
+                        failure is null ? "Controller input stopped." : $"Controller input stopped: {failure.Message}"
+                    );
+                }
             }
         }
     }

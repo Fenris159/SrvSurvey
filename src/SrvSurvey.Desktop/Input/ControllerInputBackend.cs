@@ -469,10 +469,7 @@ internal sealed class SdlMultiControllerSession : IDisposable
             if (!opened.IsOpen)
             {
                 host.Close(opened);
-                if (!monitorAll)
-                {
-                    openFailureMessage = $"Could not open {targetToOpen.Name}: {host.GetError()}";
-                }
+                openFailureMessage ??= $"Could not open {targetToOpen.Name}: {host.GetError()}";
                 continue;
             }
 
