@@ -429,6 +429,281 @@ public sealed class RouteAutoCopyCoordinatorTests : IAsyncLifetime
         Assert.False(carrier.HasSavedRoute);
     }
 
+    [Fact]
+    public async Task DelayedCarrierAutoCopyPersistenceDoesNotOverrideNewerCarrierSelection()
+    {
+        RouteWorkspaceViewModel standard = await CreateWorkspaceAsync(FollowRouteKind.Standard);
+        RouteWorkspaceViewModel fc = await CreateWorkspaceAsync(
+            FollowRouteKind.FleetCarrier,
+            dedicatedCarrier: FollowRouteCarrierKind.Personal
+        );
+        RouteWorkspaceViewModel sc = await CreateWorkspaceAsync(
+            FollowRouteKind.FleetCarrier,
+            dedicatedCarrier: FollowRouteCarrierKind.Squadron
+        );
+        await standard.SetAutoCopyAsync(false);
+        await fc.SetAutoCopyAsync(false);
+        using var coordinator = new RouteAutoCopyCoordinator(standard, fc, CreateInactiveBoxel().Session, sc);
+        await coordinator.ClaimAsync(sc);
+
+        // User enables FC AutoCopy, then activates the SC route window before FC finishes persisting.
+        fc.BeforeApplyingSavedAutoCopyPreferenceAsync = _ =>
+        {
+            sc.SelectCarrierAutoCopyTarget();
+            return Task.CompletedTask;
+        };
+        try
+        {
+            Assert.True(await fc.SetAutoCopyAsync(true));
+        }
+        finally
+        {
+            fc.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+        }
+
+        // Drain any in-flight coordinator work without changing the chosen preferred carrier.
+        await coordinator.ReconcileAsync();
+
+        Assert.True(fc.AutoCopy);
+        Assert.True(sc.AutoCopy);
+        Assert.True(coordinator.CanAutoCopyOnMapOpen(sc));
+        Assert.False(coordinator.CanAutoCopyOnMapOpen(fc));
+    }
+
+    [Fact]
+    public async Task DelayedCarrierAutoCopyPersistenceYieldsToNewerStandardRouteSelection()
+    {
+        RouteWorkspaceViewModel standard = await CreateWorkspaceAsync(FollowRouteKind.Standard);
+        RouteWorkspaceViewModel fc = await CreateWorkspaceAsync(
+            FollowRouteKind.FleetCarrier,
+            dedicatedCarrier: FollowRouteCarrierKind.Personal
+        );
+        await standard.SetAutoCopyAsync(false);
+        await fc.SetAutoCopyAsync(false);
+        using var coordinator = new RouteAutoCopyCoordinator(standard, fc, CreateInactiveBoxel().Session);
+
+        fc.BeforeApplyingSavedAutoCopyPreferenceAsync = _ =>
+        {
+            standard.AutoCopy = true;
+            return Task.CompletedTask;
+        };
+        try
+        {
+            Assert.True(await fc.SetAutoCopyAsync(true));
+        }
+        finally
+        {
+            fc.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+        }
+
+        await WaitUntilAsync(() => !fc.AutoCopy);
+        Assert.True(standard.AutoCopy);
+        Assert.False(fc.AutoCopy);
+    }
+
+    [Fact]
+    public async Task BackgroundReconciliationDoesNotUndoPendingCarrierAutoCopySelection()
+    {
+        RouteWorkspaceViewModel standard = await CreateWorkspaceAsync(FollowRouteKind.Standard);
+        RouteWorkspaceViewModel fc = await CreateWorkspaceAsync(
+            FollowRouteKind.FleetCarrier,
+            dedicatedCarrier: FollowRouteCarrierKind.Personal
+        );
+        await fc.SetAutoCopyAsync(false);
+        using var coordinator = new RouteAutoCopyCoordinator(standard, fc, CreateInactiveBoxel().Session);
+        await coordinator.ClaimAsync(standard);
+        Assert.True(standard.AutoCopy);
+        Assert.False(fc.AutoCopy);
+
+        // Background journal reconciliation runs while FC's user-initiated enable is awaiting persistence.
+        fc.BeforeApplyingSavedAutoCopyPreferenceAsync = async _ => await coordinator.ReconcileAsync();
+        try
+        {
+            Assert.True(await fc.SetAutoCopyAsync(true));
+        }
+        finally
+        {
+            fc.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+        }
+
+        await WaitUntilAsync(() => !standard.AutoCopy);
+        await coordinator.ReconcileAsync();
+
+        Assert.True(fc.AutoCopy);
+        Assert.False(standard.AutoCopy);
+        Assert.True(coordinator.CanAutoCopyOnMapOpen(fc));
+
+        FollowRouteLoadResult standardSaved = await new FollowRouteStore(temporaryDirectory).LoadAsync("F123");
+        FollowRouteLoadResult carrierSaved = await new FollowRouteStore(
+            temporaryDirectory,
+            FollowRouteKind.FleetCarrier
+        )
+            .ForCarrier(FollowRouteCarrierKind.Personal)
+            .LoadAsync("F123");
+        Assert.False(standardSaved.Route!.AutoCopy);
+        Assert.True(carrierSaved.Route!.AutoCopy);
+    }
+
+    [Fact]
+    public async Task ReconciledBoxelWinnerStillCleansUpSupersededDelayedCarrierEnable()
+    {
+        RouteWorkspaceViewModel standard = await CreateWorkspaceAsync(FollowRouteKind.Standard);
+        RouteWorkspaceViewModel fc = await CreateWorkspaceAsync(
+            FollowRouteKind.FleetCarrier,
+            dedicatedCarrier: FollowRouteCarrierKind.Personal
+        );
+        RouteWorkspaceViewModel sc = await CreateWorkspaceAsync(
+            FollowRouteKind.FleetCarrier,
+            dedicatedCarrier: FollowRouteCarrierKind.Squadron
+        );
+        BoxelSearchViewModel boxel = await CreateConfiguredBoxelAsync(autoCopy: true);
+        await standard.SetAutoCopyAsync(false);
+        await fc.SetAutoCopyAsync(false);
+        using var coordinator = new RouteAutoCopyCoordinator(standard, fc, boxel.Session, sc);
+
+        var scDisableEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseScDisable = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fcSaveEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseFcSave = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        sc.BeforeApplyingSavedAutoCopyPreferenceAsync = async _ =>
+        {
+            scDisableEntered.TrySetResult();
+            await releaseScDisable.Task;
+        };
+        fc.BeforeApplyingSavedAutoCopyPreferenceAsync = async _ =>
+        {
+            fcSaveEntered.TrySetResult();
+            await releaseFcSave.Task;
+        };
+
+        try
+        {
+            // Hold a boxel claim inside SC's disable hook so the ownership gate is occupied.
+            Task boxelClaim = coordinator.ClaimAsync(boxel.Session);
+            await scDisableEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            // Start FC enable (S1) and pause it while FC is still false.
+            Task<bool> fcEnable = fc.SetAutoCopyAsync(true);
+            await fcSaveEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            // Complete a newer Standard enable (S2), whose ownership claim queues behind the gate.
+            Assert.True(await standard.SetAutoCopyAsync(true));
+
+            // Start reconciliation while boxel is enabled; boxel becomes the reconciled active owner and disables Standard.
+            Task reconcile = coordinator.ReconcileAsync();
+            releaseScDisable.TrySetResult();
+            await Task.WhenAll(boxelClaim, reconcile).WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.True(boxel.AutoCopy);
+            Assert.False(standard.AutoCopy);
+            Assert.False(sc.AutoCopy);
+
+            // Release FC (S1): rejected against S2, and cleanup must still see the reconciled boxel winner and disable FC.
+            releaseFcSave.TrySetResult();
+            Assert.True(await fcEnable.WaitAsync(TimeSpan.FromSeconds(5)));
+
+            await WaitUntilAsync(() => !fc.AutoCopy);
+            Assert.True(boxel.AutoCopy);
+            Assert.False(standard.AutoCopy);
+            Assert.False(fc.AutoCopy);
+            Assert.False(sc.AutoCopy);
+
+            FollowRouteLoadResult carrierSaved = await new FollowRouteStore(
+                temporaryDirectory,
+                FollowRouteKind.FleetCarrier
+            )
+                .ForCarrier(FollowRouteCarrierKind.Personal)
+                .LoadAsync("F123");
+            Assert.False(carrierSaved.Route!.AutoCopy);
+        }
+        finally
+        {
+            sc.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+            fc.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+            releaseScDisable.TrySetResult();
+            releaseFcSave.TrySetResult();
+        }
+    }
+
+    [Fact]
+    public async Task ReconciliationDuringBoxelDisablePreservesStandardOwnerForStaleCarrierCleanup()
+    {
+        RouteWorkspaceViewModel standard = await CreateWorkspaceAsync(FollowRouteKind.Standard);
+        RouteWorkspaceViewModel fc = await CreateWorkspaceAsync(
+            FollowRouteKind.FleetCarrier,
+            dedicatedCarrier: FollowRouteCarrierKind.Personal
+        );
+        BoxelSearchViewModel boxel = await CreateConfiguredBoxelAsync(autoCopy: true);
+        await standard.SetAutoCopyAsync(false);
+        await fc.SetAutoCopyAsync(false);
+
+        var boxelDisableEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseBoxelDisable = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fcSaveEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseFcSave = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await using var interceptingBoxel = new InterceptingBoxelSearchSession(
+            boxel.Session,
+            async action =>
+            {
+                if (action is SetBoxelAutoCopy { Enabled: false })
+                {
+                    boxelDisableEntered.TrySetResult();
+                    await releaseBoxelDisable.Task;
+                }
+            }
+        );
+        using var coordinator = new RouteAutoCopyCoordinator(standard, fc, interceptingBoxel);
+
+        fc.BeforeApplyingSavedAutoCopyPreferenceAsync = async _ =>
+        {
+            fcSaveEntered.TrySetResult();
+            await releaseFcSave.Task;
+        };
+
+        try
+        {
+            // Pause an older FC enable (S1) before its saved preference is applied.
+            Task<bool> fcEnable = fc.SetAutoCopyAsync(true);
+            await fcSaveEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            // Enable Standard (S2); its coordinator claim holds ownershipGate while awaiting boxel disable (boxel.Current.Search.AutoCopy is still true).
+            Assert.True(await standard.SetAutoCopyAsync(true));
+            await boxelDisableEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.True(interceptingBoxel.Current.Search.AutoCopy);
+
+            // Start reconciliation while boxel is still published as true, then release the in-flight boxel disable.
+            Task reconcile = coordinator.ReconcileAsync();
+            releaseBoxelDisable.TrySetResult();
+            await reconcile.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(interceptingBoxel.Current.Search.AutoCopy);
+            Assert.True(standard.AutoCopy);
+
+            // Releasing stale FC (S1) must reject S1 against S2 and clean up FC against the active Standard owner.
+            releaseFcSave.TrySetResult();
+            Assert.True(await fcEnable.WaitAsync(TimeSpan.FromSeconds(5)));
+
+            await WaitUntilAsync(() => !fc.AutoCopy);
+            Assert.True(standard.AutoCopy);
+            Assert.False(fc.AutoCopy);
+            Assert.False(interceptingBoxel.Current.Search.AutoCopy);
+
+            FollowRouteLoadResult carrierSaved = await new FollowRouteStore(
+                temporaryDirectory,
+                FollowRouteKind.FleetCarrier
+            )
+                .ForCarrier(FollowRouteCarrierKind.Personal)
+                .LoadAsync("F123");
+            Assert.False(carrierSaved.Route!.AutoCopy);
+        }
+        finally
+        {
+            fc.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+            releaseBoxelDisable.TrySetResult();
+            releaseFcSave.TrySetResult();
+        }
+    }
+
     private async Task<RouteWorkspaceViewModel> CreateWorkspaceAsync(
         FollowRouteKind kind,
         bool isActive = true,
@@ -602,5 +877,48 @@ public sealed class RouteAutoCopyCoordinatorTests : IAsyncLifetime
         {
             return Task.FromResult<IReadOnlyList<BoxelSystemObservation>>([]);
         }
+    }
+
+    private sealed class InterceptingBoxelSearchSession(
+        IBoxelSearchSession inner,
+        Func<IBoxelSearchAction, Task> beforeExecuteAsync
+    ) : IBoxelSearchSession
+    {
+        public BoxelSearchSessionSnapshot Current => inner.Current;
+
+        public event EventHandler<BoxelSearchSessionChangedEventArgs>? Changed
+        {
+            add => inner.Changed += value;
+            remove => inner.Changed -= value;
+        }
+
+        public Task<BoxelSearchOutcome> SwitchProfileAsync(
+            BoxelSearchProfile profile,
+            CancellationToken cancellationToken = default
+        ) => inner.SwitchProfileAsync(profile, cancellationToken);
+
+        public Task<BoxelSearchOutcome> ClearProfileAsync(
+            BoxelSearchMessageCode reason = BoxelSearchMessageCode.ProfileUnavailable,
+            CancellationToken cancellationToken = default
+        ) => inner.ClearProfileAsync(reason, cancellationToken);
+
+        public Task<BoxelSearchOutcome> ApplyAsync(
+            BoxelSearchUpdate update,
+            CancellationToken cancellationToken = default
+        ) => inner.ApplyAsync(update, cancellationToken);
+
+        public async Task<BoxelSearchOutcome> ExecuteAsync(
+            IBoxelSearchAction action,
+            CancellationToken cancellationToken = default
+        )
+        {
+            await beforeExecuteAsync(action);
+            return await inner.ExecuteAsync(action, cancellationToken);
+        }
+
+        public Task<BoxelSearchLibrarySnapshot> GetLibraryAsync(CancellationToken cancellationToken = default) =>
+            inner.GetLibraryAsync(cancellationToken);
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 }

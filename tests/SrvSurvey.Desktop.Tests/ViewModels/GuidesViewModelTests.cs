@@ -295,7 +295,12 @@ public sealed class GuidesViewModelTests
         Assert.Contains("Meta Quest — VDXR", instructions, StringComparison.Ordinal);
         Assert.Contains("Meta compatibility bridge", instructions, StringComparison.Ordinal);
         Assert.Contains("OpenComposite is not a compatible workaround", instructions, StringComparison.Ordinal);
-        Assert.Contains("no custom library location is required", instructions, StringComparison.Ordinal);
+        Assert.Contains(
+            "libopenxr_loader.so.1 with the XR_EXTX_overlay Vulkan helper",
+            instructions,
+            StringComparison.Ordinal
+        );
+        Assert.Contains("Vulkan loader (libvulkan.so.1)", instructions, StringComparison.Ordinal);
         Assert.Contains("WiVRn (Linux OpenXR, experimental)", instructions, StringComparison.Ordinal);
         Assert.Contains("Monado (Linux OpenXR, experimental)", instructions, StringComparison.Ordinal);
         Assert.Contains("NEEDS ATTENTION", instructions, StringComparison.Ordinal);

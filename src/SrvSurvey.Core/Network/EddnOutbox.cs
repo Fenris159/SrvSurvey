@@ -412,6 +412,7 @@ internal sealed class EddnOutbox : IDisposable
 
     private void PrivacyChanged(bool restricting)
     {
+        CancellationTokenSource? cancellation = null;
         lock (sync)
         {
             if (disposed)
@@ -420,12 +421,12 @@ internal sealed class EddnOutbox : IDisposable
             }
             if (restricting)
             {
-                activityCancellation.Cancel();
-                activityCancellation.Dispose();
-                activityCancellation = new CancellationTokenSource();
+                cancellation = replaceActivityCancellationLocked();
             }
             scheduleNextLocked(utcNow());
         }
+
+        cancellation?.Cancel();
     }
 
     private bool CanRelease(EddnQueuedMessage item) =>
@@ -571,6 +572,12 @@ internal sealed class EddnOutbox : IDisposable
 
             if (failure is OperationCanceledException && !CanRelease(next))
             {
+                DateTimeOffset now = utcNow();
+                if (nextDueLocked(now) is null)
+                {
+                    scheduleNextLocked(now);
+                    return false;
+                }
                 return true;
             }
 

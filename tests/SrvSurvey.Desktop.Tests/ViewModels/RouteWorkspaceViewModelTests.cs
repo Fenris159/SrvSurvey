@@ -142,6 +142,7 @@ public sealed class RouteWorkspaceViewModelTests : IAsyncLifetime
     [Theory]
     [InlineData(FollowRouteKind.Standard, "FSDJump")]
     [InlineData(FollowRouteKind.FleetCarrier, "CarrierJump")]
+    [InlineData(FollowRouteKind.FleetCarrier, "CarrierLocation")]
     public async Task UnsavedRouteKeepsProgressAndPreferencesAndNewClearsRecovery(FollowRouteKind kind, string arrival)
     {
         RouteWorkspaceViewModel model = CreateViewModel(routeKind: kind);
@@ -161,8 +162,10 @@ public sealed class RouteWorkspaceViewModelTests : IAsyncLifetime
         Assert.Equal("Check the fuel before departure.", model.CreateSnapshot()!.Notes);
 
         model.IsActive = true;
+        string carrierIdentity =
+            arrival == "CarrierLocation" ? ",\"CarrierID\":123,\"CarrierType\":\"FleetCarrier\"" : string.Empty;
         await model.ApplyJournalEventsAsync([
-            Parse($$"""{"event":"{{arrival}}","StarSystem":"Second","SystemAddress":2}"""),
+            Parse($$"""{"event":"{{arrival}}","StarSystem":"Second","SystemAddress":2{{carrierIdentity}}}"""),
         ]);
         await model.FlushWorkspaceAsync();
         RouteWorkspaceViewModel restarted = CreateViewModel(routeKind: kind);
@@ -772,7 +775,50 @@ public sealed class RouteWorkspaceViewModelTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task FleetCarrierWorkspaceAdvancesOnlyOnCarrierJump()
+    public async Task RemoteCarrierLocationCompletesRouteWithoutCommanderTravel()
+    {
+        var store = new FollowRouteStore(temporaryDirectory, FollowRouteKind.FleetCarrier);
+        await store.SaveAsAsync(
+            (await store.CreateNewAsync("F123")) with
+            {
+                IsActive = true,
+                LastReachedIndex = 0,
+                Hops = [Hop("Origin", 1, new(0, 0, 0)), Hop("Destination", 2, new(100, 0, 0))],
+            },
+            "Remote carrier route"
+        );
+        var now = new DateTimeOffset(2026, 11, 30, 1, 26, 48, TimeSpan.Zero);
+        RouteWorkspaceViewModel model = CreateViewModel(routeKind: FollowRouteKind.FleetCarrier, utcNow: () => now);
+        await model.UpdateContextAsync("F123", "Commander elsewhere", 99, null);
+        await model.ApplyJournalEventsAsync([
+            Parse(
+                """{"timestamp":"2026-11-30T01:12:59Z","event":"CarrierLocation","CarrierType":"FleetCarrier","CarrierID":123,"StarSystem":"Origin","SystemAddress":1,"BodyID":2}"""
+            ),
+            Parse(
+                """{"timestamp":"2026-11-30T01:26:48Z","event":"CarrierJumpRequest","CarrierType":"FleetCarrier","CarrierID":123,"SystemName":"Destination","SystemAddress":2,"BodyID":1,"DepartureTime":"2026-11-30T01:42:10Z"}"""
+            ),
+        ]);
+        Assert.Equal(1, model.ReachedCount);
+        Assert.True(model.HasCarrierJumpCountdown);
+
+        now = new DateTimeOffset(2026, 11, 30, 1, 42, 10, TimeSpan.Zero);
+        model.RefreshCarrierJumpCountdown();
+        Assert.Equal(1, model.ReachedCount);
+        Assert.Equal(FleetCarrierJumpCountdownKind.InTransit, model.CarrierJumpKind);
+        await model.ApplyJournalEventsAsync([
+            Parse(
+                """{"timestamp":"2026-11-30T01:42:10Z","event":"CarrierLocation","CarrierType":"FleetCarrier","CarrierID":123,"StarSystem":"Destination","SystemAddress":2,"BodyID":1}"""
+            ),
+        ]);
+
+        Assert.Equal(2, model.ReachedCount);
+        Assert.True(model.IsComplete);
+        FollowRouteLoadResult saved = await store.LoadAsync("F123");
+        Assert.Equal(1, saved.Route!.LastReachedIndex);
+    }
+
+    [Fact]
+    public async Task FleetCarrierWorkspaceIgnoresShipJumpsAndAdvancesOnCarrierJump()
     {
         var store = new FollowRouteStore(temporaryDirectory, FollowRouteKind.FleetCarrier);
         await store.SaveAsAsync(
@@ -850,6 +896,25 @@ public sealed class RouteWorkspaceViewModelTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RemoteCarrierLocationDoesNotAdvanceTheShipItinerary()
+    {
+        await SaveRouteAsync(isActive: true, lastReachedIndex: 0);
+        RouteWorkspaceViewModel model = CreateViewModel();
+        await model.UpdateContextAsync("F123", "Sol", 1, null);
+
+        await model.ApplyJournalEventsAsync([
+            Parse(
+                """{"event":"CarrierLocation","CarrierType":"FleetCarrier","CarrierID":123,"StarSystem":"Second","SystemAddress":2}"""
+            ),
+        ]);
+
+        Assert.Equal(1, model.ReachedCount);
+        Assert.Equal("Second", model.NextHopName);
+        FollowRouteLoadResult saved = await new FollowRouteStore(temporaryDirectory).LoadAsync("F123");
+        Assert.Equal(0, saved.Route!.LastReachedIndex);
+    }
+
+    [Fact]
     public async Task LiveFsdJumpAdvancesExpectedHopAndPersistsIt()
     {
         await SaveRouteAsync(isActive: true, lastReachedIndex: 0);
@@ -869,6 +934,214 @@ public sealed class RouteWorkspaceViewModelTests : IAsyncLifetime
         Assert.Contains("hop #2", viewModel.StatusMessage);
         FollowRouteLoadResult saved = await new FollowRouteStore(temporaryDirectory).LoadAsync("F123");
         Assert.Equal(1, saved.Route!.LastReachedIndex);
+    }
+
+    [Fact]
+    public async Task UndoPreservesConfirmedShipArrivalWhenOnlyAutoCopyWasDirty()
+    {
+        await SaveRouteAsync(isActive: true, lastReachedIndex: 0);
+        RouteWorkspaceViewModel viewModel = CreateViewModel();
+        await viewModel.UpdateContextAsync("F123", "Sol", 1, null);
+        bool savedAutoCopy = viewModel.AutoCopy;
+
+        viewModel.AutoCopy = !savedAutoCopy;
+        Assert.True(viewModel.IsDirty);
+
+        await viewModel.ApplyJournalEventsAsync([
+            Parse(
+                """
+                {"timestamp":"2026-07-24T12:00:00Z","event":"FSDJump","StarSystem":"Second","SystemAddress":2,"StarPos":[3,4,0]}
+                """
+            ),
+        ]);
+
+        Assert.Equal(2, viewModel.ReachedCount);
+        Assert.Equal("Third", viewModel.NextHopName);
+        Assert.Equal(!savedAutoCopy, viewModel.AutoCopy);
+        Assert.True(viewModel.IsDirty);
+        FollowRouteLoadResult saved = await new FollowRouteStore(temporaryDirectory).LoadAsync("F123");
+        Assert.Equal(1, saved.Route!.LastReachedIndex);
+
+        await viewModel.DiscardAsync();
+
+        Assert.Equal(2, viewModel.ReachedCount);
+        Assert.Equal("Third", viewModel.NextHopName);
+        Assert.Equal(savedAutoCopy, viewModel.AutoCopy);
+        Assert.False(viewModel.IsDirty);
+    }
+
+    [Fact]
+    public async Task InFlightArrivalSaveDoesNotRestoreRemovedWaypoint()
+    {
+        await SaveRouteAsync(isActive: true, lastReachedIndex: 0);
+        RouteWorkspaceViewModel viewModel = CreateViewModel();
+        await viewModel.UpdateContextAsync("F123", "Sol", 1, null);
+
+        viewModel.BeforeApplyingCommittedSavedArrivalAsync = _ =>
+        {
+            viewModel.RemoveHop(viewModel.Hops[2]);
+            return Task.CompletedTask;
+        };
+        try
+        {
+            await viewModel.ApplyJournalEventsAsync([
+                Parse(
+                    """
+                    {"timestamp":"2026-07-24T12:00:00Z","event":"FSDJump","StarSystem":"Second","SystemAddress":2,"StarPos":[3,4,0]}
+                    """
+                ),
+            ]);
+        }
+        finally
+        {
+            viewModel.BeforeApplyingCommittedSavedArrivalAsync = null;
+        }
+
+        Assert.Equal(["Sol", "Second"], viewModel.Hops.Select(hop => hop.Name));
+        Assert.True(viewModel.HasDefinitionChanges);
+    }
+
+    [Fact]
+    public async Task DraftArrivalBatchStopsAfterRouteEditBeforeSubsequentEvent()
+    {
+        RouteWorkspaceViewModel viewModel = CreateViewModel();
+        await viewModel.UpdateContextAsync("F123", "Sol", 1, null);
+        await viewModel.ImportNamesAsync(["Sol", "Second", "Third"]);
+        viewModel.SetProgressThrough(0, true);
+        Assert.Equal("Second", viewModel.NextHopName);
+
+        bool edited = false;
+        viewModel.PropertyChanged += (_, args) =>
+        {
+            if (
+                !edited
+                && args.PropertyName == nameof(RouteWorkspaceViewModel.StatusMessage)
+                && viewModel.ReachedCount == 2
+            )
+            {
+                edited = true;
+                // Removing "Second" resets the working route revision so "Third" becomes the new next hop.
+                viewModel.RemoveHop(viewModel.Hops[1]);
+            }
+        };
+
+        await viewModel.ApplyJournalEventsAsync([
+            Parse("""{"timestamp":"2026-07-24T12:00:00Z","event":"FSDJump","StarSystem":"Second","SystemAddress":2}"""),
+            Parse("""{"timestamp":"2026-07-24T12:01:00Z","event":"FSDJump","StarSystem":"Third","SystemAddress":3}"""),
+        ]);
+
+        Assert.True(edited);
+        Assert.Equal(["Sol", "Third"], viewModel.Hops.Select(hop => hop.Name));
+        Assert.Equal(1, viewModel.ReachedCount);
+        Assert.Equal("Third", viewModel.NextHopName);
+        Assert.False(viewModel.IsComplete);
+    }
+
+    [Fact]
+    public async Task SavedArrivalBatchStopsBeforeSecondEventWhenPausedDuringFirstSave()
+    {
+        await SaveRouteAsync(isActive: true, lastReachedIndex: 0);
+        RouteWorkspaceViewModel viewModel = CreateViewModel();
+        await viewModel.UpdateContextAsync("F123", "Sol", 1, null);
+
+        Task batch = viewModel.ApplyJournalEventsAsync([
+            Parse(
+                """
+                {"timestamp":"2026-07-24T12:00:00Z","event":"FSDJump","StarSystem":"Second","SystemAddress":2,"StarPos":[3,4,0]}
+                """
+            ),
+            Parse(
+                """
+                {"timestamp":"2026-07-24T12:01:00Z","event":"FSDJump","StarSystem":"Third","SystemAddress":3,"StarPos":[3,4,12]}
+                """
+            ),
+        ]);
+        viewModel.IsActive = false;
+        await batch;
+
+        Assert.False(viewModel.IsActive);
+        var store = new FollowRouteStore(temporaryDirectory);
+        FollowRouteLoadResult persisted = await store.LoadAsync("F123");
+        Assert.NotNull(persisted.Route);
+        Assert.Equal(1, persisted.Route.LastReachedIndex);
+        Assert.False(persisted.Route.IsComplete);
+
+        // Without an intervening pause, both hops in a single batch still advance.
+        var unpausedStore = new FollowRouteStore(Path.Combine(temporaryDirectory, "unpaused"));
+        await unpausedStore.SaveAsync(
+            new FollowRouteDocument(
+                "F124",
+                unpausedStore.GetPath("F124"),
+                true,
+                true,
+                0,
+                [
+                    Hop("Sol", 1, new GalacticCoordinate(0, 0, 0)),
+                    Hop("Second", 2, new GalacticCoordinate(3, 4, 0)),
+                    Hop("Third", 3, new GalacticCoordinate(3, 4, 12)),
+                ]
+            )
+        );
+        var unpaused = new RouteWorkspaceViewModel(
+            new FollowRouteService(unpausedStore),
+            new RouteNameImporter(new StubResolver(new Dictionary<string, StarSystemReference>())),
+            new StubSpanshClient([]),
+            FollowRouteKind.Standard
+        );
+        workspaces.Add(unpaused);
+        await unpaused.UpdateContextAsync("F124", "Sol", 1, null);
+        await unpaused.ApplyJournalEventsAsync([
+            Parse(
+                """
+                {"timestamp":"2026-07-24T12:00:00Z","event":"FSDJump","StarSystem":"Second","SystemAddress":2,"StarPos":[3,4,0]}
+                """
+            ),
+            Parse(
+                """
+                {"timestamp":"2026-07-24T12:01:00Z","event":"FSDJump","StarSystem":"Third","SystemAddress":3,"StarPos":[3,4,12]}
+                """
+            ),
+        ]);
+        Assert.Equal(3, unpaused.ReachedCount);
+        Assert.True(unpaused.IsComplete);
+    }
+
+    [Fact]
+    public async Task RepeatSavePreservesAutoCopyEnabledWhileFinalArrivalIsSaving()
+    {
+        var store = new FollowRouteStore(temporaryDirectory);
+        await store.SaveAsync(
+            new FollowRouteDocument(
+                "F123",
+                store.GetPath("F123"),
+                IsActive: true,
+                AutoCopy: false,
+                LastReachedIndex: 0,
+                [Hop("Sol", 1, new GalacticCoordinate(0, 0, 0)), Hop("Second", 2, new GalacticCoordinate(3, 4, 0))],
+                RepeatMode: FollowRouteRepeatMode.Reverse
+            )
+        );
+        RouteWorkspaceViewModel viewModel = CreateViewModel();
+        await viewModel.UpdateContextAsync("F123", "Sol", 1, null);
+        Assert.False(viewModel.AutoCopy);
+        Assert.Equal(["Sol", "Second"], viewModel.Hops.Select(hop => hop.Name));
+
+        Task arrival = viewModel.ApplyJournalEventsAsync([
+            Parse(
+                """
+                {"timestamp":"2026-07-24T12:00:00Z","event":"FSDJump","StarSystem":"Second","SystemAddress":2,"StarPos":[3,4,0]}
+                """
+            ),
+        ]);
+        viewModel.AutoCopy = true;
+        await arrival;
+
+        Assert.True(viewModel.AutoCopy);
+        Assert.Equal(["Second", "Sol"], viewModel.Hops.Select(hop => hop.Name));
+        Assert.True(viewModel.IsActive);
+        Assert.Equal(1, viewModel.ReachedCount);
+        Assert.Equal("Sol", viewModel.NextHopName);
+        Assert.True(viewModel.IsDirty);
     }
 
     [Fact]

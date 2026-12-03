@@ -29770,6 +29770,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "If the VR connection fails, restart the selected VR session and use Check connection. For WiVRn or Monado, verify that libvulkan.so.1 is installed. If SrvSurvey reports that packaged OpenXR support is missing, reinstall SrvSurvey.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
     "Text": "If the existing primary port cannot be identified or the order cannot be verified, the operation reports the problem. Review Raven before trying again.",
     "IsFormat": false,
     "SourceKinds": [
@@ -33402,7 +33410,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/LinuxVrRuntimeInspector.cs"
   },
   {
-    "Text": "Linux OpenXR: packaged XR_EXTX_overlay Vulkan support is ready. Requires libopenxr_loader and Vulkan.",
+    "Text": "Linux OpenXR. The portable package includes the OpenXR loader. WiVRn or Monado requires Vulkan (libvulkan.so.1) and a running headset session.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -33434,7 +33442,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/VrPlatformProfileCatalog.cs"
   },
   {
-    "Text": "Linux packages include the OpenVR client library for SteamVR routes and the XR_EXTX_overlay Vulkan helper for WiVRn and Monado; no custom library location is required, though your Linux distribution must provide libopenxr_loader.so.1 and libvulkan.so.1 for WiVRn or Monado.",
+    "Text": "Linux portable packages include the OpenVR client library for SteamVR and libopenxr_loader.so.1 with the XR_EXTX_overlay Vulkan helper for WiVRn and Monado. For WiVRn or Monado, install the runtime and your distribution\u2019s Vulkan loader (libvulkan.so.1). No custom library location is required.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -53443,7 +53451,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/RouteWorkspaceViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/RouteWorkspaceViewModel.CarrierFuel.cs"
   },
   {
     "Text": "Route progress reset in the draft. Save Changes to keep it.",
@@ -54579,7 +54587,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/DiscordCarrierMessageEditorWindow.axaml"
   },
   {
-    "Text": "Sample preview is active. Use the controller-interaction shortcut to operate the headset controls. Save keeps the selected panel and mode.",
+    "Text": "Sample preview is active. Use Toggle VR overlay interaction here or its shortcut to operate the headset controls. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -69743,6 +69751,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/LinuxOpenXrOverlayRuntime.cs"
   },
   {
+    "Text": "The {0} panel has no renderable content.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OffscreenLiveOverlayPresentation.cs"
+  },
+  {
     "Text": "The {0} profile value limit of {1} was exceeded by {2}. Large JSON files in systems or mining-search-cache can exceed this limit.",
     "IsFormat": true,
     "SourceKinds": [
@@ -72390,14 +72406,6 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
   },
   {
-    "Text": "Unsaved route edits were kept.",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/RouteWorkspaceViewModel.cs"
-  },
-  {
     "Text": "Unscanned system",
     "IsFormat": false,
     "SourceKinds": [
@@ -74055,14 +74063,6 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/VrOverlayCoordinator.cs"
-  },
-  {
-    "Text": "VR connection failed: restart the selected VR session and use Check connection. On Linux, confirm libopenxr_loader.so.1 and libvulkan.so.1 are installed for WiVRn/Monado and restart SrvSurvey after installing missing loaders, or reinstall SrvSurvey if packaged support is reported unavailable.",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
     "Text": "VR overlay adjustment captures and resets orientation through dedicated actions; capability and status are reported when the runtime is unavailable.",

@@ -46,7 +46,9 @@ public sealed class LinuxOpenXrOverlayRuntimeTests
         Assert.False(runtime.Probe().HeadsetPresent);
 
         backend.ProbeOutcome = new(LinuxOpenXrNativeStatus.Ok, 0, "Ready");
-        Assert.True(runtime.Probe().HeadsetPresent);
+        VrRuntimeProbe ready = runtime.Probe();
+        Assert.True(ready.HeadsetPresent);
+        Assert.Equal("Ready", ready.Message);
     }
 
     [Fact]

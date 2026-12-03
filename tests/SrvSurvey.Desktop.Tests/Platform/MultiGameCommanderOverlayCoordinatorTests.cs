@@ -62,6 +62,50 @@ public sealed class MultiGameCommanderOverlayCoordinatorTests
         Assert.False(ShouldShow(VisibleGame with { IsForeground = false }));
     }
 
+    [Fact]
+    public void OffscreenVrPresentationOpensWithoutDesktopGameWindowOrCapabilitiesAndStillHonorsGates()
+    {
+        Assert.True(
+            ShouldShow(
+                GameWindowSnapshot.Unavailable,
+                supportsPassiveOverlay: false,
+                supportsClickThrough: false,
+                supportsGameWindowTracking: false,
+                usesOffscreenVrPresentation: true
+            )
+        );
+        Assert.False(
+            ShouldShow(
+                GameWindowSnapshot.Unavailable,
+                hasMultipleGameWindows: false,
+                supportsPassiveOverlay: false,
+                supportsClickThrough: false,
+                supportsGameWindowTracking: false,
+                usesOffscreenVrPresentation: true
+            )
+        );
+        Assert.False(
+            ShouldShow(
+                GameWindowSnapshot.Unavailable,
+                hideByPreference: true,
+                supportsPassiveOverlay: false,
+                supportsClickThrough: false,
+                supportsGameWindowTracking: false,
+                usesOffscreenVrPresentation: true
+            )
+        );
+        Assert.False(
+            ShouldShow(
+                GameWindowSnapshot.Unavailable,
+                isSuppressed: true,
+                supportsPassiveOverlay: false,
+                supportsClickThrough: false,
+                supportsGameWindowTracking: false,
+                usesOffscreenVrPresentation: true
+            )
+        );
+    }
+
     private static bool ShouldShow(
         GameWindowSnapshot gameWindow,
         bool hasMultipleGameWindows = true,
@@ -70,7 +114,8 @@ public sealed class MultiGameCommanderOverlayCoordinatorTests
         bool supportsPassiveOverlay = true,
         bool supportsClickThrough = true,
         bool supportsGameWindowTracking = true,
-        bool isApplicationActive = false
+        bool isApplicationActive = false,
+        bool usesOffscreenVrPresentation = false
     )
     {
         return MultiGameCommanderOverlayCoordinator.ShouldShow(
@@ -79,6 +124,7 @@ public sealed class MultiGameCommanderOverlayCoordinatorTests
                 HasMultipleGameWindows = hasMultipleGameWindows,
                 HideByPreference = hideByPreference,
                 IsSuppressed = isSuppressed,
+                UsesOffscreenVrPresentation = usesOffscreenVrPresentation,
                 SupportsPassiveOverlay = supportsPassiveOverlay,
                 SupportsClickThrough = supportsClickThrough,
                 SupportsGameWindowTracking = supportsGameWindowTracking,

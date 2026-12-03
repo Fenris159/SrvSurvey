@@ -13,6 +13,7 @@ public sealed class MultiGameCommanderOverlayCoordinator : IDisposable
     private readonly OverlayBehaviorViewModel overlayBehavior;
     private readonly Func<bool> isApplicationActive;
     private readonly TimeProvider timeProvider;
+    private readonly bool usesOffscreenVrPresentation;
     private readonly HostedOverlayWindow hostedWindow;
     private DateTimeOffset nextInventoryRefresh;
     private bool isSuppressed;
@@ -31,6 +32,7 @@ public sealed class MultiGameCommanderOverlayCoordinator : IDisposable
         ArgumentNullException.ThrowIfNull(presentationSession);
         this.isApplicationActive = isApplicationActive ?? throw new ArgumentNullException(nameof(isApplicationActive));
         this.timeProvider = timeProvider ?? TimeProvider.System;
+        usesOffscreenVrPresentation = presentationSession.UsesOffscreenVrPresentation;
         hostedWindow = presentationSession.HostPassiveWindow(
             new PassiveOverlayWindowDefinition(
                 "PlotMultiGameCommander",
@@ -68,10 +70,17 @@ public sealed class MultiGameCommanderOverlayCoordinator : IDisposable
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.GameWindow);
-        return context.HasMultipleGameWindows
-            && !context.HideByPreference
-            && !context.IsSuppressed
-            && context.SupportsPassiveOverlay
+        if (!context.HasMultipleGameWindows || context.HideByPreference || context.IsSuppressed)
+        {
+            return false;
+        }
+
+        if (context.UsesOffscreenVrPresentation)
+        {
+            return true;
+        }
+
+        return context.SupportsPassiveOverlay
             && context.SupportsClickThrough
             && context.SupportsGameWindowTracking
             && context.GameWindow.IsAvailable
@@ -136,6 +145,7 @@ public sealed class MultiGameCommanderOverlayCoordinator : IDisposable
                     HasMultipleGameWindows = commanderInstances.HasMultipleGameWindows,
                     HideByPreference = overlayBehavior.HideMultiGameCommanderOverlay,
                     IsSuppressed = isSuppressed,
+                    UsesOffscreenVrPresentation = usesOffscreenVrPresentation,
                     SupportsPassiveOverlay = capabilities.SupportsPassiveOverlay,
                     SupportsClickThrough = capabilities.SupportsClickThrough,
                     SupportsGameWindowTracking = capabilities.SupportsGameWindowTracking,
@@ -179,6 +189,8 @@ public sealed class MultiGameOverlayVisibilityContext
     public bool HideByPreference { get; init; }
 
     public bool IsSuppressed { get; init; }
+
+    public bool UsesOffscreenVrPresentation { get; init; }
 
     public bool SupportsPassiveOverlay { get; init; }
 

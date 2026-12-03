@@ -1603,7 +1603,7 @@ public static class GuideCatalog
             [],
             [
                 "Windows packages include the OpenVR client library and the Windows x64 Direct3D 11 OpenXR layer for VDXR.",
-                "Linux packages include the OpenVR client library for SteamVR routes and the XR_EXTX_overlay Vulkan helper for WiVRn and Monado; no custom library location is required, though your Linux distribution must provide libopenxr_loader.so.1 and libvulkan.so.1 for WiVRn or Monado.",
+                "Linux portable packages include the OpenVR client library for SteamVR and libopenxr_loader.so.1 with the XR_EXTX_overlay Vulkan helper for WiVRn and Monado. For WiVRn or Monado, install the runtime and your distribution’s Vulkan loader (libvulkan.so.1). No custom library location is required.",
                 "If packaged OpenVR or Linux OpenXR overlay support is reported unavailable, reinstall SrvSurvey and verify that the package matches the system architecture.",
                 "Elite can run through Proton while the native SrvSurvey application publishes to SteamVR, WiVRn, or Monado, but Frontier does not support that Linux game path and SrvSurvey labels Linux VR routes experimental.",
             ]
@@ -1656,7 +1656,7 @@ public static class GuideCatalog
             [
                 "Waiting: for SteamVR routes, confirm SteamVR (vrserver) is running and the headset is in that session. For VDXR, register the SrvSurvey OpenXR layer, restart Elite, and confirm Runtime: VDXR. For WiVRn or Monado on Linux, confirm wivrn-server or monado-service is running, the headset is connected, and ~/.config/openxr/1/active_runtime.json points to WiVRn or Monado.",
                 "Blocked OpenVR shim on Linux: if openvrpaths.vrpath or VR_OVERRIDE points to xrizer or OpenComposite, switch SrvSurvey's route to WiVRn or Monado (Linux OpenXR) instead of SteamVR.",
-                "VR connection failed: restart the selected VR session and use Check connection. On Linux, confirm libopenxr_loader.so.1 and libvulkan.so.1 are installed for WiVRn/Monado and restart SrvSurvey after installing missing loaders, or reinstall SrvSurvey if packaged support is reported unavailable.",
+                "If the VR connection fails, restart the selected VR session and use Check connection. For WiVRn or Monado, verify that libvulkan.so.1 is installed. If SrvSurvey reports that packaged OpenXR support is missing, reinstall SrvSurvey.",
                 "NEEDS ATTENTION — The VR runtime rejected an overlay: use Check connection to retry publishing. If the rejection persists, restart the VR runtime, reset the affected panel's VR calibration, and verify that the panel appears normally on the desktop before reconnecting.",
                 "Connected with zero panels: make a SrvSurvey overlay visible in Elite or open its supported game context.",
                 "Connected but one panel is absent: verify that panel's normal visibility switch, vehicle exception, and game-state trigger.",

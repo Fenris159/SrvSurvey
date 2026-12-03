@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>SrvSurvey.Desktop</RootNamespace>
     <ApplicationIcon>Assets\logo.ico</ApplicationIcon>
-    <Version>2.1.3.0-rc.77.29</Version>
+    <Version>2.1.3.0-rc.77.30</Version>
     <FileVersion>2.1.3.0</FileVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -135,6 +135,8 @@
           Condition="'$(RuntimeIdentifier)' == 'linux-x64'">
     <Error Condition="!Exists('$(MSBuildThisFileDirectory)../../artifacts/openxr-linux/libSrvSurveyLinuxOpenXrOverlay.so')"
            Text="Build and install src/SrvSurvey.OpenXrLayer into artifacts/openxr-linux before publishing Linux packages. See docs/vr-linux-openxr.md." />
+    <Error Condition="!Exists('$(MSBuildThisFileDirectory)../../artifacts/openxr-linux/libopenxr_loader.so.1') or !Exists('$(MSBuildThisFileDirectory)../../artifacts/openxr-linux/Khronos-OpenXR-LICENSE') or !Exists('$(MSBuildThisFileDirectory)../../artifacts/openxr-linux/JsonCpp-LICENSE')"
+           Text="The Linux OpenXR package is incomplete. Install the pinned loader and its notices with cmake --install." />
   </Target>
 
   <!-- Native packages mark their PDBs as runtime assets, so DebugSymbols=false does not exclude them.

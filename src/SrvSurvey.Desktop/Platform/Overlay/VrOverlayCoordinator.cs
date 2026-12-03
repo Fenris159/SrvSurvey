@@ -18,10 +18,10 @@ public sealed class VrOverlayCoordinator : IDisposable
     private readonly OverlayDispatcherTimer timer;
     private readonly OverlayDispatcherTimer interactionTimer;
     private VrOverlayInputRouter? inputRouter;
-    private readonly Dictionary<string, RegisteredOverlayWindow> published = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, VrOverlaySurface> published = new(StringComparer.Ordinal);
     private readonly Queue<VrOverlayPointerEvent> retainedPointerEvents = new();
     private readonly VrOverlayCalibrationSession calibrationSession = new();
-    private IReadOnlyList<RegisteredOverlayWindow> calibrationRegistrations = [];
+    private IReadOnlyList<VrOverlaySurface> calibrationRegistrations = [];
     private string? activeDragPlotter;
     private double dragGrabNormX;
     private double dragGrabNormY;
@@ -34,6 +34,7 @@ public sealed class VrOverlayCoordinator : IDisposable
     private float lastOpenVrYawOffset;
     private bool synchronizing;
     private bool disposed;
+    private bool interactionEnabledBeforeAdjustment;
 
     public VrOverlayCoordinator(
         VrOverlayViewModel viewModel,
@@ -61,6 +62,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.CalibrationChanged += OnCalibrationChanged;
         viewModel.ConnectionCheckRequested += OnConnectionCheckRequested;
+        viewModel.InteractionToggleRequested += OnInteractionToggleRequested;
         viewModel.PlaceInFrontRequested += OnPlaceInFrontRequested;
         this.registry.Changed += OnRegistryChanged;
         timer = new OverlayDispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -77,12 +79,23 @@ public sealed class VrOverlayCoordinator : IDisposable
     {
         if (disposed || !viewModel.Enabled || !runtime.IsInitialized)
         {
-            viewModel.SetRuntimeStatus("Enable and connect VR overlays before turning on controller interaction.");
+            Trace.TraceInformation(
+                $"vr_overlay_input;result=unavailable;route={viewModel.SelectedPlatformProfile.Id};initialized={runtime.IsInitialized}"
+            );
+            const string message = "Enable and connect VR overlays before turning on controller interaction.";
+            viewModel.SetRuntimeStatus(message);
+            if (viewModel.IsAdjusting)
+            {
+                viewModel.ReportAdjustmentStatus(message);
+            }
             return false;
         }
 
         bool enabled = !IsInteractionEnabled;
         VrRuntimeResult result = runtime.SetInteractionEnabled(enabled);
+        Trace.TraceInformation(
+            $"vr_overlay_input;enabled={enabled};route={viewModel.SelectedPlatformProfile.Id};succeeded={result.Succeeded};status={result.Message}"
+        );
         viewModel.SetRuntimeStatus(result.Message);
         if (!result.Succeeded)
         {
@@ -95,6 +108,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
 
         IsInteractionEnabled = enabled;
+        viewModel.SetInteractionState(enabled);
         if (enabled)
         {
             inputRouter ??= new VrOverlayInputRouter();
@@ -142,6 +156,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
 
         disposed = true;
+        registry.SetVrPresentationActive(false);
         timer.Stop();
         timer.Tick -= OnTimerTick;
         interactionTimer.Stop();
@@ -149,6 +164,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         viewModel.CalibrationChanged -= OnCalibrationChanged;
         viewModel.ConnectionCheckRequested -= OnConnectionCheckRequested;
+        viewModel.InteractionToggleRequested -= OnInteractionToggleRequested;
         viewModel.PlaceInFrontRequested -= OnPlaceInFrontRequested;
         registry.Changed -= OnRegistryChanged;
         retainedPointerEvents.Clear();
@@ -178,6 +194,7 @@ public sealed class VrOverlayCoordinator : IDisposable
 
         var registrations = registry
             .Snapshot()
+            .Select(VrOverlaySurface.FromWindow)
             .Concat(calibrationRegistrations)
             .Where(registration => registration.IsVisible)
             .GroupBy(registration => registration.PlotterName, StringComparer.Ordinal)
@@ -191,23 +208,38 @@ public sealed class VrOverlayCoordinator : IDisposable
         appliedDragInCurrentPollBatch = false;
         foreach (VrOverlayPointerEvent pointerEvent in runtime.PollPointerEvents())
         {
+            if (!IsInteractionEnabled)
+            {
+                break;
+            }
             DispatchPointerEvent(registrations, pointerEvent);
         }
     }
 
     private void DispatchPointerEvent(
-        Dictionary<string, RegisteredOverlayWindow> registrations,
+        Dictionary<string, VrOverlaySurface> registrations,
         VrOverlayPointerEvent pointerEvent
     )
     {
         if (pointerEvent.Kind == VrOverlayPointerEventKind.Reset)
         {
-            ClearDragState();
-            inputRouter?.Reset();
+            if (string.IsNullOrEmpty(pointerEvent.PlotterName))
+            {
+                ClearDragState();
+                inputRouter?.Reset();
+            }
+            else
+            {
+                if (string.Equals(activeDragPlotter, pointerEvent.PlotterName, StringComparison.Ordinal))
+                {
+                    ClearDragState();
+                }
+                inputRouter?.ResetPlotter(pointerEvent.PlotterName);
+            }
             return;
         }
 
-        if (registrations.TryGetValue(pointerEvent.PlotterName, out RegisteredOverlayWindow? registration))
+        if (registrations.TryGetValue(pointerEvent.PlotterName, out VrOverlaySurface? registration))
         {
             if (TryHandleDragEvent(registration, pointerEvent))
             {
@@ -218,7 +250,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
     }
 
-    private bool TryHandleDragEvent(RegisteredOverlayWindow registration, VrOverlayPointerEvent pointerEvent)
+    private bool TryHandleDragEvent(VrOverlaySurface registration, VrOverlayPointerEvent pointerEvent)
     {
         if (!CanHandleDragEvent(registration))
         {
@@ -255,7 +287,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
     }
 
-    private bool CanHandleDragEvent(RegisteredOverlayWindow registration)
+    private bool CanHandleDragEvent(VrOverlaySurface registration)
     {
         return viewModel.IsAdjusting
             && viewModel.IsDragModeEnabled
@@ -425,6 +457,8 @@ public sealed class VrOverlayCoordinator : IDisposable
         Synchronize();
     }
 
+    private void OnInteractionToggleRequested(object? sender, EventArgs eventArgs) => ToggleInteraction();
+
     private void OnPlaceInFrontRequested(object? sender, EventArgs eventArgs)
     {
         if (viewModel.Enabled && runtime.IsInitialized && runtime.TryGetHeadPose(out VrOverlayHeadPose? pose))
@@ -441,6 +475,7 @@ public sealed class VrOverlayCoordinator : IDisposable
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
+        UpdateAdjustmentInteraction(eventArgs.PropertyName);
         if (eventArgs.PropertyName == nameof(VrOverlayViewModel.EdvrControllerInput) && IsInteractionEnabled)
         {
             ToggleInteraction();
@@ -449,7 +484,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         {
             published.Clear();
             ShutdownRuntime();
-            calibrationSession.Dispose();
+            calibrationSession.Deactivate();
             calibrationRegistrations = [];
         }
         if (viewModel.IsChangingRoute || viewModel.IsApplyingCalibrationBatch)
@@ -497,6 +532,23 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
     }
 
+    private void UpdateAdjustmentInteraction(string? propertyName)
+    {
+        if (propertyName != nameof(VrOverlayViewModel.IsAdjusting))
+        {
+            return;
+        }
+
+        if (viewModel.IsAdjusting)
+        {
+            interactionEnabledBeforeAdjustment = IsInteractionEnabled;
+        }
+        else if (!interactionEnabledBeforeAdjustment && IsInteractionEnabled && !ToggleInteraction())
+        {
+            ShutdownRuntime();
+        }
+    }
+
     private void Synchronize()
     {
         if (disposed || synchronizing)
@@ -517,16 +569,21 @@ public sealed class VrOverlayCoordinator : IDisposable
 
     private void SynchronizeCore()
     {
-        IReadOnlyList<RegisteredOverlayWindow> registrations = registry.Snapshot();
         string? runtimeMode = modeProvider();
         viewModel.SetCurrentRuntimeMode(runtimeMode);
-        if (!TryEnsureVrRuntimeReady())
+        bool ready = TryEnsureVrRuntimeReady();
+        registry.SetVrPresentationActive(ready);
+        if (!ready)
         {
-            calibrationSession.Dispose();
+            calibrationSession.Deactivate();
             calibrationRegistrations = [];
             return;
         }
 
+        IReadOnlyList<VrOverlaySurface> registrations = registry
+            .Snapshot()
+            .Select(VrOverlaySurface.FromWindow)
+            .ToArray();
         VrOverlayHeadPose? pose = null;
         if (viewModel.IsAdjusting && inputRouter?.HasCapture != true && activeDragPlotter is null)
         {
@@ -548,7 +605,7 @@ public sealed class VrOverlayCoordinator : IDisposable
             .ToArray();
 
         PrepareReplacedSurfaceInput(registrations);
-        (Dictionary<string, RegisteredOverlayWindow> active, string? lastError) = PublishRegistrations(
+        (Dictionary<string, VrOverlaySurface> active, string? lastError) = PublishRegistrations(
             registrations,
             runtimeMode
         );
@@ -559,7 +616,7 @@ public sealed class VrOverlayCoordinator : IDisposable
             lastError = completion.Message;
         }
         published.Clear();
-        foreach ((string name, RegisteredOverlayWindow registration) in active)
+        foreach ((string name, VrOverlaySurface registration) in active)
         {
             published[name] = registration;
         }
@@ -590,7 +647,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
     }
 
-    private void PrepareReplacedSurfaceInput(IReadOnlyList<RegisteredOverlayWindow> registrations)
+    private void PrepareReplacedSurfaceInput(IReadOnlyList<VrOverlaySurface> registrations)
     {
         HashSet<string>? replacedPlotters = FindReplacedPlotters(registrations);
         if (replacedPlotters is null)
@@ -622,13 +679,13 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
     }
 
-    private HashSet<string>? FindReplacedPlotters(IReadOnlyList<RegisteredOverlayWindow> registrations)
+    private HashSet<string>? FindReplacedPlotters(IReadOnlyList<VrOverlaySurface> registrations)
     {
         HashSet<string>? replacedPlotters = null;
-        foreach (RegisteredOverlayWindow registration in registrations)
+        foreach (VrOverlaySurface registration in registrations)
         {
             if (
-                published.TryGetValue(registration.PlotterName, out RegisteredOverlayWindow? prior)
+                published.TryGetValue(registration.PlotterName, out VrOverlaySurface? prior)
                 && !IsSameSurface(prior, registration)
             )
             {
@@ -644,10 +701,7 @@ public sealed class VrOverlayCoordinator : IDisposable
     {
         foreach (VrOverlayPointerEvent pendingEvent in runtime.PollPointerEvents())
         {
-            if (
-                pendingEvent.Kind != VrOverlayPointerEventKind.Reset
-                && replacedPlotters.Contains(pendingEvent.PlotterName)
-            )
+            if (replacedPlotters.Contains(pendingEvent.PlotterName))
             {
                 continue;
             }
@@ -662,27 +716,24 @@ public sealed class VrOverlayCoordinator : IDisposable
         for (int index = 0; index < count; index++)
         {
             VrOverlayPointerEvent queued = retainedPointerEvents.Dequeue();
-            if (
-                queued.Kind == VrOverlayPointerEventKind.Reset
-                || !string.Equals(queued.PlotterName, plotterName, StringComparison.Ordinal)
-            )
+            if (!string.Equals(queued.PlotterName, plotterName, StringComparison.Ordinal))
             {
                 retainedPointerEvents.Enqueue(queued);
             }
         }
     }
 
-    private static bool IsSameSurface(RegisteredOverlayWindow prior, RegisteredOverlayWindow current) =>
-        ReferenceEquals(prior.Window, current.Window) && ReferenceEquals(prior.RenderSource, current.RenderSource);
+    private static bool IsSameSurface(VrOverlaySurface prior, VrOverlaySurface current) =>
+        ReferenceEquals(prior.Root, current.Root) && ReferenceEquals(prior.RenderSource, current.RenderSource);
 
-    private (Dictionary<string, RegisteredOverlayWindow> Active, string? LastError) PublishRegistrations(
-        IReadOnlyList<RegisteredOverlayWindow> registrations,
+    private (Dictionary<string, VrOverlaySurface> Active, string? LastError) PublishRegistrations(
+        IReadOnlyList<VrOverlaySurface> registrations,
         string? runtimeMode
     )
     {
-        var active = new Dictionary<string, RegisteredOverlayWindow>(StringComparer.Ordinal);
+        var active = new Dictionary<string, VrOverlaySurface>(StringComparer.Ordinal);
         string? lastError = null;
-        foreach (RegisteredOverlayWindow registration in registrations)
+        foreach (VrOverlaySurface registration in registrations)
         {
             if (TryPublishRegistration(registration, active, runtimeMode, out string? error) && error is not null)
             {
@@ -693,7 +744,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         return (active, lastError);
     }
 
-    private void RemoveStaleOverlays(Dictionary<string, RegisteredOverlayWindow> active)
+    private void RemoveStaleOverlays(Dictionary<string, VrOverlaySurface> active)
     {
         foreach (string removed in published.Keys.Where(name => !active.ContainsKey(name)).ToArray())
         {
@@ -789,6 +840,7 @@ public sealed class VrOverlayCoordinator : IDisposable
     private void ResetInteractionLocally()
     {
         IsInteractionEnabled = false;
+        viewModel.SetInteractionState(false);
         interactionTimer.Stop();
         retainedPointerEvents.Clear();
         ClearDragState();
@@ -803,8 +855,8 @@ public sealed class VrOverlayCoordinator : IDisposable
     }
 
     private bool TryPublishRegistration(
-        RegisteredOverlayWindow registration,
-        Dictionary<string, RegisteredOverlayWindow> active,
+        VrOverlaySurface registration,
+        Dictionary<string, VrOverlaySurface> active,
         string? runtimeMode,
         out string? error
     )
@@ -827,15 +879,13 @@ public sealed class VrOverlayCoordinator : IDisposable
             VrOverlayFrame frame = VrOverlayFrameRenderer.Render(
                 renderSource,
                 renderSource.Bounds.Size,
-                registration.Window.RenderScaling
+                registration.Root.RenderScaling
             );
             VrRuntimeResult result = runtime.PublishOverlay(
                 registration.PlotterName,
                 frame,
                 calibration,
-                calibrationSession.Owns(registration) || registration.PresentationVisual is null
-                    ? 1f
-                    : (float)registration.Window.Opacity
+                registration.Alpha
             );
             if (result.Succeeded)
             {
@@ -854,10 +904,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
     }
 
-    private VrOverlayCalibration? ResolveRegistrationCalibration(
-        RegisteredOverlayWindow registration,
-        string? runtimeMode
-    )
+    private VrOverlayCalibration? ResolveRegistrationCalibration(VrOverlaySurface registration, string? runtimeMode)
     {
         if (registration.PlotterName == VrOverlayCalibrationSession.ControlsPlotterName)
         {

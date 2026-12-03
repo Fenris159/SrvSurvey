@@ -4,6 +4,8 @@ uintptr_t nextInputHandle = 1000;
 uint32_t actionSetCount = 0, destroyedActionSets = 0;
 std::vector<uint32_t> priorities;
 std::vector<XrActionSuggestedBinding> suggested;
+std::map<XrPath, std::vector<XrActionSuggestedBinding>> acceptedProfileSuggestions;
+std::vector<XrPath> rejectedProfiles;
 std::vector<XrActionSet> attachedSets;
 std::vector<XrActiveActionSet> synchronizedSets;
 std::map<XrAction, XrActionSet> actionOwners;
@@ -40,9 +42,15 @@ XrResult XRAPI_CALL InputCreateAction(XrActionSet set, const XrActionCreateInfo 
 }
 XrResult XRAPI_CALL InputSuggest(XrInstance, const XrInteractionProfileSuggestedBinding *info)
 {
-    suggested.assign(info->suggestedBindings, info->suggestedBindings + info->countSuggestedBindings);
+    suggested.clear();
+    if (info->countSuggestedBindings)
+        suggested.assign(info->suggestedBindings, info->suggestedBindings + info->countSuggestedBindings);
     inputNext = info->next;
-    return failMergedSuggestion && suggested.size() > 1 ? XR_ERROR_PATH_UNSUPPORTED : XR_SUCCESS;
+    if ((failMergedSuggestion && suggested.size() > 1) ||
+        std::find(rejectedProfiles.begin(), rejectedProfiles.end(), info->interactionProfile) != rejectedProfiles.end())
+        return XR_ERROR_PATH_UNSUPPORTED;
+    acceptedProfileSuggestions[info->interactionProfile] = suggested;
+    return XR_SUCCESS;
 }
 XrResult XRAPI_CALL InputAttach(XrSession, const XrSessionActionSetsAttachInfo *info)
 {
@@ -153,21 +161,42 @@ void TestBindings(Session &session, InputFixture &input)
 {
     session.input = std::make_unique<InteractionSession>(input.path);
     auto &instance = *session.instance;
+    acceptedProfileSuggestions.clear();
     EnsureInput(instance);
-    Require(instance.input && instance.input->ready && suggested.size() == 10,
-            "Suggest own Touch bindings even for HOTAS-only games");
+    Require(instance.input && instance.input->ready && acceptedProfileSuggestions.empty(),
+            "Do not suggest profiles before observing the application's input configuration");
     Require(priorities == std::vector<uint32_t>({0, 1000}),
             "Share aim poses and capture buttons only in active high-priority set");
-    int chain = 0;
     XrActionSuggestedBinding gameBinding{reinterpret_cast<XrAction>(uintptr_t(44)), 45};
+    XrInteractionProfileSuggestedBinding rejected{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
+    rejected.countSuggestedBindings = 1;
+    rejected.suggestedBindings = &gameBinding;
+    rejected.interactionProfile = testPaths.at("/interaction_profiles/htc/vive_controller");
+    rejectedProfiles.push_back(rejected.interactionProfile);
+    Require(LayerSuggestBindings(instance.handle, &rejected) == XR_ERROR_PATH_UNSUPPORTED && instance.input->ready,
+            "A rejected application profile probe must not disable subsequent valid controller bindings");
+    rejectedProfiles.clear();
+    int chain = 0;
     XrInteractionProfileSuggestedBinding bindings{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
     bindings.next = &chain;
-    bindings.interactionProfile = instance.input->touchProfile;
+    bindings.interactionProfile = testPaths.at("/interaction_profiles/oculus/touch_controller");
     bindings.countSuggestedBindings = 1;
     bindings.suggestedBindings = &gameBinding;
     Require(LayerSuggestBindings(instance.handle, &bindings) == XR_SUCCESS && suggested.size() == 11 &&
                 suggested[0].action == gameBinding.action && inputNext == &chain,
             "Merge app Touch suggestions without replacing game bindings or extension chain");
+    Require(acceptedProfileSuggestions.size() == 1 &&
+                !acceptedProfileSuggestions.contains(testPaths.at("/interaction_profiles/valve/index_controller")),
+            "Touch-only games retain their selected profile even when Index emulation is available");
+    bindings.interactionProfile = testPaths.at("/interaction_profiles/htc/vive_controller");
+    Require(LayerSuggestBindings(instance.handle, &bindings) == XR_SUCCESS && suggested.size() == 11 &&
+                suggested[0].action == gameBinding.action && inputNext == &chain &&
+                std::any_of(suggested.begin(), suggested.end(),
+                            [](const auto &binding) {
+                                return binding.binding == testPaths.at("/user/hand/right/input/trackpad");
+                            }),
+            "Merge non-Meta application bindings with the runtime's trackpad aim profile");
+    bindings.interactionProfile = testPaths.at("/interaction_profiles/oculus/touch_controller");
     XrActionSet gameSet = reinterpret_cast<XrActionSet>(uintptr_t(77));
     XrSessionActionSetsAttachInfo attach{XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO};
     attach.next = &chain;

@@ -5,6 +5,21 @@ namespace SrvSurvey.Desktop.Tests.Platform;
 public sealed class OverlayPresentationModeSelectorTests
 {
     [Fact]
+    public void WayVrDirectLaunchUsesOffscreenVrPresentation()
+    {
+        OverlayPresentationDecision decision = OverlayPresentationModeSelector.Select(
+            OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
+            null,
+            null,
+            null,
+            null,
+            isWayVrApp: true
+        );
+
+        Assert.Equal(OverlayPresentationMode.OffscreenVr, decision.Mode);
+    }
+
+    [Fact]
     public void VerifiedExternalSlotRequiresOnePassiveHostEvenWithSeparateOverride()
     {
         OverlayPlatformCapabilities capabilities = OverlayPlatformCapabilities.ForHost(

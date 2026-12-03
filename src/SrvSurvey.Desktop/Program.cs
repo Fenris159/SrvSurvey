@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using System.Text.Json;
 using Avalonia;
 using SrvSurvey.Core.Diagnostics;
 using SrvSurvey.Core.Storage;
@@ -37,9 +38,40 @@ internal static class Program
         }
     }
 
+    private static bool TryRunLinuxOpenXrConnectionCheck(string[] args)
+    {
+        if (args.Length == 0 || args[0] != "--check-linux-openxr")
+        {
+            return false;
+        }
+
+        if (args.Length != 2 || args[1] is not ("wivrn" or "monado"))
+        {
+            Console.Error.WriteLine("--check-linux-openxr <wivrn|monado>");
+            Environment.ExitCode = 2;
+            return true;
+        }
+
+        string profile =
+            args[1] == "wivrn"
+                ? VrPlatformProfileCatalog.WivrnOpenXrProfileId
+                : VrPlatformProfileCatalog.MonadoOpenXrProfileId;
+        // Probe only: no session is created and WiVRn's lobby remains available.
+        using var runtime = new LinuxOpenXrOverlayRuntime(profile, isGameRunning: () => true);
+        VrRuntimeProbe probe = runtime.Probe();
+        Console.WriteLine(JsonSerializer.Serialize(probe));
+        Environment.ExitCode = probe.RuntimeAvailable && probe.HeadsetPresent ? 0 : 1;
+        return true;
+    }
+
     [STAThread]
     public static void Main(string[] args)
     {
+        if (TryRunLinuxOpenXrConnectionCheck(args))
+        {
+            return;
+        }
+
         if (ApplicationRestartService.TryRunRestartHelper(args))
         {
             return;

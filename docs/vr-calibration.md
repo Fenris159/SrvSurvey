@@ -12,9 +12,18 @@ removes the samples and restores normal live VR panels.
 ## Controls
 
 The desktop editor and **VR overlay calibration** panel in the headset share
-the same controls. Enable **Toggle VR overlay interaction**, release held
-controller buttons, then point and click. Interaction remains an explicit
-toggle: closing calibration does not turn off interaction for other panels.
+the same controls. Select **Toggle VR overlay interaction** in the desktop VR
+settings or editor, or use its configured shortcut. Release held controller
+buttons, then point and click. The desktop controls show whether interaction is
+enabled. Closing calibration turns off interaction that you enabled during
+adjustment; interaction already enabled before adjustment stays enabled.
+
+With WiVRn and WayVR, SrvSurvey uses its own OpenXR beams and cyan hit marker on an
+aimed panel. WayVR's laser operates WayVR windows and desktop mirrors; it
+cannot click SrvSurvey's independent native VR panels. You can keep editing
+through WayVR's desktop mirror without enabling SrvSurvey's headset pointer.
+See [WayVR coexistence](vr-linux-openxr.md#using-wayvr) for launch and input
+limitations.
 
 Select an **Overlay category** (`All overlays` or a desktop editor category),
 the **Calibration Target** overlay, and **Default** or a vehicle/game mode.
@@ -63,6 +72,31 @@ backend's existing origin behavior. Use **Place in front of me** to recover a
 single panel without moving the others. For VDXR, install the matching native
 OpenXR layer and restart Elite to enable current-head placement; older layers
 can still render but do not supply the required pose.
+
+## Controller aiming guides
+
+**Toggle VR overlay interaction** enables aiming guides for calibration and live
+panels. SteamVR/OpenVR routes request SteamVR's native laser mouse, including
+headsets connected through Link, Steam Link, Virtual Desktop's SteamVR mode,
+ALVR, and Windows Mixed Reality. The runtime controls that laser's appearance.
+
+Direct OpenXR routes (VDXR, WiVRn, and Monado) draw SrvSurvey's own tapered,
+translucent beams from the standard controller aim poses. Free-space guides
+extend three metres; a hit ends at the same panel used for clicking. Hover is
+cyan and a captured press brightens the guide. Only one controller owns a click
+or drag at a time. Both tracked hands can have guides when layer capacity permits.
+The compositor reserves the hit marker and preserves the advertised panel
+capacity. Only spare layers receive the active hand's beam, then the other
+hand's beam. Under a tight layer limit, panels and their hit marker remain
+available without aiming beams.
+
+SrvSurvey's guides stop when interaction is disabled or controller tracking is
+lost. Other applications' pointers remain under their owners' control. SteamVR's
+native laser mouse can block game controller input while active; direct OpenXR
+actions can still reach the game concurrently. Desktop button/keyboard editing
+continues to work without controller guides. See the
+[cross-runtime investigation](research/vr-controller-beams.md) for API and input
+profile details. Physical headset acceptance remains required for each route.
 
 ## Seated OpenXR defaults and existing settings
 

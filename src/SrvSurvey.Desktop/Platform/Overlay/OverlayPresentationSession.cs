@@ -24,6 +24,10 @@ public sealed class OverlayPresentationSession : IDisposable
         this.combinedController = combinedController;
         this.hostDependencies = hostDependencies;
         this.ownedPlatform = ownedPlatform;
+        if (decision.Mode == OverlayPresentationMode.OffscreenVr)
+        {
+            WindowRegistry.EnableOffscreenVrPresentation();
+        }
     }
 
     public OverlayPresentationDecision Decision { get; }
@@ -31,6 +35,8 @@ public sealed class OverlayPresentationSession : IDisposable
     internal LegacyOverlayLayout OverlayLayout => hostDependencies.OverlayLayout;
 
     internal OverlayWindowRegistry WindowRegistry => hostDependencies.WindowRegistry ?? OverlayWindowRegistry.Shared;
+
+    internal bool UsesOffscreenVrPresentation => Decision.Mode == OverlayPresentationMode.OffscreenVr;
 
     public static OverlayPresentationSession CreateCurrent(
         IGameWindowTracker? gameWindowTracker = null,

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Native Linux OpenXR overlay runtime (XR_EXTX_overlay + headless Vulkan) for WiVRn and Monado.
 #include "LinuxOverlay.h"
+#include "OpenXrBeamLayer.h"
+#include "OpenXrControllerProfiles.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -301,7 +303,7 @@ DynamicLoaders &GetSystemLoaders()
         {
             state.failureStatus = OverlayStatus::LoaderMissing;
             state.failureMessage =
-                "The OpenXR loader (libopenxr_loader.so.1) is not installed. Install your distribution's openxr package.";
+                "The OpenXR loader (libopenxr_loader.so.1) could not be loaded. Reinstall the SrvSurvey Linux package, or install your distribution's OpenXR loader for a custom build.";
             return state;
         }
         state.loader.getInstanceProcAddr =
@@ -354,6 +356,11 @@ ProbeResult InspectExtensions(PFN_xrGetInstanceProcAddr getProc, ExtensionSuppor
     XrResult result = enumerate(nullptr, 0, &count, nullptr);
     if (XR_FAILED(result))
     {
+        if (result == XR_ERROR_RUNTIME_UNAVAILABLE)
+        {
+            return {OverlayStatus::HeadsetUnavailable, static_cast<int32_t>(result), {},
+                    "The active OpenXR runtime could not be opened. Start WiVRn or Monado and check its active runtime manifest."};
+        }
         return {OverlayStatus::Error, static_cast<int32_t>(result), {},
                 "Could not query OpenXR extensions (OpenXR error " + std::to_string(result) + ")."};
     }
@@ -537,7 +544,7 @@ ProbeResult ProbeOverlayRuntime(const OpenXrLoader &loader, const std::string &e
                 "Could not query the OpenXR headset system (OpenXR error " + std::to_string(result) + ")."};
     }
 
-    return {OverlayStatus::Ok, 0, runtimeName, "Linux OpenXR overlay runtime is ready."};
+    return {OverlayStatus::Ok, 0, runtimeName, "Linux OpenXR overlay runtime '" + runtimeName + "' is ready."};
 }
 
 OverlaySession::OverlaySession(OpenXrLoader loader, std::string expectedRuntime, bool startWorkerThread)
@@ -769,6 +776,7 @@ bool OverlaySession::LoadInstanceFunctions()
     ok &= BindXr(loader.getInstanceProcAddr, instance, "xrCreateReferenceSpace", xr.createReferenceSpace);
     ok &= BindXr(loader.getInstanceProcAddr, instance, "xrDestroySpace", xr.destroySpace);
     ok &= BindXr(loader.getInstanceProcAddr, instance, "xrLocateSpace", xr.locateSpace);
+    BindXr(loader.getInstanceProcAddr, instance, "xrLocateViews", xr.locateViews);
     ok &= BindXr(loader.getInstanceProcAddr, instance, "xrEnumerateSwapchainFormats", xr.enumerateSwapchainFormats);
     ok &= BindXr(loader.getInstanceProcAddr, instance, "xrCreateSwapchain", xr.createSwapchain);
     ok &= BindXr(loader.getInstanceProcAddr, instance, "xrDestroySwapchain", xr.destroySwapchain);
@@ -878,76 +886,28 @@ void OverlaySession::InitializeInteraction()
         return;
     }
 
-    struct ActionBindingSpec
-    {
-        XrAction action;
-        const char *suffix;
-    };
-
-    auto suggestProfile = [&](const char *profileName, std::initializer_list<ActionBindingSpec> specs) -> XrResult {
-        XrPath profilePath = XR_NULL_PATH;
-        XrResult pathRes = xr.stringToPath(instance, profileName, &profilePath);
-        if (XR_FAILED(pathRes))
-            return pathRes;
-
-        std::vector<XrActionSuggestedBinding> bindings;
-        bindings.reserve(specs.size() * 2);
-        for (const char *handPrefix : {"/user/hand/left", "/user/hand/right"})
-        {
-            for (const ActionBindingSpec &spec : specs)
-            {
-                XrPath bindingPath = XR_NULL_PATH;
-                std::string fullPath = std::string(handPrefix) + spec.suffix;
-                pathRes = xr.stringToPath(instance, fullPath.c_str(), &bindingPath);
-                if (XR_FAILED(pathRes))
-                    return pathRes;
-                bindings.push_back({spec.action, bindingPath});
-            }
-        }
-
-        XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
-        suggested.interactionProfile = profilePath;
-        suggested.countSuggestedBindings = static_cast<uint32_t>(bindings.size());
-        suggested.suggestedBindings = bindings.data();
-        return xr.suggestInteractionProfileBindings(instance, &suggested);
-    };
-
     int suggestedProfiles = 0;
     XrResult lastSuggestError = XR_SUCCESS;
-    auto trySuggest = [&](const char *profileName, std::initializer_list<ActionBindingSpec> specs) {
-        XrResult suggestRes = suggestProfile(profileName, specs);
-        if (XR_SUCCEEDED(suggestRes))
+    for (const auto &spec : CoreControllerProfiles)
+    {
+        XrPath profile = XR_NULL_PATH;
+        std::vector<XrActionSuggestedBinding> bindings;
+        XrResult result = ResolveControllerProfile(instance, xr.stringToPath, spec,
+                                                  {aimAction, selectAction, secondaryAction, middleAction, scrollAction},
+                                                  profile, bindings);
+        if (XR_SUCCEEDED(result))
+        {
+            XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
+            suggested.interactionProfile = profile;
+            suggested.countSuggestedBindings = static_cast<uint32_t>(bindings.size());
+            suggested.suggestedBindings = bindings.data();
+            result = xr.suggestInteractionProfileBindings(instance, &suggested);
+        }
+        if (XR_SUCCEEDED(result))
             ++suggestedProfiles;
         else
-            lastSuggestError = suggestRes;
-    };
-
-    trySuggest("/interaction_profiles/oculus/touch_controller",
-               {{aimAction, "/input/aim/pose"},
-                {selectAction, "/input/trigger/value"},
-                {secondaryAction, "/input/squeeze/value"},
-                {middleAction, "/input/thumbstick/click"},
-                {scrollAction, "/input/thumbstick"}});
-    trySuggest("/interaction_profiles/valve/index_controller",
-               {{aimAction, "/input/aim/pose"},
-                {selectAction, "/input/trigger/value"},
-                {secondaryAction, "/input/squeeze/value"},
-                {middleAction, "/input/thumbstick/click"},
-                {scrollAction, "/input/thumbstick"}});
-    trySuggest("/interaction_profiles/microsoft/motion_controller",
-               {{aimAction, "/input/aim/pose"},
-                {selectAction, "/input/trigger/value"},
-                {secondaryAction, "/input/squeeze/click"},
-                {middleAction, "/input/thumbstick/click"},
-                {scrollAction, "/input/thumbstick"}});
-    trySuggest("/interaction_profiles/htc/vive_controller",
-               {{aimAction, "/input/aim/pose"},
-                {selectAction, "/input/trigger/value"},
-                {secondaryAction, "/input/squeeze/click"},
-                {middleAction, "/input/trackpad/click"},
-                {scrollAction, "/input/trackpad"}});
-    trySuggest("/interaction_profiles/khr/simple_controller",
-               {{aimAction, "/input/aim/pose"}, {selectAction, "/input/select/click"}});
+            lastSuggestError = result;
+    }
 
     if (suggestedProfiles == 0)
     {
@@ -1352,9 +1312,13 @@ void OverlaySession::DestroySwapchains()
         }
         if (cursorTexture.handle != XR_NULL_HANDLE && xr.destroySwapchain)
             xr.destroySwapchain(cursorTexture.handle);
+        for (auto &texture : beamTextures)
+            if (texture.handle != XR_NULL_HANDLE && xr.destroySwapchain)
+                xr.destroySwapchain(texture.handle);
     }
     textures.clear();
     cursorTexture = {};
+    beamTextures = {};
 }
 
 void OverlaySession::CleanupResources()
@@ -1375,6 +1339,7 @@ void OverlaySession::CleanupResources()
         // Detach without destroying GPU-referenced Vulkan or OpenXR handles to avoid use-after-free teardown.
         textures.clear();
         cursorTexture = {};
+        beamTextures = {};
         staging = {};
         aimSpaces = {XR_NULL_HANDLE, XR_NULL_HANDLE};
         actionSet = XR_NULL_HANDLE;
@@ -1789,6 +1754,50 @@ std::optional<XrCompositionLayerQuad> OverlaySession::BuildCursorQuad(const Poin
                   hit.pose.position.z + displacement.z}};
     quad.size = {0.012f, 0.012f};
     return quad;
+}
+
+std::optional<StereoEyes> OverlaySession::ResolveBeamEyes(XrTime displayTime, const XrSpaceLocation &headLocation,
+                                                          bool headValid) const
+{
+    if (xr.locateViews && displayTime > 0)
+    {
+        XrViewLocateInfo locateInfo{XR_TYPE_VIEW_LOCATE_INFO};
+        locateInfo.viewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
+        locateInfo.displayTime = displayTime;
+        locateInfo.space = localSpace;
+        XrViewState viewState{XR_TYPE_VIEW_STATE};
+        std::array<XrView, 2> views{{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}}};
+        uint32_t viewCount = 0;
+        if (XR_SUCCEEDED(xr.locateViews(session, &locateInfo, &viewState, static_cast<uint32_t>(views.size()),
+                                        &viewCount, views.data())) &&
+            viewCount >= 2 && (viewState.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT))
+        {
+            return StereoEyes{{views[0].pose.position.x, views[0].pose.position.y, views[0].pose.position.z},
+                              {views[1].pose.position.x, views[1].pose.position.y, views[1].pose.position.z}};
+        }
+    }
+    if (!headValid)
+        return {};
+    Pose head{{headLocation.pose.orientation.x, headLocation.pose.orientation.y, headLocation.pose.orientation.z,
+               headLocation.pose.orientation.w},
+              {headLocation.pose.position.x, headLocation.pose.position.y, headLocation.pose.position.z}};
+    return MakeStereoEyes(head);
+}
+
+BeamLayerSet OverlaySession::BuildControllerBeamQuads(const PointerUpdate::Beam &beam, const StereoEyes &eyes,
+                                                      size_t index, bool allowStereoSplit, int32_t &outXrError,
+                                                      std::string &outError, bool &outFatal)
+{
+    auto geometry = MakeStereoBeamQuads(beam, eyes, allowStereoSplit);
+    if (geometry.count == 0)
+        return {};
+    uint32_t state = BeamState(beam);
+    const auto &pixels = BeamPixels(state);
+    auto &texture = beamTextures[index];
+    if (!UploadPanel(texture, BeamImageDescriptor, state + 1, pixels.data(), outXrError, outError, outFatal) ||
+        !texture.ready)
+        return {};
+    return MakeBeamLayers(geometry, localSpace, texture.handle);
 }
 
 void OverlaySession::SetStatus(OverlayStatus status, int32_t xrError, uint32_t renderedCount, const std::string &message)
@@ -2282,8 +2291,8 @@ bool OverlaySession::RenderFrame()
         interactionWillRun = interactionEnabled.load(std::memory_order_acquire) && inputReady && sessionFocused &&
                              frameState.predictedDisplayTime > 0;
     }
-    bool reserveCursorSlot = interactionWillRun && maxLayers > 1;
-    uint32_t maxPanelLayers = reserveCursorSlot ? (maxLayers - 1) : maxLayers;
+    uint32_t decorations = interactionWillRun ? PointerReticleBudget(maxLayers) : 0;
+    uint32_t maxPanelLayers = maxLayers - decorations;
 
     if (frameState.shouldRender == XR_TRUE && mainSessionVisible && hasPacket && anchored &&
         header.originRevision == originRevision)
@@ -2303,7 +2312,7 @@ bool OverlaySession::RenderFrame()
         // so trim from the front when the layer budget is tight to preserve topmost controls.
         size_t firstIncluded = visible.size() > maxPanelLayers ? (visible.size() - maxPanelLayers) : 0u;
         uint32_t reserveCount = static_cast<uint32_t>(visible.size() - firstIncluded);
-        quads.reserve(reserveCount + 1);
+        quads.reserve(reserveCount + 5);
         surfaces.reserve(reserveCount);
         for (size_t i = firstIncluded; i < visible.size(); ++i)
         {
@@ -2354,7 +2363,8 @@ bool OverlaySession::RenderFrame()
     uint32_t panelLayerCount = static_cast<uint32_t>(quads.size());
 
     SampledInteraction sampled{};
-    bool needsInteractionReset = uploadFatal || (interactionWillRun && maxLayers <= 1);
+    bool needsInteractionReset = uploadFatal || (interactionWillRun && maxLayers <= 1) ||
+                                 frameState.shouldRender != XR_TRUE || !mainSessionVisible || !hasPacket || !anchored;
     if (!needsInteractionReset)
     {
         sampled = SampleInteraction(surfaces, frameState.predictedDisplayTime, frameInteractionGeneration);
@@ -2391,6 +2401,35 @@ bool OverlaySession::RenderFrame()
             }
         }
     }
+
+    if (!needsInteractionReset && !uploadFatal && !sampled.resetOnly && !sampled.update.beams.empty() &&
+        quads.size() < maxLayers)
+    {
+        if (auto eyes = ResolveBeamEyes(frameState.predictedDisplayTime, headLocation, headValid))
+            for (size_t index = 0; index < sampled.update.beams.size() && quads.size() < maxLayers; ++index)
+            {
+                int32_t beamXrError = 0;
+                std::string beamError;
+                bool beamFatal = false;
+                bool allowStereoSplit = (maxLayers - quads.size()) >= 2;
+                auto beamLayers = BuildControllerBeamQuads(sampled.update.beams[index], *eyes, index, allowStereoSplit,
+                                                           beamXrError, beamError, beamFatal);
+                for (uint32_t layerIndex = 0; layerIndex < beamLayers.count && quads.size() < maxLayers; ++layerIndex)
+                    quads.push_back(beamLayers.layers[layerIndex]);
+                if (beamFatal)
+                {
+                    uploadFailed = uploadFatal = true;
+                    uploadXrError = beamXrError;
+                    uploadErrorMessage = std::move(beamError);
+                    break;
+                }
+                // Nonfatal guide failures retain the reticle; cursor failures above still cancel clicks.
+            }
+    }
+
+    // Paint the reticle above the ribbons, while keeping existing quad storage/pointers stable.
+    if (sampled.update.cursor && quads.size() > panelLayerCount + 1)
+        std::rotate(quads.begin() + panelLayerCount, quads.begin() + panelLayerCount + 1, quads.end());
 
     // Retire swapchains for panels no longer present unless GPU completion is unconfirmed.
     if (!uploadFatal)

@@ -102,12 +102,22 @@ internal static class FrontierCarrierFuelReader
         return total;
     }
 
-    private static long? Identifier(JsonElement root, string key) =>
-        root.TryGetProperty(key, out JsonElement value)
-        && value.ValueKind == JsonValueKind.Number
-        && value.TryGetInt64(out long number)
+    private static long? Identifier(JsonElement root, string key)
+    {
+        if (!root.TryGetProperty(key, out JsonElement value))
+        {
+            return null;
+        }
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out long number))
+        {
+            return number;
+        }
+        return
+            value.ValueKind == JsonValueKind.String
+            && long.TryParse(value.GetString()?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out number)
             ? number
             : null;
+    }
 
     private static double? Number(JsonElement root, string key)
     {

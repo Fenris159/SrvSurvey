@@ -24,6 +24,26 @@ public sealed class OverlayWindowRegistry
 
     public static OverlayWindowRegistry Shared { get; } = new();
 
+    internal bool UsesOffscreenVrPresentation { get; private set; }
+
+    internal bool IsVrPresentationActive { get; private set; }
+
+    internal event EventHandler? VrPresentationChanged;
+
+    internal void EnableOffscreenVrPresentation() => UsesOffscreenVrPresentation = true;
+
+    internal void SetVrPresentationActive(bool active)
+    {
+        if (!UsesOffscreenVrPresentation || IsVrPresentationActive == active)
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.VerifyAccess();
+        IsVrPresentationActive = active;
+        VrPresentationChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>Reports accepted user gestures from native and combined presenters, excluding automatic placement.</summary>
     internal event Action<Window, PixelPoint>? UserPositionChanged;
 
@@ -206,6 +226,8 @@ public sealed class OverlayWindowRegistry
         suitSuppressed = false;
         sessionSuppressed = false;
         priorityFacts = default;
+        SetVrPresentationActive(false);
+        UsesOffscreenVrPresentation = false;
         ReconcileAndNotify();
     }
 
@@ -288,7 +310,11 @@ public sealed class OverlayWindowRegistry
         return requestedVisibility && userVisible && ShouldPresentInContext(plotterName, galaxyMapActive);
     }
 
-    internal void SetPresentationVisual(Window window, Visual? presentationVisual)
+    internal void SetPresentationVisual(
+        Window window,
+        Visual? presentationVisual,
+        Action<bool>? synchronizeVisibility = null
+    )
     {
         Dispatcher.UIThread.VerifyAccess();
         ArgumentNullException.ThrowIfNull(window);
@@ -298,6 +324,7 @@ public sealed class OverlayWindowRegistry
         }
 
         registration.PresentationVisual = presentationVisual;
+        registration.SynchronizeVisibility = synchronizeVisibility;
         registration.Facts = registration.Facts with { Requested = presentationVisual is not null };
         ReconcileAndNotify();
     }
@@ -449,6 +476,9 @@ public sealed class OverlayWindowRegistry
 
         if (registration.PresentationVisual is not null)
         {
+            // An offscreen presenter must be attached and laid out before Changed observers
+            // can publish a newly visible surface or route pointer events to it.
+            registration.SynchronizeVisibility?.Invoke(visible);
             registration.PresentationVisible = visible;
             registration.Presented = visible;
             return;
@@ -553,6 +583,8 @@ public sealed class OverlayWindowRegistry
         public EventHandler ClosedHandler { get; } = closedHandler;
 
         public Visual? PresentationVisual { get; set; }
+
+        public Action<bool>? SynchronizeVisibility { get; set; }
 
         public Window? PresentationOwner { get; set; }
 

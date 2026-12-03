@@ -9,13 +9,15 @@ namespace SrvSurvey.Core.Routes;
 public sealed class FleetCarrierFuelJournal
 {
     private const string CarrierStatsEvent = "CarrierStats";
+    private const string CarrierLocationEvent = "CarrierLocation";
     private const string CarrierIdField = "CarrierID";
     private const string MarketIdField = "MarketID";
     private const string StarSystemField = "StarSystem";
+    private const string StationNameField = "StationName";
 
     private readonly List<JournalEventEnvelope> events = [];
     private readonly HashSet<string> seen = new(StringComparer.Ordinal);
-    private readonly Dictionary<long, FollowRouteCarrierKind> knownCarrierKinds = [];
+    private readonly Dictionary<long, KnownCarrierKind> knownCarrierKinds = [];
 
     public void Reset()
     {
@@ -40,13 +42,28 @@ public sealed class FleetCarrierFuelJournal
 
     /// <summary>Retains an explicitly identified carrier type when later events omit it.</summary>
     public FollowRouteCarrierKind? GetKnownCarrierKind(long carrierId) =>
-        knownCarrierKinds.TryGetValue(carrierId, out FollowRouteCarrierKind kind) ? kind : null;
+        knownCarrierKinds.TryGetValue(carrierId, out KnownCarrierKind known) ? known.Kind : null;
+
+    /// <summary>Reports the remembered carrier kind together with whether it came from an authoritative source.</summary>
+    internal bool TryGetKnownCarrierKind(long carrierId, out FollowRouteCarrierKind kind, out bool isAuthoritative)
+    {
+        if (knownCarrierKinds.TryGetValue(carrierId, out KnownCarrierKind known))
+        {
+            kind = known.Kind;
+            isAuthoritative = known.IsAuthoritative;
+            return true;
+        }
+
+        kind = default;
+        isAuthoritative = false;
+        return false;
+    }
 
     private void RememberCarrierKind(JournalEventEnvelope entry)
     {
         JsonElement data = entry.Payload;
         if (
-            entry.EventName is not (CarrierStatsEvent or "CarrierJumpRequest")
+            entry.EventName is not (CarrierStatsEvent or "CarrierJumpRequest" or CarrierLocationEvent)
             || !data.TryGetProperty("CarrierType", out JsonElement type)
             || type.ValueKind != JsonValueKind.String
             || !data.TryGetProperty(CarrierIdField, out JsonElement id)
@@ -62,25 +79,39 @@ public sealed class FleetCarrierFuelJournal
             "FleetCarrier" => FollowRouteCarrierKind.Personal,
             _ => null,
         };
-        if (kind is { } known)
+        if (kind is not { } known)
         {
-            knownCarrierKinds[number] = known;
+            return;
+        }
+        bool isAuthoritative = entry.EventName != CarrierLocationEvent;
+        if (
+            !knownCarrierKinds.TryGetValue(number, out KnownCarrierKind existing)
+            || (isAuthoritative && !existing.IsAuthoritative)
+        )
+        {
+            knownCarrierKinds[number] = new KnownCarrierKind(known, isAuthoritative);
         }
     }
+
+    private readonly record struct KnownCarrierKind(FollowRouteCarrierKind Kind, bool IsAuthoritative);
 
     public FleetCarrierFuelSnapshot? Read(
         FrontierAccountSnapshot? account,
         FollowRouteCarrierKind kind,
         IReadOnlyList<FollowRouteHop> hops,
         JournalEventEnvelope? through = null,
-        Func<JournalEventEnvelope, FleetCarrierFuelSnapshot, bool>? movementMatches = null
+        Func<JournalEventEnvelope, FleetCarrierFuelSnapshot, bool>? movementMatches = null,
+        Func<long, bool>? isOtherCarrier = null
     )
     {
         ArgumentNullException.ThrowIfNull(hops);
         FrontierCarrierSnapshot? carrier =
             kind == FollowRouteCarrierKind.Squadron ? account?.SquadronCarrier : account?.Carrier;
+        long? otherCarrierId = (kind == FollowRouteCarrierKind.Squadron ? account?.Carrier : account?.SquadronCarrier)
+            ?.FuelData
+            ?.CarrierId;
         JournalEventEnvelope[] observations = ObservationsThrough(through).ToArray();
-        FleetCarrierFuelSnapshot? initial = carrier?.FuelData ?? JournalIdentity(observations, kind);
+        FleetCarrierFuelSnapshot? initial = carrier?.FuelData ?? JournalIdentity(observations, kind, otherCarrierId);
         if (initial is null)
         {
             return null;
@@ -88,6 +119,14 @@ public sealed class FleetCarrierFuelJournal
         DateTimeOffset observed =
             (kind == FollowRouteCarrierKind.Squadron ? account?.SquadronCarrierFetchedAt : account?.CarrierFetchedAt)
             ?? initial.ObservedAt;
+        bool IsExcludedCarrierId(long candidate) =>
+            candidate == otherCarrierId
+            || (
+                knownCarrierKinds.TryGetValue(candidate, out KnownCarrierKind known)
+                && known.Kind != kind
+                && known.IsAuthoritative
+            )
+            || isOtherCarrier?.Invoke(candidate) == true;
         var replay = new Replay(
             initial with
             {
@@ -96,7 +135,8 @@ public sealed class FleetCarrierFuelJournal
                 Position = initial.Position ?? FindPosition(hops, initial.SystemName),
             },
             hops,
-            movementMatches
+            movementMatches,
+            IsExcludedCarrierId
         );
         foreach (JournalEventEnvelope entry in observations)
         {
@@ -119,7 +159,8 @@ public sealed class FleetCarrierFuelJournal
 
     private FleetCarrierFuelSnapshot? JournalIdentity(
         IEnumerable<JournalEventEnvelope> observations,
-        FollowRouteCarrierKind kind
+        FollowRouteCarrierKind kind,
+        long? excludedCarrierId
     )
     {
         FleetCarrierFuelSnapshot? identity = null;
@@ -140,7 +181,7 @@ public sealed class FleetCarrierFuelJournal
             {
                 continue;
             }
-            if (GetKnownCarrierKind(number) != kind)
+            if (number == excludedCarrierId || GetKnownCarrierKind(number) != kind)
             {
                 continue;
             }
@@ -165,7 +206,7 @@ public sealed class FleetCarrierFuelJournal
                 or "CarrierJump"
                 or "CarrierJumpRequest"
                 or "CarrierJumpCancelled"
-                or "CarrierLocation"
+                or CarrierLocationEvent
                 or "Docked"
                 or "Location"
                 or "Undocked"
@@ -179,13 +220,17 @@ public sealed class FleetCarrierFuelJournal
     private sealed class Replay(
         FleetCarrierFuelSnapshot initial,
         IReadOnlyList<FollowRouteHop> hops,
-        Func<JournalEventEnvelope, FleetCarrierFuelSnapshot, bool>? movementMatches
+        Func<JournalEventEnvelope, FleetCarrierFuelSnapshot, bool>? movementMatches,
+        Func<long, bool> isExcludedCarrierId
     )
     {
+        private static readonly TimeSpan DuplicateJumpArrivalWindow = TimeSpan.FromMinutes(2);
         private DateTimeOffset fuelAt = initial.ObservedAt;
         private DateTimeOffset cargoAt = initial.ObservedAt;
         private DateTimeOffset capacityAt = initial.ObservedAt;
         private DateTimeOffset locationAt = initial.ObservedAt;
+        private DateTimeOffset? lastLocationJumpAt;
+        private PendingLocationJumpFuel? pendingLocationJumpFuel;
         private long? dockedCarrier;
         private (string Destination, DateTimeOffset Departure)? pendingJump;
         public FleetCarrierFuelSnapshot Current { get; private set; } = initial;
@@ -201,6 +246,19 @@ public sealed class FleetCarrierFuelJournal
                     dockedCarrier = Text(data, "StationType") is "FleetCarrier" or "SquadronCarrier"
                         ? Id(data, MarketIdField)
                         : null;
+                    if (
+                        dockedCarrier is { } dockedId
+                        && Current.CarrierId is null
+                        && !isExcludedCarrierId(dockedId)
+                        && string.Equals(
+                            Text(data, StationNameField),
+                            Current.Callsign,
+                            StringComparison.OrdinalIgnoreCase
+                        )
+                    )
+                    {
+                        Current = Current with { CarrierId = dockedId };
+                    }
                     break;
                 case "Undocked":
                     dockedCarrier = null;
@@ -212,6 +270,8 @@ public sealed class FleetCarrierFuelJournal
                     SetFuel(Number(data, "Total"), at);
                     break;
                 case "CarrierJumpRequest" when Matches(data):
+                    lastLocationJumpAt = null;
+                    pendingLocationJumpFuel = null;
                     pendingJump =
                         Text(data, "SystemName") is { Length: > 0 } destination
                         && data.TryGetProperty("DepartureTime", out JsonElement departure)
@@ -224,10 +284,9 @@ public sealed class FleetCarrierFuelJournal
                     pendingJump = null;
                     break;
                 case "CarrierJump" when MatchesMovement(entry, at, allowRequestedJump: true):
-                    ApplyJump(data, at);
-                    pendingJump = null;
+                    ApplyCarrierJump(data, at);
                     break;
-                case "CarrierLocation" when MatchesMovement(entry, at, allowRequestedJump: false):
+                case CarrierLocationEvent when MatchesMovement(entry, at, allowRequestedJump: false):
                     ApplyLocation(data, at);
                     break;
                 case "CargoTransfer" when dockedCarrier == Current.CarrierId && dockedCarrier is not null:
@@ -266,6 +325,11 @@ public sealed class FleetCarrierFuelJournal
 
         private bool MatchesStats(JsonElement data)
         {
+            long? statsId = Id(data, CarrierIdField);
+            if (statsId is { } candidate && isExcludedCarrierId(candidate))
+            {
+                return false;
+            }
             if (
                 !Matches(data)
                 && !string.Equals(Text(data, "Callsign"), Current.Callsign, StringComparison.OrdinalIgnoreCase)
@@ -273,7 +337,7 @@ public sealed class FleetCarrierFuelJournal
             {
                 return false;
             }
-            Current = Current with { CarrierId = Id(data, CarrierIdField) ?? Current.CarrierId };
+            Current = Current with { CarrierId = statsId ?? Current.CarrierId };
             return true;
         }
 
@@ -312,14 +376,72 @@ public sealed class FleetCarrierFuelJournal
                 IsEstimated = false,
             };
             fuelAt = at;
+            pendingLocationJumpFuel = null;
         }
 
-        private void ApplyJump(JsonElement data, DateTimeOffset at)
+        private void ApplyCarrierJump(JsonElement data, DateTimeOffset at)
+        {
+            if (
+                Current.CarrierId is null
+                && Id(data, MarketIdField) is { } jumpMarketId
+                && !isExcludedCarrierId(jumpMarketId)
+                && string.Equals(Text(data, StationNameField), Current.Callsign, StringComparison.OrdinalIgnoreCase)
+            )
+            {
+                Current = Current with { CarrierId = jumpMarketId };
+            }
+            if (IsDuplicateLocationJumpArrival(data, at))
+            {
+                CompletePairedLocationJump(data, at);
+                return;
+            }
+            ApplyJump(data, at, trackIncompletePair: false);
+            lastLocationJumpAt = null;
+            pendingLocationJumpFuel = null;
+            pendingJump = null;
+        }
+
+        private void CompletePairedLocationJump(JsonElement data, DateTimeOffset at)
+        {
+            if (Current.Position is null && ReadPosition(data) is { } position)
+            {
+                if (pendingLocationJumpFuel is { } pending && fuelAt == pending.FuelAt)
+                {
+                    ApplyEstimatedJumpFuel(
+                        pending.OriginPosition,
+                        position,
+                        pending.TankTonnes,
+                        pending.UsedCapacityTonnes,
+                        at
+                    );
+                }
+                Current = Current with { Position = position };
+            }
+            if (at > locationAt)
+            {
+                locationAt = at;
+            }
+            lastLocationJumpAt = null;
+            pendingLocationJumpFuel = null;
+            pendingJump = null;
+        }
+
+        private bool IsDuplicateLocationJumpArrival(JsonElement data, DateTimeOffset at) =>
+            lastLocationJumpAt is { } locationJumpAt
+            && at >= locationJumpAt
+            && at - locationJumpAt <= DuplicateJumpArrivalWindow
+            && !MatchesRequestedDestination(data, at)
+            && string.Equals(Text(data, StarSystemField), Current.SystemName, StringComparison.OrdinalIgnoreCase);
+
+        private bool ApplyJump(JsonElement data, DateTimeOffset at, bool trackIncompletePair)
         {
             if (at <= locationAt)
             {
-                return;
+                return false;
             }
+            GalacticCoordinate? fromPosition = Current.Position;
+            double? preJumpTank = Current.TankTonnes;
+            double? preJumpUsed = Current.UsedCapacityTonnes;
             GalacticCoordinate? position =
                 ReadPosition(data)
                 ?? FindPosition(hops, Text(data, StarSystemField) ?? string.Empty)
@@ -330,14 +452,7 @@ public sealed class FleetCarrierFuelJournal
                 );
             if (at > fuelAt)
             {
-                double? tank =
-                    Current.Position is { } from
-                    && position is { } to
-                    && Current is { TankTonnes: { } fuel, UsedCapacityTonnes: { } used }
-                        ? fuel - FleetCarrierFuelPlanner.JumpFuel(Current.Kind, from.DistanceTo(to), used, fuel)
-                        : null;
-                SetFuel(tank, at);
-                Current = Current with { IsEstimated = tank is >= 0 };
+                UpdateJumpFuel(fromPosition, position, preJumpTank, preJumpUsed, at, trackIncompletePair);
             }
             Current = Current with
             {
@@ -346,6 +461,47 @@ public sealed class FleetCarrierFuelJournal
                 ObservedAt = at,
             };
             locationAt = at;
+            return true;
+        }
+
+        private void UpdateJumpFuel(
+            GalacticCoordinate? fromPosition,
+            GalacticCoordinate? toPosition,
+            double? preJumpTank,
+            double? preJumpUsed,
+            DateTimeOffset at,
+            bool trackIncompletePair
+        )
+        {
+            if (fromPosition is { } from && toPosition is { } to && preJumpTank is { } fuel && preJumpUsed is { } used)
+            {
+                ApplyEstimatedJumpFuel(from, to, fuel, used, at);
+                return;
+            }
+            SetFuel(null, at);
+            if (
+                trackIncompletePair
+                && toPosition is null
+                && fromPosition is { } origin
+                && preJumpTank is { } knownFuel
+                && preJumpUsed is { } knownUsed
+            )
+            {
+                pendingLocationJumpFuel = new PendingLocationJumpFuel(origin, knownFuel, knownUsed, at);
+            }
+        }
+
+        private void ApplyEstimatedJumpFuel(
+            GalacticCoordinate from,
+            GalacticCoordinate to,
+            double fuel,
+            double used,
+            DateTimeOffset at
+        )
+        {
+            double tank = fuel - FleetCarrierFuelPlanner.JumpFuel(Current.Kind, from.DistanceTo(to), used, fuel);
+            SetFuel(tank, at);
+            Current = Current with { IsEstimated = tank is >= 0 };
         }
 
         private void ApplyLocation(JsonElement data, DateTimeOffset at)
@@ -366,7 +522,10 @@ public sealed class FleetCarrierFuelJournal
             }
             if (!string.IsNullOrEmpty(Current.SystemName))
             {
-                ApplyJump(data, at);
+                if (ApplyJump(data, at, trackIncompletePair: true))
+                {
+                    lastLocationJumpAt = at;
+                }
                 pendingJump = null;
                 return;
             }
@@ -457,5 +616,12 @@ public sealed class FleetCarrierFuelJournal
                 .ToArray();
             return xyz.All(double.IsFinite) ? new GalacticCoordinate(xyz[0], xyz[1], xyz[2]) : null;
         }
+
+        private readonly record struct PendingLocationJumpFuel(
+            GalacticCoordinate OriginPosition,
+            double TankTonnes,
+            double UsedCapacityTonnes,
+            DateTimeOffset FuelAt
+        );
     }
 }

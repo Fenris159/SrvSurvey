@@ -114,6 +114,14 @@ struct PointerUpdate
 {
     std::vector<PointerEvent> events;
     std::optional<PointerHit> cursor;
+    struct Beam
+    {
+        Pose aim;
+        float distance;
+        bool hovered, pressed;
+    };
+    // Active hand first, so a tight compositor budget retains its aiming guide.
+    std::vector<Beam> beams;
 };
 class PointerInteraction
 {
@@ -175,7 +183,28 @@ class PointerInteraction
                     selectedHand = index;
             if (!hits[selectedHand] && hits[1 - selectedHand])
                 selectedHand = 1 - selectedHand;
+            else if (!hands[selectedHand].valid && hands[1 - selectedHand].valid)
+                selectedHand = 1 - selectedHand;
         }
+        std::array<std::optional<PointerHit>, 2> beamHits = hits;
+        if (buttons)
+        {
+            size_t other = 1 - selectedHand;
+            if (hands[other].valid)
+            {
+                for (const auto &surface : surfaces)
+                {
+                    auto hit = Intersect(surface, hands[other], false);
+                    if (hit) // Later composition layers paint over earlier quads.
+                        beamHits[other] = hit;
+                }
+            }
+        }
+        for (size_t index : {selectedHand, 1 - selectedHand})
+            if (hands[index].valid)
+                result.beams.push_back(
+                    {hands[index].pose, beamHits[index] ? beamHits[index]->distance : 3.0f, beamHits[index].has_value(),
+                     index == selectedHand && armed[index] && hands[index].buttons != 0 && hits[index].has_value()});
         if (!hits[selectedHand])
         {
             if (target || buttons)

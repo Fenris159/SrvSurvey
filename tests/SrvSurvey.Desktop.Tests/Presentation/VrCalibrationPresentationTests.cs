@@ -100,11 +100,12 @@ public sealed class VrCalibrationPresentationTests : IDisposable
     {
         VrOverlayViewModel model = CreateViewModel();
         using var session = new VrOverlayCalibrationSession();
-        IReadOnlyList<RegisteredOverlayWindow> registrations = session.Refresh(model, null);
-        RegisteredOverlayWindow controls = registrations.Single(item => item.PlotterName == "PlotAdjustVR");
-        controls.Window.CaptureRenderedFrame()?.Dispose();
+        IReadOnlyList<VrOverlaySurface> registrations = session.Refresh(model, null);
+        VrOverlaySurface controls = registrations.Single(item => item.PlotterName == "PlotAdjustVR");
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         VrCalibrationNumberInput field = controls
-            .Window.GetVisualDescendants()
+            .Root.GetVisualDescendants()
             .OfType<VrCalibrationNumberInput>()
             .Single(input => input.Name == "YawInput");
         Point point = field.TranslatePoint(new Point(20, 15), controls.RenderSource)!.Value;
@@ -148,9 +149,10 @@ public sealed class VrCalibrationPresentationTests : IDisposable
         );
         Assert.Equal(9.9, model.RotationYaw, 4);
 
-        RegisteredOverlayWindow sample = registrations.Single(item => item.PlotterName == "PlotJumpInfo");
+        VrOverlaySurface sample = registrations.Single(item => item.PlotterName == "PlotJumpInfo");
         Assert.True(session.Owns(sample));
-        Assert.False(session.Owns(new RegisteredOverlayWindow(new Window(), "Other")));
+        using var unownedRoot = new OffscreenVrOverlayRoot(new Border(), 1);
+        Assert.False(session.Owns(new VrOverlaySurface(unownedRoot, "Other", unownedRoot, true, 1)));
         Assert.Equal(controls, session.Refresh(model, null).Single(item => item.PlotterName == "PlotAdjustVR"));
 
         // Calibration controls snap into five 45-degree front sectors with hysteresis and hold steady during small head motion.
@@ -186,8 +188,8 @@ public sealed class VrCalibrationPresentationTests : IDisposable
 
         model.CancelCommand.Execute(null);
         Assert.Empty(session.Refresh(model, null));
-        Assert.False(controls.Window.IsVisible);
-        Assert.False(sample.Window.IsVisible);
+        Assert.False(controls.Root.IsVisible);
+        Assert.False(sample.Root.IsVisible);
     }
 
     [AvaloniaTheory]
@@ -205,13 +207,14 @@ public sealed class VrCalibrationPresentationTests : IDisposable
         try
         {
             theme.Select(palette);
-            RegisteredOverlayWindow controls = session
+            VrOverlaySurface controls = session
                 .Refresh(CreateViewModel(), null)
                 .Single(item => item.PlotterName == "PlotAdjustVR");
-            controls.Window.CaptureRenderedFrame()?.Dispose();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             Border background = Assert.IsType<Border>(controls.RenderSource);
             TextBlock title = controls
-                .Window.GetVisualDescendants()
+                .Root.GetVisualDescendants()
                 .OfType<TextBlock>()
                 .Single(text => text.Text == "VR overlay calibration");
             Assert.Equal(

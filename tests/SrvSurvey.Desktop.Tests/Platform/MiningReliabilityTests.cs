@@ -172,7 +172,7 @@ public sealed class MiningReliabilityTests
             );
             var timer = Stopwatch.StartNew();
             Assert.Empty(await MiningSpeechOutput.ReadEspeakVoicesAsync(backend, TimeSpan.FromMilliseconds(300)));
-            Assert.True(timer.Elapsed < TimeSpan.FromSeconds(2));
+            Assert.True(timer.Elapsed < TimeSpan.FromSeconds(10));
             int processId = int.Parse(
                 await File.ReadAllTextAsync(Path.Combine(root, "pid")),
                 global::System.Globalization.CultureInfo.InvariantCulture

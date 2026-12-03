@@ -82,6 +82,12 @@
     </Style>
   </UserControl.Styles>
   <StackPanel Spacing="10">
+    <TextBlock IsVisible="{Binding !IsInHeadset, ElementName=CalibrationViewRoot}"
+               Classes="muted" Text="{Binding InteractionStatusText}" TextWrapping="Wrap" />
+    <Button Classes="secondary"
+            IsVisible="{Binding !IsInHeadset, ElementName=CalibrationViewRoot}"
+            Command="{Binding ToggleInteractionCommand}"
+            Content="Toggle VR overlay interaction" />
     <!-- Header bar: Title paired with segmented precision step selector -->
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
       <TextBlock Classes="card-title" VerticalAlignment="Center" Text="VR overlay calibration" />

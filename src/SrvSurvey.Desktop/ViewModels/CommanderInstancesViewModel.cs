@@ -13,6 +13,7 @@ public sealed class CommanderInstancesViewModel : INotifyPropertyChanged, IDispo
     private readonly ICommanderInstanceLauncher launcher;
     private readonly string journalDirectory;
     private readonly IGameWindowSwitcher gameWindowSwitcher;
+    private readonly IEliteGameProcessDetector? gameProcessDetector;
     private readonly AsyncCommand launchCommand;
     private readonly AsyncCommand refreshCommand;
     private IReadOnlyList<CommanderProfileIdentity> catalogProfiles = [];
@@ -31,13 +32,15 @@ public sealed class CommanderInstancesViewModel : INotifyPropertyChanged, IDispo
         ICommanderInstanceLauncher launcher,
         string journalDirectory,
         string? currentFrontierId = null,
-        IGameWindowSwitcher? gameWindowSwitcher = null
+        IGameWindowSwitcher? gameWindowSwitcher = null,
+        IEliteGameProcessDetector? gameProcessDetector = null
     )
     {
         loadProfilesAsync = () => catalog.LoadAsync();
         this.launcher = launcher;
         this.journalDirectory = journalDirectory;
         this.gameWindowSwitcher = gameWindowSwitcher ?? GameWindowSwitcher.CreateCurrent();
+        this.gameProcessDetector = gameProcessDetector;
         this.currentFrontierId = currentFrontierId;
         launchCommand = new AsyncCommand(LaunchSelectedAsync, CanLaunchSelected);
         refreshCommand = new AsyncCommand(RefreshAsync, () => !IsBusy);
@@ -53,9 +56,10 @@ public sealed class CommanderInstancesViewModel : INotifyPropertyChanged, IDispo
         string journalDirectory,
         string? currentFrontierId,
         IGameWindowSwitcher gameWindowSwitcher,
-        Func<Task<CommanderProfileCatalogResult>> loadProfilesAsync
+        Func<Task<CommanderProfileCatalogResult>> loadProfilesAsync,
+        IEliteGameProcessDetector? gameProcessDetector = null
     )
-        : this(catalog, launcher, journalDirectory, currentFrontierId, gameWindowSwitcher)
+        : this(catalog, launcher, journalDirectory, currentFrontierId, gameWindowSwitcher, gameProcessDetector)
     {
         this.loadProfilesAsync = loadProfilesAsync ?? throw new ArgumentNullException(nameof(loadProfilesAsync));
     }
@@ -161,7 +165,9 @@ public sealed class CommanderInstancesViewModel : INotifyPropertyChanged, IDispo
 
     public void RefreshGameWindowCount()
     {
-        AvailableGameWindowCount = Math.Max(0, gameWindowSwitcher.GetAvailableWindowCount());
+        int windowCount = Math.Max(0, gameWindowSwitcher.GetAvailableWindowCount());
+        int processCount = Math.Max(0, gameProcessDetector?.TryGetRunningProcessCount() ?? 0);
+        AvailableGameWindowCount = Math.Max(windowCount, processCount);
     }
 
     public void Dispose()

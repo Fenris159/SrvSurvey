@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
@@ -12,10 +13,284 @@ namespace SrvSurvey.Desktop.Tests.Platform;
 [Collection(AvaloniaHeadlessTestCollection.Name)]
 public sealed class VrOverlayCoordinatorTests : IDisposable
 {
+    private const string SizingPreviewFactory = """
+        {"PlotJumpInfo":"center:0, top:8 { s: 20, p: <1, 2, 3>, r: <4, 5, 6>}",
+        "PlotSurfaceMining":"right:8, top:8 { s: 20, p: <1, 2, 3>, r: <4, 5, 6>}",
+        "PlotMiningFiregroups":"right:8, top:8 { s: 20, p: <1, 2, 3>, r: <4, 5, 6>}"}
+        """;
     private readonly string temporaryDirectory = Path.Combine(
         Path.GetTempPath(),
         $"SrvSurvey-vr-coordinator-tests-{Guid.NewGuid():N}"
     );
+
+    [AvaloniaTheory]
+    [InlineData(null, 1)]
+    [InlineData("PlotBioStatus", 1)]
+    [InlineData("PlotJumpInfo", 0)]
+    [InlineData("", 0)]
+    public void LiveVrInteractionWorksOutsideCalibrationOnAnIsolatedDisplay(
+        string? interruptedPlotter,
+        int expectedClicks
+    )
+    {
+        var registry = new OverlayWindowRegistry();
+        using var harness = new HostedOverlayTestHarness(
+            registry,
+            presentationMode: OverlayPresentationMode.OffscreenVr
+        )
+        {
+            GameWindow = GameWindowSnapshot.Unavailable,
+        };
+        int clicks = 0;
+        using HostedOverlayWindow host = harness.Session.HostPassiveWindow(
+            new PassiveOverlayWindowDefinition(
+                "PlotJumpInfo",
+                _ =>
+                {
+                    var button = new Button
+                    {
+                        Width = 240,
+                        Height = 100,
+                        Content = "Live action",
+                    };
+                    button.Click += (_, _) => clicks++;
+                    return new Window { Width = 240, Content = button };
+                },
+                (_, _) => default
+            )
+        );
+        host.Reconcile(true);
+        VrOverlayViewModel model = CreateViewModel();
+        var runtime = new StubOpenVrRuntime();
+        using var coordinator = new VrOverlayCoordinator(model, registry, runtime);
+        Assert.Empty(registry.Snapshot());
+
+        model.Enabled = true;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.False(model.IsAdjusting);
+        Assert.True(Assert.Single(registry.Snapshot()).IsVisible);
+        Assert.Contains("PlotJumpInfo", runtime.Frames.Keys);
+        Assert.True(coordinator.ToggleInteraction());
+        runtime.PointerEvents.Enqueue(
+            new VrOverlayPointerEvent("PlotJumpInfo", VrOverlayPointerEventKind.LeftButtonDown, 20, 20)
+        );
+        if (interruptedPlotter is not null)
+        {
+            runtime.PointerEvents.Enqueue(
+                new VrOverlayPointerEvent(interruptedPlotter, VrOverlayPointerEventKind.Reset, 0, 0)
+            );
+        }
+        runtime.PointerEvents.Enqueue(
+            new VrOverlayPointerEvent("PlotJumpInfo", VrOverlayPointerEventKind.LeftButtonUp, 20, 20)
+        );
+        coordinator.PollInteractionEvents();
+        Assert.Equal(expectedClicks, clicks);
+        Assert.True(coordinator.ToggleInteraction());
+        Assert.False(model.IsInteractionEnabled);
+
+        model.Enabled = false;
+        Assert.Empty(registry.Snapshot());
+        model.Enabled = true;
+        Assert.True(Assert.Single(registry.Snapshot()).IsVisible);
+        coordinator.Dispose();
+        Assert.Empty(registry.Snapshot());
+    }
+
+    [AvaloniaFact]
+    public void DesktopControlsToggleTheHeadsetPointerWithoutAGlobalShortcut()
+    {
+        VrOverlayViewModel model = CreateViewModel();
+        model.Enabled = true;
+        var runtime = new StubOpenVrRuntime();
+        using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime);
+        Assert.True(model.BeginAdjustment());
+
+        model.ToggleInteractionCommand.Execute(null);
+
+        Assert.True(coordinator.IsInteractionEnabled);
+        Assert.True(model.IsInteractionEnabled);
+        Assert.True(runtime.InteractionEnabled);
+        model.ToggleInteractionCommand.Execute(null);
+        Assert.False(coordinator.IsInteractionEnabled);
+        Assert.False(model.IsInteractionEnabled);
+        Assert.False(runtime.InteractionEnabled);
+
+        runtime.FailNextSetInteractionTrue = true;
+        model.ToggleInteractionCommand.Execute(null);
+        Assert.False(coordinator.IsInteractionEnabled);
+        Assert.False(runtime.InteractionEnabled);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ClosingCalibrationRestoresThePointerStateFromBeforeAdjustment(bool wasEnabled)
+    {
+        VrOverlayViewModel model = CreateViewModel();
+        model.Enabled = true;
+        var runtime = new StubOpenVrRuntime();
+        using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime);
+        if (wasEnabled)
+        {
+            Assert.True(coordinator.ToggleInteraction());
+        }
+        Assert.True(model.BeginAdjustment());
+        if (!wasEnabled)
+        {
+            model.ToggleInteractionCommand.Execute(null);
+        }
+        Assert.True(model.IsInteractionEnabled);
+
+        model.CancelCommand.Execute(null);
+
+        Assert.Equal(wasEnabled, model.IsInteractionEnabled);
+        Assert.Equal(wasEnabled, coordinator.IsInteractionEnabled);
+        Assert.Equal(wasEnabled, runtime.InteractionEnabled);
+    }
+
+    [AvaloniaFact]
+    public void CalibrationReusesItsWindowlessResourcesAcrossCloseAndReopen()
+    {
+        VrOverlayViewModel model = CreateViewModel(SizingPreviewFactory);
+        using var session = new VrOverlayCalibrationSession();
+        var roots = new HashSet<TopLevel>(ReferenceEqualityComparer.Instance);
+        for (int cycle = 0; cycle < 3; cycle++)
+        {
+            Assert.True(model.BeginAdjustment());
+            foreach (VrOverlaySurface surface in session.Refresh(model, null))
+            {
+                roots.Add(surface.Root);
+            }
+            model.SelectedOverlayName = "PlotSurfaceMining";
+            foreach (VrOverlaySurface surface in session.Refresh(model, null))
+            {
+                roots.Add(surface.Root);
+            }
+            model.CancelCommand.Execute(null);
+            Assert.Empty(session.Refresh(model, null));
+        }
+        Assert.Equal(2, roots.Count);
+        Assert.All(
+            roots,
+            root =>
+            {
+                Assert.False(root.IsVisible);
+                Assert.Null(root.Content);
+            }
+        );
+    }
+
+    [AvaloniaFact]
+    public void CalibrationPreviewsPreservePresentationWidthsAndBindings()
+    {
+        VrOverlayViewModel model = CreateViewModel(SizingPreviewFactory);
+        Assert.True(model.BeginAdjustment());
+        using var session = new VrOverlayCalibrationSession();
+        model.SelectedOverlayName = "PlotSurfaceMining";
+        VrOverlaySurface mining = session
+            .Refresh(model, null)
+            .Single(surface => surface.PlotterName == "PlotSurfaceMining");
+        Assert.Equal(250, mining.RenderSource.Bounds.Width);
+
+        model.SelectedOverlayName = "PlotMiningFiregroups";
+        VrOverlaySurface firegroups = session
+            .Refresh(model, null)
+            .Single(surface => surface.PlotterName == "PlotMiningFiregroups");
+        MiningActivityOverlayPresentation presentation = Assert.IsType<MiningActivityOverlayPresentation>(
+            firegroups.RenderSource
+        );
+        Assert.Equal(220, presentation.Width);
+        using var notifications = new MiningActivityOverlayViewModel(null, firegroups: false);
+        presentation.DataContext = notifications;
+        session.Refresh(model, null);
+        Assert.Equal(360, presentation.Width);
+    }
+
+    [AvaloniaFact]
+    public void UnavailablePointerButtonExplainsHowToConnectDuringAdjustment()
+    {
+        VrOverlayViewModel model = CreateViewModel();
+        using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), new StubOpenVrRuntime());
+        Assert.True(model.BeginAdjustment());
+
+        model.ToggleInteractionCommand.Execute(null);
+
+        Assert.Equal("Enable and connect VR overlays before turning on controller interaction.", model.StatusMessage);
+        Assert.False(model.IsInteractionEnabled);
+    }
+
+    [AvaloniaFact]
+    public void DisablingThePointerStopsTheRestOfTheQueuedClickBatch()
+    {
+        var button = new Button { Content = "Release pointer", ClickMode = ClickMode.Press };
+        var window = new Window
+        {
+            Width = 240,
+            Height = 120,
+            Content = button,
+        };
+        var registry = new OverlayWindowRegistry();
+        registry.Register(window, "PlotJumpInfo");
+        try
+        {
+            window.Show();
+            registry.SetPresentationVisual(window, button);
+            VrOverlayViewModel model = CreateViewModel();
+            model.Enabled = true;
+            var runtime = new StubOpenVrRuntime();
+            using var coordinator = new VrOverlayCoordinator(model, registry, runtime, _ => true);
+            Assert.True(coordinator.ToggleInteraction());
+            int clicks = 0;
+            button.Click += (_, _) =>
+            {
+                clicks++;
+                model.ToggleInteractionCommand.Execute(null);
+            };
+            for (int index = 0; index < 2; index++)
+            {
+                runtime.PointerEvents.Enqueue(
+                    new VrOverlayPointerEvent("PlotJumpInfo", VrOverlayPointerEventKind.LeftButtonDown, 20, 20)
+                );
+                runtime.PointerEvents.Enqueue(
+                    new VrOverlayPointerEvent("PlotJumpInfo", VrOverlayPointerEventKind.LeftButtonUp, 20, 20)
+                );
+            }
+
+            coordinator.PollInteractionEvents();
+
+            Assert.Equal(1, clicks);
+            Assert.False(model.IsInteractionEnabled);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void CalibrationPanelKeepsItsSizeWhenTheHostOffersAFullDesktopArea()
+    {
+        VrOverlayViewModel model = CreateViewModel();
+        Assert.True(model.BeginAdjustment());
+        using var session = new VrOverlayCalibrationSession();
+        IReadOnlyList<VrOverlaySurface> surfaces = session.Refresh(model, null);
+        Assert.All(surfaces, surface => Assert.Null(surface.Root.TryGetPlatformHandle()));
+        VrOverlaySurface controls = Assert.Single(
+            surfaces,
+            surface => surface.PlotterName == VrOverlayCalibrationSession.ControlsPlotterName
+        );
+        Size originalSize = controls.RenderSource.Bounds.Size;
+        Assert.Equal(712, originalSize.Width);
+
+        // WayVR's XWayland bridge configures a mapped toplevel to its fallback size.
+        Control content = Assert.IsType<Control>(controls.RenderSource, exactMatch: false);
+        content.Measure(new Size(1920, 1080));
+        content.Arrange(new Rect(0, 0, 1920, 1080));
+
+        Assert.Equal(originalSize, controls.RenderSource.Bounds.Size);
+    }
 
     [AvaloniaFact]
     public void CalibrationPublishesSampleAndHeadsetControlsWithoutMakingADesktopPanelVisible()
@@ -453,6 +728,9 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         double startY = viewModel.PositionY;
         double startZ = viewModel.PositionZ;
         now += 50;
+        runtime.PointerEvents.Enqueue(
+            new VrOverlayPointerEvent("PlotBioStatus", VrOverlayPointerEventKind.Reset, 0, 0)
+        );
         runtime.PointerEvents.Enqueue(
             new VrOverlayPointerEvent(
                 "PlotBioSystem",
@@ -971,6 +1249,9 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
 
             tickMs += 100;
             runtime.PointerEvents.Enqueue(
+                new VrOverlayPointerEvent("PlotBioStatus", VrOverlayPointerEventKind.Reset, 0, 0)
+            );
+            runtime.PointerEvents.Enqueue(
                 new VrOverlayPointerEvent("PlotJumpInfo", VrOverlayPointerEventKind.LeftButtonUp, 200, 50)
             );
             var bioWindow4 = new Window
@@ -1199,6 +1480,21 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
             Assert.False(coordinator.ToggleInteraction());
             Assert.False(coordinator.IsInteractionEnabled);
             Assert.Contains("Interaction rejected", viewModel.StatusMessage, StringComparison.Ordinal);
+
+            // Outside calibration, an interaction rejection surfaces via HasDistinctRuntimeStatus
+            // and survives steady-state connection polls until an explicit refresh or state change.
+            viewModel.CancelCommand.Execute(null);
+            viewModel.RefreshConnectionCommand.Execute(null);
+            Assert.False(viewModel.HasDistinctRuntimeStatus);
+            runtime.FailNextSetInteractionTrue = true;
+            Assert.False(coordinator.ToggleInteraction());
+            Assert.True(viewModel.HasDistinctRuntimeStatus);
+            Assert.Contains("Interaction rejected", viewModel.StatusMessage, StringComparison.Ordinal);
+            registry.SetUserVisibility("PlotBioStatus", false);
+            Assert.True(viewModel.HasDistinctRuntimeStatus);
+            Assert.Contains("Interaction rejected", viewModel.StatusMessage, StringComparison.Ordinal);
+            viewModel.RefreshConnectionCommand.Execute(null);
+            Assert.False(viewModel.HasDistinctRuntimeStatus);
         }
         finally
         {
@@ -1613,7 +1909,7 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         }
     }
 
-    private VrOverlayViewModel CreateViewModel()
+    private VrOverlayViewModel CreateViewModel(string? factoryContents = null)
     {
         string dataDirectory = Path.Combine(temporaryDirectory, "data");
         string factoryDirectory = Path.Combine(temporaryDirectory, "factory");
@@ -1622,7 +1918,7 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         string factoryPath = Path.Combine(factoryDirectory, "plotters.json");
         File.WriteAllText(
             factoryPath,
-            "{\"PlotJumpInfo\":\"center:0, top:8 " + "{ s: 20, p: <1, 2, 3>, r: <4, 5, 6>}\"}"
+            factoryContents ?? "{\"PlotJumpInfo\":\"center:0, top:8 " + "{ s: 20, p: <1, 2, 3>, r: <4, 5, 6>}\"}"
         );
         return new VrOverlayViewModel(
             new VrOverlaySettingsStore(Path.Combine(temporaryDirectory, "ui-settings.json")),

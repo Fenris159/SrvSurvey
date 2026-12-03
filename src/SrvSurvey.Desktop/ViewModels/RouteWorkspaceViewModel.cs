@@ -41,6 +41,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     private readonly FollowRouteKind routeKind;
     private readonly Func<DateTimeOffset> utcNow;
     private readonly SemaphoreSlim bioProgressLock = new(1, 1);
+    private readonly SemaphoreSlim arrivalLock = new(1, 1);
     private readonly AsyncCommand openWindowCommand;
     private readonly AsyncCommand refreshCommand;
     private readonly AsyncCommand saveCommand;
@@ -95,7 +96,12 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     private Func<string, Task>? clipboardWriter;
     private FleetCarrierJumpCountdownState carrierJumpCountdownState = FleetCarrierJumpCountdownState.Inactive;
     private int profileRevision;
+    private int savedRouteLoadGeneration;
     private Task workspaceSave = Task.CompletedTask;
+
+    internal Func<FollowRouteArrivalResult, Task>? BeforeApplyingCommittedSavedArrivalAsync { get; set; }
+
+    internal Func<FollowRouteDocument, Task>? BeforeApplyingSavedAutoCopyPreferenceAsync { get; set; }
 
     /// <summary>
     /// Connects the route service, importers and optional native planner to one workspace.
@@ -184,7 +190,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
 
     public event EventHandler? CatalogChanged;
 
-    internal event EventHandler? AutoCopySelected;
+    internal event EventHandler<AutoCopySelectedEventArgs>? AutoCopySelected;
 
     public FollowRouteKind RouteKind => routeKind;
 
@@ -356,6 +362,14 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             bool normalized = value && CanActivate;
             if (SetField(ref isActive, normalized))
             {
+                if (!normalized)
+                {
+                    ClearPendingCarrierArrivals();
+                }
+                else
+                {
+                    workingRouteRevision++;
+                }
                 RefreshPresentation();
                 _ = RetainWorkspaceAsync();
             }
@@ -373,7 +387,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
                 _ = RetainWorkspaceAsync();
                 if (value && HasRoute)
                 {
-                    AutoCopySelected?.Invoke(this, EventArgs.Empty);
+                    NotifyAutoCopySelected();
                 }
             }
         }
@@ -422,6 +436,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         {
             return;
         }
+        ClearPendingCarrierArrivals();
         repeatMode = value;
         OnPropertyChanged(nameof(RepeatFromStart));
         OnPropertyChanged(nameof(RepeatAndReverse));
@@ -858,6 +873,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             return;
         }
 
+        ClearPendingCarrierArrivals();
         HasSavedRoute = false;
         ApplyDocument(await routeService.CreateNewAsync(frontierId));
         await RefreshCatalogAsync();
@@ -910,6 +926,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         if (frontierId is null)
         {
             loadedRoute = null;
+            savedRouteLoadGeneration++;
             HasSavedRoute = false;
             SavedRoutes = [];
             SelectedSavedRoute = null;
@@ -928,141 +945,261 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     public async Task ApplyJournalEventsAsync(IReadOnlyList<JournalEventEnvelope> journalEvents)
     {
         ArgumentNullException.ThrowIfNull(journalEvents);
-        ApplyFleetCarrierJumpEvents(journalEvents);
-        if (loadedRoute is null || !HasRoute || journalEvents.Count == 0)
-        {
-            return;
-        }
-
+        await arrivalLock.WaitAsync().ConfigureAwait(true);
         try
         {
-            if (
-                !HasSavedRoute
-                || HasDefinitionChanges
-                || loadedRoute.RepeatMode != repeatMode
-                || loadedRoute.IsReversed != isReversed
-                || loadedRoute.CarrierKind != selectedCarrierKind
-                || (repeatMode != FollowRouteRepeatMode.None && IsDirty)
-            )
+            ApplyFleetCarrierJumpEvents(journalEvents);
+            if (loadedRoute is null || !HasRoute || journalEvents.Count == 0)
             {
-                await ApplyDraftArrivalEventsAsync(journalEvents);
+                return;
             }
-            else
+
+            try
             {
-                await ApplyRouteArrivalEventsAsync(journalEvents);
+                await ReconcilePendingCarrierArrivalsAsync().ConfigureAwait(true);
+                await ApplyArrivalEventsAsync(journalEvents, recordUnresolved: true).ConfigureAwait(true);
+                await ApplyBioArrivalEventsAsync(journalEvents).ConfigureAwait(true);
             }
-            await ApplyBioArrivalEventsAsync(journalEvents);
+            catch (Exception exception) when (IsExpectedException(exception))
+            {
+                StatusMessage = "Route progress could not be saved: " + exception.Message;
+            }
         }
-        catch (Exception exception) when (IsExpectedException(exception))
+        finally
         {
-            StatusMessage = "Route progress could not be saved: " + exception.Message;
+            arrivalLock.Release();
         }
     }
 
-    /// <summary>Advances an unsaved working itinerary without changing its saved library baseline.</summary>
-    private async Task ApplyDraftArrivalEventsAsync(IReadOnlyList<JournalEventEnvelope> journalEvents)
+    private bool HasUnsavedTrackingEdits()
     {
-        string arrivalEvent = IsFleetCarrierWorkspace ? "CarrierJump" : "FSDJump";
+        if (loadedRoute is null)
+        {
+            return false;
+        }
+
+        bool loadedIsActive = loadedRoute.IsActive && loadedRoute.Hops.Count > 0 && !loadedRoute.IsComplete;
+        return HasDefinitionChanges
+            || loadedIsActive != IsActive
+            || loadedRoute.LastReachedIndex != lastReachedIndex
+            || loadedRoute.RepeatMode != repeatMode
+            || loadedRoute.IsReversed != isReversed
+            || loadedRoute.CarrierKind != selectedCarrierKind;
+    }
+
+    private Task<bool> ApplyArrivalEventsAsync(
+        IReadOnlyList<JournalEventEnvelope> journalEvents,
+        bool recordUnresolved,
+        long? fixedSequence = null
+    )
+    {
+        if (!HasSavedRoute || HasUnsavedTrackingEdits() || (IsDirty && repeatMode != FollowRouteRepeatMode.None))
+        {
+            return ApplyDraftArrivalEventsAsync(journalEvents, recordUnresolved, fixedSequence);
+        }
+
+        return ApplyRouteArrivalEventsAsync(journalEvents, recordUnresolved, fixedSequence);
+    }
+
+    /// <summary>Advances an unsaved working itinerary without changing its saved library baseline.</summary>
+    private async Task<bool> ApplyDraftArrivalEventsAsync(
+        IReadOnlyList<JournalEventEnvelope> journalEvents,
+        bool recordUnresolved,
+        long? fixedSequence = null
+    )
+    {
+        int beforeRevision = workingRouteRevision;
+        bool changed = false;
         foreach (JournalEventEnvelope journalEvent in journalEvents)
         {
-            if (!TryGetArrivalTarget(journalEvent, arrivalEvent, NextHop, out string? name, out long? address))
+            if (workingRouteRevision != beforeRevision)
             {
+                break;
+            }
+
+            long eventSequence = fixedSequence ?? ++nextCarrierArrivalSequence;
+            if (!TryGetArrivalTarget(journalEvent, NextHop, out string? name, out long? address))
+            {
+                RecordUnresolvedCarrierArrival(journalEvent, eventSequence, recordUnresolved);
                 continue;
             }
 
+            if (CreateSnapshot() is not { } snapshot)
+            {
+                break;
+            }
+
             FollowRouteArrivalResult result = await routeService.ApplyArrivalAsync(
-                CreateSnapshot()!,
+                snapshot,
                 name,
                 address,
                 persist: false
             );
+            if (workingRouteRevision != beforeRevision)
+            {
+                break;
+            }
+
             if (!result.Changed)
             {
+                RecordAheadCarrierArrival(
+                    recordUnresolved,
+                    journalEvent,
+                    eventSequence,
+                    snapshot.GetNavigationHops(),
+                    snapshot.LastReachedIndex,
+                    name,
+                    address
+                );
                 continue;
             }
 
-            ApplyDraft(
-                result.Route.GetNavigationHops(),
-                result.Route.LastReachedIndex,
-                result.Route.IsActive,
-                result.Route.AutoCopy,
-                result.Route.RestockOnlyWhenLow,
-                result.Route.RepeatMode,
-                result.Route.IsReversed
-            );
-            if (result.Restarted)
-            {
-                CaptureCarrierFuel(journalEvent);
-                StatusMessage = CreateRepeatStatusMessage();
-            }
-            else
-            {
-                StatusMessage = result.Route.IsComplete
-                    ? $"Route complete after arriving at {name}."
-                    : $"Arrived at hop #{result.ReachedIndex + 1:N0}: {name}.";
-            }
+            PrunePendingCarrierArrivalsBefore(eventSequence);
+            ApplyDraftArrivalResult(result, journalEvent, name);
+            changed = true;
             await RetainWorkspaceAsync();
         }
+
+        return changed;
     }
 
-    private async Task ApplyRouteArrivalEventsAsync(IReadOnlyList<JournalEventEnvelope> journalEvents)
+    private void ApplyDraftArrivalResult(
+        FollowRouteArrivalResult result,
+        JournalEventEnvelope journalEvent,
+        string name
+    )
     {
-        bool hadUnsavedChanges = IsDirty;
-        (bool changed, int? reachedIndex, bool restarted) = await ProcessArrivalEventsAsync(journalEvents)
-            .ConfigureAwait(true);
-        if (!changed || loadedRoute is null)
+        ApplyDraft(
+            result.Route.GetNavigationHops(),
+            result.Route.LastReachedIndex,
+            result.Route.IsActive,
+            result.Route.AutoCopy,
+            result.Route.RestockOnlyWhenLow,
+            result.Route.RepeatMode,
+            result.Route.IsReversed
+        );
+        if (result.Restarted)
         {
-            return;
-        }
-
-        if (!hadUnsavedChanges)
-        {
-            ApplyDocument(loadedRoute);
+            CaptureCarrierFuel(journalEvent);
+            StatusMessage = CreateRepeatStatusMessage();
         }
         else
         {
-            RefreshPresentation();
+            StatusMessage = result.Route.IsComplete
+                ? $"Route complete after arriving at {name}."
+                : $"Arrived at hop #{result.ReachedIndex + 1:N0}: {name}.";
         }
-
-        StatusMessage = BuildArrivalStatusMessage(reachedIndex, hadUnsavedChanges, restarted);
-        await RetainWorkspaceAsync();
     }
 
+    private async Task<bool> ApplyRouteArrivalEventsAsync(
+        IReadOnlyList<JournalEventEnvelope> journalEvents,
+        bool recordUnresolved,
+        long? fixedSequence = null
+    )
+    {
+        int beforeRevision = workingRouteRevision;
+        (bool changed, int? reachedIndex, bool restarted) = await ProcessArrivalEventsAsync(
+                journalEvents,
+                recordUnresolved,
+                beforeRevision,
+                fixedSequence
+            )
+            .ConfigureAwait(true);
+        if (!changed || loadedRoute is null || workingRouteRevision != beforeRevision)
+        {
+            return changed;
+        }
+
+        ApplySavedArrivalProgress(loadedRoute);
+        StatusMessage = BuildArrivalStatusMessage(reachedIndex, restarted);
+        await RetainWorkspaceAsync();
+        return true;
+    }
+
+    private void ApplySavedArrivalProgress(FollowRouteDocument route)
+    {
+        if (HasUnsavedPreferenceEdits(route))
+        {
+            ApplyDraft(
+                route.GetNavigationHops(),
+                route.LastReachedIndex,
+                route.IsActive && !route.IsComplete,
+                AutoCopy,
+                RestockOnlyWhenLow,
+                route.RepeatMode,
+                route.IsReversed
+            );
+            return;
+        }
+
+        ApplyDocument(route, incrementLoadGeneration: false);
+    }
+
+    private bool HasUnsavedPreferenceEdits(FollowRouteDocument route) =>
+        route.AutoCopy != AutoCopy
+        || route.RestockOnlyWhenLow != RestockOnlyWhenLow
+        || !string.Equals(route.Notes?.Trim(), draftNotes?.Trim(), StringComparison.Ordinal);
+
     private async Task<(bool Changed, int? ReachedIndex, bool Restarted)> ProcessArrivalEventsAsync(
-        IReadOnlyList<JournalEventEnvelope> journalEvents
+        IReadOnlyList<JournalEventEnvelope> journalEvents,
+        bool recordUnresolved,
+        int beforeRevision,
+        long? fixedSequence = null
     )
     {
         bool changed = false;
         int? reachedIndex = null;
         bool restarted = false;
-        string arrivalEvent = IsFleetCarrierWorkspace ? "CarrierJump" : "FSDJump";
         foreach (JournalEventEnvelope journalEvent in journalEvents)
         {
-            if (
-                !TryGetArrivalTarget(
+            if (workingRouteRevision != beforeRevision || loadedRoute is null)
+            {
+                break;
+            }
+
+            long eventSequence = fixedSequence ?? ++nextCarrierArrivalSequence;
+            if (!TryGetArrivalTarget(journalEvent, loadedRoute.NextHop, out string? name, out long? address))
+            {
+                RecordUnresolvedCarrierArrival(journalEvent, eventSequence, recordUnresolved);
+                continue;
+            }
+
+            FollowRouteDocument routeBeforeArrival = loadedRoute;
+            int beforeLoadGeneration = savedRouteLoadGeneration;
+            FollowRouteArrivalResult result = await routeService.ApplyArrivalAsync(routeBeforeArrival, name, address);
+            if (!result.Changed)
+            {
+                RecordAheadCarrierArrival(
+                    recordUnresolved && workingRouteRevision == beforeRevision,
                     journalEvent,
-                    arrivalEvent,
-                    loadedRoute!.NextHop,
-                    out string? name,
-                    out long? address
+                    eventSequence,
+                    routeBeforeArrival.GetNavigationHops(),
+                    routeBeforeArrival.LastReachedIndex,
+                    name,
+                    address
+                );
+                continue;
+            }
+
+            if (BeforeApplyingCommittedSavedArrivalAsync is { } onCommittedArrival)
+            {
+                await onCommittedArrival(result);
+            }
+
+            if (
+                !ApplyCommittedSavedArrival(
+                    routeBeforeArrival,
+                    result,
+                    journalEvent,
+                    eventSequence,
+                    beforeRevision,
+                    beforeLoadGeneration
                 )
             )
             {
-                continue;
+                break;
             }
 
-            FollowRouteArrivalResult result = await routeService.ApplyArrivalAsync(loadedRoute, name, address);
-            if (!result.Changed)
-            {
-                continue;
-            }
-
-            loadedRoute = result.Route;
-            if (result.Restarted)
-            {
-                ApplyDocument(result.Route);
-                CaptureCarrierFuel(journalEvent);
-            }
             changed = true;
             reachedIndex = result.ReachedIndex;
             restarted = result.Restarted;
@@ -1071,9 +1208,82 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         return (changed, reachedIndex, restarted);
     }
 
+    private bool ApplyCommittedSavedArrival(
+        FollowRouteDocument routeBeforeArrival,
+        FollowRouteArrivalResult result,
+        JournalEventEnvelope journalEvent,
+        long eventSequence,
+        int beforeRevision,
+        int beforeLoadGeneration
+    )
+    {
+        PrunePendingCarrierArrivalsBefore(eventSequence);
+        if (
+            !HasSavedRoute
+            || loadedRoute is not { } current
+            || savedRouteLoadGeneration != beforeLoadGeneration
+            || !HasMatchingSavedRouteBaseline(current, routeBeforeArrival)
+        )
+        {
+            return false;
+        }
+
+        // Preserve concurrent metadata edits (notes, favorite, rename, bio updates) on the same itinerary,
+        // and retain the already-persisted baseline even when newer draft edits stop the remaining batch.
+        FollowRouteDocument merged = ReferenceEquals(current, routeBeforeArrival)
+            ? result.Route
+            : current with
+            {
+                LastReachedIndex = result.Route.LastReachedIndex,
+                IsActive = result.Route.IsActive,
+                IsReversed = result.Route.IsReversed,
+            };
+        loadedRoute = merged;
+        if (workingRouteRevision != beforeRevision)
+        {
+            RefreshPresentation();
+            return false;
+        }
+        if (result.Restarted)
+        {
+            ApplySavedArrivalProgress(merged);
+            CaptureCarrierFuel(journalEvent);
+        }
+        return true;
+    }
+
+    private static bool HasMatchingSavedRouteBaseline(FollowRouteDocument current, FollowRouteDocument baseline) =>
+        ReferenceEquals(current, baseline)
+        || (
+            string.Equals(current.FrontierId, baseline.FrontierId, StringComparison.OrdinalIgnoreCase)
+            && current.Kind == baseline.Kind
+            && current.LastReachedIndex == baseline.LastReachedIndex
+            && current.IsActive == baseline.IsActive
+            && current.IsReversed == baseline.IsReversed
+            && current.RepeatMode == baseline.RepeatMode
+            && HasSameHopItinerary(current.Hops, baseline.Hops)
+        );
+
+    private static bool HasSameHopItinerary(
+        IReadOnlyList<FollowRouteHop> current,
+        IReadOnlyList<FollowRouteHop> baseline
+    ) =>
+        current.Count == baseline.Count
+        && current
+            .Zip(
+                baseline,
+                static (left, right) =>
+                    string.Equals(left.Name, right.Name, StringComparison.OrdinalIgnoreCase)
+                    && left.SystemAddress == right.SystemAddress
+            )
+            .All(static same => same);
+
+    private static bool HasArrivalDestination(JournalEventEnvelope journalEvent) =>
+        !string.IsNullOrWhiteSpace(GetString(journalEvent.Payload, "StarSystem"))
+        || GetInt64(journalEvent.Payload, "SystemAddress") is not null;
+
     private bool TryGetArrivalTarget(
         JournalEventEnvelope journalEvent,
-        string arrivalEvent,
         FollowRouteHop? nextHop,
         out string name,
         out long? address
@@ -1081,26 +1291,25 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     {
         name = string.Empty;
         address = null;
-        if (
-            !string.Equals(journalEvent.EventName, arrivalEvent, StringComparison.Ordinal)
-            || (IsFleetCarrierWorkspace && !carrierObservations.AcceptsArrival(journalEvent, nextHop))
-        )
+        bool isArrival = IsFleetCarrierWorkspace
+            ? journalEvent.EventName is "CarrierJump" or "CarrierLocation"
+            : journalEvent.EventName == "FSDJump";
+        if (!isArrival || (IsFleetCarrierWorkspace && !carrierObservations.AcceptsArrival(journalEvent, nextHop)))
         {
             return false;
         }
 
-        string? systemName = GetString(journalEvent.Payload, "StarSystem");
+        if (!HasArrivalDestination(journalEvent))
+        {
+            return false;
+        }
+
+        name = GetString(journalEvent.Payload, "StarSystem") ?? string.Empty;
         address = GetInt64(journalEvent.Payload, "SystemAddress");
-        if (string.IsNullOrWhiteSpace(systemName) && address is null)
-        {
-            return false;
-        }
-
-        name = systemName ?? string.Empty;
         return true;
     }
 
-    private string BuildArrivalStatusMessage(int? reachedIndex, bool hadUnsavedChanges, bool restarted)
+    private string BuildArrivalStatusMessage(int? reachedIndex, bool restarted)
     {
         FollowRouteDocument route =
             loadedRoute
@@ -1120,13 +1329,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             return $"Route complete after arriving at {name}.";
         }
 
-        string message = $"Arrived at hop #{reachedIndex + 1:N0}: {name}.";
-        if (hadUnsavedChanges)
-        {
-            message += " Unsaved route edits were kept.";
-        }
-
-        return message;
+        return $"Arrived at hop #{reachedIndex + 1:N0}: {name}.";
     }
 
     private async Task ApplyBioArrivalEventsAsync(IReadOnlyList<JournalEventEnvelope> journalEvents)
@@ -1189,7 +1392,13 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
 
         DateTimeOffset now = utcNow();
         double? projectedFuel = CarrierFuelAfterJump;
-        carrierObservations.Apply(journalEvents, null, selectedCarrierKind, draftHops, now);
+        carrierObservations.Apply(
+            journalEvents,
+            carrierObservations.HasSelectedCarrierBaseline ? null : carrierSnapshotSource?.Invoke(),
+            selectedCarrierKind,
+            draftHops,
+            now
+        );
         latestCarrierFuel = carrierObservations.Fuel;
         PresentCarrierFuel();
         bool changed = carrierObservations.Countdown != carrierJumpCountdownState;
@@ -1265,7 +1474,24 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             {
                 return;
             }
-            CaptureCarrierFuel();
+            if (pendingCarrierArrivals.Count > 0)
+            {
+                await arrivalLock.WaitAsync().ConfigureAwait(true);
+                try
+                {
+                    ReadCarrierFuel();
+                    await ReconcilePendingCarrierArrivalsAsync().ConfigureAwait(true);
+                    CaptureCarrierFuel(useCachedSnapshot: true);
+                }
+                finally
+                {
+                    arrivalLock.Release();
+                }
+            }
+            else
+            {
+                CaptureCarrierFuel();
+            }
             StatusMessage = "Carrier fuel recalculated from the current waypoint.";
         }
         catch (Exception exception) when (IsExpectedException(exception))
@@ -1302,6 +1528,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             }
             if (appendToRoute && HasRoute)
             {
+                ClearPendingCarrierArrivals();
                 ApplyDraft([.. draftHops, .. result.Hops], lastReachedIndex, IsActive, AutoCopy, RestockOnlyWhenLow);
             }
             else
@@ -1458,6 +1685,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             return;
         }
 
+        ClearPendingCarrierArrivals();
         int index = hop.Index;
         int nextLastReachedIndex = index <= lastReachedIndex ? lastReachedIndex - 1 : lastReachedIndex;
         ApplyDraft(
@@ -1478,6 +1706,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             return;
         }
 
+        ClearPendingCarrierArrivals();
         FollowRouteDocument updated = FollowRouteProgression.SetProgress(
             CreateSnapshot()!,
             reached ? index : index - 1
@@ -1643,6 +1872,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     /// <summary>Rebases fuel when Undo discards a search forecast or changes the itinerary it forecasts.</summary>
     private void RestoreRouteOnUndo(FollowRouteDocument route, bool requestAutoCopyOwnership = false)
     {
+        ClearPendingCarrierArrivals();
         bool rebaseCarrierFuel =
             IsFleetCarrierWorkspace
             && (
@@ -1669,6 +1899,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             return;
         }
 
+        ClearPendingCarrierArrivals();
         lastReachedIndex = -1;
         isActive = draftHops.Length > 0;
         CaptureCarrierFuel();
@@ -1720,6 +1951,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         try
         {
             IsBusy = true;
+            ClearPendingCarrierArrivals();
             FollowRouteDocument route = await routeService.CreateNewAsync(frontierId);
             HasSavedRoute = false;
             ApplyDocument(route);
@@ -1773,9 +2005,18 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         try
         {
             IsBusy = true;
-            if (HasSavedRoute && loadedRoute is not null)
+            if (HasSavedRoute && loadedRoute is { } beforeSave)
             {
-                loadedRoute = await routeService.SaveNotesAsync(loadedRoute, normalized);
+                FollowRouteDocument savedNotes = await routeService.SaveNotesAsync(beforeSave, normalized);
+                if (loadedRoute is { } current && IsLoadedSavedRoute(savedNotes.FilePath))
+                {
+                    loadedRoute = ReferenceEquals(current, beforeSave)
+                        ? savedNotes
+                        : current with
+                        {
+                            Notes = savedNotes.Notes,
+                        };
+                }
             }
 
             draftNotes = normalized;
@@ -1816,6 +2057,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             string deletedPath = loadedRoute.FilePath;
             await routeService.DeleteAsync(loadedRoute);
             await NotifySharedCarrierRouteDeletedAsync(deletedPath);
+            ClearPendingCarrierArrivals();
             HasSavedRoute = false;
             FollowRouteDocument route = await routeService.CreateNewAsync(frontierId);
             ApplyDocument(route);
@@ -1860,6 +2102,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
                 return;
             }
 
+            ClearPendingCarrierArrivals();
             HasSavedRoute = true;
             ApplyDocument(result.Route, requestAutoCopyOwnership: true);
             CaptureCarrierFuel();
@@ -1917,6 +2160,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
                 isActive: true,
                 currentSystemAddress: currentSystemAddress
             );
+            ClearPendingCarrierArrivals();
             HasSavedRoute = true;
             ApplyDocument(activated, requestAutoCopyOwnership: true);
             CaptureCarrierFuel();
@@ -1980,6 +2224,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
                     }
                 );
             }
+            ClearPendingCarrierArrivals();
             FollowRouteDocument blankRoute = await routeService.CreateNewAsync(frontierId);
             HasSavedRoute = false;
             ApplyDocument(blankRoute);
@@ -2002,32 +2247,50 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
 
     public async Task<bool> SetAutoCopyAsync(bool enabled)
     {
+        long selectionSequence = enabled ? RouteAutoCopySequence.Next() : 0;
+        (bool succeeded, bool notifyAutoCopyOwnership) result;
+        await arrivalLock.WaitAsync().ConfigureAwait(true);
+        try
+        {
+            result = await SetAutoCopyLockedAsync(enabled);
+        }
+        finally
+        {
+            arrivalLock.Release();
+        }
+
+        if (result.notifyAutoCopyOwnership)
+        {
+            NotifyAutoCopySelected(selectionSequence);
+        }
+
+        return result.succeeded;
+    }
+
+    private async Task<(bool Succeeded, bool NotifyAutoCopyOwnership)> SetAutoCopyLockedAsync(bool enabled)
+    {
         await workspaceSave;
         if (frontierId is null || loadedRoute is null || !HasRoute || IsBusy)
         {
             StatusMessage = "Activate a saved route before changing next-hop auto-copy.";
-            return false;
+            return (false, false);
         }
 
         if (!HasSavedRoute)
         {
-            AutoCopy = enabled;
+            bool changed = SetField(ref autoCopy, enabled, nameof(AutoCopy));
+            if (changed)
+            {
+                RefreshPresentation();
+            }
             await RetainWorkspaceAsync();
-            return true;
+            return (true, changed && enabled && HasRoute);
         }
 
-        bool loadedIsActive = loadedRoute.IsActive && loadedRoute.Hops.Count > 0 && !loadedRoute.IsComplete;
-        bool hasTrackingChanges =
-            loadedIsActive != IsActive
-            || loadedRoute.LastReachedIndex != lastReachedIndex
-            || loadedRoute.RepeatMode != repeatMode
-            || loadedRoute.IsReversed != isReversed
-            || loadedRoute.CarrierKind != selectedCarrierKind
-            || loadedRoute.RestockOnlyWhenLow != RestockOnlyWhenLow;
-        if (HasDefinitionChanges || HasNotesChanges || hasTrackingChanges)
+        if (HasUnsavedTrackingEditsForAutoCopy(loadedRoute))
         {
             StatusMessage = "Save or undo the current Route Workspace changes before changing next-hop auto-copy here.";
-            return false;
+            return (false, false);
         }
 
         if (loadedRoute.AutoCopy == enabled && AutoCopy == enabled)
@@ -2035,14 +2298,35 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             StatusMessage = enabled
                 ? "Next-hop auto-copy is already enabled."
                 : "Next-hop auto-copy is already disabled.";
-            return true;
+            return (true, false);
         }
 
+        return await SaveAutoCopyPreferenceAsync(enabled);
+    }
+
+    private bool HasUnsavedTrackingEditsForAutoCopy(FollowRouteDocument route)
+    {
+        bool loadedIsActive = route.IsActive && route.Hops.Count > 0 && !route.IsComplete;
+        return HasDefinitionChanges
+            || HasNotesChanges
+            || loadedIsActive != IsActive
+            || route.LastReachedIndex != lastReachedIndex
+            || route.RepeatMode != repeatMode
+            || route.IsReversed != isReversed
+            || route.CarrierKind != selectedCarrierKind
+            || route.RestockOnlyWhenLow != RestockOnlyWhenLow;
+    }
+
+    private async Task<(bool Succeeded, bool NotifyAutoCopyOwnership)> SaveAutoCopyPreferenceAsync(bool enabled)
+    {
         try
         {
             IsBusy = true;
+            FollowRouteDocument beforeSave = loadedRoute!;
+            int beforeLoadGeneration = savedRouteLoadGeneration;
+            int beforeRevision = workingRouteRevision;
             FollowRouteDocument saved = await routeService.SaveProgressAsync(
-                loadedRoute with
+                beforeSave with
                 {
                     LastReachedIndex = lastReachedIndex,
                     IsActive = IsActive,
@@ -2053,17 +2337,21 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
                     CarrierKind = selectedCarrierKind,
                 }
             );
-            ApplyDocument(saved, requestAutoCopyOwnership: true);
+            if (BeforeApplyingSavedAutoCopyPreferenceAsync is { } onPreferenceSaved)
+            {
+                await onPreferenceSaved(saved);
+            }
+            bool applied = ApplySavedAutoCopyPreference(beforeSave, beforeLoadGeneration, beforeRevision, saved);
             await RetainWorkspaceAsync();
             StatusMessage = enabled
                 ? "Next-hop auto-copy enabled for this route."
                 : "Next-hop auto-copy disabled for this route.";
-            return true;
+            return (true, applied && HasRoute && AutoCopy);
         }
         catch (Exception exception) when (IsExpectedException(exception))
         {
             StatusMessage = "Next-hop auto-copy could not be changed: " + exception.Message;
-            return false;
+            return (false, false);
         }
         finally
         {
@@ -2073,64 +2361,79 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
 
     public async Task DisableAutoCopyForCompetingRouteAsync()
     {
-        await workspaceSave;
-        if (!AutoCopy)
-        {
-            return;
-        }
-
-        if (
-            frontierId is null
-            || loadedRoute is null
-            || !HasSavedRoute
-            || IsBusy
-            || HasDefinitionChanges
-            || HasNotesChanges
-        )
-        {
-            if (!HasSavedRoute && loadedRoute is not null)
-            {
-                loadedRoute = loadedRoute with { AutoCopy = false };
-            }
-
-            AutoCopy = false;
-            StatusMessage =
-                "Next-hop auto-copy was disabled because another Galaxy Map auto-copy setting was selected.";
-            await workspaceSave;
-            return;
-        }
-
+        await arrivalLock.WaitAsync().ConfigureAwait(true);
         try
         {
-            IsBusy = true;
-            FollowRouteDocument saved = await routeService.SaveProgressAsync(
-                loadedRoute with
+            await workspaceSave;
+            if (!AutoCopy)
+            {
+                return;
+            }
+
+            if (
+                frontierId is null
+                || loadedRoute is null
+                || !HasSavedRoute
+                || IsBusy
+                || HasDefinitionChanges
+                || HasNotesChanges
+            )
+            {
+                if (!HasSavedRoute && loadedRoute is not null)
                 {
-                    LastReachedIndex = lastReachedIndex,
-                    IsActive = IsActive,
-                    AutoCopy = false,
-                    RestockOnlyWhenLow = RestockOnlyWhenLow,
-                    RepeatMode = repeatMode,
-                    IsReversed = isReversed,
-                    CarrierKind = selectedCarrierKind,
+                    loadedRoute = loadedRoute with { AutoCopy = false };
                 }
-            );
-            ApplyDocument(saved);
-            await RetainWorkspaceAsync();
-            StatusMessage =
-                "Next-hop auto-copy was disabled because another Galaxy Map auto-copy setting was selected.";
-        }
-        catch (Exception exception) when (IsExpectedException(exception))
-        {
-            AutoCopy = false;
-            StatusMessage =
-                "Next-hop auto-copy was disabled for this session, "
-                + "but the route file could not be updated: "
-                + exception.Message;
+
+                AutoCopy = false;
+                StatusMessage =
+                    "Next-hop auto-copy was disabled because another Galaxy Map auto-copy setting was selected.";
+                await workspaceSave;
+                return;
+            }
+
+            try
+            {
+                IsBusy = true;
+                FollowRouteDocument beforeSave = loadedRoute;
+                int beforeLoadGeneration = savedRouteLoadGeneration;
+                int beforeRevision = workingRouteRevision;
+                FollowRouteDocument saved = await routeService.SaveProgressAsync(
+                    beforeSave with
+                    {
+                        LastReachedIndex = lastReachedIndex,
+                        IsActive = IsActive,
+                        AutoCopy = false,
+                        RestockOnlyWhenLow = RestockOnlyWhenLow,
+                        RepeatMode = repeatMode,
+                        IsReversed = isReversed,
+                        CarrierKind = selectedCarrierKind,
+                    }
+                );
+                if (BeforeApplyingSavedAutoCopyPreferenceAsync is { } onPreferenceSaved)
+                {
+                    await onPreferenceSaved(saved);
+                }
+                ApplySavedAutoCopyPreference(beforeSave, beforeLoadGeneration, beforeRevision, saved);
+                await RetainWorkspaceAsync();
+                StatusMessage =
+                    "Next-hop auto-copy was disabled because another Galaxy Map auto-copy setting was selected.";
+            }
+            catch (Exception exception) when (IsExpectedException(exception))
+            {
+                AutoCopy = false;
+                StatusMessage =
+                    "Next-hop auto-copy was disabled for this session, "
+                    + "but the route file could not be updated: "
+                    + exception.Message;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
         }
         finally
         {
-            IsBusy = false;
+            arrivalLock.Release();
         }
     }
 
@@ -2166,10 +2469,12 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         try
         {
             IsBusy = true;
+            ClearPendingCarrierArrivals();
             FollowRouteLoadResult result = await routeService.LoadAsync(frontierId);
             if (result.Route is null)
             {
                 loadedRoute = null;
+                savedRouteLoadGeneration++;
                 HasSavedRoute = false;
                 ApplyCarrierKind(FollowRouteCarrierKind.Personal);
                 ApplyDraft([], -1, false, false, nextRepeatMode: FollowRouteRepeatMode.None, nextIsReversed: false);
@@ -2287,9 +2592,12 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     {
         if (IsFleetCarrierWorkspace && HasRoute && AutoCopy)
         {
-            AutoCopySelected?.Invoke(this, EventArgs.Empty);
+            NotifyAutoCopySelected();
         }
     }
+
+    private void NotifyAutoCopySelected(long? sequence = null) =>
+        AutoCopySelected?.Invoke(this, new AutoCopySelectedEventArgs(sequence ?? RouteAutoCopySequence.Next()));
 
     private void ApplyImportedHops(
         IReadOnlyList<FollowRouteHop> importedHops,
@@ -2302,6 +2610,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             loadedRoute = loadedRoute with { SourceSpanshKind = sourceKind };
         }
 
+        ClearPendingCarrierArrivals();
         ClearCarrierForecast();
         FollowRouteHop[] nextHops = importedHops.ToArray();
         FleetCarrierFuelSnapshot? carrier = IsFleetCarrierWorkspace ? ReadCarrierFuel() : null;
@@ -2324,13 +2633,59 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         CaptureCarrierFuel(plannedFuel: plannedFuel);
         if (HasRoute && AutoCopy)
         {
-            AutoCopySelected?.Invoke(this, EventArgs.Empty);
+            NotifyAutoCopySelected();
         }
     }
 
-    private void ApplyDocument(FollowRouteDocument route, bool requestAutoCopyOwnership = false)
+    private bool ApplySavedAutoCopyPreference(
+        FollowRouteDocument beforeSave,
+        int beforeLoadGeneration,
+        int beforeRevision,
+        FollowRouteDocument saved
+    )
+    {
+        if (!HasSavedRoute || loadedRoute is not { } current || savedRouteLoadGeneration != beforeLoadGeneration)
+        {
+            return false;
+        }
+
+        // Preserve concurrent metadata replacements (favorite, notes, rename, bio completion)
+        // while retaining every tracking field persisted by this save.
+        FollowRouteDocument merged = ReferenceEquals(current, beforeSave)
+            ? saved
+            : current with
+            {
+                LastReachedIndex = saved.LastReachedIndex,
+                IsActive = saved.IsActive,
+                AutoCopy = saved.AutoCopy,
+                RestockOnlyWhenLow = saved.RestockOnlyWhenLow,
+                RepeatMode = saved.RepeatMode,
+                IsReversed = saved.IsReversed,
+                CarrierKind = saved.CarrierKind,
+            };
+        if (workingRouteRevision != beforeRevision)
+        {
+            loadedRoute = merged;
+            SetField(ref autoCopy, merged.AutoCopy, nameof(AutoCopy));
+            RefreshPresentation();
+            return true;
+        }
+
+        ApplyDocument(merged, requestAutoCopyOwnership: false, incrementLoadGeneration: false);
+        return true;
+    }
+
+    private void ApplyDocument(
+        FollowRouteDocument route,
+        bool requestAutoCopyOwnership = false,
+        bool incrementLoadGeneration = true
+    )
     {
         loadedRoute = route;
+        if (incrementLoadGeneration)
+        {
+            savedRouteLoadGeneration++;
+        }
         draftNotes = route.Notes;
         ApplyCarrierKind(route.CarrierKind);
         ApplyDraft(
@@ -2345,7 +2700,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         RaiseRouteMetadataProperties();
         if (requestAutoCopyOwnership && HasRoute && AutoCopy)
         {
-            AutoCopySelected?.Invoke(this, EventArgs.Empty);
+            NotifyAutoCopySelected();
         }
     }
 

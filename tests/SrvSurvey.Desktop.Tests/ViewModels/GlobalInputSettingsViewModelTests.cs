@@ -166,6 +166,223 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
     }
 
     [Fact]
+    public void MatchesLegacyLinuxPathToConnectedControllerAndPersistsStableIdWhenConfirmed()
+    {
+        string path = Path.Combine(temporaryDirectory, "legacy-linux-path.json");
+        var store = new GlobalInputSettingsStore(path);
+        store.Save(
+            GlobalInputSettings.Default with
+            {
+                ControllerEnabled = true,
+                ControllerDeviceId = "path:/dev/input/event24",
+            }
+        );
+        var connectedDevice = new ControllerDeviceInfo(
+            "usb:4711:0831:0001:WayVR X Button",
+            "WayVR X Button",
+            "Gamepad - USB 4711:0831",
+            1,
+            LegacyPathId: "path:/dev/input/event24"
+        );
+
+        var viewModel = new GlobalInputSettingsViewModel(
+            store,
+            OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
+            new StubControllerDeviceProvider(connectedDevice)
+        );
+
+        ControllerDeviceOptionViewModel option = Assert.Single(viewModel.ControllerDevices);
+        Assert.True(option.IsConnected);
+        Assert.Equal(connectedDevice.Id, option.Id);
+        Assert.Equal(option, viewModel.SelectedController);
+
+        // Matching a legacy volatile path immediately persists the upgraded stable USB ID without requiring ComboBox re-selection.
+        Assert.Equal(connectedDevice.Id, viewModel.CurrentSettings.ControllerDeviceId);
+        Assert.Equal(connectedDevice.Id, store.Load().ControllerDeviceId);
+    }
+
+    [Fact]
+    public void RefreshingAfterReconnectMigratesSavedLegacyLinuxPathAndNotifiesRuntime()
+    {
+        string path = Path.Combine(temporaryDirectory, "legacy-linux-reconnect.json");
+        var store = new GlobalInputSettingsStore(path);
+        store.Save(
+            GlobalInputSettings.Default with
+            {
+                ControllerEnabled = true,
+                ControllerDeviceId = "path:/dev/input/event24",
+            }
+        );
+        var provider = new MutableControllerDeviceProvider();
+        var viewModel = new GlobalInputSettingsViewModel(
+            store,
+            OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
+            provider
+        );
+
+        Assert.Equal("path:/dev/input/event24", store.Load().ControllerDeviceId);
+
+        var connectedDevice = new ControllerDeviceInfo(
+            "usb:4711:0831:0001:WayVR X Button",
+            "WayVR X Button",
+            "Gamepad - USB 4711:0831",
+            1,
+            LegacyPathId: "path:/dev/input/event24"
+        );
+        GlobalInputSettings? notified = null;
+        viewModel.SettingsChanged += (_, args) => notified = args.Settings;
+        provider.Devices = [connectedDevice];
+
+        viewModel.RefreshControllersCommand.Execute(null);
+
+        Assert.Equal(connectedDevice.Id, store.Load().ControllerDeviceId);
+        Assert.Equal(connectedDevice.Id, notified?.ControllerDeviceId);
+        Assert.True(viewModel.SelectedController?.IsConnected);
+    }
+
+    [Fact]
+    public void KeepsFallbackIdentityAcrossDisconnectRefreshAndReconnectForDuplicateControllers()
+    {
+        string path = Path.Combine(temporaryDirectory, "duplicate-no-discriminator.json");
+        var store = new GlobalInputSettingsStore(path);
+        store.Save(
+            GlobalInputSettings.Default with
+            {
+                ControllerEnabled = true,
+                ControllerDeviceId = "path:/dev/input/event8",
+            }
+        );
+        var hardware = new SdlControllerDeviceProvider.ControllerHardwareIdentity(0x045E, 0x028E, 0x0110);
+        ControllerDeviceInfo[] bothDevices = SdlControllerDeviceProvider.BuildDevices([
+            SdlControllerDeviceProvider.CreateDevice(
+                1,
+                "Virtual Pad",
+                "/dev/input/event5",
+                SDL3.SDL.JoystickType.Gamepad,
+                hardware
+            ),
+            SdlControllerDeviceProvider.CreateDevice(
+                2,
+                "Virtual Pad",
+                "/dev/input/event8",
+                SDL3.SDL.JoystickType.Gamepad,
+                hardware
+            ),
+        ]);
+        ControllerDeviceInfo[] onlyDeviceB = SdlControllerDeviceProvider.BuildDevices([
+            SdlControllerDeviceProvider.CreateDevice(
+                2,
+                "Virtual Pad",
+                "/dev/input/event8",
+                SDL3.SDL.JoystickType.Gamepad,
+                hardware
+            ),
+        ]);
+        string expectedAId = bothDevices[0].Id;
+        string expectedBId = bothDevices[1].Id;
+        var provider = new MutableControllerDeviceProvider { Devices = bothDevices };
+
+        var viewModel = new GlobalInputSettingsViewModel(
+            store,
+            OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
+            provider
+        );
+
+        // Legacy event8 migrates to B's distinct fallback ID and stays selectable independently from A.
+        Assert.Equal(2, viewModel.ControllerDevices.Count);
+        Assert.Equal(expectedBId, viewModel.SelectedController?.Id);
+        Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
+
+        viewModel.SelectedController = viewModel.ControllerDevices[0];
+        Assert.Equal(expectedAId, viewModel.SelectedController?.Id);
+        Assert.Equal(expectedAId, store.Load().ControllerDeviceId);
+
+        viewModel.SelectedController = viewModel.ControllerDevices[1];
+        Assert.Equal(expectedBId, viewModel.SelectedController?.Id);
+        Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
+
+        // Disconnecting A and refreshing must preserve B's fallback ID instead of downgrading to a temporarily unique shared USB ID.
+        provider.Devices = onlyDeviceB;
+        viewModel.RefreshControllersCommand.Execute(null);
+        Assert.True(viewModel.SelectedController?.IsConnected);
+        Assert.Equal(expectedBId, viewModel.SelectedController?.Id);
+        Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
+
+        // Reconnecting A and refreshing must keep B connected and selected.
+        provider.Devices = bothDevices;
+        viewModel.RefreshControllersCommand.Execute(null);
+        Assert.True(viewModel.SelectedController?.IsConnected);
+        Assert.Equal(expectedBId, viewModel.SelectedController?.Id);
+        Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
+        Assert.Same(
+            bothDevices[1],
+            SdlControllerDeviceProvider.MatchDevice(bothDevices, store.Load().ControllerDeviceId)
+        );
+    }
+
+    [Fact]
+    public void KeepsPathlessFallbackIdentityAcrossDisconnectRefreshAndReconnect()
+    {
+        string path = Path.Combine(temporaryDirectory, "duplicate-pathless.json");
+        var store = new GlobalInputSettingsStore(path);
+        var hardware = new SdlControllerDeviceProvider.ControllerHardwareIdentity(0x045E, 0x028E, 0x0110);
+        ControllerDeviceInfo[] bothDevices = SdlControllerDeviceProvider.BuildDevices([
+            SdlControllerDeviceProvider.CreateDevice(1, "Virtual Pad", null, SDL3.SDL.JoystickType.Gamepad, hardware),
+            SdlControllerDeviceProvider.CreateDevice(2, "Virtual Pad", null, SDL3.SDL.JoystickType.Gamepad, hardware),
+        ]);
+        ControllerDeviceInfo[] onlyDeviceB = SdlControllerDeviceProvider.BuildDevices([
+            SdlControllerDeviceProvider.CreateDevice(2, "Virtual Pad", null, SDL3.SDL.JoystickType.Gamepad, hardware),
+        ]);
+        var provider = new MutableControllerDeviceProvider { Devices = bothDevices };
+
+        var viewModel = new GlobalInputSettingsViewModel(
+            store,
+            OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
+            provider
+        );
+        viewModel.SelectedController = viewModel.ControllerDevices[1];
+        string expectedBId = bothDevices[1].Id;
+        Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
+
+        provider.Devices = onlyDeviceB;
+        viewModel.RefreshControllersCommand.Execute(null);
+        Assert.True(viewModel.SelectedController?.IsConnected);
+        Assert.Equal(expectedBId, viewModel.SelectedController?.Id);
+        Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
+
+        provider.Devices = bothDevices;
+        viewModel.RefreshControllersCommand.Execute(null);
+        Assert.True(viewModel.SelectedController?.IsConnected);
+        Assert.Equal(expectedBId, viewModel.SelectedController?.Id);
+        Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
+
+        // A previously saved `:instance=2` fallback ID also matches and migrates cleanly to `#instance=2` even when only B is connected.
+        string legacyInstancePath = Path.Combine(temporaryDirectory, "legacy-instance-pathless.json");
+        var legacyStore = new GlobalInputSettingsStore(legacyInstancePath);
+        legacyStore.Save(
+            GlobalInputSettings.Default with
+            {
+                ControllerEnabled = true,
+                ControllerDeviceId = expectedBId.Replace("#instance=", ":instance=", StringComparison.Ordinal),
+            }
+        );
+        var legacyProvider = new MutableControllerDeviceProvider { Devices = onlyDeviceB };
+        var legacyViewModel = new GlobalInputSettingsViewModel(
+            legacyStore,
+            OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
+            legacyProvider
+        );
+        Assert.True(legacyViewModel.SelectedController?.IsConnected);
+        Assert.Equal(expectedBId, legacyViewModel.SelectedController?.Id);
+        Assert.Equal(expectedBId, legacyStore.Load().ControllerDeviceId);
+
+        legacyProvider.Devices = bothDevices;
+        legacyViewModel.RefreshControllersCommand.Execute(null);
+        Assert.True(legacyViewModel.SelectedController?.IsConnected);
+        Assert.Equal(expectedBId, legacyViewModel.SelectedController?.Id);
+    }
+
+    [Fact]
     public void ControllerCannotBeEnabledWithoutSelection()
     {
         GlobalInputSettingsViewModel viewModel = Create(OverlayHostKind.Windows);
@@ -209,6 +426,16 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
         public ControllerDeviceDiscoveryResult Discover()
         {
             return new ControllerDeviceDiscoveryResult(devices, ErrorMessage: null);
+        }
+    }
+
+    private sealed class MutableControllerDeviceProvider : IControllerDeviceProvider
+    {
+        public ControllerDeviceInfo[] Devices { get; set; } = [];
+
+        public ControllerDeviceDiscoveryResult Discover()
+        {
+            return new ControllerDeviceDiscoveryResult(Devices, ErrorMessage: null);
         }
     }
 }

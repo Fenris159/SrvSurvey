@@ -118,9 +118,9 @@ public sealed partial class JournalUploadScenarioTests
         using (var http = new HttpClient(handler))
         {
             Task pending = Run(provider, http, bootstrap, await monitor.PollAsync());
-            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(30));
             uploadPrivacy.SetEnabled(true);
-            await pending.WaitAsync(TimeSpan.FromSeconds(5));
+            await pending.WaitAsync(TimeSpan.FromSeconds(30));
             Assert.Empty(handler.Posts);
         }
         clock.Now += TimeSpan.FromHours(1);

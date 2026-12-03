@@ -3,12 +3,25 @@ using SrvSurvey.Core.Search;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
+internal static class RouteAutoCopySequence
+{
+    private static long next;
+
+    public static long Next() => Interlocked.Increment(ref next);
+}
+
+internal sealed class AutoCopySelectedEventArgs(long sequence) : EventArgs
+{
+    public long Sequence { get; } = sequence;
+}
+
 public sealed class RouteAutoCopyCoordinator : IDisposable
 {
     private readonly RouteWorkspaceViewModel standardRoute;
     private readonly IReadOnlyList<RouteWorkspaceViewModel> carrierRoutes;
     private RouteWorkspaceViewModel? preferredCarrier;
     private readonly IBoxelSearchSession boxel;
+    private readonly Lock claimLock = new();
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "Usage",
@@ -16,7 +29,9 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
         Justification = "The gate may still be released by an in-flight clipboard operation during disposal."
     )]
     private readonly SemaphoreSlim ownershipGate = new(1, 1);
-    private long claimVersion;
+    private long selectionVersion;
+    private object? activeOwner;
+    private long operationVersion;
     private bool disposed;
 
     public RouteAutoCopyCoordinator(
@@ -45,7 +60,7 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
             throw new ArgumentException("The route workspace is not managed by this coordinator.", nameof(source));
         }
 
-        return ClaimRouteAsync(source, Interlocked.Increment(ref claimVersion));
+        return ClaimAtSequenceAsync(source, RouteAutoCopySequence.Next());
     }
 
     public Task ClaimAsync(IBoxelSearchSession source)
@@ -56,39 +71,56 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
             throw new ArgumentException("The boxel search is not managed by this coordinator.", nameof(source));
         }
 
-        return ClaimBoxelAsync(source, Interlocked.Increment(ref claimVersion));
+        if (!CanOwnAutoCopy(source))
+        {
+            return Task.CompletedTask;
+        }
+
+        long version = RouteAutoCopySequence.Next();
+        return TryAdvanceSelection(version, source, out long opVersion)
+            ? ClaimBoxelAsync(source, opVersion)
+            : Task.CompletedTask;
     }
 
     public async Task ReconcileAsync()
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        if (boxel.Current.Search.AutoCopy)
-        {
-            await ClaimAsync(boxel);
-            return;
-        }
-
-        if (CanOwnAutoCopy(standardRoute))
-        {
-            await ClaimAsync(standardRoute);
-            return;
-        }
-
-        RouteWorkspaceViewModel? carrier =
-            preferredCarrier is not null && CanOwnAutoCopy(preferredCarrier)
-                ? preferredCarrier
-                : carrierRoutes.FirstOrDefault(CanOwnAutoCopy);
-        if (carrier is not null)
-        {
-            await ClaimAsync(carrier);
-            return;
-        }
-
-        long version = Interlocked.Increment(ref claimVersion);
+        long opVersion = BeginReconcileOperation();
         await ownershipGate.WaitAsync();
         try
         {
-            await DisableRoutesAsync([standardRoute, .. carrierRoutes], version);
+            if (disposed || !IsCurrentOperation(opVersion))
+            {
+                return;
+            }
+
+            if (boxel.Current.Search.AutoCopy)
+            {
+                SetActiveOwnerIfCurrent(opVersion, boxel);
+                await DisableRoutesAsync([standardRoute, .. carrierRoutes], opVersion);
+                return;
+            }
+
+            if (CanOwnAutoCopy(standardRoute))
+            {
+                SetActiveOwnerIfCurrent(opVersion, standardRoute);
+                await DisableCompetingForRouteLockedAsync(standardRoute, opVersion);
+                return;
+            }
+
+            RouteWorkspaceViewModel? carrier =
+                preferredCarrier is not null && CanOwnAutoCopy(preferredCarrier)
+                    ? preferredCarrier
+                    : carrierRoutes.FirstOrDefault(CanOwnAutoCopy);
+            if (carrier is not null)
+            {
+                SetActiveOwnerIfCurrent(opVersion, carrier);
+                await DisableCompetingForRouteLockedAsync(carrier, opVersion);
+                return;
+            }
+
+            SetActiveOwnerIfCurrent(opVersion, owner: null);
+            await DisableRoutesAsync([standardRoute, .. carrierRoutes], opVersion);
         }
         finally
         {
@@ -125,9 +157,79 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
             )
         );
 
-    private async Task ClaimRouteAsync(RouteWorkspaceViewModel source, long version)
+    private Task ClaimAtSequenceAsync(RouteWorkspaceViewModel source, long sequence)
     {
         if (!CanOwnAutoCopy(source))
+        {
+            return Task.CompletedTask;
+        }
+
+        return TryAdvanceSelection(sequence, source, out long opVersion)
+            ? ClaimRouteAsync(source, opVersion)
+            : DisableIfSupersededAsync(source);
+    }
+
+    private async Task ClaimRouteAsync(RouteWorkspaceViewModel source, long opVersion)
+    {
+        await ownershipGate.WaitAsync();
+        try
+        {
+            if (!IsCurrentOperation(opVersion) || !CanOwnAutoCopy(source))
+            {
+                return;
+            }
+
+            await DisableCompetingForRouteLockedAsync(source, opVersion);
+        }
+        finally
+        {
+            ownershipGate.Release();
+        }
+    }
+
+    private async Task DisableCompetingForRouteLockedAsync(RouteWorkspaceViewModel source, long opVersion)
+    {
+        if (carrierRoutes.Contains(source))
+        {
+            preferredCarrier = source;
+        }
+
+        IEnumerable<RouteWorkspaceViewModel> competingRoutes = ReferenceEquals(source, standardRoute)
+            ? carrierRoutes
+            : [standardRoute];
+        await DisableRoutesAsync(competingRoutes, opVersion);
+        if (!IsCurrentOperation(opVersion))
+        {
+            return;
+        }
+
+        if (boxel.Current.Search.AutoCopy)
+        {
+            await boxel.ExecuteAsync(new SetBoxelAutoCopy(false));
+        }
+    }
+
+    private async Task ClaimBoxelAsync(IBoxelSearchSession source, long opVersion)
+    {
+        await ownershipGate.WaitAsync();
+        try
+        {
+            if (!IsCurrentOperation(opVersion) || !CanOwnAutoCopy(source))
+            {
+                return;
+            }
+
+            await DisableRoutesAsync([standardRoute, .. carrierRoutes], opVersion);
+        }
+        finally
+        {
+            ownershipGate.Release();
+        }
+    }
+
+    private async Task DisableIfSupersededAsync(RouteWorkspaceViewModel source)
+    {
+        if (!IsMutuallyExclusiveWithActiveOwner(source))
         {
             return;
         }
@@ -135,28 +237,9 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
         await ownershipGate.WaitAsync();
         try
         {
-            if (version != Volatile.Read(ref claimVersion) || !CanOwnAutoCopy(source))
+            if (!disposed && source.AutoCopy && IsMutuallyExclusiveWithActiveOwner(source))
             {
-                return;
-            }
-
-            if (carrierRoutes.Contains(source))
-            {
-                preferredCarrier = source;
-            }
-
-            IEnumerable<RouteWorkspaceViewModel> competingRoutes = ReferenceEquals(source, standardRoute)
-                ? carrierRoutes
-                : [standardRoute];
-            await DisableRoutesAsync(competingRoutes, version);
-            if (version != Volatile.Read(ref claimVersion))
-            {
-                return;
-            }
-
-            if (boxel.Current.Search.AutoCopy)
-            {
-                await boxel.ExecuteAsync(new SetBoxelAutoCopy(false));
+                await source.DisableAutoCopyForCompetingRouteAsync();
             }
         }
         finally
@@ -165,34 +248,11 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
         }
     }
 
-    private async Task ClaimBoxelAsync(IBoxelSearchSession source, long version)
-    {
-        if (!CanOwnAutoCopy(source))
-        {
-            return;
-        }
-
-        await ownershipGate.WaitAsync();
-        try
-        {
-            if (version != Volatile.Read(ref claimVersion) || !CanOwnAutoCopy(source))
-            {
-                return;
-            }
-
-            await DisableRoutesAsync([standardRoute, .. carrierRoutes], version);
-        }
-        finally
-        {
-            ownershipGate.Release();
-        }
-    }
-
-    private async Task DisableRoutesAsync(IEnumerable<RouteWorkspaceViewModel> routes, long version)
+    private async Task DisableRoutesAsync(IEnumerable<RouteWorkspaceViewModel> routes, long opVersion)
     {
         foreach (RouteWorkspaceViewModel route in routes)
         {
-            if (version != Volatile.Read(ref claimVersion))
+            if (!IsCurrentOperation(opVersion))
             {
                 return;
             }
@@ -203,14 +263,14 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
         }
     }
 
-    private async void OnRouteAutoCopySelected(object? sender, EventArgs eventArgs)
+    private async void OnRouteAutoCopySelected(object? sender, AutoCopySelectedEventArgs eventArgs)
     {
         if (disposed || sender is not RouteWorkspaceViewModel source || !CanOwnAutoCopy(source))
         {
             return;
         }
 
-        await ClaimAfterPropertyChangeAsync(source);
+        await ClaimAfterPropertyChangeAsync(source, eventArgs.Sequence);
     }
 
     private async void OnBoxelChanged(object? sender, BoxelSearchSessionChangedEventArgs eventArgs)
@@ -234,11 +294,12 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
         Dispatcher.UIThread.Post(async () => await ClaimAfterPropertyChangeAsync(boxel));
     }
 
-    internal async Task ClaimAfterPropertyChangeAsync(RouteWorkspaceViewModel source)
+    internal async Task ClaimAfterPropertyChangeAsync(RouteWorkspaceViewModel source, long? sequence = null)
     {
         try
         {
-            await ClaimAsync(source);
+            ObjectDisposedException.ThrowIf(disposed, this);
+            await ClaimAtSequenceAsync(source, sequence ?? RouteAutoCopySequence.Next());
         }
         catch (ObjectDisposedException) when (disposed)
         {
@@ -258,6 +319,77 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
         {
             // Disposal can race an already-dispatched property notification.
         }
+    }
+
+    private bool TryAdvanceSelection(long version, object? owner, out long opVersion)
+    {
+        lock (claimLock)
+        {
+            if (version <= selectionVersion)
+            {
+                opVersion = 0;
+                return false;
+            }
+
+            selectionVersion = version;
+            activeOwner = owner;
+            opVersion = ++operationVersion;
+            return true;
+        }
+    }
+
+    private long BeginReconcileOperation()
+    {
+        lock (claimLock)
+        {
+            return ++operationVersion;
+        }
+    }
+
+    private void SetActiveOwnerIfCurrent(long opVersion, object? owner)
+    {
+        lock (claimLock)
+        {
+            if (opVersion == operationVersion)
+            {
+                activeOwner = owner;
+            }
+        }
+    }
+
+    private bool IsCurrentOperation(long opVersion)
+    {
+        lock (claimLock)
+        {
+            return opVersion == operationVersion;
+        }
+    }
+
+    private bool IsMutuallyExclusiveWithActiveOwner(RouteWorkspaceViewModel source)
+    {
+        object? owner;
+        lock (claimLock)
+        {
+            owner = activeOwner;
+        }
+
+        if (ReferenceEquals(owner, source))
+        {
+            return false;
+        }
+
+        if (owner is RouteWorkspaceViewModel routeOwner)
+        {
+            bool bothCarriers = carrierRoutes.Contains(source) && carrierRoutes.Contains(routeOwner);
+            return !bothCarriers && CanOwnAutoCopy(routeOwner);
+        }
+
+        if (owner is IBoxelSearchSession boxelOwner)
+        {
+            return CanOwnAutoCopy(boxelOwner);
+        }
+
+        return owner is null;
     }
 
     private static bool CanOwnAutoCopy(RouteWorkspaceViewModel route)
