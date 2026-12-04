@@ -565,6 +565,7 @@ public sealed class EddnSessionPublisherTests
                     ) with
                     {
                         IsVerifiedJournalContinuation = true,
+                        SourceRecordIdentity = Path.GetFileName(part2Path) + ":0",
                     },
                 ],
                 Enabled = true,
@@ -575,10 +576,22 @@ public sealed class EddnSessionPublisherTests
             },
             CancellationToken.None
         );
+        // Switching to an empty .03 while flushing an unterminated verified .02 tail must keep lastJournalPart at 2
+        // (derived from the flushed record's source rather than request.JournalPath) so .03's later header still continues.
         threePartSession.Apply(
             new EddnApplyRequest
             {
-                JournalEvents = [],
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T18:16:30Z","event":"Location","StarSystem":"Part 2 Flushed Tail","SystemAddress":501,"StarPos":[1,2,3]}"""
+                    ) with
+                    {
+                        IsVerifiedJournalContinuation = true,
+                        SourceJournalPath = part2Path,
+                        SourceRecordIdentity = Path.GetFileName(part2Path) + ":128",
+                    },
+                ],
                 Enabled = true,
                 AllowPublishing = true,
                 CommanderName = "Test Cmdr",
@@ -594,10 +607,18 @@ public sealed class EddnSessionPublisherTests
                 [
                     Event(
                         """{"timestamp":"2026-11-17T18:17:00Z","event":"Fileheader","part":3,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
-                    ),
+                    ) with
+                    {
+                        SourceJournalPath = part3Path,
+                        SourceRecordIdentity = Path.GetFileName(part3Path) + ":0",
+                    },
                     Event(
                         """{"timestamp":"2026-11-17T18:17:01Z","event":"Location","StarSystem":"Part 3 Crew","SystemAddress":502,"StarPos":[1,2,3]}"""
-                    ),
+                    ) with
+                    {
+                        SourceJournalPath = part3Path,
+                        SourceRecordIdentity = Path.GetFileName(part3Path) + ":128",
+                    },
                 ],
                 Enabled = true,
                 AllowPublishing = true,

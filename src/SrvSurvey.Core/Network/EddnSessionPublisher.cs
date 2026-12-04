@@ -207,22 +207,20 @@ internal sealed class EddnSessionPublisher : IDisposable
                 continue;
             }
 
-            if (!ProcessJournalEvent(journalEvent, raw, request, published, warnings, requestJournalPart))
+            int? eventJournalPart = GetEnvelopeJournalPartNumber(journalEvent, requestJournalPart);
+            if (!ProcessJournalEvent(journalEvent, raw, request, published, warnings, eventJournalPart))
             {
                 break;
             }
-        }
 
-        if (requestJournalPart.HasValue && request.JournalEvents.Count > 0)
-        {
-            bool hasVerifiedContinuation = request.JournalEvents.Any(journalEvent =>
-                journalEvent.IsVerifiedJournalContinuation
-            );
-            lock (sync)
+            if (eventJournalPart.HasValue)
             {
-                if (lastJournalPart is null || hasVerifiedContinuation)
+                lock (sync)
                 {
-                    lastJournalPart = requestJournalPart;
+                    if (lastJournalPart is null || journalEvent.IsVerifiedJournalContinuation)
+                    {
+                        lastJournalPart = eventJournalPart;
+                    }
                 }
             }
         }
@@ -1279,6 +1277,25 @@ internal sealed class EddnSessionPublisher : IDisposable
         };
 
     private static int? GetJournalPartNumber(string? journalPath) => JournalFilePart.GetPartNumber(journalPath);
+
+    private static int? GetEnvelopeJournalPartNumber(JournalEventEnvelope journalEvent, int? requestJournalPart)
+    {
+        if (JournalFilePart.GetPartNumber(journalEvent.SourceJournalPath) is { } sourcePathPart)
+        {
+            return sourcePathPart;
+        }
+
+        if (journalEvent.SourceRecordIdentity is { Length: > 0 } identity)
+        {
+            int colonIndex = identity.LastIndexOf(':');
+            if (colonIndex > 0 && JournalFilePart.GetPartNumber(identity[..colonIndex]) is { } identityPart)
+            {
+                return identityPart;
+            }
+        }
+
+        return requestJournalPart;
+    }
 
     /// <summary>Tracks journal-confirmed bodies and clears body evidence when leaving a body or changing systems.</summary>
     private void UpdateBodyContextLocked(JObject raw)
