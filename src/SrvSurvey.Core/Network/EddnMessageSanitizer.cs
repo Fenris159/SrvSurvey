@@ -371,7 +371,11 @@ internal static class EddnMessageSanitizer
     {
         prepared = null;
         SanitizeToken(message);
-        NormalizeTimestampToUtc(message);
+        if (!TryNormalizeTimestampToUtc(message))
+        {
+            reason = "timestamp was missing or invalid";
+            return false;
+        }
         if (eventName == CodexEntryEvent && !hasValidCodexStrings(message, out reason))
         {
             return false;
@@ -856,7 +860,11 @@ internal static class EddnMessageSanitizer
 
             case NavrouteEvent:
                 schema = "navroute/1";
-                message = buildNavRoute(companion, context);
+                if (!tryBuildNavRoute(companion, context, out JObject? navRoute, out reason))
+                {
+                    return false;
+                }
+                message = navRoute!;
                 break;
 
             default:
@@ -865,7 +873,11 @@ internal static class EddnMessageSanitizer
         }
 
         SanitizeToken(message);
-        NormalizeTimestampToUtc(message);
+        if (!TryNormalizeTimestampToUtc(message))
+        {
+            reason = "timestamp was missing or invalid";
+            return false;
+        }
         if (!hasRequiredFields(message, eventName, out reason))
         {
             return false;
@@ -924,8 +936,7 @@ internal static class EddnMessageSanitizer
                 OpposingPowerKey,
                 ThreatLevelKey
             );
-            NormalizeTimestampToUtc(signal);
-            if (hasValue(signal, TimestampKey) && hasValue(signal, SignalNameKey))
+            if (TryNormalizeTimestampToUtc(signal) && hasValue(signal, SignalNameKey))
             {
                 signals.Add(signal);
             }
@@ -963,15 +974,8 @@ internal static class EddnMessageSanitizer
     {
         prepared = null;
         string eventName = raw.Value<string>(EventKey)!;
-        if (
-            !hasMatchingLocation(
-                raw,
-                context,
-                eventName is FsdJumpEvent or CarrierJumpEvent or LocationEvent or DockedEvent or ScanEvent
-                    ? StarSystemProperty
-                    : null
-            )
-        )
+        bool requireStarSystem = eventName is FsdJumpEvent or CarrierJumpEvent or LocationEvent;
+        if (!hasMatchingLocation(raw, context, StarSystemProperty, requireSystemName: requireStarSystem))
         {
             reason = TheEventDidNotMatchTrackedSystemMessage;
             return false;
@@ -987,13 +991,18 @@ internal static class EddnMessageSanitizer
             message[StarSystemProperty] = context.location!.systemName;
         }
 
-        if (!TryGetValidStarPosition(message[StarPosProperty], message.Value<string>(StarSystemProperty), out _))
+        string finalSystemName = message.Value<string>(StarSystemProperty)!;
+        if (!TryGetValidStarPosition(message[StarPosProperty], finalSystemName, out _))
         {
             message[StarPosProperty] = position(context.location!);
         }
 
         addFlags(message, context);
-        NormalizeTimestampToUtc(message);
+        if (!TryNormalizeTimestampToUtc(message))
+        {
+            reason = "timestamp was missing or invalid";
+            return false;
+        }
         if (!hasRequiredFields(message, eventName, out reason))
         {
             return false;
@@ -1135,7 +1144,7 @@ internal static class EddnMessageSanitizer
                 )
                 : new JArray(modules.OrderBy(value => value, StringComparer.Ordinal)),
         };
-        addFlags(message, context with { horizons = ReadNullableBoolean(source, "Horizons") ?? context.horizons });
+        addFlags(message, context);
         return message;
     }
 
@@ -1242,7 +1251,7 @@ internal static class EddnMessageSanitizer
             message["allowCobraMkIV"] = allowCobra;
         }
 
-        addFlags(message, context with { horizons = ReadNullableBoolean(source, "Horizons") ?? context.horizons });
+        addFlags(message, context);
         return message;
     }
 
@@ -1289,46 +1298,82 @@ internal static class EddnMessageSanitizer
         return message;
     }
 
-    private static JObject buildNavRoute(JObject source, EddnMessageContext context)
+    private static bool tryBuildNavRoute(
+        JObject source,
+        EddnMessageContext context,
+        out JObject? message,
+        out string reason
+    )
     {
+        message = null;
+        if (source[RouteProperty] is not JArray sourceRoute)
+        {
+            reason = "NavRoute was missing its Route array";
+            return false;
+        }
+
         var route = new JArray();
         long? previousAddress = null;
-        foreach (JToken item in source[RouteProperty] as JArray ?? [])
+        foreach (JToken item in sourceRoute)
         {
-            if (item is not JObject waypoint)
+            if (!TryNormalizeNavRouteHop(item, out JObject? hop, out long systemAddress))
             {
-                continue;
+                reason = "NavRoute contained a malformed waypoint";
+                return false;
             }
 
-            JObject output = select(
-                waypoint,
-                StarSystemProperty,
-                SystemAddressProperty,
-                StarPosProperty,
-                StarClassProperty
-            );
-            string? systemName = output.Value<string>(StarSystemProperty);
-            if (
-                !NavRouteFields.All(field => hasValue(output, field))
-                || !TryReadPositiveInt64(output[SystemAddressProperty], out long systemAddress)
-                || !TryGetValidStarPosition(output[StarPosProperty], systemName, out _)
-                || previousAddress == systemAddress
-            )
+            if (previousAddress == systemAddress)
             {
                 continue;
             }
 
             previousAddress = systemAddress;
-            route.Add(output);
+            route.Add(hop!);
         }
 
-        JObject message = select(source, TimestampKey, EventKey);
+        message = select(source, TimestampKey, EventKey);
         message[RouteProperty] = route;
         addFlags(message, context);
-        return message;
+        reason = string.Empty;
+        return true;
     }
 
-    private static bool hasMatchingLocation(JObject raw, EddnMessageContext context, string? systemNameField = null)
+    private static bool TryNormalizeNavRouteHop(JToken item, out JObject? hop, out long systemAddress)
+    {
+        hop = null;
+        systemAddress = 0;
+        if (item is not JObject waypoint)
+        {
+            return false;
+        }
+
+        JObject output = select(
+            waypoint,
+            StarSystemProperty,
+            SystemAddressProperty,
+            StarPosProperty,
+            StarClassProperty
+        );
+        string? systemName = output.Value<string>(StarSystemProperty);
+        if (
+            !NavRouteFields.All(field => hasValue(output, field))
+            || !TryReadPositiveInt64(output[SystemAddressProperty], out systemAddress)
+            || !TryGetValidStarPosition(output[StarPosProperty], systemName, out _)
+        )
+        {
+            return false;
+        }
+
+        hop = output;
+        return true;
+    }
+
+    private static bool hasMatchingLocation(
+        JObject raw,
+        EddnMessageContext context,
+        string? systemNameField = null,
+        bool requireSystemName = true
+    )
     {
         EddnLocationContext? location = context.location;
         if (
@@ -1346,8 +1391,24 @@ internal static class EddnMessageSanitizer
             return true;
         }
 
-        string? eventName = raw.Value<string>(systemNameField);
-        return !string.IsNullOrWhiteSpace(eventName) && eventName.Equals(location.systemName, StringComparison.Ordinal);
+        JToken? systemNameToken = raw[systemNameField];
+        if (systemNameToken is null || systemNameToken.Type == JTokenType.Null)
+        {
+            return !requireSystemName;
+        }
+
+        if (systemNameToken.Type != JTokenType.String)
+        {
+            return false;
+        }
+
+        string? eventName = systemNameToken.Value<string>();
+        if (string.IsNullOrWhiteSpace(eventName))
+        {
+            return !requireSystemName;
+        }
+
+        return eventName.Equals(location.systemName, StringComparison.Ordinal);
     }
 
     /// <summary>Rejects reports missing the fields required by their selected journal event schema.</summary>
@@ -1734,37 +1795,18 @@ internal static class EddnMessageSanitizer
             );
     }
 
-    private static void NormalizeTimestampToUtc(JObject obj)
+    private static bool TryNormalizeTimestampToUtc(JObject obj)
     {
-        JToken? token = obj[TimestampKey];
-        if (token is null || token.Type == JTokenType.Null)
+        if (!TryParseTimestampToken(obj[TimestampKey], out DateTimeOffset utc))
         {
-            return;
+            return false;
         }
 
-        if (token.Type == JTokenType.String)
-        {
-            string? rawText = token.Value<string>();
-            if (
-                !string.IsNullOrWhiteSpace(rawText)
-                && (
-                    rawText.EndsWith('Z')
-                    || rawText.EndsWith('z')
-                    || rawText.EndsWith("+00:00", StringComparison.Ordinal)
-                )
-            )
-            {
-                return;
-            }
-        }
-
-        if (TryParseTimestampToken(token, out DateTimeOffset utc))
-        {
-            obj[TimestampKey] =
-                utc.Ticks % TimeSpan.TicksPerSecond == 0
-                    ? utc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)
-                    : utc.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture);
-        }
+        obj[TimestampKey] =
+            utc.Ticks % TimeSpan.TicksPerSecond == 0
+                ? utc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)
+                : utc.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture);
+        return true;
     }
 
     private static JArray position(EddnLocationContext location)

@@ -46,6 +46,7 @@ internal sealed class EddnSessionPublisher : IDisposable
     private readonly string softwareName;
     private readonly string softwareVersion;
     private readonly string? journalDirectory;
+    private readonly bool hasJournalSeries;
     private readonly Action<string> log;
     private readonly Func<string, JObject, CancellationToken, Task<EddnCompanionReadResult>> companionReader;
     private readonly CancellationTokenSource disposal = new();
@@ -66,6 +67,10 @@ internal sealed class EddnSessionPublisher : IDisposable
     private string gameVersion;
     private string gameBuild;
     private bool hasEventGameMetadata;
+    private bool hasFileheaderGameVersion;
+    private bool hasFileheaderGameBuild;
+    private bool confirmedBetaClient;
+    private int? lastJournalPart;
     private bool? fileheaderIsLegacy;
     private bool? horizons;
     private bool? odyssey;
@@ -83,7 +88,8 @@ internal sealed class EddnSessionPublisher : IDisposable
         UploadPayloadHeader header,
         string? journalDirectory,
         Action<string>? log = null,
-        Func<string, JObject, CancellationToken, Task<EddnCompanionReadResult>>? companionReader = null
+        Func<string, JObject, CancellationToken, Task<EddnCompanionReadResult>>? companionReader = null,
+        bool hasJournalSeries = false
     )
     {
         ArgumentNullException.ThrowIfNull(sink);
@@ -100,6 +106,7 @@ internal sealed class EddnSessionPublisher : IDisposable
         gameVersion = NormalizeHeaderValue(header.gameversion);
         gameBuild = NormalizeHeaderValue(header.gamebuild);
         this.journalDirectory = journalDirectory;
+        this.hasJournalSeries = hasJournalSeries;
         this.log = log ?? (_ => { });
         this.companionReader =
             companionReader
@@ -183,6 +190,7 @@ internal sealed class EddnSessionPublisher : IDisposable
             );
         }
 
+        int? requestJournalPart = GetJournalPartNumber(request.JournalPath);
         foreach (JournalEventEnvelope journalEvent in request.JournalEvents)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -197,19 +205,17 @@ internal sealed class EddnSessionPublisher : IDisposable
                 continue;
             }
 
-            if (
-                !ProcessJournalEvent(
-                    journalEvent.EventName,
-                    raw,
-                    request,
-                    published,
-                    warnings,
-                    journalEvent.SourceRecordIdentity is null ? null : JournalUploadIdentity.Capture(journalEvent),
-                    journalEvent.IsVerifiedJournalContinuation
-                )
-            )
+            if (!ProcessJournalEvent(journalEvent, raw, request, published, warnings, requestJournalPart))
             {
                 break;
+            }
+        }
+
+        if (requestJournalPart.HasValue)
+        {
+            lock (sync)
+            {
+                lastJournalPart = requestJournalPart;
             }
         }
 
@@ -320,26 +326,40 @@ internal sealed class EddnSessionPublisher : IDisposable
 
     /// <summary>Projects one captured source record with its session context and replay identity.</summary>
     private bool ProcessJournalEvent(
-        string eventName,
+        JournalEventEnvelope journalEvent,
         JObject raw,
         EddnApplyRequest request,
         List<EddnPublishedEvent> published,
         List<string> warnings,
-        string? sourceRecordIdentity,
-        bool isVerifiedContinuation
+        int? requestJournalPart
     )
     {
+        string eventName = journalEvent.EventName;
         if (!MatchesCapturedCommander(eventName, raw, warnings))
         {
             return false;
         }
 
-        CapturedEventState? captured = CaptureEventState(eventName, raw, request, isVerifiedContinuation);
+        if (eventName == "Fileheader")
+        {
+            FlushPendingSignals(published, warnings);
+        }
+
+        CapturedEventState? captured = CaptureEventState(
+            eventName,
+            raw,
+            request,
+            journalEvent.IsVerifiedJournalContinuation,
+            requestJournalPart
+        );
         if (captured is null)
         {
             return false;
         }
 
+        string? sourceRecordIdentity = journalEvent.SourceRecordIdentity is null
+            ? null
+            : JournalUploadIdentity.Capture(journalEvent);
         captured = captured with { SourceRecordIdentity = sourceRecordIdentity };
         if (captured.SignalBatch is not null)
         {
@@ -411,9 +431,56 @@ internal sealed class EddnSessionPublisher : IDisposable
         string eventName,
         JObject raw,
         EddnApplyRequest request,
-        bool isVerifiedContinuation
+        bool isVerifiedContinuation,
+        int? requestJournalPart
     )
     {
+        bool cancelCompanionReads = false;
+        CapturedEventState? captured;
+        if (eventName == "Fileheader")
+        {
+            lock (enqueueSync)
+            {
+                captured = CaptureEventStateLocked(
+                    eventName,
+                    raw,
+                    request,
+                    isVerifiedContinuation,
+                    requestJournalPart,
+                    out cancelCompanionReads
+                );
+            }
+        }
+        else
+        {
+            captured = CaptureEventStateLocked(
+                eventName,
+                raw,
+                request,
+                isVerifiedContinuation,
+                requestJournalPart,
+                out cancelCompanionReads
+            );
+        }
+
+        if (cancelCompanionReads)
+        {
+            ResetCompanionActivity();
+        }
+
+        return captured;
+    }
+
+    private CapturedEventState? CaptureEventStateLocked(
+        string eventName,
+        JObject raw,
+        EddnApplyRequest request,
+        bool isVerifiedContinuation,
+        int? requestJournalPart,
+        out bool cancelCompanionReads
+    )
+    {
+        cancelCompanionReads = false;
         lock (sync)
         {
             if (disposed || !accepting)
@@ -440,7 +507,7 @@ internal sealed class EddnSessionPublisher : IDisposable
             currentStatus = request.AllowSharedData ? request.Status : null;
             UpdateBodyContextLocked(raw);
             statusBodyName = IsStatusBodyCurrent(eventTimestamp) ? currentStatus?.BodyName : null;
-            UpdateSessionMetadataLocked(raw, isVerifiedContinuation);
+            cancelCompanionReads = UpdateSessionMetadataLocked(raw, isVerifiedContinuation, requestJournalPart);
             UpdateCrewMembershipLocked(eventName);
             return new CapturedEventState(
                 signalBatch,
@@ -449,6 +516,25 @@ internal sealed class EddnSessionPublisher : IDisposable
                 isCrewMember,
                 sessionGeneration
             );
+        }
+    }
+
+    private void FlushPendingSignals(List<EddnPublishedEvent> published, List<string> warnings)
+    {
+        SignalBatch? batch;
+        lock (sync)
+        {
+            if (disposed || !accepting)
+            {
+                return;
+            }
+
+            batch = TakeSignalBatchLocked();
+        }
+
+        if (batch is not null)
+        {
+            PublishSignalBatch(batch, published, warnings);
         }
     }
 
@@ -673,6 +759,7 @@ internal sealed class EddnSessionPublisher : IDisposable
                 || !sharingEnabled
                 || publishingSuspended
                 || isCrewMember
+                || confirmedBetaClient
                 || EddnTransport.IsBetaOrAlphaGameClient(gameVersion, gameBuild)
                 || !IsCurrentSessionLocked(expectedSessionGeneration)
             )
@@ -1053,73 +1140,108 @@ internal sealed class EddnSessionPublisher : IDisposable
         }
     }
 
-    private void UpdateSessionMetadataLocked(JObject raw, bool isVerifiedContinuation)
+    private bool UpdateSessionMetadataLocked(JObject raw, bool isVerifiedContinuation, int? requestJournalPart)
     {
         string? eventName = raw.Value<string>(EventProperty);
         if (eventName == "Fileheader")
         {
-            ApplyFileheaderMetadataLocked(raw, isVerifiedContinuation);
-            return;
+            return ApplyFileheaderMetadataLocked(raw, isVerifiedContinuation, requestJournalPart);
         }
 
         if (eventName != "LoadGame")
         {
-            return;
+            return false;
         }
 
-        if (ReadNonWhitespaceString(raw, GameVersionProperty) is { } loadVersion)
+        string? loadVersion = ReadNonWhitespaceString(raw, GameVersionProperty);
+        string? loadBuild = ReadNonWhitespaceString(raw, BuildProperty);
+        if (!hasFileheaderGameVersion && loadVersion is not null)
         {
             gameVersion = loadVersion;
             hasEventGameMetadata = true;
         }
 
-        if (ReadNonWhitespaceString(raw, BuildProperty) is { } loadBuild)
+        if (!hasFileheaderGameBuild && loadBuild is not null)
         {
             gameBuild = loadBuild;
             hasEventGameMetadata = true;
         }
 
+        confirmedBetaClient |=
+            EddnTransport.IsBetaOrAlphaGameClient(loadVersion, loadBuild)
+            || EddnTransport.IsBetaOrAlphaGameClient(gameVersion, gameBuild);
+
         horizons = EddnMessageSanitizer.ReadNullableBoolean(raw, "Horizons");
         odyssey = EddnMessageSanitizer.ReadNullableBoolean(raw, "Odyssey");
+        return false;
     }
 
-    private void ApplyFileheaderMetadataLocked(JObject raw, bool isVerifiedContinuation)
+    private bool ApplyFileheaderMetadataLocked(JObject raw, bool isVerifiedContinuation, int? requestJournalPart)
     {
-        bool isContinuation = isVerifiedContinuation || raw.Value<int?>("part") is > 1;
+        bool isContinuation = IsVerifiedPartContinuationLocked(raw, isVerifiedContinuation, requestJournalPart);
         string? eventVersion = ReadNonWhitespaceString(raw, GameVersionProperty);
         string? eventBuild = ReadNonWhitespaceString(raw, BuildProperty);
         bool? eventIsLegacy = EddnMessageSanitizer.ReadNullableBoolean(raw, "Odyssey") is { } isLive ? !isLive : null;
+        if (requestJournalPart.HasValue)
+        {
+            lastJournalPart = requestJournalPart;
+        }
 
         if (!isContinuation)
         {
             gameVersion = eventVersion ?? string.Empty;
             gameBuild = eventBuild ?? string.Empty;
             hasEventGameMetadata = true;
+            hasFileheaderGameVersion = eventVersion is not null;
+            hasFileheaderGameBuild = eventBuild is not null;
+            confirmedBetaClient = EddnTransport.IsBetaOrAlphaGameClient(gameVersion, gameBuild);
             fileheaderIsLegacy = eventIsLegacy;
             horizons = null;
             odyssey = null;
             isCrewMember = false;
             stationSignatures.Clear();
-            return;
+            sessionGeneration++;
+            return true;
         }
 
-        if (string.IsNullOrEmpty(gameVersion) && eventVersion is not null)
+        if (!hasFileheaderGameVersion && string.IsNullOrEmpty(gameVersion) && eventVersion is not null)
         {
             gameVersion = eventVersion;
             hasEventGameMetadata = true;
+            hasFileheaderGameVersion = true;
         }
 
-        if (string.IsNullOrEmpty(gameBuild) && eventBuild is not null)
+        if (!hasFileheaderGameBuild && string.IsNullOrEmpty(gameBuild) && eventBuild is not null)
         {
             gameBuild = eventBuild;
             hasEventGameMetadata = true;
+            hasFileheaderGameBuild = true;
         }
+
+        confirmedBetaClient |=
+            EddnTransport.IsBetaOrAlphaGameClient(eventVersion, eventBuild)
+            || EddnTransport.IsBetaOrAlphaGameClient(gameVersion, gameBuild);
 
         if (!fileheaderIsLegacy.HasValue && eventIsLegacy.HasValue)
         {
             fileheaderIsLegacy = eventIsLegacy;
         }
+
+        return false;
     }
+
+    private bool IsVerifiedPartContinuationLocked(JObject raw, bool isVerifiedContinuation, int? requestJournalPart) =>
+        isVerifiedContinuation
+        || (
+            hasJournalSeries
+            && requestJournalPart is { } partNumber
+            && partNumber > 1
+            && raw.Value<int?>("part") == partNumber
+            && lastJournalPart is { } previousPart
+            && partNumber > previousPart
+        );
+
+    private static int? GetJournalPartNumber(string? journalPath) => JournalFilePart.GetPartNumber(journalPath);
 
     /// <summary>Tracks journal-confirmed bodies and clears body evidence when leaving a body or changing systems.</summary>
     private void UpdateBodyContextLocked(JObject raw)

@@ -198,6 +198,32 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
         }
     }
 
+    /// <summary>Ends the active capture session and cancels unfinished companion reads without touching durable outbox items.</summary>
+    internal void RetireActiveSession()
+    {
+        lock (applySync)
+        {
+            EddnSessionPublisher? previousSession;
+            lock (sync)
+            {
+                if (disposed || session is null)
+                {
+                    return;
+                }
+
+                previousSession = session;
+                session = null;
+                sessionKey = null;
+            }
+
+            previousSession.Dispose();
+            lock (sync)
+            {
+                ingestionGeneration++;
+            }
+        }
+    }
+
     /// <summary>Serializes companion authorization with session replacement without suspending the durable transport.</summary>
     public void SetCompanionDataAllowed(bool allowed)
     {
@@ -396,7 +422,13 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
             return null;
         }
 
-        var replacement = new EddnSessionPublisher(this, descriptor.Header, descriptor.JournalDirectory, WriteLog);
+        var replacement = new EddnSessionPublisher(
+            this,
+            descriptor.Header,
+            descriptor.JournalDirectory,
+            WriteLog,
+            hasJournalSeries: !string.IsNullOrEmpty(descriptor.Key.JournalSeries)
+        );
         replacement.SetEnabled(enabled);
         replacement.SetSuspended(suspended);
 

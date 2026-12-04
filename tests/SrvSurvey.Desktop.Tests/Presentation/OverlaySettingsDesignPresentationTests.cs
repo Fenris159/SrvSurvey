@@ -179,8 +179,14 @@ public sealed class OverlaySettingsDesignPresentationTests
             editor.Chord = "ALT SHIFT F12";
             Assert.Equal("ALT SHIFT F12", master.Chord);
             Assert.Equal("ALT SHIFT F12", store.Load().Bindings[master.Definition.Action]);
+            editor.Chord = "B4";
+            editor.DeviceId = "usb:231d:0200:0001:VKB Stick";
+            Assert.Equal("B4", master.Chord);
+            Assert.Equal("usb:231d:0200:0001:VKB Stick", master.DeviceId);
+            Assert.Equal("usb:231d:0200:0001:VKB Stick", store.Load().BindingDevices[master.Definition.Action]);
             master.Chord = "CTRL SHIFT F10";
             Assert.Equal("CTRL SHIFT F10", editor.Chord);
+            Assert.Null(editor.DeviceId);
             master.Chord = "CTRL A B";
             Assert.True(master.HasValidationError);
             Assert.Equal("CTRL SHIFT F10", store.Load().Bindings[master.Definition.Action]);
@@ -194,7 +200,9 @@ public sealed class OverlaySettingsDesignPresentationTests
             );
             main.InputSettings.ResetBindingsCommand.Execute(null);
             Assert.Equal(master.Definition.DefaultChord, editor.Chord);
+            Assert.Null(editor.DeviceId);
             Assert.Equal(master.Definition.DefaultChord, store.Load().Bindings[master.Definition.Action]);
+            Assert.Empty(store.Load().BindingDevices);
             Assert.False(master.HasValidationError);
         }
         finally

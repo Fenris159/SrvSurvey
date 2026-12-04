@@ -16,6 +16,7 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
     private string controllerRuntimeStatus;
     private string controllerDiscoveryStatus = string.Empty;
     private string lastActionStatus = string.Empty;
+    private IReadOnlyList<ControllerDeviceInfo> discoveredDevices = [];
     private IReadOnlyList<ControllerDeviceOptionViewModel> controllerDevices = [];
     private ControllerDeviceOptionViewModel? selectedController;
     private KeyboardInputDiagnostics keyboardDiagnostics;
@@ -41,7 +42,9 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
             .All.Select(definition => new InputBindingViewModel(
                 definition,
                 settings.Bindings.GetValueOrDefault(definition.Action) ?? definition.DefaultChord,
-                SaveBinding
+                settings.BindingDevices.GetValueOrDefault(definition.Action),
+                SaveBinding,
+                ResolveBindingDeviceName
             ))
             .ToArray();
         ResetBindingsCommand = new DelegateCommand(ResetBindings);
@@ -285,15 +288,22 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
         get => settings.ControllerEnabled;
         set
         {
+            string? effectiveDeviceId = selectedController?.Id ?? settings.ControllerDeviceId;
             if (
                 value == settings.ControllerEnabled
-                || (value && (!IsControllerAvailable || string.IsNullOrWhiteSpace(settings.ControllerDeviceId)))
+                || (value && (!IsControllerAvailable || string.IsNullOrWhiteSpace(effectiveDeviceId)))
             )
             {
                 return;
             }
 
-            Apply(settings with { ControllerEnabled = value });
+            Apply(
+                settings with
+                {
+                    ControllerEnabled = value,
+                    ControllerDeviceId = value ? effectiveDeviceId : settings.ControllerDeviceId,
+                }
+            );
             OnPropertyChanged();
         }
     }
@@ -364,11 +374,21 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
             : $"Shortcut received: {definition.DisplayName}; it is not available in the current game context.";
     }
 
-    private void SaveBinding(InputBindingViewModel binding, string chord)
+    private void SaveBinding(InputBindingViewModel binding, string chord, string? deviceId)
     {
         var bindings = settings.Bindings.ToDictionary();
         bindings[binding.Definition.Action] = chord;
-        Apply(settings with { Bindings = bindings });
+        var bindingDevices = settings.BindingDevices.ToDictionary();
+        if (InputChord.IsSdlControllerChord(chord) && !string.IsNullOrWhiteSpace(deviceId))
+        {
+            bindingDevices[binding.Definition.Action] = deviceId.Trim();
+        }
+        else
+        {
+            bindingDevices.Remove(binding.Definition.Action);
+        }
+
+        Apply(settings with { Bindings = bindings, BindingDevices = bindingDevices });
     }
 
     private void ResetBindings()
@@ -382,22 +402,25 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
             binding.Reset(bindings[binding.Definition.Action]);
         }
 
-        Apply(settings with { Bindings = bindings });
+        Apply(settings with { Bindings = bindings, BindingDevices = new Dictionary<GlobalInputAction, string>() });
     }
 
     private void RefreshControllerDevices()
     {
         if (!IsControllerAvailable)
         {
+            discoveredDevices = [];
             ControllerDevices = [];
             selectedController = null;
             OnPropertyChanged(nameof(SelectedController));
             OnPropertyChanged(nameof(CanEnableControllerInput));
+            RefreshBindingDeviceLabels();
             ControllerDiscoveryStatus = "SDL controller discovery is unavailable on this platform.";
             return;
         }
 
         ControllerDeviceDiscoveryResult result = controllerDeviceProvider.Discover();
+        discoveredDevices = result.Devices;
         (List<ControllerDeviceOptionViewModel> devices, ControllerDeviceOptionViewModel? configured, bool migrateId) =
             BuildControllerOptions(result.Devices, settings.ControllerDeviceId);
 
@@ -409,6 +432,7 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
         }
         OnPropertyChanged(nameof(SelectedController));
         OnPropertyChanged(nameof(CanEnableControllerInput));
+        RefreshBindingDeviceLabels();
         ControllerDiscoveryStatus =
             result.ErrorMessage
             ?? (
@@ -421,17 +445,82 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
             );
     }
 
+    private void RefreshBindingDeviceLabels()
+    {
+        foreach (InputBindingViewModel binding in Bindings)
+        {
+            binding.RefreshDeviceLabel();
+        }
+    }
+
+    private string? ResolveBindingDeviceName(string? deviceId)
+    {
+        if (string.IsNullOrWhiteSpace(deviceId))
+        {
+            return null;
+        }
+
+        ControllerDeviceInfo? matched = SdlControllerDeviceProvider.MatchDevice(discoveredDevices, deviceId);
+        if (matched is not null)
+        {
+            return matched.Name;
+        }
+
+        string? hardwareName = TryExtractUsbDeviceName(deviceId);
+        return hardwareName is null ? "Disconnected controller" : $"{hardwareName} (disconnected)";
+    }
+
+    private static string? TryExtractUsbDeviceName(string deviceId)
+    {
+        int suffixStart = deviceId.IndexOf('#', StringComparison.Ordinal);
+        string core = suffixStart >= 0 ? deviceId[..suffixStart] : deviceId;
+        string[] parts = core.Split(':', 5);
+        if (
+            parts.Length < 5
+            || !string.Equals(parts[0], "usb", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrWhiteSpace(parts[4])
+        )
+        {
+            return null;
+        }
+
+        return parts[4].Trim();
+    }
+
     private static (
         List<ControllerDeviceOptionViewModel> Devices,
         ControllerDeviceOptionViewModel? Configured,
         bool MigrateId
     ) BuildControllerOptions(IReadOnlyList<ControllerDeviceInfo> discovered, string? configuredId)
     {
+        var allControllersOption = new ControllerDeviceOptionViewModel(
+            SdlControllerDeviceProvider.AllControllersId,
+            "All connected controllers",
+            "Listen to every connected SDL gamepad, joystick, or HOTAS with per-binding device matching.",
+            IsConnected: discovered.Count > 0
+        );
+        var devices = new List<ControllerDeviceOptionViewModel>(discovered.Count + 2) { allControllersOption };
+        if (
+            string.IsNullOrWhiteSpace(configuredId)
+            || SdlControllerDeviceProvider.IsAllControllersSelection(configuredId)
+        )
+        {
+            devices.AddRange(
+                discovered.Select(device => new ControllerDeviceOptionViewModel(
+                    device.Id,
+                    device.Name,
+                    device.Description,
+                    IsConnected: true
+                ))
+            );
+            return (devices, allControllersOption, MigrateId: false);
+        }
+
         ControllerDeviceInfo? matched = SdlControllerDeviceProvider.MatchDevice(discovered, configuredId);
         bool matchedFallback = matched is not null && matched.MatchesFallbackId(configuredId);
         string? targetId = matchedFallback ? matched!.FallbackId : matched?.Id;
-        var devices = discovered
-            .Select(device =>
+        devices.AddRange(
+            discovered.Select(device =>
             {
                 string optionId =
                     matchedFallback && ReferenceEquals(device, matched) && targetId is not null ? targetId : device.Id;
@@ -442,11 +531,11 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
                     IsConnected: true
                 );
             })
-            .ToList();
+        );
         ControllerDeviceOptionViewModel? configured = matched is null
             ? null
             : devices.FirstOrDefault(device => string.Equals(device.Id, targetId, StringComparison.Ordinal));
-        if (configured is null && !string.IsNullOrWhiteSpace(configuredId))
+        if (configured is null)
         {
             configured = new ControllerDeviceOptionViewModel(
                 configuredId,
@@ -457,10 +546,7 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
             devices.Add(configured);
         }
 
-        bool migrateId =
-            matched is not null
-            && configured is not null
-            && !string.Equals(configured.Id, configuredId, StringComparison.Ordinal);
+        bool migrateId = matched is not null && !string.Equals(configured.Id, configuredId, StringComparison.Ordinal);
         return (devices, configured, migrateId);
     }
 

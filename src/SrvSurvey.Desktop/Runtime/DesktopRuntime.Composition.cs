@@ -66,6 +66,7 @@ internal sealed partial class DesktopRuntime
     private ErrorReportWindowCoordinator? errorReportWindowCoordinator;
     private GlobalKeyboardHookService? globalKeyboardHookService;
     private GlobalControllerInputService? globalControllerInputService;
+    private VrControllerInputService? vrControllerInputService;
     private OverlayPresentationSession? overlayPresentationSession;
     private DesktopOverlayController? overlayController;
     private MainWindowViewModel? mainViewModel;
@@ -1107,6 +1108,7 @@ internal sealed partial class DesktopRuntime
             areShortcutsActive,
             suppressShortcuts: suppressShortcuts
         );
+        vrControllerInputService = new VrControllerInputService(inputSettings.CurrentSettings, suppressShortcuts);
         globalKeyboardHookService.StatusChanged += (_, _) => PostKeyboardRuntimeStatus(inputSettings);
         globalControllerInputService.StatusChanged += (_, _) => PostControllerRuntimeStatus(inputSettings);
 
@@ -1114,10 +1116,13 @@ internal sealed partial class DesktopRuntime
         inputSettings.KeyboardDetectionResetRequested += HandleKeyboardDetectionReset;
         inputSettings.SetDesktopShortcutSettingsHandler(globalKeyboardHookService.OpenDesktopShortcutSettingsAsync);
         globalControllerInputService.ActionTriggered += (_, eventArgs) => HandleAction(eventArgs);
+        vrControllerInputService.ActionTriggered += (_, eventArgs) => HandleAction(eventArgs);
+        vrOverlayCoordinator?.SetVrControllerInput(vrControllerInputService);
         inputSettings.SettingsChanged += (_, eventArgs) =>
         {
             globalKeyboardHookService?.Update(eventArgs.Settings);
             globalControllerInputService?.Update(eventArgs.Settings);
+            vrControllerInputService?.Update(eventArgs.Settings);
         };
         inputSettings.UpdateRuntimeStatus(globalKeyboardHookService.Status);
         inputSettings.UpdateControllerRuntimeStatus(globalControllerInputService.Status);
@@ -1225,6 +1230,9 @@ internal sealed partial class DesktopRuntime
         {
             await TryCleanupAsync(() => instanceManager.DisposeAsync().AsTask());
         }
+
+        vrOverlayCoordinator?.SetVrControllerInput(null);
+        vrControllerInputService = null;
 
         GlobalControllerInputService? controllerInput = globalControllerInputService;
         globalControllerInputService = null;

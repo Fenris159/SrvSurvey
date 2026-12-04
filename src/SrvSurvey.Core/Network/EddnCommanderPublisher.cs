@@ -7,11 +7,13 @@ namespace SrvSurvey.Core.Network;
 public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
 {
     private readonly Lock sync = new();
+    private readonly Lock applySync = new();
     private readonly Dictionary<string, EddnPublisher> publishers = new(StringComparer.Ordinal);
     private readonly Func<string, string?, EddnPublisher> create;
     private readonly EddnPublisher legacy;
     private readonly string directory;
     private JournalUploadPrivacy? privacy;
+    private string? activeAccount;
     private bool enabled;
     private bool suspended;
     private bool companionDataAllowed = true;
@@ -49,15 +51,42 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
-        lock (sync)
+        lock (applySync)
         {
-            if (disposed || string.IsNullOrWhiteSpace(request.FrontierId))
+            EddnPublisher? retired = null;
+            EddnPublisher? publisher = null;
+            lock (sync)
             {
-                return Task.FromResult(EddnPublicationResult.Empty);
+                if (disposed)
+                {
+                    return Task.FromResult(EddnPublicationResult.Empty);
+                }
+
+                if (string.IsNullOrWhiteSpace(request.FrontierId))
+                {
+                    if (activeAccount is not null)
+                    {
+                        publishers.TryGetValue(activeAccount, out retired);
+                        activeAccount = null;
+                    }
+                }
+                else
+                {
+                    SetEnabled(request.Enabled);
+                    string account = AccountKey(request.FrontierId);
+                    if (activeAccount is not null && !string.Equals(activeAccount, account, StringComparison.Ordinal))
+                    {
+                        publishers.TryGetValue(activeAccount, out retired);
+                    }
+                    activeAccount = account;
+                    publisher = GetOrCreatePublisher(account);
+                }
             }
-            SetEnabled(request.Enabled);
-            EddnPublisher publisher = GetOrCreatePublisher(AccountKey(request.FrontierId));
-            return publisher.ApplyAsync(request, cancellationToken);
+
+            retired?.RetireActiveSession();
+            return publisher is null
+                ? Task.FromResult(EddnPublicationResult.Empty)
+                : publisher.ApplyAsync(request, cancellationToken);
         }
     }
 
@@ -193,6 +222,7 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
                 return;
             }
             disposed = true;
+            activeAccount = null;
             captured = [legacy, .. publishers.Values];
             publishers.Clear();
         }

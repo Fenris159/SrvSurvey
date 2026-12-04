@@ -1,10 +1,12 @@
-# SrvSurvey-XP 2.1.3.0-rc.77.30
+# SrvSurvey-XP 2.1.3.0-rc.77.31
 
-RC77.30 brings offscreen WayVR live-panel and calibration rendering, controller
+RC77.31 adds multi-controller SDL input with per-device shortcut attribution,
+native OpenXR VR controller button shortcut bindings across WiVRn/Monado and
+Windows VDXR, and EDDN whitelist compliance fixes. It also includes the RC77.30
+improvements: offscreen WayVR live-panel and calibration rendering, controller
 aiming beams across OpenVR and OpenXR, a bundled Khronos OpenXR loader in
-portable Linux packages, reliable personal and squadron Fleet Carrier itinerary
-tracking across docked, on-foot, and remote jumps, and EDDN whitelist
-compliance fixes.
+portable Linux packages, and reliable personal and squadron Fleet Carrier
+itinerary tracking across docked, on-foot, and remote jumps.
 
 ## Before upgrading
 
@@ -16,6 +18,27 @@ explicit reset.
 
 ## What's changed
 
+- **Multi-controller input and per-device shortcut bindings** defaults
+  **Controller input** to **All connected controllers**, monitoring every
+  connected gamepad, joystick, and HOTAS simultaneously with live hotplug
+  support while still allowing single-device selection. Shortcuts now record
+  which controller they were captured on so matching button numbers on separate
+  devices (such as a stick and throttle) trigger distinct actions without
+  colliding, show the assigned device label under shortcut fields in
+  **Settings**, **Theme → Overlay setup**, and **Mining**, silently sync initial
+  button states on attach for latched HOTAS switches, isolate chords per device,
+  keep existing device-free bindings working across controllers, and keep
+  controller device assignments machine-local during profile sync.
+- **OpenXR VR controller button shortcuts** lets you bind native VR controller
+  buttons (`VrLX`, `VrLY`, `VrLMenu`, `VrLStick`, `VrLGrip`, `VrLTrigger`,
+  `VrRA`, `VrRB`, `VrRMenu`, `VrRStick`, `VrRGrip`, `VrRTrigger`) and
+  multi-button chords in any shortcut capture box across Linux OpenXR
+  (WiVRn/Monado) and Windows OpenXR (VDXR/EDVR) on Touch, Index, WMR, Vive, and
+  Simple controller profiles. A low-priority OpenXR action set shares buttons
+  alongside Elite Dangerous, preserves trigger, grip, and stick presses while
+  pointer interaction is active, clears held chords cleanly on focus or session
+  loss, and keeps polling when VR pointer interaction is off so you can bind a
+  VR controller button to **Toggle VR overlay interaction** itself.
 - **Windowless offscreen VR panels and calibration on WayVR** renders live HUD
   panels and VR calibration controls in windowless offscreen Avalonia roots on
   WayVR's private display so WayVR cannot capture or resize individual desktop

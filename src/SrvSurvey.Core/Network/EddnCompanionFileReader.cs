@@ -117,12 +117,19 @@ internal static class EddnCompanionFileReader
             return new EddnCompanionReadResult(null, $"{eventName}.json contained a different event");
         }
 
-        if (!matchesMarket(journalEvent, content))
+        if (!matchesMarket(eventName, journalEvent, content))
         {
             return new EddnCompanionReadResult(null, $"{eventName}.json did not match the event's MarketID");
         }
 
-        if (!isCurrent(journalEvent, content))
+        DateTimeOffset? eventTimestamp = EddnMessageSanitizer.GetEventTimestamp(journalEvent);
+        DateTimeOffset? fileTimestamp = EddnMessageSanitizer.GetEventTimestamp(content);
+        if (!eventTimestamp.HasValue || !fileTimestamp.HasValue)
+        {
+            return new EddnCompanionReadResult(null, $"{eventName}.json did not have a valid timestamp");
+        }
+
+        if (fileTimestamp.Value < eventTimestamp.Value)
         {
             return new EddnCompanionReadResult(null, $"{eventName}.json was older than the journal event");
         }
@@ -130,12 +137,12 @@ internal static class EddnCompanionFileReader
         return new EddnCompanionReadResult(content, null);
     }
 
-    private static bool matchesMarket(JObject journalEvent, JObject content)
+    private static bool matchesMarket(string eventName, JObject journalEvent, JObject content)
     {
         MarketIdInfo expected = EddnMessageSanitizer.ReadMarketId(journalEvent);
         if (expected.Status == MarketIdStatus.Missing)
         {
-            return true;
+            return eventName == "NavRoute";
         }
 
         if (expected.Status == MarketIdStatus.Invalid)
@@ -145,17 +152,5 @@ internal static class EddnCompanionFileReader
 
         MarketIdInfo actual = EddnMessageSanitizer.ReadMarketId(content);
         return actual == expected;
-    }
-
-    private static bool isCurrent(JObject journalEvent, JObject content)
-    {
-        DateTimeOffset? eventTimestamp = EddnMessageSanitizer.GetEventTimestamp(journalEvent);
-        DateTimeOffset? fileTimestamp = EddnMessageSanitizer.GetEventTimestamp(content);
-        if (!eventTimestamp.HasValue || !fileTimestamp.HasValue)
-        {
-            return true;
-        }
-
-        return fileTimestamp.Value >= eventTimestamp.Value;
     }
 }

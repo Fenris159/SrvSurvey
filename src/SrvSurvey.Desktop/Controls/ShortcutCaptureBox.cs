@@ -17,10 +17,19 @@ public sealed class ShortcutCaptureBox : TextBox
         defaultBindingMode: BindingMode.TwoWay
     );
 
+    public static readonly StyledProperty<string?> DeviceIdProperty = AvaloniaProperty.Register<
+        ShortcutCaptureBox,
+        string?
+    >(nameof(DeviceId), null, defaultBindingMode: BindingMode.TwoWay);
+
     private readonly HashSet<Key> heldModifiers = [];
     private readonly ControllerChordTracker controllerTracker = new();
     private Key? heldKey;
     private string originalChord = string.Empty;
+    private string? originalDeviceId;
+    private string? capturingDeviceId;
+    private string? capturingTrackerKey;
+    private bool deviceLocked;
     private string candidateChord = string.Empty;
     private TopLevel? captureTopLevel;
     private bool capturing;
@@ -47,6 +56,12 @@ public sealed class ShortcutCaptureBox : TextBox
         set => SetValue(ChordProperty, value ?? string.Empty);
     }
 
+    public string? DeviceId
+    {
+        get => GetValue(DeviceIdProperty);
+        set => SetValue(DeviceIdProperty, value);
+    }
+
     protected override Type StyleKeyOverride => typeof(TextBox);
 
     internal bool IsCapturing => capturing;
@@ -60,6 +75,10 @@ public sealed class ShortcutCaptureBox : TextBox
 
         capturing = true;
         originalChord = Chord;
+        originalDeviceId = DeviceId;
+        capturingDeviceId = null;
+        capturingTrackerKey = null;
+        deviceLocked = false;
         hasPendingCommit = false;
         candidateChord = string.Empty;
         heldModifiers.Clear();
@@ -153,10 +172,39 @@ public sealed class ShortcutCaptureBox : TextBox
             return;
         }
 
+        string? incomingDeviceId = string.IsNullOrWhiteSpace(change.DeviceId) ? null : change.DeviceId.Trim();
+        string incomingTrackerKey = change.TrackerKey;
+        if (change.IsReset)
+        {
+            HandleControllerReset(incomingTrackerKey);
+            return;
+        }
+
+        if (!deviceLocked)
+        {
+            if (!change.IsPressed)
+            {
+                return;
+            }
+
+            deviceLocked = true;
+            capturingTrackerKey = incomingTrackerKey;
+            capturingDeviceId = incomingDeviceId;
+        }
+        else if (!string.Equals(capturingTrackerKey, incomingTrackerKey, StringComparison.Ordinal))
+        {
+            return;
+        }
+        else if (incomingDeviceId is not null)
+        {
+            capturingDeviceId = incomingDeviceId;
+        }
+
         string? chord = controllerTracker.UpdateToken(change.Token, change.IsPressed);
         if (chord is not null)
         {
-            Commit(chord);
+            string? committedDeviceId = InputChord.IsSdlControllerChord(chord) ? capturingDeviceId : null;
+            Commit(chord, committedDeviceId);
             return;
         }
 
@@ -203,10 +251,37 @@ public sealed class ShortcutCaptureBox : TextBox
         eventArgs.Handled = wasCapturing;
     }
 
-    private void Commit(string chord)
+    private void HandleControllerReset(string incomingTrackerKey)
+    {
+        if (!deviceLocked)
+        {
+            return;
+        }
+
+        bool matchesLockedDevice =
+            string.Equals(capturingTrackerKey, incomingTrackerKey, StringComparison.Ordinal)
+            || (
+                SdlControllerDeviceProvider.IsAllControllersSelection(incomingTrackerKey)
+                && !string.Equals(capturingTrackerKey, VrControllerTokens.DeviceId, StringComparison.Ordinal)
+            );
+        if (!matchesLockedDevice)
+        {
+            return;
+        }
+
+        controllerTracker.Clear();
+        capturingDeviceId = null;
+        capturingTrackerKey = null;
+        deviceLocked = false;
+        candidateChord = string.Empty;
+        UpdateDisplay();
+    }
+
+    private void Commit(string chord, string? deviceId = null)
     {
         EndCapture();
         SetCurrentValue(ChordProperty, chord);
+        SetCurrentValue(DeviceIdProperty, deviceId);
         Text = chord;
         hasPendingCommit = true;
         AttachOutsidePointerHandler();
@@ -220,6 +295,9 @@ public sealed class ShortcutCaptureBox : TextBox
         }
 
         capturing = false;
+        capturingDeviceId = null;
+        capturingTrackerKey = null;
+        deviceLocked = false;
         heldModifiers.Clear();
         heldKey = null;
         controllerTracker.Clear();
@@ -272,6 +350,7 @@ public sealed class ShortcutCaptureBox : TextBox
     private void RevertPendingCommit()
     {
         SetCurrentValue(ChordProperty, originalChord);
+        SetCurrentValue(DeviceIdProperty, originalDeviceId);
         Text = originalChord;
         hasPendingCommit = false;
     }

@@ -1267,6 +1267,102 @@ public sealed class EddnPublisherTests
     }
 
     [Fact]
+    public async Task CommanderSwitchRetiresPreviousCompanionSessionWithoutDroppingDurableMessages()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "SrvSurvey-EddnCommanderSwitch-" + Guid.NewGuid().ToString("N"));
+        string journals = Path.Combine(root, "journals");
+        Directory.CreateDirectory(journals);
+        try
+        {
+            var requests = new List<RecordedRequest>();
+            using var client = new HttpClient(
+                new StubHandler(async request =>
+                {
+                    requests.Add(await RecordAsync(request));
+                    return new HttpResponseMessage(HttpStatusCode.OK);
+                })
+            );
+            using var publisher = new EddnCommanderPublisher(
+                "2.0.95",
+                Path.Combine(root, "accounts"),
+                Path.Combine(root, "legacy.json"),
+                client,
+                automaticProcessing: false
+            );
+
+            // Commander A queues a durable FSDJump and starts a companion read whose file does not yet exist.
+            await publisher.ApplyAsync(
+                new EddnApplyRequest
+                {
+                    JournalEvents =
+                    [
+                        Event(
+                            """{"timestamp":"2026-11-17T12:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                        ),
+                        Event(
+                            """{"timestamp":"2026-11-17T12:00:01Z","event":"LoadGame","Commander":"Cmdr A","FID":"F100","Horizons":true,"Odyssey":true}"""
+                        ),
+                        Event(
+                            """{"timestamp":"2026-11-17T12:00:02Z","event":"Location","StarSystem":"System A","SystemAddress":100,"StarPos":[1,2,3]}"""
+                        ),
+                        Event("""{"timestamp":"2026-11-17T12:00:03Z","event":"Market","MarketID":128000123}"""),
+                    ],
+                    Enabled = true,
+                    AllowPublishing = true,
+                    CommanderName = "Cmdr A",
+                    FrontierId = "F100",
+                    JournalDirectory = journals,
+                    JournalPath = Path.Combine(journals, "Journal.2026-11-17T120000.01.log"),
+                }
+            );
+
+            // Switching to Commander B retires Commander A's active capture session and cancels its pending Market read.
+            await publisher.ApplyAsync(
+                new EddnApplyRequest
+                {
+                    JournalEvents =
+                    [
+                        Event(
+                            """{"timestamp":"2026-11-17T12:01:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                        ),
+                        Event(
+                            """{"timestamp":"2026-11-17T12:01:01Z","event":"LoadGame","Commander":"Cmdr B","FID":"F200","Horizons":true,"Odyssey":true}"""
+                        ),
+                    ],
+                    Enabled = true,
+                    AllowPublishing = true,
+                    CommanderName = "Cmdr B",
+                    FrontierId = "F200",
+                    JournalDirectory = journals,
+                    JournalPath = Path.Combine(journals, "Journal.2026-11-17T120100.01.log"),
+                }
+            );
+
+            // Writing Market.json after the switch must not be captured under Commander A's retired session.
+            await File.WriteAllTextAsync(
+                Path.Combine(journals, "Market.json"),
+                """{"timestamp":"2026-11-17T12:01:05Z","event":"Market","MarketID":128000123,"StationName":"Port B","StationType":"Orbis","StarSystem":"System B","Items":[]}"""
+            );
+
+            // Clearing identity also retires the active session safely without touching durable items.
+            await publisher.ApplyAsync(new EddnApplyRequest { JournalEvents = [], Enabled = true });
+            await publisher.FlushAsync();
+
+            RecordedRequest sent = Assert.Single(requests);
+            Assert.Contains("\"uploaderID\":\"Cmdr A\"", sent.Content, StringComparison.Ordinal);
+            Assert.Contains("\"System A\"", sent.Content, StringComparison.Ordinal);
+            Assert.DoesNotContain("Port B", sent.Content, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public void DisposeCompletesWhenPublisherWasCreatedOnUiSynchronizationContext()
     {
         using var completed = new ManualResetEventSlim();

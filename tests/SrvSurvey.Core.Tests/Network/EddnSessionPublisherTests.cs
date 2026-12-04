@@ -334,6 +334,94 @@ public sealed class EddnSessionPublisherTests
         Assert.Equal("r340000/r0 ", sink.Messages[2].Header.gamebuild);
     }
 
+    [Fact]
+    public async Task NonContinuationFileheaderCancelsPendingCompanionReadsAndPreservesFileheaderMetadataOverLoadGame()
+    {
+        var sink = new RecordingSink();
+        var readerStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowReaderFinish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool cancelled = false;
+        using var session = new EddnSessionPublisher(
+            sink,
+            new UploadPayloadHeader("Test Cmdr", "4.4.2.1", "r339999/r0 ", "2.0.95"),
+            journalDirectory: Path.GetTempPath(),
+            companionReader: async (_, _, cancellationToken) =>
+            {
+                readerStarted.TrySetResult();
+                try
+                {
+                    await allowReaderFinish.Task.WaitAsync(cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    cancelled = true;
+                    throw;
+                }
+
+                return new EddnCompanionReadResult(
+                    JObject.Parse(
+                        """{"timestamp":"2026-11-17T12:00:05Z","event":"Market","MarketID":128000123,"StationName":"Port","StarSystem":"Test A","Items":[]}"""
+                    ),
+                    null
+                );
+            }
+        );
+        session.SetEnabled(true);
+
+        session.Apply(
+            Request(
+                Event(
+                    """{"timestamp":"2026-11-17T12:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                ),
+                Event("""{"timestamp":"2026-11-17T12:00:01Z","event":"Market","MarketID":128000123}""")
+            ),
+            CancellationToken.None
+        );
+        await readerStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // A raw part:2 header without a verified journal series must reset and cancel the in-flight companion read.
+        session.Apply(
+            Request(
+                Event(
+                    """{"timestamp":"2026-11-17T12:05:00Z","event":"Fileheader","part":2,"gameversion":"4.4.1.0","build":"r332668/r0 ","Odyssey":true}"""
+                ),
+                // A LoadGame with a different live build must not overwrite Fileheader's known-beta pair.
+                Event(
+                    """{"timestamp":"2026-11-17T12:05:01Z","event":"LoadGame","Commander":"Test Cmdr","gameversion":"4.4.2.1","build":"r339999/r0 ","Horizons":true,"Odyssey":true}"""
+                ),
+                Event(
+                    """{"timestamp":"2026-11-17T12:05:02Z","event":"Location","StarSystem":"Beta System","SystemAddress":555,"StarPos":[1,2,3]}"""
+                )
+            ),
+            CancellationToken.None
+        );
+        allowReaderFinish.TrySetResult();
+        await session.WaitForCompanionReadsAsync();
+
+        Assert.True(cancelled);
+        Assert.Empty(sink.Messages);
+
+        // Switching to a live Fileheader restores publishing and keeps Fileheader version/build authoritative over LoadGame.
+        session.Apply(
+            Request(
+                Event(
+                    """{"timestamp":"2026-11-17T12:10:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                ),
+                Event(
+                    """{"timestamp":"2026-11-17T12:10:01Z","event":"LoadGame","Commander":"Test Cmdr","gameversion":"4.0.0.1809","build":"r305000/r0 ","Horizons":true,"Odyssey":true}"""
+                ),
+                Event(
+                    """{"timestamp":"2026-11-17T12:10:02Z","event":"Location","StarSystem":"Live System","SystemAddress":777,"StarPos":[4,5,6]}"""
+                )
+            ),
+            CancellationToken.None
+        );
+
+        RecordedMessage live = Assert.Single(sink.Messages);
+        Assert.Equal("4.4.2.1", live.Header.gameversion);
+        Assert.Equal("r339999/r0 ", live.Header.gamebuild);
+    }
+
     private static EddnSessionPublisher CreateSession(
         RecordingSink sink,
         Func<string, JObject, CancellationToken, Task<EddnCompanionReadResult>>? companionReader = null,

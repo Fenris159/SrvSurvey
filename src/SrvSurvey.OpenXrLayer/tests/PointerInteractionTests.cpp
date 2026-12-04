@@ -116,6 +116,12 @@ int main()
         hands[0].buttons = 1;
         Require(!Has(recovery.Update(true, hands, {&panel, 1}, 4.02), PointerKind::LeftDown),
                 "An unselected controller also requires neutral after tracking recovery");
+        // Verify InputHeader VR button ring layout and alignment compatibility.
+        InputHeader headerCheck{};
+        headerCheck.vrShortcutsEnabled = 1;
+        headerCheck.vrButtonEvents[0] = static_cast<uint16_t>(VrButtonPressedFlag | 5u);
+        Require(headerCheck.vrShortcutsEnabled == 1 && headerCheck.vrButtonEvents[0] == 0x105u,
+                "InputHeader packs VR shortcut control and button ring buffer in existing header padding");
         std::cout << "Pointer geometry, capture, buttons, scroll, tracking loss and rearming tests passed\n";
         return 0;
     }

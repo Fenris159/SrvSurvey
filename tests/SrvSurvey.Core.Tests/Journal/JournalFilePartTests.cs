@@ -44,5 +44,9 @@ public sealed class JournalFilePartTests
             OperatingSystem.IsWindows() ? Path.GetFullPath(plainFile).ToUpperInvariant() : Path.GetFullPath(plainFile),
             JournalFilePart.GetSeriesKey(plainFile)
         );
+        Assert.Equal(1, JournalFilePart.GetPartNumber(part1));
+        Assert.Equal(2, JournalFilePart.GetPartNumber(part2));
+        Assert.Null(JournalFilePart.GetPartNumber(plainFile));
+        Assert.Null(JournalFilePart.GetPartNumber(null));
     }
 }

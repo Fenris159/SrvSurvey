@@ -459,7 +459,7 @@ public sealed class ProfileSyncStoreTests
             """
             {"Version":1,"Theme":"blue-dark","OverlayBehavior":{"KeepWhenGameLosesFocus":true,"PreferredMonitor":"DP-1","BypassWindowManagement":true},
              "WaylandCapture":{"Enabled":true},"Screenshots":{"UseAutomaticSourceFolder":false,"SourceFolder":"/capture-source","TargetFolder":"/capture-output"},"SurfaceMining":{"Detection":{"Width":100},"AutoClearRigsOnShipBoarding":true},
-             "Input":{"Bindings":{"map":"ALT M"},"ControllerDeviceId":"device"},
+             "Input":{"Bindings":{"map":"ALT M","toggleVrOverlayInteraction":"B4"},"BindingDevices":{"toggleVrOverlayInteraction":"usb:231d:0200:0001:VKB Stick"},"ControllerDeviceId":"device"},
              "Colonization":{"Enabled":true,"ApiKey":"secret","PendingContributions":[1]},"Inara":{"ApiKey":"secret"},"Journal":{"Directories":["/journal"]}}
             """
         );
@@ -493,6 +493,18 @@ public sealed class ProfileSyncStoreTests
         );
         Assert.Contains(Key("config", "cross-platform-ui.json", "/Theme"), snapshot.Portable.Keys);
         Assert.Contains(Key("config", "cross-platform-ui.json", "/Input/Bindings/map"), snapshot.Portable.Keys);
+        Assert.Contains(
+            Key("config", "cross-platform-ui.json", "/Input/Bindings/toggleVrOverlayInteraction"),
+            snapshot.Portable.Keys
+        );
+        Assert.DoesNotContain(
+            Key("config", "cross-platform-ui.json", "/Input/BindingDevices/toggleVrOverlayInteraction"),
+            snapshot.Portable.Keys
+        );
+        Assert.Contains(
+            Key("config", "cross-platform-ui.json", "/Input/BindingDevices/toggleVrOverlayInteraction"),
+            snapshot.Machine.Keys
+        );
         Assert.Contains(Key("config", "cross-platform-ui.json", "/WaylandCapture/Enabled"), snapshot.Machine.Keys);
         Assert.Contains(Key("data", "plotters.json", "/Panel"), snapshot.Machine.Keys);
         ProfileSyncStore.ValidateScope(snapshot);

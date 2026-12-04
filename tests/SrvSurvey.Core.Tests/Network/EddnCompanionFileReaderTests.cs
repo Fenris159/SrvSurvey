@@ -129,6 +129,48 @@ public sealed class EddnCompanionFileReaderTests
         Assert.Contains(expectedError, result.error);
     }
 
+    [Fact]
+    public async Task RejectsInvalidTimestampsAndStationNotificationsWithoutMarketId()
+    {
+        using var folder = new TemporaryFolder();
+        await File.WriteAllTextAsync(
+            Path.Combine(folder.path, "Market.json"),
+            """{"timestamp":"not-a-dateZ","event":"Market","MarketID":42,"Items":[]}"""
+        );
+        var validNotification = JObject.Parse(
+            """{"timestamp":"2026-07-28T12:00:00Z","event":"Market","MarketID":42}"""
+        );
+        EddnCompanionReadResult invalidFileTimestamp = await EddnCompanionFileReader.read(
+            folder.path,
+            validNotification,
+            retrySchedule: []
+        );
+        Assert.False(invalidFileTimestamp.isSuccess);
+        Assert.Contains("timestamp", invalidFileTimestamp.error);
+
+        await File.WriteAllTextAsync(
+            Path.Combine(folder.path, "Market.json"),
+            """{"timestamp":"2026-07-28T12:00:01Z","event":"Market","MarketID":42,"Items":[]}"""
+        );
+        var invalidEventTimestamp = JObject.Parse("""{"timestamp":"not-a-dateZ","event":"Market","MarketID":42}""");
+        EddnCompanionReadResult missingEventTime = await EddnCompanionFileReader.read(
+            folder.path,
+            invalidEventTimestamp,
+            retrySchedule: []
+        );
+        Assert.False(missingEventTime.isSuccess);
+        Assert.Contains("timestamp", missingEventTime.error);
+
+        var missingMarketId = JObject.Parse("""{"timestamp":"2026-07-28T12:00:00Z","event":"Market"}""");
+        EddnCompanionReadResult missingMarket = await EddnCompanionFileReader.read(
+            folder.path,
+            missingMarketId,
+            retrySchedule: []
+        );
+        Assert.False(missingMarket.isSuccess);
+        Assert.Contains("MarketID", missingMarket.error);
+    }
+
     private sealed class TemporaryFolder : IDisposable
     {
         internal readonly string path = Path.Combine(

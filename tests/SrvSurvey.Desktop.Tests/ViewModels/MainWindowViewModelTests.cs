@@ -5966,6 +5966,173 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
+    public async Task FlushedBetaTailAndContinuationSwitchDoNotLeakIntoNextLiveEddnSession()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-eddn-beta-tail-{Guid.NewGuid():N}");
+        try
+        {
+            string journals = Path.Combine(root, "journals");
+            Directory.CreateDirectory(journals);
+            var paths = new AppDataPaths(
+                Path.Combine(root, "config"),
+                Path.Combine(root, "profile"),
+                Path.Combine(root, "cache"),
+                []
+            );
+            var switcher = new MutableGameWindowSwitcher { AvailableWindowCount = 1 };
+            var uploadedPayloads = new List<string>();
+            using var httpClient = new HttpClient(
+                new EddnRecordingHttpMessageHandler(async request =>
+                {
+                    byte[] compressed = await request.Content!.ReadAsByteArrayAsync();
+                    using var gzip = new System.IO.Compression.GZipStream(
+                        new MemoryStream(compressed),
+                        System.IO.Compression.CompressionMode.Decompress
+                    );
+                    using var reader = new StreamReader(gzip);
+                    uploadedPayloads.Add(await reader.ReadToEndAsync());
+                    return new HttpResponseMessage(System.Net.HttpStatusCode.OK);
+                })
+            );
+            using var eddnPublisher = new EddnCommanderPublisher(
+                "2.1.3.0",
+                Path.Combine(root, "eddn-accounts"),
+                Path.Combine(root, "eddn-legacy.json"),
+                httpClient,
+                automaticProcessing: false
+            );
+            using MainWindowViewModel viewModel = MainWindowViewModelTestBuilder.Create(
+                journals,
+                builder =>
+                    builder.WithAppDataPaths(paths).WithGameWindowSwitcher(switcher).WithEddnPublisher(eddnPublisher)
+            );
+            viewModel.NetworkPrivacy.EddnUploadEnabled = true;
+
+            DateTime baseTime = DateTime.UtcNow.AddMinutes(-5);
+            // Start in a known-beta journal series (.01 -> .02 verified continuation) ending with an unterminated FSDJump.
+            string betaPart1 = Path.Combine(journals, "Journal.2026-10-01T100000.01.log");
+            await File.WriteAllTextAsync(
+                betaPart1,
+                "{\"timestamp\":\"2026-10-01T10:00:00Z\",\"event\":\"Fileheader\",\"part\":1,\"gameversion\":\"4.4.1.0\",\"build\":\"r332668/r0 \",\"Odyssey\":true}\n"
+                    + "{\"timestamp\":\"2026-10-01T10:00:01Z\",\"event\":\"Commander\",\"Name\":\"Cmdr Beta\",\"FID\":\"F100\"}\n"
+                    + "{\"timestamp\":\"2026-10-01T10:00:02Z\",\"event\":\"LoadGame\",\"Commander\":\"Cmdr Beta\",\"FID\":\"F100\",\"Horizons\":true,\"Odyssey\":true}\n"
+                    + "{\"timestamp\":\"2026-10-01T10:00:03Z\",\"event\":\"Location\",\"StarSystem\":\"Sol\",\"SystemAddress\":10477373803,\"StarPos\":[0,0,0]}\n"
+                    + "{\"timestamp\":\"2026-10-01T10:05:00Z\",\"event\":\"Continued\",\"Part\":2}\n"
+            );
+            File.SetLastWriteTimeUtc(betaPart1, baseTime);
+            await viewModel.RefreshAsync();
+
+            string betaPart2 = Path.Combine(journals, "Journal.2026-10-01T100000.02.log");
+            await File.WriteAllTextAsync(
+                betaPart2,
+                "{\"timestamp\":\"2026-10-01T10:05:01Z\",\"event\":\"Fileheader\",\"part\":2,\"gameversion\":\"4.4.1.0\",\"build\":\"r332668/r0 \",\"Odyssey\":true}\n"
+                    + "{\"timestamp\":\"2026-10-01T10:06:00Z\",\"event\":\"FSDJump\",\"StarSystem\":\"Beta Destination\",\"SystemAddress\":200,\"StarPos\":[10,20,30]}"
+            );
+            File.SetLastWriteTimeUtc(betaPart2, baseTime.AddSeconds(10));
+            await viewModel.RefreshAsync();
+
+            // Switching from the verified .02 continuation to a new empty live .01 file flushes the beta FSDJump
+            // (which still carries IsVerifiedJournalContinuation = true). It must be suppressed as beta and must NOT
+            // prevent resetting the stale beta version/build on the new empty live journal.
+            string liveJournal = Path.Combine(journals, "Journal.2026-11-17T180000.01.log");
+            await File.WriteAllTextAsync(liveJournal, string.Empty);
+            File.SetLastWriteTimeUtc(liveJournal, baseTime.AddSeconds(20));
+            await viewModel.RefreshAsync();
+            await eddnPublisher.FlushAsync();
+            Assert.Empty(uploadedPayloads);
+
+            // Once the live journal writes its own events without repeating beta metadata, live events upload cleanly.
+            await File.WriteAllTextAsync(
+                liveJournal,
+                """
+                {"timestamp":"2026-11-17T18:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}
+                {"timestamp":"2026-11-17T18:00:01Z","event":"Commander","Name":"Cmdr Live","FID":"F200"}
+                {"timestamp":"2026-11-17T18:00:02Z","event":"LoadGame","Commander":"Cmdr Live","FID":"F200","Horizons":true,"Odyssey":true}
+                {"timestamp":"2026-11-17T18:00:03Z","event":"Location","StarSystem":"Live Origin","SystemAddress":300,"StarPos":[4,5,6]}
+
+                """
+            );
+            File.SetLastWriteTimeUtc(liveJournal, baseTime.AddSeconds(30));
+            await viewModel.RefreshAsync();
+            await eddnPublisher.FlushAsync();
+
+            string uploaded = Assert.Single(uploadedPayloads);
+            using var document = JsonDocument.Parse(uploaded);
+            JsonElement header = document.RootElement.GetProperty("header");
+            JsonElement message = document.RootElement.GetProperty("message");
+            Assert.Equal("Cmdr Live", header.GetProperty("uploaderID").GetString());
+            Assert.Equal("4.4.2.1", header.GetProperty("gameversion").GetString());
+            Assert.Equal("r339999/r0 ", header.GetProperty("gamebuild").GetString());
+            Assert.Equal("Live Origin", message.GetProperty("StarSystem").GetString());
+
+            // Now buffer an unterminated live FSDJump for Cmdr Live, then switch directly to a populated journal for Cmdr Second.
+            await File.AppendAllTextAsync(
+                liveJournal,
+                "{\"timestamp\":\"2026-11-17T18:05:00Z\",\"event\":\"FSDJump\",\"StarSystem\":\"Cmdr Live Jump\",\"SystemAddress\":301,\"StarPos\":[7,8,9]}"
+            );
+            File.SetLastWriteTimeUtc(liveJournal, baseTime.AddSeconds(40));
+            await viewModel.RefreshAsync();
+
+            string secondLiveJournal = Path.Combine(journals, "Journal.2026-11-17T181000.01.log");
+            await File.WriteAllTextAsync(
+                secondLiveJournal,
+                """
+                {"timestamp":"2026-11-17T18:10:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.2","build":"r340000/r0 ","Odyssey":true}
+                {"timestamp":"2026-11-17T18:10:01Z","event":"Commander","Name":"Cmdr Second","FID":"F300"}
+                {"timestamp":"2026-11-17T18:10:02Z","event":"LoadGame","Commander":"Cmdr Second","FID":"F300","Horizons":true,"Odyssey":true}
+                {"timestamp":"2026-11-17T18:10:03Z","event":"Location","StarSystem":"Second Origin","SystemAddress":400,"StarPos":[11,12,13]}
+
+                """
+            );
+            File.SetLastWriteTimeUtc(secondLiveJournal, baseTime.AddSeconds(50));
+            await viewModel.RefreshAsync();
+            await eddnPublisher.FlushAsync();
+
+            Assert.Equal(3, uploadedPayloads.Count);
+            using var flushedDoc = JsonDocument.Parse(uploadedPayloads[1]);
+            Assert.Equal(
+                "Cmdr Live",
+                flushedDoc.RootElement.GetProperty("header").GetProperty("uploaderID").GetString()
+            );
+            Assert.Equal(
+                "4.4.2.1",
+                flushedDoc.RootElement.GetProperty("header").GetProperty("gameversion").GetString()
+            );
+            Assert.Equal(
+                "Cmdr Live Jump",
+                flushedDoc.RootElement.GetProperty("message").GetProperty("StarSystem").GetString()
+            );
+
+            using var secondDoc = JsonDocument.Parse(uploadedPayloads[2]);
+            Assert.Equal(
+                "Cmdr Second",
+                secondDoc.RootElement.GetProperty("header").GetProperty("uploaderID").GetString()
+            );
+            Assert.Equal("4.4.2.2", secondDoc.RootElement.GetProperty("header").GetProperty("gameversion").GetString());
+            Assert.Equal(
+                "Second Origin",
+                secondDoc.RootElement.GetProperty("message").GetProperty("StarSystem").GetString()
+            );
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
+        }
+    }
+
+    private sealed class EddnRecordingHttpMessageHandler(Func<HttpRequestMessage, Task<HttpResponseMessage>> respond)
+        : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        ) => respond(request);
+    }
+
+    [Fact]
     public async Task CargoProjectionAppliesJournalDeltasAndRequiresFreshFileAfterAmbiguity()
     {
         string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-main-cargo-projection-{Guid.NewGuid():N}");

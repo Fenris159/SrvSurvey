@@ -14,6 +14,10 @@ public sealed record GlobalInputSettings(
     /// <summary>Keeps Automatic as the default for existing profiles while allowing a per-instance override.</summary>
     public KeyboardInputMode KeyboardSource { get; init; }
 
+    /// <summary>Optional per-action SDL controller device IDs so chords from different sticks or pads do not collide.</summary>
+    public IReadOnlyDictionary<GlobalInputAction, string> BindingDevices { get; init; } =
+        FrozenDictionary<GlobalInputAction, string>.Empty;
+
     public static GlobalInputSettings Default { get; } =
         new(
             KeyboardEnabled: false,
@@ -66,6 +70,8 @@ public sealed class GlobalInputSettingsStore
             MigrateMiningBindings(storedBindings, bindings);
         }
 
+        Dictionary<GlobalInputAction, string> bindingDevices = LoadBindingDevices(input, bindings);
+
         return new GlobalInputSettings(
             GetBoolean(input, "KeyboardEnabled"),
             GetBoolean(input, "ControllerEnabled"),
@@ -77,6 +83,7 @@ public sealed class GlobalInputSettingsStore
                 Enum.TryParse(GetString(input, "KeyboardSource"), out KeyboardInputMode mode) && Enum.IsDefined(mode)
                     ? mode
                     : KeyboardInputMode.Automatic,
+            BindingDevices = bindingDevices,
         };
     }
 
@@ -111,12 +118,67 @@ public sealed class GlobalInputSettingsStore
                 bindings.Remove($"miningRig{number}");
             }
 
+            SaveBindingDevices(input, settings);
+
             root["Version"] = 1;
             input["KeyboardEnabled"] = settings.KeyboardEnabled;
             input["KeyboardSource"] = settings.KeyboardSource.ToString();
             input["ControllerEnabled"] = settings.ControllerEnabled;
             input["ControllerDeviceId"] = settings.ControllerDeviceId;
         });
+    }
+
+    private static Dictionary<GlobalInputAction, string> LoadBindingDevices(
+        JsonObject input,
+        IReadOnlyDictionary<GlobalInputAction, string> bindings
+    )
+    {
+        var result = new Dictionary<GlobalInputAction, string>();
+        if (input["BindingDevices"] is not JsonObject storedDevices)
+        {
+            return result;
+        }
+
+        foreach (KeyValuePair<string, JsonNode?> entry in storedDevices)
+        {
+            if (
+                entry.Value is JsonValue value
+                && value.TryGetValue<string>(out string? deviceId)
+                && !string.IsNullOrWhiteSpace(deviceId)
+                && GlobalInputActionCatalog.TryGetByLegacyName(entry.Key, out GlobalInputActionDefinition? definition)
+                && definition is not null
+                && InputChord.IsSdlControllerChord(bindings.GetValueOrDefault(definition.Action))
+            )
+            {
+                result[definition.Action] = deviceId;
+            }
+        }
+
+        return result;
+    }
+
+    private static void SaveBindingDevices(JsonObject input, GlobalInputSettings settings)
+    {
+        var storedDevices = input["BindingDevices"] as JsonObject;
+        if (storedDevices is null)
+        {
+            storedDevices = [];
+            input["BindingDevices"] = storedDevices;
+        }
+
+        foreach (GlobalInputActionDefinition definition in GlobalInputActionCatalog.All)
+        {
+            string? chord = settings.Bindings.GetValueOrDefault(definition.Action);
+            string? deviceId = settings.BindingDevices.GetValueOrDefault(definition.Action);
+            if (!string.IsNullOrWhiteSpace(deviceId) && InputChord.IsSdlControllerChord(chord))
+            {
+                storedDevices[definition.LegacyName] = deviceId;
+            }
+            else
+            {
+                storedDevices.Remove(definition.LegacyName);
+            }
+        }
     }
 
     private static void MigrateMiningBindings(JsonObject storedBindings, Dictionary<GlobalInputAction, string> bindings)

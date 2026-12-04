@@ -61,4 +61,21 @@ public sealed record JournalFilePart(string Series, int Number, string? Previous
                 );
         return OperatingSystem.IsWindows() ? seriesPath.ToUpperInvariant() : seriesPath;
     }
+
+    /// <summary>Returns the positive part number encoded in a multi-part journal filename, when present.</summary>
+    public static int? GetPartNumber(string? journalPath)
+    {
+        if (string.IsNullOrWhiteSpace(journalPath))
+        {
+            return null;
+        }
+
+        string[] filenameParts = Path.GetFileName(journalPath).Split('.');
+        return
+            filenameParts.Length >= 4
+            && int.TryParse(filenameParts[^2], NumberStyles.None, CultureInfo.InvariantCulture, out int part)
+            && part >= 1
+            ? part
+            : null;
+    }
 }

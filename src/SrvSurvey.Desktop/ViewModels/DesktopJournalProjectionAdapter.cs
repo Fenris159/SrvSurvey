@@ -642,7 +642,7 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
             (context, tick) => shell.ApplyMonitorStatusMessages(context.Update, context.IsManualRefresh)
         );
         operations[JournalProjectionOperation.ExternalPublication] = (context, tick) =>
-            ApplyExternalPublicationAsync(context.Update, tick.AllowSharedCargo, tick.AllowAttributedJournal);
+            ApplyExternalPublicationAsync(context.Update, tick.AllowSharedCargo, tick.AllowAttributedJournal, tick);
         operations[JournalProjectionOperation.Shutdown] = (_, tick) =>
             RequestShutdownIfNeededAsync(tick.RequestShutdown);
     }
@@ -676,6 +676,10 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         }
         tick.PreviousFrontierId = state.Session.FrontierId;
         tick.PreviousCommanderName = state.Session.CommanderName;
+        tick.PreviousJournalPath = state.CurrentJournalPath;
+        tick.PreviousJournalSeriesKey = state.CurrentJournalSeriesKey;
+        tick.PreviousGameVersion = state.Session.GameVersion;
+        tick.PreviousGameBuild = state.Session.GameBuild;
         state.IsAwaitingCommanderIdentity = context.Update.IsAwaitingCommanderIdentity;
         string? statusSource = Path.GetDirectoryName(context.Update.JournalPath);
         bool sourceChanged = !string.Equals(
@@ -697,7 +701,7 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
     {
         string? nextSeriesKey = JournalFilePart.GetSeriesKey(update.JournalPath);
         string? journalDirectory = update.JournalPath is null ? null : Path.GetDirectoryName(update.JournalPath);
-        bool pendingSeriesReset = IsNewJournalSeriesTransition(update, nextSeriesKey);
+        bool pendingSeriesReset = IsNewJournalSeriesTransition(update, nextSeriesKey, journalDirectory);
 
         foreach (JournalEventEnvelope journalEvent in update.JournalEvents)
         {
@@ -720,6 +724,7 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         if (nextSeriesKey is not null)
         {
             state.CurrentJournalSeriesKey = nextSeriesKey;
+            state.CurrentJournalPath = update.JournalPath;
         }
 
         shell.UpdateSystemBodyDataGameSessionConfirmation(update);
@@ -740,19 +745,36 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
             return;
         }
 
-        bool shouldReset = IsNewJournalSeriesTransition(update, journalSeriesKey);
+        string? journalDirectory = Path.GetDirectoryName(update.JournalPath);
+        bool shouldReset = IsNewJournalSeriesTransition(update, journalSeriesKey, journalDirectory);
         state.CurrentJournalSeriesKey = journalSeriesKey;
+        state.CurrentJournalPath = update.JournalPath;
         if (shouldReset)
         {
             state.Session.ResetJournalFileMetadata();
         }
     }
 
-    private bool IsNewJournalSeriesTransition(JournalMonitorUpdate update, string? nextSeriesKey) =>
-        nextSeriesKey is not null
-        && state.CurrentJournalSeriesKey is not null
-        && !string.Equals(state.CurrentJournalSeriesKey, nextSeriesKey, StringComparison.Ordinal)
-        && !(update.JournalEvents.Count > 0 && update.JournalEvents[0].IsVerifiedJournalContinuation);
+    private bool IsNewJournalSeriesTransition(
+        JournalMonitorUpdate update,
+        string? nextSeriesKey,
+        string? journalDirectory
+    )
+    {
+        if (
+            nextSeriesKey is null
+            || state.CurrentJournalSeriesKey is null
+            || string.Equals(state.CurrentJournalSeriesKey, nextSeriesKey, StringComparison.Ordinal)
+        )
+        {
+            return false;
+        }
+
+        JournalEventEnvelope? firstDestinationEvent = update.JournalEvents.FirstOrDefault(journalEvent =>
+            !IsFlushedPreviousJournalEvent(journalEvent, journalDirectory, nextSeriesKey)
+        );
+        return firstDestinationEvent?.IsVerifiedJournalContinuation != true;
+    }
 
     private static bool IsFlushedPreviousJournalEvent(
         JournalEventEnvelope journalEvent,
@@ -760,24 +782,29 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         string nextSeriesKey
     )
     {
+        string? eventSeriesKey = GetEventSeriesKey(journalEvent, journalDirectory);
+        return eventSeriesKey is not null && !string.Equals(eventSeriesKey, nextSeriesKey, StringComparison.Ordinal);
+    }
+
+    private static string? GetEventSeriesKey(JournalEventEnvelope journalEvent, string? journalDirectory)
+    {
         string? identity = journalEvent.SourceRecordIdentity;
         if (string.IsNullOrEmpty(identity))
         {
-            return false;
+            return null;
         }
 
         int colonIndex = identity.LastIndexOf(':');
         if (colonIndex <= 0)
         {
-            return false;
+            return null;
         }
 
         string sourceName = identity[..colonIndex];
         string sourcePath = string.IsNullOrEmpty(journalDirectory)
             ? sourceName
             : Path.Combine(journalDirectory, sourceName);
-        string? eventSeriesKey = JournalFilePart.GetSeriesKey(sourcePath);
-        return eventSeriesKey is not null && !string.Equals(eventSeriesKey, nextSeriesKey, StringComparison.Ordinal);
+        return JournalFilePart.GetSeriesKey(sourcePath);
     }
 
     /// <summary>Keeps the first gameplay end boundary closed until an actual gameplay session resumes.</summary>
@@ -1576,7 +1603,8 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
     private async Task ApplyExternalPublicationAsync(
         JournalMonitorUpdate update,
         bool allowSharedCargo,
-        bool attributedJournal = false
+        bool attributedJournal = false,
+        JournalProjectionTick? tick = null
     )
     {
         ResetJournalMetadataIfSeriesChanged(update);
@@ -1590,38 +1618,7 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         bool canShareData = verifiedSource;
         EliteStatus? providerStatus = canShareData ? GetProviderStatus() : null;
         CargoSnapshot? providerCargo = GetProviderCargo(allowSharedCargo);
-        try
-        {
-            dependencies.eddnPublisher.SetSuspended(!canDeliver);
-            EddnPublicationResult eddnResult = await dependencies.eddnPublisher.ApplyAsync(
-                new EddnApplyRequest
-                {
-                    JournalEvents = update.JournalEvents,
-                    Status = providerStatus,
-                    Enabled = dependencies.NetworkPrivacy.EddnUploadEnabled,
-                    AllowPublishing = canPublish,
-                    JournalDirectory = update.JournalPath is null ? null : Path.GetDirectoryName(update.JournalPath),
-                    JournalPath = update.JournalPath,
-                    AllowSharedData = canShareData,
-                    CommanderName = state.Session.CommanderName,
-                    FrontierId = state.Session.FrontierId,
-                    GameVersion = state.Session.GameVersion,
-                    GameBuild = state.Session.GameBuild,
-                },
-                cancellationToken: CancellationToken.None
-            );
-            dependencies.NetworkPrivacy.ReportPublicationResult(eddnResult);
-            foreach (string warning in eddnResult.Warnings)
-            {
-                dependencies.applicationLogService?.Append(warning);
-            }
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            dependencies.applicationLogService?.Append(
-                "EDDN processing was isolated from journal tracking: " + exception.Message
-            );
-        }
+        await ApplyEddnPublicationAsync(update, tick, providerStatus, canDeliver, canPublish, canShareData);
 
         try
         {
@@ -1744,6 +1741,146 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
             );
         }
     }
+
+    private async Task ApplyEddnPublicationAsync(
+        JournalMonitorUpdate update,
+        JournalProjectionTick? tick,
+        EliteStatus? providerStatus,
+        bool canDeliver,
+        bool canPublish,
+        bool canShareData
+    )
+    {
+        try
+        {
+            dependencies.eddnPublisher.SetSuspended(!canDeliver);
+            (IReadOnlyList<JournalEventEnvelope> flushedPrefix, IReadOnlyList<JournalEventEnvelope> destinationEvents) =
+                SplitFlushedPreviousJournalEvents(update.JournalEvents, update.JournalPath);
+
+            EddnPublicationResult? previousResult = null;
+            if (
+                flushedPrefix.Count > 0
+                && CanRouteFlushedPrefixToPreviousSession(flushedPrefix, update.JournalPath, tick)
+            )
+            {
+                previousResult = await dependencies.eddnPublisher.ApplyAsync(
+                    new EddnApplyRequest
+                    {
+                        JournalEvents = flushedPrefix,
+                        Status = null,
+                        Enabled = dependencies.NetworkPrivacy.EddnUploadEnabled,
+                        AllowPublishing = canPublish,
+                        JournalDirectory = Path.GetDirectoryName(tick!.PreviousJournalPath),
+                        JournalPath = tick.PreviousJournalPath,
+                        AllowSharedData = false,
+                        CommanderName = tick.PreviousCommanderName,
+                        FrontierId = tick.PreviousFrontierId,
+                        GameVersion = tick.PreviousGameVersion,
+                        GameBuild = tick.PreviousGameBuild,
+                    },
+                    cancellationToken: CancellationToken.None
+                );
+            }
+
+            EddnPublicationResult destinationResult = await dependencies.eddnPublisher.ApplyAsync(
+                new EddnApplyRequest
+                {
+                    JournalEvents = destinationEvents,
+                    Status = providerStatus,
+                    Enabled = dependencies.NetworkPrivacy.EddnUploadEnabled,
+                    AllowPublishing = canPublish,
+                    JournalDirectory = update.JournalPath is null ? null : Path.GetDirectoryName(update.JournalPath),
+                    JournalPath = update.JournalPath,
+                    AllowSharedData = canShareData,
+                    CommanderName = state.Session.CommanderName,
+                    FrontierId = state.Session.FrontierId,
+                    GameVersion = state.Session.GameVersion,
+                    GameBuild = state.Session.GameBuild,
+                },
+                cancellationToken: CancellationToken.None
+            );
+            EddnPublicationResult eddnResult = CombineEddnResults(previousResult, destinationResult);
+            dependencies.NetworkPrivacy.ReportPublicationResult(eddnResult);
+            foreach (string warning in eddnResult.Warnings)
+            {
+                dependencies.applicationLogService?.Append(warning);
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            dependencies.applicationLogService?.Append(
+                "EDDN processing was isolated from journal tracking: " + exception.Message
+            );
+        }
+    }
+
+    private static (
+        IReadOnlyList<JournalEventEnvelope> FlushedPrefix,
+        IReadOnlyList<JournalEventEnvelope> DestinationEvents
+    ) SplitFlushedPreviousJournalEvents(IReadOnlyList<JournalEventEnvelope> journalEvents, string? journalPath)
+    {
+        string? nextSeriesKey = JournalFilePart.GetSeriesKey(journalPath);
+        if (nextSeriesKey is null || journalEvents.Count == 0)
+        {
+            return ([], journalEvents);
+        }
+
+        string? journalDirectory = Path.GetDirectoryName(journalPath);
+        int flushedCount = 0;
+        while (
+            flushedCount < journalEvents.Count
+            && IsFlushedPreviousJournalEvent(journalEvents[flushedCount], journalDirectory, nextSeriesKey)
+        )
+        {
+            flushedCount++;
+        }
+
+        if (flushedCount == 0)
+        {
+            return ([], journalEvents);
+        }
+
+        return (journalEvents.Take(flushedCount).ToArray(), journalEvents.Skip(flushedCount).ToArray());
+    }
+
+    private static bool CanRouteFlushedPrefixToPreviousSession(
+        IReadOnlyList<JournalEventEnvelope> flushedPrefix,
+        string? destinationJournalPath,
+        JournalProjectionTick? tick
+    )
+    {
+        if (
+            tick is null
+            || string.IsNullOrWhiteSpace(tick.PreviousJournalPath)
+            || string.IsNullOrWhiteSpace(tick.PreviousJournalSeriesKey)
+            || string.IsNullOrWhiteSpace(tick.PreviousCommanderName)
+        )
+        {
+            return false;
+        }
+
+        string? journalDirectory = destinationJournalPath is null
+            ? null
+            : Path.GetDirectoryName(destinationJournalPath);
+        return flushedPrefix.All(journalEvent =>
+            string.Equals(
+                GetEventSeriesKey(journalEvent, journalDirectory),
+                tick.PreviousJournalSeriesKey,
+                StringComparison.Ordinal
+            )
+        );
+    }
+
+    private static EddnPublicationResult CombineEddnResults(
+        EddnPublicationResult? previousResult,
+        EddnPublicationResult destinationResult
+    ) =>
+        previousResult is null || (previousResult.Published.Count == 0 && previousResult.Warnings.Count == 0)
+            ? destinationResult
+            : new EddnPublicationResult(
+                [.. previousResult.Published, .. destinationResult.Published],
+                [.. previousResult.Warnings, .. destinationResult.Warnings]
+            );
 
     private void ObserveUploadPrivacy(JournalMonitorUpdate update, bool canPublish)
     {

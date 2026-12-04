@@ -13,7 +13,8 @@ public sealed record ControllerDeviceInfo(
     string Description,
     uint InstanceId,
     string? LegacyPathId = null,
-    string? FallbackId = null
+    string? FallbackId = null,
+    string? PreservedUniqueId = null
 )
 {
     public bool MatchesLegacyPathId(string? configuredId) =>
@@ -36,12 +37,18 @@ public sealed record ControllerDeviceInfo(
             )
         );
 
+    public bool MatchesPreservedUniqueId(string? configuredId) =>
+        !string.IsNullOrWhiteSpace(configuredId)
+        && !string.IsNullOrWhiteSpace(PreservedUniqueId)
+        && string.Equals(PreservedUniqueId, configuredId, StringComparison.Ordinal);
+
     public bool MatchesId(string? configuredId) =>
         !string.IsNullOrWhiteSpace(configuredId)
         && (
             string.Equals(Id, configuredId, StringComparison.Ordinal)
             || MatchesFallbackId(configuredId)
             || MatchesLegacyPathId(configuredId)
+            || MatchesPreservedUniqueId(configuredId)
         );
 }
 
@@ -52,8 +59,13 @@ public sealed record ControllerDeviceDiscoveryResult(IReadOnlyList<ControllerDev
 
 public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
 {
+    public const string AllControllersId = "*";
+
     private static readonly Lock SdlLifecycleLock = new();
     private const SDL.InitFlags InputSubsystems = SDL.InitFlags.Joystick | SDL.InitFlags.Gamepad;
+
+    public static bool IsAllControllersSelection(string? deviceId) =>
+        string.Equals(deviceId, AllControllersId, StringComparison.Ordinal);
 
     public ControllerDeviceDiscoveryResult Discover()
     {

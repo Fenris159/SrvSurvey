@@ -14,7 +14,7 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
     private readonly Func<bool> suppressShortcuts;
     private readonly OverlayHostKind host;
     private readonly GlobalInputBindingRouter router;
-    private readonly ControllerChordTracker tracker = new();
+    private readonly Dictionary<string, ControllerChordTracker> trackersByDevice = new(StringComparer.Ordinal);
     private GlobalInputSettings settings;
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -204,16 +204,23 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
         {
             lock (trackerLock)
             {
-                tracker.Clear();
+                trackersByDevice.Clear();
             }
 
             return;
         }
 
+        string deviceKey = change.TrackerKey;
         string? chord;
         lock (trackerLock)
         {
-            chord = tracker.UpdateToken(change.Token, change.IsPressed);
+            if (!trackersByDevice.TryGetValue(deviceKey, out ControllerChordTracker? deviceTracker))
+            {
+                deviceTracker = new ControllerChordTracker();
+                trackersByDevice[deviceKey] = deviceTracker;
+            }
+
+            chord = deviceTracker.UpdateToken(change.Token, change.IsPressed);
         }
 
         GlobalInputSettings currentSettings = Volatile.Read(ref settings);
@@ -221,7 +228,7 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
             chord is null
             || !currentSettings.ControllerEnabled
             || !IsInputContextActive()
-            || !router.TryResolve(chord, out GlobalInputAction action)
+            || !router.TryResolve(chord, change.DeviceId, out GlobalInputAction action, change.Device)
         )
         {
             return;
@@ -261,12 +268,50 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
             return;
         }
 
-        if (!update.IsConnected)
+        if (update.DisconnectedTrackerKey is { } disconnectedTrackerKey)
         {
             lock (trackerLock)
             {
-                tracker.Clear();
+                trackersByDevice.Remove(disconnectedTrackerKey);
+                if (update.DisconnectedDeviceId is { } disconnectedDeviceId)
+                {
+                    trackersByDevice.Remove(disconnectedDeviceId);
+                }
             }
+
+            ControllerDeviceInfo? disconnectedDevice = update.DisconnectedInstanceId is > 0
+                ? new ControllerDeviceInfo(
+                    update.DisconnectedDeviceId ?? string.Empty,
+                    string.Empty,
+                    string.Empty,
+                    update.DisconnectedInstanceId.Value
+                )
+                : null;
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange(
+                    string.Empty,
+                    IsPressed: false,
+                    update.DisconnectedDeviceId,
+                    Device: disconnectedDevice,
+                    IsReset: true
+                )
+            );
+        }
+        else if (!update.IsConnected)
+        {
+            lock (trackerLock)
+            {
+                trackersByDevice.Clear();
+            }
+
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange(
+                    string.Empty,
+                    IsPressed: false,
+                    SdlControllerDeviceProvider.AllControllersId,
+                    IsReset: true
+                )
+            );
         }
 
         SetStatus(update.Message);
@@ -285,19 +330,27 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
         }
         finally
         {
+            long stoppedVersion = 0;
             bool isCurrent = false;
             lock (lifecycleLock)
             {
                 if (version == runVersion && ReferenceEquals(runCancellation, cancellation))
                 {
+                    stoppedVersion = Interlocked.Increment(ref runVersion);
                     runCancellation = null;
                     runTask = null;
                     isCurrent = true;
+                    ClearTrackersAndResetSdlCapture();
                 }
             }
 
             cancellation.Dispose();
-            if (isCurrent && !disposed && Volatile.Read(ref settings).ControllerEnabled)
+            if (
+                isCurrent
+                && Volatile.Read(ref runVersion) == stoppedVersion
+                && !disposed
+                && Volatile.Read(ref settings).ControllerEnabled
+            )
             {
                 SetStatus(
                     failure is null ? "Controller input stopped." : $"Controller input stopped: {failure.Message}"
@@ -317,15 +370,38 @@ public sealed class GlobalControllerInputService : IAsyncDisposable
             runCancellation = null;
             task = runTask;
             runTask = null;
+            if (cancellation is not null)
+            {
+                ClearTrackersAndResetSdlCapture();
+            }
+            else
+            {
+                lock (trackerLock)
+                {
+                    trackersByDevice.Clear();
+                }
+            }
         }
 
         cancellation?.Cancel();
+        return task;
+    }
+
+    private void ClearTrackersAndResetSdlCapture()
+    {
         lock (trackerLock)
         {
-            tracker.Clear();
+            trackersByDevice.Clear();
         }
 
-        return task;
+        ShortcutCaptureSession.TryCapture(
+            new ControllerInputChange(
+                string.Empty,
+                IsPressed: false,
+                SdlControllerDeviceProvider.AllControllersId,
+                IsReset: true
+            )
+        );
     }
 
     private async Task RestartAfterStopAsync(Task? stoppedTask)
