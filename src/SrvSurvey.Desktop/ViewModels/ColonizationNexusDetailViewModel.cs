@@ -151,6 +151,12 @@ public sealed class ColonizationNexusDetailViewModel : WorkspaceObservable
         catalog.TryResolveSiteBuildType(type, out ColonizationBuildCost? build);
         return build?.DisplayName ?? type;
     }
+
+    internal static string BuildName(ColonizationBuildCatalog catalog, ColonizationProject project)
+    {
+        catalog.TryResolveProjectBuildType(project, out ColonizationBuildCost? build);
+        return build?.DisplayName ?? project.BuildType;
+    }
 }
 
 public sealed class ColonizationNexusScope
@@ -243,7 +249,7 @@ public sealed class ColonizationNexusBuildRow
         Project = project;
         System = system;
         SystemAddress = project.SystemAddress > 0 ? project.SystemAddress : systemAddress;
-        Type = ColonizationNexusDetailViewModel.BuildName(catalog, project.BuildType);
+        Type = ColonizationNexusDetailViewModel.BuildName(catalog, project);
         OpenCommand = new WorkspaceCommand(() => open(project));
     }
 

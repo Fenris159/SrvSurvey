@@ -141,6 +141,62 @@ public sealed class ColonizationProjectFactoryTests
         Assert.Contains(result.Errors, error => error.Contains("failed"));
     }
 
+    [Fact]
+    public void CreateUsesDepotRequirementsToDistinguishLegacyTellusExplorationAndIndustrialHubs()
+    {
+        ColonizationProjectDraft draft = Draft() with { BuildType = "tellus" };
+        ColonizationConstructionDepotSnapshot explorationDepot = Depot() with
+        {
+            Resources =
+            [
+                // Even if geologicalequipment was already delivered, RequiredAmount still identifies Exploration Hub.
+                new ColonizationResourceRequirement("geologicalequipment", "Geological Equipment", 621, 621, 1),
+                new ColonizationResourceRequirement("steel", "Steel", 3547, 100, 1),
+            ],
+        };
+        ColonizationConstructionDepotSnapshot industrialDepot = Depot() with
+        {
+            Resources =
+            [
+                new ColonizationResourceRequirement("robotics", "Robotics", 332, 0, 1),
+                new ColonizationResourceRequirement("steel", "Steel", 3320, 0, 1),
+            ],
+        };
+
+        ColonizationProjectCreateResult explorationResult = factory.Create(draft, Dock(), explorationDepot);
+        ColonizationProjectCreateResult industrialResult = factory.Create(draft, Dock(), industrialDepot);
+
+        Assert.True(explorationResult.IsValid);
+        Assert.Equal("tellus_e", explorationResult.Project!.BuildType);
+        Assert.True(industrialResult.IsValid);
+        Assert.Equal("tellus_i", industrialResult.Project!.BuildType);
+    }
+
+    [Fact]
+    public void OversizedDuplicateDepotRequirementsReturnValidationErrorWithoutOverflow()
+    {
+        ColonizationConstructionDepotSnapshot oversizedDepot = Depot() with
+        {
+            Resources =
+            [
+                new ColonizationResourceRequirement("steel", "Steel", int.MaxValue - 10, 0, 1),
+                new ColonizationResourceRequirement("steel", "Steel", 100, 0, 1),
+            ],
+        };
+
+        ColonizationProjectCreateResult result = factory.Create(
+            Draft() with
+            {
+                BuildType = "tellus",
+            },
+            Dock(),
+            oversizedDepot
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.Contains("exceeds the supported size"));
+    }
+
     private static ColonizationProjectDraft Draft()
     {
         return new ColonizationProjectDraft(

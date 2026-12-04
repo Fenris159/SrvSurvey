@@ -893,9 +893,18 @@ public sealed partial class ColonizationProjectEditorViewModel : INotifyProperty
             return false;
         }
 
+        var depotRequired = context
+            .Depot?.Resources.GroupBy(resource => resource.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => (int)Math.Min(int.MaxValue, group.Sum(resource => (long)resource.RequiredAmount)),
+                StringComparer.OrdinalIgnoreCase
+            );
         if (
             !buildCatalog.TryResolveSiteBuildType(
                 site.BuildType,
+                depotRequired,
+                context.Depot?.TotalRequired ?? 0,
                 out ColonizationBuildCost? build,
                 out string resolvedLayout
             )

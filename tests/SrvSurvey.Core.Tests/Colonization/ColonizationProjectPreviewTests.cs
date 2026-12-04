@@ -162,6 +162,43 @@ public sealed class ColonizationProjectPreviewTests
         Assert.Equal(2, preview.Rows.Count);
     }
 
+    [Fact]
+    public void PreviewPreservesExplorationHubEffectsForSavedLegacyTellusProjectWithExplorationCargo()
+    {
+        var savedExplorationHub = new ColonizationProject
+        {
+            BuildId = "exp-tellus",
+            BuildName = "Saved Exploration Hub",
+            BuildType = "tellus",
+            MaximumRequired = 9923,
+            Commodities = new Dictionary<string, int> { ["geologicalequipment"] = 621, ["steel"] = 3547 },
+        };
+        var ravenIndustrialHub = new ColonizationProject
+        {
+            BuildId = "ind-tellus",
+            BuildName = "Raven Industrial Hub",
+            BuildType = "tellus",
+            MaximumRequired = 9753,
+            Commodities = new Dictionary<string, int> { ["robotics"] = 332, ["steel"] = 3320 },
+        };
+
+        var explorationPreview = new ColonizationProjectPreview(
+            new(savedExplorationHub, null, null),
+            DateTimeOffset.UnixEpoch
+        );
+        var industrialPreview = new ColonizationProjectPreview(
+            new(ravenIndustrialHub, null, null),
+            DateTimeOffset.UnixEpoch
+        );
+
+        Assert.NotNull(explorationPreview.Effects);
+        Assert.Equal("Exploration Hub", explorationPreview.Effects.Name);
+        Assert.Equal(9923, explorationPreview.Effects.AverageHaul);
+        Assert.NotNull(industrialPreview.Effects);
+        Assert.Equal("Industrial Hub", industrialPreview.Effects.Name);
+        Assert.Equal(9753, industrialPreview.Effects.AverageHaul);
+    }
+
     /// <summary>Supplies the public example's material quantities without requiring network access in tests.</summary>
     internal static ColonizationProjectPreviewData Example()
     {

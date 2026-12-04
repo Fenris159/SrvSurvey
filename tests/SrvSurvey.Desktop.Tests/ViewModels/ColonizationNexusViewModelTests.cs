@@ -223,6 +223,32 @@ public sealed class ColonizationNexusViewModelTests
     }
 
     [Fact]
+    public void NexusBuildRowPreservesExplorationHubForSavedLegacyTellusBuild()
+    {
+        var catalog = ColonizationBuildCatalog.LoadEmbedded();
+        var explorationRow = new ColonizationNexusBuildRow(
+            new ColonizationProject
+            {
+                BuildType = "tellus",
+                MaximumRequired = 9923,
+                Commodities = new Dictionary<string, int> { ["geologicalequipment"] = 621 },
+            },
+            "Test System",
+            catalog,
+            _ => { }
+        );
+        var industrialRow = new ColonizationNexusBuildRow(
+            new ColonizationProject { BuildType = "tellus" },
+            "Test System",
+            catalog,
+            _ => { }
+        );
+
+        Assert.Equal("Exploration Hub", explorationRow.Type);
+        Assert.Equal("Industrial Hub", industrialRow.Type);
+    }
+
+    [Fact]
     public void DetailScopesExposeNeedsMembersAndExistingBuildPreviewAction()
     {
         ColonizationProject? opened = null;

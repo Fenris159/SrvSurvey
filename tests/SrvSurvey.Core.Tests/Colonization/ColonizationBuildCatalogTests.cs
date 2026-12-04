@@ -194,6 +194,120 @@ public sealed class ColonizationBuildCatalogTests
         Assert.Throws<InvalidDataException>(() => ColonizationBuildCatalog.Load(incomplete));
     }
 
+    [Fact]
+    public void DisambiguatesLegacyTellusRecordsFromCargoEvidenceWhileDefaultingPlainTellusToIndustrial()
+    {
+        var catalog = ColonizationBuildCatalog.LoadEmbedded();
+
+        // Positive Exploration-only commodity (including journal symbol casing/decoration).
+        var explorationProject = new ColonizationProject
+        {
+            BuildType = "tellus",
+            Commodities = new Dictionary<string, int> { ["$geologicalequipment_name;"] = 621, ["steel"] = 3547 },
+            MaximumRequired = 9923,
+        };
+        Assert.True(
+            catalog.TryResolveProjectBuildType(
+                explorationProject,
+                out ColonizationBuildCost? expBuild,
+                out string expKey
+            )
+        );
+        Assert.Equal("tellus_e", expBuild.BuildType);
+        Assert.Equal("tellus_e", expKey);
+
+        // Zero/negative phantom template slots must not override Exploration evidence.
+        var phantomSlotExploration = new ColonizationProject
+        {
+            BuildType = "tellus",
+            MaximumRequired = 9923,
+            Commodities = new Dictionary<string, int>
+            {
+                ["robotics"] = -1,
+                ["mineralextractors"] = 0,
+                ["steel"] = 500,
+            },
+        };
+        Assert.True(
+            catalog.TryResolveProjectBuildType(
+                phantomSlotExploration,
+                out ColonizationBuildCost? phantomExpBuild,
+                out string phantomExpKey
+            )
+        );
+        Assert.Equal("tellus_e", phantomExpBuild.BuildType);
+        Assert.Equal("tellus_e", phantomExpKey);
+
+        // Shared commodity exceeding Industrial max (> 498 * 1.25) when geologicalequipment was pruned.
+        var sharedHighExploration = new ColonizationProject
+        {
+            BuildType = "tellus",
+            Commodities = new Dictionary<string, int> { ["surfacestabilisers"] = 1419 },
+        };
+        Assert.True(
+            catalog.TryResolveProjectBuildType(sharedHighExploration, out ColonizationBuildCost? sharedExpBuild, out _)
+        );
+        Assert.Equal("tellus_e", sharedExpBuild.BuildType);
+
+        // Exact catalog Exploration total (9923) resolves to Exploration, while overlapping Industrial effects average (9950) stays Industrial.
+        var completedExploration = new ColonizationProject { BuildType = "tellus", MaximumRequired = 9923 };
+        Assert.True(
+            catalog.TryResolveProjectBuildType(
+                completedExploration,
+                out ColonizationBuildCost? compExpBuild,
+                out string compExpKey
+            )
+        );
+        Assert.Equal("tellus_e", compExpBuild.BuildType);
+        Assert.Equal("tellus_e", compExpKey);
+
+        var effectsAverageIndustrial = new ColonizationProject { BuildType = "tellus", MaximumRequired = 9950 };
+        Assert.True(
+            catalog.TryResolveProjectBuildType(
+                effectsAverageIndustrial,
+                out ColonizationBuildCost? avgIndBuild,
+                out string avgIndKey
+            )
+        );
+        Assert.Equal("molae", avgIndBuild.BuildType);
+        Assert.Equal("tellus_i", avgIndKey);
+
+        // Industrial-only commodity and shared Industrial high-water mark resolve to Tellus_i.
+        var industrialProject = new ColonizationProject
+        {
+            BuildType = "tellus",
+            Commodities = new Dictionary<string, int> { ["robotics"] = 332, ["mineralextractors"] = 415 },
+            MaximumRequired = 9753,
+        };
+        Assert.True(
+            catalog.TryResolveProjectBuildType(
+                industrialProject,
+                out ColonizationBuildCost? indBuild,
+                out string indKey
+            )
+        );
+        Assert.Equal("molae", indBuild.BuildType);
+        Assert.Equal("tellus_i", indKey);
+
+        var sharedHighIndustrial = new ColonizationProject
+        {
+            BuildType = "tellus",
+            Commodities = new Dictionary<string, int> { ["structuralregulators"] = 498 },
+        };
+        Assert.True(
+            catalog.TryResolveProjectBuildType(sharedHighIndustrial, out ColonizationBuildCost? sharedIndBuild, out _)
+        );
+        Assert.Equal("molae", sharedIndBuild.BuildType);
+
+        // Plain Raven tellus input without Exploration evidence defaults to Industrial Hub (tellus_i).
+        var plainRaven = new ColonizationProject { BuildType = "tellus" };
+        Assert.True(
+            catalog.TryResolveProjectBuildType(plainRaven, out ColonizationBuildCost? plainBuild, out string plainKey)
+        );
+        Assert.Equal("molae", plainBuild.BuildType);
+        Assert.Equal("tellus_i", plainKey);
+    }
+
     private static MemoryStream Json(string json)
     {
         return new MemoryStream(Encoding.UTF8.GetBytes(json));

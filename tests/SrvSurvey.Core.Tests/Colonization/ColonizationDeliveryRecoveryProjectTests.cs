@@ -338,6 +338,30 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         AssertNotice(notices, ColonizationDeliveryNoticeKind.ProjectMarkedComplete);
     }
 
+    [Fact]
+    public async Task CompletingLegacyTellusExplorationHubPreservesExplorationBuildTypeWhenCommoditiesClear()
+    {
+        ColonizationProject legacyExploration = Project("build-exp", "Exp Hub", 25, 10, 20) with
+        {
+            BuildType = "tellus",
+            MaximumRequired = 9500,
+            Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["geologicalequipment"] = 25,
+            },
+        };
+        var client = new RecordingRavenClient { Workspace = new([legacyExploration], [], null, []) };
+        ColonizationDeliveryRecovery recovery = Create(client);
+        JournalEventEnvelope[] events = [ConstructionDock(), Depot(1000, 1000, complete: true)];
+
+        await ApplyAndSynchronizeAsync(recovery, events);
+
+        ColonizationProject completed = Assert.Single(recovery.Projects);
+        Assert.True(completed.IsComplete);
+        Assert.Empty(completed.Commodities);
+        Assert.Equal("tellus_e", completed.BuildType);
+    }
+
     /// <summary>A completion-only event still completes the project after an earlier event cleared its cargo needs.</summary>
     [Fact]
     public async Task CompletionAfterZeroRemainingDepotMarksProjectComplete()

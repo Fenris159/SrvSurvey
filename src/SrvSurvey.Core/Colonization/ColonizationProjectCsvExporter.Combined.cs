@@ -12,7 +12,7 @@ public static partial class ColonizationProjectCsvExporter
 
     /// <summary>Uses the reference type name when known and preserves unrecognized public build types.</summary>
     private static string BuildTypeName(ColonizationProject project) =>
-        ColonizationProjectPreview.ResolveEffects(project.BuildType)?.Name ?? project.BuildType;
+        ColonizationProjectPreview.ResolveEffects(project)?.Name ?? project.BuildType;
 
     /// <summary>Flattens grouped effects with their system identity for the compact CSV export.</summary>
     public static IEnumerable<KeyValuePair<string, string>> CombinedEffectDetails(ColonizationProjectPreview preview) =>
@@ -37,10 +37,15 @@ public static partial class ColonizationProjectCsvExporter
         IEnumerable<ColonizationProject> projects
     )
     {
-        (ColonizationProject Project, ColonizationBuildEffects? Effects)[] builds = projects
+        (ColonizationProject Project, ColonizationBuildEffects? Effects, string Layout)[] builds = projects
             .Select(project =>
-                (Project: project, Effects: ColonizationProjectPreview.ResolveEffects(project.BuildType))
-            )
+            {
+                ColonizationBuildEffects? effects = ColonizationProjectPreview.ResolveEffects(
+                    project,
+                    out string canonicalLayout
+                );
+                return (Project: project, Effects: effects, Layout: canonicalLayout.ToLowerInvariant());
+            })
             .ToArray();
         ColonizationBuildEffects[] known = builds
             .Where(build => build.Effects is not null)
@@ -89,11 +94,7 @@ public static partial class ColonizationProjectCsvExporter
         }
         int[][] pads = builds
             .Where(build => build.Effects is not null)
-            .Select(build =>
-                build.Effects!.LandingPads.GetValueOrDefault(
-                    ColonizationBuildCatalog.NormalizeSiteBuildTypeKey(build.Project.BuildType).ToLowerInvariant()
-                ) ?? new int[3]
-            )
+            .Select(build => build.Effects!.LandingPads.GetValueOrDefault(build.Layout) ?? new int[3])
             .ToArray();
         yield return KeyValuePair.Create(
             "Landing pads",

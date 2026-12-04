@@ -108,6 +108,47 @@ public sealed partial class ColonizationProjectEditorViewModelTests
     }
 
     [Fact]
+    public async Task PlannedLegacyTellusSiteUsesDockedExplorationDepotToSelectTellusExploration()
+    {
+        var client = new StubRavenColonialClient
+        {
+            Architect = "Test Cmdr",
+            Sites =
+            [
+                new()
+                {
+                    Id = "site-exp",
+                    Name = "Exploration Hope",
+                    BodyNumber = 7,
+                    BuildType = "tellus",
+                    Status = ColonizationSystemSiteStatus.Plan,
+                },
+            ],
+        };
+        ColonizationProjectEditorViewModel editor = Create(client);
+        ColonizationProjectEditorContext ready = ReadyContext();
+        editor.UpdateContext(
+            ready with
+            {
+                Depot = ready.Depot! with
+                {
+                    Resources =
+                    [
+                        new ColonizationResourceRequirement("geologicalequipment", "Geological Equipment", 621, 0, 1),
+                        new ColonizationResourceRequirement("steel", "Steel", 3547, 0, 1),
+                    ],
+                },
+            }
+        );
+
+        await editor.PrepareAsync();
+
+        Assert.True(editor.IsPlannedSiteSelected);
+        Assert.Equal("tellus_e", editor.SelectedBuild?.Build.BuildType);
+        Assert.Equal("Tellus_e", editor.SelectedLayout);
+    }
+
+    [Fact]
     public async Task MissingRavenArchitectFallsBackToTheEditableCommanderName()
     {
         var client = new StubRavenColonialClient();

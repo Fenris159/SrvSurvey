@@ -97,7 +97,7 @@ public sealed partial class ColonizationProjectPreview
         MaximumRequired = Math.Max(0, Project.MaximumRequired);
         Statistics = data.Statistics;
         FetchedAt = fetchedAt;
-        Effects = ResolveEffects(Project.BuildType);
+        Effects = ResolveEffects(Project);
         Carriers = Project
             .LinkedFleetCarriers.DistinctBy(carrier => carrier.MarketId)
             .Select(carrier => new ColonizationPreviewCarrier(
@@ -184,6 +184,24 @@ public sealed partial class ColonizationProjectPreview
     internal static ColonizationBuildEffects? ResolveEffects(string buildType)
     {
         BuildCatalog.TryResolveSiteBuildType(buildType, out ColonizationBuildCost? cost, out string canonicalBuildType);
+        return ResolveEffectsForResolvedBuild(cost, canonicalBuildType);
+    }
+
+    internal static ColonizationBuildEffects? ResolveEffects(ColonizationProject project) =>
+        ResolveEffects(project, out _);
+
+    internal static ColonizationBuildEffects? ResolveEffects(ColonizationProject project, out string canonicalBuildType)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        BuildCatalog.TryResolveProjectBuildType(project, out ColonizationBuildCost? cost, out canonicalBuildType);
+        return ResolveEffectsForResolvedBuild(cost, canonicalBuildType);
+    }
+
+    private static ColonizationBuildEffects? ResolveEffectsForResolvedBuild(
+        ColonizationBuildCost? cost,
+        string canonicalBuildType
+    )
+    {
         string layout = canonicalBuildType.ToLowerInvariant();
         ColonizationBuildEffects? effects = BuildEffects.FirstOrDefault(build =>
             build.Layouts.Contains(layout, StringComparer.OrdinalIgnoreCase)

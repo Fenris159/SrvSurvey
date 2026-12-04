@@ -11,6 +11,9 @@ public sealed class ColonizationBuildCatalog
     private static readonly JsonSerializerOptions CaseInsensitiveJson = new() { PropertyNameCaseInsensitive = true };
 
     private const string ResourceName = "SrvSurvey.Core.Resources.colonization-costs2.json";
+    private const string TellusAlias = "tellus";
+    private const string TellusExplorationKey = "tellus_e";
+    private const string TellusIndustrialKey = "tellus_i";
 
     private static readonly string[] ExtraOrbitalSiteBuildTypes = ["coriolis", "installation", "orbis", "outpost"];
 
@@ -84,13 +87,183 @@ public sealed class ColonizationBuildCatalog
         {
             // Raven's unsuffixed Tellus identifies the Industrial Hub's Tellus variant.
             canonicalBuildType =
-                string.Equals(canonicalBuildType, "tellus", StringComparison.OrdinalIgnoreCase)
-                && build.Layouts.Contains("Tellus_i", StringComparer.OrdinalIgnoreCase)
-                    ? "tellus_i"
+                string.Equals(canonicalBuildType, TellusAlias, StringComparison.OrdinalIgnoreCase)
+                && build.Layouts.Contains(TellusIndustrialKey, StringComparer.OrdinalIgnoreCase)
+                    ? TellusIndustrialKey
                     : NormalizeSiteBuildTypeKey(build.BuildType);
         }
 
         return build is not null;
+    }
+
+    /// <summary>
+    /// Resolves a site type using optional commodity requirements and maximum cargo so legacy pre-split
+    /// Exploration Hub records (<c>tellus</c>) retain Exploration Hub identity while Raven Industrial aliases
+    /// (<c>tellus</c>) resolve to <c>tellus_i</c>.
+    /// </summary>
+    public bool TryResolveSiteBuildType(
+        string? buildType,
+        IReadOnlyDictionary<string, int>? commodities,
+        long maximumRequired,
+        [NotNullWhen(true)] out ColonizationBuildCost? build,
+        out string canonicalBuildType
+    )
+    {
+        string normalized = NormalizeSiteBuildTypeKey(buildType);
+        if (
+            string.Equals(normalized, TellusAlias, StringComparison.OrdinalIgnoreCase)
+            && TryDisambiguateLegacyTellus(commodities, maximumRequired, out build, out canonicalBuildType)
+        )
+        {
+            return true;
+        }
+
+        return TryResolveSiteBuildType(buildType, out build, out canonicalBuildType);
+    }
+
+    public bool TryResolveProjectBuildType(
+        ColonizationProject project,
+        [NotNullWhen(true)] out ColonizationBuildCost? build,
+        out string canonicalBuildType
+    )
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        return TryResolveSiteBuildType(
+            project.BuildType,
+            project.Commodities,
+            project.MaximumRequired,
+            out build,
+            out canonicalBuildType
+        );
+    }
+
+    public bool TryResolveProjectBuildType(
+        ColonizationProject project,
+        [NotNullWhen(true)] out ColonizationBuildCost? build
+    ) => TryResolveProjectBuildType(project, out build, out _);
+
+    private bool TryDisambiguateLegacyTellus(
+        IReadOnlyDictionary<string, int>? commodities,
+        long maximumRequired,
+        [NotNullWhen(true)] out ColonizationBuildCost? build,
+        out string canonicalBuildType
+    )
+    {
+        build = null;
+        canonicalBuildType = string.Empty;
+        if (
+            byLayout.ContainsKey(TellusAlias)
+            || byBuildType.ContainsKey(TellusAlias)
+            || !byAlternate.TryGetValue(TellusAlias, out ColonizationBuildCost? industrial)
+            || !industrial.Layouts.Contains(TellusIndustrialKey, StringComparer.OrdinalIgnoreCase)
+        )
+        {
+            return false;
+        }
+
+        ColonizationBuildCost? exploration =
+            byLayout.GetValueOrDefault(TellusExplorationKey)?[0] ?? FindByBuildType(TellusExplorationKey);
+        if (exploration is null || ReferenceEquals(exploration, industrial))
+        {
+            return false;
+        }
+
+        if (ClassifyTellusCommodities(commodities, exploration, industrial) is { } isExploration)
+        {
+            build = isExploration ? exploration : industrial;
+            canonicalBuildType = isExploration ? TellusExplorationKey : TellusIndustrialKey;
+            return true;
+        }
+
+        if (maximumRequired == exploration.TotalCargo && maximumRequired != industrial.TotalCargo)
+        {
+            build = exploration;
+            canonicalBuildType = TellusExplorationKey;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool? ClassifyTellusCommodities(
+        IReadOnlyDictionary<string, int>? commodities,
+        ColonizationBuildCost exploration,
+        ColonizationBuildCost industrial
+    )
+    {
+        Dictionary<string, int> normalized = NormalizeTellusCommodities(commodities);
+        if (normalized.Count == 0)
+        {
+            return null;
+        }
+
+        Dictionary<string, int> explorationCosts = NormalizeTellusCommodities(exploration.CommodityCosts);
+        Dictionary<string, int> industrialCosts = NormalizeTellusCommodities(industrial.CommodityCosts);
+        string[] explorationOnly = explorationCosts.Keys.Where(key => !industrialCosts.ContainsKey(key)).ToArray();
+        string[] industrialOnly = industrialCosts.Keys.Where(key => !explorationCosts.ContainsKey(key)).ToArray();
+
+        bool positiveExplorationOnly = explorationOnly.Any(normalized.ContainsKey);
+        bool positiveIndustrialOnly = industrialOnly.Any(normalized.ContainsKey);
+        if (positiveExplorationOnly != positiveIndustrialOnly)
+        {
+            return positiveExplorationOnly;
+        }
+
+        return ClassifyTellusSharedAmounts(normalized, explorationCosts, industrialCosts);
+    }
+
+    private static bool? ClassifyTellusSharedAmounts(
+        Dictionary<string, int> normalized,
+        Dictionary<string, int> explorationCosts,
+        Dictionary<string, int> industrialCosts
+    )
+    {
+        bool exceedsIndustrialOnly = false;
+        bool exceedsExplorationOnly = false;
+        foreach (KeyValuePair<string, int> entry in normalized)
+        {
+            if (
+                !explorationCosts.TryGetValue(entry.Key, out int explorationCost)
+                || !industrialCosts.TryGetValue(entry.Key, out int industrialCost)
+            )
+            {
+                continue;
+            }
+
+            if (entry.Value > industrialCost * 1.25 && entry.Value <= explorationCost * 1.25)
+            {
+                exceedsIndustrialOnly = true;
+            }
+
+            if (entry.Value > explorationCost * 1.25 && entry.Value <= industrialCost * 1.25)
+            {
+                exceedsExplorationOnly = true;
+            }
+        }
+
+        return exceedsIndustrialOnly != exceedsExplorationOnly ? exceedsIndustrialOnly : null;
+    }
+
+    private static Dictionary<string, int> NormalizeTellusCommodities(IReadOnlyDictionary<string, int>? commodities)
+    {
+        var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        if (commodities is null)
+        {
+            return result;
+        }
+
+        foreach (KeyValuePair<string, int> pair in commodities.Where(pair => pair.Value > 0))
+        {
+            string key = ColonizationCarrierInventory.CommodityKey(pair.Key);
+            if (key.Length == 0)
+            {
+                continue;
+            }
+
+            result[key] = result.TryGetValue(key, out int existing) ? Math.Max(existing, pair.Value) : pair.Value;
+        }
+
+        return result;
     }
 
     public static string NormalizeSiteBuildTypeKey(string? buildType)
@@ -103,6 +276,17 @@ public sealed class ColonizationBuildCatalog
         string key = buildType.Replace(" (primary)", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
         key = key.TrimEnd('?').Trim();
         return key.Length == 0 ? string.Empty : key.Replace(' ', '_');
+    }
+
+    public static bool IsProvisionalSiteBuildType(string? buildType)
+    {
+        if (string.IsNullOrWhiteSpace(buildType))
+        {
+            return false;
+        }
+
+        string trimmed = buildType.Trim();
+        return trimmed.EndsWith('?') || trimmed.EndsWith(" (primary)", StringComparison.OrdinalIgnoreCase);
     }
 
     public IReadOnlyList<ColonizationBuildCost> FindByLayout(string? layout)

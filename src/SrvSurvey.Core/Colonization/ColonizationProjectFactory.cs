@@ -16,7 +16,20 @@ public sealed class ColonizationProjectFactory
     )
     {
         ArgumentNullException.ThrowIfNull(draft);
-        bool knownBuildType = buildCatalog.TryResolveSiteBuildType(draft.BuildType, out _, out string buildType);
+        var required = depot
+            ?.Resources.GroupBy(resource => resource.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => (int)Math.Min(int.MaxValue, group.Sum(resource => (long)resource.RequiredAmount)),
+                StringComparer.OrdinalIgnoreCase
+            );
+        bool knownBuildType = buildCatalog.TryResolveSiteBuildType(
+            draft.BuildType,
+            required,
+            depot?.TotalRequired ?? 0,
+            out _,
+            out string buildType
+        );
         List<string> errors = Validate(draft, dock, depot, knownBuildType);
         if (errors.Count > 0 || dock is null || depot is null)
         {

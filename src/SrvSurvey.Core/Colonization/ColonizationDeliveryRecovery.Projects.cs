@@ -6,6 +6,7 @@ namespace SrvSurvey.Core.Colonization;
 public sealed partial class ColonizationDeliveryRecovery
 {
     private static readonly TimeSpan ProjectLocationCacheTtl = TimeSpan.FromSeconds(4);
+    private static readonly ColonizationBuildCatalog LegacyBuildCatalog = ColonizationBuildCatalog.LoadEmbedded();
 
     private string? lastDepotPatchPayloadSignature;
     private (long SystemAddress, long MarketId, ColonizationProject Project, long MonotonicTicks)? projectLocationCache;
@@ -282,9 +283,20 @@ public sealed partial class ColonizationDeliveryRecovery
         {
             return null;
         }
+        string completedBuildType =
+            string.Equals(
+                ColonizationBuildCatalog.NormalizeSiteBuildTypeKey(project.BuildType),
+                "tellus",
+                StringComparison.OrdinalIgnoreCase
+            )
+            && LegacyBuildCatalog.TryResolveProjectBuildType(project, out _, out string resolvedBuildType)
+            && string.Equals(resolvedBuildType, "tellus_e", StringComparison.OrdinalIgnoreCase)
+                ? resolvedBuildType
+                : project.BuildType;
         UpsertProject(
             project with
             {
+                BuildType = completedBuildType,
                 IsComplete = true,
                 RemainingRequired = 0,
                 Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),

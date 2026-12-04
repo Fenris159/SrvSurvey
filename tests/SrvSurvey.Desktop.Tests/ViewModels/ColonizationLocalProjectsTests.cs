@@ -19,6 +19,20 @@ public sealed partial class ColonizationViewModelTests
         Assert.Equal("Industrial Hub (tellus)", Assert.Single(model.Projects).TypeDescription);
     }
 
+    [Fact]
+    public async Task ProjectsPreserveExplorationHubLabelForSavedLegacyTellusBuild()
+    {
+        ColonizationProject explorationHub = Project("legacy-exp", "Legacy Exploration Hub", 9923) with
+        {
+            BuildType = "tellus",
+            Commodities = new Dictionary<string, int> { ["geologicalequipment"] = 621, ["steel"] = 3547 },
+        };
+        var client = new StubRavenColonialClient { Workspace = new([explorationHub], [], null, []) };
+        using ColonizationViewModel model = await LocalScopeModel(client);
+
+        Assert.Equal("Exploration Hub (tellus)", Assert.Single(model.Projects).TypeDescription);
+    }
+
     /// <summary>Cancelling a retained-project read cannot replace an unsaved Show selection with server state.</summary>
     [Fact]
     public async Task CancelledRetainedProjectRefreshPreservesUnsavedSelectionForSave()
