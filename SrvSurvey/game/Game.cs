@@ -19,11 +19,11 @@ namespace SrvSurvey.game
     {
         static Game()
         {
+            Game.logs = new List<string>();
 #if DEBUG
             // This stops logging code from starting up when custom controls are created in Visual Studio designer
             if (Process.GetCurrentProcess().ProcessName != "SrvSurvey") return;
 #endif
-            Game.logs = new List<string>();
             Game.logPath = prepLogFile();
             Game.log($"SrvSurvey version: {Program.releaseVersion}, isAppStoreBuild: {Program.isAppStoreBuild}");
             Game.log($"New log file: {Game.logPath}");
@@ -38,7 +38,6 @@ namespace SrvSurvey.game
             edsm = new EDSM();
             git = new Git();
             rcc = new RavenColonial.RavenColonial();
-            eddn = new EDDN();
         }
 
         #region logging
@@ -112,7 +111,7 @@ namespace SrvSurvey.game
         public static EDSM edsm { get; private set; }
         public static Git git { get; private set; }
         public static RavenColonial.RavenColonial rcc { get; private set; }
-        public static EDDN eddn { get; private set; }
+        private EddnSessionPublisher? eddnSession;
         internal Inara? inara;
 
         public bool initialized { get; private set; } // TODO: reconcile with "Game.ready"
@@ -249,7 +248,8 @@ namespace SrvSurvey.game
         {
             if (disposing)
             {
-                EDDN.header = null;
+                this.eddnSession?.Dispose();
+                this.eddnSession = null;
 
                 if (this.journals != null)
                     this.journals.onJournalEntry -= Journals_onJournalEntry;
@@ -605,9 +605,10 @@ namespace SrvSurvey.game
         private void initializeFromJournal(LoadGame? loadEntry = null)
         {
             log($"Game.initializeFromJournal: BEGIN {this.Commander} (FID:{this.fid}), journals.Count:{journals?.Count}");
+            UploadPayloadHeader? eddnHeader = null;
 
             if (loadEntry == null)
-                loadEntry = this.journals!.FindEntryByType<LoadGame>(-1, true);
+                loadEntry = this.journals!.lastLoadGame;
 
             // read cmdr info
             if (loadEntry != null)
@@ -619,8 +620,22 @@ namespace SrvSurvey.game
                 Game.settings.lastFid = this.fid;
                 log($"Game.initializeFromJournal: USING {this.Commander} (FID:{this.fid}), journals.Count:{journals?.Count}");
 
-                // set EDDN upload header
-                EDDN.header = new UploadPayloadHeader(loadEntry.Commander, journals!.fileheader!.gameversion, journals.fileheader.build);
+                // Capture the session-owned EDDN identity from the journal metadata.
+                var fileheader = journals!.fileheader;
+                var hasLoadVersion = !string.IsNullOrWhiteSpace(loadEntry.gameversion);
+                var eddnGameVersion = hasLoadVersion
+                    ? loadEntry.gameversion
+                    : fileheader?.gameversion;
+                var eddnGameBuild = !string.IsNullOrWhiteSpace(loadEntry.build)
+                    ? loadEntry.build
+                    : (!hasLoadVersion || string.Equals(loadEntry.gameversion, fileheader?.gameversion, StringComparison.Ordinal)
+                        ? fileheader?.build
+                        : null);
+                eddnHeader = new UploadPayloadHeader(
+                    loadEntry.Commander,
+                    eddnGameVersion,
+                    eddnGameBuild,
+                    Program.releaseVersion);
             }
 
             // exit early if we are shutdown
@@ -787,6 +802,29 @@ namespace SrvSurvey.game
                 Game.log("**** Ignoring CargoFile contents as there are many game processes running");
                 this.cargoFile.Count = 0;
                 this.cargoFile.Inventory.Clear();
+            }
+
+            this.eddnSession?.Dispose();
+            this.eddnSession = null;
+
+            if (eddnHeader != null && Main.form?.eddn != null)
+            {
+                this.eddnSession = new EddnSessionPublisher(
+                    Main.form.eddn,
+                    eddnHeader,
+                    Game.settings.watchedJournalFolder,
+                    this.systemData is { address: > 0 }
+                        && !string.IsNullOrWhiteSpace(this.systemData.name)
+                        && EddnMessageSanitizer.isValidStarPosition(this.systemData.name, this.systemData.starPos)
+                        ? new EddnLocationContext(
+                            this.systemData.name,
+                            this.systemData.address,
+                            this.systemData.starPos.ToArray())
+                        : null,
+                    loadEntry!.Horizons,
+                    loadEntry.Odyssey,
+                    this.systemBody?.name,
+                    this.systemBody?.id);
             }
 
             log($"Game.initializeFromJournal: END Commander:{this.Commander}, starSystem:{cmdr?.currentSystem}, systemLocation:{cmdr?.lastSystemLocation}, systemBody:{this.systemBody}, journals.Count:{journals.Count}");
@@ -1116,9 +1154,18 @@ namespace SrvSurvey.game
                     // let any active plotters process the entry
                     PlotBase2.processJournalEntry(entry);
 
-                    // upload to EDDN?
-                    if (Game.settings.eddnUpload && EDDN.header != null)
-                        eddn.onJournalEntry(this, (dynamic)entry, raw);
+                }
+
+                // EDDN also needs raw events that SrvSurvey does not otherwise hydrate,
+                // such as Outfitting, Shipyard and FCMaterials file notifications.
+                try
+                {
+                    this.eddnSession?.onJournalEntry(raw, this.status?.latestSnapshot);
+                }
+                catch (Exception ex)
+                {
+                    Game.log($"EDDN ignored an exception processing '{eventName}' so other journal consumers can continue:\r\n{ex}");
+                    if (Debugger.IsAttached) Debugger.Break();
                 }
 
                 // Inara also understands selected journal events that SrvSurvey has no typed class for.
@@ -3553,8 +3600,6 @@ namespace SrvSurvey.game
 
         #endregion
 
-        #region screen stuff
-
         private void onJournalEntry(Disembark entry)
         {
             log($"Disembark: OnPlanet:{entry.OnPlanet}, OnStation:{entry.OnStation}, SRV:{entry.SRV}, wasFootfalled: {systemBody?.wasFootfalled}, firstFootfall: {systemBody?.firstFootFall}");
@@ -3572,10 +3617,6 @@ namespace SrvSurvey.game
                     systemBody.firstFootFall = true;
                     systemData.Save();
                 }
-                else if (!systemBody.hasValue)
-                {
-                    Program.defer(() => this.inferFirstFootFall());
-                }
             }
         }
 
@@ -3589,136 +3630,6 @@ namespace SrvSurvey.game
             if (entry.SRV)
                 this.srvLocation = null;
         }
-
-        public void inferFirstFootFall()
-        {
-            if (this.systemBody == null) return;
-            if (this.systemSite != null)
-            {
-                Game.log($"inferFirstFootFall: skip when at Guardian sites");
-                return;
-            }
-
-            var threshold = Game.settings.inferThreshold;
-
-            var fps = 20;
-            var duration = 15; // seconds
-            var frames = duration * fps;
-            Game.log($"Start counting - fps: {fps} for {duration} seconds ...");
-
-            try
-            {
-                Game.log($"## Before: InvokeRequired: {Program.control.InvokeRequired}, IsAlive: {Thread.CurrentThread.IsAlive}, IsBackground: {Thread.CurrentThread.IsBackground}, IsThreadPoolThread: {Thread.CurrentThread.IsThreadPoolThread}");
-            }
-            catch { }
-
-            float maxBlueCount = 0;
-
-            var tim = new System.Timers.Timer(1000f / fps);
-            var count = 0;
-            tim.Elapsed += (o, s) =>
-            {
-                try
-                {
-                    if (count == 0)
-                    {
-                        try
-                        {
-                            Game.log($"## {count} First: InvokeRequired: {Program.control.InvokeRequired}, IsAlive: {Thread.CurrentThread.IsAlive}, IsBackground: {Thread.CurrentThread.IsBackground}, IsThreadPoolThread: {Thread.CurrentThread.IsThreadPoolThread}");
-                        }
-                        catch { }
-                    }
-
-                    if (count++ > frames)
-                    {
-                        tim.Stop();
-                        Game.log($"Stop counting - fps: {fps} for {duration} seconds. (Max observed: {maxBlueCount.ToString("N5")})");
-                        try
-                        {
-                            Game.log($"## {count} Last: InvokeRequired: {Program.control.InvokeRequired}, IsAlive: {Thread.CurrentThread.IsAlive}, IsBackground: {Thread.CurrentThread.IsBackground}, IsThreadPoolThread: {Thread.CurrentThread.IsThreadPoolThread}");
-                        }
-                        catch { }
-                    }
-
-                    var blueCount = this.getBlueCount();
-                    if (blueCount > threshold && this.systemBody != null)
-                    {
-                        tim.Stop();
-                        Game.log($"Frame #{count}: {blueCount} > {threshold}");
-                        Game.log($"Setting first footfall on: '{systemBody.name}' ({systemBody.id})");
-                        this.systemBody.firstFootFall = true;
-                        this.systemData?.Save();
-                        try
-                        {
-                            Game.log($"## {count} Last: InvokeRequired: {Program.control.InvokeRequired}, IsAlive: {Thread.CurrentThread.IsAlive}, IsBackground: {Thread.CurrentThread.IsBackground}, IsThreadPoolThread: {Thread.CurrentThread.IsThreadPoolThread}");
-                        }
-                        catch { }
-
-                        this.fireUpdate(true);
-                    }
-                    maxBlueCount = Math.Max(maxBlueCount, blueCount);
-                }
-                catch (Exception e)
-                {
-                    Game.log($"## {count} Error: {e.Message}\r\n{e.StackTrace}");
-                    tim.Stop();
-                }
-            };
-
-            tim.Start();
-        }
-
-        public float getBlueCount()
-        {
-            var gameRect = Elite.getWindowRect();
-
-            // don't bother if we have no rectangle to analyze
-            if (gameRect.Width == 0 || gameRect.Height == 0) return 0;
-
-            var cw = gameRect.Width / 8;
-            var ch = gameRect.Height / 7;
-            var watchRect = new Rectangle(
-                gameRect.Left + (gameRect.Width / 2) - cw,
-                gameRect.Top + (int)(gameRect.Height * 0.17f),
-                cw * 2, ch);
-
-            // var hits = new Dictionary<string, int>(); // dgb
-            using (var b = new Bitmap(watchRect.Width, watchRect.Height))
-            {
-                using (var g = Graphics.FromImage(b))
-                {
-                    g.CopyFromScreen(watchRect.Left, watchRect.Top, 0, 0, b.Size);
-
-                    var countBlue = 0;
-                    for (var y = 0; y < b.Height; y++)
-                    {
-                        for (var x = 0; x < b.Width; x++)
-                        {
-                            var p = b.GetPixel(x, y);
-                            if (Util.isCloseColor(p, Game.settings.inferColor, Game.settings.inferTolerance)) countBlue++;
-
-                            /* if (p.G > 250 && p.B > 250) // dbg
-                            {
-                                var key = p.ToString();
-                                if (!hits.ContainsKey(key)) hits[key] = 0;
-                                hits[key] += 1;
-                            } // */
-                        }
-                    }
-
-                    var ratio = 1f / (watchRect.Width * watchRect.Height) * countBlue;
-
-                    /* if (hits.Count > 0) // dbg
-                    {
-                        Game.log($"ratio: {ratio}, hits: {hits.Count}");
-                        Game.log(string.Join(", ", hits.OrderBy(_ => _.Value).Reverse().Select(_ => $"{_.Key}: {_.Value}")));
-                    } // */
-                    return ratio;
-                }
-            }
-        }
-
-        #endregion
 
         public static string? generateShipBuildJsonForSpansh()
         {
