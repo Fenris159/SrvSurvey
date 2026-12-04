@@ -27,6 +27,7 @@ internal sealed class EddnOutbox : IDisposable
     private readonly string sharedDisablePath;
     private readonly string sharedDisableLeasePath;
     private readonly EddnTransport transport;
+    private readonly Action<string>? deletePendingFile;
     private readonly Action<string> log;
     private readonly Func<DateTimeOffset> utcNow;
     private readonly UploadSuccessLogAggregator successfulUploads;
@@ -111,6 +112,7 @@ internal sealed class EddnOutbox : IDisposable
             + ".sharing-disabled";
         sharedDisableLeasePath = sharedDisablePath + ".lease";
         this.transport = transport;
+        deletePendingFile = storage.DeletePendingFile;
         this.log = log ?? (_ => { });
         this.utcNow = utcNow ?? (() => DateTimeOffset.UtcNow);
         successfulUploads = new UploadSuccessLogAggregator(this.utcNow);
@@ -759,7 +761,7 @@ internal sealed class EddnOutbox : IDisposable
             pending.Remove(item);
             string? deleteError = deleteMessage(item);
             persistenceLog ??= deleteError;
-            if (deleteError is null && !File.Exists(messagePath(item.id)))
+            if (deleteError is null)
             {
                 discardedRecordIds.Remove(item.id);
             }
@@ -1004,7 +1006,7 @@ internal sealed class EddnOutbox : IDisposable
         }
         if (
             discardedRecordIds.Contains(item.id)
-            || (item.replayProtected && completedRecordIds.Contains(item.id))
+            || completedRecordIds.Contains(item.id)
             || (item.contentIdentity is { } content && completedRecordIds.Contains(content))
         )
         {
@@ -1241,21 +1243,21 @@ internal sealed class EddnOutbox : IDisposable
 
     private void LoadDiscardedRecords(List<string> messages)
     {
-        discardedRecordIds.Clear();
         string path = filepath + ".discarded";
-        if (!File.Exists(path))
-        {
-            return;
-        }
-
+        bool fileFound = false;
         try
         {
             byte[] bytes = File.ReadAllBytes(path);
+            fileFound = true;
             int count = bytes.Length / 16;
             for (int index = 0; index < count; index++)
             {
                 discardedRecordIds.Add(new Guid(bytes.AsSpan(index * 16, 16)));
             }
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            // No persisted discard tombstones exist; keep any already-known in-memory tombstones.
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -1263,9 +1265,13 @@ internal sealed class EddnOutbox : IDisposable
             return;
         }
 
-        bool changed = discardedRecordIds.RemoveWhere(id => TryDeletePendingFile(messagePath(id))) > 0;
+        if (discardedRecordIds.Count == 0 && !fileFound)
+        {
+            return;
+        }
 
-        if ((changed || discardedRecordIds.Count == 0) && SaveDiscardedRecordsLocked() is { } saveError)
+        bool changed = discardedRecordIds.RemoveWhere(id => TryDeletePendingFile(messagePath(id))) > 0;
+        if ((changed || (fileFound && discardedRecordIds.Count == 0)) && SaveDiscardedRecordsLocked() is { } saveError)
         {
             messages.Add(saveError);
         }
@@ -1279,8 +1285,8 @@ internal sealed class EddnOutbox : IDisposable
         {
             if (discardedRecordIds.Count == 0)
             {
-                TryDeleteFileIfExists(path);
-                TryDeleteFileIfExists(temporary);
+                DeleteFileOrConfirmAbsent(path);
+                DeleteFileOrConfirmAbsent(temporary);
                 return null;
             }
 
@@ -1312,18 +1318,12 @@ internal sealed class EddnOutbox : IDisposable
         }
     }
 
-    private static bool TryDeletePendingFile(string path)
+    private bool TryDeletePendingFile(string path)
     {
         try
         {
-            if (!File.Exists(path))
-            {
-                return true;
-            }
-
-            ClearReadOnlyAttribute(path);
-            File.Delete(path);
-            return !File.Exists(path);
+            DeleteFileOrConfirmAbsent(path, deletePendingFile);
+            return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -1331,12 +1331,16 @@ internal sealed class EddnOutbox : IDisposable
         }
     }
 
-    private static void TryDeleteFileIfExists(string path)
+    private static void DeleteFileOrConfirmAbsent(string path, Action<string>? deleteAction = null)
     {
-        if (File.Exists(path))
+        try
         {
             ClearReadOnlyAttribute(path);
-            File.Delete(path);
+            (deleteAction ?? File.Delete)(path);
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            // File is positively absent.
         }
     }
 
@@ -1354,8 +1358,8 @@ internal sealed class EddnOutbox : IDisposable
         try
         {
             string path = messagePath(message.id);
-            TryDeleteFileIfExists(path);
-            TryDeleteFileIfExists(path + ".tmp");
+            DeleteFileOrConfirmAbsent(path, deletePendingFile);
+            DeleteFileOrConfirmAbsent(path + ".tmp", deletePendingFile);
 
             storeBytes -= persistedBytes.GetValueOrDefault(message.id);
             persistedBytes.Remove(message.id);
@@ -1395,8 +1399,8 @@ internal sealed class EddnOutbox : IDisposable
             }
 
             discardedRecordIds.Clear();
-            TryDeleteFileIfExists(filepath + ".discarded");
-            TryDeleteFileIfExists(filepath + ".discarded.tmp");
+            DeleteFileOrConfirmAbsent(filepath + ".discarded");
+            DeleteFileOrConfirmAbsent(filepath + ".discarded.tmp");
 
             persistedBytes.Clear();
             loadCycleIds.Clear();
@@ -1779,4 +1783,8 @@ internal sealed class EddnOutbox : IDisposable
 }
 
 /// <summary>Keeps a queue's private payload path separate from consent shared by sibling commander queues.</summary>
-internal sealed record EddnOutboxStorage(string FilePath, string? SharedConsentPath = null);
+internal sealed record EddnOutboxStorage(
+    string FilePath,
+    string? SharedConsentPath = null,
+    Action<string>? DeletePendingFile = null
+);
