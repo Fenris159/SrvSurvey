@@ -695,6 +695,8 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
     /// </summary>
     private void ApplyJournalSessionState(JournalMonitorUpdate update)
     {
+        ResetJournalMetadataIfSeriesChanged(update);
+
         foreach (JournalEventEnvelope journalEvent in update.JournalEvents)
         {
             state.Session.Apply(journalEvent);
@@ -710,6 +712,27 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         }
 
         dependencies.CurrentShipExport.Update(state.Session, state.LatestStatus, update.IsAwaitingCommanderIdentity);
+    }
+
+    private void ResetJournalMetadataIfSeriesChanged(JournalMonitorUpdate update)
+    {
+        string? journalSeriesKey = JournalFilePart.GetSeriesKey(update.JournalPath);
+        if (journalSeriesKey is null)
+        {
+            return;
+        }
+
+        bool changedJournalSeries =
+            state.CurrentJournalSeriesKey is not null
+            && !string.Equals(state.CurrentJournalSeriesKey, journalSeriesKey, StringComparison.Ordinal);
+        state.CurrentJournalSeriesKey = journalSeriesKey;
+        if (
+            changedJournalSeries
+            && !(update.JournalEvents.Count > 0 && update.JournalEvents[0].IsVerifiedJournalContinuation)
+        )
+        {
+            state.Session.ResetJournalFileMetadata();
+        }
     }
 
     /// <summary>Keeps the first gameplay end boundary closed until an actual gameplay session resumes.</summary>
@@ -1511,6 +1534,7 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         bool attributedJournal = false
     )
     {
+        ResetJournalMetadataIfSeriesChanged(update);
         state.LastIdleHousekeepingAt = DateTimeOffset.UtcNow;
         dependencies.CommanderInstances.RefreshGameWindowCount();
         bool verifiedSource = CanShareCompanionSnapshots(update);

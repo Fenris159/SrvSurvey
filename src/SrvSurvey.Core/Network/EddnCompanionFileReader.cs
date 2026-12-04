@@ -1,4 +1,3 @@
-using System.Globalization;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -111,7 +110,7 @@ internal static class EddnCompanionFileReader
 
         using var stream = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         using var reader = new StreamReader(stream);
-        using var jsonReader = new JsonTextReader(reader);
+        using var jsonReader = new JsonTextReader(reader) { DateParseHandling = DateParseHandling.None };
         JObject content = await JObject.LoadAsync(jsonReader, cancellationToken).ConfigureAwait(false);
         if (content.Value<string>("event") != eventName)
         {
@@ -133,30 +132,30 @@ internal static class EddnCompanionFileReader
 
     private static bool matchesMarket(JObject journalEvent, JObject content)
     {
-        long? expected = journalEvent.Value<long?>("MarketID");
-        return !expected.HasValue || expected <= 0 || content.Value<long?>("MarketID") == expected;
-    }
-
-    private static bool isCurrent(JObject journalEvent, JObject content)
-    {
-        if (
-            !DateTimeOffset.TryParse(
-                journalEvent.Value<string>("timestamp"),
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeUniversal,
-                out DateTimeOffset eventTimestamp
-            )
-            || !DateTimeOffset.TryParse(
-                content.Value<string>("timestamp"),
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeUniversal,
-                out DateTimeOffset fileTimestamp
-            )
-        )
+        MarketIdInfo expected = EddnMessageSanitizer.ReadMarketId(journalEvent);
+        if (expected.Status == MarketIdStatus.Missing)
         {
             return true;
         }
 
-        return fileTimestamp >= eventTimestamp;
+        if (expected.Status == MarketIdStatus.Invalid)
+        {
+            return false;
+        }
+
+        MarketIdInfo actual = EddnMessageSanitizer.ReadMarketId(content);
+        return actual == expected;
+    }
+
+    private static bool isCurrent(JObject journalEvent, JObject content)
+    {
+        DateTimeOffset? eventTimestamp = EddnMessageSanitizer.GetEventTimestamp(journalEvent);
+        DateTimeOffset? fileTimestamp = EddnMessageSanitizer.GetEventTimestamp(content);
+        if (!eventTimestamp.HasValue || !fileTimestamp.HasValue)
+        {
+            return true;
+        }
+
+        return fileTimestamp.Value >= eventTimestamp.Value;
     }
 }

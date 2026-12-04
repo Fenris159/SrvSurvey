@@ -201,6 +201,139 @@ public sealed class EddnSessionPublisherTests
         Assert.Equal("Origin", queued.Prepared.message.Value<string>("StarSystem"));
     }
 
+    [Fact]
+    public async Task TimelyStationSignaturesExpireAfter55MinutesAndNavRouteDeduplicates()
+    {
+        var sink = new RecordingSink();
+        var readerQueue = new Queue<JObject>([
+            JObject.Parse(
+                """{"timestamp":"2026-11-17T12:00:00Z","event":"Market","MarketID":128000123,"StationName":"Test Port","StationType":"Orbis","StarSystem":"Test A","Items":[]}"""
+            ),
+            JObject.Parse(
+                """{"timestamp":"2026-11-17T12:30:00Z","event":"Market","MarketID":128000123,"StationName":"Test Port","StationType":"Orbis","StarSystem":"Test A","Items":[]}"""
+            ),
+            JObject.Parse(
+                """{"timestamp":"2026-11-17T12:55:00Z","event":"Market","MarketID":128000123,"StationName":"Test Port","StationType":"Orbis","StarSystem":"Test A","Items":[]}"""
+            ),
+            JObject.Parse(
+                """{"timestamp":"2026-11-17T13:00:00Z","event":"NavRoute","Route":[{"StarSystem":"Test A","SystemAddress":123,"StarPos":[1,2,3],"StarClass":"K"}]}"""
+            ),
+            JObject.Parse(
+                """{"timestamp":"2026-11-17T14:00:00Z","event":"NavRoute","Route":[{"StarSystem":"Test A","SystemAddress":123,"StarPos":[1,2,3],"StarClass":"K"}]}"""
+            ),
+            JObject.Parse(
+                """{"timestamp":"2026-11-17T14:05:00Z","event":"NavRoute","Route":[{"StarSystem":"Sol","SystemAddress":10477373803,"StarPos":[0,0,0],"StarClass":"G"}]}"""
+            ),
+        ]);
+        using EddnSessionPublisher session = CreateSession(
+            sink,
+            (_, _, _) => Task.FromResult(new EddnCompanionReadResult(readerQueue.Dequeue(), null)),
+            journalDirectory: Path.GetTempPath()
+        );
+        session.SetEnabled(true);
+
+        for (int index = 0; index < 3; index++)
+        {
+            session.Apply(
+                Request(Event("""{"timestamp":"2026-11-17T12:00:00Z","event":"Market","MarketID":128000123}""")),
+                CancellationToken.None
+            );
+            await session.WaitForCompanionReadsAsync();
+        }
+
+        for (int index = 0; index < 3; index++)
+        {
+            session.Apply(
+                Request(Event("""{"timestamp":"2026-11-17T13:00:00Z","event":"NavRoute"}""")),
+                CancellationToken.None
+            );
+            await session.WaitForCompanionReadsAsync();
+        }
+
+        Assert.Equal(2, sink.Messages.Count(message => message.Prepared.eventName == "Market"));
+        Assert.Equal(2, sink.Messages.Count(message => message.Prepared.eventName == "NavRoute"));
+    }
+
+    [Fact]
+    public void FallbackGameMetadataSyncsUntilEventMetadataArrivesAndLoadGameUpdatesHeader()
+    {
+        var sink = new RecordingSink();
+        using var session = new EddnSessionPublisher(
+            sink,
+            new UploadPayloadHeader("Test Cmdr", null, null, "2.0.95"),
+            journalDirectory: null
+        );
+        session.SetEnabled(true);
+
+        session.Apply(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T12:00:00Z","event":"DockingGranted","MarketID":128000123,"StationName":"Fallback Port","LandingPad":1}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                GameVersion = "4.4.2.1",
+                GameBuild = "r339999/r0 ",
+            },
+            CancellationToken.None
+        );
+
+        session.Apply(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T12:01:00Z","event":"LoadGame","Commander":"Test Cmdr","gameversion":"4.4.2.2","build":"r340000/r0 ","Horizons":true,"Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T12:01:01Z","event":"DockingGranted","MarketID":128000123,"StationName":"Updated Port","LandingPad":2}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                GameVersion = "4.0.0.1809",
+                GameBuild = "r305000/r0 ",
+            },
+            CancellationToken.None
+        );
+
+        session.Apply(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T12:02:00Z","event":"DockingGranted","MarketID":128000123,"StationName":"Sticky Port","LandingPad":3}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                GameVersion = "4.0.0.1809",
+                GameBuild = "r305000/r0 ",
+            },
+            CancellationToken.None
+        );
+
+        Assert.Equal(3, sink.Messages.Count);
+        Assert.Equal("4.4.2.1", sink.Messages[0].Header.gameversion);
+        Assert.Equal("r339999/r0 ", sink.Messages[0].Header.gamebuild);
+        Assert.Equal("4.4.2.2", sink.Messages[1].Header.gameversion);
+        Assert.Equal("r340000/r0 ", sink.Messages[1].Header.gamebuild);
+        Assert.Equal("4.4.2.2", sink.Messages[2].Header.gameversion);
+        Assert.Equal("r340000/r0 ", sink.Messages[2].Header.gamebuild);
+    }
+
     private static EddnSessionPublisher CreateSession(
         RecordingSink sink,
         Func<string, JObject, CancellationToken, Task<EddnCompanionReadResult>>? companionReader = null,

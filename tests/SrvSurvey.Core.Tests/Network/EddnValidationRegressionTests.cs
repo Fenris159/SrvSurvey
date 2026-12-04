@@ -182,6 +182,562 @@ public sealed class EddnValidationRegressionTests
         Assert.Equal(expectedCoins, item.Value<int>("BuyMercCoinsPrice"));
     }
 
+    [Fact]
+    public void DockedNeverAddsBodyOrBodyTypeEvenWithActiveBodyContext()
+    {
+        var raw = JObject.Parse(
+            """
+            {"timestamp":"2026-11-17T12:00:00Z","event":"Docked","StarSystem":"Test A","SystemAddress":123,"StationName":"Test Port","MarketID":128000123}
+            """
+        );
+        EddnMessageContext context = Context() with
+        {
+            statusBodyName = "Test A 1",
+            trackedBodyName = "Test A 1",
+            trackedBodyId = 4,
+        };
+
+        Assert.True(
+            EddnMessageSanitizer.tryBuildJournal(raw, context, out EddnPreparedMessage? prepared, out string reason),
+            reason
+        );
+        Assert.Equal("https://eddn.edcd.io/schemas/journal/1", prepared!.schemaRef);
+        Assert.False(prepared.message.ContainsKey("Body"));
+        Assert.False(prepared.message.ContainsKey("BodyType"));
+        Assert.Equal([1.5, -2.0, 3.0], prepared.message["StarPos"]!.Values<double>());
+    }
+
+    [Fact]
+    public void GenericJournalStripsDisallowedKeysAndRecursivePersonalData()
+    {
+        var raw = JObject.Parse(
+            """
+            {
+              "timestamp": "2026-11-17T12:00:00Z",
+              "event": "FSDJump",
+              "StarSystem": "Test A",
+              "StarPos": [1.5, -2, 3],
+              "SystemAddress": 123,
+              "ActiveFine": true,
+              "CockpitBreach": false,
+              "BoostUsed": 1,
+              "FuelLevel": 18.5,
+              "FuelUsed": 3.2,
+              "JumpDist": 42.1,
+              "Latitude": 12.5,
+              "Longitude": -43.25,
+              "Wanted": true,
+              "IsNewEntry": true,
+              "NewTraitsDiscovered": true,
+              "Traits": ["$Trait;"],
+              "VoucherAmount": 50000,
+              "FID": "F123",
+              "Commander": "Drew",
+              "Credits": 1000000,
+              "Loan": 0,
+              "ShipID": 7,
+              "ShipName": "Surveyor",
+              "ShipIdent": "SRV-1",
+              "FuelCapacity": 32.0,
+              "Reputation": 50.0,
+              "Bounty": 100,
+              "NullField": null,
+              "NullArray": [null, "ok"],
+              "Factions": [
+                {
+                  "Name": "Test Faction",
+                  "MyReputation": 75.0,
+                  "HomeSystem": "Sol",
+                  "HappiestSystem": true,
+                  "SquadronFaction": true,
+                  "Extra": { "Bounty": 250, "Commander": "Hidden", "Keep": "yes" }
+                }
+              ]
+            }
+            """
+        );
+
+        Assert.True(
+            EddnMessageSanitizer.tryBuildJournal(raw, Context(), out EddnPreparedMessage? prepared, out string reason),
+            reason
+        );
+        JObject message = prepared!.message;
+        foreach (
+            string stripped in new[]
+            {
+                "ActiveFine",
+                "CockpitBreach",
+                "BoostUsed",
+                "FuelLevel",
+                "FuelUsed",
+                "JumpDist",
+                "Latitude",
+                "Longitude",
+                "Wanted",
+                "IsNewEntry",
+                "NewTraitsDiscovered",
+                "Traits",
+                "VoucherAmount",
+                "FID",
+                "Commander",
+                "Credits",
+                "Loan",
+                "ShipID",
+                "ShipName",
+                "ShipIdent",
+                "FuelCapacity",
+                "Reputation",
+                "Bounty",
+                "NullField",
+            }
+        )
+        {
+            Assert.False(message.ContainsKey(stripped), $"Expected '{stripped}' to be removed.");
+        }
+
+        Assert.Equal(["ok"], message["NullArray"]!.Values<string>());
+        JObject faction = Assert.IsType<JObject>(Assert.Single(message["Factions"]!));
+        Assert.Null(faction["MyReputation"]);
+        Assert.Null(faction["HomeSystem"]);
+        Assert.Null(faction["HappiestSystem"]);
+        Assert.Null(faction["SquadronFaction"]);
+        Assert.Null(faction["Extra"]!["Bounty"]);
+        Assert.Null(faction["Extra"]!["Commander"]);
+        Assert.Equal("yes", faction["Extra"]!.Value<string>("Keep"));
+    }
+
+    [Fact]
+    public void MarketIdHandlesNoMarketSentinelInvalidValuesAndLargeIntegersWithoutThrowing()
+    {
+        var noMarketDocked = JObject.Parse(
+            """
+            {"timestamp":"2026-11-17T12:00:00Z","event":"Docked","StarSystem":"Test A","SystemAddress":123,"StationName":"No Market Port","MarketID":18446744073709551615}
+            """
+        );
+        Assert.True(
+            EddnMessageSanitizer.tryBuildJournal(
+                noMarketDocked,
+                Context(),
+                out EddnPreparedMessage? docked,
+                out string reason
+            ),
+            reason
+        );
+        Assert.Contains("18446744073709551615", docked!.message.ToString(Newtonsoft.Json.Formatting.None));
+
+        var noMarketCompanion = JObject.Parse(
+            """
+            {"timestamp":"2026-11-17T12:00:00Z","event":"Market","StarSystem":"Test A","StationName":"No Market Port","MarketID":18446744073709551615,"Items":[]}
+            """
+        );
+        Assert.False(EddnMessageSanitizer.tryBuildCompanion(noMarketCompanion, Context(), out _, out _));
+
+        foreach (string badMarketId in new[] { "0", "-579228928", "\"not-an-int\"", "9999999999999999999999999999" })
+        {
+            var raw = JObject.Parse(
+                $$"""
+                {"timestamp":"2026-11-17T12:00:00Z","event":"DockingGranted","MarketID":{{badMarketId}},"StationName":"Test Port","LandingPad":1}
+                """
+            );
+            Assert.False(EddnMessageSanitizer.tryBuildJournal(raw, Context(), out _, out _));
+        }
+
+        Assert.Equal(
+            new MarketIdInfo(MarketIdStatus.Valid, 42),
+            EddnMessageSanitizer.ReadMarketId(new JObject { ["marketId"] = 42 })
+        );
+        Assert.Equal(
+            new MarketIdInfo(MarketIdStatus.Valid, 42),
+            EddnMessageSanitizer.ReadMarketId(new JObject { ["MarketID"] = 42UL })
+        );
+        Assert.Equal(
+            new MarketIdInfo(MarketIdStatus.NoMarketSentinel),
+            EddnMessageSanitizer.ReadMarketId(new JObject { ["MarketID"] = ulong.MaxValue })
+        );
+        Assert.Equal(
+            new MarketIdInfo(MarketIdStatus.Valid, 99),
+            EddnMessageSanitizer.ReadMarketId(
+                new JObject { ["MarketID"] = new JValue(new System.Numerics.BigInteger(99)) }
+            )
+        );
+        Assert.Equal(
+            new MarketIdInfo(MarketIdStatus.NoMarketSentinel),
+            EddnMessageSanitizer.ReadMarketId(
+                new JObject { ["MarketID"] = new JValue(new System.Numerics.BigInteger(ulong.MaxValue)) }
+            )
+        );
+        Assert.Equal(
+            new MarketIdInfo(MarketIdStatus.Missing),
+            EddnMessageSanitizer.ReadMarketId(new JObject { ["MarketID"] = JValue.CreateNull() })
+        );
+    }
+
+    [Fact]
+    public void StarPositionAllowsSolOriginAndRejectsNonSolOriginAndNonFiniteCoordinates()
+    {
+        var nonSolOrigin = JObject.Parse(
+            """
+            {"timestamp":"2026-11-17T12:00:00Z","event":"FSDJump","StarSystem":"Not Sol","SystemAddress":123,"StarPos":[0,0,0]}
+            """
+        );
+        Assert.Null(EddnMessageSanitizer.getLocation(nonSolOrigin));
+
+        var solOrigin = JObject.Parse(
+            """
+            {"timestamp":"2026-11-17T12:00:00Z","event":"FSDJump","StarSystem":"Sol","SystemAddress":10477373803,"StarPos":[0,0,0]}
+            """
+        );
+        EddnLocationContext? sol = EddnMessageSanitizer.getLocation(solOrigin);
+        Assert.NotNull(sol);
+        Assert.Equal("Sol", sol.systemName);
+
+        var shortStarPos = JObject.Parse(
+            """
+            {"timestamp":"2026-11-17T12:00:00Z","event":"Location","StarSystem":"Test A","SystemAddress":123,"StarPos":[1,2]}
+            """
+        );
+        Assert.Null(EddnMessageSanitizer.getLocation(shortStarPos));
+
+        var nonNumericStarPos = JObject.Parse(
+            """
+            {"timestamp":"2026-11-17T12:00:00Z","event":"Location","StarSystem":"Test A","SystemAddress":123,"StarPos":["x",2,3]}
+            """
+        );
+        Assert.Null(EddnMessageSanitizer.getLocation(nonNumericStarPos));
+
+        Assert.False(EddnMessageSanitizer.IsValidStarPosition("Test A", [double.NaN, 1, 2]));
+        Assert.False(EddnMessageSanitizer.IsValidStarPosition("Test A", [0, 0, 0]));
+        Assert.True(EddnMessageSanitizer.IsValidStarPosition("Sol", [0, 0, 0]));
+
+        // Invalid raw StarPos on a journal/1 event is replaced with validated location coordinates.
+        var badRawStarPos = JObject.Parse(
+            """
+            {"timestamp":"2026-11-17T12:00:00Z","event":"Location","StarSystem":"Test A","SystemAddress":123,"StarPos":[0,0,0]}
+            """
+        );
+        Assert.True(
+            EddnMessageSanitizer.tryBuildJournal(
+                badRawStarPos,
+                Context(),
+                out EddnPreparedMessage? repaired,
+                out string reason
+            ),
+            reason
+        );
+        Assert.Equal([1.5, -2.0, 3.0], repaired!.message["StarPos"]!.Values<double>());
+
+        // Non-Sol [0,0,0] context location is rejected for both journal and signal batches.
+        var badContext = new EddnMessageContext(new EddnLocationContext("Not Sol", 123, [0, 0, 0]), true, true);
+        Assert.False(EddnMessageSanitizer.tryBuildJournal(nonSolOrigin, badContext, out _, out _));
+        Assert.False(
+            EddnMessageSanitizer.tryBuildSignalBatch(
+                [
+                    JObject.Parse(
+                        """{"timestamp":"2026-11-17T12:00:00Z","event":"FSSSignalDiscovered","SystemAddress":123,"SignalName":"Sig"}"""
+                    ),
+                ],
+                badContext.location,
+                true,
+                true,
+                out _,
+                out _
+            )
+        );
+    }
+
+    [Fact]
+    public void CommodityFiltersDronesDeduplicatesAndValidatesBrackets()
+    {
+        var market = JObject.Parse(
+            """
+            {
+              "timestamp": "2026-11-17T12:00:00Z",
+              "event": "Market",
+              "MarketID": 128000123,
+              "StationName": "Test Port",
+              "StationType": "Orbis",
+              "StarSystem": "Test A",
+              "Items": [
+                {"Name":"$drones_name;","MeanPrice":101,"BuyPrice":101,"Stock":100,"StockBracket":2,"SellPrice":0,"Demand":0,"DemandBracket":0},
+                {"Name":"$gold_name;","MeanPrice":100,"BuyPrice":90,"Stock":10,"StockBracket":4,"SellPrice":80,"Demand":0,"DemandBracket":0},
+                {"Name":"$gold_name;","MeanPrice":100,"BuyPrice":90,"Stock":10,"StockBracket":"","SellPrice":80,"Demand":0,"DemandBracket":0},
+                {"Name":"GOLD","MeanPrice":105,"BuyPrice":95,"Stock":12,"StockBracket":2,"SellPrice":85,"Demand":0,"DemandBracket":0},
+                {"Name":"$silver_name;","MeanPrice":50,"BuyPrice":40,"Stock":5,"StockBracket":3,"SellPrice":30,"Demand":1,"DemandBracket":"bad"},
+                {"Name":"$cobalt_name;","MeanPrice":50,"BuyPrice":40,"Stock":5,"StockBracket":null,"SellPrice":30,"Demand":1,"DemandBracket":1}
+              ]
+            }
+            """
+        );
+
+        Assert.True(
+            EddnMessageSanitizer.tryBuildCompanion(
+                market,
+                Context(),
+                out EddnPreparedMessage? prepared,
+                out string reason
+            ),
+            reason
+        );
+        JObject commodity = Assert.IsType<JObject>(Assert.Single((JArray)prepared!.message["commodities"]!));
+        Assert.Equal("gold", commodity.Value<string>("name"));
+        Assert.Equal(string.Empty, commodity.Value<string>("stockBracket"));
+        Assert.Equal(0, commodity.Value<int>("demandBracket"));
+    }
+
+    [Fact]
+    public void OutfittingNormalizesArmourEnforcesRegexAndSortsModulesDeterministically()
+    {
+        JObject raw = Station("Outfitting", 128000123);
+        raw["Items"] = JArray.Parse(
+            """
+            [
+              {"id":200,"Name":"sidewinder_armour_grade1","BuyPrice":1000},
+              {"id":100,"Name":"sidewinder_armour_grade1","BuyPrice":1000},
+              {"id":300,"Name":"hpt_beamlaser_fixed_small","BuyPrice":500},
+              {"id":400,"Name":"armour_missing_prefix","BuyPrice":500}
+            ]
+            """
+        );
+
+        Assert.True(
+            EddnMessageSanitizer.tryBuildCompanion(
+                raw,
+                Context(),
+                out EddnPreparedMessage? prepared,
+                out string reason
+            ),
+            reason
+        );
+        Assert.Equal("https://eddn.edcd.io/schemas/outfitting/3", prepared!.schemaRef);
+        JObject[] modules = ((JArray)prepared.message["modules"]!).Cast<JObject>().ToArray();
+        Assert.Equal(3, modules.Length);
+        Assert.Equal("Hpt_beamlaser_fixed_small", modules[0].Value<string>("Name"));
+        Assert.Equal(300, modules[0].Value<long>("id"));
+        Assert.Equal("sidewinder_Armour_grade1", modules[1].Value<string>("Name"));
+        Assert.Equal(100, modules[1].Value<long>("id"));
+        Assert.Equal("sidewinder_Armour_grade1", modules[2].Value<string>("Name"));
+        Assert.Equal(200, modules[2].Value<long>("id"));
+    }
+
+    [Fact]
+    public void ShipyardAcceptsLowercasePricelistAndNeverEmitsContradictoryExpansionFlags()
+    {
+        var lowercase = JObject.Parse(
+            """
+            {"timestamp":"2026-11-17T12:00:00Z","event":"Shipyard","MarketID":128000123,"StationName":"Test Port","StarSystem":"Test A","Horizons":false,"Pricelist":[{"ShipType":"sidewinder"}]}
+            """
+        );
+        Assert.True(
+            EddnMessageSanitizer.tryBuildCompanion(
+                lowercase,
+                Context(),
+                out EddnPreparedMessage? ships,
+                out string reason
+            ),
+            reason
+        );
+        Assert.Equal(["sidewinder"], ships!.message["ships"]!.Values<string>());
+        Assert.False(ships.message.Value<bool>("horizons"));
+        Assert.False(ships.message.ContainsKey("odyssey"));
+
+        var midSession = JObject.Parse(
+            """
+            {"timestamp":"2026-11-17T12:00:00Z","event":"Shipyard","MarketID":128000123,"StationName":"Test Port","StarSystem":"Test A","Horizons":true,"Pricelist":[{"ShipType":"adder"}]}
+            """
+        );
+        Assert.True(
+            EddnMessageSanitizer.tryBuildCompanion(
+                midSession,
+                new EddnMessageContext(Location(), horizons: null, odyssey: null),
+                out EddnPreparedMessage? unknownOdyssey,
+                out reason
+            ),
+            reason
+        );
+        Assert.True(unknownOdyssey!.message.Value<bool>("horizons"));
+        Assert.False(unknownOdyssey.message.ContainsKey("odyssey"));
+    }
+
+    [Fact]
+    public void NavRouteValidatesHopsAndCollapsesConsecutiveDuplicates()
+    {
+        var route = JObject.Parse(
+            """
+            {
+              "timestamp": "2026-11-17T12:00:00Z",
+              "event": "NavRoute",
+              "Route": [
+                "not-an-object",
+                {"StarSystem":"Sol","SystemAddress":10477373803,"StarPos":[0,0,0],"StarClass":"G"},
+                {"StarSystem":"Sol","SystemAddress":10477373803,"StarPos":[0,0,0],"StarClass":"G"},
+                {"StarSystem":"BadAddress","SystemAddress":-42,"StarPos":[1,2,3],"StarClass":"M"},
+                {"StarSystem":"Placeholder","SystemAddress":999,"StarPos":[0,0,0],"StarClass":"M"},
+                {"StarSystem":"Test A","SystemAddress":123,"StarPos":[1.5,-2,3],"StarClass":"K"}
+              ]
+            }
+            """
+        );
+
+        Assert.True(
+            EddnMessageSanitizer.tryBuildCompanion(
+                route,
+                Context(),
+                out EddnPreparedMessage? prepared,
+                out string reason
+            ),
+            reason
+        );
+        JArray hops = Assert.IsType<JArray>(prepared!.message["Route"]);
+        Assert.Equal(2, hops.Count);
+        Assert.Equal("Sol", hops[0].Value<string>("StarSystem"));
+        Assert.Equal("Test A", hops[1].Value<string>("StarSystem"));
+    }
+
+    [Fact]
+    public void CodexScanOrganicAndApproachSettlementValidateBlankFieldsAndCoordinates()
+    {
+        JObject codex = Codex();
+        codex["BodyName"] = "   ";
+        codex["Latitude"] = 95.0;
+        codex["Longitude"] = 12.0;
+
+        Assert.True(
+            EddnMessageSanitizer.tryBuildJournal(
+                codex,
+                Context() with
+                {
+                    statusBodyName = "Test A 2",
+                },
+                out EddnPreparedMessage? codexWithStatus,
+                out string reason
+            ),
+            reason
+        );
+        Assert.Equal("Test A 2", codexWithStatus!.message.Value<string>("BodyName"));
+        Assert.False(codexWithStatus.message.ContainsKey("Latitude"));
+        Assert.False(codexWithStatus.message.ContainsKey("Longitude"));
+
+        Assert.True(
+            EddnMessageSanitizer.tryBuildJournal(codex, Context(), out EddnPreparedMessage? codexNoStatus, out reason),
+            reason
+        );
+        Assert.False(codexNoStatus!.message.ContainsKey("BodyName"));
+
+        JObject organic = Organic("Sample");
+        organic["BodyName"] = "  ";
+        organic["Variant"] = "";
+        Assert.True(
+            EddnMessageSanitizer.tryBuildJournal(
+                organic,
+                Context(),
+                out EddnPreparedMessage? organicPrepared,
+                out reason
+            ),
+            reason
+        );
+        Assert.False(organicPrepared!.message.ContainsKey("BodyName"));
+        Assert.False(organicPrepared.message.ContainsKey("Variant"));
+
+        var badSettlement = JObject.Parse(
+            """
+            {"timestamp":"2026-11-17T12:00:00Z","event":"ApproachSettlement","SystemAddress":123,"Name":"Test Base","BodyID":4,"BodyName":"Test A 1","Latitude":95.0,"Longitude":-2.5}
+            """
+        );
+        Assert.False(EddnMessageSanitizer.tryBuildJournal(badSettlement, Context(), out _, out reason));
+        Assert.Contains("coordinates", reason);
+
+        var nonNumericSettlement = JObject.Parse(
+            """
+            {"timestamp":"2026-11-17T12:00:00Z","event":"ApproachSettlement","SystemAddress":123,"Name":"Test Base","BodyID":4,"BodyName":"Test A 1","Latitude":"bad","Longitude":-2.5}
+            """
+        );
+        Assert.False(EddnMessageSanitizer.tryBuildJournal(nonNumericSettlement, Context(), out _, out _));
+    }
+
+    [Fact]
+    public void LegacyFlagsContradictoryFlagsAndUtcTimestampNormalizationFollowEddnRules()
+    {
+        var fractionalOffsetJump = JObject.Parse(
+            """
+            {"timestamp":"2026-07-28T08:00:00.500-04:00","event":"FSDJump","StarSystem":"Test A","SystemAddress":123,"StarPos":[1.5,-2,3]}
+            """
+        );
+        Assert.True(
+            EddnMessageSanitizer.tryBuildJournal(
+                fractionalOffsetJump,
+                new EddnMessageContext(Location(), horizons: true, odyssey: false, isLegacy: true),
+                out EddnPreparedMessage? legacyJump,
+                out string reason
+            ),
+            reason
+        );
+        Assert.True(legacyJump!.message.Value<bool>("horizons"));
+        Assert.False(legacyJump.message.ContainsKey("odyssey"));
+        Assert.Equal("2026-07-28T12:00:00.5Z", legacyJump.message.Value<string>("timestamp"));
+
+        var wholeSecondOffsetJump = JObject.Parse(
+            """
+            {"timestamp":"2026-07-28T14:00:00+02:00","event":"FSDJump","StarSystem":"Test A","SystemAddress":123,"StarPos":[1.5,-2,3]}
+            """
+        );
+        Assert.True(
+            EddnMessageSanitizer.tryBuildJournal(
+                wholeSecondOffsetJump,
+                new EddnMessageContext(Location(), horizons: false, odyssey: true),
+                out EddnPreparedMessage? inconsistentFlags,
+                out reason
+            ),
+            reason
+        );
+        Assert.False(inconsistentFlags!.message.Value<bool>("horizons"));
+        Assert.False(inconsistentFlags.message.ContainsKey("odyssey"));
+        Assert.Equal("2026-07-28T12:00:00Z", inconsistentFlags.message.Value<string>("timestamp"));
+
+        var dateTimeTokenJump = new JObject
+        {
+            ["timestamp"] = new JValue(new DateTime(2026, 7, 28, 12, 0, 0, DateTimeKind.Utc)),
+            ["event"] = "FSDJump",
+            ["StarSystem"] = "Test A",
+            ["SystemAddress"] = 123,
+            ["StarPos"] = new JArray(1.5, -2, 3),
+        };
+        Assert.True(
+            EddnMessageSanitizer.tryBuildJournal(
+                dateTimeTokenJump,
+                new EddnMessageContext(Location(), horizons: null, odyssey: null),
+                out EddnPreparedMessage? unknownFlags,
+                out reason
+            ),
+            reason
+        );
+        Assert.False(unknownFlags!.message.ContainsKey("horizons"));
+        Assert.False(unknownFlags.message.ContainsKey("odyssey"));
+        Assert.Equal("2026-07-28T12:00:00Z", unknownFlags.message.Value<string>("timestamp"));
+
+        var dateTimeOffsetJump = new JObject
+        {
+            ["timestamp"] = new JValue(new DateTimeOffset(2026, 7, 28, 14, 0, 0, TimeSpan.FromHours(2))),
+            ["event"] = "FSDJump",
+            ["StarSystem"] = "Test A",
+            ["SystemAddress"] = 123,
+            ["StarPos"] = new JArray(1.5, -2, 3),
+        };
+        Assert.Equal(
+            new DateTimeOffset(2026, 7, 28, 12, 0, 0, TimeSpan.Zero),
+            EddnMessageSanitizer.GetEventTimestamp(dateTimeOffsetJump)
+        );
+        Assert.True(
+            EddnMessageSanitizer.tryBuildJournal(
+                dateTimeOffsetJump,
+                Context(),
+                out EddnPreparedMessage? normalizedOffset,
+                out reason
+            ),
+            reason
+        );
+        Assert.Equal("2026-07-28T12:00:00Z", normalizedOffset!.message.Value<string>("timestamp"));
+    }
+
     private static EddnLocationContext Location() => new("Test A", 123, [1.5, -2, 3]);
 
     private static EddnMessageContext Context() => new(Location(), true, true);

@@ -14,8 +14,13 @@ restarts.
   consent, runtime suspension, transport, the exclusive outbox lease, ordered
   persistence, and durable retry delivery.
 - `EddnPublisher` creates one `EddnSessionPublisher` for the current journal
-  session. The session captures an immutable Commander/version header and owns
-  location, crew, signal-batch, companion-read, and deduplication state.
+  session. The session tracks per-journal `gameversion`, `gamebuild`, and
+  expansion flags from `Fileheader` and `LoadGame` events, snapshots an
+  immutable Commander/version header for every queued message, signal batch,
+  and companion read, and owns location, crew, signal-batch, companion-read,
+  and deduplication state. A journal series switch or non-continuation
+  `Fileheader` resets version, build, and expansion flags so an earlier or
+  replayed journal cannot leak metadata into a newer session.
 - The session identity includes the journal series, Commander name, and
   Frontier ID. A change disposes the old session before processing the new
   session. A mismatched `LoadGame` stops the captured session safely.
@@ -91,6 +96,24 @@ restarts.
 - EDSM's own discard list remains authoritative. Its transient system/station
   metadata is added only when it agrees with the event, and a newly identified
   system never inherits the previous system's coordinates.
+- `journal/1` events strip all schema-disallowed top-level and recursive
+  personal-data keys and add only schema-allowed augmentations (`StarSystem`
+  and `StarPos` when missing). `Docked` never adds `Body` or `BodyType`.
+- `horizons` and `odyssey` flags are omitted whenever unknown (such as
+  mid-session startup before `LoadGame`), `odyssey` is omitted on Legacy 3.x
+  clients, and contradictory `horizons: false` with `odyssey: true`
+  combinations are never emitted.
+- Beta and alpha clients (matching `"beta"`/`"alpha"` or Frontier's known
+  unlabeled beta builds, excluding the live-reused `4.4.0.0` `r330116/r0`) are
+  suppressed at both session ingestion and transport layers.
+- Non-Sol `[0, 0, 0]` `StarPos` coordinates and non-finite coordinates are
+  rejected; timestamps normalize to UTC `Z`; `UInt64.MaxValue` no-market
+  sentinels are handled without overflow (permitted on journal events, rejected
+  on persistent-market companion schemas); `Shipyard` accepts both `PriceList`
+  and `Pricelist`; `Commodity` skips `"drones"`, deduplicates canonical names,
+  and validates brackets; `Outfitting` normalizes `*_Armour_*` and sorts
+  `outfitting/3` deterministically; `NavRoute` validates hops and collapses
+  consecutive duplicates; timely station deduplication expires after 55 minutes.
 - EDDN does not publish temporary Operations stations with MarketIDs
   127000000 through 127999999. Their events still update local context before
   publication is considered. Personal journal APIs retain their own event rules.

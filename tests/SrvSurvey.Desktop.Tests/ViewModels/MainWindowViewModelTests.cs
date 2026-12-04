@@ -5790,6 +5790,90 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
+    public async Task SwitchingJournalSeriesResetsStaleGameVersionBeforeNewFileheaderArrives()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-eddn-series-reset-{Guid.NewGuid():N}");
+        try
+        {
+            string journals = Path.Combine(root, "journals");
+            Directory.CreateDirectory(journals);
+            var paths = new AppDataPaths(
+                Path.Combine(root, "config"),
+                Path.Combine(root, "profile"),
+                Path.Combine(root, "cache"),
+                []
+            );
+            var switcher = new MutableGameWindowSwitcher { AvailableWindowCount = 1 };
+            var eddnPublisher = new RecordingEddnPublisher();
+            using MainWindowViewModel viewModel = MainWindowViewModelTestBuilder.Create(
+                journals,
+                builder =>
+                    builder.WithAppDataPaths(paths).WithGameWindowSwitcher(switcher).WithEddnPublisher(eddnPublisher)
+            );
+
+            // Empty folder exercises null JournalPath series-key handling.
+            await viewModel.RefreshAsync();
+
+            string oldJournal = Path.Combine(journals, "Journal.2024-10-08T120000.01.log");
+            await File.WriteAllTextAsync(
+                oldJournal,
+                """
+                {"timestamp":"2024-10-08T12:00:00Z","event":"Fileheader","part":1,"gameversion":"4.0.0.1809","build":"r305000/r0 ","Odyssey":true}
+                {"timestamp":"2024-10-08T12:00:01Z","event":"Commander","Name":"Drew","FID":"F123"}
+                {"timestamp":"2024-10-08T12:00:02Z","event":"LoadGame","Commander":"Drew","FID":"F123","Horizons":true,"Odyssey":true}
+
+                """
+            );
+            await viewModel.RefreshAsync();
+            Assert.Equal("4.0.0.1809", eddnPublisher.Calls[^1].GameVersion);
+            Assert.Equal("r305000/r0 ", eddnPublisher.Calls[^1].GameBuild);
+
+            // Switching to a new journal series before its Fileheader arrives must clear stale 2024 metadata.
+            string newJournal = Path.Combine(journals, "Journal.2026-11-17T180000.01.log");
+            await File.WriteAllTextAsync(newJournal, string.Empty);
+            File.SetLastWriteTimeUtc(newJournal, DateTime.UtcNow.AddSeconds(5));
+            await viewModel.RefreshAsync();
+            Assert.Null(eddnPublisher.Calls[^1].GameVersion);
+            Assert.Null(eddnPublisher.Calls[^1].GameBuild);
+
+            await File.AppendAllTextAsync(
+                newJournal,
+                """
+                {"timestamp":"2026-11-17T18:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}
+                {"timestamp":"2026-11-17T18:00:01Z","event":"Commander","Name":"Drew","FID":"F123"}
+                {"timestamp":"2026-11-17T18:00:02Z","event":"LoadGame","Commander":"Drew","FID":"F123","Horizons":true,"Odyssey":true}
+
+                """
+            );
+            await viewModel.RefreshAsync();
+            Assert.Equal("4.4.2.1", eddnPublisher.Calls[^1].GameVersion);
+            Assert.Equal("r339999/r0 ", eddnPublisher.Calls[^1].GameBuild);
+
+            // Continuing the same journal series (.02.log) preserves the session's game version and build.
+            string continuationJournal = Path.Combine(journals, "Journal.2026-11-17T180000.02.log");
+            await File.WriteAllTextAsync(
+                continuationJournal,
+                """
+                {"timestamp":"2026-11-17T19:00:00Z","event":"Fileheader","part":2,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}
+                {"timestamp":"2026-11-17T19:00:01Z","event":"Location","StarSystem":"Sol","SystemAddress":10477373803,"StarPos":[0,0,0]}
+
+                """
+            );
+            File.SetLastWriteTimeUtc(continuationJournal, DateTime.UtcNow.AddSeconds(10));
+            await viewModel.RefreshAsync();
+            Assert.Equal("4.4.2.1", eddnPublisher.Calls[^1].GameVersion);
+            Assert.Equal("r339999/r0 ", eddnPublisher.Calls[^1].GameBuild);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
+        }
+    }
+
+    [Fact]
     public async Task CargoProjectionAppliesJournalDeltasAndRequiresFreshFileAfterAmbiguity()
     {
         string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-main-cargo-projection-{Guid.NewGuid():N}");

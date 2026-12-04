@@ -521,11 +521,11 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
             }
 
             string commander = request.CommanderName.Trim();
-            string? journalSeries = GetJournalSeriesPath(request.JournalPath);
+            string journalSeries = JournalFilePart.GetSeriesKey(request.JournalPath) ?? string.Empty;
             var key = new EddnSessionKey(
                 commander.ToUpperInvariant(),
                 request.FrontierId?.Trim().ToUpperInvariant() ?? string.Empty,
-                NormalizePathKey(journalSeries)
+                journalSeries
             );
             string? journalDirectory = string.IsNullOrWhiteSpace(request.JournalDirectory)
                 ? Path.GetDirectoryName(request.JournalPath)
@@ -535,34 +535,6 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
                 new UploadPayloadHeader(commander, request.GameVersion, request.GameBuild, softwareVersion),
                 journalDirectory
             );
-        }
-
-        private static string NormalizePathKey(string? path)
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                return string.Empty;
-            }
-
-            string normalized = Path.GetFullPath(path);
-            return OperatingSystem.IsWindows() ? normalized.ToUpperInvariant() : normalized;
-        }
-
-        private static string? GetJournalSeriesPath(string? journalPath)
-        {
-            if (string.IsNullOrWhiteSpace(journalPath))
-            {
-                return null;
-            }
-
-            string[] filenameParts = Path.GetFileName(journalPath).Split('.');
-            if (filenameParts.Length < 4 || !int.TryParse(filenameParts[^2], out _))
-            {
-                return Path.GetFullPath(journalPath);
-            }
-
-            string seriesName = string.Join('.', filenameParts[..^2]) + "." + filenameParts[^1];
-            return Path.Combine(Path.GetDirectoryName(journalPath) ?? string.Empty, seriesName);
         }
     }
 

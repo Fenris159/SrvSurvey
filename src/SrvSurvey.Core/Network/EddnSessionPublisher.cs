@@ -1,3 +1,4 @@
+using System.Globalization;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using SrvSurvey.Core.Journal;
@@ -14,7 +15,8 @@ namespace SrvSurvey.Core.Network;
 internal sealed class EddnSessionPublisher : IDisposable
 {
     private const string EventProperty = "event";
-    private const string PlanetBodyType = "Planet";
+    private const string GameVersionProperty = "gameversion";
+    private const string BuildProperty = "build";
 
     private static readonly HashSet<string> JournalEvents = new(StringComparer.Ordinal)
     {
@@ -40,7 +42,9 @@ internal sealed class EddnSessionPublisher : IDisposable
     private readonly Lock companionTasksSync = new();
     private readonly Lock enqueueSync = new();
     private readonly IEddnSessionSink sink;
-    private readonly UploadPayloadHeader header;
+    private readonly string commander;
+    private readonly string softwareName;
+    private readonly string softwareVersion;
     private readonly string? journalDirectory;
     private readonly Action<string> log;
     private readonly Func<string, JObject, CancellationToken, Task<EddnCompanionReadResult>> companionReader;
@@ -48,7 +52,9 @@ internal sealed class EddnSessionPublisher : IDisposable
     private CancellationTokenSource companionActivity = new();
     private readonly List<JObject> pendingSignals = [];
     private readonly List<string> pendingSignalIdentities = [];
-    private readonly Dictionary<string, string> stationSignatures = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string Value, DateTimeOffset? Timestamp)> stationSignatures = new(
+        StringComparer.Ordinal
+    );
     private readonly HashSet<Task> companionTasks = [];
     private EddnSignalBatchContext? pendingSignalContext;
     private EddnLocationContext? location;
@@ -57,7 +63,10 @@ internal sealed class EddnSessionPublisher : IDisposable
     private EliteStatus? currentStatus;
     private string? trackedBodyName;
     private int? trackedBodyId;
-    private string? trackedBodyType;
+    private string gameVersion;
+    private string gameBuild;
+    private bool hasEventGameMetadata;
+    private bool? fileheaderIsLegacy;
     private bool? horizons;
     private bool? odyssey;
     private bool isCrewMember;
@@ -85,7 +94,11 @@ internal sealed class EddnSessionPublisher : IDisposable
         }
 
         this.sink = sink;
-        this.header = header.clone();
+        commander = header.uploaderID;
+        softwareName = header.softwareName;
+        softwareVersion = header.softwareVersion;
+        gameVersion = NormalizeHeaderValue(header.gameversion);
+        gameBuild = NormalizeHeaderValue(header.gamebuild);
         this.journalDirectory = journalDirectory;
         this.log = log ?? (_ => { });
         this.companionReader =
@@ -96,7 +109,7 @@ internal sealed class EddnSessionPublisher : IDisposable
             );
     }
 
-    internal string Commander => header.uploaderID;
+    internal string Commander => commander;
 
     internal void SetEnabled(bool enabled)
     {
@@ -159,6 +172,7 @@ internal sealed class EddnSessionPublisher : IDisposable
         bool suspended;
         lock (sync)
         {
+            SyncFallbackGameMetadataLocked(request);
             suspended = publishingSuspended;
         }
 
@@ -175,7 +189,7 @@ internal sealed class EddnSessionPublisher : IDisposable
             JObject raw;
             try
             {
-                raw = JObject.Parse(journalEvent.RawJson);
+                raw = ParseRawJson(journalEvent.RawJson);
             }
             catch (JsonException exception)
             {
@@ -190,7 +204,8 @@ internal sealed class EddnSessionPublisher : IDisposable
                     request,
                     published,
                     warnings,
-                    journalEvent.SourceRecordIdentity is null ? null : JournalUploadIdentity.Capture(journalEvent)
+                    journalEvent.SourceRecordIdentity is null ? null : JournalUploadIdentity.Capture(journalEvent),
+                    journalEvent.IsVerifiedJournalContinuation
                 )
             )
             {
@@ -310,7 +325,8 @@ internal sealed class EddnSessionPublisher : IDisposable
         EddnApplyRequest request,
         List<EddnPublishedEvent> published,
         List<string> warnings,
-        string? sourceRecordIdentity
+        string? sourceRecordIdentity,
+        bool isVerifiedContinuation
     )
     {
         if (!MatchesCapturedCommander(eventName, raw, warnings))
@@ -318,7 +334,7 @@ internal sealed class EddnSessionPublisher : IDisposable
             return false;
         }
 
-        CapturedEventState? captured = CaptureEventState(eventName, raw, request);
+        CapturedEventState? captured = CaptureEventState(eventName, raw, request, isVerifiedContinuation);
         if (captured is null)
         {
             return false;
@@ -335,6 +351,7 @@ internal sealed class EddnSessionPublisher : IDisposable
             BufferSignal(
                 raw,
                 captured.Context,
+                captured.Header,
                 request.AllowPublishing,
                 captured.SessionGeneration,
                 sourceRecordIdentity
@@ -376,7 +393,7 @@ internal sealed class EddnSessionPublisher : IDisposable
         string? eventCommander = raw.Value<string>("Commander");
         if (
             string.IsNullOrWhiteSpace(eventCommander)
-            || eventCommander.Equals(header.uploaderID, StringComparison.OrdinalIgnoreCase)
+            || eventCommander.Equals(commander, StringComparison.OrdinalIgnoreCase)
         )
         {
             return true;
@@ -384,13 +401,18 @@ internal sealed class EddnSessionPublisher : IDisposable
 
         StopForCommanderChange(eventCommander);
         warnings.Add(
-            $"EDDN stopped the captured '{header.uploaderID}' session because LoadGame identified Commander '{eventCommander}'."
+            $"EDDN stopped the captured '{commander}' session because LoadGame identified Commander '{eventCommander}'."
         );
         return false;
     }
 
     /// <summary>Captures session and body evidence under the session lock without borrowing stale Status after a jump.</summary>
-    private CapturedEventState? CaptureEventState(string eventName, JObject raw, EddnApplyRequest request)
+    private CapturedEventState? CaptureEventState(
+        string eventName,
+        JObject raw,
+        EddnApplyRequest request,
+        bool isVerifiedContinuation
+    )
     {
         lock (sync)
         {
@@ -418,9 +440,15 @@ internal sealed class EddnSessionPublisher : IDisposable
             currentStatus = request.AllowSharedData ? request.Status : null;
             UpdateBodyContextLocked(raw);
             statusBodyName = IsStatusBodyCurrent(eventTimestamp) ? currentStatus?.BodyName : null;
-            UpdateExpansionFlagsLocked(raw);
+            UpdateSessionMetadataLocked(raw, isVerifiedContinuation);
             UpdateCrewMembershipLocked(eventName);
-            return new CapturedEventState(signalBatch, CreateContextLocked(), isCrewMember, sessionGeneration);
+            return new CapturedEventState(
+                signalBatch,
+                CreateContextLocked(),
+                CreateHeaderLocked(),
+                isCrewMember,
+                sessionGeneration
+            );
         }
     }
 
@@ -463,6 +491,7 @@ internal sealed class EddnSessionPublisher : IDisposable
             new CompanionCandidate(
                 new JObject(raw),
                 captured.Context,
+                captured.Header,
                 captured.SessionGeneration,
                 ingestionGeneration,
                 directory
@@ -498,7 +527,7 @@ internal sealed class EddnSessionPublisher : IDisposable
         }
 
         prepared = prepared! with { SourceRecordIdentity = captured.SourceRecordIdentity };
-        if (TryEnqueue(prepared, captured.SessionGeneration, ingestionGeneration))
+        if (TryEnqueue(prepared, captured.Header, captured.SessionGeneration, ingestionGeneration))
         {
             published.Add(
                 new EddnPublishedEvent(
@@ -518,6 +547,7 @@ internal sealed class EddnSessionPublisher : IDisposable
     private void BufferSignal(
         JObject raw,
         EddnMessageContext context,
+        UploadPayloadHeader capturedHeader,
         bool allowPublishing,
         long currentSessionGeneration,
         string? sourceRecordIdentity
@@ -540,6 +570,8 @@ internal sealed class EddnSessionPublisher : IDisposable
                 context.location,
                 context.horizons,
                 context.odyssey,
+                context.isLegacy,
+                capturedHeader,
                 currentSessionGeneration,
                 ingestionGeneration
             );
@@ -554,6 +586,8 @@ internal sealed class EddnSessionPublisher : IDisposable
                     context.location,
                     context.horizons,
                     context.odyssey,
+                    context.isLegacy,
+                    capturedHeader,
                     currentSessionGeneration,
                     ingestionGeneration
                 );
@@ -582,7 +616,8 @@ internal sealed class EddnSessionPublisher : IDisposable
                 batch.Context.Horizons,
                 batch.Context.Odyssey,
                 out EddnPreparedMessage? prepared,
-                out string? reason
+                out string? reason,
+                batch.Context.IsLegacy
             )
         )
         {
@@ -601,7 +636,13 @@ internal sealed class EddnSessionPublisher : IDisposable
 
         prepared = prepared! with { SourceRecordIdentity = batch.SourceRecordIdentity };
         if (
-            TryEnqueue(prepared, batch.Context.SessionGeneration, batch.Context.IngestionGeneration, allowDisposedBatch)
+            TryEnqueue(
+                prepared,
+                batch.Context.Header,
+                batch.Context.SessionGeneration,
+                batch.Context.IngestionGeneration,
+                allowDisposedBatch
+            )
         )
         {
             published?.Add(
@@ -632,6 +673,7 @@ internal sealed class EddnSessionPublisher : IDisposable
                 || !sharingEnabled
                 || publishingSuspended
                 || isCrewMember
+                || EddnTransport.IsBetaOrAlphaGameClient(gameVersion, gameBuild)
                 || !IsCurrentSessionLocked(expectedSessionGeneration)
             )
             {
@@ -645,6 +687,7 @@ internal sealed class EddnSessionPublisher : IDisposable
 
     private bool TryEnqueue(
         EddnPreparedMessage prepared,
+        UploadPayloadHeader capturedHeader,
         long expectedSessionGeneration,
         long expectedIngestionGeneration,
         bool allowDisposedBatch = false,
@@ -661,7 +704,7 @@ internal sealed class EddnSessionPublisher : IDisposable
                 }
             }
 
-            return sink.TryEnqueue(prepared, header, expectedIngestionGeneration, prepared.eventName, rejected);
+            return sink.TryEnqueue(prepared, capturedHeader, expectedIngestionGeneration, prepared.eventName, rejected);
         }
     }
 
@@ -810,28 +853,25 @@ internal sealed class EddnSessionPublisher : IDisposable
 
     private void QueueCompanionMessage(EddnPreparedMessage prepared, CompanionCandidate candidate, string eventName)
     {
-        (string Key, string Value)? signature = GetCompanionSignature(prepared);
-        if (signature is not null && !ReserveSignature(signature.Value))
+        CompanionSignature signature = GetCompanionSignature(prepared);
+        if (!ReserveSignature(signature))
         {
             return;
         }
 
         bool queued = TryEnqueue(
             prepared,
+            candidate.Header,
             candidate.SessionGeneration,
             candidate.IngestionGeneration,
-            rejected: signature is null ? null : () => ReleaseSignature(signature.Value)
+            rejected: () => ReleaseSignature(signature)
         );
         if (queued)
         {
             return;
         }
 
-        if (signature is not null)
-        {
-            ReleaseSignature(signature.Value);
-        }
-
+        ReleaseSignature(signature);
         if (IsCurrentSession(candidate.SessionGeneration))
         {
             WriteLog($"EDDN could not queue {eventName} for upload.");
@@ -843,20 +883,30 @@ internal sealed class EddnSessionPublisher : IDisposable
         return exception is IOException or JsonException or UnauthorizedAccessException or InvalidDataException;
     }
 
-    private static (string Key, string Value)? GetCompanionSignature(EddnPreparedMessage prepared)
+    private static CompanionSignature GetCompanionSignature(EddnPreparedMessage prepared)
     {
-        if (prepared.eventName == "NavRoute")
-        {
-            return null;
-        }
-
-        long marketId = prepared.message.Value<long?>("marketId") ?? prepared.message.Value<long?>("MarketID") ?? 0;
+        DateTimeOffset? timestamp = EddnMessageSanitizer.GetEventTimestamp(prepared.message);
         var comparable = new JObject(prepared.message);
         comparable.Remove("timestamp");
-        return (prepared.schemaRef + ":" + marketId, comparable.ToString(Formatting.None));
+        string key =
+            prepared.eventName == "NavRoute"
+                ? prepared.schemaRef
+                : prepared.schemaRef + ":" + GetMarketSignatureKey(prepared.message);
+        return new CompanionSignature(
+            key,
+            comparable.ToString(Formatting.None),
+            timestamp,
+            EddnTransport.IsTimelyStationSchema(prepared.schemaRef)
+        );
     }
 
-    private bool ReserveSignature((string Key, string Value) signature)
+    private static string GetMarketSignatureKey(JObject message)
+    {
+        MarketIdInfo marketId = EddnMessageSanitizer.ReadMarketId(message);
+        return marketId.Status == MarketIdStatus.Valid ? marketId.Value.ToString(CultureInfo.InvariantCulture) : "0";
+    }
+
+    private bool ReserveSignature(CompanionSignature signature)
     {
         lock (sync)
         {
@@ -865,26 +915,44 @@ internal sealed class EddnSessionPublisher : IDisposable
                 return false;
             }
 
-            if (stationSignatures.GetValueOrDefault(signature.Key) == signature.Value)
+            if (
+                stationSignatures.TryGetValue(signature.Key, out (string Value, DateTimeOffset? Timestamp) existing)
+                && existing.Value == signature.Value
+                && !IsTimelySignatureExpired(existing.Timestamp, signature.Timestamp, signature.IsTimelyStation)
+            )
             {
                 return false;
             }
 
-            stationSignatures[signature.Key] = signature.Value;
+            stationSignatures[signature.Key] = (signature.Value, signature.Timestamp);
             return true;
         }
     }
 
-    private void ReleaseSignature((string Key, string Value) signature)
+    private void ReleaseSignature(CompanionSignature signature)
     {
         lock (sync)
         {
-            if (stationSignatures.GetValueOrDefault(signature.Key) == signature.Value)
+            if (
+                stationSignatures.TryGetValue(signature.Key, out (string Value, DateTimeOffset? Timestamp) existing)
+                && existing.Value == signature.Value
+                && existing.Timestamp == signature.Timestamp
+            )
             {
                 stationSignatures.Remove(signature.Key);
             }
         }
     }
+
+    private static bool IsTimelySignatureExpired(
+        DateTimeOffset? existingTimestamp,
+        DateTimeOffset? nextTimestamp,
+        bool isTimelyStation
+    ) =>
+        isTimelyStation
+        && existingTimestamp.HasValue
+        && nextTimestamp.HasValue
+        && nextTimestamp.Value - existingTimestamp.Value >= EddnTransport.TimelyStationMaxAge;
 
     private void StopForCommanderChange(string eventCommander)
     {
@@ -906,7 +974,7 @@ internal sealed class EddnSessionPublisher : IDisposable
         }
 
         WriteLog(
-            $"EDDN stopped session '{header.uploaderID}' after LoadGame identified Commander '{eventCommander}'; "
+            $"EDDN stopped session '{commander}' after LoadGame identified Commander '{eventCommander}'; "
                 + "a new journal session must capture the new Commander before uploads resume."
         );
     }
@@ -967,22 +1035,90 @@ internal sealed class EddnSessionPublisher : IDisposable
         }
     }
 
-    private void UpdateExpansionFlagsLocked(JObject raw)
+    private void SyncFallbackGameMetadataLocked(EddnApplyRequest request)
     {
-        if (raw.Value<string>(EventProperty) == "Fileheader")
+        if (hasEventGameMetadata)
         {
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.GameVersion))
+        {
+            gameVersion = request.GameVersion;
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.GameBuild))
+        {
+            gameBuild = request.GameBuild;
+        }
+    }
+
+    private void UpdateSessionMetadataLocked(JObject raw, bool isVerifiedContinuation)
+    {
+        string? eventName = raw.Value<string>(EventProperty);
+        if (eventName == "Fileheader")
+        {
+            ApplyFileheaderMetadataLocked(raw, isVerifiedContinuation);
+            return;
+        }
+
+        if (eventName != "LoadGame")
+        {
+            return;
+        }
+
+        if (ReadNonWhitespaceString(raw, GameVersionProperty) is { } loadVersion)
+        {
+            gameVersion = loadVersion;
+            hasEventGameMetadata = true;
+        }
+
+        if (ReadNonWhitespaceString(raw, BuildProperty) is { } loadBuild)
+        {
+            gameBuild = loadBuild;
+            hasEventGameMetadata = true;
+        }
+
+        horizons = EddnMessageSanitizer.ReadNullableBoolean(raw, "Horizons");
+        odyssey = EddnMessageSanitizer.ReadNullableBoolean(raw, "Odyssey");
+    }
+
+    private void ApplyFileheaderMetadataLocked(JObject raw, bool isVerifiedContinuation)
+    {
+        bool isContinuation = isVerifiedContinuation || raw.Value<int?>("part") is > 1;
+        string? eventVersion = ReadNonWhitespaceString(raw, GameVersionProperty);
+        string? eventBuild = ReadNonWhitespaceString(raw, BuildProperty);
+        bool? eventIsLegacy = EddnMessageSanitizer.ReadNullableBoolean(raw, "Odyssey") is { } isLive ? !isLive : null;
+
+        if (!isContinuation)
+        {
+            gameVersion = eventVersion ?? string.Empty;
+            gameBuild = eventBuild ?? string.Empty;
+            hasEventGameMetadata = true;
+            fileheaderIsLegacy = eventIsLegacy;
             horizons = null;
             odyssey = null;
+            isCrewMember = false;
+            stationSignatures.Clear();
             return;
         }
 
-        if (raw.Value<string>(EventProperty) != "LoadGame")
+        if (string.IsNullOrEmpty(gameVersion) && eventVersion is not null)
         {
-            return;
+            gameVersion = eventVersion;
+            hasEventGameMetadata = true;
         }
 
-        horizons = raw.Value<bool?>("Horizons");
-        odyssey = raw.Value<bool?>("Odyssey");
+        if (string.IsNullOrEmpty(gameBuild) && eventBuild is not null)
+        {
+            gameBuild = eventBuild;
+            hasEventGameMetadata = true;
+        }
+
+        if (!fileheaderIsLegacy.HasValue && eventIsLegacy.HasValue)
+        {
+            fileheaderIsLegacy = eventIsLegacy;
+        }
     }
 
     /// <summary>Tracks journal-confirmed bodies and clears body evidence when leaving a body or changing systems.</summary>
@@ -1003,7 +1139,6 @@ internal sealed class EddnSessionPublisher : IDisposable
             {
                 trackedBodyName = bodyName;
                 trackedBodyId = bodyId;
-                trackedBodyType = raw.Value<string>("BodyType") ?? PlanetBodyType;
             }
         }
     }
@@ -1012,8 +1147,12 @@ internal sealed class EddnSessionPublisher : IDisposable
     {
         trackedBodyName = null;
         trackedBodyId = null;
-        trackedBodyType = null;
     }
+
+    private bool IsLegacyClientLocked() => fileheaderIsLegacy == true || EddnTransport.IsLegacyGameClient(gameVersion);
+
+    private UploadPayloadHeader CreateHeaderLocked() =>
+        new(commander, gameVersion, gameBuild, softwareVersion) { softwareName = softwareName };
 
     private EddnMessageContext CreateContextLocked()
     {
@@ -1024,9 +1163,30 @@ internal sealed class EddnSessionPublisher : IDisposable
             statusBodyName,
             trackedBodyName,
             trackedBodyId,
-            trackedBodyType,
-            currentStatus
+            currentStatus,
+            IsLegacyClientLocked()
         );
+    }
+
+    private static JObject ParseRawJson(string rawJson)
+    {
+        using var stringReader = new StringReader(rawJson);
+        using var jsonReader = new JsonTextReader(stringReader) { DateParseHandling = DateParseHandling.None };
+        return JObject.Load(jsonReader);
+    }
+
+    private static string NormalizeHeaderValue(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? string.Empty : value;
+
+    private static string? ReadNonWhitespaceString(JObject raw, string propertyName)
+    {
+        if (raw[propertyName] is not { Type: JTokenType.String } token)
+        {
+            return null;
+        }
+
+        string? value = token.Value<string>();
+        return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
     private bool IsCurrentSession(long generation)
@@ -1054,10 +1214,19 @@ internal sealed class EddnSessionPublisher : IDisposable
         }
     }
 
+    private readonly record struct CompanionSignature(
+        string Key,
+        string Value,
+        DateTimeOffset? Timestamp,
+        bool IsTimelyStation
+    );
+
     private sealed record EddnSignalBatchContext(
         EddnLocationContext? Location,
         bool? Horizons,
         bool? Odyssey,
+        bool IsLegacy,
+        UploadPayloadHeader Header,
         long SessionGeneration,
         long IngestionGeneration
     );
@@ -1065,6 +1234,7 @@ internal sealed class EddnSessionPublisher : IDisposable
     private sealed record CapturedEventState(
         SignalBatch? SignalBatch,
         EddnMessageContext Context,
+        UploadPayloadHeader Header,
         bool SuppressForCrew,
         long SessionGeneration
     )
@@ -1082,6 +1252,7 @@ internal sealed class EddnSessionPublisher : IDisposable
     private sealed record CompanionCandidate(
         JObject JournalEvent,
         EddnMessageContext Context,
+        UploadPayloadHeader Header,
         long SessionGeneration,
         long IngestionGeneration,
         string JournalDirectory

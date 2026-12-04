@@ -734,7 +734,7 @@ public sealed class EddnPublisherTests
                 JournalEvents =
                 [
                     Event(
-                        """{"timestamp":"2026-07-25T12:00:00Z","event":"Fileheader","part":1,"gameversion":"4.1","build":"r1","Odyssey":true}"""
+                        """{"timestamp":"2026-07-25T12:00:00Z","event":"Fileheader","part":1,"gameversion":"4.1.2.3","build":"r123/r0 ","Odyssey":true}"""
                     ),
                     Event(
                         """{"timestamp":"2026-07-25T12:00:01Z","event":"LoadGame","Commander":"Test Cmdr","Odyssey":true}"""
@@ -801,6 +801,317 @@ public sealed class EddnPublisherTests
         Assert.Equal("Test Cmdr", header.GetProperty("uploaderID").GetString());
         Assert.Equal("r123/r0 ", header.GetProperty("gamebuild").GetString());
         Assert.Equal("Test A", payload.RootElement.GetProperty("message").GetProperty("StarSystem").GetString());
+        Assert.True(payload.RootElement.GetProperty("message").GetProperty("odyssey").GetBoolean());
+    }
+
+    [Fact]
+    public async Task JournalSwitchFromOldReplayToNewJournalUpdatesGameVersionAndOmitsBodyFromDocked()
+    {
+        var requests = new List<RecordedRequest>();
+        using EddnPublisher publisher = CreatePublisher(requests);
+        string oldJournal = Path.Combine(Path.GetTempPath(), "Journal.2024-10-08T120000.01.log");
+        string newJournal = Path.Combine(Path.GetTempPath(), "Journal.2026-11-17T180000.01.log");
+
+        await publisher.ApplyAsync(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2024-10-08T12:00:00Z","event":"Fileheader","part":1,"gameversion":"4.0.0.1809","build":"r305000/r0 ","Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2024-10-08T12:00:01Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","Horizons":true,"Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2024-10-08T12:00:02Z","event":"Location","StarSystem":"Old System","SystemAddress":100,"StarPos":[1,2,3]}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2024-10-08T12:00:03Z","event":"ApproachBody","StarSystem":"Old System","SystemAddress":100,"Body":"Old System 1","BodyID":4}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2024-10-08T12:00:04Z","event":"Docked","StarSystem":"Old System","SystemAddress":100,"StationName":"Old Port","MarketID":128000100}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                GameVersion = "4.0.0.1809",
+                GameBuild = "r305000/r0 ",
+                JournalPath = oldJournal,
+            }
+        );
+
+        // Pre-header poll on the new 2026 journal still passes stale 2024 metadata; the new Fileheader must win.
+        await publisher.ApplyAsync(
+            new EddnApplyRequest
+            {
+                JournalEvents = [],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                GameVersion = "4.0.0.1809",
+                GameBuild = "r305000/r0 ",
+                JournalPath = newJournal,
+            }
+        );
+        await publisher.ApplyAsync(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T18:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:00:01Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","Horizons":true,"Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:00:02Z","event":"Location","StarSystem":"New System","SystemAddress":200,"StarPos":[4,5,6]}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:00:03Z","event":"ApproachBody","StarSystem":"New System","SystemAddress":200,"Body":"New System 1","BodyID":7}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:00:04Z","event":"Docked","StarSystem":"New System","SystemAddress":200,"StationName":"New Port","MarketID":128000200}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                GameVersion = "4.0.0.1809",
+                GameBuild = "r305000/r0 ",
+                JournalPath = newJournal,
+            }
+        );
+        await publisher.ProcessPendingAsync();
+
+        JsonDocument[] dockedPayloads = requests
+            .Select(request => JsonDocument.Parse(request.Content))
+            .Where(doc => doc.RootElement.GetProperty("message").GetProperty("event").GetString() == "Docked")
+            .ToArray();
+        try
+        {
+            Assert.Equal(2, dockedPayloads.Length);
+
+            JsonElement oldHeader = dockedPayloads[0].RootElement.GetProperty("header");
+            JsonElement oldMessage = dockedPayloads[0].RootElement.GetProperty("message");
+            Assert.Equal("4.0.0.1809", oldHeader.GetProperty("gameversion").GetString());
+            Assert.Equal("r305000/r0 ", oldHeader.GetProperty("gamebuild").GetString());
+            Assert.False(oldMessage.TryGetProperty("Body", out _));
+            Assert.False(oldMessage.TryGetProperty("BodyType", out _));
+
+            JsonElement newHeader = dockedPayloads[1].RootElement.GetProperty("header");
+            JsonElement newMessage = dockedPayloads[1].RootElement.GetProperty("message");
+            Assert.Equal("4.4.2.1", newHeader.GetProperty("gameversion").GetString());
+            Assert.Equal("r339999/r0 ", newHeader.GetProperty("gamebuild").GetString());
+            Assert.True(newMessage.GetProperty("horizons").GetBoolean());
+            Assert.True(newMessage.GetProperty("odyssey").GetBoolean());
+            Assert.False(newMessage.TryGetProperty("Body", out _));
+            Assert.False(newMessage.TryGetProperty("BodyType", out _));
+        }
+        finally
+        {
+            foreach (JsonDocument document in dockedPayloads)
+            {
+                document.Dispose();
+            }
+        }
+    }
+
+    [Fact]
+    public async Task InPlaceFileheaderFlushesPriorSignalsUnderOldVersionAndOmitsUnknownExpansionFlags()
+    {
+        var requests = new List<RecordedRequest>();
+        using EddnPublisher publisher = CreatePublisher(requests);
+        string journalPath = Path.Combine(Path.GetTempPath(), "Journal.2026-11-17T180500.01.log");
+
+        await publisher.ApplyAsync(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2024-10-08T12:00:00Z","event":"Fileheader","part":1,"gameversion":"4.0.0.1809","build":"r305000/r0 ","Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2024-10-08T12:00:01Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","Horizons":true,"Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2024-10-08T12:00:02Z","event":"Location","StarSystem":"Old System","SystemAddress":100,"StarPos":[1,2,3]}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2024-10-08T12:00:03Z","event":"FSSSignalDiscovered","SystemAddress":100,"SignalName":"Old Signal"}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:00:02Z","event":"Location","StarSystem":"New System","SystemAddress":200,"StarPos":[4,5,6]}"""
+                    ),
+                    Event("""{"timestamp":"2026-11-17T18:05:00Z","event":"Fileheader","part":1,"Odyssey":true}"""),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:05:01Z","event":"DockingGranted","MarketID":128000300,"StationName":"Blank Header Port","LandingPad":1}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                GameVersion = "4.0.0.1809",
+                GameBuild = "r305000/r0 ",
+                JournalPath = journalPath,
+            }
+        );
+        await publisher.ProcessPendingAsync();
+
+        JsonDocument[] payloads = requests.Select(request => JsonDocument.Parse(request.Content)).ToArray();
+        try
+        {
+            JsonElement signalPayload = Assert
+                .Single(
+                    payloads,
+                    doc =>
+                        doc.RootElement.GetProperty("message").GetProperty("event").GetString() == "FSSSignalDiscovered"
+                )
+                .RootElement;
+            Assert.Equal("4.0.0.1809", signalPayload.GetProperty("header").GetProperty("gameversion").GetString());
+            Assert.True(signalPayload.GetProperty("message").GetProperty("horizons").GetBoolean());
+            Assert.True(signalPayload.GetProperty("message").GetProperty("odyssey").GetBoolean());
+
+            JsonElement newLocation = Assert
+                .Single(
+                    payloads,
+                    doc =>
+                        doc.RootElement.GetProperty("message").GetProperty("event").GetString() == "Location"
+                        && doc.RootElement.GetProperty("message").GetProperty("StarSystem").GetString() == "New System"
+                )
+                .RootElement;
+            Assert.Equal("4.4.2.1", newLocation.GetProperty("header").GetProperty("gameversion").GetString());
+            Assert.Equal("r339999/r0 ", newLocation.GetProperty("header").GetProperty("gamebuild").GetString());
+            Assert.False(newLocation.GetProperty("message").TryGetProperty("horizons", out _));
+            Assert.False(newLocation.GetProperty("message").TryGetProperty("odyssey", out _));
+
+            JsonElement blankHeaderDocking = Assert
+                .Single(
+                    payloads,
+                    doc => doc.RootElement.GetProperty("message").GetProperty("event").GetString() == "DockingGranted"
+                )
+                .RootElement;
+            Assert.Equal(string.Empty, blankHeaderDocking.GetProperty("header").GetProperty("gameversion").GetString());
+            Assert.Equal(string.Empty, blankHeaderDocking.GetProperty("header").GetProperty("gamebuild").GetString());
+        }
+        finally
+        {
+            foreach (JsonDocument document in payloads)
+            {
+                document.Dispose();
+            }
+        }
+    }
+
+    [Fact]
+    public async Task MidSessionContinuationStartupPopulatesVersionFromPart2HeaderAndOmitsUnknownFlags()
+    {
+        var requests = new List<RecordedRequest>();
+        using EddnPublisher publisher = CreatePublisher(requests);
+        string part2Path = Path.Combine(Path.GetTempPath(), "Journal.2026-11-17T181000.02.log");
+
+        await publisher.ApplyAsync(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T18:10:00Z","event":"Fileheader","part":2,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:10:02Z","event":"Location","StarSystem":"Test A","SystemAddress":123,"StarPos":[1,2,3]}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                GameVersion = null,
+                GameBuild = null,
+                JournalPath = part2Path,
+            }
+        );
+        await publisher.ProcessPendingAsync();
+
+        using var payload = JsonDocument.Parse(Assert.Single(requests).Content);
+        JsonElement header = payload.RootElement.GetProperty("header");
+        JsonElement message = payload.RootElement.GetProperty("message");
+        Assert.Equal("4.4.2.1", header.GetProperty("gameversion").GetString());
+        Assert.Equal("r339999/r0 ", header.GetProperty("gamebuild").GetString());
+        Assert.False(message.TryGetProperty("horizons", out _));
+        Assert.False(message.TryGetProperty("odyssey", out _));
+    }
+
+    [Fact]
+    public async Task LegacyJournalOmitsOdysseyAndBetaJournalSuppressesUploads()
+    {
+        var requests = new List<RecordedRequest>();
+        using EddnPublisher publisher = CreatePublisher(requests);
+
+        await publisher.ApplyAsync(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T18:20:00Z","event":"Fileheader","part":1,"gameversion":"3.8.0.409","build":"r289563/r0 ","Odyssey":false}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:20:01Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","Horizons":true,"Odyssey":false}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:20:02Z","event":"Location","StarSystem":"Legacy System","SystemAddress":300,"StarPos":[1,2,3]}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                JournalPath = Path.Combine(Path.GetTempPath(), "Journal.2026-11-17T182000.01.log"),
+            }
+        );
+        await publisher.ApplyAsync(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T18:30:00Z","event":"Fileheader","part":1,"gameversion":"4.4.1.0","build":"r332668/r0 ","Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:30:01Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","Horizons":true,"Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:30:02Z","event":"Location","StarSystem":"Beta System","SystemAddress":400,"StarPos":[4,5,6]}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:30:03Z","event":"FSSSignalDiscovered","SystemAddress":400,"SignalName":"Beta Signal"}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                JournalPath = Path.Combine(Path.GetTempPath(), "Journal.2026-11-17T183000.01.log"),
+            }
+        );
+        await publisher.ProcessPendingAsync();
+
+        using var payload = JsonDocument.Parse(Assert.Single(requests).Content);
+        JsonElement message = payload.RootElement.GetProperty("message");
+        Assert.Equal("Legacy System", message.GetProperty("StarSystem").GetString());
+        Assert.True(message.GetProperty("horizons").GetBoolean());
+        Assert.False(message.TryGetProperty("odyssey", out _));
     }
 
     [Theory]

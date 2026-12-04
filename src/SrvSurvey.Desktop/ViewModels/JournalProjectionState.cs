@@ -35,6 +35,8 @@ internal sealed class JournalProjectionState
 
     internal string? LatestStatusSource { get; set; }
 
+    internal string? CurrentJournalSeriesKey { get; set; }
+
     internal EliteStatus? LatestStatus { get; set; }
 
     internal CargoSnapshot? LatestCargo { get; set; }

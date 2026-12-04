@@ -79,6 +79,16 @@ public sealed class JournalSessionState
 
     public int UnhandledEventCount => ValidEventCount - RecognizedEventCount;
 
+    /// <summary>Clears per-journal version and expansion metadata before reading a different journal series.</summary>
+    public void ResetJournalFileMetadata()
+    {
+        GameVersion = null;
+        GameBuild = null;
+        IsLegacy = null;
+        IsOdyssey = null;
+        IsHorizons = null;
+    }
+
     /// <summary>
     /// Projects one journal event into commander, vehicle and complete-loadout session state.
     /// </summary>
@@ -94,8 +104,8 @@ public sealed class JournalSessionState
         {
             case "Fileheader":
                 ResetVehicleSessionState();
-                GameVersion = GetString(root, "gameversion") ?? GameVersion;
-                GameBuild = GetString(root, "build") ?? GameBuild;
+                GameVersion = GetNonWhitespaceString(root, "gameversion");
+                GameBuild = GetNonWhitespaceString(root, "build");
                 IsLegacy = GetBoolean(root, "Odyssey") is { } isLive ? !isLive : null;
                 IsOdyssey = null;
                 IsHorizons = null;
@@ -334,8 +344,8 @@ public sealed class JournalSessionState
         CommanderName = loadedCommanderName ?? CommanderName;
         FrontierId = loadedFrontierId ?? FrontierId;
         GameMode = GetString(root, nameof(GameMode)) ?? GameMode;
-        GameVersion = GetString(root, "gameversion") ?? GameVersion;
-        GameBuild = GetString(root, "build") ?? GameBuild;
+        GameVersion = GetNonWhitespaceString(root, "gameversion") ?? GameVersion;
+        GameBuild = GetNonWhitespaceString(root, "build") ?? GameBuild;
         IsOdyssey = GetBoolean(root, "Odyssey");
         IsHorizons = GetBoolean(root, "Horizons");
         ShipType = loadedShipType ?? ShipType;
@@ -570,6 +580,12 @@ public sealed class JournalSessionState
         return root.TryGetProperty(propertyName, out JsonElement value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
+    }
+
+    private static string? GetNonWhitespaceString(JsonElement root, string propertyName)
+    {
+        string? value = GetString(root, propertyName);
+        return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
     private static bool? GetBoolean(JsonElement root, string propertyName)

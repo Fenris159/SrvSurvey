@@ -30,6 +30,73 @@ public sealed class EddnCompanionFileReaderTests
 
         Assert.True(result.isSuccess, result.error);
         Assert.Equal(42, result.content!.Value<long>("MarketID"));
+        Assert.Equal(JTokenType.String, result.content["timestamp"]!.Type);
+        Assert.Equal("2026-07-28T12:00:01Z", result.content.Value<string>("timestamp"));
+    }
+
+    [Fact]
+    public async Task HandlesNoMarketSentinelInvalidMarketIdAndMissingMarketIdWithoutThrowing()
+    {
+        using var folder = new TemporaryFolder();
+        await File.WriteAllTextAsync(
+            Path.Combine(folder.path, "Market.json"),
+            """
+            {"timestamp":"2026-07-28T12:00:01Z","event":"Market","MarketID":42,"Items":[]}
+            """
+        );
+        var sentinelNotification = JObject.Parse(
+            """
+            {"timestamp":"2026-07-28T12:00:00Z","event":"Market","MarketID":18446744073709551615}
+            """
+        );
+
+        EddnCompanionReadResult mismatch = await EddnCompanionFileReader.read(
+            folder.path,
+            sentinelNotification,
+            retrySchedule: []
+        );
+        Assert.False(mismatch.isSuccess);
+        Assert.Contains("MarketID", mismatch.error);
+
+        await File.WriteAllTextAsync(
+            Path.Combine(folder.path, "Market.json"),
+            """
+            {"timestamp":"2026-07-28T12:00:01Z","event":"Market","MarketID":18446744073709551615,"Items":[]}
+            """
+        );
+        EddnCompanionReadResult sentinelMatch = await EddnCompanionFileReader.read(
+            folder.path,
+            sentinelNotification,
+            retrySchedule: []
+        );
+        Assert.True(sentinelMatch.isSuccess, sentinelMatch.error);
+
+        var invalidNotification = JObject.Parse(
+            """
+            {"timestamp":"2026-07-28T12:00:00Z","event":"Market","MarketID":"bad"}
+            """
+        );
+        EddnCompanionReadResult invalid = await EddnCompanionFileReader.read(
+            folder.path,
+            invalidNotification,
+            retrySchedule: []
+        );
+        Assert.False(invalid.isSuccess);
+        Assert.Contains("MarketID", invalid.error);
+
+        await File.WriteAllTextAsync(
+            Path.Combine(folder.path, "NavRoute.json"),
+            """
+            {"timestamp":"2026-07-28T12:00:01Z","event":"NavRoute","Route":[]}
+            """
+        );
+        var navNotification = JObject.Parse("""{"timestamp":"2026-07-28T12:00:00Z","event":"NavRoute"}""");
+        EddnCompanionReadResult navResult = await EddnCompanionFileReader.read(
+            folder.path,
+            navNotification,
+            retrySchedule: []
+        );
+        Assert.True(navResult.isSuccess, navResult.error);
     }
 
     [Theory]
