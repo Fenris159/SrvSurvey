@@ -835,6 +835,81 @@ public sealed partial class ColonizationDeliveryRecoveryTests
     }
 
     [Fact]
+    public async Task DepotConfirmedMigrationPreservesExplorationOverStaleServerCommoditiesAfterFailedCompletion()
+    {
+        ColonizationProject staleIndustrialServer = Project("build-depot-wins", "Exp Hub", 332, 10, 20) with
+        {
+            BuildType = "tellus",
+            MaximumRequired = 9500,
+            Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["robotics"] = 332 },
+        };
+        var client = new RecordingRavenClient { Workspace = new([staleIndustrialServer], [], null, []) };
+        client.ProjectUpdateFailures.Enqueue(new HttpRequestException("migration failed"));
+        client.ProjectCompletionFailures.Enqueue(new HttpRequestException("completion failed"));
+        ColonizationDeliveryRecovery recovery = Create(client);
+
+        // Live completion depot conclusively identifies Exploration via geologicalequipment while both PATCH and /complete fail.
+        JournalEventEnvelope explorationCompletionDepot = Event(
+            "ColonisationConstructionDepot",
+            """
+            "MarketID":10,"ConstructionProgress":1,"ConstructionComplete":true,"ConstructionFailed":false,"ResourcesRequired":[{"Name":"$geologicalequipment_name;","Name_Localised":"Geological Equipment","RequiredAmount":621,"ProvidedAmount":621,"Payment":1}]
+            """
+        );
+        await ApplyAndSynchronizeAsync(recovery, ConstructionDock(), explorationCompletionDepot);
+
+        ColonizationPendingBuildTypeMigration retained = Assert.Single(store.LoadPendingBuildTypeMigrations());
+        Assert.Equal("tellus_e", retained.BuildType);
+        Assert.True(retained.ConfirmedByDepot);
+
+        // Next retry GETs Raven's unchanged stale robotics commodity map, yet MUST preserve depot-confirmed tellus_e.
+        ColonizationDeliveryRecovery restarted = Create(client);
+        Assert.Equal("tellus_e", Assert.Single(restarted.Projects).BuildType);
+
+        await restarted.RetryPendingWritesAsync();
+
+        Assert.Equal("tellus_e", client.ProjectUpdates[^1].BuildType);
+        Assert.Equal("tellus_e", Assert.Single(restarted.Projects).BuildType);
+        Assert.Empty(store.LoadPendingBuildTypeMigrations());
+    }
+
+    [Fact]
+    public async Task DisablingIntegrationDuringRetryGetPreventsSubsequentMigrationPatch()
+    {
+        ColonizationProject build1 = Project("build-dis-1", "Hub 1", 0, 10, 20) with
+        {
+            BuildType = "tellus",
+            IsComplete = true,
+            Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
+        };
+        ColonizationProject build2 = Project("build-dis-2", "Hub 2", 0, 11, 20) with
+        {
+            BuildType = "tellus",
+            IsComplete = true,
+            Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
+        };
+        const string owner = "Test Cmdr|F123|True";
+        store.SavePendingBuildTypeMigrations([
+            new(owner, "build-dis-1", "tellus_e"),
+            new(owner, "build-dis-2", "tellus_e"),
+        ]);
+        var getGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var client = new RecordingRavenClient
+        {
+            Workspace = new([build1, build2], [], null, []),
+            GetProjectGate = getGate.Task,
+        };
+        ColonizationDeliveryRecovery recovery = Create(client);
+
+        Task retry = recovery.RetryPendingWritesAsync();
+        recovery.IsEnabled = false;
+        getGate.SetResult();
+        await retry;
+
+        Assert.Empty(client.ProjectUpdates);
+        Assert.Equal(2, store.LoadPendingBuildTypeMigrations().Count);
+    }
+
+    [Fact]
     public async Task CompletingUnconfirmedLegacyTellusProjectSkipsServerMigrationPatch()
     {
         ColonizationProject unconfirmed = Project("build-unconfirmed", "Hub", 100, 10, 20) with

@@ -266,6 +266,7 @@ public sealed partial class ColonizationDeliveryRecovery
             )
             {
                 confirmedLegacyTellusBuildTypes.Remove(project.BuildId);
+                depotConfirmedLegacyTellusBuildIds.Remove(project.BuildId);
             }
         }
     }
@@ -285,6 +286,7 @@ public sealed partial class ColonizationDeliveryRecovery
         localUntrackedProject = null;
         confirmedLegacyTellusBuildTypes.Clear();
         pendingLegacyTellusServerMigrations.Clear();
+        depotConfirmedLegacyTellusBuildIds.Clear();
     }
 
     /// <summary>Installs a successfully created project before optional cleanup and ignores obsolete cleanup results.</summary>

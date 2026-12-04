@@ -502,14 +502,20 @@ public sealed partial class ColonizationDeliveryRecoveryTests
             CancellationToken cancellationToken = default
         ) => Task.FromResult<IReadOnlyList<string>>(hiddenProjectIds.ToArray());
 
-        public Task<ColonizationProject?> GetProjectAsync(
+        public Task? GetProjectGate { get; set; }
+
+        public async Task<ColonizationProject?> GetProjectAsync(
             string buildId,
             CancellationToken cancellationToken = default
-        ) =>
-            Task.FromResult(
-                Workspace.Projects.FirstOrDefault(project => project.BuildId == buildId)
-                    ?? (SiteProjectResponse?.BuildId == buildId ? SiteProjectResponse : null)
-            );
+        )
+        {
+            if (GetProjectGate is { } gate)
+            {
+                await gate;
+            }
+            return Workspace.Projects.FirstOrDefault(project => project.BuildId == buildId)
+                ?? (SiteProjectResponse?.BuildId == buildId ? SiteProjectResponse : null);
+        }
 
         public Task<ColonizationProject?> GetProjectAsync(
             long systemAddress,

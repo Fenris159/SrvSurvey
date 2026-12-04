@@ -247,7 +247,7 @@ public sealed class ColonizationSettingsStoreTests : IDisposable
     [InlineData("{\"Owner\":\"owner\",\"BuildId\":\"build\",\"BuildType\":\" \"}")]
     public void PendingBuildTypeMigrationsRoundTripAndSkipInvalidEntries(string invalid)
     {
-        var first = new ColonizationPendingBuildTypeMigration("owner", "build-1", "tellus_e");
+        var first = new ColonizationPendingBuildTypeMigration("owner", "build-1", "tellus_e", ConfirmedByDepot: true);
         var second = new ColonizationPendingBuildTypeMigration("owner", "build-2", "tellus_i");
         string path = WritePendingEntries("PendingBuildTypeMigrations", first, invalid, second);
         var store = new ColonizationSettingsStore(path);

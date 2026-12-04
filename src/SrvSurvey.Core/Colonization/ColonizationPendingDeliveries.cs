@@ -41,7 +41,12 @@ public sealed record ColonizationPendingCargoAdjustment(
 public sealed record ColonizationBuildSiteRepairVisit(long MarketId, string StationKey);
 
 /// <summary>A confirmed canonical build type retained so a failed legacy server migration retries across restarts.</summary>
-public sealed record ColonizationPendingBuildTypeMigration(string Owner, string BuildId, string BuildType)
+public sealed record ColonizationPendingBuildTypeMigration(
+    string Owner,
+    string BuildId,
+    string BuildType,
+    bool ConfirmedByDepot = false
+)
 {
     public const string StorageKey = "PendingBuildTypeMigrations";
 }
