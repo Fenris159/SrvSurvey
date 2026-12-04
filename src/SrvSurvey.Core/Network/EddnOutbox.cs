@@ -52,6 +52,7 @@ internal sealed class EddnOutbox : IDisposable
     private readonly HashSet<Guid> loadCycleIds = [];
     private readonly HashSet<Guid> completedRecordIds = [];
     private readonly Queue<Guid> completedRecordOrder = new();
+    private readonly HashSet<Guid> discardedRecordIds = [];
     private const int MaximumReceipts = 65536;
     private long storeBytes;
     private FileStream? ownershipLease;
@@ -741,31 +742,38 @@ internal sealed class EddnOutbox : IDisposable
 
     private (int Removed, string? PersistenceLog) RemoveDiscardedPendingLocked(HashSet<Guid> idSet)
     {
-        string? persistenceLog = null;
-        int removed = 0;
-        for (int index = pending.Count - 1; index >= 0; index--)
+        var matched = pending.Where(item => idSet.Contains(item.id)).ToList();
+        if (matched.Count == 0)
         {
-            EddnQueuedMessage item = pending[index];
-            if (!idSet.Contains(item.id))
-            {
-                continue;
-            }
-
-            string? tombstoneError = RememberDiscardedRecord(item.id);
-            persistenceLog ??= tombstoneError;
-            pending.RemoveAt(index);
-            string? deleteError = deleteMessage(item);
-            persistenceLog ??= deleteError;
-            removed++;
+            return (0, null);
         }
 
-        if (removed > 0 && pending.Count == 0 && !loadingTruncated)
+        foreach (EddnQueuedMessage item in matched)
+        {
+            discardedRecordIds.Add(item.id);
+        }
+
+        string? persistenceLog = SaveDiscardedRecordsLocked();
+        foreach (EddnQueuedMessage item in matched)
+        {
+            pending.Remove(item);
+            string? deleteError = deleteMessage(item);
+            persistenceLog ??= deleteError;
+            if (deleteError is null && !File.Exists(messagePath(item.id)))
+            {
+                discardedRecordIds.Remove(item.id);
+            }
+        }
+
+        string? cleanupError = SaveDiscardedRecordsLocked();
+        persistenceLog ??= cleanupError;
+        if (pending.Count == 0 && !loadingTruncated)
         {
             string? storeError = deleteStore(discardReceipts: false);
             persistenceLog ??= storeError;
         }
 
-        return (removed, persistenceLog);
+        return (matched.Count, persistenceLog);
     }
 
     public void Dispose()
@@ -898,6 +906,7 @@ internal sealed class EddnOutbox : IDisposable
         }
 
         LoadCompletedRecords(messages);
+        LoadDiscardedRecords(messages);
         persistedBytes.Clear();
         storeBytes = 0;
         loadingTruncated = false;
@@ -994,11 +1003,12 @@ internal sealed class EddnOutbox : IDisposable
             throw new InvalidDataException("the queue contained an invalid or duplicate entry");
         }
         if (
-            completedRecordIds.Contains(item.id)
+            discardedRecordIds.Contains(item.id)
+            || (item.replayProtected && completedRecordIds.Contains(item.id))
             || (item.contentIdentity is { } content && completedRecordIds.Contains(content))
         )
         {
-            File.Delete(path);
+            TryDeletePendingFile(path);
             return null;
         }
         return item;
@@ -1122,14 +1132,9 @@ internal sealed class EddnOutbox : IDisposable
     }
 
     /// <summary>Flushes a final outcome before removing its message and bounds acknowledged journal history.</summary>
-    private string? RememberCompletedRecord(EddnQueuedMessage item, bool contentAccepted) =>
-        PersistCompletedReceipts(RegisterCompletedReceipts(item, contentAccepted));
-
-    private string? RememberDiscardedRecord(Guid messageId) =>
-        completedRecordIds.Add(messageId) ? PersistCompletedReceipts([messageId]) : null;
-
-    private string? PersistCompletedReceipts(List<Guid> added)
+    private string? RememberCompletedRecord(EddnQueuedMessage item, bool contentAccepted)
     {
+        List<Guid> added = RegisterCompletedReceipts(item, contentAccepted);
         if (added.Count == 0)
         {
             return null;
@@ -1234,21 +1239,123 @@ internal sealed class EddnOutbox : IDisposable
         }
     }
 
+    private void LoadDiscardedRecords(List<string> messages)
+    {
+        discardedRecordIds.Clear();
+        string path = filepath + ".discarded";
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        try
+        {
+            byte[] bytes = File.ReadAllBytes(path);
+            int count = bytes.Length / 16;
+            for (int index = 0; index < count; index++)
+            {
+                discardedRecordIds.Add(new Guid(bytes.AsSpan(index * 16, 16)));
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            messages.Add("EDDN could not read discarded upload tombstones: " + exception.Message);
+            return;
+        }
+
+        bool changed = discardedRecordIds.RemoveWhere(id => TryDeletePendingFile(messagePath(id))) > 0;
+
+        if ((changed || discardedRecordIds.Count == 0) && SaveDiscardedRecordsLocked() is { } saveError)
+        {
+            messages.Add(saveError);
+        }
+    }
+
+    private string? SaveDiscardedRecordsLocked()
+    {
+        string path = filepath + ".discarded";
+        string temporary = path + ".tmp";
+        try
+        {
+            if (discardedRecordIds.Count == 0)
+            {
+                TryDeleteFileIfExists(path);
+                TryDeleteFileIfExists(temporary);
+                return null;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+            using (
+                var file = new FileStream(
+                    temporary,
+                    FileMode.Create,
+                    FileAccess.Write,
+                    FileShare.Read,
+                    4096,
+                    FileOptions.WriteThrough
+                )
+            )
+            {
+                foreach (Guid id in discardedRecordIds)
+                {
+                    file.Write(id.ToByteArray());
+                }
+                file.Flush(true);
+            }
+
+            File.Move(temporary, path, true);
+            return null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return "EDDN could not checkpoint discarded upload tombstones: " + exception.Message;
+        }
+    }
+
+    private static bool TryDeletePendingFile(string path)
+    {
+        try
+        {
+            if (!File.Exists(path))
+            {
+                return true;
+            }
+
+            ClearReadOnlyAttribute(path);
+            File.Delete(path);
+            return !File.Exists(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static void TryDeleteFileIfExists(string path)
+    {
+        if (File.Exists(path))
+        {
+            ClearReadOnlyAttribute(path);
+            File.Delete(path);
+        }
+    }
+
+    private static void ClearReadOnlyAttribute(string path)
+    {
+        FileAttributes attributes = File.GetAttributes(path);
+        if ((attributes & FileAttributes.ReadOnly) != 0)
+        {
+            File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
+        }
+    }
+
     private string? deleteMessage(EddnQueuedMessage message)
     {
         try
         {
             string path = messagePath(message.id);
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
-
-            string temporary = path + ".tmp";
-            if (File.Exists(temporary))
-            {
-                File.Delete(temporary);
-            }
+            TryDeleteFileIfExists(path);
+            TryDeleteFileIfExists(path + ".tmp");
 
             storeBytes -= persistedBytes.GetValueOrDefault(message.id);
             persistedBytes.Remove(message.id);
@@ -1286,6 +1393,10 @@ internal sealed class EddnOutbox : IDisposable
             {
                 Directory.Delete(storeFolder, recursive: true);
             }
+
+            discardedRecordIds.Clear();
+            TryDeleteFileIfExists(filepath + ".discarded");
+            TryDeleteFileIfExists(filepath + ".discarded.tmp");
 
             persistedBytes.Clear();
             loadCycleIds.Clear();

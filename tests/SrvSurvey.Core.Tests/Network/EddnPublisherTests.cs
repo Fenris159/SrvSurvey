@@ -1607,105 +1607,159 @@ public sealed class EddnPublisherTests
         string root = Path.Combine(Path.GetTempPath(), "SrvSurvey-EddnBetaTombstone-" + Guid.NewGuid().ToString("N"));
         string outboxPath = Path.Combine(root, "eddn-outbox.json");
         string storeFolder = outboxPath + ".d";
+        string discardedPath = outboxPath + ".discarded";
         Directory.CreateDirectory(root);
         try
         {
             List<RecordedRequest> requests = [];
             string betaJournal = Path.Combine(root, "Journal.2026-11-17T210000.01.log");
-            string restoredFilePath;
-            string restoredFileContents;
-            using (
-                var publisher = new EddnPublisher(
-                    "2.0.95",
-                    new HttpClient(
-                        new StubHandler(async request =>
-                        {
-                            requests.Add(await RecordAsync(request));
-                            return new HttpResponseMessage(HttpStatusCode.OK);
-                        })
-                    ),
-                    new Uri("https://live.example.test/upload/"),
-                    outboxPath,
-                    automaticProcessing: false
-                )
-            )
+            string betaFile1;
+            string betaFile2;
+            FileStream? windowsLock = null;
+            try
             {
-                await publisher.ApplyAsync(
-                    new EddnApplyRequest
+                using (
+                    var publisher = new EddnPublisher(
+                        "2.0.95",
+                        new HttpClient(
+                            new StubHandler(async request =>
+                            {
+                                requests.Add(await RecordAsync(request));
+                                return new HttpResponseMessage(HttpStatusCode.OK);
+                            })
+                        ),
+                        new Uri("https://live.example.test/upload/"),
+                        outboxPath,
+                        automaticProcessing: false
+                    )
+                )
+                {
+                    await publisher.ApplyAsync(
+                        new EddnApplyRequest
+                        {
+                            JournalEvents =
+                            [
+                                Event(
+                                    """{"timestamp":"2026-11-17T20:50:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                                ),
+                                Event(
+                                    """{"timestamp":"2026-11-17T20:50:01Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","Horizons":true,"Odyssey":true}"""
+                                ),
+                                Event(
+                                    """{"timestamp":"2026-11-17T20:50:02Z","event":"Location","StarSystem":"Kept Live System","SystemAddress":501,"StarPos":[1,2,3]}"""
+                                ),
+                            ],
+                            Enabled = true,
+                            AllowPublishing = true,
+                            CommanderName = "Test Cmdr",
+                            FrontierId = "F123",
+                            JournalPath = Path.Combine(root, "Journal.2026-11-17T205000.01.log"),
+                        }
+                    );
+
+                    await publisher.ApplyAsync(
+                        new EddnApplyRequest
+                        {
+                            JournalEvents =
+                            [
+                                Event(
+                                    """{"timestamp":"2026-11-17T21:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.1.0","Odyssey":true}"""
+                                ),
+                                Event(
+                                    """{"timestamp":"2026-11-17T21:00:01Z","event":"Location","StarSystem":"Tombstoned Beta 1","SystemAddress":502,"StarPos":[4,5,6]}"""
+                                ),
+                                Event(
+                                    """{"timestamp":"2026-11-17T21:00:02Z","event":"FSDJump","StarSystem":"Tombstoned Beta 2","SystemAddress":503,"StarPos":[7,8,9]}"""
+                                ),
+                            ],
+                            Enabled = true,
+                            AllowPublishing = true,
+                            CommanderName = "Test Cmdr",
+                            FrontierId = "F123",
+                            JournalPath = betaJournal,
+                        }
+                    );
+
+                    string[] pendingFiles = Directory.GetFiles(storeFolder, "*.json");
+                    Assert.Equal(3, pendingFiles.Length);
+                    betaFile1 = pendingFiles.Single(path =>
+                        File.ReadAllText(path).Contains("Tombstoned Beta 1", StringComparison.Ordinal)
+                    );
+                    betaFile2 = pendingFiles.Single(path =>
+                        File.ReadAllText(path).Contains("Tombstoned Beta 2", StringComparison.Ordinal)
+                    );
+
+                    // Mark betaFile2 read-only to verify ClearReadOnlyAttribute; prevent deletion of betaFile1
+                    // (Windows: open lock handle; Unix: read-only directory) so a durable tombstone must survive restart.
+                    File.SetAttributes(betaFile2, FileAttributes.ReadOnly);
+                    if (OperatingSystem.IsWindows())
                     {
-                        JournalEvents =
-                        [
-                            Event(
-                                """{"timestamp":"2026-11-17T20:50:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
-                            ),
-                            Event(
-                                """{"timestamp":"2026-11-17T20:50:01Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","Horizons":true,"Odyssey":true}"""
-                            ),
-                            Event(
-                                """{"timestamp":"2026-11-17T20:50:02Z","event":"Location","StarSystem":"Kept Live System","SystemAddress":501,"StarPos":[1,2,3]}"""
-                            ),
-                        ],
-                        Enabled = true,
-                        AllowPublishing = true,
-                        CommanderName = "Test Cmdr",
-                        FrontierId = "F123",
-                        JournalPath = Path.Combine(root, "Journal.2026-11-17T205000.01.log"),
+                        windowsLock = new FileStream(betaFile1, FileMode.Open, FileAccess.Read, FileShare.Read);
                     }
-                );
-
-                await publisher.ApplyAsync(
-                    new EddnApplyRequest
+                    else
                     {
-                        JournalEvents =
-                        [
-                            Event(
-                                """{"timestamp":"2026-11-17T21:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.1.0","Odyssey":true}"""
-                            ),
-                            Event(
-                                """{"timestamp":"2026-11-17T21:00:01Z","event":"Location","StarSystem":"Tombstoned Beta 1","SystemAddress":502,"StarPos":[4,5,6]}"""
-                            ),
-                            Event(
-                                """{"timestamp":"2026-11-17T21:00:02Z","event":"FSDJump","StarSystem":"Tombstoned Beta 2","SystemAddress":503,"StarPos":[7,8,9]}"""
-                            ),
-                        ],
-                        Enabled = true,
-                        AllowPublishing = true,
-                        CommanderName = "Test Cmdr",
-                        FrontierId = "F123",
-                        JournalPath = betaJournal,
+                        File.SetUnixFileMode(storeFolder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
                     }
-                );
 
-                string[] pendingFiles = Directory.GetFiles(storeFolder, "*.json");
-                Assert.Equal(3, pendingFiles.Length);
-                restoredFilePath = pendingFiles.Single(path =>
-                    File.ReadAllText(path).Contains("Tombstoned Beta 1", StringComparison.Ordinal)
-                );
-                restoredFileContents = await File.ReadAllTextAsync(restoredFilePath);
+                    await publisher.ApplyAsync(
+                        new EddnApplyRequest
+                        {
+                            JournalEvents =
+                            [
+                                Event(
+                                    """{"timestamp":"2026-11-17T21:00:03Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","build":"r332668/r0 ","Horizons":true,"Odyssey":true}"""
+                                ),
+                            ],
+                            Enabled = true,
+                            AllowPublishing = true,
+                            CommanderName = "Test Cmdr",
+                            FrontierId = "F123",
+                            JournalPath = betaJournal,
+                        }
+                    );
 
-                await publisher.ApplyAsync(
-                    new EddnApplyRequest
+                    Assert.Equal(1, publisher.PendingCount);
+                    Assert.True(File.Exists(discardedPath));
+                    if (OperatingSystem.IsWindows())
                     {
-                        JournalEvents =
-                        [
-                            Event(
-                                """{"timestamp":"2026-11-17T21:00:03Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","build":"r332668/r0 ","Horizons":true,"Odyssey":true}"""
-                            ),
-                        ],
-                        Enabled = true,
-                        AllowPublishing = true,
-                        CommanderName = "Test Cmdr",
-                        FrontierId = "F123",
-                        JournalPath = betaJournal,
+                        Assert.False(File.Exists(betaFile2));
                     }
-                );
+                }
 
-                Assert.Single(Directory.GetFiles(storeFolder, "*.json"));
+                // Restart while deletion is still blocked: tombstoned files must NOT reload into pending.
+                using (
+                    var restartedWhileBlocked = new EddnPublisher(
+                        "2.0.95",
+                        new HttpClient(
+                            new StubHandler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)))
+                        ),
+                        new Uri("https://live.example.test/upload/"),
+                        outboxPath,
+                        automaticProcessing: false
+                    )
+                )
+                {
+                    restartedWhileBlocked.SetEnabled(true);
+                    Assert.Equal(1, restartedWhileBlocked.PendingCount);
+                    Assert.True(File.Exists(discardedPath));
+                }
+            }
+            finally
+            {
+                if (windowsLock is not null)
+                {
+                    await windowsLock.DisposeAsync();
+                }
+                if (!OperatingSystem.IsWindows() && Directory.Exists(storeFolder))
+                {
+                    File.SetUnixFileMode(
+                        storeFolder,
+                        UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+                    );
+                }
             }
 
-            // Simulate a Windows file lock having prevented deletion of the first discarded beta payload file.
-            await File.WriteAllTextAsync(restoredFilePath, restoredFileContents);
-
+            // Once unlocked/writable again, restarting purges the surviving beta payload files and removes the tombstone file.
             using (
                 var restarted = new EddnPublisher(
                     "2.0.95",
@@ -1723,16 +1777,26 @@ public sealed class EddnPublisherTests
             )
             {
                 restarted.SetEnabled(true);
+                Assert.False(File.Exists(betaFile1));
+                Assert.False(File.Exists(betaFile2));
+                Assert.False(File.Exists(discardedPath));
                 await restarted.ProcessPendingAsync();
             }
 
             RecordedRequest uploaded = Assert.Single(requests);
             Assert.Contains("\"Kept Live System\"", uploaded.Content, StringComparison.Ordinal);
             Assert.DoesNotContain("Tombstoned Beta", uploaded.Content, StringComparison.Ordinal);
-            Assert.False(File.Exists(restoredFilePath));
         }
         finally
         {
+            if (!OperatingSystem.IsWindows() && Directory.Exists(storeFolder))
+            {
+                File.SetUnixFileMode(
+                    storeFolder,
+                    UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+                );
+            }
+
             if (Directory.Exists(root))
             {
                 Directory.Delete(root, recursive: true);
