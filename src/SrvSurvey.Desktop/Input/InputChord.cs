@@ -21,10 +21,21 @@ public static partial class InputChord
             return false;
         }
 
-        if (tokens.All(IsControllerToken))
+        if (tokens.All(IsSdlControllerToken))
         {
-            normalized = string.Join(' ', tokens.Select(NormalizeControllerToken).Order(StringComparer.Ordinal));
+            normalized = string.Join(' ', tokens.Select(NormalizeSdlControllerToken).Order(StringComparer.Ordinal));
             return true;
+        }
+
+        if (tokens.All(IsVrControllerToken))
+        {
+            normalized = string.Join(' ', tokens.Select(NormalizeVrControllerToken).Order(StringComparer.Ordinal));
+            return true;
+        }
+
+        if (tokens.Any(IsControllerToken))
+        {
+            return false;
         }
 
         string[] keyTokens = tokens.Where(token => !IsModifier(token)).ToArray();
@@ -40,7 +51,9 @@ public static partial class InputChord
         return true;
     }
 
-    public static bool IsControllerToken(string token)
+    public static bool IsControllerToken(string token) => IsSdlControllerToken(token) || IsVrControllerToken(token);
+
+    public static bool IsSdlControllerToken(string token)
     {
         return ControllerButtonPattern().IsMatch(token)
             || ControllerPovPattern().IsMatch(token)
@@ -48,12 +61,34 @@ public static partial class InputChord
             || token.Equals("RT", StringComparison.OrdinalIgnoreCase);
     }
 
+    public static bool IsVrControllerToken(string token) => VrControllerTokens.TryParse(token, out _);
+
+    public static bool IsSdlControllerChord(string? value)
+    {
+        if (!TryNormalize(value, out string normalized))
+        {
+            return false;
+        }
+
+        return normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(IsSdlControllerToken);
+    }
+
+    public static bool IsVrControllerChord(string? value)
+    {
+        if (!TryNormalize(value, out string normalized))
+        {
+            return false;
+        }
+
+        return normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(IsVrControllerToken);
+    }
+
     private static bool IsModifier(string token)
     {
         return ModifierOrder.Contains(token, StringComparer.OrdinalIgnoreCase);
     }
 
-    private static string NormalizeControllerToken(string token)
+    private static string NormalizeSdlControllerToken(string token)
     {
         if (token.StartsWith("B", StringComparison.OrdinalIgnoreCase))
         {
@@ -66,6 +101,13 @@ public static partial class InputChord
         }
 
         return token.ToUpperInvariant();
+    }
+
+    private static string NormalizeVrControllerToken(string token)
+    {
+        return VrControllerTokens.TryParse(token, out VrControllerButton button)
+            ? VrControllerTokens.ToToken(button)
+            : token;
     }
 
     private static string NormalizeKeyboardToken(string token)

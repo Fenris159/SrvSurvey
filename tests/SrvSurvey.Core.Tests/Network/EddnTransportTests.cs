@@ -164,6 +164,62 @@ public sealed class EddnTransportTests
         Assert.Equal(EddnTransport.MaximumResponseDetailBytes, result.responseDetail.Length);
     }
 
+    [Theory]
+    [InlineData("4.4.2.1 Beta 1", "r340000/r0 ")]
+    [InlineData("4.4.2.1 Alpha", "r340000/r0 ")]
+    [InlineData("4.4.2.1", "r340000 beta")]
+    [InlineData("4.4.2.1", "r340000 alpha")]
+    [InlineData("4.4.1.0", "r332668/r0 ")]
+    public async Task BetaAndAlphaGameClientsAreSkippedWithoutSendingARequest(string gameVersion, string gameBuild)
+    {
+        int calls = 0;
+        EddnTransport transport = createTransport(_ =>
+        {
+            calls++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        });
+
+        EddnUploadResult result = await transport.upload(
+            message(),
+            "https://eddn.edcd.io/schemas/dockinggranted/1",
+            new UploadPayloadHeader("Test Cmdr", gameVersion, gameBuild, "2.0.95.0")
+        );
+
+        Assert.Equal(0, calls);
+        Assert.False(result.isSuccess);
+        Assert.False(result.isRetryable);
+        Assert.Contains("beta", result.skipReason, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task LiveReusedBuildAndClientClassificationHelpersMatchEddnPolicy()
+    {
+        int calls = 0;
+        EddnTransport transport = createTransport(_ =>
+        {
+            calls++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        });
+
+        EddnUploadResult result = await transport.upload(
+            message(),
+            "https://eddn.edcd.io/schemas/dockinggranted/1",
+            new UploadPayloadHeader("Test Cmdr", "4.4.0.0", "r330116/r0 ", "2.0.95.0")
+        );
+
+        Assert.Equal(1, calls);
+        Assert.True(result.isSuccess);
+        Assert.False(EddnTransport.IsBetaOrAlphaGameClient(null, null));
+        Assert.True(EddnTransport.IsLegacyGameClient("3.8.0.409"));
+        Assert.True(EddnTransport.IsLegacyGameClient("CAPI-Legacy-3.8"));
+        Assert.False(EddnTransport.IsLegacyGameClient("4.4.2.1"));
+        Assert.False(EddnTransport.IsLegacyGameClient(" "));
+        Assert.True(EddnTransport.IsTimelyStationSchema("https://eddn.edcd.io/schemas/commodity/3"));
+        Assert.True(EddnTransport.IsTimelyStationSchema("https://eddn.edcd.io/schemas/outfitting/3"));
+        Assert.False(EddnTransport.IsTimelyStationSchema("https://eddn.edcd.io/schemas/navroute/1"));
+        Assert.False(EddnTransport.IsTimelyStationSchema(null));
+    }
+
     internal static EddnTransport createTransport(Func<HttpRequestMessage, Task<HttpResponseMessage>> response)
     {
         return new EddnTransport(

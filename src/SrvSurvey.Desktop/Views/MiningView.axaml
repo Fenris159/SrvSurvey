@@ -761,8 +761,15 @@
                           <DataTemplate x:DataType="vm:InputBindingViewModel">
                             <Grid ColumnDefinitions="*" Margin="0,0,0,12" ColumnSpacing="12" RowDefinitions="Auto,Auto" RowSpacing="6">
                               <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                              <StackPanel Grid.Row="1">
-                                <controls:ShortcutCaptureBox Chord="{Binding Chord, Mode=TwoWay}" PlaceholderText="Click, then hold keys or controller buttons"/>
+                              <StackPanel Grid.Row="1" Spacing="3">
+                                <controls:ShortcutCaptureBox Chord="{Binding Chord, Mode=TwoWay}"
+                                                             DeviceId="{Binding DeviceId, Mode=TwoWay}"
+                                                             PlaceholderText="Click, then press keys, controller, or VR buttons"/>
+                                <TextBlock Classes="muted"
+                                           FontSize="10"
+                                           IsVisible="{Binding HasDeviceLabel}"
+                                           TextTrimming="CharacterEllipsis"
+                                           Text="{Binding DeviceLabel}" />
                                 <TextBlock Text="{Binding ValidationMessage}" IsVisible="{Binding HasValidationError}" Foreground="{DynamicResource RavenWarningBrush}" TextWrapping="Wrap"/>
                               </StackPanel>
                             </Grid>

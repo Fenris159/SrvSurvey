@@ -1,5 +1,6 @@
 using System.IO.MemoryMappedFiles;
 using System.Numerics;
+using SrvSurvey.Desktop.Input;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
@@ -137,6 +138,10 @@ public sealed class OpenXrFrameBridge : IDisposable
     public void SetInteractionEnabled(bool enabled) => input.SetEnabled(enabled);
 
     public IReadOnlyList<OpenXrPointerEvent> ReadPointerEvents() => input.ReadEvents();
+
+    public void SetVrShortcutsEnabled(bool enabled) => input.SetVrShortcutsEnabled(enabled);
+
+    public IReadOnlyList<VrControllerButtonEvent> ReadVrButtonEvents() => input.ReadVrButtonEvents();
 
     public void Publish(byte[] packet)
     {

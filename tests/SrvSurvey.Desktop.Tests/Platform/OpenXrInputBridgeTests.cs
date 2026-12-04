@@ -1,4 +1,5 @@
 using System.IO.MemoryMappedFiles;
+using SrvSurvey.Desktop.Input;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.Tests.Platform;
@@ -183,6 +184,67 @@ public sealed class OpenXrInputBridgeTests : IDisposable
         Assert.Throws<ArgumentNullException>(() => new OpenXrInputBridge(InputPath, null!));
     }
 
+    [Fact]
+    public void ReadsVrButtonEventsWhilePointerIsOffAndHandlesWrapOverflowTornAndStaleStates()
+    {
+        using var bridge = new OpenXrInputBridge(InputPath, () => Now);
+        using var native = new OpenXrInputWriter(InputPath);
+        Assert.Equal(0u, native.View.ReadUInt32(OpenXrInputBridge.VrShortcutsEnabledOffset));
+        Assert.Empty(bridge.ReadVrButtonEvents());
+
+        bridge.SetVrShortcutsEnabled(true);
+        Assert.Equal(1u, native.View.ReadUInt32(OpenXrInputBridge.VrShortcutsEnabledOffset));
+        Assert.Equal(0u, native.View.ReadUInt32(12)); // Pointer remains off!
+
+        // Not ready yet -> returns empty without advancing past future events.
+        Assert.Empty(bridge.ReadVrButtonEvents());
+
+        native.Ready(Now);
+        Assert.Empty(bridge.ReadVrButtonEvents());
+
+        // Write button events across the uint32 ring wrap boundary, plus an out-of-range button index ignored cleanly.
+        native.View.Write(OpenXrInputBridge.VrButtonCountOffset, uint.MaxValue - 1);
+        bridge.SetVrShortcutsEnabled(false);
+        bridge.SetVrShortcutsEnabled(true);
+        native.AddVrButton(VrControllerButton.VrLX, pressed: true);
+        native.AddVrButton(VrControllerButton.VrLX, pressed: false);
+        native.AddVrButton((ushort)(OpenXrInputBridge.VrButtonPressedFlag | 99)); // Invalid button index -> filtered out.
+
+        IReadOnlyList<VrControllerButtonEvent> events = bridge.ReadVrButtonEvents();
+        Assert.Equal(
+            [
+                new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: true),
+                new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: false),
+            ],
+            events
+        );
+        Assert.Empty(bridge.ReadVrButtonEvents());
+
+        // Explicit native reset sentinel translates to VrControllerButtonEvent.Reset.
+        native.AddVrButton((ushort)VrControllerTokens.ResetButtonCode);
+        Assert.Equal([VrControllerButtonEvent.Reset], bridge.ReadVrButtonEvents());
+
+        // Overflow drops stale backlog and emits VrControllerButtonEvent.Reset so held chords are cleared.
+        for (int index = 0; index <= OpenXrInputBridge.VrButtonEventCapacity; index++)
+        {
+            native.AddVrButton(VrControllerButton.VrRA, pressed: true);
+        }
+        Assert.Equal([VrControllerButtonEvent.Reset], bridge.ReadVrButtonEvents());
+
+        // Torn writer sequence emits VrControllerButtonEvent.Reset.
+        native.View.Write(OpenXrInputBridge.VrButtonSequenceOffset, 1u);
+        Assert.Equal([VrControllerButtonEvent.Reset], bridge.ReadVrButtonEvents());
+        native.View.Write(OpenXrInputBridge.VrButtonSequenceOffset, 2u);
+
+        // Stale native heartbeat after previously being ready emits one Reset, then stays quiet until recovery.
+        native.Ready(Now - 4000);
+        Assert.Equal([VrControllerButtonEvent.Reset], bridge.ReadVrButtonEvents());
+        Assert.Empty(bridge.ReadVrButtonEvents());
+
+        bridge.Stop();
+        Assert.Equal(0u, native.View.ReadUInt32(OpenXrInputBridge.VrShortcutsEnabledOffset));
+    }
+
     private static OpenXrPointerEvent Event() => new(42, VrOverlayPointerEventKind.LeftButtonDown, 0.5f, 0.5f, 0, 0);
 
     public void Dispose() => Directory.Delete(directory, true);
@@ -236,6 +298,25 @@ internal sealed class OpenXrInputWriter : IDisposable
         View.Write(offset + 28, item.WheelY);
         View.Write(52, unchecked(count + 1));
         View.Write(48, sequence + 2);
+    }
+
+    public void AddVrButton(VrControllerButton button, bool pressed)
+    {
+        ushort packed = (ushort)((ushort)button | (pressed ? OpenXrInputBridge.VrButtonPressedFlag : 0));
+        AddVrButton(packed);
+    }
+
+    public void AddVrButton(ushort packed)
+    {
+        uint count = View.ReadUInt32(OpenXrInputBridge.VrButtonCountOffset);
+        uint sequence = View.ReadUInt32(OpenXrInputBridge.VrButtonSequenceOffset) & ~1u;
+        View.Write(OpenXrInputBridge.VrButtonSequenceOffset, sequence + 1);
+        int offset =
+            OpenXrInputBridge.VrButtonEventsOffset
+            + (int)(count % OpenXrInputBridge.VrButtonEventCapacity) * sizeof(ushort);
+        View.Write(offset, packed);
+        View.Write(OpenXrInputBridge.VrButtonCountOffset, unchecked(count + 1));
+        View.Write(OpenXrInputBridge.VrButtonSequenceOffset, sequence + 2);
     }
 
     public void Dispose()

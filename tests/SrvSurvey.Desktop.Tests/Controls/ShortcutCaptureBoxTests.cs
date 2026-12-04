@@ -158,6 +158,196 @@ public sealed class ShortcutCaptureBoxTests
     }
 
     [AvaloniaFact]
+    public void ControllerCaptureLocksFirstDeviceSavesDeviceIdSupportsSameChordRebindAndRevertsBothOnEscape()
+    {
+        string savedChord = string.Empty;
+        string? savedDeviceId = null;
+        var viewModel = new InputBindingViewModel(
+            GlobalInputActionCatalog.Get(GlobalInputAction.ToggleVrOverlayInteraction),
+            "CTRL +",
+            deviceId: null,
+            (_, chord, deviceId) =>
+            {
+                savedChord = chord;
+                savedDeviceId = deviceId;
+            }
+        );
+        var capture = new ShortcutCaptureBox();
+        capture.Bind(
+            ShortcutCaptureBox.ChordProperty,
+            new Binding(nameof(InputBindingViewModel.Chord)) { Source = viewModel, Mode = BindingMode.TwoWay }
+        );
+        capture.Bind(
+            ShortcutCaptureBox.DeviceIdProperty,
+            new Binding(nameof(InputBindingViewModel.DeviceId)) { Source = viewModel, Mode = BindingMode.TwoWay }
+        );
+
+        // Stray release before any press is ignored; once stick presses B4, throttle noise is ignored.
+        capture.BeginCapture();
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(new ControllerInputChange("B9", IsPressed: false, "device-noise"))
+        );
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(new ControllerInputChange("B4", IsPressed: true, "device-stick"))
+        );
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(new ControllerInputChange("B1", IsPressed: true, "device-throttle"))
+        );
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(new ControllerInputChange("B1", IsPressed: false, "device-throttle"))
+        );
+        Assert.True(capture.IsCapturing);
+        Assert.Equal("B4", capture.Text);
+
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(new ControllerInputChange("B4", IsPressed: false, "device-stick"))
+        );
+        Assert.False(capture.IsCapturing);
+        Assert.Equal("B4", viewModel.Chord);
+        Assert.Equal("device-stick", viewModel.DeviceId);
+        Assert.Equal("B4", savedChord);
+        Assert.Equal("device-stick", savedDeviceId);
+
+        // Rebinding the exact same button B4 on a different controller updates DeviceId.
+        capture.BeginCapture();
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(new ControllerInputChange("B4", IsPressed: true, "device-throttle"))
+        );
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(new ControllerInputChange("B4", IsPressed: false, "device-throttle"))
+        );
+        Assert.Equal("B4", viewModel.Chord);
+        Assert.Equal("device-throttle", viewModel.DeviceId);
+        Assert.Equal("device-throttle", savedDeviceId);
+
+        // Escape after commit reverts both Chord and DeviceId back to device-stick.
+        capture.CaptureKeyDown(Key.Escape);
+        Assert.Equal("B4", viewModel.Chord);
+        Assert.Equal("device-stick", viewModel.DeviceId);
+        Assert.Equal("device-stick", savedDeviceId);
+
+        // Focus-loss reset during VR capture clears preview without committing, then allows a fresh capture.
+        capture.BeginCapture();
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange("VrLGrip", IsPressed: true, VrControllerTokens.DeviceId)
+            )
+        );
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange(string.Empty, IsPressed: false, VrControllerTokens.DeviceId, IsReset: true)
+            )
+        );
+        Assert.True(capture.IsCapturing);
+        Assert.Equal("B4", viewModel.Chord);
+
+        // Capturing an OpenXR VR controller chord saves VrLGrip VrLX and clears SDL DeviceId.
+        capture.BeginCapture();
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange("VrLGrip", IsPressed: true, VrControllerTokens.DeviceId)
+            )
+        );
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange("VrLX", IsPressed: true, VrControllerTokens.DeviceId)
+            )
+        );
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange("VrLX", IsPressed: false, VrControllerTokens.DeviceId)
+            )
+        );
+        Assert.Equal("VrLGrip VrLX", viewModel.Chord);
+        Assert.Null(viewModel.DeviceId);
+        Assert.Equal("VrLGrip VrLX", savedChord);
+        Assert.Null(savedDeviceId);
+
+        // SDL controller disconnect mid-capture resets the per-instance lock so a reconnected SDL instance can capture.
+        var initialPad = new ControllerDeviceInfo("usb:045e:028e:0110:Xbox Pad", "Xbox Pad", "Gamepad", 11);
+        var reconnectedPad = new ControllerDeviceInfo("usb:045e:028e:0110:Xbox Pad", "Xbox Pad", "Gamepad", 12);
+        capture.BeginCapture();
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange("B4", IsPressed: true, initialPad.Id, initialPad.Name, initialPad)
+            )
+        );
+        Assert.Equal("B4", capture.Text);
+        // Reset from a different SDL instance does not unlock instance 11.
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange(
+                    string.Empty,
+                    IsPressed: false,
+                    "other",
+                    Device: new ControllerDeviceInfo("other", string.Empty, string.Empty, 99),
+                    IsReset: true
+                )
+            )
+        );
+        Assert.Equal("B4", capture.Text);
+        // Disconnect reset matching instance 11 unlocks capture so reconnected instance 12 can commit B2.
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange(
+                    string.Empty,
+                    IsPressed: false,
+                    initialPad.Id,
+                    Device: new ControllerDeviceInfo(initialPad.Id, string.Empty, string.Empty, initialPad.InstanceId),
+                    IsReset: true
+                )
+            )
+        );
+        Assert.True(capture.IsCapturing);
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange("B2", IsPressed: true, reconnectedPad.Id, reconnectedPad.Name, reconnectedPad)
+            )
+        );
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange(
+                    "B2",
+                    IsPressed: false,
+                    reconnectedPad.Id,
+                    reconnectedPad.Name,
+                    reconnectedPad
+                )
+            )
+        );
+        Assert.False(capture.IsCapturing);
+        Assert.Equal("B2", viewModel.Chord);
+        Assert.Equal(reconnectedPad.Id, viewModel.DeviceId);
+
+        // An SDL wildcard reset does not disturb an in-progress VR capture, but unlocks an SDL capture.
+        capture.BeginCapture();
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange("VrLX", IsPressed: true, VrControllerTokens.DeviceId)
+            )
+        );
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange(
+                    string.Empty,
+                    IsPressed: false,
+                    SdlControllerDeviceProvider.AllControllersId,
+                    IsReset: true
+                )
+            )
+        );
+        Assert.Equal("VrLX", capture.Text);
+        Assert.True(
+            ShortcutCaptureSession.TryCapture(
+                new ControllerInputChange("VrLX", IsPressed: false, VrControllerTokens.DeviceId)
+            )
+        );
+        Assert.Equal("VrLX", viewModel.Chord);
+        Assert.Null(viewModel.DeviceId);
+        ShortcutCaptureSession.ResetForTesting();
+    }
+
+    [AvaloniaFact]
     public void SecondEscapeReleasesFocusAfterCancellingCapture()
     {
         var capture = new ShortcutCaptureBox { Chord = "ALT X" };

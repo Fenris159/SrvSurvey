@@ -183,6 +183,42 @@ public sealed class GlobalInputSettingsStoreTests : IDisposable
         Assert.Contains("\"futureAction\": \"ALT Z\"", json);
     }
 
+    [Fact]
+    public void SaveAndLoadRoundTripPersistsSdlBindingDevicesAndStripsNonSdlEntries()
+    {
+        Directory.CreateDirectory(temporaryDirectory);
+        string path = Path.Combine(temporaryDirectory, "binding-devices.json");
+        var store = new GlobalInputSettingsStore(path);
+        var bindings = GlobalInputSettings.Default.Bindings.ToDictionary();
+        bindings[GlobalInputAction.ToggleAllVisibility] = "B4";
+        bindings[GlobalInputAction.ToggleVrOverlayInteraction] = "VrLX";
+        bindings[GlobalInputAction.CopyNextBoxel] = "ALT X";
+        var bindingDevices = new Dictionary<GlobalInputAction, string>
+        {
+            [GlobalInputAction.ToggleAllVisibility] = "usb:231d:0200:0001:VKB Stick",
+            [GlobalInputAction.ToggleVrOverlayInteraction] = "should-be-stripped-for-vr",
+            [GlobalInputAction.CopyNextBoxel] = "should-be-stripped-for-keyboard",
+        };
+
+        store.Save(
+            GlobalInputSettings.Default with
+            {
+                ControllerEnabled = true,
+                ControllerDeviceId = SdlControllerDeviceProvider.AllControllersId,
+                Bindings = bindings,
+                BindingDevices = bindingDevices,
+            }
+        );
+
+        GlobalInputSettings loaded = store.Load();
+        Assert.Equal(SdlControllerDeviceProvider.AllControllersId, loaded.ControllerDeviceId);
+        Assert.Equal("B4", loaded.Bindings[GlobalInputAction.ToggleAllVisibility]);
+        Assert.Equal("VrLX", loaded.Bindings[GlobalInputAction.ToggleVrOverlayInteraction]);
+        KeyValuePair<GlobalInputAction, string> persistedDevice = Assert.Single(loaded.BindingDevices);
+        Assert.Equal(GlobalInputAction.ToggleAllVisibility, persistedDevice.Key);
+        Assert.Equal("usb:231d:0200:0001:VKB Stick", persistedDevice.Value);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(temporaryDirectory))

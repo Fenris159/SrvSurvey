@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 using SrvSurvey.Core.Journal;
@@ -14,9 +15,19 @@ internal sealed record EddnMessageContext(
     string? statusBodyName = null,
     string? trackedBodyName = null,
     int? trackedBodyId = null,
-    string? trackedBodyType = null,
-    EliteStatus? status = null
+    EliteStatus? status = null,
+    bool isLegacy = false
 );
+
+internal enum MarketIdStatus
+{
+    Missing,
+    Valid,
+    NoMarketSentinel,
+    Invalid,
+}
+
+internal readonly record struct MarketIdInfo(MarketIdStatus Status, long Value = 0);
 
 internal sealed record EddnPreparedMessage(string eventName, string schemaRef, JObject message)
 {
@@ -82,7 +93,6 @@ internal static class EddnMessageSanitizer
     private const string LongitudeProperty = "Longitude";
     private const string MarketIdProperty = "MarketID";
     private const string BodyProperty = "Body";
-    private const string BodyTypeProperty = "BodyType";
     private const string IdProperty = "id";
     private const string NameSourceProperty = "Name";
     private const string MeanPriceSourceProperty = "MeanPrice";
@@ -133,19 +143,52 @@ internal static class EddnMessageSanitizer
     private const string LandingPadProperty = "LandingPad";
     private const string TheEventDidNotMatchTrackedSystemMessage = "the event did not match the tracked system";
     private const string TemporaryStationReason = "the station is a temporary Operations instance";
+    private const string InvalidMarketIdReason = "the station MarketID was outside persistent galaxy bounds";
+    private const long TemporaryMarketIdMin = 127_000_000;
+    private const long TemporaryMarketIdMax = 127_999_999;
     private static readonly TimeSpan regexTimeout = TimeSpan.FromSeconds(1);
-    private static readonly string[] RequiredCommodityFields =
+    private static readonly string[] RequiredCommodityNumericFields =
     [
         "name",
         "meanPrice",
         "buyPrice",
         "stock",
-        "stockBracket",
         "sellPrice",
         "demand",
-        "demandBracket",
     ];
     private static readonly string[] CommodityStatusFlags = ["Producer", "Consumer", "Rare"];
+    private static readonly string[] JournalDisallowedKeys =
+    [
+        ActiveFineProperty,
+        CockpitBreachProperty,
+        BoostUsedProperty,
+        FuelLevelProperty,
+        FuelUsedProperty,
+        JumpDistProperty,
+        LatitudeProperty,
+        LongitudeProperty,
+        WantedProperty,
+        "IsNewEntry",
+        "NewTraitsDiscovered",
+        TraitsProperty,
+        VoucherAmountProperty,
+    ];
+    private static readonly HashSet<string> PersonalDataKeys = new(StringComparer.Ordinal)
+    {
+        "FID",
+        "Commander",
+        "Credits",
+        "Loan",
+        "ShipID",
+        "ShipName",
+        "ShipIdent",
+        "FuelCapacity",
+        "Reputation",
+        "MyReputation",
+        WantedProperty,
+        ActiveFineProperty,
+        "Bounty",
+    };
 
     private static readonly string[] NavRouteFields =
     [
@@ -188,8 +231,14 @@ internal static class EddnMessageSanitizer
         regexTimeout
     );
 
+    private static readonly Regex isoTimestampPattern = new(
+        @"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?(?:[Zz]|[+-]\d{2}:\d{2})?$",
+        RegexOptions.CultureInvariant,
+        regexTimeout
+    );
+
     private static readonly Regex moduleName = new(
-        @"^Hpt_|^Int_|Armour_",
+        @"^Hpt_|^Int_|(?<=_)Armour_",
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
         regexTimeout
     );
@@ -197,6 +246,20 @@ internal static class EddnMessageSanitizer
     internal static bool isCompanionEvent(string? eventName)
     {
         return eventName != null && companionEvents.Contains(eventName);
+    }
+
+    internal static bool IsValidStarPosition(string? systemName, double[]? starPosition)
+    {
+        if (starPosition is not { Length: 3 } || starPosition.Any(value => !double.IsFinite(value)))
+        {
+            return false;
+        }
+
+        // [0, 0, 0] is only valid for Sol; elsewhere it is an uninitialized placeholder (GEN-032).
+        return starPosition[0] != 0
+            || starPosition[1] != 0
+            || starPosition[2] != 0
+            || string.Equals(systemName, "Sol", StringComparison.Ordinal);
     }
 
     internal static EddnLocationContext? getLocation(JObject raw)
@@ -210,19 +273,16 @@ internal static class EddnMessageSanitizer
         }
 
         string? systemName = raw.Value<string>(StarSystemProperty);
-        long? systemAddress = raw.Value<long?>(SystemAddressProperty);
-        var position = raw[StarPosProperty] as JArray;
         if (
             string.IsNullOrWhiteSpace(systemName)
-            || systemAddress is not > 0
-            || position?.Count != 3
-            || position.Any(value => value.Type is not (JTokenType.Float or JTokenType.Integer))
+            || !TryReadPositiveInt64(raw[SystemAddressProperty], out long systemAddress)
+            || !TryGetValidStarPosition(raw[StarPosProperty], systemName, out double[]? starPosition)
         )
         {
             return null;
         }
 
-        return new EddnLocationContext(systemName, systemAddress.Value, position.Values<double>().ToArray());
+        return new EddnLocationContext(systemName, systemAddress, starPosition!);
     }
 
     /// <summary>Selects and validates an allowed journal schema while excluding temporary Operations stations.</summary>
@@ -244,9 +304,8 @@ internal static class EddnMessageSanitizer
             return false;
         }
 
-        if (IsTemporaryStation(raw))
+        if (!TryValidateMarketId(raw, requirePersistentMarket: false, out reason))
         {
-            reason = TemporaryStationReason;
             return false;
         }
 
@@ -317,8 +376,12 @@ internal static class EddnMessageSanitizer
     )
     {
         prepared = null;
-        removeLocalised(message);
-        removeNulls(message);
+        SanitizeToken(message);
+        if (!TryNormalizeTimestampToUtc(message))
+        {
+            reason = "timestamp was missing or invalid";
+            return false;
+        }
         if (eventName == CodexEntryEvent && !hasValidCodexStrings(message, out reason))
         {
             return false;
@@ -369,6 +432,8 @@ internal static class EddnMessageSanitizer
             BodyIdProperty,
             BodyNameProperty
         );
+        RemoveBlankString(message, BodyNameProperty);
+        RemoveInvalidOptionalLatLong(message);
         message[StarPosProperty] = position(context.location!);
         addFlags(message, context);
         FillCodexBodyContext(message, context);
@@ -442,6 +507,8 @@ internal static class EddnMessageSanitizer
             SystemAddressProperty,
             BodyNameProperty
         );
+        RemoveBlankString(message, BodyNameProperty);
+        RemoveBlankString(message, VariantProperty);
         message[StarSystemProperty] = context.location!.systemName;
         message[StarPosProperty] = position(context.location);
         message[BodyIdProperty] = bodyId;
@@ -464,26 +531,17 @@ internal static class EddnMessageSanitizer
 
     /// <summary>Reads game time without substituting the uploader's wall clock.</summary>
     internal static DateTimeOffset? GetEventTimestamp(JObject source) =>
-        DateTimeOffset.TryParse(
-            source.Value<string>(TimestampKey),
-            CultureInfo.InvariantCulture,
-            DateTimeStyles.AssumeUniversal,
-            out DateTimeOffset timestamp
-        )
-            ? timestamp
-            : null;
+        TryParseTimestampToken(source[TimestampKey], out DateTimeOffset timestamp) ? timestamp : null;
 
     /// <summary>Copies finite surface coordinates only from Status with a matching event timestamp.</summary>
     private static void AddSurfaceCoordinates(JObject message, EliteStatus? status, DateTimeOffset? eventTimestamp)
     {
         if (
             status is { Latitude: { } latitude, Longitude: { } longitude }
+            && eventTimestamp.HasValue
             && status.Timestamp == eventTimestamp
             && (status.Flags & StatusFlags.HasLatLong) != 0
-            && double.IsFinite(latitude)
-            && latitude is >= -90 and <= 90
-            && double.IsFinite(longitude)
-            && longitude is >= -180 and <= 180
+            && IsValidLatLong(latitude, longitude)
         )
         {
             message[LatitudeProperty] = latitude;
@@ -547,6 +605,13 @@ internal static class EddnMessageSanitizer
             "StationServices",
             "StationEconomy"
         );
+        if (!HasValidRequiredLatLong(message))
+        {
+            message = null;
+            reason = "ApproachSettlement coordinates were missing or out of range";
+            return false;
+        }
+
         message[StarSystemProperty] = context.location!.systemName;
         message[StarPosProperty] = position(context.location);
         addFlags(message, context);
@@ -759,12 +824,22 @@ internal static class EddnMessageSanitizer
         ArgumentNullException.ThrowIfNull(context);
 
         prepared = null;
-        if (IsTemporaryStation(companion))
+        string? eventName = companion.Value<string>(EventKey);
+        if (
+            !TryValidateMarketId(
+                companion,
+                requirePersistentMarket: eventName
+                    is MarketEvent
+                        or OutfittingEvent
+                        or ShipyardEvent
+                        or FcmaterialsEvent,
+                out reason
+            )
+        )
         {
-            reason = TemporaryStationReason;
             return false;
         }
-        string? eventName = companion.Value<string>(EventKey);
+
         JObject message;
         string schema;
         switch (eventName)
@@ -791,7 +866,11 @@ internal static class EddnMessageSanitizer
 
             case NavrouteEvent:
                 schema = "navroute/1";
-                message = buildNavRoute(companion, context);
+                if (!tryBuildNavRoute(companion, context, out JObject? navRoute, out reason))
+                {
+                    return false;
+                }
+                message = navRoute!;
                 break;
 
             default:
@@ -799,7 +878,12 @@ internal static class EddnMessageSanitizer
                 return false;
         }
 
-        removeNulls(message);
+        SanitizeToken(message);
+        if (!TryNormalizeTimestampToUtc(message))
+        {
+            reason = "timestamp was missing or invalid";
+            return false;
+        }
         if (!hasRequiredFields(message, eventName, out reason))
         {
             return false;
@@ -816,7 +900,8 @@ internal static class EddnMessageSanitizer
         bool? horizons,
         bool? odyssey,
         out EddnPreparedMessage? prepared,
-        out string reason
+        out string reason,
+        bool isLegacy = false
     )
     {
         ArgumentNullException.ThrowIfNull(pendingSignals);
@@ -826,7 +911,7 @@ internal static class EddnMessageSanitizer
             reason = "the signal batch was empty";
             return false;
         }
-        if (location == null)
+        if (location == null || !IsValidStarPosition(location.systemName, location.starPosition))
         {
             reason = "the system location for the signal batch was unknown";
             return false;
@@ -836,7 +921,8 @@ internal static class EddnMessageSanitizer
         foreach (JObject raw in pendingSignals)
         {
             if (
-                raw.Value<long?>(SystemAddressProperty) != location.systemAddress
+                !TryReadPositiveInt64(raw[SystemAddressProperty], out long signalAddress)
+                || signalAddress != location.systemAddress
                 || raw.Value<string>(UsstypeKey) == "$USS_Type_MissionTarget;"
             )
             {
@@ -856,8 +942,7 @@ internal static class EddnMessageSanitizer
                 OpposingPowerKey,
                 ThreatLevelKey
             );
-            removeLocalised(signal);
-            if (hasValue(signal, TimestampKey) && hasValue(signal, SignalNameKey))
+            if (TryNormalizeTimestampToUtc(signal) && hasValue(signal, SignalNameKey))
             {
                 signals.Add(signal);
             }
@@ -878,8 +963,8 @@ internal static class EddnMessageSanitizer
             [StarPosProperty] = position(location),
             ["signals"] = signals,
         };
-        addFlags(message, new EddnMessageContext(location, horizons, odyssey));
-        removeNulls(message);
+        addFlags(message, new EddnMessageContext(location, horizons, odyssey, isLegacy: isLegacy));
+        SanitizeToken(message);
 
         prepared = new EddnPreparedMessage("FSSSignalDiscovered", schemaRoot + "fsssignaldiscovered/1", message);
         reason = string.Empty;
@@ -895,60 +980,35 @@ internal static class EddnMessageSanitizer
     {
         prepared = null;
         string eventName = raw.Value<string>(EventKey)!;
-        if (
-            !hasMatchingLocation(
-                raw,
-                context,
-                eventName is FsdJumpEvent or CarrierJumpEvent or LocationEvent or DockedEvent or ScanEvent
-                    ? StarSystemProperty
-                    : null
-            )
-        )
+        bool requireStarSystem = eventName is FsdJumpEvent or CarrierJumpEvent or LocationEvent;
+        if (!hasMatchingLocation(raw, context, StarSystemProperty, requireSystemName: requireStarSystem))
         {
             reason = TheEventDidNotMatchTrackedSystemMessage;
             return false;
         }
 
         var message = new JObject(raw);
-        removeLocalised(message);
-        switch (eventName)
+        remove(message, JournalDisallowedKeys);
+        removeFactionPersonalData(message);
+        SanitizeToken(message, stripPersonalData: true);
+
+        if (!hasValue(message, StarSystemProperty))
         {
-            case DockedEvent:
-                remove(message, WantedProperty, ActiveFineProperty, CockpitBreachProperty);
-                if (
-                    !message.ContainsKey(BodyProperty)
-                    && context.trackedBodyType == "Planet"
-                    && !string.IsNullOrWhiteSpace(context.trackedBodyName)
-                )
-                {
-                    message[BodyProperty] = context.trackedBodyName;
-                    message[BodyTypeProperty] = "Planet";
-                }
-                break;
-
-            case FsdJumpEvent:
-            case CarrierJumpEvent:
-                remove(
-                    message,
-                    WantedProperty,
-                    BoostUsedProperty,
-                    FuelLevelProperty,
-                    FuelUsedProperty,
-                    JumpDistProperty
-                );
-                removeFactionPersonalData(message);
-                break;
-
-            case LocationEvent:
-                remove(message, WantedProperty, LatitudeProperty, LongitudeProperty);
-                removeFactionPersonalData(message);
-                break;
+            message[StarSystemProperty] = context.location!.systemName;
         }
 
-        message[StarSystemProperty] ??= context.location!.systemName;
-        message[StarPosProperty] ??= position(context.location!);
+        string finalSystemName = message.Value<string>(StarSystemProperty)!;
+        if (!TryGetValidStarPosition(raw[StarPosProperty], finalSystemName, out _))
+        {
+            message[StarPosProperty] = position(context.location!);
+        }
+
         addFlags(message, context);
-        removeNulls(message);
+        if (!TryNormalizeTimestampToUtc(message))
+        {
+            reason = "timestamp was missing or invalid";
+            return false;
+        }
         if (!hasRequiredFields(message, eventName, out reason))
         {
             return false;
@@ -962,6 +1022,7 @@ internal static class EddnMessageSanitizer
     private static JObject buildCommodity(JObject source, EddnMessageContext context)
     {
         var commodities = new List<JObject>();
+        var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (JToken item in source[ItemsKey] as JArray ?? [])
         {
             if (
@@ -976,7 +1037,11 @@ internal static class EddnMessageSanitizer
             }
 
             string? name = canonicalCommodity(commodity.Value<string>(NameSourceProperty));
-            if (string.IsNullOrWhiteSpace(name))
+            if (
+                string.IsNullOrWhiteSpace(name)
+                || name.Equals("drones", StringComparison.OrdinalIgnoreCase)
+                || !seenNames.Add(name)
+            )
             {
                 continue;
             }
@@ -992,8 +1057,13 @@ internal static class EddnMessageSanitizer
                 [DemandProperty] = commodity.Value<int?>(DemandSourceProperty),
                 ["demandBracket"] = commodity[DemandBracketSourceProperty]?.DeepClone(),
             };
-            if (RequiredCommodityFields.Any(field => !hasValue(output, field)))
+            if (
+                RequiredCommodityNumericFields.Any(field => !hasValue(output, field))
+                || !IsValidBracket(output["stockBracket"])
+                || !IsValidBracket(output["demandBracket"])
+            )
             {
+                seenNames.Remove(name);
                 continue;
             }
             var statusFlags = new JArray();
@@ -1015,7 +1085,7 @@ internal static class EddnMessageSanitizer
             [SystemNameResultKey] = source.Value<string>(StarSystemProperty),
             [StationNameResultKey] = source.Value<string>(StationNameProperty),
             [StationTypeResultKey] = source.Value<string>(StationTypeProperty),
-            [MarketIdResultKey] = source.Value<long?>(MarketIdProperty),
+            [MarketIdResultKey] = ReadMarketIdToken(source),
             [TimestampKey] = source[TimestampKey]?.DeepClone(),
             [CommoditiesProperty] = sorted,
         };
@@ -1026,7 +1096,6 @@ internal static class EddnMessageSanitizer
         }
 
         addFlags(message, context);
-        removeNulls(message);
         return message;
     }
 
@@ -1071,14 +1140,17 @@ internal static class EddnMessageSanitizer
         {
             [SystemNameResultKey] = source.Value<string>(StarSystemProperty),
             [StationNameResultKey] = source.Value<string>(StationNameProperty),
-            [MarketIdResultKey] = source.Value<long?>(MarketIdProperty),
+            [MarketIdResultKey] = ReadMarketIdToken(source),
             [TimestampKey] = source[TimestampKey]?.DeepClone(),
             [ModulesProperty] = detailedModules
-                ? new JArray(details.Values.OrderBy(value => value.Value<string>(NameProperty), StringComparer.Ordinal))
+                ? new JArray(
+                    details
+                        .Values.OrderBy(value => value.Value<string>(NameProperty), StringComparer.Ordinal)
+                        .ThenBy(value => value.Value<long>(IdProperty))
+                )
                 : new JArray(modules.OrderBy(value => value, StringComparer.Ordinal)),
         };
-        addFlags(message, context with { horizons = source.Value<bool?>("Horizons") ?? context.horizons });
-        removeNulls(message);
+        addFlags(message, context);
         return message;
     }
 
@@ -1107,13 +1179,58 @@ internal static class EddnMessageSanitizer
         return true;
     }
 
-    private static bool IsTemporaryStation(JObject source) =>
-        source.Value<long?>(MarketIdProperty) is >= 127000000 and <= 127999999;
+    internal static MarketIdInfo ReadMarketId(JObject source)
+    {
+        JToken? token = source[MarketIdProperty] ?? source[MarketIdResultKey];
+        if (token is null || token.Type == JTokenType.Null)
+        {
+            return new MarketIdInfo(MarketIdStatus.Missing);
+        }
+
+        if (!TryReadInt64(token, out long value, out bool isUInt64Max))
+        {
+            return new MarketIdInfo(MarketIdStatus.Invalid);
+        }
+
+        return isUInt64Max
+            ? new MarketIdInfo(MarketIdStatus.NoMarketSentinel)
+            : new MarketIdInfo(MarketIdStatus.Valid, value);
+    }
+
+    private static JValue? ReadMarketIdToken(JObject source)
+    {
+        MarketIdInfo marketId = ReadMarketId(source);
+        return marketId.Status == MarketIdStatus.Valid ? new JValue(marketId.Value) : null;
+    }
+
+    private static bool TryValidateMarketId(JObject source, bool requirePersistentMarket, out string reason)
+    {
+        MarketIdInfo marketId = ReadMarketId(source);
+        switch (marketId.Status)
+        {
+            case MarketIdStatus.Missing:
+                reason = string.Empty;
+                return true;
+            case MarketIdStatus.NoMarketSentinel:
+                reason = requirePersistentMarket ? InvalidMarketIdReason : string.Empty;
+                return !requirePersistentMarket;
+            case MarketIdStatus.Valid when marketId.Value is >= TemporaryMarketIdMin and <= TemporaryMarketIdMax:
+                reason = TemporaryStationReason;
+                return false;
+            case MarketIdStatus.Valid when marketId.Value > 0:
+                reason = string.Empty;
+                return true;
+            default:
+                reason = InvalidMarketIdReason;
+                return false;
+        }
+    }
 
     private static JObject buildShipyard(JObject source, EddnMessageContext context)
     {
         var ships = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (JToken item in source["PriceList"] as JArray ?? [])
+        JArray priceList = source["PriceList"] as JArray ?? source["Pricelist"] as JArray ?? [];
+        foreach (JToken item in priceList)
         {
             if (item is not JObject ship)
             {
@@ -1131,17 +1248,16 @@ internal static class EddnMessageSanitizer
         {
             [SystemNameResultKey] = source.Value<string>(StarSystemProperty),
             [StationNameResultKey] = source.Value<string>(StationNameProperty),
-            [MarketIdResultKey] = source.Value<long?>(MarketIdProperty),
+            [MarketIdResultKey] = ReadMarketIdToken(source),
             [TimestampKey] = source[TimestampKey]?.DeepClone(),
             [ShipsProperty] = new JArray(ships.OrderBy(value => value, StringComparer.Ordinal)),
         };
-        if (source.Value<bool?>("AllowCobraMkIV") is bool allowCobra)
+        if (ReadNullableBoolean(source, "AllowCobraMkIV") is bool allowCobra)
         {
             message["allowCobraMkIV"] = allowCobra;
         }
 
-        addFlags(message, context with { horizons = source.Value<bool?>("Horizons") ?? context.horizons });
-        removeNulls(message);
+        addFlags(message, context);
         return message;
     }
 
@@ -1188,39 +1304,99 @@ internal static class EddnMessageSanitizer
         return message;
     }
 
-    private static JObject buildNavRoute(JObject source, EddnMessageContext context)
+    private static bool tryBuildNavRoute(
+        JObject source,
+        EddnMessageContext context,
+        out JObject? message,
+        out string reason
+    )
     {
-        var route = new JArray();
-        foreach (JToken item in source[RouteProperty] as JArray ?? [])
+        message = null;
+        if (source[RouteProperty] is not JArray sourceRoute)
         {
-            if (item is not JObject waypoint)
+            reason = "NavRoute was missing its Route array";
+            return false;
+        }
+
+        var route = new JArray();
+        long? previousAddress = null;
+        foreach (JToken item in sourceRoute)
+        {
+            if (!TryNormalizeNavRouteHop(item, out JObject? hop, out long systemAddress))
+            {
+                reason = "NavRoute contained a malformed waypoint";
+                return false;
+            }
+
+            if (previousAddress == systemAddress)
             {
                 continue;
             }
 
-            JObject output = select(
-                waypoint,
-                StarSystemProperty,
-                SystemAddressProperty,
-                StarPosProperty,
-                StarClassProperty
-            );
-            if (NavRouteFields.All(field => hasValue(output, field)))
-            {
-                route.Add(output);
-            }
+            previousAddress = systemAddress;
+            route.Add(hop!);
         }
 
-        JObject message = select(source, TimestampKey, EventKey);
+        message = select(source, TimestampKey, EventKey);
         message[RouteProperty] = route;
         addFlags(message, context);
-        return message;
+        reason = string.Empty;
+        return true;
     }
 
-    private static bool hasMatchingLocation(JObject raw, EddnMessageContext context, string? systemNameField = null)
+    private static bool TryNormalizeNavRouteHop(JToken item, out JObject? hop, out long systemAddress)
+    {
+        hop = null;
+        systemAddress = 0;
+        if (item is not JObject waypoint)
+        {
+            return false;
+        }
+
+        if (
+            !TryReadNonBlankString(waypoint[StarSystemProperty], out string? systemName)
+            || !TryReadNonBlankString(waypoint[StarClassProperty], out _)
+            || !TryReadPositiveInt64(waypoint[SystemAddressProperty], out systemAddress)
+            || !TryGetValidStarPosition(waypoint[StarPosProperty], systemName, out _)
+        )
+        {
+            return false;
+        }
+
+        hop = select(waypoint, NavRouteFields);
+        return true;
+    }
+
+    private static bool TryReadNonBlankString(JToken? token, out string? value)
+    {
+        if (
+            token is { Type: JTokenType.String }
+            && token.Value<string>() is { } text
+            && !string.IsNullOrWhiteSpace(text)
+        )
+        {
+            value = text;
+            return true;
+        }
+
+        value = null;
+        return false;
+    }
+
+    private static bool hasMatchingLocation(
+        JObject raw,
+        EddnMessageContext context,
+        string? systemNameField = null,
+        bool requireSystemName = true
+    )
     {
         EddnLocationContext? location = context.location;
-        if (location == null || raw.Value<long?>(SystemAddressProperty) != location.systemAddress)
+        if (
+            location == null
+            || !IsValidStarPosition(location.systemName, location.starPosition)
+            || !TryReadPositiveInt64(raw[SystemAddressProperty], out long systemAddress)
+            || systemAddress != location.systemAddress
+        )
         {
             return false;
         }
@@ -1230,8 +1406,24 @@ internal static class EddnMessageSanitizer
             return true;
         }
 
-        string? eventName = raw.Value<string>(systemNameField);
-        return !string.IsNullOrWhiteSpace(eventName) && eventName.Equals(location.systemName, StringComparison.Ordinal);
+        JToken? systemNameToken = raw[systemNameField];
+        if (systemNameToken is null || systemNameToken.Type == JTokenType.Null)
+        {
+            return !requireSystemName;
+        }
+
+        if (systemNameToken.Type != JTokenType.String)
+        {
+            return false;
+        }
+
+        string? eventName = systemNameToken.Value<string>();
+        if (string.IsNullOrWhiteSpace(eventName))
+        {
+            return !requireSystemName;
+        }
+
+        return eventName.Equals(location.systemName, StringComparison.Ordinal);
     }
 
     /// <summary>Rejects reports missing the fields required by their selected journal event schema.</summary>
@@ -1421,15 +1613,18 @@ internal static class EddnMessageSanitizer
         var result = new JObject();
         foreach (string name in names)
         {
-            if (source[name] != null)
+            if (source[name] is { Type: not JTokenType.Null } value)
             {
-                result[name] = source[name]!.DeepClone();
+                result[name] = value.DeepClone();
             }
         }
 
-        removeLocalised(result);
+        SanitizeToken(result);
         return result;
     }
+
+    internal static bool? ReadNullableBoolean(JObject source, string propertyName) =>
+        source[propertyName] is { Type: JTokenType.Boolean } token ? token.Value<bool>() : null;
 
     private static void addFlags(JObject message, EddnMessageContext context)
     {
@@ -1438,10 +1633,197 @@ internal static class EddnMessageSanitizer
             message["horizons"] = context.horizons.Value;
         }
 
-        if (context.odyssey.HasValue)
+        if (!context.isLegacy && context.odyssey.HasValue && (!context.odyssey.Value || context.horizons != false))
         {
             message["odyssey"] = context.odyssey.Value;
         }
+    }
+
+    private static bool IsValidBracket(JToken? token)
+    {
+        if (token is null)
+        {
+            return false;
+        }
+
+        if (token.Type == JTokenType.String)
+        {
+            return token.Value<string>() == string.Empty;
+        }
+
+        return TryReadInt64(token, out long level, out bool isUInt64Max) && !isUInt64Max && level is >= 0 and <= 3;
+    }
+
+    private static void RemoveBlankString(JObject obj, string name)
+    {
+        if (obj[name]?.Type == JTokenType.String && string.IsNullOrWhiteSpace(obj.Value<string>(name)))
+        {
+            obj.Remove(name);
+        }
+    }
+
+    private static bool IsValidLatLong(double latitude, double longitude) =>
+        double.IsFinite(latitude)
+        && latitude is >= -90 and <= 90
+        && double.IsFinite(longitude)
+        && longitude is >= -180 and <= 180;
+
+    private static bool TryReadFiniteNumber(JToken? token, out double number)
+    {
+        number = 0;
+        if (token is null || token.Type is not (JTokenType.Float or JTokenType.Integer))
+        {
+            return false;
+        }
+
+        try
+        {
+            number = token.Value<double>();
+            return double.IsFinite(number);
+        }
+        catch (Exception exception) when (exception is OverflowException or InvalidCastException or FormatException)
+        {
+            return false;
+        }
+    }
+
+    private static bool HasValidRequiredLatLong(JObject message) =>
+        TryReadFiniteNumber(message[LatitudeProperty], out double lat)
+        && TryReadFiniteNumber(message[LongitudeProperty], out double lon)
+        && IsValidLatLong(lat, lon);
+
+    private static void RemoveInvalidOptionalLatLong(JObject message)
+    {
+        bool hasLat = message.ContainsKey(LatitudeProperty);
+        bool hasLon = message.ContainsKey(LongitudeProperty);
+        if (!hasLat && !hasLon)
+        {
+            return;
+        }
+
+        bool latValid =
+            !hasLat || (TryReadFiniteNumber(message[LatitudeProperty], out double lat) && lat is >= -90 and <= 90);
+        bool lonValid =
+            !hasLon || (TryReadFiniteNumber(message[LongitudeProperty], out double lon) && lon is >= -180 and <= 180);
+        if (!latValid || !lonValid)
+        {
+            message.Remove(LatitudeProperty);
+            message.Remove(LongitudeProperty);
+        }
+    }
+
+    private static bool TryReadInt64(JToken? token, out long result, out bool isUInt64Max)
+    {
+        result = 0;
+        isUInt64Max = false;
+        if (token is not JValue value || token.Type != JTokenType.Integer)
+        {
+            return false;
+        }
+
+        switch (value.Value)
+        {
+            case long l:
+                result = l;
+                return true;
+            case int i:
+                result = i;
+                return true;
+            case ulong u when u == ulong.MaxValue:
+                isUInt64Max = true;
+                return true;
+            case ulong u when u <= long.MaxValue:
+                result = (long)u;
+                return true;
+            case BigInteger big when big == ulong.MaxValue:
+                isUInt64Max = true;
+                return true;
+            case BigInteger big when big.CompareTo(long.MinValue) >= 0 && big.CompareTo(long.MaxValue) <= 0:
+                result = (long)big;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static bool TryReadPositiveInt64(JToken? token, out long result) =>
+        TryReadInt64(token, out result, out bool isUInt64Max) && !isUInt64Max && result > 0;
+
+    private static bool TryGetValidStarPosition(JToken? token, string? systemName, out double[]? coords)
+    {
+        coords = null;
+        if (token is not JArray array || array.Count != 3)
+        {
+            return false;
+        }
+
+        double[] values = new double[3];
+        for (int index = 0; index < 3; index++)
+        {
+            if (!TryReadFiniteNumber(array[index], out values[index]))
+            {
+                return false;
+            }
+        }
+
+        if (!IsValidStarPosition(systemName, values))
+        {
+            return false;
+        }
+
+        coords = values;
+        return true;
+    }
+
+    private static bool TryParseTimestampToken(JToken? token, out DateTimeOffset timestamp)
+    {
+        timestamp = default;
+        if (token is null || token.Type == JTokenType.Null)
+        {
+            return false;
+        }
+
+        if (token is JValue value)
+        {
+            if (value.Value is DateTime dateTime)
+            {
+                timestamp =
+                    dateTime.Kind == DateTimeKind.Local
+                        ? new DateTimeOffset(dateTime.ToUniversalTime())
+                        : new DateTimeOffset(DateTime.SpecifyKind(dateTime, DateTimeKind.Utc));
+                return true;
+            }
+
+            if (value.Value is DateTimeOffset dateTimeOffset)
+            {
+                timestamp = dateTimeOffset.ToUniversalTime();
+                return true;
+            }
+        }
+
+        return token.Type == JTokenType.String
+            && token.Value<string>() is { } rawText
+            && isoTimestampPattern.IsMatch(rawText)
+            && DateTimeOffset.TryParse(
+                rawText,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out timestamp
+            );
+    }
+
+    private static bool TryNormalizeTimestampToUtc(JObject obj)
+    {
+        if (!TryParseTimestampToken(obj[TimestampKey], out DateTimeOffset utc))
+        {
+            return false;
+        }
+
+        obj[TimestampKey] =
+            utc.Ticks % TimeSpan.TicksPerSecond == 0
+                ? utc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)
+                : utc.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture);
+        return true;
     }
 
     private static JArray position(EddnLocationContext location)
@@ -1493,60 +1875,50 @@ internal static class EddnMessageSanitizer
         }
     }
 
-    private static void removeNulls(JToken token)
+    private static void SanitizeToken(JToken? token, bool stripPersonalData = false)
     {
-        if (token is JObject message)
+        if (token is JObject obj)
         {
-            foreach (JProperty? property in message.Properties().ToArray())
-            {
-                if (property.Value.Type == JTokenType.Null)
-                {
-                    property.Remove();
-                }
-                else
-                {
-                    removeNulls(property.Value);
-                }
-            }
+            SanitizeObject(obj, stripPersonalData);
         }
         else if (token is JArray array)
         {
-            foreach (JToken? item in array.ToArray())
+            SanitizeArray(array, stripPersonalData);
+        }
+    }
+
+    private static void SanitizeObject(JObject obj, bool stripPersonalData)
+    {
+        foreach (JProperty property in obj.Properties().ToArray())
+        {
+            if (ShouldRemoveProperty(property, stripPersonalData))
             {
-                if (item.Type == JTokenType.Null)
-                {
-                    item.Remove();
-                }
-                else
-                {
-                    removeNulls(item);
-                }
+                property.Remove();
+            }
+            else
+            {
+                SanitizeToken(property.Value, stripPersonalData);
             }
         }
     }
 
-    private static void removeLocalised(JToken? token)
+    private static void SanitizeArray(JArray array, bool stripPersonalData)
     {
-        if (token is JObject obj)
+        foreach (JToken item in array.ToArray())
         {
-            foreach (JProperty? property in obj.Properties().ToArray())
+            if (item.Type == JTokenType.Null)
             {
-                if (property.Name.EndsWith("_Localised", StringComparison.Ordinal))
-                {
-                    property.Remove();
-                }
-                else
-                {
-                    removeLocalised(property.Value);
-                }
+                item.Remove();
             }
-        }
-        else if (token is JArray array)
-        {
-            foreach (JToken item in array)
+            else
             {
-                removeLocalised(item);
+                SanitizeToken(item, stripPersonalData);
             }
         }
     }
+
+    private static bool ShouldRemoveProperty(JProperty property, bool stripPersonalData) =>
+        property.Value.Type == JTokenType.Null
+        || property.Name.EndsWith("_Localised", StringComparison.Ordinal)
+        || (stripPersonalData && PersonalDataKeys.Contains(property.Name));
 }

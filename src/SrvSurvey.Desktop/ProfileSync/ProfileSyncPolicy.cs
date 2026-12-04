@@ -30,6 +30,7 @@ internal static partial class ProfileSyncPolicy
         "ApplicationWindowPosition",
         "ApplicationWindowScalePercent",
         "ControllerDeviceId",
+        "BindingDevices",
         "KeyboardSource",
         "Detection",
         "FssTuningDetector",

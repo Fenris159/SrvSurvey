@@ -51,5 +51,16 @@ public static class ShortcutCaptureSession
         return true;
     }
 
+    internal static void ResetForTesting()
+    {
+        lock (Sync)
+        {
+            controllerCaptures.Clear();
+            Volatile.Write(ref activeCaptures, 0);
+        }
+
+        Volatile.Write(ref suppressUntilUtcTicks, 0);
+    }
+
     private sealed record CaptureTarget(object Owner, Action<ControllerInputChange> OnControllerInput);
 }

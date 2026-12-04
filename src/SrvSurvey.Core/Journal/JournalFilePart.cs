@@ -40,4 +40,42 @@ public sealed record JournalFilePart(string Series, int Number, string? Previous
                 );
         return new(pieces[1], number, previous);
     }
+
+    /// <summary>Returns a normalized path identifying the multi-part journal series for a journal file.</summary>
+    public static string? GetSeriesKey(string? journalPath)
+    {
+        if (string.IsNullOrWhiteSpace(journalPath))
+        {
+            return null;
+        }
+
+        string fullPath = Path.GetFullPath(journalPath);
+        string[] filenameParts = Path.GetFileName(fullPath).Split('.');
+        string seriesPath =
+            filenameParts.Length < 4
+            || !int.TryParse(filenameParts[^2], NumberStyles.None, CultureInfo.InvariantCulture, out _)
+                ? fullPath
+                : Path.Combine(
+                    Path.GetDirectoryName(fullPath) ?? string.Empty,
+                    string.Join('.', filenameParts[..^2]) + "." + filenameParts[^1]
+                );
+        return OperatingSystem.IsWindows() ? seriesPath.ToUpperInvariant() : seriesPath;
+    }
+
+    /// <summary>Returns the positive part number encoded in a multi-part journal filename, when present.</summary>
+    public static int? GetPartNumber(string? journalPath)
+    {
+        if (string.IsNullOrWhiteSpace(journalPath))
+        {
+            return null;
+        }
+
+        string[] filenameParts = Path.GetFileName(journalPath).Split('.');
+        return
+            filenameParts.Length >= 4
+            && int.TryParse(filenameParts[^2], NumberStyles.None, CultureInfo.InvariantCulture, out int part)
+            && part >= 1
+            ? part
+            : null;
+    }
 }

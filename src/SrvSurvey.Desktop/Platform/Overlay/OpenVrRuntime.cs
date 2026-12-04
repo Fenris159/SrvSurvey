@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using OVRSharp.Math;
+using SrvSurvey.Desktop.Input;
 using Valve.VR;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
@@ -32,6 +33,10 @@ public interface IVrOverlayRuntime : IDisposable
     VrRuntimeResult SetInteractionEnabled(bool enabled);
 
     IReadOnlyList<VrOverlayPointerEvent> PollPointerEvents();
+
+    void SetVrShortcutsEnabled(bool enabled) { }
+
+    IReadOnlyList<VrControllerButtonEvent> PollControllerButtons() => [];
 
     void RemoveOverlay(string plotterName);
 

@@ -20,6 +20,18 @@ internal sealed class JournalProjectionTick(JournalProjectionContext context)
 
     public string? PreviousCommanderName { get; set; }
 
+    public string? PreviousJournalPath { get; set; }
+
+    public string? PreviousJournalSeriesKey { get; set; }
+
+    public string? PreviousGameVersion { get; set; }
+
+    public string? PreviousGameBuild { get; set; }
+
+    public bool? PreviousIsOdyssey { get; set; }
+
+    public bool? PreviousIsLegacy { get; set; }
+
     public bool CommanderChanged { get; set; }
 
     public IReadOnlyList<ColonizationPendingCargoAdjustment>? CapturedCarrierCargo { get; set; }

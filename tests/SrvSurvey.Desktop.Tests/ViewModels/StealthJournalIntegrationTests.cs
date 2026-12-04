@@ -38,7 +38,7 @@ public sealed partial class MultiCommanderJournalUploadTests
             string discovery = provider == "EDAstro" ? "ScanOrganic" : "FSDJump";
             await File.AppendAllTextAsync(
                 journal,
-                $$"""{"timestamp":"2026-10-14T12:00:04Z","event":"{{discovery}}","StarSystem":"Private expedition","SystemAddress":42,"StarPos":[0,0,0],"JumpDist":5} """
+                $$"""{"timestamp":"2026-10-14T12:00:04Z","event":"{{discovery}}","StarSystem":"Private expedition","SystemAddress":42,"StarPos":[1,0,0],"JumpDist":5} """
                     + "\n"
             );
             await main.RefreshAsync();

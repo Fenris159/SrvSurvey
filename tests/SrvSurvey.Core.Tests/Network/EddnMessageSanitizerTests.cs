@@ -435,8 +435,7 @@ public sealed class EddnMessageBuilderTests
             odyssey: true,
             statusBody,
             trackedBody,
-            trackedBodyId,
-            trackedBodyId.HasValue ? "Planet" : null
+            trackedBodyId
         );
     }
 

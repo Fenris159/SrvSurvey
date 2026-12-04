@@ -124,8 +124,10 @@ public sealed class GuardianZoomAndPanelVisibilityContractTests
 
         Assert.Contains("{Binding IsEnabled, Mode=TwoWay}", values);
         Assert.Contains("{Binding Shortcut.Chord, Mode=TwoWay}", values);
-        Assert.Contains("Click, then hold shortcut keys", values);
+        Assert.Contains("{Binding Shortcut.DeviceId, Mode=TwoWay}", values);
+        Assert.Contains("Click, then press keys, controller, or VR buttons", values);
         Assert.Contains("{Binding CollapseCoveredColonyGroupsBinding.Chord, Mode=TwoWay}", values);
+        Assert.Contains("{Binding CollapseCoveredColonyGroupsBinding.DeviceId, Mode=TwoWay}", values);
         Assert.Contains("{Binding CollapseCoveredColonyGroupsBinding.DefaultChord}", values);
 
         XElement categoryContent = settings
