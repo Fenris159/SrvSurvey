@@ -525,6 +525,90 @@ public sealed class EddnSessionPublisherTests
         // Multicrew suppression must still hold after the consecutive part 2 continuation header.
         Assert.Empty(sink.Messages);
 
+        // Verified header-suppressed .02 -> empty .03 -> unflagged .03 Fileheader must keep advancing lastJournalPart
+        // so multicrew suppression and expansion flags stay intact, and a malformed part field must not abort the batch.
+        using var threePartSession = new EddnSessionPublisher(
+            sink,
+            new UploadPayloadHeader("Test Cmdr", null, null, "2.0.95"),
+            journalDirectory: null,
+            hasJournalSeries: true
+        );
+        threePartSession.SetEnabled(true);
+        threePartSession.Apply(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T18:15:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:15:01Z","event":"LoadGame","Commander":"Test Cmdr","Horizons":true,"Odyssey":true}"""
+                    ),
+                    Event("""{"timestamp":"2026-11-17T18:15:02Z","event":"JoinACrew","Captain":"Host"}"""),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                JournalPath = part1Path,
+            },
+            CancellationToken.None
+        );
+        threePartSession.Apply(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T18:16:00Z","event":"Location","StarSystem":"Part 2 Crew","SystemAddress":501,"StarPos":[1,2,3]}"""
+                    ) with
+                    {
+                        IsVerifiedJournalContinuation = true,
+                    },
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                JournalPath = part2Path,
+            },
+            CancellationToken.None
+        );
+        threePartSession.Apply(
+            new EddnApplyRequest
+            {
+                JournalEvents = [],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                JournalPath = part3Path,
+            },
+            CancellationToken.None
+        );
+        threePartSession.Apply(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T18:17:00Z","event":"Fileheader","part":3,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:17:01Z","event":"Location","StarSystem":"Part 3 Crew","SystemAddress":502,"StarPos":[1,2,3]}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                JournalPath = part3Path,
+            },
+            CancellationToken.None
+        );
+        Assert.Empty(sink.Messages);
+
         // Skipping directly from part 1 to an unverified part 3 (no part 2) must reset instead of inheriting part 1.
         using var gapSession = new EddnSessionPublisher(
             sink,
@@ -556,10 +640,60 @@ public sealed class EddnSessionPublisherTests
                 JournalEvents =
                 [
                     Event(
-                        """{"timestamp":"2026-11-17T18:30:00Z","event":"Fileheader","part":3,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                        """{"timestamp":"2026-11-17T18:30:00Z","event":"Fileheader","part":"bad","gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
                     ),
                     Event(
                         """{"timestamp":"2026-11-17T18:30:01Z","event":"Location","StarSystem":"Fresh System","SystemAddress":600,"StarPos":[2,3,4]}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                JournalPath = part2Path,
+            },
+            CancellationToken.None
+        );
+        RecordedMessage fresh = Assert.Single(sink.Messages);
+        Assert.Equal("4.4.2.1", fresh.Header.gameversion);
+        Assert.Equal("r339999/r0 ", fresh.Header.gamebuild);
+
+        // Skipping directly from part 1 to an unverified part 3 (no part 2) also resets instead of inheriting part 1.
+        sink.Messages.Clear();
+        using var skippedPartSession = new EddnSessionPublisher(
+            sink,
+            new UploadPayloadHeader("Test Cmdr", null, null, "2.0.95"),
+            journalDirectory: null,
+            hasJournalSeries: true
+        );
+        skippedPartSession.SetEnabled(true);
+        skippedPartSession.Apply(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T18:20:00Z","event":"Fileheader","part":1,"gameversion":"4.4.1.0","build":"r332668/r0 ","Odyssey":true}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                JournalPath = part1Path,
+            },
+            CancellationToken.None
+        );
+        skippedPartSession.Apply(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T18:30:00Z","event":"Fileheader","part":3,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:30:01Z","event":"Location","StarSystem":"Fresh Part 3","SystemAddress":601,"StarPos":[2,3,4]}"""
                     ),
                 ],
                 Enabled = true,
@@ -570,9 +704,69 @@ public sealed class EddnSessionPublisherTests
             },
             CancellationToken.None
         );
-        RecordedMessage fresh = Assert.Single(sink.Messages);
-        Assert.Equal("4.4.2.1", fresh.Header.gameversion);
-        Assert.Equal("r339999/r0 ", fresh.Header.gamebuild);
+        RecordedMessage skippedFresh = Assert.Single(sink.Messages);
+        Assert.Equal("4.4.2.1", skippedFresh.Header.gameversion);
+        Assert.Equal("r339999/r0 ", skippedFresh.Header.gamebuild);
+    }
+
+    [Fact]
+    public async Task LoadGameConfirmingBetaCancelsPendingCompanionReads()
+    {
+        var sink = new RecordingSink();
+        var readerStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowReaderFinish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool cancelled = false;
+        using var session = new EddnSessionPublisher(
+            sink,
+            new UploadPayloadHeader("Test Cmdr", null, null, "2.0.95"),
+            journalDirectory: Path.GetTempPath(),
+            companionReader: async (_, _, cancellationToken) =>
+            {
+                readerStarted.TrySetResult();
+                try
+                {
+                    await allowReaderFinish.Task.WaitAsync(cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    cancelled = true;
+                    throw;
+                }
+
+                return new EddnCompanionReadResult(
+                    JObject.Parse(
+                        """{"timestamp":"2026-11-17T18:00:05Z","event":"Market","MarketID":128000123,"StationName":"Port","StarSystem":"Sol","Items":[]}"""
+                    ),
+                    null
+                );
+            }
+        );
+        session.SetEnabled(true);
+
+        session.Apply(
+            Request(
+                Event(
+                    """{"timestamp":"2026-11-17T18:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.1.0","Odyssey":true}"""
+                ),
+                Event("""{"timestamp":"2026-11-17T18:00:01Z","event":"Market","MarketID":128000123}""")
+            ),
+            CancellationToken.None
+        );
+        await readerStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        session.Apply(
+            Request(
+                Event(
+                    """{"timestamp":"2026-11-17T18:00:02Z","event":"LoadGame","Commander":"Test Cmdr","build":"r332668/r0 ","Horizons":true,"Odyssey":true}"""
+                )
+            ),
+            CancellationToken.None
+        );
+        allowReaderFinish.TrySetResult();
+        await session.WaitForCompanionReadsAsync();
+
+        Assert.True(cancelled);
+        Assert.Empty(sink.Messages);
     }
 
     private static EddnSessionPublisher CreateSession(

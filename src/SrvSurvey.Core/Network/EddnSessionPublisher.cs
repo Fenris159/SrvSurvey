@@ -15,6 +15,8 @@ namespace SrvSurvey.Core.Network;
 internal sealed class EddnSessionPublisher : IDisposable
 {
     private const string EventProperty = "event";
+    private const string FileheaderEvent = "Fileheader";
+    private const string LoadGameEvent = "LoadGame";
     private const string GameVersionProperty = "gameversion";
     private const string BuildProperty = "build";
 
@@ -213,9 +215,15 @@ internal sealed class EddnSessionPublisher : IDisposable
 
         if (requestJournalPart.HasValue && request.JournalEvents.Count > 0)
         {
+            bool hasVerifiedContinuation = request.JournalEvents.Any(journalEvent =>
+                journalEvent.IsVerifiedJournalContinuation
+            );
             lock (sync)
             {
-                lastJournalPart ??= requestJournalPart;
+                if (lastJournalPart is null || hasVerifiedContinuation)
+                {
+                    lastJournalPart = requestJournalPart;
+                }
             }
         }
 
@@ -340,7 +348,7 @@ internal sealed class EddnSessionPublisher : IDisposable
             return false;
         }
 
-        if (eventName == "Fileheader")
+        if (eventName == FileheaderEvent)
         {
             FlushPendingSignals(published, warnings);
         }
@@ -405,7 +413,7 @@ internal sealed class EddnSessionPublisher : IDisposable
 
     private bool MatchesCapturedCommander(string eventName, JObject raw, List<string> warnings)
     {
-        if (eventName != "LoadGame")
+        if (eventName != LoadGameEvent)
         {
             return true;
         }
@@ -437,7 +445,7 @@ internal sealed class EddnSessionPublisher : IDisposable
     {
         bool cancelCompanionReads = false;
         CapturedEventState? captured;
-        if (eventName == "Fileheader")
+        if (eventName is FileheaderEvent or LoadGameEvent)
         {
             lock (enqueueSync)
             {
@@ -1120,7 +1128,7 @@ internal sealed class EddnSessionPublisher : IDisposable
         {
             isCrewMember = true;
         }
-        else if (eventName is "QuitACrew" or "LoadGame")
+        else if (eventName is "QuitACrew" or LoadGameEvent)
         {
             isCrewMember = false;
         }
@@ -1147,12 +1155,12 @@ internal sealed class EddnSessionPublisher : IDisposable
     private bool UpdateSessionMetadataLocked(JObject raw, bool isVerifiedContinuation, int? requestJournalPart)
     {
         string? eventName = raw.Value<string>(EventProperty);
-        if (eventName == "Fileheader")
+        if (eventName == FileheaderEvent)
         {
             return ApplyFileheaderMetadataLocked(raw, isVerifiedContinuation, requestJournalPart);
         }
 
-        if (eventName != "LoadGame")
+        if (eventName != LoadGameEvent)
         {
             return false;
         }
@@ -1171,12 +1179,20 @@ internal sealed class EddnSessionPublisher : IDisposable
             hasEventGameMetadata = true;
         }
 
+        bool wasBeta = confirmedBetaClient;
         confirmedBetaClient |=
             EddnTransport.IsBetaOrAlphaGameClient(loadVersion, loadBuild)
             || EddnTransport.IsBetaOrAlphaGameClient(gameVersion, gameBuild);
 
         horizons = EddnMessageSanitizer.ReadNullableBoolean(raw, "Horizons");
         odyssey = EddnMessageSanitizer.ReadNullableBoolean(raw, "Odyssey");
+        if (!wasBeta && confirmedBetaClient)
+        {
+            stationSignatures.Clear();
+            sessionGeneration++;
+            return true;
+        }
+
         return false;
     }
 
@@ -1222,6 +1238,7 @@ internal sealed class EddnSessionPublisher : IDisposable
             hasFileheaderGameBuild = true;
         }
 
+        bool wasBeta = confirmedBetaClient;
         confirmedBetaClient |=
             EddnTransport.IsBetaOrAlphaGameClient(eventVersion, eventBuild)
             || EddnTransport.IsBetaOrAlphaGameClient(gameVersion, gameBuild);
@@ -1229,6 +1246,13 @@ internal sealed class EddnSessionPublisher : IDisposable
         if (!fileheaderIsLegacy.HasValue && eventIsLegacy.HasValue)
         {
             fileheaderIsLegacy = eventIsLegacy;
+        }
+
+        if (!wasBeta && confirmedBetaClient)
+        {
+            stationSignatures.Clear();
+            sessionGeneration++;
+            return true;
         }
 
         return false;
@@ -1240,10 +1264,19 @@ internal sealed class EddnSessionPublisher : IDisposable
             hasJournalSeries
             && requestJournalPart is { } partNumber
             && partNumber > 1
-            && raw.Value<int?>("part") == partNumber
+            && HasMatchingPartNumber(raw, partNumber)
             && lastJournalPart is { } previousPart
             && partNumber == previousPart + 1
         );
+
+    private static bool HasMatchingPartNumber(JObject raw, int expectedPart) =>
+        raw["part"] is JValue { Type: JTokenType.Integer, Value: var value }
+        && value switch
+        {
+            int i => i == expectedPart,
+            long l => l == expectedPart,
+            _ => false,
+        };
 
     private static int? GetJournalPartNumber(string? journalPath) => JournalFilePart.GetPartNumber(journalPath);
 

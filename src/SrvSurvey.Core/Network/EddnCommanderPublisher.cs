@@ -52,10 +52,20 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
+        long seenConsentGeneration;
+        lock (sync)
+        {
+            if (disposed)
+            {
+                return Task.FromResult(EddnPublicationResult.Empty);
+            }
+
+            seenConsentGeneration = explicitConsentGeneration;
+        }
+
         lock (applySync)
         {
             EddnPublisher? retired = null;
-            long seenConsentGeneration;
             lock (sync)
             {
                 if (disposed)
@@ -63,7 +73,6 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
                     return Task.FromResult(EddnPublicationResult.Empty);
                 }
 
-                seenConsentGeneration = explicitConsentGeneration;
                 if (string.IsNullOrWhiteSpace(request.FrontierId))
                 {
                     if (activeAccount is not null)
