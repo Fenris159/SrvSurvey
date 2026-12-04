@@ -360,6 +360,24 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         Assert.True(completed.IsComplete);
         Assert.Empty(completed.Commodities);
         Assert.Equal("tellus_e", completed.BuildType);
+        Assert.Equal("tellus_e", Assert.Single(client.ProjectUpdates).BuildType);
+
+        // A brand-new recovery instance loading the server copy after completion still resolves Exploration Hub.
+        client.Workspace = client.Workspace with
+        {
+            Projects = client
+                .Workspace.Projects.Select(project =>
+                    project with
+                    {
+                        IsComplete = true,
+                        RemainingRequired = 0,
+                        Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
+                    }
+                )
+                .ToArray(),
+        };
+        ColonizationDeliveryRecovery restarted = Create(client);
+        Assert.Equal("tellus_e", Assert.Single(restarted.Projects).BuildType);
     }
 
     [Fact]
@@ -377,7 +395,20 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         var client = new RecordingRavenClient { Workspace = new([legacyExploration], [], null, []) };
         ColonizationDeliveryRecovery recovery = Create(client);
 
-        // Non-complete depot update zeroes remaining needs before completion arrives.
+        // Refresh raw "tellus" with only shared cargo: local view stays Exploration AND server migration stays pending.
+        recovery.ReplaceWorkspace(
+            [
+                legacyExploration with
+                {
+                    BuildType = "tellus",
+                    Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["steel"] = 500 },
+                },
+            ],
+            []
+        );
+        Assert.Equal("tellus_e", Assert.Single(recovery.Projects).BuildType);
+
+        // Live depot update zeroes remaining needs and STILL sends the pending BuildType="tellus_e" migration to Raven.
         await ApplyAndSynchronizeAsync(recovery, ConstructionDock(), Depot(1000, 1000, complete: false));
 
         Assert.Equal("tellus_e", Assert.Single(client.ProjectUpdates).BuildType);
@@ -390,22 +421,13 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         Assert.True(completed.IsComplete);
         Assert.Equal("tellus_e", completed.BuildType);
 
-        // Even if a subsequent workspace refresh echoes raw "tellus" with empty commodities, the remembered variant holds.
-        recovery.ReplaceWorkspace(
-            [
-                completed with
-                {
-                    BuildType = "tellus",
-                    Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
-                },
-            ],
-            []
-        );
-        Assert.Equal("tellus_e", Assert.Single(recovery.Projects).BuildType);
+        // A subsequent refresh from a fresh recovery instance loading the migrated server record preserves tellus_e.
+        ColonizationDeliveryRecovery restarted = Create(client);
+        Assert.Equal("tellus_e", Assert.Single(restarted.Projects).BuildType);
     }
 
     [Fact]
-    public async Task CompletingLegacyTellusIndustrialHubWithExplorationTotalPreservesIndustrialIdentity()
+    public async Task CompletingLegacyTellusIndustrialHubWithExplorationTotalPreservesIndustrialIdentityAcrossRefresh()
     {
         ColonizationProject legacyIndustrial = Project("build-ind", "Ind Hub", 332, 10, 20) with
         {
@@ -421,6 +443,109 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         ColonizationProject completed = Assert.Single(recovery.Projects);
         Assert.True(completed.IsComplete);
         Assert.Empty(completed.Commodities);
+        Assert.Equal("tellus_i", completed.BuildType);
+        Assert.Equal("tellus_i", Assert.Single(client.ProjectUpdates).BuildType);
+
+        // Even if a refresh echoes raw "tellus" with empty commodities and MaximumRequired==9923, Industrial holds.
+        recovery.ReplaceWorkspace(
+            [
+                completed with
+                {
+                    BuildType = "tellus",
+                    Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
+                },
+            ],
+            []
+        );
+        Assert.Equal("tellus_i", Assert.Single(recovery.Projects).BuildType);
+    }
+
+    [Fact]
+    public async Task TotalOnlyLegacyTellusFallbackDoesNotPersistUnconfirmedBuildTypeToRaven()
+    {
+        ColonizationProject ambiguousIndustrial = Project("build-ambig", "Ambiguous Hub", 100, 10, 20) with
+        {
+            BuildType = "tellus",
+            MaximumRequired = 9923,
+            Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["steel"] = 100 },
+        };
+        var client = new RecordingRavenClient { Workspace = new([ambiguousIndustrial], [], null, []) };
+        ColonizationDeliveryRecovery recovery = Create(client);
+
+        // Depot update with only shared steel must NOT migrate BuildType from the 9923 total-only heuristic.
+        await ApplyAndSynchronizeAsync(recovery, ConstructionDock(), Depot(100, 50, complete: false));
+
+        Assert.Null(Assert.Single(client.ProjectUpdates).BuildType);
+        Assert.Equal("tellus", Assert.Single(recovery.Projects).BuildType);
+
+        // Once conclusive Industrial depot evidence arrives, BuildType migrates accurately to tellus_i.
+        JournalEventEnvelope industrialDepot = Event(
+            "ColonisationConstructionDepot",
+            """
+            "MarketID":10,"ConstructionProgress":0.5,"ConstructionComplete":false,"ConstructionFailed":false,"ResourcesRequired":[{"Name":"$robotics_name;","Name_Localised":"Robotics","RequiredAmount":332,"ProvidedAmount":100,"Payment":1},{"Name":"$steel_name;","Name_Localised":"Steel","RequiredAmount":100,"ProvidedAmount":50,"Payment":1}]
+            """
+        );
+        await ApplyAndSynchronizeAsync(recovery, industrialDepot);
+
+        Assert.Equal("tellus_i", client.ProjectUpdates[^1].BuildType);
+        Assert.Equal("tellus_i", Assert.Single(recovery.Projects).BuildType);
+    }
+
+    [Fact]
+    public async Task FailedLegacyTellusMigrationPatchBeforeCompletionStillCompletesAndPreservesIdentity()
+    {
+        ColonizationProject legacyExploration = Project("build-exp-fail", "Exp Hub", 25, 10, 20) with
+        {
+            BuildType = "tellus",
+            MaximumRequired = 9500,
+            Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["geologicalequipment"] = 25,
+            },
+        };
+        var client = new RecordingRavenClient { Workspace = new([legacyExploration], [], null, []) };
+        client.ProjectUpdateFailures.Enqueue(new HttpRequestException("migration patch rejected"));
+        ColonizationDeliveryRecovery recovery = Create(client);
+
+        await ApplyAndSynchronizeAsync(recovery, ConstructionDock(), Depot(1000, 1000, complete: true));
+
+        Assert.Equal(1, client.MarkCompleteCount);
+        Assert.Equal("tellus_e", Assert.Single(client.ProjectUpdates).BuildType);
+        ColonizationProject completed = Assert.Single(recovery.Projects);
+        Assert.True(completed.IsComplete);
+        Assert.Equal("tellus_e", completed.BuildType);
+
+        recovery.ReplaceWorkspace(
+            [
+                completed with
+                {
+                    BuildType = "tellus",
+                    Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
+                },
+            ],
+            []
+        );
+        Assert.Equal("tellus_e", Assert.Single(recovery.Projects).BuildType);
+    }
+
+    [Fact]
+    public async Task CompletingUnconfirmedLegacyTellusProjectSkipsServerMigrationPatch()
+    {
+        ColonizationProject unconfirmed = Project("build-unconfirmed", "Hub", 100, 10, 20) with
+        {
+            BuildType = "tellus",
+            MaximumRequired = 9500,
+            Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["steel"] = 100 },
+        };
+        var client = new RecordingRavenClient { Workspace = new([unconfirmed], [], null, []) };
+        ColonizationDeliveryRecovery recovery = Create(client);
+
+        await ApplyAndSynchronizeAsync(recovery, ConstructionDock(), Depot(1000, 1000, complete: true));
+
+        Assert.Equal(1, client.MarkCompleteCount);
+        Assert.Empty(client.ProjectUpdates);
+        ColonizationProject completed = Assert.Single(recovery.Projects);
+        Assert.True(completed.IsComplete);
         Assert.Equal("tellus_i", completed.BuildType);
     }
 

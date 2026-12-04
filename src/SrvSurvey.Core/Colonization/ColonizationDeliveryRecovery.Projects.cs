@@ -9,7 +9,8 @@ public sealed partial class ColonizationDeliveryRecovery
     private static readonly TimeSpan ProjectLocationCacheTtl = TimeSpan.FromSeconds(4);
     private static readonly ColonizationBuildCatalog LegacyBuildCatalog = ColonizationBuildCatalog.LoadEmbedded();
 
-    private readonly Dictionary<string, string> preservedLegacyTellusBuildTypes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> confirmedLegacyTellusBuildTypes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> pendingLegacyTellusServerMigrations = new(StringComparer.OrdinalIgnoreCase);
 
     private string? lastDepotPatchPayloadSignature;
     private (long SystemAddress, long MarketId, ColonizationProject Project, long MonotonicTicks)? projectLocationCache;
@@ -254,7 +255,8 @@ public sealed partial class ColonizationDeliveryRecovery
         bool requiresUpdate =
             project.MaximumRequired != maximumRequired
             || !DictionariesEqual(project.Commodities, remaining)
-            || depot.IsFailed;
+            || depot.IsFailed
+            || ResolveLegacyTellusServerMigrationBuildType(project, depot) is not null;
         if (!requiresUpdate)
         {
             return null;
@@ -282,12 +284,22 @@ public sealed partial class ColonizationDeliveryRecovery
         }
 
         int version = profileVersion;
+        string? migratedBuildType = ResolveLegacyTellusServerMigrationBuildType(project, depot);
+        if (migratedBuildType is not null)
+        {
+            await TryMigrateLegacyTellusBuildTypeBeforeCompletionAsync(project, migratedBuildType, cancellationToken);
+            if (version != profileVersion)
+            {
+                return null;
+            }
+        }
+
         await client.MarkProjectCompleteAsync(project.BuildId, cancellationToken);
         if (version != profileVersion)
         {
             return null;
         }
-        string completedBuildType = ResolveCanonicalLegacyTellusBuildType(project, depot, fallbackToDefault: true);
+        string completedBuildType = ResolveCompletedLegacyTellusBuildType(project, migratedBuildType);
         UpsertProject(
             project with
             {
@@ -314,8 +326,10 @@ public sealed partial class ColonizationDeliveryRecovery
         int? maximumRequired = depot is null
             ? project.MaximumRequired
             : checked((int)depot.Resources.Sum(resource => (long)resource.RequiredAmount));
+        string? migratedBuildType = ResolveLegacyTellusServerMigrationBuildType(project, depot);
         if (
             !force
+            && migratedBuildType is null
             && project.MaximumRequired == maximumRequired
             && DictionariesEqual(project.Commodities, remaining)
             && depot is not { IsFailed: true }
@@ -324,12 +338,12 @@ public sealed partial class ColonizationDeliveryRecovery
             return null;
         }
 
-        string signature = ColonizationCommodityMaps.CreateDepotUpdateSignature(
+        string signature = CreateDepotPatchSignature(
             project.BuildId,
             maximumRequired,
             remaining,
-            includeDepot: depot is not null,
-            depotFailed: depot?.IsFailed == true
+            depot,
+            migratedBuildType
         );
         if (!force && string.Equals(signature, lastDepotPatchPayloadSignature, StringComparison.Ordinal))
         {
@@ -343,14 +357,6 @@ public sealed partial class ColonizationDeliveryRecovery
             return null;
         }
 
-        string resolvedBuildType = ResolveCanonicalLegacyTellusBuildType(project, depot, fallbackToDefault: false);
-        string? migratedBuildType = !string.Equals(
-            project.BuildType,
-            resolvedBuildType,
-            StringComparison.OrdinalIgnoreCase
-        )
-            ? resolvedBuildType
-            : null;
         ColonizationProject updated = await client.UpdateProjectAsync(
             new ColonizationProjectUpdate
             {
@@ -366,17 +372,7 @@ public sealed partial class ColonizationDeliveryRecovery
         {
             return null;
         }
-        if (
-            migratedBuildType is not null
-            && string.Equals(
-                ColonizationBuildCatalog.NormalizeSiteBuildTypeKey(updated.BuildType),
-                LegacyTellusBuildType,
-                StringComparison.OrdinalIgnoreCase
-            )
-        )
-        {
-            updated = updated with { BuildType = migratedBuildType };
-        }
+        updated = ApplyLegacyTellusMigrationResponse(project.BuildId, updated, migratedBuildType);
         updated = await ClearPhantomCommoditiesAsync(updated, cancellationToken: cancellationToken);
         if (version != profileVersion)
         {
@@ -562,38 +558,85 @@ public sealed partial class ColonizationDeliveryRecovery
 
     private readonly record struct ColonizationProjectLookup(ColonizationProject? Project, bool LinkedCommander);
 
-    private ColonizationProject PreserveRememberedLegacyTellusBuildType(ColonizationProject project)
+    private static bool IsLegacyTellus(string? buildType)
     {
-        if (
-            !string.Equals(
-                ColonizationBuildCatalog.NormalizeSiteBuildTypeKey(project.BuildType),
-                LegacyTellusBuildType,
-                StringComparison.OrdinalIgnoreCase
-            )
-        )
+        return string.Equals(
+            ColonizationBuildCatalog.NormalizeSiteBuildTypeKey(buildType),
+            LegacyTellusBuildType,
+            StringComparison.OrdinalIgnoreCase
+        );
+    }
+
+    private bool NeedsLegacyTellusServerMigration(ColonizationProject project)
+    {
+        return IsLegacyTellus(project.BuildType)
+            || (
+                !string.IsNullOrWhiteSpace(project.BuildId)
+                && pendingLegacyTellusServerMigrations.Contains(project.BuildId)
+            );
+    }
+
+    private static string CreateDepotPatchSignature(
+        string buildId,
+        int? maximumRequired,
+        Dictionary<string, int> remaining,
+        ColonizationConstructionDepotSnapshot? depot,
+        string? migratedBuildType
+    )
+    {
+        string signature = ColonizationCommodityMaps.CreateDepotUpdateSignature(
+            buildId,
+            maximumRequired,
+            remaining,
+            includeDepot: depot is not null,
+            depotFailed: depot?.IsFailed == true
+        );
+        return migratedBuildType is null ? signature : $"{signature}|type={migratedBuildType}";
+    }
+
+    private ColonizationProject ApplyLegacyTellusMigrationResponse(
+        string buildId,
+        ColonizationProject updated,
+        string? migratedBuildType
+    )
+    {
+        if (!IsLegacyTellus(updated.BuildType))
         {
-            return project;
+            pendingLegacyTellusServerMigrations.Remove(buildId);
+            return updated;
         }
 
-        if (
-            LegacyBuildCatalog.TryClassifyLegacyTellusEvidence(
-                project.Commodities,
-                project.MaximumRequired,
-                out string classified
-            )
-        )
+        return migratedBuildType is not null ? updated with { BuildType = migratedBuildType } : updated;
+    }
+
+    private ColonizationProject PreserveRememberedLegacyTellusBuildType(ColonizationProject project)
+    {
+        bool hasBuildId = !string.IsNullOrWhiteSpace(project.BuildId);
+        if (!IsLegacyTellus(project.BuildType))
         {
-            if (!string.IsNullOrWhiteSpace(project.BuildId))
+            if (hasBuildId)
             {
-                preservedLegacyTellusBuildTypes[project.BuildId] = classified;
+                pendingLegacyTellusServerMigrations.Remove(project.BuildId);
+                confirmedLegacyTellusBuildTypes.Remove(project.BuildId);
             }
             return project;
         }
 
-        if (
-            !string.IsNullOrWhiteSpace(project.BuildId)
-            && preservedLegacyTellusBuildTypes.TryGetValue(project.BuildId, out string? remembered)
-        )
+        if (hasBuildId)
+        {
+            pendingLegacyTellusServerMigrations.Add(project.BuildId);
+        }
+
+        if (LegacyBuildCatalog.TryClassifyLegacyTellusCommodities(project.Commodities, out string classified))
+        {
+            if (hasBuildId)
+            {
+                confirmedLegacyTellusBuildTypes[project.BuildId] = classified;
+            }
+            return project;
+        }
+
+        if (hasBuildId && confirmedLegacyTellusBuildTypes.TryGetValue(project.BuildId, out string? remembered))
         {
             return project with { BuildType = remembered };
         }
@@ -601,31 +644,21 @@ public sealed partial class ColonizationDeliveryRecovery
         return project;
     }
 
-    private string ResolveCanonicalLegacyTellusBuildType(
+    private string? ResolveLegacyTellusServerMigrationBuildType(
         ColonizationProject project,
-        ColonizationConstructionDepotSnapshot? depot,
-        bool fallbackToDefault
+        ColonizationConstructionDepotSnapshot? depot
     )
     {
-        if (
-            !string.Equals(
-                ColonizationBuildCatalog.NormalizeSiteBuildTypeKey(project.BuildType),
-                LegacyTellusBuildType,
-                StringComparison.OrdinalIgnoreCase
-            )
-        )
+        if (!NeedsLegacyTellusServerMigration(project))
         {
-            return project.BuildType;
+            return null;
         }
 
+        bool hasBuildId = !string.IsNullOrWhiteSpace(project.BuildId);
         string? resolved = TryClassifyLegacyTellusFromDepot(depot);
         if (
             resolved is null
-            && LegacyBuildCatalog.TryClassifyLegacyTellusEvidence(
-                project.Commodities,
-                project.MaximumRequired,
-                out string fromProject
-            )
+            && LegacyBuildCatalog.TryClassifyLegacyTellusCommodities(project.Commodities, out string fromProject)
         )
         {
             resolved = fromProject;
@@ -633,29 +666,66 @@ public sealed partial class ColonizationDeliveryRecovery
 
         if (
             resolved is null
-            && !string.IsNullOrWhiteSpace(project.BuildId)
-            && preservedLegacyTellusBuildTypes.TryGetValue(project.BuildId, out string? remembered)
+            && hasBuildId
+            && confirmedLegacyTellusBuildTypes.TryGetValue(project.BuildId, out string? remembered)
         )
         {
             resolved = remembered;
         }
 
-        if (resolved is null && fallbackToDefault)
+        if (resolved is not null && hasBuildId)
         {
-            LegacyBuildCatalog.TryResolveSiteBuildType(project.BuildType, out _, out resolved);
-        }
-
-        if (resolved is null)
-        {
-            return project.BuildType;
-        }
-
-        if (!string.IsNullOrWhiteSpace(project.BuildId))
-        {
-            preservedLegacyTellusBuildTypes[project.BuildId] = resolved;
+            confirmedLegacyTellusBuildTypes[project.BuildId] = resolved;
         }
 
         return resolved;
+    }
+
+    private static string ResolveCompletedLegacyTellusBuildType(ColonizationProject project, string? confirmedBuildType)
+    {
+        if (confirmedBuildType is not null)
+        {
+            return confirmedBuildType;
+        }
+
+        if (
+            IsLegacyTellus(project.BuildType)
+            && LegacyBuildCatalog.TryResolveSiteBuildType(
+                project.BuildType,
+                project.Commodities,
+                project.MaximumRequired,
+                out _,
+                out string resolved
+            )
+        )
+        {
+            return resolved;
+        }
+
+        return project.BuildType;
+    }
+
+    private async Task TryMigrateLegacyTellusBuildTypeBeforeCompletionAsync(
+        ColonizationProject project,
+        string confirmedBuildType,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            ColonizationProject updated = await client.UpdateProjectAsync(
+                new ColonizationProjectUpdate { BuildId = project.BuildId, BuildType = confirmedBuildType },
+                cancellationToken
+            );
+            if (!IsLegacyTellus(updated.BuildType))
+            {
+                pendingLegacyTellusServerMigrations.Remove(project.BuildId);
+            }
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidDataException)
+        {
+            // Keep completion resilient if Raven rejects or cannot accept the optional build-type migration patch.
+        }
     }
 
     private static string? TryClassifyLegacyTellusFromDepot(ColonizationConstructionDepotSnapshot? depot)
@@ -672,14 +742,15 @@ public sealed partial class ColonizationDeliveryRecovery
                 group => (int)Math.Min(int.MaxValue, group.Sum(resource => (long)resource.RequiredAmount)),
                 StringComparer.OrdinalIgnoreCase
             );
-        return LegacyBuildCatalog.TryClassifyLegacyTellusEvidence(required, depot.TotalRequired, out string canonical)
-            ? canonical
-            : null;
+        return LegacyBuildCatalog.TryClassifyLegacyTellusCommodities(required, out string canonical) ? canonical : null;
     }
 
     private void UpsertProject(ColonizationProject project)
     {
-        project = PreserveRememberedLegacyTellusBuildType(project);
+        if (IsLegacyTellus(project.BuildType))
+        {
+            project = PreserveRememberedLegacyTellusBuildType(project);
+        }
         if (localUntrackedProject?.BuildId == project.BuildId)
         {
             localUntrackedProject = project;

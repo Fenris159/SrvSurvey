@@ -569,6 +569,7 @@ public sealed partial class ColonizationDeliveryRecoveryTests
                 : commodities.Values.Sum(value => Math.Max(0, value));
             ColonizationProject updated = source with
             {
+                BuildType = update.BuildType ?? source.BuildType,
                 BodyNumber = update.BodyNumber ?? source.BodyNumber,
                 BodyName = update.BodyName ?? source.BodyName,
                 FactionName = update.FactionName ?? source.FactionName,

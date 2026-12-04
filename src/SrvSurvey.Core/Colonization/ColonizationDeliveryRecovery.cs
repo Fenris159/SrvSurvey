@@ -259,7 +259,8 @@ public sealed partial class ColonizationDeliveryRecovery
         projects = [];
         fleetCarriers = [];
         localUntrackedProject = null;
-        preservedLegacyTellusBuildTypes.Clear();
+        confirmedLegacyTellusBuildTypes.Clear();
+        pendingLegacyTellusServerMigrations.Clear();
     }
 
     /// <summary>Installs a successfully created project before optional cleanup and ignores obsolete cleanup results.</summary>

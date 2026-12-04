@@ -166,11 +166,25 @@ public sealed class ColonizationBuildCatalog
         [NotNullWhen(true)] out ColonizationBuildCost? build
     ) => TryResolveProjectBuildType(project, out build, out _);
 
-    internal bool TryClassifyLegacyTellusEvidence(
+    internal bool TryClassifyLegacyTellusCommodities(
         IReadOnlyDictionary<string, int>? commodities,
-        long maximumRequired,
         out string canonicalBuildType
-    ) => TryDisambiguateLegacyTellus(commodities, maximumRequired, out _, out canonicalBuildType);
+    )
+    {
+        canonicalBuildType = string.Empty;
+        if (!TryGetLegacyTellusVariants(out ColonizationBuildCost? exploration, out ColonizationBuildCost? industrial))
+        {
+            return false;
+        }
+
+        if (ClassifyTellusCommodities(commodities, exploration, industrial) is { } isExploration)
+        {
+            canonicalBuildType = isExploration ? TellusExplorationKey : TellusIndustrialKey;
+            return true;
+        }
+
+        return false;
+    }
 
     private bool TryDisambiguateLegacyTellus(
         IReadOnlyDictionary<string, int>? commodities,
@@ -181,19 +195,7 @@ public sealed class ColonizationBuildCatalog
     {
         build = null;
         canonicalBuildType = string.Empty;
-        if (
-            byLayout.ContainsKey(TellusAlias)
-            || byBuildType.ContainsKey(TellusAlias)
-            || !byAlternate.TryGetValue(TellusAlias, out ColonizationBuildCost? industrial)
-            || !industrial.Layouts.Contains(TellusIndustrialKey, StringComparer.OrdinalIgnoreCase)
-        )
-        {
-            return false;
-        }
-
-        ColonizationBuildCost? exploration =
-            byLayout.GetValueOrDefault(TellusExplorationKey)?[0] ?? FindByBuildType(TellusExplorationKey);
-        if (exploration is null || ReferenceEquals(exploration, industrial))
+        if (!TryGetLegacyTellusVariants(out ColonizationBuildCost? exploration, out ColonizationBuildCost? industrial))
         {
             return false;
         }
@@ -213,6 +215,27 @@ public sealed class ColonizationBuildCatalog
         }
 
         return false;
+    }
+
+    private bool TryGetLegacyTellusVariants(
+        [NotNullWhen(true)] out ColonizationBuildCost? exploration,
+        [NotNullWhen(true)] out ColonizationBuildCost? industrial
+    )
+    {
+        exploration = null;
+        industrial = null;
+        if (
+            byLayout.ContainsKey(TellusAlias)
+            || byBuildType.ContainsKey(TellusAlias)
+            || !byAlternate.TryGetValue(TellusAlias, out industrial)
+            || !industrial.Layouts.Contains(TellusIndustrialKey, StringComparer.OrdinalIgnoreCase)
+        )
+        {
+            return false;
+        }
+
+        exploration = byLayout.GetValueOrDefault(TellusExplorationKey)?[0] ?? FindByBuildType(TellusExplorationKey);
+        return exploration is not null && !ReferenceEquals(exploration, industrial);
     }
 
     private static bool? ClassifyTellusCommodities(
