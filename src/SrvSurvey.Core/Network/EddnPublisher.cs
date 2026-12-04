@@ -52,12 +52,15 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
 {
     private readonly Lock sync = new();
     private readonly Lock applySync = new();
+    private readonly Lock discardSync = new();
     private readonly EddnOutbox outbox;
     private readonly Channel<OutboxWriteCommand> outboxWrites;
     private readonly Task outboxWriterTask;
     private readonly Action<string> log;
     private readonly string softwareVersion;
     private readonly Func<DateTimeOffset> utcNow;
+    private readonly Dictionary<Guid, int> stagedWriteCounts = [];
+    private readonly HashSet<Guid> discardedMessageIds = [];
     private EddnSessionPublisher? session;
     private EddnSessionKey? sessionKey;
     private bool sharingEnabled;
@@ -69,6 +72,8 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
     private long ingestionGeneration;
     private long consentGeneration;
     private int stagedWriteCount;
+
+    internal Func<string, JObject, CancellationToken, Task<EddnCompanionReadResult>>? CompanionReader { get; init; }
 
     /// <summary>Creates a sender using the existing single-queue storage contract.</summary>
     public EddnPublisher(
@@ -198,6 +203,32 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
         }
     }
 
+    /// <summary>Ends the active capture session and cancels unfinished companion reads without touching durable outbox items.</summary>
+    internal void RetireActiveSession()
+    {
+        lock (applySync)
+        {
+            EddnSessionPublisher? previousSession;
+            lock (sync)
+            {
+                if (disposed || session is null)
+                {
+                    return;
+                }
+
+                previousSession = session;
+                session = null;
+                sessionKey = null;
+            }
+
+            previousSession.Dispose();
+            lock (sync)
+            {
+                ingestionGeneration++;
+            }
+        }
+    }
+
     /// <summary>Serializes companion authorization with session replacement without suspending the durable transport.</summary>
     public void SetCompanionDataAllowed(bool allowed)
     {
@@ -264,11 +295,13 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
         UploadPayloadHeader header,
         long expectedGeneration,
         string eventName,
+        out Guid messageId,
         Action? rejected
     )
     {
         ArgumentNullException.ThrowIfNull(prepared);
         ArgumentNullException.ThrowIfNull(header);
+        messageId = Guid.Empty;
 
         long acceptedConsentGeneration;
         lock (sync)
@@ -308,14 +341,51 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
             item.id = new Guid(digest.AsSpan(0, 16));
             item.replayProtected = true;
         }
+        lock (sync)
+        {
+            stagedWriteCounts[item.id] = stagedWriteCounts.GetValueOrDefault(item.id) + 1;
+        }
+
         Interlocked.Increment(ref stagedWriteCount);
         if (outboxWrites.Writer.TryWrite(new PersistOutboxWrite(item, acceptedConsentGeneration, eventName, rejected)))
         {
+            messageId = item.id;
             return true;
         }
 
         Interlocked.Decrement(ref stagedWriteCount);
+        lock (sync)
+        {
+            DecrementStagedWriteCountLocked(item.id);
+        }
         return false;
+    }
+
+    void IEddnSessionSink.DiscardPendingMessages(IReadOnlyCollection<Guid> messageIds)
+    {
+        if (messageIds.Count == 0)
+        {
+            return;
+        }
+
+        Guid[] ids = messageIds.ToArray();
+        lock (discardSync)
+        {
+            lock (sync)
+            {
+                if (disposed)
+                {
+                    return;
+                }
+
+                foreach (Guid id in ids.Where(stagedWriteCounts.ContainsKey))
+                {
+                    discardedMessageIds.Add(id);
+                }
+            }
+
+            outbox.discardPending(ids);
+        }
     }
 
     public void Dispose()
@@ -396,7 +466,14 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
             return null;
         }
 
-        var replacement = new EddnSessionPublisher(this, descriptor.Header, descriptor.JournalDirectory, WriteLog);
+        var replacement = new EddnSessionPublisher(
+            this,
+            descriptor.Header,
+            descriptor.JournalDirectory,
+            WriteLog,
+            companionReader: CompanionReader,
+            hasJournalSeries: !string.IsNullOrEmpty(descriptor.Key.JournalSeries)
+        );
         replacement.SetEnabled(enabled);
         replacement.SetSuspended(suspended);
 
@@ -424,32 +501,77 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
             if (command is FlushOutboxWrites flush)
             {
                 flush.Completion.TrySetResult();
-                continue;
             }
-
-            var write = (PersistOutboxWrite)command;
-            try
+            else
             {
-                bool persisted =
-                    IsConsentCurrent(write.ConsentGeneration) && outbox.enqueue(write.Item, allowWhileSuspended: true);
-                if (!persisted)
+                PersistOutboxMessage((PersistOutboxWrite)command);
+            }
+        }
+    }
+
+    private void PersistOutboxMessage(PersistOutboxWrite write)
+    {
+        try
+        {
+            bool discarded;
+            bool persisted = false;
+            lock (discardSync)
+            {
+                lock (sync)
                 {
-                    write.Rejected?.Invoke();
-                    if (IsConsentCurrent(write.ConsentGeneration))
-                    {
-                        WriteLog($"EDDN could not persist {write.EventName} for upload.");
-                    }
+                    discarded = discardedMessageIds.Contains(write.Item.id);
+                    DecrementStagedWriteCountLocked(write.Item.id);
+                }
+
+                if (!discarded)
+                {
+                    persisted =
+                        IsConsentCurrent(write.ConsentGeneration)
+                        && outbox.enqueue(write.Item, allowWhileSuspended: true);
                 }
             }
-            catch (Exception exception)
+
+            if (discarded)
             {
                 write.Rejected?.Invoke();
-                WriteLog($"EDDN could not persist {write.EventName} for upload: " + exception.Message);
+                return;
             }
-            finally
+
+            if (!persisted)
             {
-                Interlocked.Decrement(ref stagedWriteCount);
+                write.Rejected?.Invoke();
+                if (IsConsentCurrent(write.ConsentGeneration))
+                {
+                    WriteLog($"EDDN could not persist {write.EventName} for upload.");
+                }
             }
+        }
+        catch (Exception exception)
+        {
+            write.Rejected?.Invoke();
+            WriteLog($"EDDN could not persist {write.EventName} for upload: " + exception.Message);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref stagedWriteCount);
+        }
+    }
+
+    private void DecrementStagedWriteCountLocked(Guid messageId)
+    {
+        if (!stagedWriteCounts.TryGetValue(messageId, out int remaining))
+        {
+            return;
+        }
+
+        if (remaining <= 1)
+        {
+            stagedWriteCounts.Remove(messageId);
+            discardedMessageIds.Remove(messageId);
+        }
+        else
+        {
+            stagedWriteCounts[messageId] = remaining - 1;
         }
     }
 
@@ -521,11 +643,11 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
             }
 
             string commander = request.CommanderName.Trim();
-            string? journalSeries = GetJournalSeriesPath(request.JournalPath);
+            string journalSeries = JournalFilePart.GetSeriesKey(request.JournalPath) ?? string.Empty;
             var key = new EddnSessionKey(
                 commander.ToUpperInvariant(),
                 request.FrontierId?.Trim().ToUpperInvariant() ?? string.Empty,
-                NormalizePathKey(journalSeries)
+                journalSeries
             );
             string? journalDirectory = string.IsNullOrWhiteSpace(request.JournalDirectory)
                 ? Path.GetDirectoryName(request.JournalPath)
@@ -535,34 +657,6 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
                 new UploadPayloadHeader(commander, request.GameVersion, request.GameBuild, softwareVersion),
                 journalDirectory
             );
-        }
-
-        private static string NormalizePathKey(string? path)
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                return string.Empty;
-            }
-
-            string normalized = Path.GetFullPath(path);
-            return OperatingSystem.IsWindows() ? normalized.ToUpperInvariant() : normalized;
-        }
-
-        private static string? GetJournalSeriesPath(string? journalPath)
-        {
-            if (string.IsNullOrWhiteSpace(journalPath))
-            {
-                return null;
-            }
-
-            string[] filenameParts = Path.GetFileName(journalPath).Split('.');
-            if (filenameParts.Length < 4 || !int.TryParse(filenameParts[^2], out _))
-            {
-                return Path.GetFullPath(journalPath);
-            }
-
-            string seriesName = string.Join('.', filenameParts[..^2]) + "." + filenameParts[^1];
-            return Path.Combine(Path.GetDirectoryName(journalPath) ?? string.Empty, seriesName);
         }
     }
 
@@ -579,8 +673,11 @@ internal interface IEddnSessionSink
         UploadPayloadHeader header,
         long expectedGeneration,
         string eventName,
+        out Guid messageId,
         Action? rejected = null
     );
+
+    void DiscardPendingMessages(IReadOnlyCollection<Guid> messageIds);
 }
 
 public sealed record EddnPublishedEvent(string EventName, string SchemaReference, bool UsesTestSchemas);

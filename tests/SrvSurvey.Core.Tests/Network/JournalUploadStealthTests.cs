@@ -28,7 +28,7 @@ public sealed partial class JournalUploadScenarioTests
         string captured = provider == "EDAstro" ? "ScanOrganic" : "FSDJump";
         await File.AppendAllTextAsync(
             journal,
-            $$"""{"timestamp":"2026-10-12T12:00:01Z","event":"{{captured}}","StarSystem":"Secret first discovery","SystemAddress":42,"StarPos":[0,0,0],"JumpDist":12.5} """
+            $$"""{"timestamp":"2026-10-12T12:00:01Z","event":"{{captured}}","StarSystem":"Secret first discovery","SystemAddress":42,"StarPos":[1,0,0],"JumpDist":12.5} """
                 + "\n"
         );
         JournalMonitorUpdate live = await monitor.PollAsync();
@@ -101,7 +101,7 @@ public sealed partial class JournalUploadScenarioTests
         string name = provider == "EDAstro" ? "ScanOrganic" : "FSDJump";
         await File.AppendAllTextAsync(
             journal,
-            $$"""{"timestamp":"2026-10-12T12:00:01Z","event":"{{name}}","StarSystem":"Unsent discovery","SystemAddress":42,"StarPos":[0,0,0],"JumpDist":5}"""
+            $$"""{"timestamp":"2026-10-12T12:00:01Z","event":"{{name}}","StarSystem":"Unsent discovery","SystemAddress":42,"StarPos":[1,0,0],"JumpDist":5}"""
                 + "\n"
         );
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

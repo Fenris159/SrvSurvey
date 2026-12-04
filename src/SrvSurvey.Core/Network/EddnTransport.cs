@@ -13,8 +13,45 @@ internal sealed class EddnTransport
     internal const int MaximumUncompressedPayloadBytes = 10 * 1024 * 1024;
     internal const int MaximumResponseDetailBytes = 2048;
     internal const bool TestSchemasEnabled = false;
+    internal static readonly TimeSpan TimelyStationMaxAge = TimeSpan.FromMinutes(55);
 
     private static readonly Uri defaultEndpoint = new("https://eddn.edcd.io:4430/upload/");
+    private static readonly JsonSerializerSettings WireSerializerSettings = new()
+    {
+        Formatting = Formatting.None,
+        DateTimeZoneHandling = DateTimeZoneHandling.Utc,
+    };
+
+    // Frontier's known unlabeled beta builds (from EliteDangerousCore / eddn-validator GEN-014B).
+    // 4.4.0.0 r330116/r0 is intentionally excluded because Frontier reused it for a live release.
+    private static readonly HashSet<(string Version, string Build)> KnownBetaBuilds =
+    [
+        BetaBuild(4, 4, 1, 0, "r332668/r0"),
+        BetaBuild(4, 4, 0, 0, "r329880/r0"),
+        BetaBuild(4, 3, 3, 0, "r327080/r0"),
+        BetaBuild(4, 3, 1, 0, "r324270/r0"),
+        BetaBuild(4, 3, 0, 0, "r321601/r0"),
+        BetaBuild(4, 2, 1, 0, "r319022/r0"),
+        BetaBuild(4, 1, 3, 0, "r316037/r0"),
+        BetaBuild(4, 0, 0, 1903, "r308286/r0"),
+    ];
+
+    private static (string Version, string Build) BetaBuild(
+        int major,
+        int minor,
+        int build,
+        int revision,
+        string gameBuild
+    ) => ($"{major}.{minor}.{build}.{revision}", gameBuild);
+
+    private static readonly HashSet<string> TimelyStationSchemas = new(StringComparer.Ordinal)
+    {
+        "https://eddn.edcd.io/schemas/commodity/3",
+        "https://eddn.edcd.io/schemas/outfitting/2",
+        "https://eddn.edcd.io/schemas/outfitting/3",
+        "https://eddn.edcd.io/schemas/shipyard/2",
+        "https://eddn.edcd.io/schemas/fcmaterials_journal/1",
+    };
 
     private readonly HttpClient client;
     private readonly Uri endpoint;
@@ -64,6 +101,38 @@ internal sealed class EddnTransport
         return TestSchemasEnabled ? schemaRef + "/test" : schemaRef;
     }
 
+    internal static bool IsBetaOrAlphaGameClient(string? gameVersion, string? gameBuild)
+    {
+        string version = gameVersion?.Trim() ?? string.Empty;
+        string build = gameBuild?.Trim() ?? string.Empty;
+        if (
+            version.Contains("beta", StringComparison.OrdinalIgnoreCase)
+            || version.Contains("alpha", StringComparison.OrdinalIgnoreCase)
+            || build.Contains("beta", StringComparison.OrdinalIgnoreCase)
+            || build.Contains("alpha", StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            return true;
+        }
+
+        return version.Length > 0 && build.Length > 0 && KnownBetaBuilds.Contains((version, build));
+    }
+
+    internal static bool IsLegacyGameClient(string? gameVersion)
+    {
+        if (string.IsNullOrWhiteSpace(gameVersion))
+        {
+            return false;
+        }
+
+        string trimmed = gameVersion.TrimStart();
+        return trimmed.StartsWith("3.", StringComparison.Ordinal)
+            || trimmed.StartsWith("CAPI-Legacy-", StringComparison.Ordinal);
+    }
+
+    internal static bool IsTimelyStationSchema(string? schemaRef) =>
+        !string.IsNullOrWhiteSpace(schemaRef) && TimelyStationSchemas.Contains(schemaRef.Trim());
+
     internal async Task<EddnUploadResult> upload(
         JObject message,
         string schemaRef,
@@ -82,7 +151,16 @@ internal sealed class EddnTransport
         ArgumentNullException.ThrowIfNull(queued);
         queued.normalizeSchemaMode();
 
-        string payload = JsonConvert.SerializeObject(queued.toPayload(), Formatting.None);
+        if (IsBetaOrAlphaGameClient(queued.header.gameversion, queued.header.gamebuild))
+        {
+            return EddnUploadResult.skipped(
+                queued.useTestSchemas,
+                queued.schemaRef,
+                "beta or alpha game client data is not uploaded to live EDDN"
+            );
+        }
+
+        string payload = JsonConvert.SerializeObject(queued.toPayload(), WireSerializerSettings);
         byte[] payloadBytes = Encoding.UTF8.GetBytes(payload);
         if (payloadBytes.Length > MaximumUncompressedPayloadBytes)
         {

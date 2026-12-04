@@ -89,6 +89,41 @@ public sealed class JournalSessionStateTests
     }
 
     [Fact]
+    public void FileheaderAndResetClearStaleGameVersionWhilePreservingTrailingBuildWhitespace()
+    {
+        var state = new JournalSessionState();
+        state.Apply(
+            Parse("""{"event":"Fileheader","gameversion":"4.0.0.1809","build":"r305000/r0 ","Odyssey":true}""")
+        );
+        state.Apply(Parse("""{"event":"LoadGame","Horizons":true,"Odyssey":true}"""));
+        Assert.Equal("4.0.0.1809", state.GameVersion);
+        Assert.Equal("r305000/r0 ", state.GameBuild);
+
+        // A new Fileheader omitting version/build clears the prior file's metadata instead of carrying it over.
+        state.Apply(Parse("""{"event":"Fileheader","gameversion":"   ","build":"","Odyssey":true}"""));
+        Assert.Null(state.GameVersion);
+        Assert.Null(state.GameBuild);
+        Assert.Null(state.IsOdyssey);
+        Assert.Null(state.IsHorizons);
+
+        // LoadGame updates version/build when present and preserves trailing whitespace on build.
+        state.Apply(
+            Parse(
+                """{"event":"LoadGame","gameversion":"4.4.2.1","build":"r339999/r0 ","Horizons":true,"Odyssey":true}"""
+            )
+        );
+        Assert.Equal("4.4.2.1", state.GameVersion);
+        Assert.Equal("r339999/r0 ", state.GameBuild);
+
+        state.ResetJournalFileMetadata();
+        Assert.Null(state.GameVersion);
+        Assert.Null(state.GameBuild);
+        Assert.False(state.IsLegacy);
+        Assert.Null(state.IsOdyssey);
+        Assert.Null(state.IsHorizons);
+    }
+
+    [Fact]
     public void ApplyBuildsStateIncrementallyAndObservesUnknownEvents()
     {
         var state = new JournalSessionState();

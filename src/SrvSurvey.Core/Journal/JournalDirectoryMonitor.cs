@@ -1058,6 +1058,7 @@ public sealed partial class JournalDirectoryMonitor
                 SourcePreviousContentIdentity = previousJournalContentIdentity,
                 SourceRecordIdentity =
                     Path.GetFileName(currentJournalPath) + ":" + byteOffset.ToString(CultureInfo.InvariantCulture),
+                SourceJournalPath = currentJournalPath,
                 IsVerifiedJournalContinuation = currentJournalIsContinuation,
                 SourceContentIdentity = journalEvent.CaptureContentIdentity(
                     Path.GetFileName(currentJournalPath)!,
