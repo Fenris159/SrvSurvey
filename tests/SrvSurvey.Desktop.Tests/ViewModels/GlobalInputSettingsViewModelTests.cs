@@ -130,7 +130,9 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
             provider
         );
 
-        viewModel.SelectedController = Assert.Single(viewModel.ControllerDevices);
+        Assert.Equal(2, viewModel.ControllerDevices.Count);
+        Assert.Equal(SdlControllerDeviceProvider.AllControllersId, viewModel.SelectedController?.Id);
+        viewModel.SelectedController = viewModel.ControllerDevices[1];
         viewModel.ControllerEnabled = true;
 
         GlobalInputSettings loaded = store.Load();
@@ -138,6 +140,37 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
         Assert.True(viewModel.CanEnableControllerInput);
         Assert.Equal("path:controller-1", loaded.ControllerDeviceId);
         Assert.Equal("Found 1 connected controller.", viewModel.ControllerDiscoveryStatus);
+    }
+
+    [Fact]
+    public void DefaultsToAllConnectedControllersAndPersistsWildcardWhenEnabled()
+    {
+        string path = Path.Combine(temporaryDirectory, "all-controllers.json");
+        var store = new GlobalInputSettingsStore(path);
+        var provider = new StubControllerDeviceProvider(
+            new ControllerDeviceInfo("usb:231d:0200:0001:VKB Stick", "VKB Stick", "FlightStick - USB 231d:0200", 1),
+            new ControllerDeviceInfo(
+                "usb:3344:40cc:0001:Virpil Throttle",
+                "Virpil Throttle",
+                "FlightStick - USB 3344:40cc",
+                2
+            )
+        );
+        var viewModel = new GlobalInputSettingsViewModel(
+            store,
+            OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
+            provider
+        );
+
+        Assert.Equal(SdlControllerDeviceProvider.AllControllersId, viewModel.SelectedController?.Id);
+        Assert.True(viewModel.CanEnableControllerInput);
+        Assert.Equal("Found 2 connected controllers.", viewModel.ControllerDiscoveryStatus);
+
+        viewModel.ControllerEnabled = true;
+
+        GlobalInputSettings loaded = store.Load();
+        Assert.True(loaded.ControllerEnabled);
+        Assert.Equal(SdlControllerDeviceProvider.AllControllersId, loaded.ControllerDeviceId);
     }
 
     [Fact]
@@ -159,7 +192,8 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
             new StubControllerDeviceProvider()
         );
 
-        ControllerDeviceOptionViewModel device = Assert.Single(viewModel.ControllerDevices);
+        Assert.Equal(2, viewModel.ControllerDevices.Count);
+        ControllerDeviceOptionViewModel device = viewModel.ControllerDevices[1];
         Assert.False(device.IsConnected);
         Assert.Equal(device, viewModel.SelectedController);
         Assert.True(viewModel.ControllerEnabled);
@@ -191,7 +225,8 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
             new StubControllerDeviceProvider(connectedDevice)
         );
 
-        ControllerDeviceOptionViewModel option = Assert.Single(viewModel.ControllerDevices);
+        Assert.Equal(2, viewModel.ControllerDevices.Count);
+        ControllerDeviceOptionViewModel option = viewModel.ControllerDevices[1];
         Assert.True(option.IsConnected);
         Assert.Equal(connectedDevice.Id, option.Id);
         Assert.Equal(option, viewModel.SelectedController);
@@ -289,15 +324,15 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
         );
 
         // Legacy event8 migrates to B's distinct fallback ID and stays selectable independently from A.
-        Assert.Equal(2, viewModel.ControllerDevices.Count);
+        Assert.Equal(3, viewModel.ControllerDevices.Count);
         Assert.Equal(expectedBId, viewModel.SelectedController?.Id);
         Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
 
-        viewModel.SelectedController = viewModel.ControllerDevices[0];
+        viewModel.SelectedController = viewModel.ControllerDevices[1];
         Assert.Equal(expectedAId, viewModel.SelectedController?.Id);
         Assert.Equal(expectedAId, store.Load().ControllerDeviceId);
 
-        viewModel.SelectedController = viewModel.ControllerDevices[1];
+        viewModel.SelectedController = viewModel.ControllerDevices[2];
         Assert.Equal(expectedBId, viewModel.SelectedController?.Id);
         Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
 
@@ -340,7 +375,7 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
             OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
             provider
         );
-        viewModel.SelectedController = viewModel.ControllerDevices[1];
+        viewModel.SelectedController = viewModel.ControllerDevices[2];
         string expectedBId = bothDevices[1].Id;
         Assert.Equal(expectedBId, store.Load().ControllerDeviceId);
 
@@ -383,14 +418,80 @@ public sealed class GlobalInputSettingsViewModelTests : IDisposable
     }
 
     [Fact]
-    public void ControllerCannotBeEnabledWithoutSelection()
+    public void ControllerCannotBeEnabledWithoutSelectionOrOnUnsupportedHost()
     {
         GlobalInputSettingsViewModel viewModel = Create(OverlayHostKind.Windows);
-
+        viewModel.SelectedController = null;
         viewModel.ControllerEnabled = true;
 
         Assert.False(viewModel.ControllerEnabled);
         Assert.False(viewModel.CanEnableControllerInput);
+
+        GlobalInputSettingsViewModel unsupported = Create(OverlayHostKind.Other);
+        unsupported.ControllerEnabled = true;
+        Assert.False(unsupported.ControllerEnabled);
+        Assert.False(unsupported.CanEnableControllerInput);
+        Assert.Empty(unsupported.ControllerDevices);
+    }
+
+    [Fact]
+    public void TracksPerBindingDeviceLabelsPersistenceReconnectRefreshAndReset()
+    {
+        string path = Path.Combine(temporaryDirectory, "per-binding-devices.json");
+        var store = new GlobalInputSettingsStore(path);
+        var stick = new ControllerDeviceInfo(
+            "usb:231d:0200:0001:VKB Gladiator",
+            "VKB Gladiator",
+            "FlightStick - USB 231d:0200",
+            1
+        );
+        var provider = new MutableControllerDeviceProvider { Devices = [stick] };
+        var viewModel = new GlobalInputSettingsViewModel(
+            store,
+            OverlayPlatformCapabilities.ForHost(OverlayHostKind.LinuxXWayland),
+            provider
+        );
+
+        InputBindingViewModel vrToggle = viewModel.Bindings.Single(binding =>
+            binding.Definition.Action == GlobalInputAction.ToggleVrOverlayInteraction
+        );
+        Assert.Empty(vrToggle.DeviceLabel);
+        Assert.False(vrToggle.HasDeviceLabel);
+
+        // Bind SDL button scoped to VKB Gladiator.
+        vrToggle.Chord = "B4";
+        Assert.Equal("Device: Any connected controller", vrToggle.DeviceLabel);
+        vrToggle.DeviceId = stick.Id;
+        Assert.Equal("Device: VKB Gladiator", vrToggle.DeviceLabel);
+        Assert.True(vrToggle.HasDeviceLabel);
+        Assert.Equal(stick.Id, store.Load().BindingDevices[GlobalInputAction.ToggleVrOverlayInteraction]);
+
+        // Disconnect stick -> label shows disconnected USB name; reconnect -> live name returns.
+        provider.Devices = [];
+        viewModel.RefreshControllersCommand.Execute(null);
+        Assert.Equal("Device: VKB Gladiator (disconnected)", vrToggle.DeviceLabel);
+
+        vrToggle.DeviceId = "path:/dev/input/event99";
+        Assert.Equal("Device: Disconnected controller", vrToggle.DeviceLabel);
+
+        vrToggle.DeviceId = stick.Id;
+        provider.Devices = [stick];
+        viewModel.RefreshControllersCommand.Execute(null);
+        Assert.Equal("Device: VKB Gladiator", vrToggle.DeviceLabel);
+
+        // Switching to a VR controller chord clears SDL DeviceId and shows OpenXR VR label.
+        vrToggle.Chord = "VrLX";
+        Assert.Null(vrToggle.DeviceId);
+        Assert.Equal("Device: OpenXR VR controllers", vrToggle.DeviceLabel);
+        Assert.DoesNotContain(GlobalInputAction.ToggleVrOverlayInteraction, store.Load().BindingDevices.Keys);
+
+        // Switching back to SDL + ResetBindings clears BindingDevices completely.
+        vrToggle.Chord = "B4";
+        vrToggle.DeviceId = stick.Id;
+        viewModel.ResetBindingsCommand.Execute(null);
+        Assert.Null(vrToggle.DeviceId);
+        Assert.Empty(vrToggle.DeviceLabel);
+        Assert.Empty(store.Load().BindingDevices);
     }
 
     [Fact]

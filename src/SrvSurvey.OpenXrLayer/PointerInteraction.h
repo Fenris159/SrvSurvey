@@ -11,6 +11,9 @@
 namespace srvsurvey
 {
 constexpr uint32_t InputMagic = 0x49565253, InputVersion = 1, InputCapacity = 4096, InputEventCapacity = 64;
+constexpr uint32_t VrButtonEventCapacity = 14;
+constexpr uint16_t VrButtonPressedFlag = 0x100u;
+constexpr uint16_t VrButtonIndexMask = 0xFFu;
 enum class PointerKind : uint32_t
 {
     Move,
@@ -43,7 +46,9 @@ struct InputHeader
     uint64_t acknowledgedGeneration;
     uint32_t edvrInput, inputSource;
     uint64_t edvrGeneration, sourceGeneration;
-    uint8_t padding[40];
+    uint32_t vrShortcutsEnabled;
+    uint32_t vrButtonSequence, vrButtonCount;
+    uint16_t vrButtonEvents[VrButtonEventCapacity];
     PointerEvent events[InputEventCapacity];
 };
 static_assert(offsetof(InputHeader, events) == 128);
@@ -51,6 +56,10 @@ static_assert(offsetof(InputHeader, edvrInput) == 64);
 static_assert(offsetof(InputHeader, inputSource) == 68);
 static_assert(offsetof(InputHeader, edvrGeneration) == 72);
 static_assert(offsetof(InputHeader, sourceGeneration) == 80);
+static_assert(offsetof(InputHeader, vrShortcutsEnabled) == 88);
+static_assert(offsetof(InputHeader, vrButtonSequence) == 92);
+static_assert(offsetof(InputHeader, vrButtonCount) == 96);
+static_assert(offsetof(InputHeader, vrButtonEvents) == 100);
 static_assert(sizeof(InputHeader) <= InputCapacity);
 struct Point3
 {

@@ -332,8 +332,14 @@
                   </StackPanel>
                   <StackPanel Grid.Column="1" Spacing="3">
                     <controls:ShortcutCaptureBox Chord="{Binding OverlayInteractionBinding.Chord, Mode=TwoWay}"
-                                                 PlaceholderText="Click, then hold shortcut keys"
-                                                 ToolTip.Tip="Hold a key combination, then release all keys to save. Esc cancels; Backspace or Delete clears." />
+                                                 DeviceId="{Binding OverlayInteractionBinding.DeviceId, Mode=TwoWay}"
+                                                 PlaceholderText="Click, then press keys, controller, or VR buttons"
+                                                 ToolTip.Tip="Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears." />
+                    <TextBlock Classes="muted"
+                               FontSize="10"
+                               IsVisible="{Binding OverlayInteractionBinding.HasDeviceLabel}"
+                               TextTrimming="CharacterEllipsis"
+                               Text="{Binding OverlayInteractionBinding.DeviceLabel}" />
                     <TextBlock Classes="muted"
                                FontSize="10"
                                Text="{Binding OverlayInteractionBinding.DefaultChord}" />
@@ -349,12 +355,18 @@
                     <TextBlock Classes="muted"
                                FontSize="11"
                                TextWrapping="Wrap"
-                               Text="Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode." />
+                               Text="Use this shortcut to switch SteamVR, VDXR, WiVRn, or Monado overlays between click-through and controller-pointer interaction. Bind keyboard keys, SDL controller/HOTAS buttons, or OpenXR VR controller buttons directly here. On OpenXR routes (VDXR, WiVRn, Monado), point at a panel: trigger clicks, grip right-clicks, and thumbstick or trackpad scrolls. Use the shortcut again to restore click-through mode." />
                   </StackPanel>
                   <StackPanel Grid.Column="1" Spacing="3">
                     <controls:ShortcutCaptureBox Chord="{Binding VrOverlayInteractionBinding.Chord, Mode=TwoWay}"
-                                                 PlaceholderText="Click, then hold shortcut keys"
-                                                 ToolTip.Tip="Hold a key combination, then release all keys to save. Esc cancels; Backspace or Delete clears." />
+                                                 DeviceId="{Binding VrOverlayInteractionBinding.DeviceId, Mode=TwoWay}"
+                                                 PlaceholderText="Click, then press keys, controller, or VR buttons"
+                                                 ToolTip.Tip="Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears." />
+                    <TextBlock Classes="muted"
+                               FontSize="10"
+                               IsVisible="{Binding VrOverlayInteractionBinding.HasDeviceLabel}"
+                               TextTrimming="CharacterEllipsis"
+                               Text="{Binding VrOverlayInteractionBinding.DeviceLabel}" />
                     <TextBlock Classes="muted"
                                FontSize="10"
                                Text="{Binding VrOverlayInteractionBinding.DefaultChord}" />
@@ -834,8 +846,15 @@
                     <DataTemplate x:DataType="vm:InputBindingViewModel">
                       <Grid ColumnDefinitions="*,220" ColumnSpacing="20" Margin="0,4">
                         <TextBlock Text="{Binding MiningDisplayName}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                        <StackPanel Grid.Column="1">
-                          <controls:ShortcutCaptureBox Chord="{Binding Chord, Mode=TwoWay}" PlaceholderText="Click, then hold shortcut keys" />
+                        <StackPanel Grid.Column="1" Spacing="3">
+                          <controls:ShortcutCaptureBox Chord="{Binding Chord, Mode=TwoWay}"
+                                                       DeviceId="{Binding DeviceId, Mode=TwoWay}"
+                                                       PlaceholderText="Click, then press keys, controller, or VR buttons" />
+                          <TextBlock Classes="muted"
+                                     FontSize="10"
+                                     IsVisible="{Binding HasDeviceLabel}"
+                                     TextTrimming="CharacterEllipsis"
+                                     Text="{Binding DeviceLabel}" />
                           <TextBlock Foreground="{DynamicResource RavenWarningBrush}"
                                      IsVisible="{Binding HasValidationError}"
                                      Text="{Binding ValidationMessage}"
@@ -2090,8 +2109,14 @@
                       </StackPanel>
                       <StackPanel Grid.Column="1" Spacing="3">
                         <controls:ShortcutCaptureBox Chord="{Binding Shortcut.Chord, Mode=TwoWay}"
-                                                     PlaceholderText="Click, then hold shortcut keys"
-                                                     ToolTip.Tip="Hold a key combination, then release all keys to save. Esc cancels; Backspace or Delete clears." />
+                                                     DeviceId="{Binding Shortcut.DeviceId, Mode=TwoWay}"
+                                                     PlaceholderText="Click, then press keys, controller, or VR buttons"
+                                                     ToolTip.Tip="Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears." />
+                        <TextBlock Classes="muted"
+                                   FontSize="10"
+                                   IsVisible="{Binding Shortcut.HasDeviceLabel}"
+                                   TextTrimming="CharacterEllipsis"
+                                   Text="{Binding Shortcut.DeviceLabel}" />
                         <TextBlock Foreground="{DynamicResource RavenWarningBrush}"
                                    FontSize="12"
                                    IsVisible="{Binding Shortcut.HasValidationError}"
@@ -2115,8 +2140,14 @@
                 <TextBlock Classes="muted" FontSize="12" Text="Collapse/expand shortcut" TextWrapping="Wrap" />
                 <controls:ShortcutCaptureBox x:Name="CollapseCoveredGroupsShortcutBox"
                                              Chord="{Binding CollapseCoveredColonyGroupsBinding.Chord, Mode=TwoWay}"
-                                             PlaceholderText="Click, then hold shortcut keys"
-                                             ToolTip.Tip="Hold a key combination, then release all keys to save. Esc cancels; Backspace or Delete clears." />
+                                             DeviceId="{Binding CollapseCoveredColonyGroupsBinding.DeviceId, Mode=TwoWay}"
+                                             PlaceholderText="Click, then press keys, controller, or VR buttons"
+                                             ToolTip.Tip="Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears." />
+                <TextBlock Classes="muted"
+                           FontSize="10"
+                           IsVisible="{Binding CollapseCoveredColonyGroupsBinding.HasDeviceLabel}"
+                           TextTrimming="CharacterEllipsis"
+                           Text="{Binding CollapseCoveredColonyGroupsBinding.DeviceLabel}" />
                 <TextBlock Classes="muted" FontSize="12" Text="{Binding CollapseCoveredColonyGroupsBinding.DefaultChord}" TextWrapping="Wrap" />
                 <TextBlock Foreground="{DynamicResource RavenWarningBrush}"
                            FontSize="12"

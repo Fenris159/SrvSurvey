@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Numerics;
+using SrvSurvey.Desktop.Input;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.Tests.Platform;
@@ -558,7 +559,74 @@ public sealed class LinuxOpenXrOverlayRuntimeTests
         Assert.False(native.TryGetHeadPose(nint.Zero, 0, out _));
         Assert.False(native.SetInteractionEnabled(nint.Zero, true).Succeeded);
         Assert.Empty(native.PollPointerEvents(nint.Zero));
+        Assert.Empty(native.PollControllerButtons(nint.Zero));
+        native.SetVrShortcutsEnabled(nint.Zero, true);
         native.Destroy(nint.Zero);
+    }
+
+    [Fact]
+    public void LinuxOpenXrRuntimeForwardsVrShortcutsAndConvertsNativeControllerButtons()
+    {
+        var backend = new StubBackend
+        {
+            CreateOutcome = new(new nint(77), LinuxOpenXrNativeStatus.Ok, 0, "Created"),
+            SessionStatus = new(LinuxOpenXrNativeStatus.Ok, 0, 0, 16, "Active"),
+        };
+        using var runtime = new LinuxOpenXrOverlayRuntime(
+            VrPlatformProfileCatalog.WivrnOpenXrProfileId,
+            backend,
+            ActiveLinuxInspector("wivrn-server"),
+            () => true
+        );
+
+        // Enabling VR shortcuts before Initialize re-applies once the OpenXR session starts.
+        runtime.SetVrShortcutsEnabled(true);
+        Assert.Empty(runtime.PollControllerButtons());
+        Assert.True(runtime.Initialize().Succeeded);
+        Assert.True(backend.LastVrShortcutsEnabled);
+
+        backend.ControllerButtons =
+        [
+            new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: true),
+            new VrControllerButtonEvent(VrControllerButton.VrLX, IsPressed: false),
+        ];
+        IReadOnlyList<VrControllerButtonEvent> polled = runtime.PollControllerButtons();
+        Assert.Equal(2, polled.Count);
+        Assert.Equal(VrControllerButton.VrLX, polled[0].Button);
+        Assert.True(polled[0].IsPressed);
+        Assert.False(polled[1].IsPressed);
+
+        runtime.SetVrShortcutsEnabled(false);
+        Assert.False(backend.LastVrShortcutsEnabled);
+        Assert.Empty(runtime.PollControllerButtons());
+
+        IReadOnlyList<VrControllerButtonEvent> converted = NativeLinuxOpenXrOverlayBackend.ConvertControllerButtons([
+            new NativeLinuxOpenXrOverlayBackend.NativeControllerButtonEvent
+            {
+                Button = (uint)VrControllerButton.VrLGrip,
+                Pressed = 1,
+            },
+            new NativeLinuxOpenXrOverlayBackend.NativeControllerButtonEvent { Button = 999, Pressed = 1 },
+            new NativeLinuxOpenXrOverlayBackend.NativeControllerButtonEvent
+            {
+                Button = VrControllerTokens.ResetButtonCode,
+                Pressed = 0,
+            },
+            new NativeLinuxOpenXrOverlayBackend.NativeControllerButtonEvent
+            {
+                Button = (uint)VrControllerButton.VrRA,
+                Pressed = 0,
+            },
+        ]);
+        Assert.Equal(
+            [
+                new VrControllerButtonEvent(VrControllerButton.VrLGrip, IsPressed: true),
+                VrControllerButtonEvent.Reset,
+                new VrControllerButtonEvent(VrControllerButton.VrRA, IsPressed: false),
+            ],
+            converted
+        );
+        Assert.Empty(NativeLinuxOpenXrOverlayBackend.ConvertControllerButtons([]));
     }
 
     private static LinuxVrRuntimeInspector ActiveLinuxInspector(string processName) =>
@@ -584,6 +652,7 @@ public sealed class LinuxOpenXrOverlayRuntimeTests
             new(LinuxOpenXrNativeStatus.Ok, 0, 0, 16, "Active");
         public LinuxOpenXrInteractionOutcome InteractionOutcome { get; set; } = new(true, 0, "Enabled");
         public IReadOnlyList<OpenXrPointerEvent> PointerEvents { get; set; } = [];
+        public IReadOnlyList<VrControllerButtonEvent> ControllerButtons { get; set; } = [];
         public VrOverlayHeadPose? HeadPose { get; set; }
         public bool PublishResult { get; set; } = true;
         public int ProbeCalls { get; private set; }
@@ -591,6 +660,7 @@ public sealed class LinuxOpenXrOverlayRuntimeTests
         public int DestroyCalls { get; private set; }
         public int SetInteractionCalls { get; private set; }
         public bool LastInteractionEnabled { get; private set; }
+        public bool LastVrShortcutsEnabled { get; private set; }
         public byte[]? LastPacket { get; private set; }
         public uint LastRequestedOriginRevision { get; private set; }
 
@@ -633,6 +703,18 @@ public sealed class LinuxOpenXrOverlayRuntimeTests
         {
             IReadOnlyList<OpenXrPointerEvent> polled = PointerEvents;
             PointerEvents = [];
+            return polled;
+        }
+
+        public void SetVrShortcutsEnabled(nint session, bool enabled)
+        {
+            LastVrShortcutsEnabled = enabled;
+        }
+
+        public IReadOnlyList<VrControllerButtonEvent> PollControllerButtons(nint session)
+        {
+            IReadOnlyList<VrControllerButtonEvent> polled = ControllerButtons;
+            ControllerButtons = [];
             return polled;
         }
 
