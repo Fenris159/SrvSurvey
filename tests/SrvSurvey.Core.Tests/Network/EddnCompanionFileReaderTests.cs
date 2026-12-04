@@ -169,6 +169,19 @@ public sealed class EddnCompanionFileReaderTests
         );
         Assert.False(missingMarket.isSuccess);
         Assert.Contains("MarketID", missingMarket.error);
+
+        await File.WriteAllTextAsync(
+            Path.Combine(folder.path, "NavRoute.json"),
+            """{"timestamp":"2026-07-28T12:05:00Z","event":"NavRoute","Route":[]}"""
+        );
+        var olderNavNotification = JObject.Parse("""{"timestamp":"2026-07-28T12:00:00Z","event":"NavRoute"}""");
+        EddnCompanionReadResult tooNew = await EddnCompanionFileReader.read(
+            folder.path,
+            olderNavNotification,
+            retrySchedule: []
+        );
+        Assert.False(tooNew.isSuccess);
+        Assert.Contains("newer", tooNew.error);
     }
 
     private sealed class TemporaryFolder : IDisposable

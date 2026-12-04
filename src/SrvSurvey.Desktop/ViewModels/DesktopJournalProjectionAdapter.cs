@@ -680,6 +680,8 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         tick.PreviousJournalSeriesKey = state.CurrentJournalSeriesKey;
         tick.PreviousGameVersion = state.Session.GameVersion;
         tick.PreviousGameBuild = state.Session.GameBuild;
+        tick.PreviousIsOdyssey = state.Session.IsOdyssey;
+        tick.PreviousIsLegacy = state.Session.IsLegacy;
         state.IsAwaitingCommanderIdentity = context.Update.IsAwaitingCommanderIdentity;
         string? statusSource = Path.GetDirectoryName(context.Update.JournalPath);
         bool sourceChanged = !string.Equals(
@@ -786,8 +788,13 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         return eventSeriesKey is not null && !string.Equals(eventSeriesKey, nextSeriesKey, StringComparison.Ordinal);
     }
 
-    private static string? GetEventSeriesKey(JournalEventEnvelope journalEvent, string? journalDirectory)
+    private static string? GetEventSeriesKey(JournalEventEnvelope journalEvent, string? fallbackDirectory)
     {
+        if (!string.IsNullOrWhiteSpace(journalEvent.SourceJournalPath))
+        {
+            return JournalFilePart.GetSeriesKey(journalEvent.SourceJournalPath);
+        }
+
         string? identity = journalEvent.SourceRecordIdentity;
         if (string.IsNullOrEmpty(identity))
         {
@@ -801,9 +808,9 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         }
 
         string sourceName = identity[..colonIndex];
-        string sourcePath = string.IsNullOrEmpty(journalDirectory)
+        string sourcePath = string.IsNullOrEmpty(fallbackDirectory)
             ? sourceName
-            : Path.Combine(journalDirectory, sourceName);
+            : Path.Combine(fallbackDirectory, sourceName);
         return JournalFilePart.GetSeriesKey(sourcePath);
     }
 
@@ -1619,27 +1626,7 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         EliteStatus? providerStatus = canShareData ? GetProviderStatus() : null;
         CargoSnapshot? providerCargo = GetProviderCargo(allowSharedCargo);
         await ApplyEddnPublicationAsync(update, tick, providerStatus, canDeliver, canPublish, canShareData);
-
-        try
-        {
-            dependencies.edAstroPublisher.SetSuspended(!canDeliver);
-            dependencies.edAstroPublisher.Apply(
-                new EdAstroApplyRequest(
-                    update.JournalEvents,
-                    state.Session.CommanderName,
-                    update.JournalPath,
-                    state.Session.IsOdyssey == true,
-                    AllowPublishing: canPublish,
-                    IsLiveGame: state.Session.IsLegacy == false
-                )
-            );
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            dependencies.applicationLogService?.Append(
-                "EDAstro processing was isolated from journal tracking: " + exception.Message
-            );
-        }
+        ApplyEdAstroPublication(update, tick, canDeliver, canPublish);
 
         try
         {
@@ -1758,10 +1745,7 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
                 SplitFlushedPreviousJournalEvents(update.JournalEvents, update.JournalPath);
 
             EddnPublicationResult? previousResult = null;
-            if (
-                flushedPrefix.Count > 0
-                && CanRouteFlushedPrefixToPreviousSession(flushedPrefix, update.JournalPath, tick)
-            )
+            if (flushedPrefix.Count > 0 && CanRouteFlushedPrefixToPreviousSession(flushedPrefix, tick))
             {
                 previousResult = await dependencies.eddnPublisher.ApplyAsync(
                     new EddnApplyRequest
@@ -1814,6 +1798,52 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         }
     }
 
+    private void ApplyEdAstroPublication(
+        JournalMonitorUpdate update,
+        JournalProjectionTick? tick,
+        bool canDeliver,
+        bool canPublish
+    )
+    {
+        try
+        {
+            dependencies.edAstroPublisher.SetSuspended(!canDeliver);
+            (IReadOnlyList<JournalEventEnvelope> flushedPrefix, IReadOnlyList<JournalEventEnvelope> destinationEvents) =
+                SplitFlushedPreviousJournalEvents(update.JournalEvents, update.JournalPath);
+
+            if (flushedPrefix.Count > 0 && CanRouteFlushedPrefixToPreviousSession(flushedPrefix, tick))
+            {
+                dependencies.edAstroPublisher.Apply(
+                    new EdAstroApplyRequest(
+                        flushedPrefix,
+                        tick!.PreviousCommanderName,
+                        tick.PreviousJournalPath,
+                        tick.PreviousIsOdyssey == true,
+                        AllowPublishing: canPublish,
+                        IsLiveGame: tick.PreviousIsLegacy == false
+                    )
+                );
+            }
+
+            dependencies.edAstroPublisher.Apply(
+                new EdAstroApplyRequest(
+                    destinationEvents,
+                    state.Session.CommanderName,
+                    update.JournalPath,
+                    state.Session.IsOdyssey == true,
+                    AllowPublishing: canPublish,
+                    IsLiveGame: state.Session.IsLegacy == false
+                )
+            );
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            dependencies.applicationLogService?.Append(
+                "EDAstro processing was isolated from journal tracking: " + exception.Message
+            );
+        }
+    }
+
     private static (
         IReadOnlyList<JournalEventEnvelope> FlushedPrefix,
         IReadOnlyList<JournalEventEnvelope> DestinationEvents
@@ -1845,7 +1875,6 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
 
     private static bool CanRouteFlushedPrefixToPreviousSession(
         IReadOnlyList<JournalEventEnvelope> flushedPrefix,
-        string? destinationJournalPath,
         JournalProjectionTick? tick
     )
     {
@@ -1859,12 +1888,10 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
             return false;
         }
 
-        string? journalDirectory = destinationJournalPath is null
-            ? null
-            : Path.GetDirectoryName(destinationJournalPath);
+        string? previousDirectory = Path.GetDirectoryName(tick.PreviousJournalPath);
         return flushedPrefix.All(journalEvent =>
             string.Equals(
-                GetEventSeriesKey(journalEvent, journalDirectory),
+                GetEventSeriesKey(journalEvent, previousDirectory),
                 tick.PreviousJournalSeriesKey,
                 StringComparison.Ordinal
             )

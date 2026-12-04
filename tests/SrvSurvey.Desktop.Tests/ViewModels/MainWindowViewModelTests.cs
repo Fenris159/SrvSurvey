@@ -6123,6 +6123,149 @@ public sealed class MainWindowViewModelTests
         }
     }
 
+    [Fact]
+    public async Task CrossFolderSameFilenameSwitchSuppressesBetaTailAndPreservesOdysseyEdAstroTail()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-cross-folder-tail-{Guid.NewGuid():N}");
+        try
+        {
+            string folderA = Path.Combine(root, "folder-a");
+            string folderB = Path.Combine(root, "folder-b");
+            Directory.CreateDirectory(folderA);
+            Directory.CreateDirectory(folderB);
+            string config = Path.Combine(root, "config");
+            Directory.CreateDirectory(config);
+            var paths = new AppDataPaths(config, Path.Combine(root, "profile"), Path.Combine(root, "cache"), []);
+            new JournalSettingsStore(paths.UiSettingsPath).Save(new JournalPreferences(folderA, [folderB]));
+            var switcher = new MutableGameWindowSwitcher { AvailableWindowCount = 1 };
+            var eddnPayloads = new List<string>();
+            using var eddnClient = new HttpClient(
+                new EddnRecordingHttpMessageHandler(async request =>
+                {
+                    byte[] compressed = await request.Content!.ReadAsByteArrayAsync();
+                    using var gzip = new System.IO.Compression.GZipStream(
+                        new MemoryStream(compressed),
+                        System.IO.Compression.CompressionMode.Decompress
+                    );
+                    using var reader = new StreamReader(gzip);
+                    eddnPayloads.Add(await reader.ReadToEndAsync());
+                    return new HttpResponseMessage(System.Net.HttpStatusCode.OK);
+                })
+            );
+            using var eddnPublisher = new EddnCommanderPublisher(
+                "2.1.3.0",
+                Path.Combine(root, "eddn-accounts"),
+                Path.Combine(root, "eddn-legacy.json"),
+                eddnClient,
+                automaticProcessing: false
+            );
+            var edAstroRecorder = new RecordingEdAstroPublisher();
+            using MainWindowViewModel viewModel = MainWindowViewModelTestBuilder.Create(
+                null,
+                builder =>
+                    builder
+                        .WithAppDataPaths(paths)
+                        .WithGameWindowSwitcher(switcher)
+                        .WithEddnPublisher(eddnPublisher)
+                        .WithEdAstroPublisher(edAstroRecorder)
+            );
+            viewModel.NetworkPrivacy.EddnUploadEnabled = true;
+
+            DateTime baseTime = DateTime.UtcNow.AddMinutes(-5);
+            // Folder A has a beta journal ending with an unterminated FSDJump.
+            string sameFileName = "Journal.2026-11-17T180000.01.log";
+            string journalA = Path.Combine(folderA, sameFileName);
+            await File.WriteAllTextAsync(
+                journalA,
+                "{\"timestamp\":\"2026-11-17T18:00:00Z\",\"event\":\"Fileheader\",\"part\":1,\"gameversion\":\"4.4.1.0\",\"build\":\"r332668/r0 \",\"Odyssey\":true}\n"
+                    + "{\"timestamp\":\"2026-11-17T18:00:01Z\",\"event\":\"Commander\",\"Name\":\"Cmdr A\",\"FID\":\"F100\"}\n"
+                    + "{\"timestamp\":\"2026-11-17T18:00:02Z\",\"event\":\"LoadGame\",\"Commander\":\"Cmdr A\",\"FID\":\"F100\",\"Horizons\":true,\"Odyssey\":true}\n"
+                    + "{\"timestamp\":\"2026-11-17T18:00:03Z\",\"event\":\"Location\",\"StarSystem\":\"Sol\",\"SystemAddress\":10477373803,\"StarPos\":[0,0,0]}\n"
+                    + "{\"timestamp\":\"2026-11-17T18:01:00Z\",\"event\":\"FSDJump\",\"StarSystem\":\"Beta CrossFolder\",\"SystemAddress\":200,\"StarPos\":[10,20,30]}"
+            );
+            File.SetLastWriteTimeUtc(journalA, baseTime);
+            await viewModel.RefreshAsync();
+
+            // Folder B has a newer live journal with the exact same filename stem.
+            string journalB = Path.Combine(folderB, sameFileName);
+            await File.WriteAllTextAsync(
+                journalB,
+                """
+                {"timestamp":"2026-11-17T18:05:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}
+                {"timestamp":"2026-11-17T18:05:01Z","event":"Commander","Name":"Cmdr B","FID":"F200"}
+                {"timestamp":"2026-11-17T18:05:02Z","event":"LoadGame","Commander":"Cmdr B","FID":"F200","Horizons":true,"Odyssey":true}
+                {"timestamp":"2026-11-17T18:05:03Z","event":"Location","StarSystem":"Live Folder B","SystemAddress":300,"StarPos":[4,5,6]}
+
+                """
+            );
+            File.SetLastWriteTimeUtc(journalB, baseTime.AddSeconds(10));
+            await viewModel.RefreshAsync();
+            await eddnPublisher.FlushAsync();
+
+            // The flushed beta FSDJump from folder A must be suppressed rather than uploaded under folder B's live header.
+            string sent = Assert.Single(eddnPayloads);
+            Assert.Contains("\"Live Folder B\"", sent, StringComparison.Ordinal);
+            Assert.DoesNotContain("Beta CrossFolder", sent, StringComparison.Ordinal);
+
+            // Buffer an unterminated live FSDJump and Odyssey ScanOrganic in folder B, then switch back to a newer
+            // journal in folder A with a different filename stem. The live FSDJump must still publish under folder B's
+            // session (not dropped by destination-directory lookup) and EDAstro must preserve IsOdyssey == true.
+            await File.AppendAllTextAsync(
+                journalB,
+                "{\"timestamp\":\"2026-11-17T18:06:00Z\",\"event\":\"ScanOrganic\",\"ScanType\":\"Analyse\",\"Genus\":\"$Codex_Ent_Stratum_Genus_Name;\",\"Species\":\"$Codex_Ent_Stratum_07_Name;\",\"SystemAddress\":300,\"Body\":1}\n"
+                    + "{\"timestamp\":\"2026-11-17T18:06:01Z\",\"event\":\"FSDJump\",\"StarSystem\":\"Live Folder B Flushed\",\"SystemAddress\":301,\"StarPos\":[7,8,9]}"
+            );
+            File.SetLastWriteTimeUtc(journalB, baseTime.AddSeconds(20));
+            await viewModel.RefreshAsync();
+            edAstroRecorder.Calls.Clear();
+            eddnPayloads.Clear();
+
+            string emptyJournalA2 = Path.Combine(folderA, "Journal.2026-11-17T181000.01.log");
+            await File.WriteAllTextAsync(emptyJournalA2, string.Empty);
+            File.SetLastWriteTimeUtc(emptyJournalA2, baseTime.AddSeconds(30));
+            await viewModel.RefreshAsync();
+            await eddnPublisher.FlushAsync();
+
+            // Flushed live FSDJump from folder B must survive cross-folder switch under Cmdr B's session.
+            string flushedLive = Assert.Single(eddnPayloads);
+            Assert.Contains("\"uploaderID\":\"Cmdr B\"", flushedLive, StringComparison.Ordinal);
+            Assert.Contains("\"Live Folder B Flushed\"", flushedLive, StringComparison.Ordinal);
+
+            // Now buffer an unterminated ScanOrganic in folder B (re-activated via a newer file) and switch to an empty journal.
+            string journalB2 = Path.Combine(folderB, "Journal.2026-11-17T181500.01.log");
+            await File.WriteAllTextAsync(
+                journalB2,
+                "{\"timestamp\":\"2026-11-17T18:15:00Z\",\"event\":\"Fileheader\",\"part\":1,\"gameversion\":\"4.4.2.1\",\"build\":\"r339999/r0 \",\"Odyssey\":true}\n"
+                    + "{\"timestamp\":\"2026-11-17T18:15:01Z\",\"event\":\"Commander\",\"Name\":\"Cmdr B\",\"FID\":\"F200\"}\n"
+                    + "{\"timestamp\":\"2026-11-17T18:15:02Z\",\"event\":\"LoadGame\",\"Commander\":\"Cmdr B\",\"FID\":\"F200\",\"Horizons\":true,\"Odyssey\":true}\n"
+                    + "{\"timestamp\":\"2026-11-17T18:15:03Z\",\"event\":\"ScanOrganic\",\"ScanType\":\"Analyse\",\"Genus\":\"$Codex_Ent_Stratum_Genus_Name;\",\"Species\":\"$Codex_Ent_Stratum_07_Name;\",\"SystemAddress\":300,\"Body\":1}"
+            );
+            File.SetLastWriteTimeUtc(journalB2, baseTime.AddSeconds(40));
+            await viewModel.RefreshAsync();
+            edAstroRecorder.Calls.Clear();
+
+            string emptyJournalB3 = Path.Combine(folderB, "Journal.2026-11-17T182000.01.log");
+            await File.WriteAllTextAsync(emptyJournalB3, string.Empty);
+            File.SetLastWriteTimeUtc(emptyJournalB3, baseTime.AddSeconds(50));
+            await viewModel.RefreshAsync();
+
+            // EDAstro must receive the flushed ScanOrganic under folder B's prior Odyssey session (IsOdyssey == true).
+            EdAstroApplyRequest flushedCall = Assert.Single(
+                edAstroRecorder.Calls,
+                call => call.JournalEvents.Any(e => e.EventName == "ScanOrganic")
+            );
+            Assert.True(flushedCall.IsOdyssey);
+            Assert.Equal(journalB2, flushedCall.JournalPath);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
+        }
+    }
+
     private sealed class EddnRecordingHttpMessageHandler(Func<HttpRequestMessage, Task<HttpResponseMessage>> respond)
         : HttpMessageHandler
     {

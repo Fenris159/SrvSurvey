@@ -211,11 +211,11 @@ internal sealed class EddnSessionPublisher : IDisposable
             }
         }
 
-        if (requestJournalPart.HasValue)
+        if (requestJournalPart.HasValue && request.JournalEvents.Count > 0)
         {
             lock (sync)
             {
-                lastJournalPart = requestJournalPart;
+                lastJournalPart ??= requestJournalPart;
             }
         }
 
@@ -508,6 +508,10 @@ internal sealed class EddnSessionPublisher : IDisposable
             UpdateBodyContextLocked(raw);
             statusBodyName = IsStatusBodyCurrent(eventTimestamp) ? currentStatus?.BodyName : null;
             cancelCompanionReads = UpdateSessionMetadataLocked(raw, isVerifiedContinuation, requestJournalPart);
+            if (confirmedBetaClient)
+            {
+                signalBatch = null;
+            }
             UpdateCrewMembershipLocked(eventName);
             return new CapturedEventState(
                 signalBatch,
@@ -1238,7 +1242,7 @@ internal sealed class EddnSessionPublisher : IDisposable
             && partNumber > 1
             && raw.Value<int?>("part") == partNumber
             && lastJournalPart is { } previousPart
-            && partNumber > previousPart
+            && partNumber == previousPart + 1
         );
 
     private static int? GetJournalPartNumber(string? journalPath) => JournalFilePart.GetPartNumber(journalPath);

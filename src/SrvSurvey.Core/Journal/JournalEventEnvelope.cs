@@ -16,6 +16,11 @@ public sealed record JournalEventEnvelope(
     [Newtonsoft.Json.JsonIgnore]
     public string? SourceRecordIdentity { get; init; }
 
+    /// <summary>Preserves the full journal file path where the monitor read this record, including across folder switches.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    [Newtonsoft.Json.JsonIgnore]
+    public string? SourceJournalPath { get; init; }
+
     /// <summary>Preserves the owning session across a continuation verified by the live monitor.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     [Newtonsoft.Json.JsonIgnore]

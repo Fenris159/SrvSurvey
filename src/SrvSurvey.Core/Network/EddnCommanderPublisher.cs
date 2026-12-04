@@ -14,6 +14,7 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
     private readonly string directory;
     private JournalUploadPrivacy? privacy;
     private string? activeAccount;
+    private long explicitConsentGeneration;
     private bool enabled;
     private bool suspended;
     private bool companionDataAllowed = true;
@@ -54,7 +55,7 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
         lock (applySync)
         {
             EddnPublisher? retired = null;
-            EddnPublisher? publisher = null;
+            long seenConsentGeneration;
             lock (sync)
             {
                 if (disposed)
@@ -62,6 +63,7 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
                     return Task.FromResult(EddnPublicationResult.Empty);
                 }
 
+                seenConsentGeneration = explicitConsentGeneration;
                 if (string.IsNullOrWhiteSpace(request.FrontierId))
                 {
                     if (activeAccount is not null)
@@ -72,21 +74,33 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
                 }
                 else
                 {
-                    SetEnabled(request.Enabled);
                     string account = AccountKey(request.FrontierId);
                     if (activeAccount is not null && !string.Equals(activeAccount, account, StringComparison.Ordinal))
                     {
                         publishers.TryGetValue(activeAccount, out retired);
                     }
-                    activeAccount = account;
-                    publisher = GetOrCreatePublisher(account);
                 }
             }
 
             retired?.RetireActiveSession();
-            return publisher is null
-                ? Task.FromResult(EddnPublicationResult.Empty)
-                : publisher.ApplyAsync(request, cancellationToken);
+
+            lock (sync)
+            {
+                if (
+                    disposed
+                    || string.IsNullOrWhiteSpace(request.FrontierId)
+                    || (explicitConsentGeneration != seenConsentGeneration && !enabled && request.Enabled)
+                )
+                {
+                    return Task.FromResult(EddnPublicationResult.Empty);
+                }
+
+                SetEnabledLocked(request.Enabled);
+                string account = AccountKey(request.FrontierId);
+                activeAccount = account;
+                EddnPublisher publisher = GetOrCreatePublisher(account);
+                return publisher.ApplyAsync(request, cancellationToken);
+            }
         }
     }
 
@@ -152,12 +166,18 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
             {
                 return;
             }
-            this.enabled = enabled;
-            legacy.SetEnabled(enabled);
-            foreach (EddnPublisher publisher in publishers.Values)
-            {
-                publisher.SetEnabled(enabled);
-            }
+            explicitConsentGeneration++;
+            SetEnabledLocked(enabled);
+        }
+    }
+
+    private void SetEnabledLocked(bool enabled)
+    {
+        this.enabled = enabled;
+        legacy.SetEnabled(enabled);
+        foreach (EddnPublisher publisher in publishers.Values)
+        {
+            publisher.SetEnabled(enabled);
         }
     }
 

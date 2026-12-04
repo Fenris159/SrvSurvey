@@ -231,6 +231,12 @@ internal static class EddnMessageSanitizer
         regexTimeout
     );
 
+    private static readonly Regex isoTimestampPattern = new(
+        @"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?(?:[Zz]|[+-]\d{2}:\d{2})?$",
+        RegexOptions.CultureInvariant,
+        regexTimeout
+    );
+
     private static readonly Regex moduleName = new(
         @"^Hpt_|^Int_|(?<=_)Armour_",
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
@@ -1347,25 +1353,34 @@ internal static class EddnMessageSanitizer
             return false;
         }
 
-        JObject output = select(
-            waypoint,
-            StarSystemProperty,
-            SystemAddressProperty,
-            StarPosProperty,
-            StarClassProperty
-        );
-        string? systemName = output.Value<string>(StarSystemProperty);
         if (
-            !NavRouteFields.All(field => hasValue(output, field))
-            || !TryReadPositiveInt64(output[SystemAddressProperty], out systemAddress)
-            || !TryGetValidStarPosition(output[StarPosProperty], systemName, out _)
+            !TryReadNonBlankString(waypoint[StarSystemProperty], out string? systemName)
+            || !TryReadNonBlankString(waypoint[StarClassProperty], out _)
+            || !TryReadPositiveInt64(waypoint[SystemAddressProperty], out systemAddress)
+            || !TryGetValidStarPosition(waypoint[StarPosProperty], systemName, out _)
         )
         {
             return false;
         }
 
-        hop = output;
+        hop = select(waypoint, NavRouteFields);
         return true;
+    }
+
+    private static bool TryReadNonBlankString(JToken? token, out string? value)
+    {
+        if (
+            token is { Type: JTokenType.String }
+            && token.Value<string>() is { } text
+            && !string.IsNullOrWhiteSpace(text)
+        )
+        {
+            value = text;
+            return true;
+        }
+
+        value = null;
+        return false;
     }
 
     private static bool hasMatchingLocation(
@@ -1787,8 +1802,10 @@ internal static class EddnMessageSanitizer
         }
 
         return token.Type == JTokenType.String
+            && token.Value<string>() is { } rawText
+            && isoTimestampPattern.IsMatch(rawText)
             && DateTimeOffset.TryParse(
-                token.Value<string>(),
+                rawText,
                 CultureInfo.InvariantCulture,
                 DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
                 out timestamp

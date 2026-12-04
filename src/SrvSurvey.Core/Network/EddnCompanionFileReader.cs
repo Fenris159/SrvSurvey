@@ -10,6 +10,8 @@ internal sealed record EddnCompanionReadResult(JObject? content, string? error)
 
 internal static class EddnCompanionFileReader
 {
+    private static readonly TimeSpan MaximumTimestampAhead = TimeSpan.FromSeconds(30);
+
     private static readonly TimeSpan[] retryDelays =
     [
         TimeSpan.FromMilliseconds(50),
@@ -132,6 +134,11 @@ internal static class EddnCompanionFileReader
         if (fileTimestamp.Value < eventTimestamp.Value)
         {
             return new EddnCompanionReadResult(null, $"{eventName}.json was older than the journal event");
+        }
+
+        if (fileTimestamp.Value - eventTimestamp.Value > MaximumTimestampAhead)
+        {
+            return new EddnCompanionReadResult(null, $"{eventName}.json was newer than the journal event window");
         }
 
         return new EddnCompanionReadResult(content, null);

@@ -623,6 +623,8 @@ public sealed class EddnValidationRegressionTests
             """{"timestamp":"2026-11-17T12:00:00Z","event":"NavRoute","Route":[{"StarSystem":"Sol","SystemAddress":10477373803,"StarPos":[0,0,0],"StarClass":"G"},{"StarSystem":"Placeholder","SystemAddress":999,"StarPos":[0,0,0],"StarClass":"M"},{"StarSystem":"Test A","SystemAddress":123,"StarPos":[1.5,-2,3],"StarClass":"K"}]}""",
             """{"timestamp":"2026-11-17T12:00:00Z","event":"NavRoute","Route":[{"StarSystem":"BadAddress","SystemAddress":-42,"StarPos":[1,2,3],"StarClass":"M"}]}""",
             """{"timestamp":"2026-11-17T12:00:00Z","event":"NavRoute","Route":[{"StarSystem":"MissingClass","SystemAddress":123,"StarPos":[1,2,3]}]}""",
+            """{"timestamp":"2026-11-17T12:00:00Z","event":"NavRoute","Route":[{"StarSystem":"NumericClass","SystemAddress":123,"StarPos":[1,2,3],"StarClass":7}]}""",
+            """{"timestamp":"2026-11-17T12:00:00Z","event":"NavRoute","Route":[{"StarSystem":"NullInStarPos","SystemAddress":123,"StarPos":[1,null,2,3],"StarClass":"K"}]}""",
         ];
         foreach (string malformed in malformedRoutes)
         {
@@ -849,6 +851,18 @@ public sealed class EddnValidationRegressionTests
             """{"timestamp":"not-a-dateZ","event":"FSDJump","StarSystem":"Test A","SystemAddress":123,"StarPos":[1.5,-2,3]}"""
         );
         Assert.False(EddnMessageSanitizer.tryBuildJournal(bogusJump, Context(), out _, out string reason));
+        Assert.Contains("timestamp", reason);
+
+        var partialTimeJump = JObject.Parse(
+            """{"timestamp":"12:34:56","event":"FSDJump","StarSystem":"Test A","SystemAddress":123,"StarPos":[1.5,-2,3]}"""
+        );
+        Assert.False(EddnMessageSanitizer.tryBuildJournal(partialTimeJump, Context(), out _, out reason));
+        Assert.Contains("timestamp", reason);
+
+        var dateOnlyJump = JObject.Parse(
+            """{"timestamp":"2026-11-17","event":"FSDJump","StarSystem":"Test A","SystemAddress":123,"StarPos":[1.5,-2,3]}"""
+        );
+        Assert.False(EddnMessageSanitizer.tryBuildJournal(dateOnlyJump, Context(), out _, out reason));
         Assert.Contains("timestamp", reason);
 
         JObject numericCodex = Codex();
