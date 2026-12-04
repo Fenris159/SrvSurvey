@@ -492,7 +492,7 @@ public sealed partial class ColonizationDeliveryRecoveryTests
     }
 
     [Fact]
-    public async Task FailedLegacyTellusMigrationPatchBeforeCompletionStillCompletesAndPreservesIdentity()
+    public async Task FailedLegacyTellusMigrationPatchBeforeCompletionStillCompletesAndRetriesAfterRestart()
     {
         ColonizationProject legacyExploration = Project("build-exp-fail", "Exp Hub", 25, 10, 20) with
         {
@@ -514,18 +514,127 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         ColonizationProject completed = Assert.Single(recovery.Projects);
         Assert.True(completed.IsComplete);
         Assert.Equal("tellus_e", completed.BuildType);
+        ColonizationPendingBuildTypeMigration retained = Assert.Single(store.LoadPendingBuildTypeMigrations());
+        Assert.Equal("tellus_e", retained.BuildType);
 
-        recovery.ReplaceWorkspace(
+        // Simulate Raven keeping raw "tellus" with cleared commodities across a full restart.
+        client.Workspace = client.Workspace with
+        {
+            Projects =
             [
-                completed with
+                legacyExploration with
                 {
                     BuildType = "tellus",
+                    IsComplete = true,
+                    RemainingRequired = 0,
                     Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
                 },
             ],
-            []
-        );
+        };
+        ColonizationDeliveryRecovery restarted = Create(client);
+        Assert.Equal("tellus_e", Assert.Single(restarted.Projects).BuildType);
+
+        // Durable retry succeeds on Raven and clears the retained migration entry.
+        await restarted.RetryPendingWritesAsync();
+
+        Assert.Equal(2, client.ProjectUpdates.Count);
+        Assert.Equal("tellus_e", client.ProjectUpdates[^1].BuildType);
+        Assert.Empty(store.LoadPendingBuildTypeMigrations());
+
+        // A subsequent clean restart with an empty recovery store now loads the migrated server BuildType.
+        var cleanRestart = new ColonizationDeliveryRecovery(client, new InMemoryRecoveryStore(), observer);
+        cleanRestart.SetProfile("F123", true, null);
+        cleanRestart.SetCommander("Test Cmdr");
+        cleanRestart.ReplaceWorkspace(client.Workspace.Projects, client.Workspace.FleetCarriers);
+        Assert.Equal("tellus_e", Assert.Single(cleanRestart.Projects).BuildType);
+    }
+
+    [Fact]
+    public async Task MigrationTimeoutBeforeCompletionStillCompletesWhileCallerCancellationPropagates()
+    {
+        ColonizationProject legacyExploration = Project("build-exp-timeout", "Exp Hub", 25, 10, 20) with
+        {
+            BuildType = "tellus",
+            MaximumRequired = 9500,
+            Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["geologicalequipment"] = 25,
+            },
+        };
+        var client = new RecordingRavenClient { Workspace = new([legacyExploration], [], null, []) };
+        client.ProjectUpdateFailures.Enqueue(new TaskCanceledException("Raven Colonial response timed out."));
+        ColonizationDeliveryRecovery recovery = Create(client);
+
+        await ApplyAndSynchronizeAsync(recovery, ConstructionDock(), Depot(1000, 1000, complete: true));
+
+        Assert.Equal(1, client.MarkCompleteCount);
+        Assert.True(Assert.Single(recovery.Projects).IsComplete);
         Assert.Equal("tellus_e", Assert.Single(recovery.Projects).BuildType);
+        Assert.Single(store.LoadPendingBuildTypeMigrations());
+
+        // Actual caller cancellation must still propagate instead of continuing to /complete.
+        var cancelClient = new RecordingRavenClient
+        {
+            Workspace = new([legacyExploration with { BuildId = "build-exp-cancel" }], [], null, []),
+        };
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        cancelClient.ProjectUpdateFailures.Enqueue(new TaskCanceledException("canceled", null, cts.Token));
+        ColonizationDeliveryRecovery canceling = Create(cancelClient);
+        JournalEventEnvelope[] cancelEvents = [ConstructionDock(), Depot(1000, 1000, complete: true)];
+        canceling.ApplyJournalEvents(cancelEvents, null);
+
+        await Assert.ThrowsAsync<TaskCanceledException>(() =>
+            canceling.SynchronizeLiveEventsAsync(cancelEvents, allowPublishing: true, cancellationToken: cts.Token)
+        );
+        Assert.Equal(0, cancelClient.MarkCompleteCount);
+        Assert.False(Assert.Single(canceling.Projects).IsComplete);
+    }
+
+    [Fact]
+    public async Task LocalWorkspaceReinstallRetainsConfirmedLegacyTellusIdentityAndPendingMigration()
+    {
+        ColonizationProject legacyExploration = Project("build-exp-reinstall", "Exp Hub", 25, 10, 20) with
+        {
+            BuildType = "tellus",
+            MaximumRequired = 9500,
+            Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["geologicalequipment"] = 25,
+            },
+        };
+        var client = new RecordingRavenClient { Workspace = new([legacyExploration], [], null, []) };
+        ColonizationDeliveryRecovery recovery = Create(client);
+
+        // Shared-only refresh canonicalizes local view to tellus_e while Raven still stores raw tellus.
+        ColonizationProject sharedOnly = legacyExploration with
+        {
+            BuildType = "tellus",
+            Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["steel"] = 500 },
+        };
+        recovery.ReplaceWorkspace([sharedOnly], []);
+        Assert.Equal("tellus_e", Assert.Single(recovery.Projects).BuildType);
+
+        // Local workspace reinstall (e.g. toggling Show unaffiliated projects or linking a carrier) must not erase state.
+        recovery.ReplaceWorkspace(recovery.Projects, recovery.FleetCarriers);
+        Assert.Equal("tellus_e", Assert.Single(recovery.Projects).BuildType);
+
+        // A subsequent raw/shared-only refresh still stays Exploration Hub.
+        recovery.ReplaceWorkspace([sharedOnly], []);
+        Assert.Equal("tellus_e", Assert.Single(recovery.Projects).BuildType);
+
+        // A live depot update still migrates Raven from raw tellus to tellus_e.
+        await ApplyAndSynchronizeAsync(recovery, ConstructionDock(), Depot(1000, 500, complete: false));
+        Assert.Equal("tellus_e", Assert.Single(client.ProjectUpdates).BuildType);
+
+        // An authoritative server refresh reporting a different canonical type clears prior confirmation.
+        ColonizationProject switched = legacyExploration with
+        {
+            BuildType = "tellus_i",
+        };
+        recovery.AcknowledgeServerBuildTypes([switched]);
+        recovery.ReplaceWorkspace([switched], []);
+        Assert.Equal("tellus_i", Assert.Single(recovery.Projects).BuildType);
     }
 
     [Fact]

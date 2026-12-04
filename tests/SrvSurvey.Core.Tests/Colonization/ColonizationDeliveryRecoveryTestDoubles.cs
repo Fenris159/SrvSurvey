@@ -261,6 +261,7 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         private ColonizationPendingContribution[] contributions = [];
         private ColonizationPendingCargoAdjustment[] adjustments = [];
         private ColonizationBuildSiteRepairVisit[] visits = [];
+        private ColonizationPendingBuildTypeMigration[] buildTypeMigrations = [];
 
         /// <summary>Makes the next saves fail as an unwritable recovery file would.</summary>
         public Exception? SaveFailure { get; set; }
@@ -299,6 +300,15 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         {
             ThrowIfSaveFails();
             this.visits = visits.ToArray();
+        }
+
+        public IReadOnlyList<ColonizationPendingBuildTypeMigration> LoadPendingBuildTypeMigrations() =>
+            buildTypeMigrations.Select(item => item with { }).ToArray();
+
+        public void SavePendingBuildTypeMigrations(IReadOnlyList<ColonizationPendingBuildTypeMigration> migrations)
+        {
+            ThrowIfSaveFails();
+            buildTypeMigrations = migrations.Select(item => item with { }).ToArray();
         }
 
         private void ThrowIfSaveFails()

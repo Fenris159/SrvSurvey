@@ -33,6 +33,44 @@ public sealed partial class ColonizationViewModelTests
         Assert.Equal("Exploration Hub (tellus)", Assert.Single(model.Projects).TypeDescription);
     }
 
+    [Fact]
+    public async Task TogglingShowUnaffiliatedProjectsPreservesLegacyTellusExplorationIdentityAcrossRefresh()
+    {
+        ColonizationProject explorationHub = Project("legacy-exp-toggle", "Legacy Exploration Hub", 25) with
+        {
+            BuildType = "tellus",
+            MaximumRequired = 9500,
+            Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["geologicalequipment"] = 25,
+            },
+        };
+        var client = new StubRavenColonialClient { Workspace = new([explorationHub], [], null, []) };
+        using ColonizationViewModel model = await LocalScopeModel(client);
+
+        client.Workspace = new(
+            [
+                explorationHub with
+                {
+                    BuildType = "tellus",
+                    Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["steel"] = 500 },
+                },
+            ],
+            [],
+            null,
+            []
+        );
+        await model.RefreshAsync();
+        Assert.Equal("Exploration Hub (tellus_e)", Assert.Single(model.Projects).TypeDescription);
+
+        // Local workspace reinstall triggered by toggling Show unaffiliated projects must keep confirmed identity.
+        model.ShowUnaffiliatedProjectsInCurrentSystem = true;
+        model.ShowUnaffiliatedProjectsInCurrentSystem = false;
+        await model.RefreshAsync();
+
+        Assert.Equal("Exploration Hub (tellus_e)", Assert.Single(model.Projects).TypeDescription);
+    }
+
     /// <summary>Cancelling a retained-project read cannot replace an unsaved Show selection with server state.</summary>
     [Fact]
     public async Task CancelledRetainedProjectRefreshPreservesUnsavedSelectionForSave()

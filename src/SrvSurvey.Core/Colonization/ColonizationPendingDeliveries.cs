@@ -40,6 +40,12 @@ public sealed record ColonizationPendingCargoAdjustment(
 /// <summary>A construction market whose Raven site row was already repaired, so later docks skip the lookup.</summary>
 public sealed record ColonizationBuildSiteRepairVisit(long MarketId, string StationKey);
 
+/// <summary>A confirmed canonical build type retained so a failed legacy server migration retries across restarts.</summary>
+public sealed record ColonizationPendingBuildTypeMigration(string Owner, string BuildId, string BuildType)
+{
+    public const string StorageKey = "PendingBuildTypeMigrations";
+}
+
 /// <summary>Persists delivery recovery state so retained writes and repair guards survive restart.</summary>
 public interface IColonizationDeliveryRecoveryStore
 {
@@ -60,4 +66,10 @@ public interface IColonizationDeliveryRecoveryStore
 
     /// <summary>Replaces the repaired construction markets.</summary>
     void SaveBuildSiteRepairVisits(IEnumerable<ColonizationBuildSiteRepairVisit> visits);
+
+    /// <summary>Loads retained legacy build-type migrations in their saved order.</summary>
+    IReadOnlyList<ColonizationPendingBuildTypeMigration> LoadPendingBuildTypeMigrations();
+
+    /// <summary>Replaces the retained legacy build-type migrations.</summary>
+    void SavePendingBuildTypeMigrations(IReadOnlyList<ColonizationPendingBuildTypeMigration> migrations);
 }

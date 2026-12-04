@@ -305,6 +305,29 @@ public sealed partial class ColonizationSettingsStore : IColonizationDeliveryRec
         });
     }
 
+    /// <summary>Loads valid legacy build-type migrations in saved order, skipping malformed entries.</summary>
+    public IReadOnlyList<ColonizationPendingBuildTypeMigration> LoadPendingBuildTypeMigrations()
+    {
+        return LoadPendingEntries<ColonizationPendingBuildTypeMigration>(
+            ColonizationPendingBuildTypeMigration.StorageKey,
+            entry =>
+                !string.IsNullOrWhiteSpace(entry.Owner)
+                && !string.IsNullOrWhiteSpace(entry.BuildId)
+                && !string.IsNullOrWhiteSpace(entry.BuildType)
+        );
+    }
+
+    /// <summary>Atomically retains pending legacy build-type migrations across restarts.</summary>
+    public void SavePendingBuildTypeMigrations(IReadOnlyList<ColonizationPendingBuildTypeMigration> migrations)
+    {
+        documentStore.Update(root =>
+        {
+            JsonObject section = root[ColonizationSectionKey] as JsonObject ?? [];
+            root[ColonizationSectionKey] = section;
+            section[ColonizationPendingBuildTypeMigration.StorageKey] = JsonSerializer.SerializeToNode(migrations);
+        });
+    }
+
     private static bool GetBoolean(JsonObject? source, string propertyName, bool fallback)
     {
         return source?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result) ? result : fallback;

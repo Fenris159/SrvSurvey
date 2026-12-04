@@ -1439,6 +1439,7 @@ public sealed partial class ColonizationViewModel : INotifyPropertyChanged, IDis
             hiddenProjectIds = result.HiddenProjectIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
             primaryProjectId = result.PrimaryProjectId;
             hasCurrentShoppingProjects = true;
+            recovery.AcknowledgeServerBuildTypes(result.Projects);
             recovery.ReplaceWorkspace(LiveWorkspaceProjects(result.Projects), result.FleetCarriers);
             RebuildProjectRows();
             SaveLocalProjects();

@@ -6,6 +6,7 @@ public sealed partial class ColonizationDeliveryRecovery
 
     private readonly List<ColonizationPendingCargoAdjustment> failedCargoAdjustments = [];
     private readonly List<ColonizationPendingContribution> pendingContributions = [];
+    private readonly List<ColonizationPendingBuildTypeMigration> pendingBuildTypeMigrations = [];
     private readonly HashSet<(string Owner, long MarketId)> cargoWritesInFlight = [];
     private readonly HashSet<(string Owner, string EventId)> contributionsInFlight = [];
     private readonly DateTimeOffset retainedCargoLoadedAt;
@@ -72,6 +73,11 @@ public sealed partial class ColonizationDeliveryRecovery
                     return [];
                 }
                 AddNotice(notices, notice);
+            }
+            await RetryPendingBuildTypeMigrationsAsync(owner, version, cancellationToken);
+            if (version != profileVersion)
+            {
+                return [];
             }
             return notices.Distinct().ToArray();
         }
