@@ -52,12 +52,14 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
 {
     private readonly Lock sync = new();
     private readonly Lock applySync = new();
+    private readonly Lock discardSync = new();
     private readonly EddnOutbox outbox;
     private readonly Channel<OutboxWriteCommand> outboxWrites;
     private readonly Task outboxWriterTask;
     private readonly Action<string> log;
     private readonly string softwareVersion;
     private readonly Func<DateTimeOffset> utcNow;
+    private readonly Dictionary<Guid, int> stagedWriteCounts = [];
     private readonly HashSet<Guid> discardedMessageIds = [];
     private EddnSessionPublisher? session;
     private EddnSessionKey? sessionKey;
@@ -70,6 +72,8 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
     private long ingestionGeneration;
     private long consentGeneration;
     private int stagedWriteCount;
+
+    internal Func<string, JObject, CancellationToken, Task<EddnCompanionReadResult>>? CompanionReader { get; init; }
 
     /// <summary>Creates a sender using the existing single-queue storage contract.</summary>
     public EddnPublisher(
@@ -337,6 +341,11 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
             item.id = new Guid(digest.AsSpan(0, 16));
             item.replayProtected = true;
         }
+        lock (sync)
+        {
+            stagedWriteCounts[item.id] = stagedWriteCounts.GetValueOrDefault(item.id) + 1;
+        }
+
         Interlocked.Increment(ref stagedWriteCount);
         if (outboxWrites.Writer.TryWrite(new PersistOutboxWrite(item, acceptedConsentGeneration, eventName, rejected)))
         {
@@ -345,6 +354,10 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
         }
 
         Interlocked.Decrement(ref stagedWriteCount);
+        lock (sync)
+        {
+            DecrementStagedWriteCountLocked(item.id);
+        }
         return false;
     }
 
@@ -356,21 +369,23 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
         }
 
         Guid[] ids = messageIds.ToArray();
-        lock (sync)
+        lock (discardSync)
         {
-            if (disposed)
+            lock (sync)
             {
-                return;
+                if (disposed)
+                {
+                    return;
+                }
+
+                foreach (Guid id in ids.Where(stagedWriteCounts.ContainsKey))
+                {
+                    discardedMessageIds.Add(id);
+                }
             }
 
-            foreach (Guid id in ids)
-            {
-                discardedMessageIds.Add(id);
-            }
+            outbox.discardPending(ids);
         }
-
-        outbox.discardPending(ids);
-        outboxWrites.Writer.TryWrite(new ClearDiscardedMessageIds(ids));
     }
 
     public void Dispose()
@@ -456,6 +471,7 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
             descriptor.Header,
             descriptor.JournalDirectory,
             WriteLog,
+            companionReader: CompanionReader,
             hasJournalSeries: !string.IsNullOrEmpty(descriptor.Key.JournalSeries)
         );
         replacement.SetEnabled(enabled);
@@ -486,25 +502,9 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
             {
                 flush.Completion.TrySetResult();
             }
-            else if (command is ClearDiscardedMessageIds clearDiscarded)
-            {
-                CompleteDiscardedMessageIds(clearDiscarded);
-            }
             else
             {
                 PersistOutboxMessage((PersistOutboxWrite)command);
-            }
-        }
-    }
-
-    private void CompleteDiscardedMessageIds(ClearDiscardedMessageIds clearDiscarded)
-    {
-        outbox.discardPending(clearDiscarded.MessageIds);
-        lock (sync)
-        {
-            foreach (Guid id in clearDiscarded.MessageIds)
-            {
-                discardedMessageIds.Remove(id);
             }
         }
     }
@@ -513,14 +513,30 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
     {
         try
         {
-            if (IsDiscardedMessage(write.Item.id))
+            bool discarded;
+            bool persisted = false;
+            lock (discardSync)
+            {
+                lock (sync)
+                {
+                    discarded = discardedMessageIds.Contains(write.Item.id);
+                    DecrementStagedWriteCountLocked(write.Item.id);
+                }
+
+                if (!discarded)
+                {
+                    persisted =
+                        IsConsentCurrent(write.ConsentGeneration)
+                        && outbox.enqueue(write.Item, allowWhileSuspended: true);
+                }
+            }
+
+            if (discarded)
             {
                 write.Rejected?.Invoke();
                 return;
             }
 
-            bool persisted =
-                IsConsentCurrent(write.ConsentGeneration) && outbox.enqueue(write.Item, allowWhileSuspended: true);
             if (!persisted)
             {
                 write.Rejected?.Invoke();
@@ -541,6 +557,24 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
         }
     }
 
+    private void DecrementStagedWriteCountLocked(Guid messageId)
+    {
+        if (!stagedWriteCounts.TryGetValue(messageId, out int remaining))
+        {
+            return;
+        }
+
+        if (remaining <= 1)
+        {
+            stagedWriteCounts.Remove(messageId);
+            discardedMessageIds.Remove(messageId);
+        }
+        else
+        {
+            stagedWriteCounts[messageId] = remaining - 1;
+        }
+    }
+
     private async Task FlushOutboxWritesAsync(CancellationToken cancellationToken)
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -557,14 +591,6 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
         }
 
         await completion.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    private bool IsDiscardedMessage(Guid messageId)
-    {
-        lock (sync)
-        {
-            return discardedMessageIds.Contains(messageId);
-        }
     }
 
     private bool IsConsentCurrent(long generation)
@@ -602,8 +628,6 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
     ) : OutboxWriteCommand;
 
     private sealed record FlushOutboxWrites(TaskCompletionSource Completion) : OutboxWriteCommand;
-
-    private sealed record ClearDiscardedMessageIds(Guid[] MessageIds) : OutboxWriteCommand;
 
     private sealed record EddnSessionDescriptor(
         EddnSessionKey Key,

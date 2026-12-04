@@ -1275,6 +1275,8 @@ public sealed class EddnPublisherTests
         try
         {
             var requests = new List<RecordedRequest>();
+            var readStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var readCanceled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             using var client = new HttpClient(
                 new StubHandler(async request =>
                 {
@@ -1288,7 +1290,24 @@ public sealed class EddnPublisherTests
                 Path.Combine(root, "legacy.json"),
                 client,
                 automaticProcessing: false
-            );
+            )
+            {
+                CompanionReader = async (_, _, cancellationToken) =>
+                {
+                    readStarted.TrySetResult();
+                    try
+                    {
+                        await Task.Delay(Timeout.Infinite, cancellationToken);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        readCanceled.TrySetResult();
+                        throw;
+                    }
+
+                    throw new InvalidOperationException("Unreachable.");
+                },
+            };
 
             // Commander A queues a durable FSDJump and starts a companion read whose file does not yet exist.
             await publisher.ApplyAsync(
@@ -1315,6 +1334,7 @@ public sealed class EddnPublisherTests
                     JournalPath = Path.Combine(journals, "Journal.2026-11-17T120000.01.log"),
                 }
             );
+            await readStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
             // Switching to Commander B retires Commander A's active capture session and cancels its pending Market read.
             await publisher.ApplyAsync(
@@ -1337,6 +1357,7 @@ public sealed class EddnPublisherTests
                     JournalPath = Path.Combine(journals, "Journal.2026-11-17T120100.01.log"),
                 }
             );
+            await readCanceled.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
             // Writing a Market.json inside the 30-second window after the switch must not be captured under Commander A's retired session.
             await File.WriteAllTextAsync(
@@ -1473,6 +1494,250 @@ public sealed class EddnPublisherTests
 
         Assert.Equal(0, publisher.PendingCount);
         Assert.Empty(requests);
+    }
+
+    [Fact]
+    public async Task LateBetaDetectionCancelsInFlightUnverifiedUploadAndStillDeliversLaterLiveUploads()
+    {
+        List<RecordedRequest> completedRequests = [];
+        var betaUploadStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var betaUploadCanceled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handler = new CancellableStubHandler(
+            async (request, cancellationToken) =>
+            {
+                RecordedRequest recorded = await RecordAsync(request);
+                if (recorded.Content.Contains("In-Flight Beta System", StringComparison.Ordinal))
+                {
+                    betaUploadStarted.TrySetResult();
+                    try
+                    {
+                        await Task.Delay(Timeout.Infinite, cancellationToken);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        betaUploadCanceled.TrySetResult();
+                        throw;
+                    }
+                }
+
+                completedRequests.Add(recorded);
+                return new HttpResponseMessage(HttpStatusCode.OK);
+            }
+        );
+        using EddnPublisher publisher = CreatePublisher(completedRequests, handler, recordInHandler: false);
+
+        string betaJournal = Path.Combine(Path.GetTempPath(), "Journal.2026-11-17T200000.01.log");
+        await publisher.ApplyAsync(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T20:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.1.0","Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T20:00:01Z","event":"Location","StarSystem":"In-Flight Beta System","SystemAddress":404,"StarPos":[1,2,3]}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                JournalPath = betaJournal,
+            }
+        );
+
+        // Start processing so the unverified beta message is actively selected and mid-upload.
+        Task processTask = publisher.ProcessPendingAsync();
+        await betaUploadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // Beta confirmation arrives while the upload is in flight; the outbox must cancel and discard it.
+        await publisher.ApplyAsync(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T20:00:02Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","build":"r332668/r0 ","Horizons":true,"Odyssey":true}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                JournalPath = betaJournal,
+            }
+        );
+        await betaUploadCanceled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await processTask.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // A subsequent live session's message must still deliver normally after the cancelled discard.
+        await publisher.ApplyAsync(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T20:10:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T20:10:01Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","Horizons":true,"Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T20:10:02Z","event":"Location","StarSystem":"Subsequent Live System","SystemAddress":405,"StarPos":[4,5,6]}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                JournalPath = Path.Combine(Path.GetTempPath(), "Journal.2026-11-17T201000.01.log"),
+            }
+        );
+        await publisher.ProcessPendingAsync();
+
+        RecordedRequest uploaded = Assert.Single(completedRequests);
+        Assert.Contains("\"Subsequent Live System\"", uploaded.Content, StringComparison.Ordinal);
+        Assert.DoesNotContain("In-Flight Beta System", uploaded.Content, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task LateBetaDetectionTombstonesDiscardedUploadsAcrossRestart()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "SrvSurvey-EddnBetaTombstone-" + Guid.NewGuid().ToString("N"));
+        string outboxPath = Path.Combine(root, "eddn-outbox.json");
+        string storeFolder = outboxPath + ".d";
+        Directory.CreateDirectory(root);
+        try
+        {
+            List<RecordedRequest> requests = [];
+            string betaJournal = Path.Combine(root, "Journal.2026-11-17T210000.01.log");
+            string restoredFilePath;
+            string restoredFileContents;
+            using (
+                var publisher = new EddnPublisher(
+                    "2.0.95",
+                    new HttpClient(
+                        new StubHandler(async request =>
+                        {
+                            requests.Add(await RecordAsync(request));
+                            return new HttpResponseMessage(HttpStatusCode.OK);
+                        })
+                    ),
+                    new Uri("https://live.example.test/upload/"),
+                    outboxPath,
+                    automaticProcessing: false
+                )
+            )
+            {
+                await publisher.ApplyAsync(
+                    new EddnApplyRequest
+                    {
+                        JournalEvents =
+                        [
+                            Event(
+                                """{"timestamp":"2026-11-17T20:50:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                            ),
+                            Event(
+                                """{"timestamp":"2026-11-17T20:50:01Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","Horizons":true,"Odyssey":true}"""
+                            ),
+                            Event(
+                                """{"timestamp":"2026-11-17T20:50:02Z","event":"Location","StarSystem":"Kept Live System","SystemAddress":501,"StarPos":[1,2,3]}"""
+                            ),
+                        ],
+                        Enabled = true,
+                        AllowPublishing = true,
+                        CommanderName = "Test Cmdr",
+                        FrontierId = "F123",
+                        JournalPath = Path.Combine(root, "Journal.2026-11-17T205000.01.log"),
+                    }
+                );
+
+                await publisher.ApplyAsync(
+                    new EddnApplyRequest
+                    {
+                        JournalEvents =
+                        [
+                            Event(
+                                """{"timestamp":"2026-11-17T21:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.1.0","Odyssey":true}"""
+                            ),
+                            Event(
+                                """{"timestamp":"2026-11-17T21:00:01Z","event":"Location","StarSystem":"Tombstoned Beta 1","SystemAddress":502,"StarPos":[4,5,6]}"""
+                            ),
+                            Event(
+                                """{"timestamp":"2026-11-17T21:00:02Z","event":"FSDJump","StarSystem":"Tombstoned Beta 2","SystemAddress":503,"StarPos":[7,8,9]}"""
+                            ),
+                        ],
+                        Enabled = true,
+                        AllowPublishing = true,
+                        CommanderName = "Test Cmdr",
+                        FrontierId = "F123",
+                        JournalPath = betaJournal,
+                    }
+                );
+
+                string[] pendingFiles = Directory.GetFiles(storeFolder, "*.json");
+                Assert.Equal(3, pendingFiles.Length);
+                restoredFilePath = pendingFiles.Single(path =>
+                    File.ReadAllText(path).Contains("Tombstoned Beta 1", StringComparison.Ordinal)
+                );
+                restoredFileContents = await File.ReadAllTextAsync(restoredFilePath);
+
+                await publisher.ApplyAsync(
+                    new EddnApplyRequest
+                    {
+                        JournalEvents =
+                        [
+                            Event(
+                                """{"timestamp":"2026-11-17T21:00:03Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","build":"r332668/r0 ","Horizons":true,"Odyssey":true}"""
+                            ),
+                        ],
+                        Enabled = true,
+                        AllowPublishing = true,
+                        CommanderName = "Test Cmdr",
+                        FrontierId = "F123",
+                        JournalPath = betaJournal,
+                    }
+                );
+
+                Assert.Single(Directory.GetFiles(storeFolder, "*.json"));
+            }
+
+            // Simulate a Windows file lock having prevented deletion of the first discarded beta payload file.
+            await File.WriteAllTextAsync(restoredFilePath, restoredFileContents);
+
+            using (
+                var restarted = new EddnPublisher(
+                    "2.0.95",
+                    new HttpClient(
+                        new StubHandler(async request =>
+                        {
+                            requests.Add(await RecordAsync(request));
+                            return new HttpResponseMessage(HttpStatusCode.OK);
+                        })
+                    ),
+                    new Uri("https://live.example.test/upload/"),
+                    outboxPath,
+                    automaticProcessing: false
+                )
+            )
+            {
+                restarted.SetEnabled(true);
+                await restarted.ProcessPendingAsync();
+            }
+
+            RecordedRequest uploaded = Assert.Single(requests);
+            Assert.Contains("\"Kept Live System\"", uploaded.Content, StringComparison.Ordinal);
+            Assert.DoesNotContain("Tombstoned Beta", uploaded.Content, StringComparison.Ordinal);
+            Assert.False(File.Exists(restoredFilePath));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
     }
 
     [Fact]
@@ -1631,6 +1896,19 @@ public sealed class EddnPublisherTests
         )
         {
             return response(request);
+        }
+    }
+
+    private sealed class CancellableStubHandler(
+        Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> response
+    ) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            return response(request, cancellationToken);
         }
     }
 

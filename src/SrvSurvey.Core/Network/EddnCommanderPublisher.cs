@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Newtonsoft.Json.Linq;
 
 namespace SrvSurvey.Core.Network;
 
@@ -19,6 +20,8 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
     private bool suspended;
     private bool companionDataAllowed = true;
     private bool disposed;
+
+    internal Func<string, JObject, CancellationToken, Task<EddnCompanionReadResult>>? CompanionReader { get; init; }
 
     /// <summary>Restores account queues with shared consent scoped to this settings profile and a legacy drain-only queue.</summary>
     public EddnCommanderPublisher(
@@ -40,7 +43,10 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
                 log: log,
                 utcNow: utcNow,
                 automaticProcessing: automaticProcessing
-            );
+            )
+            {
+                CompanionReader = CompanionReader,
+            };
         legacy = create(legacyOutboxPath, null);
     }
 

@@ -62,6 +62,7 @@ internal sealed class EddnOutbox : IDisposable
     private bool suspended;
     private bool loadingTruncated;
     private bool ownershipWarningReported;
+    private Guid? activeUploadMessageId;
     private volatile bool disposed;
 
     /// <summary>Opens the legacy queue with its default limits and path-scoped consent.</summary>
@@ -475,13 +476,23 @@ internal sealed class EddnOutbox : IDisposable
             return false;
         }
 
-        (EddnUploadResult? result, Exception? failure) = await UploadOnceAsync(
-                next!,
-                combinedCancellation!,
-                cancellationToken
-            )
-            .ConfigureAwait(false);
-        return ApplyUploadOutcome(next!, result, failure, failure != null || result?.isRetryable == true);
+        try
+        {
+            (EddnUploadResult? result, Exception? failure) = await UploadOnceAsync(
+                    next!,
+                    combinedCancellation!,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+            return ApplyUploadOutcome(next!, result, failure, failure != null || result?.isRetryable == true);
+        }
+        finally
+        {
+            lock (sync)
+            {
+                activeUploadMessageId = null;
+            }
+        }
     }
 
     private bool TryDequeueReadyMessage(
@@ -521,6 +532,7 @@ internal sealed class EddnOutbox : IDisposable
                 activityCancellation.Token,
                 cancellationToken
             );
+            activeUploadMessageId = next.id;
             return true;
         }
     }
@@ -535,6 +547,7 @@ internal sealed class EddnOutbox : IDisposable
         {
             using (combinedCancellation)
             {
+                combinedCancellation.Token.ThrowIfCancellationRequested();
                 EddnUploadResult result = await transport
                     .upload(next, combinedCancellation.Token)
                     .ConfigureAwait(false);
@@ -699,6 +712,7 @@ internal sealed class EddnOutbox : IDisposable
         HashSet<Guid> idSet = ids as HashSet<Guid> ?? [.. ids];
         string? persistenceLog = null;
         int removed = 0;
+        CancellationTokenSource? cancellation = null;
         lock (sync)
         {
             if (disposed || ownershipLease is null)
@@ -706,25 +720,14 @@ internal sealed class EddnOutbox : IDisposable
                 return;
             }
 
-            for (int index = pending.Count - 1; index >= 0; index--)
+            (removed, persistenceLog) = RemoveDiscardedPendingLocked(idSet);
+            if (activeUploadMessageId is { } activeId && idSet.Contains(activeId))
             {
-                EddnQueuedMessage item = pending[index];
-                if (!idSet.Contains(item.id))
-                {
-                    continue;
-                }
-
-                pending.RemoveAt(index);
-                persistenceLog ??= deleteMessage(item);
-                removed++;
-            }
-
-            if (removed > 0 && pending.Count == 0 && !loadingTruncated)
-            {
-                persistenceLog ??= deleteStore(discardReceipts: false);
+                cancellation = replaceActivityCancellationLocked();
             }
         }
 
+        cancellation?.Cancel();
         if (persistenceLog is not null)
         {
             writeLog(persistenceLog);
@@ -734,6 +737,35 @@ internal sealed class EddnOutbox : IDisposable
         {
             writeLog($"EDDN discarded {removed:N0} pending upload(s) after confirming a beta or alpha game client.");
         }
+    }
+
+    private (int Removed, string? PersistenceLog) RemoveDiscardedPendingLocked(HashSet<Guid> idSet)
+    {
+        string? persistenceLog = null;
+        int removed = 0;
+        for (int index = pending.Count - 1; index >= 0; index--)
+        {
+            EddnQueuedMessage item = pending[index];
+            if (!idSet.Contains(item.id))
+            {
+                continue;
+            }
+
+            string? tombstoneError = RememberDiscardedRecord(item.id);
+            persistenceLog ??= tombstoneError;
+            pending.RemoveAt(index);
+            string? deleteError = deleteMessage(item);
+            persistenceLog ??= deleteError;
+            removed++;
+        }
+
+        if (removed > 0 && pending.Count == 0 && !loadingTruncated)
+        {
+            string? storeError = deleteStore(discardReceipts: false);
+            persistenceLog ??= storeError;
+        }
+
+        return (removed, persistenceLog);
     }
 
     public void Dispose()
@@ -962,7 +994,7 @@ internal sealed class EddnOutbox : IDisposable
             throw new InvalidDataException("the queue contained an invalid or duplicate entry");
         }
         if (
-            (item.replayProtected && completedRecordIds.Contains(item.id))
+            completedRecordIds.Contains(item.id)
             || (item.contentIdentity is { } content && completedRecordIds.Contains(content))
         )
         {
@@ -1090,9 +1122,14 @@ internal sealed class EddnOutbox : IDisposable
     }
 
     /// <summary>Flushes a final outcome before removing its message and bounds acknowledged journal history.</summary>
-    private string? RememberCompletedRecord(EddnQueuedMessage item, bool contentAccepted)
+    private string? RememberCompletedRecord(EddnQueuedMessage item, bool contentAccepted) =>
+        PersistCompletedReceipts(RegisterCompletedReceipts(item, contentAccepted));
+
+    private string? RememberDiscardedRecord(Guid messageId) =>
+        completedRecordIds.Add(messageId) ? PersistCompletedReceipts([messageId]) : null;
+
+    private string? PersistCompletedReceipts(List<Guid> added)
     {
-        List<Guid> added = RegisterCompletedReceipts(item, contentAccepted);
         if (added.Count == 0)
         {
             return null;
