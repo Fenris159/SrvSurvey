@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -16,7 +17,7 @@ public sealed class ColonizationBuildCatalog
     private readonly ColonizationBuildCost[] builds;
     private readonly FrozenDictionary<string, ColonizationBuildCost> byBuildType;
     private readonly FrozenDictionary<string, ColonizationBuildCost[]> byLayout;
-    private readonly FrozenSet<string> orbitalSiteBuildTypeKeys;
+    private readonly FrozenDictionary<string, ColonizationBuildCost> byAlternate;
 
     public ColonizationBuildCatalog(IEnumerable<ColonizationBuildCost> builds)
     {
@@ -32,6 +33,12 @@ public sealed class ColonizationBuildCatalog
                 group => group.Select(item => item.build).ToArray(),
                 StringComparer.OrdinalIgnoreCase
             );
+        byAlternate = this
+            .builds.SelectMany(build =>
+                build.Alternates.Select(alternate => (Key: NormalizeSiteBuildTypeKey(alternate), Build: build))
+            )
+            .Where(entry => entry.Key.Length > 0)
+            .ToFrozenDictionary(entry => entry.Key, entry => entry.Build, StringComparer.OrdinalIgnoreCase);
         SiteBuildTypes = this
             .builds.SelectMany(build => build.Layouts.Concat([build.BuildType]))
             .Select(value => value.Trim())
@@ -39,13 +46,6 @@ public sealed class ColonizationBuildCatalog
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        orbitalSiteBuildTypeKeys = this
-            .builds.Where(build => build.Location == ColonizationBuildLocation.Orbital)
-            .SelectMany(build => build.Layouts.Concat([build.BuildType]))
-            .Select(NormalizeSiteBuildTypeKey)
-            .Concat(ExtraOrbitalSiteBuildTypes)
-            .Where(key => key.Length > 0)
-            .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
     }
 
     public IReadOnlyList<ColonizationBuildCost> Builds => builds;
@@ -61,27 +61,35 @@ public sealed class ColonizationBuildCatalog
 
     public bool IsOrbitalSiteBuildType(string? buildType)
     {
-        string key = NormalizeSiteBuildTypeKey(buildType);
-        return key.Length > 0 && orbitalSiteBuildTypeKeys.Contains(key);
+        return TryResolveSiteBuildType(buildType, out ColonizationBuildCost? build, out string key)
+            ? build.Location == ColonizationBuildLocation.Orbital
+            : ExtraOrbitalSiteBuildTypes.Contains(key, StringComparer.OrdinalIgnoreCase);
     }
 
     public bool TryResolveSiteBuildType(string? buildType, out ColonizationBuildCost? build)
     {
-        string key = NormalizeSiteBuildTypeKey(buildType);
-        if (key.Length == 0)
+        return TryResolveSiteBuildType(buildType, out build, out _);
+    }
+
+    /// <summary>Resolves a site type and returns its normalized key, replacing a recognized alternate with its canonical layout.</summary>
+    public bool TryResolveSiteBuildType(
+        string? buildType,
+        [NotNullWhen(true)] out ColonizationBuildCost? build,
+        out string canonicalBuildType
+    )
+    {
+        canonicalBuildType = NormalizeSiteBuildTypeKey(buildType);
+        build = byLayout.GetValueOrDefault(canonicalBuildType)?[0] ?? FindByBuildType(canonicalBuildType);
+        if (build is null && byAlternate.TryGetValue(canonicalBuildType, out build))
         {
-            build = null;
-            return false;
+            // Raven's unsuffixed Tellus identifies the Industrial Hub's Tellus variant.
+            canonicalBuildType =
+                string.Equals(canonicalBuildType, "tellus", StringComparison.OrdinalIgnoreCase)
+                && build.Layouts.Contains("Tellus_i", StringComparer.OrdinalIgnoreCase)
+                    ? "tellus_i"
+                    : NormalizeSiteBuildTypeKey(build.BuildType);
         }
 
-        IReadOnlyList<ColonizationBuildCost> layouts = FindByLayout(key);
-        if (layouts.Count > 0)
-        {
-            build = layouts[0];
-            return true;
-        }
-
-        build = FindByBuildType(key);
         return build is not null;
     }
 
@@ -157,7 +165,10 @@ public sealed class ColonizationBuildCatalog
             row.DisplayName ?? string.Empty,
             row.Layouts ?? [],
             row.Cargo ?? []
-        );
+        )
+        {
+            Alternates = row.Alternates ?? [],
+        };
     }
 
     private static void Validate(ColonizationBuildCost[] candidateBuilds)
@@ -200,7 +211,8 @@ public sealed class ColonizationBuildCatalog
         [property: JsonPropertyName("location")] string? Location,
         [property: JsonPropertyName("displayName")] string? DisplayName,
         [property: JsonPropertyName("layouts")] string[]? Layouts,
-        [property: JsonPropertyName("cargo")] Dictionary<string, int>? Cargo
+        [property: JsonPropertyName("cargo")] Dictionary<string, int>? Cargo,
+        [property: JsonPropertyName("alternates")] string[]? Alternates
     );
 }
 
@@ -214,6 +226,8 @@ public sealed record ColonizationBuildCost(
     IReadOnlyDictionary<string, int> CommodityCosts
 )
 {
+    public IReadOnlyList<string> Alternates { get; init; } = [];
+
     public long TotalCargo => CommodityCosts.Values.Sum(value => (long)value);
 }
 

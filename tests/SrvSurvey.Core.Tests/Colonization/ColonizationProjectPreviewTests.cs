@@ -111,6 +111,26 @@ public sealed class ColonizationProjectPreviewTests
         Assert.Equal(pads, preview.Effects!.Pads);
     }
 
+    [Theory]
+    [InlineData("tellus_e", "Exploration Hub", 9923, "No landing pads")]
+    [InlineData("tellus_i", "Industrial Hub", 9753, "No landing pads")]
+    [InlineData("tellus", "Industrial Hub", 9753, "No landing pads")]
+    [InlineData("coriolis", "Coriolis Starport", 53723, "Small: 8, Medium: 11, Large: 5")]
+    [InlineData("orbis", "Orbis Starport", 209122, "Small: 8, Medium: 11, Large: 5")]
+    [InlineData("comos", "Tourist Settlement: Medium", 5692, "Small: 2, Medium: 0, Large: 1")]
+    public void ShowsCatalogEffectsAndHaulForTellusAndLegacyTypes(string layout, string name, int haul, string pads)
+    {
+        var preview = new ColonizationProjectPreview(
+            new(new ColonizationProject { BuildType = layout }, [], null),
+            DateTimeOffset.UnixEpoch
+        );
+
+        ColonizationBuildEffects effects = Assert.IsType<ColonizationBuildEffects>(preview.Effects);
+        Assert.Equal(name, effects.Name);
+        Assert.Equal(haul, effects.AverageHaul);
+        Assert.Equal(pads, effects.Pads);
+    }
+
     /// <summary>Legacy and renamed display keys represent the same stock, including non-build artifacts in carrier totals.</summary>
     [Fact]
     public void DoesNotDoubleCountRenamedCommodityAliases()

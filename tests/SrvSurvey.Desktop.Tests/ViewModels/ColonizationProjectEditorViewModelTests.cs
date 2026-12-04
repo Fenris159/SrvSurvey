@@ -68,6 +68,45 @@ public sealed partial class ColonizationProjectEditorViewModelTests
         Assert.False(editor.IsBuildSelectionEnabled);
     }
 
+    [Theory]
+    [InlineData("tellus_e", "tellus_e", "Tellus_e", "Test Cmdr")]
+    [InlineData("tellus_i", "molae", "Tellus_i", "Test Cmdr")]
+    [InlineData("tellus", "molae", "Tellus_i", "Test Cmdr")]
+    [InlineData("comos", "comus", "Comus", "Test Cmdr")]
+    [InlineData("coriolis", "no_truss", "no_truss", "Other Architect")]
+    [InlineData("orbis", "apollo", "Apollo", "Other Architect")]
+    public async Task PlannedSitesSelectTheCanonicalBuildAndLayout(
+        string siteType,
+        string buildType,
+        string layout,
+        string architect
+    )
+    {
+        var client = new StubRavenColonialClient
+        {
+            Architect = architect,
+            Sites =
+            [
+                new()
+                {
+                    Id = "site-1",
+                    Name = "Hope",
+                    BodyNumber = 7,
+                    BuildType = siteType,
+                    Status = ColonizationSystemSiteStatus.Plan,
+                },
+            ],
+        };
+        ColonizationProjectEditorViewModel editor = Create(client);
+        editor.UpdateContext(ReadyContext());
+
+        await editor.PrepareAsync();
+
+        Assert.True(editor.IsPlannedSiteSelected);
+        Assert.Equal(buildType, editor.SelectedBuild?.Build.BuildType);
+        Assert.Equal(layout, editor.SelectedLayout);
+    }
+
     [Fact]
     public async Task MissingRavenArchitectFallsBackToTheEditableCommanderName()
     {

@@ -148,8 +148,8 @@ public sealed class ColonizationNexusDetailViewModel : WorkspaceObservable
 
     internal static string BuildName(ColonizationBuildCatalog catalog, string type)
     {
-        IReadOnlyList<ColonizationBuildCost> layouts = catalog.FindByLayout(type);
-        return (layouts.Count > 0 ? layouts[0] : catalog.FindByBuildType(type))?.DisplayName ?? type;
+        catalog.TryResolveSiteBuildType(type, out ColonizationBuildCost? build);
+        return build?.DisplayName ?? type;
     }
 }
 

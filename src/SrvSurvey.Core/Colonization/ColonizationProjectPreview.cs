@@ -183,7 +183,8 @@ public sealed partial class ColonizationProjectPreview
     /// <summary>Combines Raven effects with layout-specific pad counts and the commodity catalog's current reference haul.</summary>
     internal static ColonizationBuildEffects? ResolveEffects(string buildType)
     {
-        string layout = ColonizationBuildCatalog.NormalizeSiteBuildTypeKey(buildType).ToLowerInvariant();
+        BuildCatalog.TryResolveSiteBuildType(buildType, out ColonizationBuildCost? cost, out string canonicalBuildType);
+        string layout = canonicalBuildType.ToLowerInvariant();
         ColonizationBuildEffects? effects = BuildEffects.FirstOrDefault(build =>
             build.Layouts.Contains(layout, StringComparer.OrdinalIgnoreCase)
         );
@@ -191,13 +192,12 @@ public sealed partial class ColonizationProjectPreview
         {
             return null;
         }
-        IReadOnlyList<ColonizationBuildCost> costs = BuildCatalog.FindByLayout(layout);
         return effects with
         {
             Pads = effects.LandingPads.GetValueOrDefault(layout) is { Length: 3 } pads
                 ? $"Small: {pads[0]}, Medium: {pads[1]}, Large: {pads[2]}"
                 : "No landing pads",
-            AverageHaul = costs.Count > 0 ? costs[0].TotalCargo : effects.AverageHaul,
+            AverageHaul = cost?.TotalCargo ?? effects.AverageHaul,
         };
     }
 

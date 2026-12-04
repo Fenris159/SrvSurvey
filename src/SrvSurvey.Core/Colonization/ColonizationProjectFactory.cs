@@ -16,7 +16,8 @@ public sealed class ColonizationProjectFactory
     )
     {
         ArgumentNullException.ThrowIfNull(draft);
-        List<string> errors = Validate(draft, dock, depot);
+        bool knownBuildType = buildCatalog.TryResolveSiteBuildType(draft.BuildType, out _, out string buildType);
+        List<string> errors = Validate(draft, dock, depot, knownBuildType);
         if (errors.Count > 0 || dock is null || depot is null)
         {
             return new ColonizationProjectCreateResult(null, errors);
@@ -32,7 +33,7 @@ public sealed class ColonizationProjectFactory
         return new ColonizationProjectCreateResult(
             new ColonizationProjectCreate
             {
-                BuildType = draft.BuildType.Trim().ToLowerInvariant(),
+                BuildType = buildType.ToLowerInvariant(),
                 BuildName = draft.BuildName.Trim(),
                 ArchitectName = NormalizeOptional(draft.ArchitectName),
                 FactionName = NormalizeOptional(dock.FactionName),
@@ -57,17 +58,18 @@ public sealed class ColonizationProjectFactory
         );
     }
 
-    private List<string> Validate(
+    private static List<string> Validate(
         ColonizationProjectDraft draft,
         ColonizationDockingSnapshot? dock,
-        ColonizationConstructionDepotSnapshot? depot
+        ColonizationConstructionDepotSnapshot? depot,
+        bool knownBuildType
     )
     {
         var errors = new List<string>();
         ValidateCommander(draft, errors);
         ValidateDock(dock, errors);
         ValidateDepot(dock, depot, errors);
-        ValidateProjectIdentity(draft, dock, errors);
+        ValidateProjectIdentity(draft, dock, errors, knownBuildType);
         ValidateCoordinates(draft, errors);
         return errors;
     }
@@ -132,10 +134,11 @@ public sealed class ColonizationProjectFactory
         }
     }
 
-    private void ValidateProjectIdentity(
+    private static void ValidateProjectIdentity(
         ColonizationProjectDraft draft,
         ColonizationDockingSnapshot? dock,
-        List<string> errors
+        List<string> errors,
+        bool knownBuildType
     )
     {
         if (string.IsNullOrWhiteSpace(draft.BuildName))
@@ -153,13 +156,7 @@ public sealed class ColonizationProjectFactory
             errors.Add("This field is required.");
         }
 
-        if (
-            string.IsNullOrWhiteSpace(draft.BuildType)
-            || (
-                buildCatalog.FindByLayout(draft.BuildType).Count == 0
-                && buildCatalog.FindByBuildType(draft.BuildType) is null
-            )
-        )
+        if (!knownBuildType)
         {
             errors.Add("Select a known colonisation build layout.");
         }

@@ -320,6 +320,25 @@ public sealed partial class ColonizationSystemEditorViewModelTests
     }
 
     [Fact]
+    public void CatalogBuildTypeChoicesOfferBothTellusLayoutsAndExcludeLegacyAliases()
+    {
+        IReadOnlyList<ColonizationSiteBuildTypeChoice> choices = ColonizationSiteBuildTypeChoice.FromCatalog(
+            ColonizationBuildCatalog.LoadEmbedded()
+        );
+
+        Assert.Equal(
+            "Tellus_e — Exploration Hub",
+            Assert.Single(choices, choice => choice.Value == "Tellus_e").SelectionLabel
+        );
+        Assert.Equal(
+            "Tellus_i — Industrial Hub",
+            Assert.Single(choices, choice => choice.Value == "Tellus_i").SelectionLabel
+        );
+        string[] aliases = ["tellus", "comos", "coriolis", "no truss", "orbis"];
+        Assert.DoesNotContain(choices, choice => aliases.Contains(choice.Value, StringComparer.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task ConcurrentSameFieldChangeBlocksPublish()
     {
         ColonizationSystemRecord original = System();

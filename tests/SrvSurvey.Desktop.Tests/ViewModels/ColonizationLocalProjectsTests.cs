@@ -7,6 +7,18 @@ namespace SrvSurvey.Desktop.Tests.ViewModels;
 
 public sealed partial class ColonizationViewModelTests
 {
+    [Fact]
+    public async Task ProjectsDisplayTheFacilityNameForALegacyBuildType()
+    {
+        var client = new StubRavenColonialClient
+        {
+            Workspace = new([Project("legacy", "Legacy Hub", 100) with { BuildType = "tellus" }], [], null, []),
+        };
+        using ColonizationViewModel model = await LocalScopeModel(client);
+
+        Assert.Equal("Industrial Hub (tellus)", Assert.Single(model.Projects).TypeDescription);
+    }
+
     /// <summary>Cancelling a retained-project read cannot replace an unsaved Show selection with server state.</summary>
     [Fact]
     public async Task CancelledRetainedProjectRefreshPreservesUnsavedSelectionForSave()

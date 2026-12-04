@@ -893,13 +893,18 @@ public sealed partial class ColonizationProjectEditorViewModel : INotifyProperty
             return false;
         }
 
-        if (!buildCatalog.TryResolveSiteBuildType(site.BuildType, out ColonizationBuildCost? build) || build is null)
+        if (
+            !buildCatalog.TryResolveSiteBuildType(
+                site.BuildType,
+                out ColonizationBuildCost? build,
+                out string resolvedLayout
+            )
+        )
         {
             StatusMessage = $"The planned site layout '{site.BuildType}' is not in the local build catalog.";
             return false;
         }
 
-        string resolvedLayout = ColonizationBuildCatalog.NormalizeSiteBuildTypeKey(site.BuildType);
         selectedLocation = build.Location;
         OnPropertyChanged(nameof(SelectedLocation));
         UpdateBuildOptions();
@@ -908,19 +913,14 @@ public sealed partial class ColonizationProjectEditorViewModel : INotifyProperty
         );
         OnPropertyChanged(nameof(SelectedBuild));
         UpdateLayouts();
-        selectedLayout = Layouts.FirstOrDefault(layout =>
-            string.Equals(layout, site.BuildType, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(layout, resolvedLayout, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(
-                ColonizationBuildCatalog.NormalizeSiteBuildTypeKey(layout),
-                resolvedLayout,
-                StringComparison.OrdinalIgnoreCase
-            )
-        );
-        if (selectedLayout is null && Layouts.Count > 0)
-        {
-            selectedLayout = Layouts[0];
-        }
+        selectedLayout =
+            Layouts.FirstOrDefault(layout =>
+                string.Equals(
+                    ColonizationBuildCatalog.NormalizeSiteBuildTypeKey(layout),
+                    resolvedLayout,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            ) ?? selectedLayout;
 
         OnPropertyChanged(nameof(SelectedLayout));
         ApplyAutomaticBody(site);

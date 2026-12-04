@@ -1562,9 +1562,7 @@ public sealed partial class ColonizationViewModel : INotifyPropertyChanged, IDis
 
     private ColonizationProjectRowViewModel CreateRow(ColonizationProject project)
     {
-        IReadOnlyList<ColonizationBuildCost> matchingBuilds = buildCatalog.FindByLayout(project.BuildType);
-        ColonizationBuildCost? build =
-            (matchingBuilds.Count > 0 ? matchingBuilds[0] : null) ?? buildCatalog.FindByBuildType(project.BuildType);
+        buildCatalog.TryResolveSiteBuildType(project.BuildType, out ColonizationBuildCost? build);
         string fleetCarrierType = project.IsFleetCarrierLoading ? "Fleet Carrier loading" : project.BuildType;
         string type = build is null ? fleetCarrierType : $"{build.DisplayName} ({project.BuildType})";
         return new ColonizationProjectRowViewModel(

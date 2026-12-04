@@ -28,6 +28,20 @@ public sealed class ColonizationProjectFactoryTests
         Assert.Equal("Test System 3", project.BodyName);
     }
 
+    [Theory]
+    [InlineData("Tellus_e", "tellus_e")]
+    [InlineData("Tellus_i", "tellus_i")]
+    [InlineData("tellus", "tellus_i")]
+    [InlineData("orbis", "apollo")]
+    [InlineData("Artemis", "artemis")]
+    public void PublishesCanonicalBuildType(string input, string expected)
+    {
+        ColonizationProjectCreateResult result = factory.Create(Draft() with { BuildType = input }, Dock(), Depot());
+
+        Assert.True(result.IsValid);
+        Assert.Equal(expected, result.Project?.BuildType);
+    }
+
     [Fact]
     public void UnknownBodyIdPublishesTheRequiredBodyName()
     {

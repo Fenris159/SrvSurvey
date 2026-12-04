@@ -210,6 +210,19 @@ public sealed class ColonizationNexusViewModelTests
     }
 
     [Fact]
+    public void NexusBuildRowDisplaysTheFacilityNameForALegacyType()
+    {
+        var row = new ColonizationNexusBuildRow(
+            new ColonizationProject { BuildType = "comos" },
+            "Test System",
+            ColonizationBuildCatalog.LoadEmbedded(),
+            _ => { }
+        );
+
+        Assert.Equal("Tourism Settlement - Medium", row.Type);
+    }
+
+    [Fact]
     public void DetailScopesExposeNeedsMembersAndExistingBuildPreviewAction()
     {
         ColonizationProject? opened = null;
