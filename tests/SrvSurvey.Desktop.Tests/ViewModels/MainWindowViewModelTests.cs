@@ -5874,6 +5874,98 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
+    public async Task LegacyFlushedTailPersistsToLegacyProfileWhenSwitchingToEmptyJournalSeries()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-legacy-tail-switch-{Guid.NewGuid():N}");
+        try
+        {
+            string journals = Path.Combine(root, "journals");
+            Directory.CreateDirectory(journals);
+            var paths = new AppDataPaths(
+                Path.Combine(root, "config"),
+                Path.Combine(root, "profile"),
+                Path.Combine(root, "cache"),
+                []
+            );
+            var profileStore = new CommanderProfileStore(paths.DataDirectory);
+            var switcher = new MutableGameWindowSwitcher { AvailableWindowCount = 1 };
+            var eddnPublisher = new RecordingEddnPublisher();
+            using MainWindowViewModel viewModel = MainWindowViewModelTestBuilder.Create(
+                journals,
+                builder =>
+                    builder.WithAppDataPaths(paths).WithGameWindowSwitcher(switcher).WithEddnPublisher(eddnPublisher)
+            );
+
+            // Legacy journal ends with an FSDJump lacking a trailing newline so it stays buffered until switch.
+            string legacyJournal = Path.Combine(journals, "Journal.2024-10-08T120000.01.log");
+            await File.WriteAllTextAsync(
+                legacyJournal,
+                "{\"timestamp\":\"2024-10-08T12:00:00Z\",\"event\":\"Fileheader\",\"part\":1,\"gameversion\":\"3.8.0.409\",\"build\":\"r289563/r0 \",\"Odyssey\":false}\n"
+                    + "{\"timestamp\":\"2024-10-08T12:00:01Z\",\"event\":\"Commander\",\"Name\":\"Drew\",\"FID\":\"F123\"}\n"
+                    + "{\"timestamp\":\"2024-10-08T12:00:02Z\",\"event\":\"LoadGame\",\"Commander\":\"Drew\",\"FID\":\"F123\",\"Horizons\":true}\n"
+                    + "{\"timestamp\":\"2024-10-08T12:00:03Z\",\"event\":\"Location\",\"StarSystem\":\"Sol\",\"SystemAddress\":10477373803,\"StarPos\":[0,0,0]}\n"
+                    + "{\"timestamp\":\"2024-10-08T12:01:00Z\",\"event\":\"FSDJump\",\"StarSystem\":\"Alpha Centauri\",\"SystemAddress\":200,\"StarPos\":[3.03,0.09,3.15],\"JumpDist\":4.38}"
+            );
+            await viewModel.RefreshAsync();
+            Assert.Equal("3.8.0.409", eddnPublisher.Calls[^1].GameVersion);
+
+            // Switching to an empty newer journal flushes the buffered Legacy FSDJump before changing files.
+            string nextJournal = Path.Combine(journals, "Journal.2026-11-17T180000.01.log");
+            await File.WriteAllTextAsync(nextJournal, string.Empty);
+            File.SetLastWriteTimeUtc(nextJournal, DateTime.UtcNow.AddSeconds(5));
+            await viewModel.RefreshAsync();
+
+            Assert.Null(eddnPublisher.Calls[^1].GameVersion);
+            Assert.Null(eddnPublisher.Calls[^1].GameBuild);
+            Assert.True(File.Exists(profileStore.GetProfilePath("F123", isOdyssey: false)));
+            Assert.False(File.Exists(profileStore.GetProfilePath("F123", isOdyssey: true)));
+            CommanderProfileLoadResult legacyProfile = await profileStore.LoadAsync("F123", isOdyssey: false);
+            Assert.True(legacyProfile.IsSuccess);
+            Assert.Equal(4.38, legacyProfile.Data!.Exploration.DistanceTravelled, precision: 2);
+
+            // Once the new journal writes a Live Fileheader, version/build and Live galaxy activate normally.
+            await File.WriteAllTextAsync(
+                nextJournal,
+                """
+                {"timestamp":"2026-11-17T18:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}
+                {"timestamp":"2026-11-17T18:00:01Z","event":"Commander","Name":"Drew","FID":"F123"}
+                {"timestamp":"2026-11-17T18:00:02Z","event":"LoadGame","Commander":"Drew","FID":"F123","Horizons":true,"Odyssey":true}
+                {"timestamp":"2026-11-17T18:00:03Z","event":"FSDJump","StarSystem":"Lave","SystemAddress":300,"StarPos":[75.75,48.75,70.75],"JumpDist":12.5}
+
+                """
+            );
+            await viewModel.RefreshAsync();
+            Assert.Equal("4.4.2.1", eddnPublisher.Calls[^1].GameVersion);
+            Assert.Equal("r339999/r0 ", eddnPublisher.Calls[^1].GameBuild);
+            Assert.True(File.Exists(profileStore.GetProfilePath("F123", isOdyssey: true)));
+            CommanderProfileLoadResult liveProfile = await profileStore.LoadAsync("F123", isOdyssey: true);
+            Assert.True(liveProfile.IsSuccess);
+            Assert.Equal(12.5, liveProfile.Data!.Exploration.DistanceTravelled, precision: 2);
+
+            // Switching directly to a populated new journal without a Fileheader resets version/build before its first event.
+            string thirdJournal = Path.Combine(journals, "Journal.2026-11-18T180000.01.log");
+            await File.WriteAllTextAsync(
+                thirdJournal,
+                """
+                {"timestamp":"2026-11-18T18:00:00Z","event":"Location","StarSystem":"Sol","SystemAddress":10477373803,"StarPos":[0,0,0]}
+
+                """
+            );
+            File.SetLastWriteTimeUtc(thirdJournal, DateTime.UtcNow.AddSeconds(10));
+            await viewModel.RefreshAsync();
+            Assert.Null(eddnPublisher.Calls[^1].GameVersion);
+            Assert.Null(eddnPublisher.Calls[^1].GameBuild);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
+        }
+    }
+
+    [Fact]
     public async Task CargoProjectionAppliesJournalDeltasAndRequiresFreshFileAfterAmbiguity()
     {
         string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-main-cargo-projection-{Guid.NewGuid():N}");

@@ -695,13 +695,31 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
     /// </summary>
     private void ApplyJournalSessionState(JournalMonitorUpdate update)
     {
-        ResetJournalMetadataIfSeriesChanged(update);
+        string? nextSeriesKey = JournalFilePart.GetSeriesKey(update.JournalPath);
+        string? journalDirectory = update.JournalPath is null ? null : Path.GetDirectoryName(update.JournalPath);
+        bool pendingSeriesReset = IsNewJournalSeriesTransition(update, nextSeriesKey);
 
         foreach (JournalEventEnvelope journalEvent in update.JournalEvents)
         {
+            if (pendingSeriesReset && !IsFlushedPreviousJournalEvent(journalEvent, journalDirectory, nextSeriesKey!))
+            {
+                state.Session.ResetJournalFileMetadata();
+                pendingSeriesReset = false;
+            }
+
             state.Session.Apply(journalEvent);
             state.RememberConsumedExplorationRecord(journalEvent);
             UpdateProviderCargoSessionBoundary(journalEvent);
+        }
+
+        if (pendingSeriesReset)
+        {
+            state.Session.ResetJournalFileMetadata();
+        }
+
+        if (nextSeriesKey is not null)
+        {
+            state.CurrentJournalSeriesKey = nextSeriesKey;
         }
 
         shell.UpdateSystemBodyDataGameSessionConfirmation(update);
@@ -722,17 +740,44 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
             return;
         }
 
-        bool changedJournalSeries =
-            state.CurrentJournalSeriesKey is not null
-            && !string.Equals(state.CurrentJournalSeriesKey, journalSeriesKey, StringComparison.Ordinal);
+        bool shouldReset = IsNewJournalSeriesTransition(update, journalSeriesKey);
         state.CurrentJournalSeriesKey = journalSeriesKey;
-        if (
-            changedJournalSeries
-            && !(update.JournalEvents.Count > 0 && update.JournalEvents[0].IsVerifiedJournalContinuation)
-        )
+        if (shouldReset)
         {
             state.Session.ResetJournalFileMetadata();
         }
+    }
+
+    private bool IsNewJournalSeriesTransition(JournalMonitorUpdate update, string? nextSeriesKey) =>
+        nextSeriesKey is not null
+        && state.CurrentJournalSeriesKey is not null
+        && !string.Equals(state.CurrentJournalSeriesKey, nextSeriesKey, StringComparison.Ordinal)
+        && !(update.JournalEvents.Count > 0 && update.JournalEvents[0].IsVerifiedJournalContinuation);
+
+    private static bool IsFlushedPreviousJournalEvent(
+        JournalEventEnvelope journalEvent,
+        string? journalDirectory,
+        string nextSeriesKey
+    )
+    {
+        string? identity = journalEvent.SourceRecordIdentity;
+        if (string.IsNullOrEmpty(identity))
+        {
+            return false;
+        }
+
+        int colonIndex = identity.LastIndexOf(':');
+        if (colonIndex <= 0)
+        {
+            return false;
+        }
+
+        string sourceName = identity[..colonIndex];
+        string sourcePath = string.IsNullOrEmpty(journalDirectory)
+            ? sourceName
+            : Path.Combine(journalDirectory, sourceName);
+        string? eventSeriesKey = JournalFilePart.GetSeriesKey(sourcePath);
+        return eventSeriesKey is not null && !string.Equals(eventSeriesKey, nextSeriesKey, StringComparison.Ordinal);
     }
 
     /// <summary>Keeps the first gameplay end boundary closed until an actual gameplay session resumes.</summary>

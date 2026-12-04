@@ -79,12 +79,14 @@ public sealed class JournalSessionState
 
     public int UnhandledEventCount => ValidEventCount - RecognizedEventCount;
 
-    /// <summary>Clears per-journal version and expansion metadata before reading a different journal series.</summary>
+    /// <summary>
+    /// Clears per-journal version and expansion metadata before reading a different journal series,
+    /// leaving <see cref="IsLegacy"/> intact until the new journal's <c>Fileheader</c> establishes the galaxy.
+    /// </summary>
     public void ResetJournalFileMetadata()
     {
         GameVersion = null;
         GameBuild = null;
-        IsLegacy = null;
         IsOdyssey = null;
         IsHorizons = null;
     }

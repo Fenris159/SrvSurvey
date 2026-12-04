@@ -118,7 +118,7 @@ public sealed class JournalSessionStateTests
         state.ResetJournalFileMetadata();
         Assert.Null(state.GameVersion);
         Assert.Null(state.GameBuild);
-        Assert.Null(state.IsLegacy);
+        Assert.False(state.IsLegacy);
         Assert.Null(state.IsOdyssey);
         Assert.Null(state.IsHorizons);
     }

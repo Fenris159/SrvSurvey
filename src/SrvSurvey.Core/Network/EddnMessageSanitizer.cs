@@ -1662,7 +1662,7 @@ internal static class EddnMessageSanitizer
             case BigInteger big when big == ulong.MaxValue:
                 isUInt64Max = true;
                 return true;
-            case BigInteger big when big >= long.MinValue && big <= long.MaxValue:
+            case BigInteger big when big.CompareTo(long.MinValue) >= 0 && big.CompareTo(long.MaxValue) <= 0:
                 result = (long)big;
                 return true;
             default:
