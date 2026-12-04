@@ -842,6 +842,20 @@ public sealed class EddnValidationRegressionTests
         );
         Assert.Equal("Sol", saa!.message.Value<string>("StarSystem"));
         Assert.Equal([0.0, 0.0, 0.0], saa.message["StarPos"]!.Values<double>());
+
+        var malformedStarPosLocation = JObject.Parse(
+            """{"timestamp":"2026-11-17T12:00:06Z","event":"Location","StarSystem":"Test A","SystemAddress":123,"StarPos":[9,null,8,7]}"""
+        );
+        Assert.True(
+            EddnMessageSanitizer.tryBuildJournal(
+                malformedStarPosLocation,
+                Context(),
+                out EddnPreparedMessage? correctedLocation,
+                out reason
+            ),
+            reason
+        );
+        Assert.Equal([1.5, -2.0, 3.0], correctedLocation!.message["StarPos"]!.Values<double>());
     }
 
     [Fact]

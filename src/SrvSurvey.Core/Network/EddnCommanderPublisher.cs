@@ -98,7 +98,7 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
                 if (
                     disposed
                     || string.IsNullOrWhiteSpace(request.FrontierId)
-                    || (explicitConsentGeneration != seenConsentGeneration && !enabled && request.Enabled)
+                    || (explicitConsentGeneration != seenConsentGeneration && request.Enabled != enabled)
                 )
                 {
                     return Task.FromResult(EddnPublicationResult.Empty);

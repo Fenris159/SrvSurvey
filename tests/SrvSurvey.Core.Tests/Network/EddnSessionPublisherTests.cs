@@ -250,8 +250,16 @@ public sealed class EddnSessionPublisherTests
             await session.WaitForCompanionReadsAsync();
         }
 
-        Assert.Equal(2, sink.Messages.Count(message => message.Prepared.eventName == "Market"));
-        Assert.Equal(2, sink.Messages.Count(message => message.Prepared.eventName == "NavRoute"));
+        Assert.Equal(
+            ["2026-11-17T12:00:00Z", "2026-11-17T12:55:00Z"],
+            sink.Messages.Where(message => message.Prepared.eventName == "Market")
+                .Select(message => message.Prepared.message.Value<string>("timestamp"))
+        );
+        Assert.Equal(
+            ["Test A", "Sol"],
+            sink.Messages.Where(message => message.Prepared.eventName == "NavRoute")
+                .Select(message => ((JArray)message.Prepared.message["Route"]!)[0].Value<string>("StarSystem"))
+        );
     }
 
     [Fact]
@@ -379,18 +387,17 @@ public sealed class EddnSessionPublisherTests
         );
         await readerStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-        // A raw part:2 header without a verified journal series must reset and cancel the in-flight companion read.
+        // A raw live part:2 header without a verified journal series must independently reset and cancel the in-flight read.
         session.Apply(
             Request(
                 Event(
-                    """{"timestamp":"2026-11-17T12:05:00Z","event":"Fileheader","part":2,"gameversion":"4.4.1.0","build":"r332668/r0 ","Odyssey":true}"""
-                ),
-                // A LoadGame with a different live build must not overwrite Fileheader's known-beta pair.
-                Event(
-                    """{"timestamp":"2026-11-17T12:05:01Z","event":"LoadGame","Commander":"Test Cmdr","gameversion":"4.4.2.1","build":"r339999/r0 ","Horizons":true,"Odyssey":true}"""
+                    """{"timestamp":"2026-11-17T12:05:00Z","event":"Fileheader","part":2,"gameversion":"4.4.2.2","build":"r340000/r0 ","Odyssey":true}"""
                 ),
                 Event(
-                    """{"timestamp":"2026-11-17T12:05:02Z","event":"Location","StarSystem":"Beta System","SystemAddress":555,"StarPos":[1,2,3]}"""
+                    """{"timestamp":"2026-11-17T12:05:01Z","event":"LoadGame","Commander":"Test Cmdr","gameversion":"4.0.0.1809","build":"r305000/r0 ","Horizons":true,"Odyssey":true}"""
+                ),
+                Event(
+                    """{"timestamp":"2026-11-17T12:05:02Z","event":"Location","StarSystem":"Live Part 2","SystemAddress":555,"StarPos":[1,2,3]}"""
                 )
             ),
             CancellationToken.None
@@ -399,27 +406,28 @@ public sealed class EddnSessionPublisherTests
         await session.WaitForCompanionReadsAsync();
 
         Assert.True(cancelled);
-        Assert.Empty(sink.Messages);
+        RecordedMessage live = Assert.Single(sink.Messages);
+        Assert.Equal("Location", live.Prepared.eventName);
+        Assert.Equal("4.4.2.2", live.Header.gameversion);
+        Assert.Equal("r340000/r0 ", live.Header.gamebuild);
 
-        // Switching to a live Fileheader restores publishing and keeps Fileheader version/build authoritative over LoadGame.
+        // Separately, a beta Fileheader keeps its version/build and beta suppression even if LoadGame supplies a live build.
+        sink.Messages.Clear();
         session.Apply(
             Request(
                 Event(
-                    """{"timestamp":"2026-11-17T12:10:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                    """{"timestamp":"2026-11-17T12:10:00Z","event":"Fileheader","part":1,"gameversion":"4.4.1.0","build":"r332668/r0 ","Odyssey":true}"""
                 ),
                 Event(
-                    """{"timestamp":"2026-11-17T12:10:01Z","event":"LoadGame","Commander":"Test Cmdr","gameversion":"4.0.0.1809","build":"r305000/r0 ","Horizons":true,"Odyssey":true}"""
+                    """{"timestamp":"2026-11-17T12:10:01Z","event":"LoadGame","Commander":"Test Cmdr","gameversion":"4.4.2.1","build":"r339999/r0 ","Horizons":true,"Odyssey":true}"""
                 ),
                 Event(
-                    """{"timestamp":"2026-11-17T12:10:02Z","event":"Location","StarSystem":"Live System","SystemAddress":777,"StarPos":[4,5,6]}"""
+                    """{"timestamp":"2026-11-17T12:10:02Z","event":"Location","StarSystem":"Beta System","SystemAddress":777,"StarPos":[4,5,6]}"""
                 )
             ),
             CancellationToken.None
         );
-
-        RecordedMessage live = Assert.Single(sink.Messages);
-        Assert.Equal("4.4.2.1", live.Header.gameversion);
-        Assert.Equal("r339999/r0 ", live.Header.gamebuild);
+        Assert.Empty(sink.Messages);
     }
 
     [Fact]
@@ -790,6 +798,54 @@ public sealed class EddnSessionPublisherTests
         Assert.Empty(sink.Messages);
     }
 
+    [Fact]
+    public void RejectedJumpClearsTrackedSystemSoReturningUpdatesArrivalTimestamp()
+    {
+        var sink = new RecordingSink();
+        using EddnSessionPublisher session = CreateSession(sink);
+        session.SetEnabled(true);
+
+        session.Apply(
+            Request(
+                Event(
+                    """{"timestamp":"2026-11-17T18:00:00Z","event":"Location","StarSystem":"Alpha","SystemAddress":100,"StarPos":[1,2,3]}"""
+                ),
+                // Non-Sol [0,0,0] jump is rejected and must clear prior system/arrival state.
+                Event(
+                    """{"timestamp":"2026-11-17T18:05:00Z","event":"FSDJump","StarSystem":"Broken","SystemAddress":200,"StarPos":[0,0,0]}"""
+                )
+            ),
+            CancellationToken.None
+        );
+
+        DateTimeOffset returnTime = new(2026, 11, 17, 18, 10, 0, TimeSpan.Zero);
+        session.Apply(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T18:10:00Z","event":"FSDJump","StarSystem":"Alpha","SystemAddress":100,"StarPos":[1,2,3]}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:10:00Z","event":"CodexEntry","System":"Alpha","SystemAddress":100,"EntryID":10,"Name":"$Codex_Ent_Bacterial_01_Name;","Region":"$Codex_RegionName_18;","Category":"$Codex_Category_Biology;","SubCategory":"$Codex_SubCategory_Organic_Structures;"}"""
+                    ),
+                ],
+                Status = new EliteStatus { Timestamp = returnTime, BodyName = "Stale Body" },
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                GameVersion = "4.1",
+                GameBuild = "r1",
+            },
+            CancellationToken.None
+        );
+
+        RecordedMessage codex = Assert.Single(sink.Messages, m => m.Prepared.eventName == "CodexEntry");
+        Assert.False(codex.Prepared.message.ContainsKey("BodyName"));
+    }
+
     private static EddnSessionPublisher CreateSession(
         RecordingSink sink,
         Func<string, JObject, CancellationToken, Task<EddnCompanionReadResult>>? companionReader = null,
@@ -841,13 +897,20 @@ public sealed class EddnSessionPublisherTests
             UploadPayloadHeader header,
             long expectedGeneration,
             string eventName,
+            out Guid messageId,
             Action? rejected = null
         )
         {
-            Messages.Add(new RecordedMessage(prepared, header.clone()));
+            messageId = Guid.NewGuid();
+            Messages.Add(new RecordedMessage(messageId, prepared, header.clone()));
             return true;
+        }
+
+        public void DiscardPendingMessages(IReadOnlyCollection<Guid> messageIds)
+        {
+            Messages.RemoveAll(message => messageIds.Contains(message.Id));
         }
     }
 
-    private sealed record RecordedMessage(EddnPreparedMessage Prepared, UploadPayloadHeader Header);
+    private sealed record RecordedMessage(Guid Id, EddnPreparedMessage Prepared, UploadPayloadHeader Header);
 }

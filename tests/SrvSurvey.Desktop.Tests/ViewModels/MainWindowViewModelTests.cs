@@ -5842,6 +5842,7 @@ public sealed class MainWindowViewModelTests
                 {"timestamp":"2026-11-17T18:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}
                 {"timestamp":"2026-11-17T18:00:01Z","event":"Commander","Name":"Drew","FID":"F123"}
                 {"timestamp":"2026-11-17T18:00:02Z","event":"LoadGame","Commander":"Drew","FID":"F123","Horizons":true,"Odyssey":true}
+                {"timestamp":"2026-11-17T18:59:59Z","event":"Continued","Part":2}
 
                 """
             );
@@ -5849,20 +5850,24 @@ public sealed class MainWindowViewModelTests
             Assert.Equal("4.4.2.1", eddnPublisher.Calls[^1].GameVersion);
             Assert.Equal("r339999/r0 ", eddnPublisher.Calls[^1].GameBuild);
 
-            // Continuing the same journal series (.02.log) preserves the session's game version and build.
+            // Continuing the same journal series (.02.log) preserves the session's game version and build even without re-supplying them.
             string continuationJournal = Path.Combine(journals, "Journal.2026-11-17T180000.02.log");
             await File.WriteAllTextAsync(
                 continuationJournal,
                 """
-                {"timestamp":"2026-11-17T19:00:00Z","event":"Fileheader","part":2,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}
+                {"timestamp":"2026-11-17T19:00:00Z","event":"Fileheader","part":2,"Odyssey":true}
                 {"timestamp":"2026-11-17T19:00:01Z","event":"Location","StarSystem":"Sol","SystemAddress":10477373803,"StarPos":[0,0,0]}
 
                 """
             );
             File.SetLastWriteTimeUtc(continuationJournal, DateTime.UtcNow.AddSeconds(10));
             await viewModel.RefreshAsync();
-            Assert.Equal("4.4.2.1", eddnPublisher.Calls[^1].GameVersion);
-            Assert.Equal("r339999/r0 ", eddnPublisher.Calls[^1].GameBuild);
+            EddnCall continuationCall = Assert.Single(
+                eddnPublisher.Calls,
+                call => call.Events.Any(e => e.EventName == "Location")
+            );
+            Assert.Equal("4.4.2.1", continuationCall.GameVersion);
+            Assert.Equal("r339999/r0 ", continuationCall.GameBuild);
         }
         finally
         {
@@ -6007,6 +6012,7 @@ public sealed class MainWindowViewModelTests
                     builder.WithAppDataPaths(paths).WithGameWindowSwitcher(switcher).WithEddnPublisher(eddnPublisher)
             );
             viewModel.NetworkPrivacy.EddnUploadEnabled = true;
+            viewModel.NetworkPrivacy.EdAstroUploadEnabled = true;
 
             DateTime baseTime = DateTime.UtcNow.AddMinutes(-5);
             // Start in a known-beta journal series (.01 -> .02 verified continuation) ending with an unterminated FSDJump.
@@ -6072,6 +6078,8 @@ public sealed class MainWindowViewModelTests
             );
             File.SetLastWriteTimeUtc(liveJournal, baseTime.AddSeconds(40));
             await viewModel.RefreshAsync();
+            await eddnPublisher.FlushAsync();
+            Assert.Single(uploadedPayloads);
 
             string secondLiveJournal = Path.Combine(journals, "Journal.2026-11-17T181000.01.log");
             await File.WriteAllTextAsync(
@@ -6170,6 +6178,7 @@ public sealed class MainWindowViewModelTests
                         .WithEdAstroPublisher(edAstroRecorder)
             );
             viewModel.NetworkPrivacy.EddnUploadEnabled = true;
+            viewModel.NetworkPrivacy.EdAstroUploadEnabled = true;
 
             DateTime baseTime = DateTime.UtcNow.AddMinutes(-5);
             // Folder A has a beta journal ending with an unterminated FSDJump.
@@ -6217,6 +6226,8 @@ public sealed class MainWindowViewModelTests
             );
             File.SetLastWriteTimeUtc(journalB, baseTime.AddSeconds(20));
             await viewModel.RefreshAsync();
+            await eddnPublisher.FlushAsync();
+            Assert.Single(eddnPayloads);
             edAstroRecorder.Calls.Clear();
             eddnPayloads.Clear();
 
@@ -6249,11 +6260,12 @@ public sealed class MainWindowViewModelTests
             File.SetLastWriteTimeUtc(emptyJournalB3, baseTime.AddSeconds(50));
             await viewModel.RefreshAsync();
 
-            // EDAstro must receive the flushed ScanOrganic under folder B's prior Odyssey session (IsOdyssey == true).
+            // EDAstro must receive the flushed ScanOrganic under folder B's prior Odyssey session with publishing enabled.
             EdAstroApplyRequest flushedCall = Assert.Single(
                 edAstroRecorder.Calls,
                 call => call.JournalEvents.Any(e => e.EventName == "ScanOrganic")
             );
+            Assert.True(flushedCall.AllowPublishing);
             Assert.True(flushedCall.IsOdyssey);
             Assert.Equal(journalB2, flushedCall.JournalPath);
         }

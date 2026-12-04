@@ -1338,10 +1338,10 @@ public sealed class EddnPublisherTests
                 }
             );
 
-            // Writing Market.json after the switch must not be captured under Commander A's retired session.
+            // Writing a Market.json inside the 30-second window after the switch must not be captured under Commander A's retired session.
             await File.WriteAllTextAsync(
                 Path.Combine(journals, "Market.json"),
-                """{"timestamp":"2026-11-17T12:01:05Z","event":"Market","MarketID":128000123,"StationName":"Port B","StationType":"Orbis","StarSystem":"System B","Items":[]}"""
+                """{"timestamp":"2026-11-17T12:00:10Z","event":"Market","MarketID":128000123,"StationName":"Port B","StationType":"Orbis","StarSystem":"System B","Items":[]}"""
             );
 
             // Clearing identity also retires the active session safely without touching durable items.
@@ -1360,6 +1360,119 @@ public sealed class EddnPublisherTests
                 Directory.Delete(root, recursive: true);
             }
         }
+    }
+
+    [Fact]
+    public async Task LateBetaDetectionDiscardsEarlierUnverifiedSessionUploadsWithoutRemovingPriorLiveSessionUploads()
+    {
+        var requests = new List<RecordedRequest>();
+        using EddnPublisher publisher = CreatePublisher(requests);
+
+        // First: a live session queues a durable Location that stays pending in the outbox.
+        await publisher.ApplyAsync(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T17:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.2.1","build":"r339999/r0 ","Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T17:00:01Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","Horizons":true,"Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T17:00:02Z","event":"Location","StarSystem":"Prior Live System","SystemAddress":101,"StarPos":[1,2,3]}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                JournalPath = Path.Combine(Path.GetTempPath(), "Journal.2026-11-17T170000.01.log"),
+            }
+        );
+
+        // Second: a new session starts with a build-less 4.4.1.0 Fileheader and accepts a Location before LoadGame arrives.
+        string betaJournal = Path.Combine(Path.GetTempPath(), "Journal.2026-11-17T180000.01.log");
+        await publisher.ApplyAsync(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T18:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.1.0","Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T18:00:01Z","event":"Location","StarSystem":"Unverified Beta System","SystemAddress":202,"StarPos":[4,5,6]}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                JournalPath = betaJournal,
+            }
+        );
+        Assert.Equal(2, publisher.PendingCount);
+
+        // LoadGame later confirms the known-beta build r332668/r0; the beta Location must be removed from the outbox
+        // while the earlier live session's durable upload remains intact.
+        await publisher.ApplyAsync(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T18:00:02Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","build":"r332668/r0 ","Horizons":true,"Odyssey":true}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                JournalPath = betaJournal,
+            }
+        );
+        await publisher.ProcessPendingAsync();
+
+        RecordedRequest uploaded = Assert.Single(requests);
+        Assert.Contains("\"Prior Live System\"", uploaded.Content, StringComparison.Ordinal);
+        Assert.DoesNotContain("Unverified Beta System", uploaded.Content, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task LateBetaDetectionInSameBatchDiscardsUnverifiedSessionUploads()
+    {
+        List<RecordedRequest> requests = [];
+        using EddnPublisher publisher = CreatePublisher(requests);
+
+        string betaJournal = Path.Combine(Path.GetTempPath(), "Journal.2026-11-17T190000.01.log");
+        await publisher.ApplyAsync(
+            new EddnApplyRequest
+            {
+                JournalEvents =
+                [
+                    Event(
+                        """{"timestamp":"2026-11-17T19:00:00Z","event":"Fileheader","part":1,"gameversion":"4.4.1.0","Odyssey":true}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T19:00:01Z","event":"Location","StarSystem":"Same Batch Beta System","SystemAddress":303,"StarPos":[7,8,9]}"""
+                    ),
+                    Event(
+                        """{"timestamp":"2026-11-17T19:00:02Z","event":"LoadGame","Commander":"Test Cmdr","FID":"F123","build":"r332668/r0 ","Horizons":true,"Odyssey":true}"""
+                    ),
+                ],
+                Enabled = true,
+                AllowPublishing = true,
+                CommanderName = "Test Cmdr",
+                FrontierId = "F123",
+                JournalPath = betaJournal,
+            }
+        );
+        await publisher.ProcessPendingAsync();
+
+        Assert.Equal(0, publisher.PendingCount);
+        Assert.Empty(requests);
     }
 
     [Fact]

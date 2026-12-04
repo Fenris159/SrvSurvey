@@ -55,6 +55,7 @@ internal sealed class EddnSessionPublisher : IDisposable
     private CancellationTokenSource companionActivity = new();
     private readonly List<JObject> pendingSignals = [];
     private readonly List<string> pendingSignalIdentities = [];
+    private readonly List<Guid> unverifiedBuildMessageIds = [];
     private readonly Dictionary<string, (string Value, DateTimeOffset? Timestamp)> stationSignatures = new(
         StringComparer.Ordinal
     );
@@ -442,6 +443,7 @@ internal sealed class EddnSessionPublisher : IDisposable
     )
     {
         bool cancelCompanionReads = false;
+        Guid[]? betaDiscardIds = null;
         CapturedEventState? captured;
         if (eventName is FileheaderEvent or LoadGameEvent)
         {
@@ -453,7 +455,8 @@ internal sealed class EddnSessionPublisher : IDisposable
                     request,
                     isVerifiedContinuation,
                     requestJournalPart,
-                    out cancelCompanionReads
+                    out cancelCompanionReads,
+                    out betaDiscardIds
                 );
             }
         }
@@ -465,8 +468,14 @@ internal sealed class EddnSessionPublisher : IDisposable
                 request,
                 isVerifiedContinuation,
                 requestJournalPart,
-                out cancelCompanionReads
+                out cancelCompanionReads,
+                out betaDiscardIds
             );
+        }
+
+        if (betaDiscardIds is { Length: > 0 })
+        {
+            sink.DiscardPendingMessages(betaDiscardIds);
         }
 
         if (cancelCompanionReads)
@@ -483,10 +492,12 @@ internal sealed class EddnSessionPublisher : IDisposable
         EddnApplyRequest request,
         bool isVerifiedContinuation,
         int? requestJournalPart,
-        out bool cancelCompanionReads
+        out bool cancelCompanionReads,
+        out Guid[]? betaDiscardIds
     )
     {
         cancelCompanionReads = false;
+        betaDiscardIds = null;
         lock (sync)
         {
             if (disposed || !accepting)
@@ -509,11 +520,22 @@ internal sealed class EddnSessionPublisher : IDisposable
                 location = eventLocation;
                 ClearTrackedBodyLocked();
             }
+            else if (eventName is "FSDJump" or "CarrierJump" or "Location")
+            {
+                location = null;
+                systemEnteredAt = null;
+                ClearTrackedBodyLocked();
+            }
 
             currentStatus = request.AllowSharedData ? request.Status : null;
             UpdateBodyContextLocked(raw);
             statusBodyName = IsStatusBodyCurrent(eventTimestamp) ? currentStatus?.BodyName : null;
-            cancelCompanionReads = UpdateSessionMetadataLocked(raw, isVerifiedContinuation, requestJournalPart);
+            cancelCompanionReads = UpdateSessionMetadataLocked(
+                raw,
+                isVerifiedContinuation,
+                requestJournalPart,
+                out betaDiscardIds
+            );
             if (confirmedBetaClient)
             {
                 signalBatch = null;
@@ -793,15 +815,47 @@ internal sealed class EddnSessionPublisher : IDisposable
     {
         lock (enqueueSync)
         {
+            bool trackForLateBeta;
             lock (sync)
             {
                 if (!allowDisposedBatch && !IsCurrentSessionLocked(expectedSessionGeneration))
                 {
                     return false;
                 }
+
+                trackForLateBeta = string.IsNullOrEmpty(gameVersion) || string.IsNullOrEmpty(gameBuild);
             }
 
-            return sink.TryEnqueue(prepared, capturedHeader, expectedIngestionGeneration, prepared.eventName, rejected);
+            if (
+                !sink.TryEnqueue(
+                    prepared,
+                    capturedHeader,
+                    expectedIngestionGeneration,
+                    prepared.eventName,
+                    out Guid messageId,
+                    rejected
+                )
+            )
+            {
+                return false;
+            }
+
+            if (trackForLateBeta && messageId != Guid.Empty)
+            {
+                lock (sync)
+                {
+                    if (
+                        !disposed
+                        && !confirmedBetaClient
+                        && (string.IsNullOrEmpty(gameVersion) || string.IsNullOrEmpty(gameBuild))
+                    )
+                    {
+                        unverifiedBuildMessageIds.Add(messageId);
+                    }
+                }
+            }
+
+            return true;
         }
     }
 
@@ -951,7 +1005,7 @@ internal sealed class EddnSessionPublisher : IDisposable
     private void QueueCompanionMessage(EddnPreparedMessage prepared, CompanionCandidate candidate, string eventName)
     {
         CompanionSignature signature = GetCompanionSignature(prepared);
-        if (!ReserveSignature(signature))
+        if (!ReserveSignature(signature, candidate.SessionGeneration))
         {
             return;
         }
@@ -1003,11 +1057,11 @@ internal sealed class EddnSessionPublisher : IDisposable
         return marketId.Status == MarketIdStatus.Valid ? marketId.Value.ToString(CultureInfo.InvariantCulture) : "0";
     }
 
-    private bool ReserveSignature(CompanionSignature signature)
+    private bool ReserveSignature(CompanionSignature signature, long expectedSessionGeneration)
     {
         lock (sync)
         {
-            if (disposed || !accepting)
+            if (!IsCurrentSessionLocked(expectedSessionGeneration))
             {
                 return false;
             }
@@ -1150,12 +1204,18 @@ internal sealed class EddnSessionPublisher : IDisposable
         }
     }
 
-    private bool UpdateSessionMetadataLocked(JObject raw, bool isVerifiedContinuation, int? requestJournalPart)
+    private bool UpdateSessionMetadataLocked(
+        JObject raw,
+        bool isVerifiedContinuation,
+        int? requestJournalPart,
+        out Guid[]? betaDiscardIds
+    )
     {
+        betaDiscardIds = null;
         string? eventName = raw.Value<string>(EventProperty);
         if (eventName == FileheaderEvent)
         {
-            return ApplyFileheaderMetadataLocked(raw, isVerifiedContinuation, requestJournalPart);
+            return ApplyFileheaderMetadataLocked(raw, isVerifiedContinuation, requestJournalPart, out betaDiscardIds);
         }
 
         if (eventName != LoadGameEvent)
@@ -1186,16 +1246,28 @@ internal sealed class EddnSessionPublisher : IDisposable
         odyssey = EddnMessageSanitizer.ReadNullableBoolean(raw, "Odyssey");
         if (!wasBeta && confirmedBetaClient)
         {
+            betaDiscardIds = TakeUnverifiedBuildMessageIdsLocked();
             stationSignatures.Clear();
             sessionGeneration++;
             return true;
         }
 
+        if (!confirmedBetaClient && !string.IsNullOrEmpty(gameVersion) && !string.IsNullOrEmpty(gameBuild))
+        {
+            unverifiedBuildMessageIds.Clear();
+        }
+
         return false;
     }
 
-    private bool ApplyFileheaderMetadataLocked(JObject raw, bool isVerifiedContinuation, int? requestJournalPart)
+    private bool ApplyFileheaderMetadataLocked(
+        JObject raw,
+        bool isVerifiedContinuation,
+        int? requestJournalPart,
+        out Guid[]? betaDiscardIds
+    )
     {
+        betaDiscardIds = null;
         bool isContinuation = IsVerifiedPartContinuationLocked(raw, isVerifiedContinuation, requestJournalPart);
         string? eventVersion = ReadNonWhitespaceString(raw, GameVersionProperty);
         string? eventBuild = ReadNonWhitespaceString(raw, BuildProperty);
@@ -1218,6 +1290,7 @@ internal sealed class EddnSessionPublisher : IDisposable
             odyssey = null;
             isCrewMember = false;
             stationSignatures.Clear();
+            unverifiedBuildMessageIds.Clear();
             sessionGeneration++;
             return true;
         }
@@ -1248,12 +1321,30 @@ internal sealed class EddnSessionPublisher : IDisposable
 
         if (!wasBeta && confirmedBetaClient)
         {
+            betaDiscardIds = TakeUnverifiedBuildMessageIdsLocked();
             stationSignatures.Clear();
             sessionGeneration++;
             return true;
         }
 
+        if (!confirmedBetaClient && !string.IsNullOrEmpty(gameVersion) && !string.IsNullOrEmpty(gameBuild))
+        {
+            unverifiedBuildMessageIds.Clear();
+        }
+
         return false;
+    }
+
+    private Guid[]? TakeUnverifiedBuildMessageIdsLocked()
+    {
+        if (unverifiedBuildMessageIds.Count == 0)
+        {
+            return null;
+        }
+
+        Guid[] ids = unverifiedBuildMessageIds.ToArray();
+        unverifiedBuildMessageIds.Clear();
+        return ids;
     }
 
     private bool IsVerifiedPartContinuationLocked(JObject raw, bool isVerifiedContinuation, int? requestJournalPart) =>

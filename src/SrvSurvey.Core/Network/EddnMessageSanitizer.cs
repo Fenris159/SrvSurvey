@@ -998,7 +998,7 @@ internal static class EddnMessageSanitizer
         }
 
         string finalSystemName = message.Value<string>(StarSystemProperty)!;
-        if (!TryGetValidStarPosition(message[StarPosProperty], finalSystemName, out _))
+        if (!TryGetValidStarPosition(raw[StarPosProperty], finalSystemName, out _))
         {
             message[StarPosProperty] = position(context.location!);
         }

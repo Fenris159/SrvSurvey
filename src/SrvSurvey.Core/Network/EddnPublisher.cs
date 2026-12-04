@@ -58,6 +58,7 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
     private readonly Action<string> log;
     private readonly string softwareVersion;
     private readonly Func<DateTimeOffset> utcNow;
+    private readonly HashSet<Guid> discardedMessageIds = [];
     private EddnSessionPublisher? session;
     private EddnSessionKey? sessionKey;
     private bool sharingEnabled;
@@ -290,11 +291,13 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
         UploadPayloadHeader header,
         long expectedGeneration,
         string eventName,
+        out Guid messageId,
         Action? rejected
     )
     {
         ArgumentNullException.ThrowIfNull(prepared);
         ArgumentNullException.ThrowIfNull(header);
+        messageId = Guid.Empty;
 
         long acceptedConsentGeneration;
         lock (sync)
@@ -337,11 +340,37 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
         Interlocked.Increment(ref stagedWriteCount);
         if (outboxWrites.Writer.TryWrite(new PersistOutboxWrite(item, acceptedConsentGeneration, eventName, rejected)))
         {
+            messageId = item.id;
             return true;
         }
 
         Interlocked.Decrement(ref stagedWriteCount);
         return false;
+    }
+
+    void IEddnSessionSink.DiscardPendingMessages(IReadOnlyCollection<Guid> messageIds)
+    {
+        if (messageIds.Count == 0)
+        {
+            return;
+        }
+
+        Guid[] ids = messageIds.ToArray();
+        lock (sync)
+        {
+            if (disposed)
+            {
+                return;
+            }
+
+            foreach (Guid id in ids)
+            {
+                discardedMessageIds.Add(id);
+            }
+        }
+
+        outbox.discardPending(ids);
+        outboxWrites.Writer.TryWrite(new ClearDiscardedMessageIds(ids));
     }
 
     public void Dispose()
@@ -456,32 +485,59 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
             if (command is FlushOutboxWrites flush)
             {
                 flush.Completion.TrySetResult();
-                continue;
             }
-
-            var write = (PersistOutboxWrite)command;
-            try
+            else if (command is ClearDiscardedMessageIds clearDiscarded)
             {
-                bool persisted =
-                    IsConsentCurrent(write.ConsentGeneration) && outbox.enqueue(write.Item, allowWhileSuspended: true);
-                if (!persisted)
-                {
-                    write.Rejected?.Invoke();
-                    if (IsConsentCurrent(write.ConsentGeneration))
-                    {
-                        WriteLog($"EDDN could not persist {write.EventName} for upload.");
-                    }
-                }
+                CompleteDiscardedMessageIds(clearDiscarded);
             }
-            catch (Exception exception)
+            else
+            {
+                PersistOutboxMessage((PersistOutboxWrite)command);
+            }
+        }
+    }
+
+    private void CompleteDiscardedMessageIds(ClearDiscardedMessageIds clearDiscarded)
+    {
+        outbox.discardPending(clearDiscarded.MessageIds);
+        lock (sync)
+        {
+            foreach (Guid id in clearDiscarded.MessageIds)
+            {
+                discardedMessageIds.Remove(id);
+            }
+        }
+    }
+
+    private void PersistOutboxMessage(PersistOutboxWrite write)
+    {
+        try
+        {
+            if (IsDiscardedMessage(write.Item.id))
             {
                 write.Rejected?.Invoke();
-                WriteLog($"EDDN could not persist {write.EventName} for upload: " + exception.Message);
+                return;
             }
-            finally
+
+            bool persisted =
+                IsConsentCurrent(write.ConsentGeneration) && outbox.enqueue(write.Item, allowWhileSuspended: true);
+            if (!persisted)
             {
-                Interlocked.Decrement(ref stagedWriteCount);
+                write.Rejected?.Invoke();
+                if (IsConsentCurrent(write.ConsentGeneration))
+                {
+                    WriteLog($"EDDN could not persist {write.EventName} for upload.");
+                }
             }
+        }
+        catch (Exception exception)
+        {
+            write.Rejected?.Invoke();
+            WriteLog($"EDDN could not persist {write.EventName} for upload: " + exception.Message);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref stagedWriteCount);
         }
     }
 
@@ -501,6 +557,14 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
         }
 
         await completion.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private bool IsDiscardedMessage(Guid messageId)
+    {
+        lock (sync)
+        {
+            return discardedMessageIds.Contains(messageId);
+        }
     }
 
     private bool IsConsentCurrent(long generation)
@@ -538,6 +602,8 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
     ) : OutboxWriteCommand;
 
     private sealed record FlushOutboxWrites(TaskCompletionSource Completion) : OutboxWriteCommand;
+
+    private sealed record ClearDiscardedMessageIds(Guid[] MessageIds) : OutboxWriteCommand;
 
     private sealed record EddnSessionDescriptor(
         EddnSessionKey Key,
@@ -583,8 +649,11 @@ internal interface IEddnSessionSink
         UploadPayloadHeader header,
         long expectedGeneration,
         string eventName,
+        out Guid messageId,
         Action? rejected = null
     );
+
+    void DiscardPendingMessages(IReadOnlyCollection<Guid> messageIds);
 }
 
 public sealed record EddnPublishedEvent(string EventName, string SchemaReference, bool UsesTestSchemas);

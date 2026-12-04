@@ -689,6 +689,53 @@ internal sealed class EddnOutbox : IDisposable
         writeLog(persistenceLog);
     }
 
+    internal void discardPending(IReadOnlyCollection<Guid> ids)
+    {
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        HashSet<Guid> idSet = ids as HashSet<Guid> ?? [.. ids];
+        string? persistenceLog = null;
+        int removed = 0;
+        lock (sync)
+        {
+            if (disposed || ownershipLease is null)
+            {
+                return;
+            }
+
+            for (int index = pending.Count - 1; index >= 0; index--)
+            {
+                EddnQueuedMessage item = pending[index];
+                if (!idSet.Contains(item.id))
+                {
+                    continue;
+                }
+
+                pending.RemoveAt(index);
+                persistenceLog ??= deleteMessage(item);
+                removed++;
+            }
+
+            if (removed > 0 && pending.Count == 0 && !loadingTruncated)
+            {
+                persistenceLog ??= deleteStore(discardReceipts: false);
+            }
+        }
+
+        if (persistenceLog is not null)
+        {
+            writeLog(persistenceLog);
+        }
+
+        if (removed > 0)
+        {
+            writeLog($"EDDN discarded {removed:N0} pending upload(s) after confirming a beta or alpha game client.");
+        }
+    }
+
     public void Dispose()
     {
         privacy?.Changed -= PrivacyChanged;
