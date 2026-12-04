@@ -362,6 +362,68 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         Assert.Equal("tellus_e", completed.BuildType);
     }
 
+    [Fact]
+    public async Task ZeroNeedsDepotBeforeCompletionPreservesLegacyTellusExplorationIdentityAcrossRefresh()
+    {
+        ColonizationProject legacyExploration = Project("build-exp-zero", "Exp Hub", 25, 10, 20) with
+        {
+            BuildType = "tellus",
+            MaximumRequired = 9500,
+            Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["geologicalequipment"] = 25,
+            },
+        };
+        var client = new RecordingRavenClient { Workspace = new([legacyExploration], [], null, []) };
+        ColonizationDeliveryRecovery recovery = Create(client);
+
+        // Non-complete depot update zeroes remaining needs before completion arrives.
+        await ApplyAndSynchronizeAsync(recovery, ConstructionDock(), Depot(1000, 1000, complete: false));
+
+        Assert.Equal("tellus_e", Assert.Single(client.ProjectUpdates).BuildType);
+        Assert.Equal("tellus_e", Assert.Single(recovery.Projects).BuildType);
+
+        // Completion follows after remaining needs were already zeroed.
+        await ApplyAndSynchronizeAsync(recovery, Depot(1000, 1000, complete: true));
+
+        ColonizationProject completed = Assert.Single(recovery.Projects);
+        Assert.True(completed.IsComplete);
+        Assert.Equal("tellus_e", completed.BuildType);
+
+        // Even if a subsequent workspace refresh echoes raw "tellus" with empty commodities, the remembered variant holds.
+        recovery.ReplaceWorkspace(
+            [
+                completed with
+                {
+                    BuildType = "tellus",
+                    Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
+                },
+            ],
+            []
+        );
+        Assert.Equal("tellus_e", Assert.Single(recovery.Projects).BuildType);
+    }
+
+    [Fact]
+    public async Task CompletingLegacyTellusIndustrialHubWithExplorationTotalPreservesIndustrialIdentity()
+    {
+        ColonizationProject legacyIndustrial = Project("build-ind", "Ind Hub", 332, 10, 20) with
+        {
+            BuildType = "tellus",
+            MaximumRequired = 9923,
+            Commodities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["robotics"] = 332 },
+        };
+        var client = new RecordingRavenClient { Workspace = new([legacyIndustrial], [], null, []) };
+        ColonizationDeliveryRecovery recovery = Create(client);
+
+        await ApplyAndSynchronizeAsync(recovery, ConstructionDock(), Depot(1000, 1000, complete: true));
+
+        ColonizationProject completed = Assert.Single(recovery.Projects);
+        Assert.True(completed.IsComplete);
+        Assert.Empty(completed.Commodities);
+        Assert.Equal("tellus_i", completed.BuildType);
+    }
+
     /// <summary>A completion-only event still completes the project after an earlier event cleared its cargo needs.</summary>
     [Fact]
     public async Task CompletionAfterZeroRemainingDepotMarksProjectComplete()

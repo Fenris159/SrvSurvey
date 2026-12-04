@@ -20,6 +20,8 @@ public sealed class ColonizationBuildCatalog
     private readonly ColonizationBuildCost[] builds;
     private readonly FrozenDictionary<string, ColonizationBuildCost> byBuildType;
     private readonly FrozenDictionary<string, ColonizationBuildCost[]> byLayout;
+    private readonly FrozenDictionary<string, ColonizationBuildCost> byNormalizedLayout;
+    private readonly FrozenDictionary<string, ColonizationBuildCost> byNormalizedBuildType;
     private readonly FrozenDictionary<string, ColonizationBuildCost> byAlternate;
 
     public ColonizationBuildCatalog(IEnumerable<ColonizationBuildCost> builds)
@@ -36,11 +38,29 @@ public sealed class ColonizationBuildCatalog
                 group => group.Select(item => item.build).ToArray(),
                 StringComparer.OrdinalIgnoreCase
             );
+        byNormalizedLayout = this
+            .builds.SelectMany(build =>
+                build
+                    .Layouts.Select(NormalizeSiteBuildTypeKey)
+                    .Where(key => key.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Select(key => (Key: key, Build: build))
+            )
+            .GroupBy(item => item.Key, StringComparer.OrdinalIgnoreCase)
+            .ToFrozenDictionary(group => group.Key, group => group.First().Build, StringComparer.OrdinalIgnoreCase);
+        byNormalizedBuildType = this
+            .builds.Select(build => (Key: NormalizeSiteBuildTypeKey(build.BuildType), Build: build))
+            .Where(item => item.Key.Length > 0)
+            .GroupBy(item => item.Key, StringComparer.OrdinalIgnoreCase)
+            .ToFrozenDictionary(group => group.Key, group => group.First().Build, StringComparer.OrdinalIgnoreCase);
         byAlternate = this
             .builds.SelectMany(build =>
-                build.Alternates.Select(alternate => (Key: NormalizeSiteBuildTypeKey(alternate), Build: build))
+                build
+                    .Alternates.Select(NormalizeSiteBuildTypeKey)
+                    .Where(key => key.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Select(key => (Key: key, Build: build))
             )
-            .Where(entry => entry.Key.Length > 0)
             .ToFrozenDictionary(entry => entry.Key, entry => entry.Build, StringComparer.OrdinalIgnoreCase);
         SiteBuildTypes = this
             .builds.SelectMany(build => build.Layouts.Concat([build.BuildType]))
@@ -82,7 +102,11 @@ public sealed class ColonizationBuildCatalog
     )
     {
         canonicalBuildType = NormalizeSiteBuildTypeKey(buildType);
-        build = byLayout.GetValueOrDefault(canonicalBuildType)?[0] ?? FindByBuildType(canonicalBuildType);
+        build =
+            byLayout.GetValueOrDefault(canonicalBuildType)?[0]
+            ?? FindByBuildType(canonicalBuildType)
+            ?? byNormalizedLayout.GetValueOrDefault(canonicalBuildType)
+            ?? byNormalizedBuildType.GetValueOrDefault(canonicalBuildType);
         if (build is null && byAlternate.TryGetValue(canonicalBuildType, out build))
         {
             // Raven's unsuffixed Tellus identifies the Industrial Hub's Tellus variant.
@@ -141,6 +165,12 @@ public sealed class ColonizationBuildCatalog
         ColonizationProject project,
         [NotNullWhen(true)] out ColonizationBuildCost? build
     ) => TryResolveProjectBuildType(project, out build, out _);
+
+    internal bool TryClassifyLegacyTellusEvidence(
+        IReadOnlyDictionary<string, int>? commodities,
+        long maximumRequired,
+        out string canonicalBuildType
+    ) => TryDisambiguateLegacyTellus(commodities, maximumRequired, out _, out canonicalBuildType);
 
     private bool TryDisambiguateLegacyTellus(
         IReadOnlyDictionary<string, int>? commodities,
@@ -368,6 +398,21 @@ public sealed class ColonizationBuildCatalog
         if (duplicateBuildType is not null)
         {
             throw new InvalidDataException($"Duplicate colonisation build type '{duplicateBuildType.Key}'.");
+        }
+
+        IGrouping<string, ColonizationBuildCost>? duplicateAlternate = candidateBuilds
+            .SelectMany(build =>
+                build
+                    .Alternates.Select(NormalizeSiteBuildTypeKey)
+                    .Where(key => key.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Select(key => (Key: key, Build: build))
+            )
+            .GroupBy(entry => entry.Key, entry => entry.Build, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(group => group.Count() > 1);
+        if (duplicateAlternate is not null)
+        {
+            throw new InvalidDataException($"Duplicate colonisation build alternate '{duplicateAlternate.Key}'.");
         }
 
         foreach (ColonizationBuildCost build in candidateBuilds)

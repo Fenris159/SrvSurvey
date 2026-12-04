@@ -195,6 +195,36 @@ public sealed class ColonizationBuildCatalogTests
     }
 
     [Fact]
+    public void DeduplicatesSameRowAlternatesAndRejectsCrossBuildDuplicateAlternates()
+    {
+        using MemoryStream sameRowDuplicates = Json(
+            """
+            [
+                {"buildType":"relay","category":"Orbital","tier":1,"location":"orbital","displayName":"Relay","layouts":["Orbital Relay"],"alternates":["old relay","OLD_RELAY"],"cargo":{"steel":1}}
+            ]
+            """
+        );
+        var catalog = ColonizationBuildCatalog.Load(sameRowDuplicates);
+
+        Assert.True(catalog.TryResolveSiteBuildType("old_relay", out ColonizationBuildCost? relay));
+        Assert.Equal("relay", relay?.BuildType);
+        Assert.True(catalog.IsOrbitalSiteBuildType("Orbital Relay (primary)"));
+        Assert.True(catalog.TryResolveSiteBuildType("Orbital Relay (primary)", out ColonizationBuildCost? multiword));
+        Assert.Equal("relay", multiword?.BuildType);
+
+        using MemoryStream crossRowDuplicates = Json(
+            """
+            [
+                {"buildType":"relay","category":"Orbital","tier":1,"location":"orbital","displayName":"Relay","layouts":["relay"],"alternates":["shared alias"],"cargo":{"steel":1}},
+                {"buildType":"base","category":"Surface","tier":1,"location":"surface","displayName":"Base","layouts":["base"],"alternates":["SHARED_ALIAS"],"cargo":{"steel":1}}
+            ]
+            """
+        );
+
+        Assert.Throws<InvalidDataException>(() => ColonizationBuildCatalog.Load(crossRowDuplicates));
+    }
+
+    [Fact]
     public void DisambiguatesLegacyTellusRecordsFromCargoEvidenceWhileDefaultingPlainTellusToIndustrial()
     {
         var catalog = ColonizationBuildCatalog.LoadEmbedded();

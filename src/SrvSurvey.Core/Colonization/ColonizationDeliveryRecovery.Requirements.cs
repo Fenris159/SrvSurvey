@@ -330,7 +330,7 @@ public sealed partial class ColonizationDeliveryRecovery
         ColonizationConstructionDepotSnapshot? depot = requirements.Depot;
         if (depot?.IsComplete == true)
         {
-            return await MarkProjectCompleteAsync(remote, cancellationToken);
+            return await MarkProjectCompleteAsync(remote, cancellationToken, depot);
         }
         Dictionary<string, int> target = depot is null
             ? requirements.Commodities

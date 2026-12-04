@@ -243,7 +243,7 @@ public sealed partial class ColonizationDeliveryRecovery
         ArgumentNullException.ThrowIfNull(loadedProjects);
         fleetCarriers = loadedFleetCarriers ?? throw new ArgumentNullException(nameof(loadedFleetCarriers));
         localUntrackedProject = null;
-        projects = Sort(loadedProjects);
+        projects = Sort(loadedProjects.Select(PreserveRememberedLegacyTellusBuildType));
     }
 
     /// <summary>Installs an explicitly saved manifest so the workspace and cargo overlay immediately use server quantities.</summary>
@@ -259,6 +259,7 @@ public sealed partial class ColonizationDeliveryRecovery
         projects = [];
         fleetCarriers = [];
         localUntrackedProject = null;
+        preservedLegacyTellusBuildTypes.Clear();
     }
 
     /// <summary>Installs a successfully created project before optional cleanup and ignores obsolete cleanup results.</summary>
