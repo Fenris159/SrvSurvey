@@ -105,7 +105,15 @@ public sealed partial class ExplorationHistoryCatalog
                         && other.HeaderHash == item.HeaderHash
                         && other.StartOffset <= item.StartOffset
                         && other.Length >= item.Length
-                        && (other.StartOffset < item.StartOffset || other.Length > item.Length)
+                        && (
+                            other.StartOffset < item.StartOffset
+                            || other.Length > item.Length
+                            || (
+                                other.PrefixHash == item.PrefixHash
+                                && other.CheckpointContext is not null
+                                && item.CheckpointContext is null
+                            )
+                        )
                         && CoversContextObligation(other, item)
                     )
                 )
@@ -330,11 +338,19 @@ public sealed partial class ExplorationHistoryCatalog
             && replacement.CheckpointContext == existing.CheckpointContext
         );
 
+    private sealed record RebuildRefreshState(
+        DeferredJournal[] Required,
+        Dictionary<string, long> BaselineOffsets,
+        bool ExpectRebuild,
+        Action<JournalSource> OnObserved,
+        IProgress<ExplorationHistoryProgress>? Progress
+    );
+
     private static (JournalSource[] Sources, DeferredJournal[] Captured) RefreshUnexpectedRebuildSources(
         SqliteConnection connection,
         JournalSource[] sources,
         DeferredJournal[] captured,
-        Dictionary<string, long> baselineOffsets,
+        RebuildRefreshState state,
         CancellationToken token
     )
     {
@@ -347,27 +363,35 @@ public sealed partial class ExplorationHistoryCatalog
             if (
                 source.FullBaseline is not null
                 || SameSourceVersion(source)
-                || !CanRefreshGrownSource(connection, source, baselineOffsets, token)
+                || !CanRefreshGrownSource(connection, source, state.BaselineOffsets, token)
             )
             {
                 continue;
             }
-            long knownOffset = baselineOffsets.TryGetValue(source.Name, out long storedOffset) ? storedOffset : 0;
+            long knownOffset = state.BaselineOffsets.TryGetValue(source.Name, out long storedOffset) ? storedOffset : 0;
+            JournalSource? validatedRefresh = null;
+            JournalSource[] currentSources = updatedSources ?? sources;
+            Action<JournalSource> recordRefreshObservation = observed =>
+            {
+                if (observed.Baseline is null && observed.FullBaseline is null)
+                {
+                    state.OnObserved(observed);
+                }
+                else if (ValidateRefreshedSource(connection, source, observed, currentSources, state, token))
+                {
+                    validatedRefresh = observed;
+                    state.OnObserved(observed);
+                }
+            };
             JournalSource refreshed = ReadJournalSource(
                 source.Path,
                 token,
+                progress: state.Progress,
                 baselineStartOffset: knownOffset,
-                includeFullBaseline: true
+                includeFullBaseline: true,
+                onObserved: recordRefreshObservation
             );
-            if (
-                refreshed.CompleteLength < source.CompleteLength
-                || refreshed.PrefixHash != source.PrefixHash
-                || (
-                    source.Baseline is { } priorBaseline
-                    && HashJournalRange(refreshed.Path, priorBaseline.StartOffset, source.CompleteLength, token)
-                        != priorBaseline.Hash
-                )
-            )
+            if (!ReferenceEquals(validatedRefresh, refreshed))
             {
                 continue;
             }
@@ -380,6 +404,109 @@ public sealed partial class ExplorationHistoryCatalog
             }
         }
         return (updatedSources ?? sources, updatedCaptured ?? captured);
+    }
+
+    private static bool ValidateRefreshedSource(
+        SqliteConnection connection,
+        JournalSource source,
+        JournalSource refreshed,
+        JournalSource[] currentSources,
+        RebuildRefreshState state,
+        CancellationToken token
+    )
+    {
+        if (
+            refreshed.CompleteLength < source.CompleteLength
+            || refreshed.PrefixHash != source.PrefixHash
+            || (
+                source.Baseline is { } priorBaseline
+                && HashJournalRange(refreshed.Path, priorBaseline.StartOffset, source.CompleteLength, token)
+                    != priorBaseline.Hash
+            )
+        )
+        {
+            return false;
+        }
+        Dictionary<string, JournalSource> available = currentSources.ToDictionary(
+            item => item.Name,
+            StringComparer.OrdinalIgnoreCase
+        );
+        available[refreshed.Name] = refreshed;
+        if (!ValidateRefreshedRequirements(connection, refreshed, state.Required, available, token))
+        {
+            return false;
+        }
+        ValidateRefreshedCommittedContext(connection, refreshed, state.BaselineOffsets, available, token);
+        SourceBaseline? fullProof =
+            refreshed.FullBaseline ?? (refreshed.Baseline is { StartOffset: 0 } full ? full : null);
+        return fullProof is not null
+            && HashJournalRange(refreshed.Path, 0, refreshed.CompleteLength, token) == fullProof.Hash;
+    }
+
+    private static bool ValidateRefreshedRequirements(
+        SqliteConnection connection,
+        JournalSource refreshed,
+        DeferredJournal[] required,
+        Dictionary<string, JournalSource> available,
+        CancellationToken token
+    )
+    {
+        foreach (
+            DeferredJournal entry in required.Where(item =>
+                string.Equals(item.Name, refreshed.Name, StringComparison.OrdinalIgnoreCase)
+            )
+        )
+        {
+            if (
+                entry.PrefixHash is null
+                || refreshed.PrefixHash != entry.HeaderHash
+                || refreshed.CompleteLength < entry.Length
+                || HashJournalRange(refreshed.Path, entry.StartOffset, entry.Length, token) != entry.PrefixHash
+            )
+            {
+                return false;
+            }
+            ValidateCommittedContext(connection, entry, available, reconstruct: true, token);
+        }
+        return true;
+    }
+
+    private static void ValidateRefreshedCommittedContext(
+        SqliteConnection connection,
+        JournalSource refreshed,
+        Dictionary<string, long> baselineOffsets,
+        Dictionary<string, JournalSource> available,
+        CancellationToken token
+    )
+    {
+        if (!baselineOffsets.TryGetValue(refreshed.Name, out long knownOffset) || knownOffset <= 0)
+        {
+            return;
+        }
+        using SqliteCommand command = Command(
+            connection,
+            "SELECT context FROM sources WHERE name=@name;",
+            (NameParameter, refreshed.Name)
+        );
+        if (command.ExecuteScalar() is not string storedContext)
+        {
+            return;
+        }
+        ValidateCommittedContext(
+            connection,
+            new DeferredJournal(
+                refreshed.Name,
+                refreshed.CompleteLength,
+                refreshed.PrefixHash,
+                null,
+                knownOffset,
+                1,
+                CheckpointContext: storedContext
+            ),
+            available,
+            reconstruct: true,
+            token
+        );
     }
 
     private static bool CanRefreshGrownSource(
@@ -561,8 +688,12 @@ public sealed partial class ExplorationHistoryCatalog
         var existingByName = existing
             .GroupBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.OrdinalIgnoreCase);
-        Dictionary<string, JournalSource> available = sources.ToDictionary(
-            source => source.Name,
+        var sourcesByName = sources
+            .GroupBy(source => source.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.OrdinalIgnoreCase);
+        var available = sourcesByName.ToDictionary(
+            pair => pair.Key,
+            pair => BestSourceObservation(pair.Value),
             StringComparer.OrdinalIgnoreCase
         );
         for (int index = 0; index < entries.Length; index++)
@@ -570,7 +701,8 @@ public sealed partial class ExplorationHistoryCatalog
             token.ThrowIfCancellationRequested();
             DeferredJournal item = entries[index];
             if (
-                ResolveDeferredCaptureCandidate(connection, item, available, existingByName, token) is not { } candidate
+                ResolveDeferredCaptureCandidate(connection, item, sourcesByName, available, existingByName, token)
+                    is not { } candidate
                 || TryCaptureStableHash(candidate.Source, item, allowDiskHashing, token) is not { } hash
             )
             {
@@ -587,6 +719,13 @@ public sealed partial class ExplorationHistoryCatalog
         }
     }
 
+    private static JournalSource BestSourceObservation(JournalSource[] candidates) =>
+        candidates
+            .OrderByDescending(candidate => candidate.CompleteLength)
+            .ThenByDescending(candidate => candidate.FullBaseline is not null)
+            .ThenByDescending(candidate => candidate.Baseline is not null)
+            .First();
+
     private static string? RetainedCheckpointContext(DeferredJournal item, DeferredJournal[]? priorEntries)
     {
         if (item.CheckpointContext is not null || item.StartOffset == 0 || priorEntries is null)
@@ -601,6 +740,7 @@ public sealed partial class ExplorationHistoryCatalog
     private static (JournalSource Source, DeferredJournal[]? PriorEntries)? ResolveDeferredCaptureCandidate(
         SqliteConnection connection,
         DeferredJournal item,
+        Dictionary<string, JournalSource[]> sourcesByName,
         Dictionary<string, JournalSource> available,
         Dictionary<string, DeferredJournal[]> existingByName,
         CancellationToken token
@@ -609,19 +749,34 @@ public sealed partial class ExplorationHistoryCatalog
         if (
             item.PrefixHash is not null
             || item.ConfirmationRequired
-            || !available.TryGetValue(item.Name, out JournalSource? source)
-            || item.ModifiedTicks != source.ModifiedTicks
-            || item.CreatedTicks != source.CreatedTicks
-            || item.RawLength != source.Length
-            || source.PrefixHash != item.HeaderHash
-            || source.CompleteLength < item.Length
+            || !sourcesByName.TryGetValue(item.Name, out JournalSource[]? candidates)
         )
         {
             return null;
         }
+        JournalSource? source = candidates
+            .Where(candidate =>
+                item.ModifiedTicks == candidate.ModifiedTicks
+                && item.CreatedTicks == candidate.CreatedTicks
+                && item.RawLength == candidate.Length
+                && candidate.PrefixHash == item.HeaderHash
+                && candidate.CompleteLength >= item.Length
+            )
+            .OrderByDescending(candidate => MatchingBaselineHash(item, candidate) is not null)
+            .FirstOrDefault();
+        if (source is null)
+        {
+            return null;
+        }
+        Dictionary<string, JournalSource> contextAvailable = ReferenceEquals(available[source.Name], source)
+            ? available
+            : new Dictionary<string, JournalSource>(available, StringComparer.OrdinalIgnoreCase)
+            {
+                [source.Name] = source,
+            };
         if (
             existingByName.TryGetValue(item.Name, out DeferredJournal[]? priorEntries)
-            && !ExistingProofsMatchSource(connection, item, priorEntries, source, available, token)
+            && !ExistingProofsMatchSource(connection, item, priorEntries, source, contextAvailable, token)
         )
         {
             return null;

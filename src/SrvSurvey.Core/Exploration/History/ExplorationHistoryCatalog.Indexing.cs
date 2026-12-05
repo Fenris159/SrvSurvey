@@ -39,7 +39,7 @@ public sealed partial class ExplorationHistoryCatalog
         DeferredJournal[] required = [];
         DeferredJournal[] captured = [];
         DeferredJournal[] original = [];
-        var observedSources = new Dictionary<string, JournalSource>(StringComparer.OrdinalIgnoreCase);
+        var observedSources = new List<JournalSource>();
         bool confirmationObligation = false;
         Execute(connection, "BEGIN IMMEDIATE;");
         Execute(connection, "SAVEPOINT recovery_batch;");
@@ -58,7 +58,7 @@ public sealed partial class ExplorationHistoryCatalog
             }
             Dictionary<string, long> baselineOffsets = ReadSourceOffsets(connection);
             bool expectRebuild = ExpectFullBaseline(connection, confirmation || confirmRecovery);
-            Action<JournalSource> recordObserved = source => observedSources[source.Name] = source;
+            Action<JournalSource> recordObserved = source => RecordObservedSource(observedSources, source);
             sources = DiscoverSafely(connection, () => discover(baselineOffsets, expectRebuild, recordObserved));
             bool discoveredAll = fullBackfill;
             captured = CreateDeferredJournals(connection, sources, rebuild: false);
@@ -119,8 +119,7 @@ public sealed partial class ExplorationHistoryCatalog
                     connection,
                     sources,
                     captured,
-                    baselineOffsets,
-                    expectRebuild,
+                    new RebuildRefreshState(required, baselineOffsets, expectRebuild, recordObserved, progress),
                     token
                 );
             }
@@ -182,13 +181,37 @@ public sealed partial class ExplorationHistoryCatalog
         SqliteConnection connection,
         JournalSource[] sources,
         DeferredJournal[] captured,
-        Dictionary<string, long> baselineOffsets,
-        bool expectRebuild,
+        RebuildRefreshState state,
         CancellationToken token
     ) =>
-        expectRebuild
+        state.ExpectRebuild
             ? (sources, captured)
-            : RefreshUnexpectedRebuildSources(connection, sources, captured, baselineOffsets, token);
+            : RefreshUnexpectedRebuildSources(connection, sources, captured, state, token);
+
+    private static void RecordObservedSource(List<JournalSource> observedSources, JournalSource source)
+    {
+        int existing = observedSources.FindIndex(item => SamePhysicalObservation(item, source));
+        if (existing < 0)
+        {
+            observedSources.Add(source);
+            return;
+        }
+        if (
+            (source.Baseline is not null && observedSources[existing].Baseline is null)
+            || (source.FullBaseline is not null && observedSources[existing].FullBaseline is null)
+        )
+        {
+            observedSources[existing] = source;
+        }
+    }
+
+    private static bool SamePhysicalObservation(JournalSource left, JournalSource right) =>
+        string.Equals(left.Path, right.Path, StringComparison.Ordinal)
+        && left.Length == right.Length
+        && left.CompleteLength == right.CompleteLength
+        && left.ModifiedTicks == right.ModifiedTicks
+        && left.CreatedTicks == right.CreatedTicks
+        && left.PrefixHash == right.PrefixHash;
 
     private static bool ExpectFullBaseline(SqliteConnection connection, bool confirmRecovery) =>
         confirmRecovery || ReadMetadata(connection, ValuationVersionKey) != CurrentValuationVersion;
@@ -258,7 +281,7 @@ public sealed partial class ExplorationHistoryCatalog
     private static void PersistCanceledReplay(
         SqliteConnection connection,
         JournalSource[] sources,
-        Dictionary<string, JournalSource> observedSources,
+        List<JournalSource> observedSources,
         DeferredJournal[] original,
         DeferredJournal[] attempted,
         DeferredJournal[] captured,
@@ -266,31 +289,11 @@ public sealed partial class ExplorationHistoryCatalog
     )
     {
         Execute(connection, "ROLLBACK TO recovery_batch;");
-        var pendingDiscovery = new List<DiscoveryRequirement>();
-        if (observedSources.Count > 0)
+        JournalSource[] allSources = sources.Concat(observedSources).Distinct().ToArray();
+        if (allSources.Length > 0)
         {
-            Dictionary<string, JournalSource> merged = sources.ToDictionary(
-                source => source.Name,
-                StringComparer.OrdinalIgnoreCase
-            );
-            foreach (JournalSource observed in observedSources.Values)
-            {
-                if (merged.ContainsKey(observed.Name))
-                {
-                    continue;
-                }
-                if (observed.Baseline is not null || observed.FullBaseline is not null)
-                {
-                    merged[observed.Name] = observed;
-                }
-                else if (CreateDeferredJournals(connection, [observed], rebuild: false).Length > 0)
-                {
-                    pendingDiscovery.Add(new DiscoveryRequirement(observed.Name, observed.CompleteLength));
-                }
-            }
-            sources = merged.Values.ToArray();
             captured = captured
-                .Concat(CreateDeferredJournals(connection, sources, rebuild: false))
+                .Concat(CreateDeferredJournals(connection, allSources, rebuild: false))
                 .Distinct()
                 .ToArray();
         }
@@ -299,7 +302,7 @@ public sealed partial class ExplorationHistoryCatalog
             TryCaptureDeferredHashes(
                 connection,
                 captured,
-                sources,
+                allSources,
                 original,
                 allowDiskHashing: false,
                 CancellationToken.None
@@ -314,7 +317,6 @@ public sealed partial class ExplorationHistoryCatalog
             SetMetadata(connection, RecoveryConfirmationKey, "1");
         }
         RetainDeferredJournals(connection, original, attempted, captured);
-        RetainDiscoveryRequirements(connection, pendingDiscovery);
         Execute(connection, CommitSql);
     }
 

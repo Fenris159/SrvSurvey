@@ -93,6 +93,8 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
     public static long[] ReadCompletedMissionIds(JsonElement missionsPayload) =>
         ReadMissionIds(missionsPayload, "Complete").Distinct().ToArray();
 
+    public static bool IsMassacreKillEvent(string eventName) => eventName is "Bounty" or "FactionKillBond";
+
     public static bool TryGetAcceptedMassacreMissionId(JournalEventEnvelope journalEvent, out long missionId)
     {
         ArgumentNullException.ThrowIfNull(journalEvent);

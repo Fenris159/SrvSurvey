@@ -333,9 +333,6 @@ public sealed partial class ExplorationHistoryCatalog
             header is null ? null : IsLiveHeader(header.Payload)
         );
         onObserved?.Invoke(metadata);
-        progress?.Report(
-            new ExplorationHistoryProgress(0, 0, Path.GetFileName(path), IsPreparing: true, IsDiscovering: true)
-        );
         long baselineStart = baselineStartOffset > 0 ? baselineStartOffset : 0;
         (SourceBaseline? baseline, SourceBaseline? fullBaseline) = ReadSourceBaselines(
             path,
@@ -350,6 +347,14 @@ public sealed partial class ExplorationHistoryCatalog
             throw new JournalSnapshotUnstableException(source.Name, source.CompleteLength);
         }
         onObserved?.Invoke(source);
+        progress?.Report(
+            new ExplorationHistoryProgress(0, 0, Path.GetFileName(path), IsPreparing: true, IsDiscovering: true)
+        );
+        token.ThrowIfCancellationRequested();
+        if (!SameSourceVersion(source))
+        {
+            throw new JournalSnapshotUnstableException(source.Name, source.CompleteLength);
+        }
         return source;
     }
 
