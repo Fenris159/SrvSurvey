@@ -324,6 +324,32 @@ public sealed class CombatStateTests
 
         Assert.True(result.PersistenceChanged);
         Assert.Equal([1L, 3L], state.MassacreMissions.Select(mission => mission.MissionId));
+        Assert.Equal([2, 0], state.MassacreMissions.Select(mission => mission.Remaining));
+    }
+
+    [Fact]
+    public void MissionsCompleteMarksRecoveredMissionZeroRemainingSoActiveSameGiverMissionGetsNextKill()
+    {
+        var state = new CombatState();
+        state.Reset(
+            new CombatSnapshot([
+                new MassacreMissionSnapshot(1, "Giver A", "Enemy", null, 5, 1),
+                new MassacreMissionSnapshot(2, "Giver A", "Enemy", null, 5, 5),
+            ])
+        );
+
+        CombatApplyResult reconciled = state.Apply(
+            Parse(
+                """
+                {"timestamp":"2026-12-04T10:00:00Z","event":"Missions","Active":[{"MissionID":2,"Name":"Mission_Massacre"}],"Complete":[{"MissionID":1,"Name":"Mission_Massacre"}],"Failed":[]}
+                """
+            )
+        );
+        Assert.True(reconciled.PersistenceChanged);
+        Assert.Equal([(1L, 0), (2L, 5)], state.MassacreMissions.Select(m => (m.MissionId, m.Remaining)));
+
+        state.Apply(Parse("""{"timestamp":"2026-12-04T10:05:00Z","event":"Bounty","VictimFaction":"Enemy"}"""));
+        Assert.Equal([(1L, 0), (2L, 4)], state.MassacreMissions.Select(m => (m.MissionId, m.Remaining)));
     }
 
     [Theory]
@@ -348,6 +374,117 @@ public sealed class CombatStateTests
         Assert.True(state.Apply(massacre).StateChanged);
         Assert.False(state.Apply(massacre).StateChanged);
         Assert.Single(state.MassacreMissions);
+    }
+
+    [Theory]
+    [InlineData("MISSION_MASSACRE", "Bounty", false)]
+    [InlineData("mission_massacrewing", "Bounty", false)]
+    [InlineData("MISSION_MASSACRE_CONFLICT_WAR", "FactionKillBond", true)]
+    public void MatchesMassacreNamesTargetFactionsAndGiversCaseInsensitively(
+        string missionName,
+        string killEvent,
+        bool isConflict
+    )
+    {
+        var state = new CombatState();
+        state.Apply(
+            Parse(
+                $$"""{"timestamp":"2026-12-04T10:00:00Z","event":"MissionAccepted","Faction":"Giver A","Name":"{{missionName}}","TargetFaction":"Crimson Pirates","KillCount":5,"MissionID":10}"""
+            )
+        );
+        state.Apply(
+            Parse(
+                $$"""{"timestamp":"2026-12-04T10:01:00Z","event":"MissionAccepted","Faction":"giver a","Name":"{{missionName}}","TargetFaction":"CRIMSON PIRATES","KillCount":4,"MissionID":11}"""
+            )
+        );
+        state.Apply(
+            Parse(
+                $$"""{"timestamp":"2026-12-04T10:02:00Z","event":"MissionAccepted","Faction":"Giver B","Name":"{{missionName}}","TargetFaction":"crimson pirates","KillCount":3,"MissionID":12}"""
+            )
+        );
+
+        CombatApplyResult kill = state.Apply(
+            Parse(
+                $$"""{"timestamp":"2026-12-04T10:10:00Z","event":"{{killEvent}}","VictimFaction":"CRIMSON PIRATES","Reward":5000}"""
+            ),
+            countFootCombat: false,
+            countShipCombat: isConflict
+        );
+
+        Assert.True(kill.PersistenceChanged);
+        Assert.Equal([4, 4, 2], state.MassacreMissions.Select(mission => mission.Remaining));
+    }
+
+    [Fact]
+    public void FindUntrackedMassacreMissionIdsAndMergeRecoveredMissionsHandleStackAndProgress()
+    {
+        var state = new CombatState();
+        state.Reset(new CombatSnapshot([Mission(1, "Giver A", "Enemy", 5)]));
+
+        JournalEventEnvelope missionsEvent = Parse(
+            """
+            {"timestamp":"2026-12-04T10:00:00Z","event":"Missions","Active":[{"MissionID":1,"Name":"Mission_Massacre_name"},{"MissionID":2,"Name":"MISSION_MASSACRE_WING"},{"MissionID":9,"Name":"Mission_Delivery"}],"Complete":[{"MissionID":3,"Name":"mission_massacre_name"}],"Failed":[{"MissionID":4,"Name":"Mission_Massacre_name"}]}
+            """
+        );
+
+        Assert.Equal([2L, 3L], state.FindUntrackedMassacreMissionIds(missionsEvent.Payload));
+
+        bool merged = state.MergeRecoveredMissions(
+            [
+                new MassacreMissionSnapshot(1, "Giver A", "Enemy", null, 5, 3),
+                new MassacreMissionSnapshot(2, "Giver B", "Enemy", null, 10, 8),
+                new MassacreMissionSnapshot(3, "Giver C", "Enemy", null, 6, 0),
+                new MassacreMissionSnapshot(0, "Bad", "Enemy", null, 2, 2),
+            ],
+            allowedMissionIds: new HashSet<long> { 1, 2 }
+        );
+
+        Assert.True(merged);
+        Assert.Equal([(1L, 3), (2L, 8)], state.MassacreMissions.Select(m => (m.MissionId, m.Remaining)));
+
+        Assert.False(state.MergeRecoveredMissions([new MassacreMissionSnapshot(1, "Giver A", "Enemy", null, 5, 4)]));
+    }
+
+    [Fact]
+    public void ReplaceMassacreMissionsDetectsChangesAndPreservesOrder()
+    {
+        var state = new CombatState();
+        MassacreMissionSnapshot[] initial =
+        [
+            Mission(1, "Giver A", "Enemy", remaining: 4),
+            Mission(2, "Giver B", "Enemy", remaining: 5),
+        ];
+        state.Reset(new CombatSnapshot(initial));
+        int versionAfterReset = state.Version;
+
+        Assert.False(state.ReplaceMassacreMissions(initial));
+        Assert.Equal(versionAfterReset, state.Version);
+
+        MassacreMissionSnapshot[] reordered = [initial[1], initial[0]];
+        Assert.True(state.ReplaceMassacreMissions(reordered));
+        Assert.Equal([2L, 1L], state.MassacreMissions.Select(mission => mission.MissionId));
+        Assert.Equal(versionAfterReset + 1, state.Version);
+    }
+
+    [Fact]
+    public void MergeRecoveredMissionsPreservesRecoveredAcceptanceOrderForSameGiver()
+    {
+        var state = new CombatState();
+        state.Reset(new CombatSnapshot([Mission(20, "Giver A", "Enemy", remaining: 5)]));
+
+        bool merged = state.MergeRecoveredMissions(
+            [
+                new MassacreMissionSnapshot(10, "Giver A", "Enemy", null, 8, 6),
+                new MassacreMissionSnapshot(20, "Giver A", "Enemy", null, 5, 5),
+            ],
+            allowedMissionIds: new HashSet<long> { 10 }
+        );
+
+        Assert.True(merged);
+        Assert.Equal([10L, 20L], state.MassacreMissions.Select(mission => mission.MissionId));
+
+        state.Apply(Parse("""{"timestamp":"2026-12-04T10:15:00Z","event":"Bounty","VictimFaction":"Enemy"}"""));
+        Assert.Equal([(10L, 5), (20L, 5)], state.MassacreMissions.Select(m => (m.MissionId, m.Remaining)));
     }
 
     private static MassacreMissionSnapshot Mission(

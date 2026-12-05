@@ -146,11 +146,13 @@ public sealed class GamescopeHostFocusBridgeTests
             )!;
             try
             {
+                WaitForProcessEnvironment(process.Id, "ELITE_HOST_FOCUS_FILE=");
                 ulong start = X11OverlayInteractionMarker.TryReadProcessStartTime(process.Id)!.Value;
                 File.WriteAllText(
                     Path.Combine(directory, GamescopeGameWindowBridge.MarkerPrefix + process.Id),
                     $"{start.ToString(CultureInfo.InvariantCulture)}\n:7\n100 80 1280 800\n"
                 );
+                Assert.True(GamescopeGameWindowBridge.TryRead(directory)?.HasNativeHostFocusPublisher);
                 var nested = new StubTracker(
                     new GameWindowSnapshot(42, 123, new PixelRect(0, 0, 1280, 800), true, true)
                 );
@@ -179,6 +181,30 @@ public sealed class GamescopeHostFocusBridgeTests
                 }
             }
         });
+    }
+
+    private static void WaitForProcessEnvironment(int processId, string expectedEntry)
+    {
+        string environPath = Path.Combine("/proc", processId.ToString(CultureInfo.InvariantCulture), "environ");
+        DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+        while (DateTime.UtcNow < deadline)
+        {
+            try
+            {
+                if (File.ReadAllText(environPath).Contains(expectedEntry, StringComparison.Ordinal))
+                {
+                    return;
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // Retry briefly until execve publishes the child process environment.
+            }
+
+            Thread.Sleep(10);
+        }
+
+        Assert.Fail($"Timed out waiting for {environPath} to expose {expectedEntry}.");
     }
 
     private static void WriteEnvironment(string directory, string contents)

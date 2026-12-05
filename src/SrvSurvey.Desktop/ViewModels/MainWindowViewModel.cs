@@ -449,7 +449,8 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             ExplorationHistory = new ExplorationHistoryViewModel(
                 AppDataPaths.DataDirectory,
                 commanderProfileStore,
-                () => folderResolution.AvailablePaths
+                () => folderResolution.AvailablePaths,
+                logDiagnostic: message => applicationLogService?.Append(message)
             );
             ExplorationHistory.BalanceChanged += OnExplorationHistoryBalanceChanged;
             rollback.Add(ExplorationHistory.DisposeAsync);
@@ -660,7 +661,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 }
             );
             MiningWorkspace.UseSessionBindings(InputSettings);
-            MiningWorkspace.UseJournalDirectories(IsDiagnosticReplay ? [] : folderResolution.AvailablePaths);
+            MiningWorkspace.UseJournalDirectories(LiveJournalDirectories());
             MiningWorkspace.Search.UseDiagnosticLog(message => resolvedApplicationLogService?.Append(message));
             rollback.Add(MiningWorkspace.Dispose);
             ExobiologyReferenceCatalog sharedExobiologyCatalog = legacyReferences.Exobiology;
@@ -851,7 +852,11 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             );
             BiologyRewards.PropertyChanged += OnBiologyRewardsChanged;
             rollback.Add(() => BiologyRewards.PropertyChanged -= OnBiologyRewardsChanged);
-            Combat = new CombatViewModel(new CombatSettingsStore(AppDataPaths.UiSettingsPath), commanderProfileStore);
+            Combat = new CombatViewModel(
+                new CombatSettingsStore(AppDataPaths.UiSettingsPath),
+                commanderProfileStore,
+                journalDirectories: LiveJournalDirectories
+            );
             var systemSurfaceStore = new SystemSurfaceStore(AppDataPaths.DataDirectory);
             SurfaceSurvey = new SurfaceSurveyViewModel(
                 SystemSurvey,
@@ -1155,6 +1160,8 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             commanderPublisher.RestorePendingAccount(targetFrontierId ?? AppDataPaths.SettingsFrontierId);
         }
     }
+
+    private IReadOnlyList<string> LiveJournalDirectories() => IsDiagnosticReplay ? [] : folderResolution.AvailablePaths;
 
     private static bool IsActivityNavigationItem(NavigationItemViewModel item) =>
         item.Key

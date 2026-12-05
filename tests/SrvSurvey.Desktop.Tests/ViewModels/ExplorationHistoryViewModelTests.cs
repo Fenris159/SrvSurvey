@@ -107,6 +107,43 @@ public sealed partial class ExplorationHistoryViewModelTests
     }
 
     [Fact]
+    public async Task DiagnosticLogRecordsPausedStateOnceSyncFailuresAndRecoveryResumed()
+    {
+        using var fixture = new Fixture();
+        var logs = new List<string>();
+        await using ExplorationHistoryViewModel model = fixture.Create(logDiagnostic: logs.Add);
+        model.SetCommander("F100", "History Commander", true, true);
+        await model.PendingSynchronization;
+        var catalog = new ExplorationHistoryCatalog(fixture.Data, "F100", true);
+        using (
+            var connection = new SqliteConnection(
+                new SqliteConnectionStringBuilder { DataSource = catalog.FilePath, Pooling = false }.ToString()
+            )
+        )
+        {
+            await connection.OpenAsync();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "INSERT INTO metadata(key,value) VALUES('reconciliation_pending','1');";
+            await command.ExecuteNonQueryAsync();
+        }
+
+        await model.RefreshAsync();
+        await model.RefreshAsync();
+        Assert.Single(logs, line => line.Contains("recovery-paused", StringComparison.Ordinal));
+
+        string journal = fixture.JournalPath("F100");
+        File.Move(journal, journal + ".saved");
+        model.RecoverySourcesConfirmed = true;
+        await model.ConfirmRecoveryAsync();
+        Assert.Contains(logs, line => line.Contains("sync-failed", StringComparison.Ordinal));
+
+        File.Move(journal + ".saved", journal);
+        model.RecoverySourcesConfirmed = true;
+        await model.ConfirmRecoveryAsync();
+        Assert.Contains(logs, line => line.Contains("recovery-resumed", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task AutomaticBalanceBackfillsAndTheChoicePersistsWithoutResettingSurveyTotals()
     {
         using var fixture = new Fixture();
@@ -828,8 +865,9 @@ public sealed partial class ExplorationHistoryViewModelTests
                 ExplorationHistoryQuery,
                 CancellationToken,
                 Task<ExplorationHistoryPage>
-            >? queryReader = null
-        ) => new(Data, Profiles, () => [Journals], queryReader);
+            >? queryReader = null,
+            Action<string>? logDiagnostic = null
+        ) => new(Data, Profiles, () => [Journals], queryReader, logDiagnostic: logDiagnostic);
 
         public void AddCommander(string id, string system, long address, bool withScan = true)
         {
