@@ -3,7 +3,7 @@ using SharpHook.Data;
 
 namespace SrvSurvey.Desktop.Input;
 
-/// <summary>Turns one display's raw key events into chord activations, repairing X11 repeats and omitted modifiers.</summary>
+/// <summary>Turns raw key events into chord activations, repairing X11 repeats and omitted modifier flags.</summary>
 internal sealed class KeyPressTracker(KeyboardInputSource source, bool usesX11Events)
 {
     private static readonly long PressStateMaxAgeTicks = 2 * Stopwatch.Frequency;
@@ -41,11 +41,8 @@ internal sealed class KeyPressTracker(KeyboardInputSource source, bool usesX11Ev
                 return;
             }
 
-            if (usesX11Events)
-            {
-                // XRecord can omit held modifiers from a non-modifier key's mask.
-                mask |= GetObservedModifierMask(focus.Timestamp);
-            }
+            // XRecord and Windows macro events can omit held modifiers from the key's mask.
+            mask |= GetObservedModifierMask(focus.Timestamp);
             chord = KeyboardChordFormatter.Format(keyCode, mask);
         }
 
@@ -99,7 +96,7 @@ internal sealed class KeyPressTracker(KeyboardInputSource source, bool usesX11Ev
             && timestamp - previousPress.LastPressTimestamp < PressStateMaxAgeTicks;
     }
 
-    /// <summary>Reconstructs held modifiers when XRecord omits them from the event mask.</summary>
+    /// <summary>Reconstructs held modifiers that are missing from the event mask.</summary>
     private EventMask GetObservedModifierMask(long timestamp)
     {
         EventMask mask = EventMask.None;

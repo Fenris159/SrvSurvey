@@ -96,6 +96,52 @@ public sealed class DesktopKeyboardHookSourceTests
         Assert.Equal(["ALT SHIFT O", "ALT SHIFT O"], sink.Chords);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WindowsMacroChordTriggersOnlyMatchingBinding(bool modifiersReportedSeparately)
+    {
+        const EventMask modifiers = EventMask.LeftCtrl | EventMask.RightAlt;
+        using var hook = new TestGlobalHook(TestThreadingMode.Simple)
+        {
+            EventMask = _ => EventMask.SimulatedEvent | (modifiersReportedSeparately ? EventMask.None : modifiers),
+        };
+        GlobalInputSettings settings = Settings() with
+        {
+            Bindings = new Dictionary<GlobalInputAction, string>
+            {
+                [GlobalInputAction.Track5] = "ALT CTRL F5",
+                [GlobalInputAction.Track6] = "F5",
+            },
+        };
+        await using var service = new GlobalKeyboardHookService(
+            settings,
+            [new DesktopKeyboardHookSource(OverlayHostKind.Windows, () => hook)],
+            new TestGameWindowTracker { Focused = true },
+            () => false
+        );
+        var triggered = new List<GlobalInputAction>();
+        service.ActionTriggered += (_, args) => triggered.Add(args.Action);
+        service.Start();
+
+        if (modifiersReportedSeparately)
+        {
+            hook.SimulateKeyPress(KeyCode.VcLeftControl);
+            hook.SimulateKeyPress(KeyCode.VcRightAlt);
+        }
+        hook.SimulateKeyPress(KeyCode.VcUndefined);
+        hook.SimulateKeyRelease(KeyCode.VcUndefined);
+        hook.SimulateKeyPress(KeyCode.VcF5);
+        hook.SimulateKeyPress(KeyCode.VcF5);
+        hook.SimulateKeyRelease(KeyCode.VcF5);
+        hook.SimulateKeyRelease(KeyCode.VcRightAlt);
+        hook.SimulateKeyRelease(KeyCode.VcLeftControl);
+        hook.EventMask = _ => EventMask.SimulatedEvent;
+        hook.SimulateKeyPress(KeyCode.VcF5);
+
+        Assert.Equal([GlobalInputAction.Track5, GlobalInputAction.Track6], triggered);
+    }
+
     [Fact]
     public async Task DispatchesFirstChordAfterIdleWhenPriorKeyReleaseWasMissed()
     {

@@ -182,7 +182,14 @@ internal sealed class DesktopKeyboardHookSource : IKeyboardActivationSource
 
     private void OnKeyPressed(object? sender, KeyboardHookEventArgs eventArgs)
     {
-        if (disposed || !enabled || eventArgs.IsEventSimulated || sink is not { } target)
+        // Windows macro keys have normal key codes. The game's simulated text uses Unicode packets
+        // without a shortcut key code. On X11, simulated text uses ordinary key codes.
+        if (
+            disposed
+            || !enabled
+            || (eventArgs.IsEventSimulated && host != OverlayHostKind.Windows)
+            || sink is not { } target
+        )
         {
             return;
         }

@@ -68,6 +68,36 @@ public sealed class ShortcutCaptureBoxTests
         Assert.Equal("CTRL SHIFT K", capture.Text);
     }
 
+    [AvaloniaTheory]
+    [InlineData(Key.F5, KeyModifiers.Control | KeyModifiers.Alt, "ALT CTRL F5")]
+    [InlineData(Key.F5, KeyModifiers.Control, "CTRL F5")]
+    [InlineData(Key.Q, KeyModifiers.Alt | KeyModifiers.Shift, "ALT SHIFT Q")]
+    [InlineData(Key.D1, KeyModifiers.Alt | KeyModifiers.Control | KeyModifiers.Shift, "ALT CTRL SHIFT D1")]
+    public void CapturesModifiersReportedOnTheKeyEvent(Key key, KeyModifiers modifiers, string expected)
+    {
+        var capture = new ShortcutCaptureBox { Chord = "ALT X" };
+        capture.BeginCapture();
+
+        capture.RaiseEvent(
+            new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyDownEvent,
+                Key = key,
+                KeyModifiers = modifiers,
+            }
+        );
+        capture.RaiseEvent(
+            new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyUpEvent,
+                Key = key,
+                KeyModifiers = modifiers,
+            }
+        );
+
+        Assert.Equal(expected, capture.Chord);
+    }
+
     [AvaloniaFact]
     public void EscapeCancelsAndDeleteOrBackspaceClears()
     {

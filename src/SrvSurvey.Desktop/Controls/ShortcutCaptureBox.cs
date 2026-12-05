@@ -89,7 +89,7 @@ public sealed class ShortcutCaptureBox : TextBox
         UpdateDisplay();
     }
 
-    internal bool CaptureKeyDown(Key key)
+    internal bool CaptureKeyDown(Key key, KeyModifiers modifiers = KeyModifiers.None)
     {
         if (!capturing)
         {
@@ -131,7 +131,7 @@ public sealed class ShortcutCaptureBox : TextBox
             heldKey = key;
         }
 
-        candidateChord = FormatCandidate(includePrompt: false);
+        candidateChord = FormatCandidate(includePrompt: false, modifiers);
         UpdateDisplay();
         return true;
     }
@@ -241,7 +241,7 @@ public sealed class ShortcutCaptureBox : TextBox
 
     private void OnCaptureKeyDown(object? sender, KeyEventArgs eventArgs)
     {
-        eventArgs.Handled = CaptureKeyDown(eventArgs.Key);
+        eventArgs.Handled = CaptureKeyDown(eventArgs.Key, eventArgs.KeyModifiers);
     }
 
     private void OnCaptureKeyUp(object? sender, KeyEventArgs eventArgs)
@@ -388,20 +388,20 @@ public sealed class ShortcutCaptureBox : TextBox
         Text = candidateChord.Length > 0 ? candidateChord : FormatCandidate(includePrompt: true);
     }
 
-    private string FormatCandidate(bool includePrompt)
+    private string FormatCandidate(bool includePrompt, KeyModifiers modifiers = KeyModifiers.None)
     {
         var tokens = new List<string>(4);
-        if (heldModifiers.Any(key => key is Key.LeftAlt or Key.RightAlt))
+        if (modifiers.HasFlag(KeyModifiers.Alt) || heldModifiers.Any(key => key is Key.LeftAlt or Key.RightAlt))
         {
             tokens.Add("ALT");
         }
 
-        if (heldModifiers.Any(key => key is Key.LeftCtrl or Key.RightCtrl))
+        if (modifiers.HasFlag(KeyModifiers.Control) || heldModifiers.Any(key => key is Key.LeftCtrl or Key.RightCtrl))
         {
             tokens.Add("CTRL");
         }
 
-        if (heldModifiers.Any(key => key is Key.LeftShift or Key.RightShift))
+        if (modifiers.HasFlag(KeyModifiers.Shift) || heldModifiers.Any(key => key is Key.LeftShift or Key.RightShift))
         {
             tokens.Add("SHIFT");
         }
