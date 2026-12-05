@@ -43,11 +43,20 @@ public static class MassacreMissionJournalImporter
     private const long MaximumJournalBytes = 64 * 1024 * 1024;
     private const int IdentityProbeLines = 32;
 
-    public static async Task<CombatSnapshot> ReadAsync(
+    public static Task<CombatSnapshot> ReadAsync(
         IReadOnlyList<string> journalDirectories,
         string frontierId,
         bool isOdyssey,
         JournalRecordBoundary? stopAt = null,
+        CancellationToken cancellationToken = default
+    ) => ReadAsync(journalDirectories, frontierId, isOdyssey, stopAt, openStream: null, cancellationToken);
+
+    internal static async Task<CombatSnapshot> ReadAsync(
+        IReadOnlyList<string> journalDirectories,
+        string frontierId,
+        bool isOdyssey,
+        JournalRecordBoundary? stopAt,
+        Func<FileInfo, Stream>? openStream,
         CancellationToken cancellationToken = default
     )
     {
@@ -67,42 +76,49 @@ public static class MassacreMissionJournalImporter
         foreach (FileInfo file in files)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            await ReplayFileAsync(file, stopAt, replay, cancellationToken).ConfigureAwait(false);
+            await ReplayFileAsync(file, stopAt, replay, openStream, cancellationToken).ConfigureAwait(false);
         }
 
-        return replay.State.CreateSnapshot();
+        return replay.HasUnreconciledFailure ? CombatSnapshot.Empty : replay.State.CreateSnapshot();
     }
 
     private static async Task ReplayFileAsync(
         FileInfo file,
         JournalRecordBoundary? stopAt,
         ReplayCursor replay,
+        Func<FileInfo, Stream>? openStream,
         CancellationToken cancellationToken
     )
     {
         file.Refresh();
         if (!file.Exists || file.Length > MaximumJournalBytes)
         {
+            replay.MarkInterrupted();
             return;
         }
 
         bool isStopFile = IsStopFile(file, stopAt);
+        ReplayCheckpoint checkpoint = replay.CreateCheckpoint();
         try
         {
-            await using var stream = new FileStream(
-                file.FullName,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.ReadWrite | FileShare.Delete,
-                16 * 1024,
-                FileOptions.Asynchronous | FileOptions.SequentialScan
-            );
+            await using Stream stream =
+                openStream?.Invoke(file)
+                ?? new FileStream(
+                    file.FullName,
+                    FileMode.Open,
+                    FileAccess.Read,
+                    FileShare.ReadWrite | FileShare.Delete,
+                    16 * 1024,
+                    FileOptions.Asynchronous | FileOptions.SequentialScan
+                );
             await ReplayStreamAsync(file, stream, isStopFile ? stopAt : null, replay, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // Skip unreadable or transiently locked journal files so live tracking still recovers healthy sessions.
+            // Discard partial events from an interrupted file and require a subsequent Missions snapshot before publishing.
+            replay.RestoreCheckpoint(checkpoint);
+            replay.MarkInterrupted();
         }
     }
 
@@ -187,7 +203,7 @@ public static class MassacreMissionJournalImporter
             .ToArray();
 
         var selected = new List<FileInfo>();
-        var selectedPaths = new HashSet<string>(PathComparer);
+        var compatiblePaths = new HashSet<string>(PathComparer);
         foreach (KeyValuePair<string, List<FileInfo>> group in orderedGroups)
         {
             FileInfo? chosen = ChooseCompatibleCopy(
@@ -196,12 +212,11 @@ public static class MassacreMissionJournalImporter
                 frontierId,
                 isOdyssey,
                 stopAt,
-                selectedPaths
+                compatiblePaths
             );
             if (chosen is not null)
             {
                 selected.Add(chosen);
-                selectedPaths.Add(chosen.FullName);
             }
         }
 
@@ -216,21 +231,39 @@ public static class MassacreMissionJournalImporter
         string frontierId,
         bool isOdyssey,
         JournalRecordBoundary? stopAt,
-        HashSet<string> selectedPaths
+        HashSet<string> compatiblePaths
     )
     {
         if (
             stopAt is not null
             && string.Equals(fileName, stopAt.FileName, StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrWhiteSpace(stopAt.FilePath)
-            && File.Exists(stopAt.FilePath)
         )
         {
-            return new FileInfo(stopAt.FilePath);
+            if (!File.Exists(stopAt.FilePath))
+            {
+                return null;
+            }
+
+            var stopFile = new FileInfo(stopAt.FilePath);
+            if (!IsCompatibleCopy(stopFile, frontierId, isOdyssey, compatiblePaths))
+            {
+                return null;
+            }
+
+            compatiblePaths.Add(stopFile.FullName);
+            return stopFile;
         }
 
-        return copies
-            .Where(candidate => IsCompatibleCopy(candidate, frontierId, isOdyssey, selectedPaths))
+        FileInfo[] compatibleCopies = copies
+            .Where(candidate => IsCompatibleCopy(candidate, frontierId, isOdyssey, compatiblePaths))
+            .ToArray();
+        foreach (FileInfo compatible in compatibleCopies)
+        {
+            compatiblePaths.Add(compatible.FullName);
+        }
+
+        return compatibleCopies
             .OrderByDescending(candidate => candidate.Length)
             .ThenByDescending(candidate => candidate.LastWriteTimeUtc)
             .FirstOrDefault();
@@ -240,7 +273,7 @@ public static class MassacreMissionJournalImporter
         FileInfo file,
         string frontierId,
         bool isOdyssey,
-        HashSet<string> selectedPaths
+        HashSet<string> compatiblePaths
     )
     {
         FileIdentity identity = ReadFileIdentity(file);
@@ -256,7 +289,7 @@ public static class MassacreMissionJournalImporter
         }
 
         return identity.Part is { Number: > 1, PreviousPath: { } previousPath }
-            && selectedPaths.Contains(Path.GetFullPath(previousPath));
+            && compatiblePaths.Contains(Path.GetFullPath(previousPath));
     }
 
     private static FileIdentity ReadFileIdentity(FileInfo file)
@@ -373,9 +406,20 @@ public static class MassacreMissionJournalImporter
         }
     }
 
+    private readonly record struct ReplayCheckpoint(
+        CombatSnapshot Snapshot,
+        bool? ShipContext,
+        string? PreviousFrontierId,
+        bool? FighterParentShipContext,
+        JournalFilePart? PreviousPart,
+        string? PreviousFileName,
+        bool? PreviousGalaxy
+    );
+
     private sealed class ReplayCursor(string targetFrontierId, bool targetIsOdyssey)
     {
         public CombatState State { get; } = new();
+        public bool HasUnreconciledFailure { get; private set; }
         private JournalSessionState session = new();
         private bool? shipContext;
         private string? previousFrontierId;
@@ -383,6 +427,37 @@ public static class MassacreMissionJournalImporter
         private JournalFilePart? previousPart;
         private string? previousFileName;
         private bool? previousGalaxy;
+
+        public ReplayCheckpoint CreateCheckpoint() =>
+            new(
+                State.CreateSnapshot(),
+                shipContext,
+                previousFrontierId,
+                fighterParentShipContext,
+                previousPart,
+                previousFileName,
+                previousGalaxy
+            );
+
+        public void RestoreCheckpoint(ReplayCheckpoint checkpoint)
+        {
+            State.Reset(checkpoint.Snapshot);
+            session = new();
+            shipContext = checkpoint.ShipContext;
+            previousFrontierId = checkpoint.PreviousFrontierId;
+            fighterParentShipContext = checkpoint.FighterParentShipContext;
+            previousPart = checkpoint.PreviousPart;
+            previousFileName = checkpoint.PreviousFileName;
+            previousGalaxy = checkpoint.PreviousGalaxy;
+        }
+
+        public void MarkInterrupted()
+        {
+            HasUnreconciledFailure = true;
+            previousPart = null;
+            previousFileName = null;
+            previousGalaxy = null;
+        }
 
         public (JournalFilePart? Part, bool? Galaxy, bool Continuation) BeginFile(
             string fullPath,
@@ -422,6 +497,10 @@ public static class MassacreMissionJournalImporter
             )
             {
                 State.Apply(entry, countProgress: true, countFootCombat: false, countShipCombat: shipContext == true);
+                if (entry.EventName == "Missions")
+                {
+                    HasUnreconciledFailure = false;
+                }
             }
         }
 

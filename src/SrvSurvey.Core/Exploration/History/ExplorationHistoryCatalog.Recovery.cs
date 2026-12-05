@@ -106,6 +106,7 @@ public sealed partial class ExplorationHistoryCatalog
                         && other.StartOffset <= item.StartOffset
                         && other.Length >= item.Length
                         && (other.StartOffset < item.StartOffset || other.Length > item.Length)
+                        && CoversContextObligation(other, item)
                     )
                 )
             );
@@ -282,7 +283,8 @@ public sealed partial class ExplorationHistoryCatalog
             );
         }
         string hash = HashJournalRange(source.Path, required.StartOffset, length, token);
-        if (required.PrefixHash is { } prefix && hash != prefix)
+        string? trustedHash = required.PrefixHash ?? MatchingBaselineHash(required, source);
+        if (trustedHash is not null && hash != trustedHash)
         {
             throw new InvalidDataException(
                 "Captured journal records changed in " + required.Name + "; restore them before resuming history."
@@ -291,8 +293,15 @@ public sealed partial class ExplorationHistoryCatalog
         if (
             !SameSourceVersion(source)
             && (
-                required.PrefixHash is null
-                || !IsStableAppendOnlyGrowth(source, required.StartOffset, length, required.HeaderHash, hash, token)
+                trustedHash is null
+                || !IsStableAppendOnlyGrowth(
+                    source,
+                    required.StartOffset,
+                    length,
+                    required.HeaderHash,
+                    trustedHash,
+                    token
+                )
             )
         )
         {
@@ -312,11 +321,98 @@ public sealed partial class ExplorationHistoryCatalog
         };
     }
 
+    private static bool CoversContextObligation(DeferredJournal replacement, DeferredJournal existing) =>
+        existing.StartOffset == 0
+        || existing.CheckpointContext is null
+        || replacement.StartOffset == 0
+        || (
+            replacement.StartOffset == existing.StartOffset
+            && replacement.CheckpointContext == existing.CheckpointContext
+        );
+
+    private static JournalSource[] EnsureSourceBaselines(
+        JournalSource[] sources,
+        DeferredJournal[] captured,
+        CancellationToken token
+    )
+    {
+        if (sources.Length == 0 || captured.Length == 0)
+        {
+            return sources;
+        }
+        Dictionary<string, int> indexByName = [];
+        for (int index = 0; index < sources.Length; index++)
+        {
+            indexByName[sources[index].Name] = index;
+        }
+        JournalSource[]? updated = null;
+        foreach (DeferredJournal item in captured)
+        {
+            token.ThrowIfCancellationRequested();
+            if (item.PrefixHash is not null || !indexByName.TryGetValue(item.Name, out int sourceIndex))
+            {
+                continue;
+            }
+            JournalSource source = (updated ?? sources)[sourceIndex];
+            if (
+                MatchingBaselineHash(item, source) is not null
+                || item.StartOffset != 0
+                || source.CompleteLength != item.Length
+                || source.PrefixHash != item.HeaderHash
+                || item.ModifiedTicks != source.ModifiedTicks
+                || item.CreatedTicks != source.CreatedTicks
+                || item.RawLength != source.Length
+            )
+            {
+                continue;
+            }
+            if (TryHashFullBaseline(source, item.Length, token) is { } hash)
+            {
+                updated ??= sources.ToArray();
+                updated[sourceIndex] = source with { FullBaseline = new(0, hash) };
+            }
+        }
+        return updated ?? sources;
+    }
+
+    private static string? TryHashFullBaseline(JournalSource source, long length, CancellationToken token)
+    {
+        try
+        {
+            string hash = HashJournalRange(source.Path, 0, length, token);
+            return SameSourceVersion(source) ? hash : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static string? MatchingBaselineHash(DeferredJournal required, JournalSource source)
+    {
+        if (
+            source.CompleteLength != required.Length
+            || source.PrefixHash != required.HeaderHash
+            || required.ModifiedTicks != source.ModifiedTicks
+            || required.CreatedTicks != source.CreatedTicks
+            || required.RawLength != source.Length
+        )
+        {
+            return null;
+        }
+        if (source.Baseline is { } baseline && baseline.StartOffset == required.StartOffset)
+        {
+            return baseline.Hash;
+        }
+        return source.FullBaseline is { } full && full.StartOffset == required.StartOffset ? full.Hash : null;
+    }
+
     private static void TryCaptureDeferredHashes(
         SqliteConnection connection,
         DeferredJournal[] entries,
         JournalSource[] sources,
         DeferredJournal[] existing,
+        bool allowDiskHashing,
         CancellationToken token
     )
     {
@@ -336,30 +432,46 @@ public sealed partial class ExplorationHistoryCatalog
             token.ThrowIfCancellationRequested();
             DeferredJournal item = entries[index];
             if (
-                !CanCaptureDeferredHash(connection, item, available, existingByName, token, out JournalSource? source)
-                || TryHashStableRange(source!, item, token) is not { } hash
+                ResolveDeferredCaptureCandidate(connection, item, available, existingByName, token) is not { } candidate
+                || TryCaptureStableHash(candidate.Source, item, allowDiskHashing, token) is not { } hash
             )
             {
                 continue;
             }
-            entries[index] = item with { PrefixHash = hash, FormatVersion = 1, ConfirmationRequired = false };
+            string? retainedContext = RetainedCheckpointContext(item, candidate.PriorEntries);
+            entries[index] = item with
+            {
+                PrefixHash = hash,
+                FormatVersion = 1,
+                ConfirmationRequired = false,
+                CheckpointContext = retainedContext,
+            };
         }
     }
 
-    private static bool CanCaptureDeferredHash(
+    private static string? RetainedCheckpointContext(DeferredJournal item, DeferredJournal[]? priorEntries)
+    {
+        if (item.CheckpointContext is not null || item.StartOffset == 0 || priorEntries is null)
+        {
+            return item.CheckpointContext;
+        }
+        return priorEntries
+            .FirstOrDefault(entry => entry.StartOffset == item.StartOffset && entry.CheckpointContext is not null)
+            ?.CheckpointContext;
+    }
+
+    private static (JournalSource Source, DeferredJournal[]? PriorEntries)? ResolveDeferredCaptureCandidate(
         SqliteConnection connection,
         DeferredJournal item,
         Dictionary<string, JournalSource> available,
         Dictionary<string, DeferredJournal[]> existingByName,
-        CancellationToken token,
-        out JournalSource? source
+        CancellationToken token
     )
     {
-        source = null;
         if (
             item.PrefixHash is not null
             || item.ConfirmationRequired
-            || !available.TryGetValue(item.Name, out source)
+            || !available.TryGetValue(item.Name, out JournalSource? source)
             || item.ModifiedTicks != source.ModifiedTicks
             || item.CreatedTicks != source.CreatedTicks
             || item.RawLength != source.Length
@@ -367,10 +479,16 @@ public sealed partial class ExplorationHistoryCatalog
             || source.CompleteLength < item.Length
         )
         {
-            return false;
+            return null;
         }
-        return !existingByName.TryGetValue(item.Name, out DeferredJournal[]? priorEntries)
-            || ExistingProofsMatchSource(connection, priorEntries, source, available, token);
+        if (
+            existingByName.TryGetValue(item.Name, out DeferredJournal[]? priorEntries)
+            && !ExistingProofsMatchSource(connection, priorEntries, source, available, token)
+        )
+        {
+            return null;
+        }
+        return (source, priorEntries);
     }
 
     private static bool ExistingProofsMatchSource(
@@ -410,10 +528,29 @@ public sealed partial class ExplorationHistoryCatalog
         return SameSourceVersion(source);
     }
 
-    private static string? TryHashStableRange(JournalSource source, DeferredJournal item, CancellationToken token)
+    private static string? TryCaptureStableHash(
+        JournalSource source,
+        DeferredJournal item,
+        bool allowDiskHashing,
+        CancellationToken token
+    )
     {
         try
         {
+            if (MatchingBaselineHash(item, source) is { } baseline)
+            {
+                if (SameSourceVersion(source))
+                {
+                    return baseline;
+                }
+                return IsStableAppendOnlyGrowth(source, item.StartOffset, item.Length, item.HeaderHash, baseline, token)
+                    ? baseline
+                    : null;
+            }
+            if (!allowDiskHashing)
+            {
+                return null;
+            }
             string hash = HashJournalRange(source.Path, item.StartOffset, item.Length, token);
             return SameSourceVersion(source) ? hash : null;
         }

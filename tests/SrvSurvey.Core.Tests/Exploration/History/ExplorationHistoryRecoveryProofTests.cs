@@ -207,21 +207,8 @@ public sealed partial class ExplorationHistoryCatalogTests
     {
         using var fixture = new HistoryFixture();
         await SeedProofScanAsync(fixture);
+        await File.AppendAllTextAsync(fixture.JournalPath, ProofMusic + "\n");
         string active = await WriteProofJournalAsync(fixture, "140000", ProofMusic);
-        using (
-            var connection = new SqliteConnection(
-                new SqliteConnectionStringBuilder { DataSource = fixture.Catalog.FilePath, Pooling = false }.ToString()
-            )
-        )
-        {
-            await connection.OpenAsync();
-            using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = "UPDATE metadata SET value='6' WHERE key='valuation_version';";
-            await command.ExecuteNonQueryAsync();
-        }
-        File.Move(fixture.JournalPath, fixture.JournalPath + ".saved");
-        await Assert.ThrowsAsync<InvalidDataException>(() => fixture.Catalog.SynchronizeAsync([fixture.Journals]));
-        File.Move(fixture.JournalPath + ".saved", fixture.JournalPath);
 
         bool appended = false;
         var liveAppend = new SynchronousProgress(progress =>
@@ -239,6 +226,7 @@ public sealed partial class ExplorationHistoryCatalogTests
         });
 
         ExplorationHistorySummary first = await fixture.Catalog.SynchronizeAsync([fixture.Journals], liveAppend);
+        Assert.True(appended);
         Assert.True(first.IsComplete);
         Assert.False(first.RecoveryConfirmationRequired);
 
@@ -283,16 +271,27 @@ public sealed partial class ExplorationHistoryCatalogTests
         else
         {
             int activeDiscoveries = 0;
+            bool appendedDuringPrepare = false;
             var upgradeProgress = new SynchronousProgress(progress =>
             {
                 if (progress.IsDiscovering && progress.CurrentFile == Path.GetFileName(active))
                 {
                     activeDiscoveries++;
                 }
+                if (
+                    !appendedDuringPrepare
+                    && progress.IsPreparing
+                    && !progress.IsDiscovering
+                    && progress.CurrentFile == Path.GetFileName(fixture.JournalPath)
+                )
+                {
+                    appendedDuringPrepare = true;
+                    File.AppendAllText(active, ProofSale + "\n");
+                }
             });
-            await File.AppendAllTextAsync(active, ProofSale + "\n");
             upgraded = await fixture.Catalog.SynchronizeAsync([fixture.Journals], upgradeProgress);
             Assert.Equal(1, activeDiscoveries);
+            Assert.True(appendedDuringPrepare);
         }
 
         Assert.True(upgraded.IsComplete);
@@ -362,7 +361,7 @@ public sealed partial class ExplorationHistoryCatalogTests
             }
         });
 
-        await Assert.ThrowsAnyAsync<IOException>(() =>
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
             fixture.Catalog.SynchronizeAsync([fixture.Journals], mutateInPlace)
         );
         await Assert.ThrowsAsync<InvalidDataException>(() => fixture.Catalog.SynchronizeAsync([fixture.Journals]));
@@ -395,7 +394,7 @@ public sealed partial class ExplorationHistoryCatalogTests
             }
         });
 
-        await Assert.ThrowsAnyAsync<IOException>(() =>
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
             fixture.Catalog.SynchronizeAsync([fixture.Journals], rewriteAndAppend)
         );
         ExplorationHistorySummary pending = await fixture.Catalog.ReadSummaryAsync();
@@ -512,6 +511,83 @@ public sealed partial class ExplorationHistoryCatalogTests
         Assert.Equal(0, recovered.UnsoldValue);
         Assert.Equal(2700541, recovered.SoldValue);
         Assert.Equal(2000000, recovered.SaleEarnings);
+    }
+
+    [Fact]
+    public async Task CancelledSynchronizationWithTamperedUnverifiedSaleJournalRequiresConfirmation()
+    {
+        using var fixture = new HistoryFixture();
+        await SeedProofScanAsync(fixture);
+        await File.AppendAllTextAsync(fixture.JournalPath, ProofMusic + "\n");
+        string sale = await WriteProofJournalAsync(fixture, "140000", ProofSale);
+        string originalSale = await File.ReadAllTextAsync(sale);
+        using var cts = new CancellationTokenSource();
+        var tamperAndCancel = new SynchronousProgress(progress =>
+        {
+            if (
+                progress.IsPreparing
+                && !progress.IsDiscovering
+                && progress.CurrentFile == Path.GetFileName(fixture.JournalPath)
+            )
+            {
+                File.WriteAllText(sale, originalSale.Replace("2000000", "9000000", StringComparison.Ordinal));
+                File.SetLastWriteTimeUtc(sale, File.GetLastWriteTimeUtc(sale).AddSeconds(5));
+                cts.Cancel();
+            }
+        });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            fixture.Catalog.SynchronizeAsync([fixture.Journals], tamperAndCancel, cts.Token)
+        );
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => fixture.Catalog.SynchronizeAsync([fixture.Journals]));
+        ExplorationHistorySummary paused = await fixture.Catalog.ReadSummaryAsync();
+        Assert.False(paused.IsComplete);
+        Assert.True(paused.RecoveryConfirmationRequired);
+        Assert.Equal(0, paused.SaleEarnings);
+    }
+
+    [Fact]
+    public async Task ExtendedDeferredSuffixAfterFailedRebuildRetainsCommittedCommanderProof()
+    {
+        using var fixture = new HistoryFixture();
+        await SeedProofScanAsync(fixture);
+        string latest = await WriteProofJournalAsync(fixture, "140000", ProofMusic);
+        await fixture.Catalog.SynchronizeAsync([fixture.Journals]);
+        string original = await File.ReadAllTextAsync(latest);
+
+        File.Move(fixture.JournalPath, fixture.JournalPath + ".saved");
+        await File.AppendAllTextAsync(latest, ProofMap + "\n");
+        await Assert.ThrowsAnyAsync<IOException>(() => fixture.Catalog.SynchronizeAsync([fixture.Journals]));
+
+        using (
+            var connection = new SqliteConnection(
+                new SqliteConnectionStringBuilder { DataSource = fixture.Catalog.FilePath, Pooling = false }.ToString()
+            )
+        )
+        {
+            await connection.OpenAsync();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "UPDATE metadata SET value='6' WHERE key='valuation_version';";
+            await command.ExecuteNonQueryAsync();
+        }
+        await File.AppendAllTextAsync(latest, ProofMusic + "\n");
+        await Assert.ThrowsAsync<InvalidDataException>(() => fixture.Catalog.SynchronizeAsync([fixture.Journals]));
+
+        await File.WriteAllTextAsync(
+            latest,
+            original.Replace("\"FID\":\"F100\"", "\"FID\":\"F200\"", StringComparison.Ordinal)
+                + ProofMap
+                + "\n"
+                + ProofMusic
+                + "\n"
+        );
+        File.Move(fixture.JournalPath + ".saved", fixture.JournalPath);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => fixture.Catalog.SynchronizeAsync([fixture.Journals]));
+        ExplorationHistorySummary paused = await fixture.Catalog.ReadSummaryAsync();
+        Assert.False(paused.IsComplete);
+        Assert.Equal(449200, paused.UnsoldValue);
     }
 
     private static async Task SeedProofScanAsync(HistoryFixture fixture)

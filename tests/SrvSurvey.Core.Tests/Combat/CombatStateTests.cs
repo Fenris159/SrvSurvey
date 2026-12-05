@@ -324,6 +324,32 @@ public sealed class CombatStateTests
 
         Assert.True(result.PersistenceChanged);
         Assert.Equal([1L, 3L], state.MassacreMissions.Select(mission => mission.MissionId));
+        Assert.Equal([2, 0], state.MassacreMissions.Select(mission => mission.Remaining));
+    }
+
+    [Fact]
+    public void MissionsCompleteMarksRecoveredMissionZeroRemainingSoActiveSameGiverMissionGetsNextKill()
+    {
+        var state = new CombatState();
+        state.Reset(
+            new CombatSnapshot([
+                new MassacreMissionSnapshot(1, "Giver A", "Enemy", null, 5, 1),
+                new MassacreMissionSnapshot(2, "Giver A", "Enemy", null, 5, 5),
+            ])
+        );
+
+        CombatApplyResult reconciled = state.Apply(
+            Parse(
+                """
+                {"timestamp":"2026-12-04T10:00:00Z","event":"Missions","Active":[{"MissionID":2,"Name":"Mission_Massacre"}],"Complete":[{"MissionID":1,"Name":"Mission_Massacre"}],"Failed":[]}
+                """
+            )
+        );
+        Assert.True(reconciled.PersistenceChanged);
+        Assert.Equal([(1L, 0), (2L, 5)], state.MassacreMissions.Select(m => (m.MissionId, m.Remaining)));
+
+        state.Apply(Parse("""{"timestamp":"2026-12-04T10:05:00Z","event":"Bounty","VictimFaction":"Enemy"}"""));
+        Assert.Equal([(1L, 0), (2L, 4)], state.MassacreMissions.Select(m => (m.MissionId, m.Remaining)));
     }
 
     [Theory]
@@ -420,24 +446,24 @@ public sealed class CombatStateTests
     }
 
     [Fact]
-    public void SkipProgressMissionIdsReservesMissionGiverSlotWithoutRecountingPersistedMission()
+    public void ReplaceMassacreMissionsDetectsChangesAndPreservesOrder()
     {
         var state = new CombatState();
-        state.Reset(
-            new CombatSnapshot([
-                Mission(1, "Giver A", "Enemy", remaining: 4),
-                Mission(2, "Giver A", "Enemy", remaining: 6),
-                Mission(3, "Giver B", "Enemy", remaining: 5),
-            ])
-        );
+        MassacreMissionSnapshot[] initial =
+        [
+            Mission(1, "Giver A", "Enemy", remaining: 4),
+            Mission(2, "Giver B", "Enemy", remaining: 5),
+        ];
+        state.Reset(new CombatSnapshot(initial));
+        int versionAfterReset = state.Version;
 
-        CombatApplyResult result = state.Apply(
-            Parse("""{"timestamp":"2026-12-04T10:10:00Z","event":"Bounty","VictimFaction":"Enemy"}"""),
-            skipProgressMissionIds: new HashSet<long> { 1 }
-        );
+        Assert.False(state.ReplaceMassacreMissions(initial));
+        Assert.Equal(versionAfterReset, state.Version);
 
-        Assert.True(result.PersistenceChanged);
-        Assert.Equal([4, 6, 4], state.MassacreMissions.Select(mission => mission.Remaining));
+        MassacreMissionSnapshot[] reordered = [initial[1], initial[0]];
+        Assert.True(state.ReplaceMassacreMissions(reordered));
+        Assert.Equal([2L, 1L], state.MassacreMissions.Select(mission => mission.MissionId));
+        Assert.Equal(versionAfterReset + 1, state.Version);
     }
 
     [Fact]

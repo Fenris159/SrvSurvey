@@ -16,7 +16,8 @@ public sealed partial class ExplorationHistoryCatalog
     {
         ArgumentNullException.ThrowIfNull(directories);
         return IndexSources(
-            () => DiscoverSources(directories, token, progress),
+            (baselineOffsets, includeFullBaseline) =>
+                DiscoverSources(directories, token, progress, baselineOffsets, includeFullBaseline),
             directories,
             progress,
             fullBackfill: true,
@@ -25,7 +26,7 @@ public sealed partial class ExplorationHistoryCatalog
     }
 
     private ExplorationHistorySummary IndexSources(
-        Func<JournalSource[]> discover,
+        Func<IReadOnlyDictionary<string, long>, bool, JournalSource[]> discover,
         IReadOnlyList<string> directories,
         IProgress<ExplorationHistoryProgress>? progress,
         bool fullBackfill,
@@ -43,7 +44,9 @@ public sealed partial class ExplorationHistoryCatalog
         Execute(connection, "SAVEPOINT recovery_batch;");
         try
         {
-            sources = DiscoverSafely(connection, discover);
+            Dictionary<string, long> baselineOffsets = ReadSourceOffsets(connection);
+            bool expectRebuild = ExpectFullBaseline(connection, confirmRecovery);
+            sources = DiscoverSafely(connection, () => discover(baselineOffsets, expectRebuild));
             bool discoveredAll = fullBackfill;
             bool previouslyComplete = ReadMetadata(connection, "complete") == "1";
             original = ReadDeferredJournals(connection);
@@ -57,12 +60,12 @@ public sealed partial class ExplorationHistoryCatalog
                 return paused;
             }
             captured = CreateDeferredJournals(connection, sources, rebuild: false);
-            if (required.Length > 0 || confirmation || ReadMetadata(connection, PendingDiscoveryKey) is not null)
+            if (HasPendingRecovery(connection, required, confirmation))
             {
                 if (!discoveredAll)
                 {
-                    TryCaptureDeferredHashes(connection, captured, sources, required, token);
-                    sources = DiscoverSources(directories, token, progress);
+                    TryCaptureDeferredHashes(connection, captured, sources, required, allowDiskHashing: true, token);
+                    sources = DiscoverSources(directories, token, progress, baselineOffsets, expectRebuild);
                     discoveredAll = true;
                     captured = captured
                         .Concat(CreateDeferredJournals(connection, sources, rebuild: false))
@@ -79,17 +82,14 @@ public sealed partial class ExplorationHistoryCatalog
                 );
                 fullBackfill |= previouslyComplete;
             }
-            bool rebuild =
-                confirmation
-                || ReadMetadata(connection, ValuationVersionKey) != CurrentValuationVersion
-                || NeedsRebuild(connection, sources, token);
+            bool rebuild = ShouldRebuild(connection, sources, confirmation, token);
             if (rebuild)
             {
                 captured = captured.Select(item => item with { CheckpointContext = null }).ToArray();
                 if (!discoveredAll)
                 {
-                    TryCaptureDeferredHashes(connection, captured, sources, required, token);
-                    sources = DiscoverSources(directories, token, progress);
+                    TryCaptureDeferredHashes(connection, captured, sources, required, allowDiskHashing: true, token);
+                    sources = DiscoverSources(directories, token, progress, baselineOffsets, includeFullBaseline: true);
                     captured = captured
                         .Concat(
                             CreateDeferredJournals(connection, sources, rebuild: false)
@@ -104,6 +104,7 @@ public sealed partial class ExplorationHistoryCatalog
                 captured.Concat(CreateDeferredJournals(connection, sources, rebuild)).Distinct().ToArray(),
                 required
             );
+            sources = EnsureSourceBaselines(sources, captured, token);
             PrepareDeferredJournals(captured, sources, token, progress: progress, contextConnection: connection);
             ValidatePendingDiscovery(connection, sources);
             ReplaySources(connection, sources, required.Concat(captured).ToArray(), rebuild, progress, token);
@@ -133,6 +134,37 @@ public sealed partial class ExplorationHistoryCatalog
             PersistFailedReplay(connection, failure, sources, original, required, captured, confirmationObligation);
             throw;
         }
+    }
+
+    private static bool ExpectFullBaseline(SqliteConnection connection, bool confirmRecovery) =>
+        confirmRecovery || ReadMetadata(connection, ValuationVersionKey) != CurrentValuationVersion;
+
+    private static bool HasPendingRecovery(
+        SqliteConnection connection,
+        DeferredJournal[] required,
+        bool confirmation
+    ) => required.Length > 0 || confirmation || ReadMetadata(connection, PendingDiscoveryKey) is not null;
+
+    private static bool ShouldRebuild(
+        SqliteConnection connection,
+        JournalSource[] sources,
+        bool confirmation,
+        CancellationToken token
+    ) =>
+        confirmation
+        || ReadMetadata(connection, ValuationVersionKey) != CurrentValuationVersion
+        || NeedsRebuild(connection, sources, token);
+
+    private static Dictionary<string, long> ReadSourceOffsets(SqliteConnection connection)
+    {
+        var offsets = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        using SqliteCommand command = Command(connection, "SELECT name,next_offset FROM sources;");
+        using SqliteDataReader reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            offsets[reader.GetString(0)] = reader.GetInt64(1);
+        }
+        return offsets;
     }
 
     private static DeferredJournal[] ReuseVerifiedHashes(DeferredJournal[] entries, DeferredJournal[] verified)
@@ -181,19 +213,24 @@ public sealed partial class ExplorationHistoryCatalog
         Execute(connection, "ROLLBACK TO recovery_batch;");
         if (!confirmationObligation)
         {
-            TryCaptureDeferredHashes(connection, captured, sources, original, CancellationToken.None);
+            TryCaptureDeferredHashes(
+                connection,
+                captured,
+                sources,
+                original,
+                allowDiskHashing: false,
+                CancellationToken.None
+            );
         }
-        if (confirmationObligation || attempted.Any(item => item.ConfirmationRequired))
+        if (
+            confirmationObligation
+            || attempted.Any(item => item.ConfirmationRequired)
+            || captured.Any(item => item.ConfirmationRequired)
+        )
         {
             SetMetadata(connection, RecoveryConfirmationKey, "1");
         }
-        DeferredJournal[] verifiedCaptured = captured.Where(item => item.PrefixHash is not null).ToArray();
-        DeferredJournal[] unhashedCaptured = captured.Where(item => item.PrefixHash is null).ToArray();
-        RetainDeferredJournals(connection, original, attempted, verifiedCaptured);
-        RetainDiscoveryRequirements(
-            connection,
-            unhashedCaptured.Select(item => new DiscoveryRequirement(item.Name, item.Length))
-        );
+        RetainDeferredJournals(connection, original, attempted, captured);
         Execute(connection, CommitSql);
     }
 
@@ -210,7 +247,14 @@ public sealed partial class ExplorationHistoryCatalog
         Execute(connection, "ROLLBACK TO recovery_batch;");
         if (!confirmationObligation)
         {
-            TryCaptureDeferredHashes(connection, captured, sources, original, CancellationToken.None);
+            TryCaptureDeferredHashes(
+                connection,
+                captured,
+                sources,
+                original,
+                allowDiskHashing: false,
+                CancellationToken.None
+            );
         }
         RetainDiscoveryFailure(connection, failure);
         if (
@@ -246,27 +290,11 @@ public sealed partial class ExplorationHistoryCatalog
         {
             return;
         }
-        RetainDiscoveryRequirements(
-            connection,
-            [new DiscoveryRequirement(unstable.SourceName, unstable.CompleteLength)]
-        );
-    }
-
-    private static void RetainDiscoveryRequirements(
-        SqliteConnection connection,
-        IEnumerable<DiscoveryRequirement> incoming
-    )
-    {
-        DiscoveryRequirement[] additions = incoming.ToArray();
-        if (additions.Length == 0)
-        {
-            return;
-        }
         DiscoveryRequirement[] known = ReadMetadata(connection, PendingDiscoveryKey) is { } json
             ? System.Text.Json.JsonSerializer.Deserialize<DiscoveryRequirement[]>(json, ContextJson) ?? []
             : [];
         DiscoveryRequirement[] required = known
-            .Concat(additions)
+            .Append(new DiscoveryRequirement(unstable.SourceName, unstable.CompleteLength))
             .GroupBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
             .Select(group => group.OrderByDescending(item => item.Length).First())
             .ToArray();
@@ -545,10 +573,17 @@ public sealed partial class ExplorationHistoryCatalog
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
         return IndexSources(
-            () =>
+            (baselineOffsets, includeFullBaseline) =>
                 names
                     .Select(name =>
-                        ResolveSourceCopies(directories.Select(directory => Path.Combine(directory, name)), token)
+                        ResolveSourceCopies(
+                            directories.Select(directory => Path.Combine(directory, name)),
+                            token,
+                            baselineStartOffset: baselineOffsets.TryGetValue(name, out long knownOffset)
+                                ? knownOffset
+                                : 0,
+                            includeFullBaseline: includeFullBaseline
+                        )
                     )
                     .OfType<JournalSource>()
                     .OrderBy(source => source.FirstTime)
