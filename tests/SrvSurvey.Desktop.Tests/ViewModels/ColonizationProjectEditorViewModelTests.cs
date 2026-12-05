@@ -68,6 +68,86 @@ public sealed partial class ColonizationProjectEditorViewModelTests
         Assert.False(editor.IsBuildSelectionEnabled);
     }
 
+    [Theory]
+    [InlineData("tellus_e", "tellus_e", "Tellus_e", "Test Cmdr")]
+    [InlineData("tellus_i", "molae", "Tellus_i", "Test Cmdr")]
+    [InlineData("tellus", "molae", "Tellus_i", "Test Cmdr")]
+    [InlineData("comos", "comus", "Comus", "Test Cmdr")]
+    [InlineData("coriolis", "no_truss", "no_truss", "Other Architect")]
+    [InlineData("orbis", "apollo", "Apollo", "Other Architect")]
+    public async Task PlannedSitesSelectTheCanonicalBuildAndLayout(
+        string siteType,
+        string buildType,
+        string layout,
+        string architect
+    )
+    {
+        var client = new StubRavenColonialClient
+        {
+            Architect = architect,
+            Sites =
+            [
+                new()
+                {
+                    Id = "site-1",
+                    Name = "Hope",
+                    BodyNumber = 7,
+                    BuildType = siteType,
+                    Status = ColonizationSystemSiteStatus.Plan,
+                },
+            ],
+        };
+        ColonizationProjectEditorViewModel editor = Create(client);
+        editor.UpdateContext(ReadyContext());
+
+        await editor.PrepareAsync();
+
+        Assert.True(editor.IsPlannedSiteSelected);
+        Assert.Equal(buildType, editor.SelectedBuild?.Build.BuildType);
+        Assert.Equal(layout, editor.SelectedLayout);
+    }
+
+    [Fact]
+    public async Task PlannedLegacyTellusSiteUsesDockedExplorationDepotToSelectTellusExploration()
+    {
+        var client = new StubRavenColonialClient
+        {
+            Architect = "Test Cmdr",
+            Sites =
+            [
+                new()
+                {
+                    Id = "site-exp",
+                    Name = "Exploration Hope",
+                    BodyNumber = 7,
+                    BuildType = "tellus",
+                    Status = ColonizationSystemSiteStatus.Plan,
+                },
+            ],
+        };
+        ColonizationProjectEditorViewModel editor = Create(client);
+        ColonizationProjectEditorContext ready = ReadyContext();
+        editor.UpdateContext(
+            ready with
+            {
+                Depot = ready.Depot! with
+                {
+                    Resources =
+                    [
+                        new ColonizationResourceRequirement("geologicalequipment", "Geological Equipment", 621, 0, 1),
+                        new ColonizationResourceRequirement("steel", "Steel", 3547, 0, 1),
+                    ],
+                },
+            }
+        );
+
+        await editor.PrepareAsync();
+
+        Assert.True(editor.IsPlannedSiteSelected);
+        Assert.Equal("tellus_e", editor.SelectedBuild?.Build.BuildType);
+        Assert.Equal("Tellus_e", editor.SelectedLayout);
+    }
+
     [Fact]
     public async Task MissingRavenArchitectFallsBackToTheEditableCommanderName()
     {

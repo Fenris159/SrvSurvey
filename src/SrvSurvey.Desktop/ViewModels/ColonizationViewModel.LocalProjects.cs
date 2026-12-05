@@ -131,6 +131,7 @@ public sealed partial class ColonizationViewModel
             .Projects.Where(project => !local.Any(fresh => fresh.BuildId == project.BuildId))
             .Concat(local.Where(project => !project.IsPlanned))
             .ToArray();
+        recovery.AcknowledgeServerBuildTypes(local.Where(project => !project.IsPlanned));
         recovery.ReplaceWorkspace(LiveWorkspaceProjects(live), recovery.FleetCarriers);
     }
 

@@ -172,6 +172,80 @@ public sealed class ColonizationCombinedReportTests
         );
     }
 
+    [Fact]
+    public void AddsLandingPadsForLegacyAliasesAndPreservesLegacyTellusExplorationEffects()
+    {
+        ColonizationProjectPreviewData coriolis = Build("coriolis", 63001, 100, 0) with
+        {
+            Project = Build("coriolis", 63001, 100, 0).Project with { BuildType = "coriolis" },
+        };
+        ColonizationProjectPreviewData orbis = Build("orbis", 214878, 100, 0) with
+        {
+            Project = Build("orbis", 214878, 100, 0).Project with { BuildType = "orbis" },
+        };
+        ColonizationProjectPreviewData comos = Build("comos", 5671, 100, 0) with
+        {
+            Project = Build("comos", 5671, 100, 0).Project with { BuildType = "comos" },
+        };
+        ColonizationProjectPreviewData savedTellusExploration = Build("tellus-exp", 9923, 621, 0) with
+        {
+            Project = Build("tellus-exp", 9923, 621, 0).Project with
+            {
+                BuildType = "tellus",
+                Commodities = new Dictionary<string, int> { ["geologicalequipment"] = 621 },
+            },
+        };
+
+        var report = ColonizationProjectPreview.CreateCombined(
+            [coriolis, orbis, comos, savedTellusExploration],
+            DateTimeOffset.UnixEpoch
+        );
+        ColonizationPreviewSystemEffects system = Assert.Single(
+            ColonizationProjectCsvExporter.SystemEffectGroups(report)
+        );
+
+        // Coriolis (8/11/5) + Orbis (8/11/5) + Comus (2/0/1) + Exploration Hub (0/0/0) = 18/22/11.
+        Assert.Contains(
+            system.Fields,
+            field => field.Key == "Landing pads" && field.Value == "Small: 18, Medium: 22, Large: 11"
+        );
+        Assert.Contains(
+            ColonizationProjectCsvExporter.BuildDetails(report),
+            detail => detail.Key == "tellus-exp" && detail.Value == "Example · Exploration Hub"
+        );
+        Assert.Contains(
+            system.Fields,
+            field => field.Key == "Unlocks" && field.Value.Contains("Universal Cartographics", StringComparison.Ordinal)
+        );
+    }
+
+    [Fact]
+    public void PreparedBuildingsTextMergesLegacyAliasesWithCanonicalLayouts()
+    {
+        var project = new ColonizationProject
+        {
+            BuildId = "fc-prep",
+            BuildType = ColonizationProject.FleetCarrierLoadingBuildType,
+            PreparedBuilds = new Dictionary<string, int>
+            {
+                ["comos"] = 1,
+                ["comus"] = 2,
+                ["coriolis"] = 1,
+                ["no truss"] = 1,
+                ["tellus"] = 1,
+                ["tellus_i"] = 2,
+                ["future_port?"] = 1,
+            },
+        };
+
+        string summary = ColonizationProjectCsvExporter.PreparedBuildingsText(project);
+
+        Assert.Equal(
+            "3x Comus-layout Tourism Settlement - Medium, 1x future_port, 2x no_truss-layout Coriolis Starport, 3x Tellus_i-layout Industrial Hub",
+            summary
+        );
+    }
+
     /// <summary>Creates independent projects sharing one carrier and one commander.</summary>
     private static ColonizationProjectPreviewData Build(string id, int maximum, int need, int stock) =>
         new(

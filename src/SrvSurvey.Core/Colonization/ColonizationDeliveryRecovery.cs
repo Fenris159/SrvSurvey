@@ -58,6 +58,7 @@ public sealed partial class ColonizationDeliveryRecovery
         retainedCargoLoadedAt = this.utcNow();
         pendingContributions.AddRange(store.LoadPendingContributions());
         failedCargoAdjustments.AddRange(store.LoadPendingCargoAdjustments());
+        pendingBuildTypeMigrations.AddRange(store.LoadPendingBuildTypeMigrations());
         foreach (ColonizationBuildSiteRepairVisit visit in store.LoadBuildSiteRepairVisits())
         {
             buildSiteRepairVisits.Enqueue(visit);
@@ -243,7 +244,31 @@ public sealed partial class ColonizationDeliveryRecovery
         ArgumentNullException.ThrowIfNull(loadedProjects);
         fleetCarriers = loadedFleetCarriers ?? throw new ArgumentNullException(nameof(loadedFleetCarriers));
         localUntrackedProject = null;
-        projects = Sort(loadedProjects);
+        projects = Sort(loadedProjects.Select(PreserveRememberedLegacyTellusBuildType));
+    }
+
+    /// <summary>Records authoritative Raven project build types so already-migrated records clear pending migrations.</summary>
+    public void AcknowledgeServerBuildTypes(IEnumerable<ColonizationProject> serverProjects)
+    {
+        ArgumentNullException.ThrowIfNull(serverProjects);
+        string owner = RecoveryOwner;
+        foreach (ColonizationProject project in serverProjects)
+        {
+            if (string.IsNullOrWhiteSpace(project.BuildId) || IsLegacyTellus(project.BuildType))
+            {
+                continue;
+            }
+
+            ClearPendingLegacyTellusServerMigration(owner, project.BuildId);
+            if (
+                confirmedLegacyTellusBuildTypes.TryGetValue(project.BuildId, out string? remembered)
+                && !string.Equals(project.BuildType, remembered, StringComparison.OrdinalIgnoreCase)
+            )
+            {
+                confirmedLegacyTellusBuildTypes.Remove(project.BuildId);
+                depotConfirmedLegacyTellusBuildIds.Remove(project.BuildId);
+            }
+        }
     }
 
     /// <summary>Installs an explicitly saved manifest so the workspace and cargo overlay immediately use server quantities.</summary>
@@ -259,6 +284,9 @@ public sealed partial class ColonizationDeliveryRecovery
         projects = [];
         fleetCarriers = [];
         localUntrackedProject = null;
+        confirmedLegacyTellusBuildTypes.Clear();
+        pendingLegacyTellusServerMigrations.Clear();
+        depotConfirmedLegacyTellusBuildIds.Clear();
     }
 
     /// <summary>Installs a successfully created project before optional cleanup and ignores obsolete cleanup results.</summary>

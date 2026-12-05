@@ -240,6 +240,24 @@ public sealed class ColonizationSettingsStoreTests : IDisposable
         Assert.Equal(["first", "second"], store.LoadPendingContributions().Select(item => item.EventId));
     }
 
+    [Theory]
+    [InlineData("null")]
+    [InlineData("{\"Owner\":null,\"BuildId\":\"build\",\"BuildType\":\"tellus_e\"}")]
+    [InlineData("{\"Owner\":\"owner\",\"BuildId\":\"\",\"BuildType\":\"tellus_e\"}")]
+    [InlineData("{\"Owner\":\"owner\",\"BuildId\":\"build\",\"BuildType\":\" \"}")]
+    public void PendingBuildTypeMigrationsRoundTripAndSkipInvalidEntries(string invalid)
+    {
+        var first = new ColonizationPendingBuildTypeMigration("owner", "build-1", "tellus_e", ConfirmedByDepot: true);
+        var second = new ColonizationPendingBuildTypeMigration("owner", "build-2", "tellus_i");
+        string path = WritePendingEntries("PendingBuildTypeMigrations", first, invalid, second);
+        var store = new ColonizationSettingsStore(path);
+
+        IReadOnlyList<ColonizationPendingBuildTypeMigration> loaded = store.LoadPendingBuildTypeMigrations();
+        Assert.Equal([first, second], loaded);
+        store.SavePendingBuildTypeMigrations(loaded);
+        Assert.Equal([first, second], store.LoadPendingBuildTypeMigrations());
+    }
+
     /// <summary>Legacy six-field deliveries remain readable alongside acknowledged absolute requirement recovery.</summary>
     [Theory]
     [InlineData(42)]

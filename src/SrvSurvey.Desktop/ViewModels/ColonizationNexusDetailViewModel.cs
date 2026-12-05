@@ -148,8 +148,14 @@ public sealed class ColonizationNexusDetailViewModel : WorkspaceObservable
 
     internal static string BuildName(ColonizationBuildCatalog catalog, string type)
     {
-        IReadOnlyList<ColonizationBuildCost> layouts = catalog.FindByLayout(type);
-        return (layouts.Count > 0 ? layouts[0] : catalog.FindByBuildType(type))?.DisplayName ?? type;
+        catalog.TryResolveSiteBuildType(type, out ColonizationBuildCost? build);
+        return build?.DisplayName ?? type;
+    }
+
+    internal static string BuildName(ColonizationBuildCatalog catalog, ColonizationProject project)
+    {
+        catalog.TryResolveProjectBuildType(project, out ColonizationBuildCost? build);
+        return build?.DisplayName ?? project.BuildType;
     }
 }
 
@@ -243,7 +249,7 @@ public sealed class ColonizationNexusBuildRow
         Project = project;
         System = system;
         SystemAddress = project.SystemAddress > 0 ? project.SystemAddress : systemAddress;
-        Type = ColonizationNexusDetailViewModel.BuildName(catalog, project.BuildType);
+        Type = ColonizationNexusDetailViewModel.BuildName(catalog, project);
         OpenCommand = new WorkspaceCommand(() => open(project));
     }
 

@@ -320,6 +320,95 @@ public sealed partial class ColonizationSystemEditorViewModelTests
     }
 
     [Fact]
+    public void CatalogBuildTypeChoicesOfferBothTellusLayoutsAndExcludeLegacyAliases()
+    {
+        IReadOnlyList<ColonizationSiteBuildTypeChoice> choices = ColonizationSiteBuildTypeChoice.FromCatalog(
+            ColonizationBuildCatalog.LoadEmbedded()
+        );
+
+        Assert.Equal(
+            "Tellus_e — Exploration Hub",
+            Assert.Single(choices, choice => choice.Value == "Tellus_e").SelectionLabel
+        );
+        Assert.Equal(
+            "Tellus_i — Industrial Hub",
+            Assert.Single(choices, choice => choice.Value == "Tellus_i").SelectionLabel
+        );
+        string[] aliases = ["tellus", "comos", "coriolis", "no truss", "orbis"];
+        Assert.DoesNotContain(choices, choice => aliases.Contains(choice.Value, StringComparer.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task RecognizedLegacyAliasDisplaysCanonicalChoiceWithoutOriginalOrDirtyingUntouchedRow()
+    {
+        var site = new ColonizationSystemSite
+        {
+            Id = "orbis-legacy",
+            Name = "Legacy Orbis",
+            BodyNumber = 1,
+            BuildType = "orbis",
+            Status = ColonizationSystemSiteStatus.Plan,
+        };
+        var client = new StubClient { Current = System() with { Sites = [site] } };
+        ColonizationSystemEditorViewModel editor = Create(client);
+        editor.UpdateContext(Context());
+
+        await editor.LoadAsync();
+
+        ColonizationSystemSiteRowViewModel row = Assert.Single(editor.Sites);
+        Assert.DoesNotContain(row.AllowedBuildTypes, choice => choice.DisplayName == "Original");
+        Assert.DoesNotContain(
+            row.AllowedBuildTypes,
+            choice => string.Equals(choice.Value, "orbis", StringComparison.OrdinalIgnoreCase)
+        );
+        Assert.Equal("Apollo", row.SelectedBuildType?.Value);
+        Assert.Equal("Apollo — Orbis Starport", row.SelectedBuildType?.SelectionLabel);
+        Assert.False(editor.HasLocalChanges);
+        Assert.Equal("orbis", row.ToSite().BuildType);
+
+        // Re-binding the already-displayed canonical option must not dirty an untouched alias row.
+        row.SelectedBuildType = row.AllowedBuildTypes.Single(choice => choice.Value == "Apollo");
+        Assert.False(editor.HasLocalChanges);
+        Assert.Equal("orbis", row.ToSite().BuildType);
+
+        // Explicitly changing the type writes canonical layout values and prevents reselecting the alias.
+        row.SelectedBuildType = row.AllowedBuildTypes.Single(choice => choice.Value == "Artemis");
+        Assert.True(editor.HasLocalChanges);
+        Assert.Equal("Artemis", row.ToSite().BuildType);
+
+        row.SelectedBuildType = row.AllowedBuildTypes.Single(choice => choice.Value == "Apollo");
+        Assert.Equal("Apollo", row.ToSite().BuildType);
+    }
+
+    [Fact]
+    public async Task ProvisionalJournalGuessStaysInOriginalAndCanBeConfirmedAsCanonicalLayout()
+    {
+        var site = new ColonizationSystemSite
+        {
+            Id = "orbis-guess",
+            Name = "Guessed Orbis",
+            BodyNumber = 1,
+            BuildType = "orbis?",
+            Status = ColonizationSystemSiteStatus.Plan,
+        };
+        var client = new StubClient { Current = System() with { Sites = [site] } };
+        ColonizationSystemEditorViewModel editor = Create(client);
+        editor.UpdateContext(Context());
+
+        await editor.LoadAsync();
+
+        ColonizationSystemSiteRowViewModel row = Assert.Single(editor.Sites);
+        Assert.Equal("Original", row.AllowedBuildTypes[0].DisplayName);
+        Assert.Equal("orbis?", row.AllowedBuildTypes[1].Value);
+        Assert.Equal("orbis?", row.SelectedBuildType?.Value);
+        Assert.False(editor.HasLocalChanges);
+
+        row.SelectedBuildType = row.AllowedBuildTypes.Single(choice => choice.Value == "Apollo");
+        Assert.True(editor.HasLocalChanges);
+        Assert.Equal("Apollo", row.ToSite().BuildType);
+    }
+
+    [Fact]
     public async Task ConcurrentSameFieldChangeBlocksPublish()
     {
         ColonizationSystemRecord original = System();

@@ -261,6 +261,7 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         private ColonizationPendingContribution[] contributions = [];
         private ColonizationPendingCargoAdjustment[] adjustments = [];
         private ColonizationBuildSiteRepairVisit[] visits = [];
+        private ColonizationPendingBuildTypeMigration[] buildTypeMigrations = [];
 
         /// <summary>Makes the next saves fail as an unwritable recovery file would.</summary>
         public Exception? SaveFailure { get; set; }
@@ -299,6 +300,15 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         {
             ThrowIfSaveFails();
             this.visits = visits.ToArray();
+        }
+
+        public IReadOnlyList<ColonizationPendingBuildTypeMigration> LoadPendingBuildTypeMigrations() =>
+            buildTypeMigrations.Select(item => item with { }).ToArray();
+
+        public void SavePendingBuildTypeMigrations(IReadOnlyList<ColonizationPendingBuildTypeMigration> migrations)
+        {
+            ThrowIfSaveFails();
+            buildTypeMigrations = migrations.Select(item => item with { }).ToArray();
         }
 
         private void ThrowIfSaveFails()
@@ -492,14 +502,20 @@ public sealed partial class ColonizationDeliveryRecoveryTests
             CancellationToken cancellationToken = default
         ) => Task.FromResult<IReadOnlyList<string>>(hiddenProjectIds.ToArray());
 
-        public Task<ColonizationProject?> GetProjectAsync(
+        public Task? GetProjectGate { get; set; }
+
+        public async Task<ColonizationProject?> GetProjectAsync(
             string buildId,
             CancellationToken cancellationToken = default
-        ) =>
-            Task.FromResult(
-                Workspace.Projects.FirstOrDefault(project => project.BuildId == buildId)
-                    ?? (SiteProjectResponse?.BuildId == buildId ? SiteProjectResponse : null)
-            );
+        )
+        {
+            if (GetProjectGate is { } gate)
+            {
+                await gate;
+            }
+            return Workspace.Projects.FirstOrDefault(project => project.BuildId == buildId)
+                ?? (SiteProjectResponse?.BuildId == buildId ? SiteProjectResponse : null);
+        }
 
         public Task<ColonizationProject?> GetProjectAsync(
             long systemAddress,
@@ -569,6 +585,7 @@ public sealed partial class ColonizationDeliveryRecoveryTests
                 : commodities.Values.Sum(value => Math.Max(0, value));
             ColonizationProject updated = source with
             {
+                BuildType = update.BuildType ?? source.BuildType,
                 BodyNumber = update.BodyNumber ?? source.BodyNumber,
                 BodyName = update.BodyName ?? source.BodyName,
                 FactionName = update.FactionName ?? source.FactionName,

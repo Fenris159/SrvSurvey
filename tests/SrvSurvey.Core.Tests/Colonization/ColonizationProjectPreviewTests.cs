@@ -111,6 +111,26 @@ public sealed class ColonizationProjectPreviewTests
         Assert.Equal(pads, preview.Effects!.Pads);
     }
 
+    [Theory]
+    [InlineData("tellus_e", "Exploration Hub", 9923, "No landing pads")]
+    [InlineData("tellus_i", "Industrial Hub", 9753, "No landing pads")]
+    [InlineData("tellus", "Industrial Hub", 9753, "No landing pads")]
+    [InlineData("coriolis", "Coriolis Starport", 53723, "Small: 8, Medium: 11, Large: 5")]
+    [InlineData("orbis", "Orbis Starport", 209122, "Small: 8, Medium: 11, Large: 5")]
+    [InlineData("comos", "Tourist Settlement: Medium", 5692, "Small: 2, Medium: 0, Large: 1")]
+    public void ShowsCatalogEffectsAndHaulForTellusAndLegacyTypes(string layout, string name, int haul, string pads)
+    {
+        var preview = new ColonizationProjectPreview(
+            new(new ColonizationProject { BuildType = layout }, [], null),
+            DateTimeOffset.UnixEpoch
+        );
+
+        ColonizationBuildEffects effects = Assert.IsType<ColonizationBuildEffects>(preview.Effects);
+        Assert.Equal(name, effects.Name);
+        Assert.Equal(haul, effects.AverageHaul);
+        Assert.Equal(pads, effects.Pads);
+    }
+
     /// <summary>Legacy and renamed display keys represent the same stock, including non-build artifacts in carrier totals.</summary>
     [Fact]
     public void DoesNotDoubleCountRenamedCommodityAliases()
@@ -140,6 +160,43 @@ public sealed class ColonizationProjectPreviewTests
         Assert.Equal(10, preview.ReadyOnCarriers);
         Assert.Equal(-15, preview.Rows.Single(row => row.Key == "heliostaticfurnaces").CarrierDifference);
         Assert.Equal(2, preview.Rows.Count);
+    }
+
+    [Fact]
+    public void PreviewPreservesExplorationHubEffectsForSavedLegacyTellusProjectWithExplorationCargo()
+    {
+        var savedExplorationHub = new ColonizationProject
+        {
+            BuildId = "exp-tellus",
+            BuildName = "Saved Exploration Hub",
+            BuildType = "tellus",
+            MaximumRequired = 9923,
+            Commodities = new Dictionary<string, int> { ["geologicalequipment"] = 621, ["steel"] = 3547 },
+        };
+        var ravenIndustrialHub = new ColonizationProject
+        {
+            BuildId = "ind-tellus",
+            BuildName = "Raven Industrial Hub",
+            BuildType = "tellus",
+            MaximumRequired = 9753,
+            Commodities = new Dictionary<string, int> { ["robotics"] = 332, ["steel"] = 3320 },
+        };
+
+        var explorationPreview = new ColonizationProjectPreview(
+            new(savedExplorationHub, null, null),
+            DateTimeOffset.UnixEpoch
+        );
+        var industrialPreview = new ColonizationProjectPreview(
+            new(ravenIndustrialHub, null, null),
+            DateTimeOffset.UnixEpoch
+        );
+
+        Assert.NotNull(explorationPreview.Effects);
+        Assert.Equal("Exploration Hub", explorationPreview.Effects.Name);
+        Assert.Equal(9923, explorationPreview.Effects.AverageHaul);
+        Assert.NotNull(industrialPreview.Effects);
+        Assert.Equal("Industrial Hub", industrialPreview.Effects.Name);
+        Assert.Equal(9753, industrialPreview.Effects.AverageHaul);
     }
 
     /// <summary>Supplies the public example's material quantities without requiring network access in tests.</summary>

@@ -2,7 +2,8 @@
 
 RC77.31 adds multi-controller SDL input with per-device shortcut attribution,
 native OpenXR VR controller button shortcut bindings across WiVRn/Monado and
-Windows VDXR, and EDDN whitelist compliance fixes. It also includes the RC77.30
+Windows VDXR, EDDN whitelist compliance fixes, and colonization Tellus hub
+layout disambiguation. It also includes the RC77.30
 improvements: offscreen WayVR live-panel and calibration rendering, controller
 aiming beams across OpenVR and OpenXR, a bundled Khronos OpenXR loader in
 portable Linux packages, and reliable personal and squadron Fleet Carrier
@@ -87,3 +88,11 @@ explicit reset.
   hardens validation for `MarketID` no-market sentinels, non-Sol `[0, 0, 0]`
   coordinates, UTC `Z` timestamps, `Shipyard` `Pricelist` casing, commodities,
   outfitting, `NavRoute`, and 55-minute timely station deduplication.
+- **Colonization Tellus hub disambiguation and canonical alias handling**
+  separates Exploration Hub (`Tellus_e`) from Industrial Hub (`Tellus_i`) in the
+  bundled build catalog, project creation, planning pickers, previews, and Nexus
+  views while resolving Raven legacy aliases (`tellus`, `coriolis`, `no truss`,
+  `orbis`, `comos`) to their canonical layouts across landing-pad totals,
+  combined reports, Fleet Carrier preparation manifests, and the system editor
+  without silently altering untouched sites or reclassifying saved Exploration
+  Hub builds.

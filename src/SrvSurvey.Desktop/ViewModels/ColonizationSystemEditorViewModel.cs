@@ -593,7 +593,8 @@ public sealed partial class ColonizationSystemEditorViewModel : INotifyPropertyC
                 BodyNumber = -1,
                 Status = ColonizationSystemSiteStatus.Plan,
             },
-            catalogBuildTypes
+            catalogBuildTypes,
+            buildCatalog
         );
         Subscribe(row);
         MarkLocalChange($"Added '{name}' locally.");
@@ -873,7 +874,7 @@ public sealed partial class ColonizationSystemEditorViewModel : INotifyPropertyC
             Sites.Clear();
             foreach (ColonizationSystemSite site in sites)
             {
-                var row = new ColonizationSystemSiteRowViewModel(site, catalogBuildTypes);
+                var row = new ColonizationSystemSiteRowViewModel(site, catalogBuildTypes, buildCatalog);
                 Subscribe(row);
                 Sites.Add(row);
             }
@@ -1307,15 +1308,18 @@ public sealed class ColonizationSystemSiteRowViewModel : INotifyPropertyChanged
     private long? marketId;
     private string marketIdText;
     private string marketIdWarning = string.Empty;
+    private readonly ColonizationBuildCatalog? buildCatalog;
     private ColonizationSystemSiteStatus status;
     private bool hasExplicitStatus;
 
     public ColonizationSystemSiteRowViewModel(
         ColonizationSystemSite site,
-        IReadOnlyList<ColonizationSiteBuildTypeChoice>? catalogBuildTypes = null
+        IReadOnlyList<ColonizationSiteBuildTypeChoice>? catalogBuildTypes = null,
+        ColonizationBuildCatalog? buildCatalog = null
     )
     {
         ArgumentNullException.ThrowIfNull(site);
+        this.buildCatalog = buildCatalog;
         id = site.Id;
         name = site.Name;
         bodyNumber = site.BodyNumber;
@@ -1330,7 +1334,7 @@ public sealed class ColonizationSystemSiteRowViewModel : INotifyPropertyChanged
             pair => pair.Value.Clone(),
             StringComparer.Ordinal
         );
-        AllowedBuildTypes = CreateAllowedBuildTypes(site.BuildType, catalogBuildTypes ?? []);
+        AllowedBuildTypes = CreateAllowedBuildTypes(site.BuildType, catalogBuildTypes ?? [], buildCatalog);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -1375,10 +1379,7 @@ public sealed class ColonizationSystemSiteRowViewModel : INotifyPropertyChanged
 
     public ColonizationSiteBuildTypeChoice? SelectedBuildType
     {
-        get =>
-            AllowedBuildTypes.FirstOrDefault(choice =>
-                choice.IsSelectable && string.Equals(choice.Value, buildType, StringComparison.OrdinalIgnoreCase)
-            );
+        get => ResolveSelectedBuildType();
         set
         {
             if (value is not { IsSelectable: true, Value: not null })
@@ -1386,8 +1387,46 @@ public sealed class ColonizationSystemSiteRowViewModel : INotifyPropertyChanged
                 return;
             }
 
+            if (
+                ResolveSelectedBuildType() is { } current
+                && string.Equals(current.Value, value.Value, StringComparison.OrdinalIgnoreCase)
+            )
+            {
+                return;
+            }
+
             BuildType = value.Value;
         }
+    }
+
+    private ColonizationSiteBuildTypeChoice? ResolveSelectedBuildType()
+    {
+        if (string.IsNullOrWhiteSpace(buildType))
+        {
+            return null;
+        }
+
+        string trimmed = buildType.Trim();
+        ColonizationSiteBuildTypeChoice? exact = AllowedBuildTypes.FirstOrDefault(choice =>
+            choice.IsSelectable && string.Equals(choice.Value, trimmed, StringComparison.OrdinalIgnoreCase)
+        );
+        if (exact is not null)
+        {
+            return exact;
+        }
+
+        if (
+            !ColonizationBuildCatalog.IsProvisionalSiteBuildType(trimmed)
+            && buildCatalog is not null
+            && buildCatalog.TryResolveSiteBuildType(trimmed, out _, out string canonical)
+        )
+        {
+            return AllowedBuildTypes.FirstOrDefault(choice =>
+                choice.IsSelectable && string.Equals(choice.Value, canonical, StringComparison.OrdinalIgnoreCase)
+            );
+        }
+
+        return null;
     }
 
     public string? BuildId
@@ -1530,7 +1569,8 @@ public sealed class ColonizationSystemSiteRowViewModel : INotifyPropertyChanged
 
     internal static IReadOnlyList<ColonizationSiteBuildTypeChoice> CreateAllowedBuildTypes(
         string? original,
-        IReadOnlyList<ColonizationSiteBuildTypeChoice> catalogBuildTypes
+        IReadOnlyList<ColonizationSiteBuildTypeChoice> catalogBuildTypes,
+        ColonizationBuildCatalog? buildCatalog = null
     )
     {
         ArgumentNullException.ThrowIfNull(catalogBuildTypes);
@@ -1541,9 +1581,19 @@ public sealed class ColonizationSystemSiteRowViewModel : INotifyPropertyChanged
             return options;
         }
 
+        string resolved =
+            !ColonizationBuildCatalog.IsProvisionalSiteBuildType(loaded)
+            && buildCatalog is not null
+            && buildCatalog.TryResolveSiteBuildType(loaded, out _, out string canonical)
+                ? canonical
+                : loaded;
         if (
             options.Any(choice =>
-                choice.IsSelectable && string.Equals(choice.Value, loaded, StringComparison.OrdinalIgnoreCase)
+                choice.IsSelectable
+                && (
+                    string.Equals(choice.Value, loaded, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(choice.Value, resolved, StringComparison.OrdinalIgnoreCase)
+                )
             )
         )
         {
