@@ -148,6 +148,62 @@ public sealed class MassacreMissionJournalImporterTests : IDisposable
         Assert.Empty((await MassacreMissionJournalImporter.ReadAsync([], "F123", isOdyssey: true)).MassacreMissions);
     }
 
+    [Fact]
+    public async Task UsesPhysicalStopPathOverLongerCrlfCopyAndFiltersSameNamedJournalsByCommander()
+    {
+        string liveDir = Path.Combine(temporaryDirectory, "live");
+        string archiveDir = Path.Combine(temporaryDirectory, "archive");
+        Directory.CreateDirectory(liveDir);
+        Directory.CreateDirectory(archiveDir);
+
+        const string day1Name = "Journal.2026-12-03T180000.01.log";
+        const string day2Name = "Journal.2026-12-04T180000.01.log";
+
+        await File.WriteAllLinesAsync(
+            Path.Combine(liveDir, day1Name),
+            [
+                """{"timestamp":"2026-12-03T18:00:00Z","event":"Fileheader","part":1,"Odyssey":true,"gameversion":"4.0.0.1900"}""",
+                """{"timestamp":"2026-12-03T18:00:01Z","event":"Commander","FID":"F123","Name":"CMDR Target"}""",
+                """{"timestamp":"2026-12-03T18:01:00Z","event":"MissionAccepted","Faction":"Giver A","Name":"Mission_Massacre","TargetFaction":"Crimson Pirates","KillCount":10,"MissionID":701}""",
+            ]
+        );
+        await File.WriteAllLinesAsync(
+            Path.Combine(archiveDir, day1Name),
+            [
+                """{"timestamp":"2026-12-03T18:00:00Z","event":"Fileheader","part":1,"Odyssey":true,"gameversion":"4.0.0.1900"}""",
+                """{"timestamp":"2026-12-03T18:00:01Z","event":"Commander","FID":"F999","Name":"Other CMDR"}""",
+                """{"timestamp":"2026-12-03T18:01:00Z","event":"MissionAccepted","Faction":"Other Giver","Name":"Mission_Massacre","TargetFaction":"Other Pirates","KillCount":99,"MissionID":999}""",
+                """{"timestamp":"2026-12-03T18:02:00Z","event":"Music","MusicTrack":"Supercruise","Padding":"makes-archive-copy-strictly-longer-than-f123"}""",
+            ]
+        );
+
+        string[] day2Lines =
+        [
+            """{"timestamp":"2026-12-04T18:00:00Z","event":"Fileheader","part":1,"Odyssey":true,"gameversion":"4.0.0.1900"}""",
+            """{"timestamp":"2026-12-04T18:00:01Z","event":"Commander","FID":"F123","Name":"CMDR Target"}""",
+            """{"timestamp":"2026-12-04T18:00:02Z","event":"Missions","Active":[{"MissionID":701,"Name":"Mission_Massacre_name"}],"Complete":[],"Failed":[]}""",
+            """{"timestamp":"2026-12-04T18:05:00Z","event":"Bounty","VictimFaction":"Crimson Pirates"}""",
+            """{"timestamp":"2026-12-04T18:06:00Z","event":"Bounty","VictimFaction":"Crimson Pirates"}""",
+        ];
+        string liveDay2 = Path.Combine(liveDir, day2Name);
+        string archiveDay2 = Path.Combine(archiveDir, day2Name);
+        await File.WriteAllTextAsync(liveDay2, string.Join('\n', day2Lines) + '\n', new UTF8Encoding(false));
+        await File.WriteAllTextAsync(archiveDay2, string.Join("\r\n", day2Lines) + "\r\n", new UTF8Encoding(false));
+
+        long liveFirstKillOffset = ByteOffsetOfLine(day2Lines, 3);
+        var boundary = JournalRecordBoundary.TryParse($"{day2Name}:{liveFirstKillOffset}", inclusive: true, liveDay2);
+        CombatSnapshot recovered = await MassacreMissionJournalImporter.ReadAsync(
+            [liveDir, archiveDir],
+            "F123",
+            isOdyssey: true,
+            stopAt: boundary
+        );
+
+        MassacreMissionSnapshot mission = Assert.Single(recovered.MassacreMissions);
+        Assert.Equal(701, mission.MissionId);
+        Assert.Equal(9, mission.Remaining);
+    }
+
     private static long ByteOffsetOfLine(string[] lines, int targetIndex)
     {
         long offset = 0;

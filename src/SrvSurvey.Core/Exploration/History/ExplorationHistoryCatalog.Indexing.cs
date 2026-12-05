@@ -61,7 +61,7 @@ public sealed partial class ExplorationHistoryCatalog
             {
                 if (!discoveredAll)
                 {
-                    TryCaptureDeferredHashes(captured, sources, required, token);
+                    TryCaptureDeferredHashes(connection, captured, sources, required, token);
                     sources = DiscoverSources(directories, token, progress);
                     discoveredAll = true;
                     captured = captured
@@ -88,7 +88,7 @@ public sealed partial class ExplorationHistoryCatalog
                 captured = captured.Select(item => item with { CheckpointContext = null }).ToArray();
                 if (!discoveredAll)
                 {
-                    TryCaptureDeferredHashes(captured, sources, required, token);
+                    TryCaptureDeferredHashes(connection, captured, sources, required, token);
                     sources = DiscoverSources(directories, token, progress);
                     captured = captured
                         .Concat(
@@ -100,7 +100,10 @@ public sealed partial class ExplorationHistoryCatalog
                 }
                 ValidateRebuildSources(connection, sources);
             }
-            captured = captured.Concat(CreateDeferredJournals(connection, sources, rebuild)).Distinct().ToArray();
+            captured = ReuseVerifiedHashes(
+                captured.Concat(CreateDeferredJournals(connection, sources, rebuild)).Distinct().ToArray(),
+                required
+            );
             PrepareDeferredJournals(captured, sources, token, progress: progress, contextConnection: connection);
             ValidatePendingDiscovery(connection, sources);
             ReplaySources(connection, sources, required.Concat(captured).ToArray(), rebuild, progress, token);
@@ -122,8 +125,7 @@ public sealed partial class ExplorationHistoryCatalog
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            Execute(connection, "ROLLBACK TO recovery_batch;");
-            Execute(connection, CommitSql);
+            PersistCanceledReplay(connection, sources, original, required, captured, confirmationObligation);
             throw;
         }
         catch (Exception failure)
@@ -131,6 +133,68 @@ public sealed partial class ExplorationHistoryCatalog
             PersistFailedReplay(connection, failure, sources, original, required, captured, confirmationObligation);
             throw;
         }
+    }
+
+    private static DeferredJournal[] ReuseVerifiedHashes(DeferredJournal[] entries, DeferredJournal[] verified)
+    {
+        if (entries.Length == 0 || verified.Length == 0)
+        {
+            return entries;
+        }
+        DeferredJournal[] updated = entries.ToArray();
+        for (int index = 0; index < updated.Length; index++)
+        {
+            DeferredJournal item = updated[index];
+            if (item.PrefixHash is not null)
+            {
+                continue;
+            }
+            DeferredJournal? match = verified.FirstOrDefault(candidate =>
+                candidate.PrefixHash is not null
+                && string.Equals(candidate.Name, item.Name, StringComparison.OrdinalIgnoreCase)
+                && candidate.HeaderHash == item.HeaderHash
+                && candidate.StartOffset == item.StartOffset
+                && candidate.Length == item.Length
+            );
+            if (match is not null)
+            {
+                updated[index] = item with
+                {
+                    PrefixHash = match.PrefixHash,
+                    FormatVersion = 1,
+                    ConfirmationRequired = false,
+                };
+            }
+        }
+        return updated;
+    }
+
+    private static void PersistCanceledReplay(
+        SqliteConnection connection,
+        JournalSource[] sources,
+        DeferredJournal[] original,
+        DeferredJournal[] attempted,
+        DeferredJournal[] captured,
+        bool confirmationObligation
+    )
+    {
+        Execute(connection, "ROLLBACK TO recovery_batch;");
+        if (!confirmationObligation)
+        {
+            TryCaptureDeferredHashes(connection, captured, sources, original, CancellationToken.None);
+        }
+        if (confirmationObligation || attempted.Any(item => item.ConfirmationRequired))
+        {
+            SetMetadata(connection, RecoveryConfirmationKey, "1");
+        }
+        DeferredJournal[] verifiedCaptured = captured.Where(item => item.PrefixHash is not null).ToArray();
+        DeferredJournal[] unhashedCaptured = captured.Where(item => item.PrefixHash is null).ToArray();
+        RetainDeferredJournals(connection, original, attempted, verifiedCaptured);
+        RetainDiscoveryRequirements(
+            connection,
+            unhashedCaptured.Select(item => new DiscoveryRequirement(item.Name, item.Length))
+        );
+        Execute(connection, CommitSql);
     }
 
     private static void PersistFailedReplay(
@@ -146,7 +210,7 @@ public sealed partial class ExplorationHistoryCatalog
         Execute(connection, "ROLLBACK TO recovery_batch;");
         if (!confirmationObligation)
         {
-            TryCaptureDeferredHashes(captured, sources, original, CancellationToken.None);
+            TryCaptureDeferredHashes(connection, captured, sources, original, CancellationToken.None);
         }
         RetainDiscoveryFailure(connection, failure);
         if (
@@ -182,11 +246,27 @@ public sealed partial class ExplorationHistoryCatalog
         {
             return;
         }
+        RetainDiscoveryRequirements(
+            connection,
+            [new DiscoveryRequirement(unstable.SourceName, unstable.CompleteLength)]
+        );
+    }
+
+    private static void RetainDiscoveryRequirements(
+        SqliteConnection connection,
+        IEnumerable<DiscoveryRequirement> incoming
+    )
+    {
+        DiscoveryRequirement[] additions = incoming.ToArray();
+        if (additions.Length == 0)
+        {
+            return;
+        }
         DiscoveryRequirement[] known = ReadMetadata(connection, PendingDiscoveryKey) is { } json
             ? System.Text.Json.JsonSerializer.Deserialize<DiscoveryRequirement[]>(json, ContextJson) ?? []
             : [];
         DiscoveryRequirement[] required = known
-            .Append(new(unstable.SourceName, unstable.CompleteLength))
+            .Concat(additions)
             .GroupBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
             .Select(group => group.OrderByDescending(item => item.Length).First())
             .ToArray();

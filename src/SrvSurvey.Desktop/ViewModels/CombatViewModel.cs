@@ -33,6 +33,8 @@ public sealed class CombatViewModel : INotifyPropertyChanged
     private bool? journalShipContext;
     private bool? fighterParentShipContext;
     private JournalRecordBoundary? lastAppliedBoundary;
+    private bool hasAppliedJournalBatch;
+    private int profileGeneration;
     private int backfillGeneration;
     private Task? activeBackfillTask;
 
@@ -151,7 +153,9 @@ public sealed class CombatViewModel : INotifyPropertyChanged
         CombatSnapshot snapshot
     )
     {
+        profileGeneration++;
         InvalidateBackfill();
+        hasAppliedJournalBatch = false;
         frontierId = profileFrontierId;
         commanderName = profileCommanderName;
         isOdyssey = profileIsOdyssey;
@@ -232,9 +236,13 @@ public sealed class CombatViewModel : INotifyPropertyChanged
         while (activeBackfillTask is { } pendingBackfill)
         {
             await pendingBackfill;
+            if (ReferenceEquals(activeBackfillTask, pendingBackfill))
+            {
+                activeBackfillTask = null;
+            }
         }
 
-        int batchGeneration = backfillGeneration;
+        int batchProfileGeneration = profileGeneration;
         int remainingVehicleEvents = journalEvents.Count(entry => IsVehicleEvent(entry.EventName));
         bool? shipContext = InitialShipContext(remainingVehicleEvents > 0, currentStatus);
         ApplyCompanionStatus(currentStatus, remainingVehicleEvents > 0);
@@ -256,13 +264,13 @@ public sealed class CombatViewModel : INotifyPropertyChanged
                 continue;
             }
 
-            (bool eventStateChanged, bool eventPersistenceChanged, bool stale) = await ApplyCombatEventAsync(
+            (bool eventStateChanged, bool eventPersistenceChanged, bool profileSwitched) = await ApplyCombatEventAsync(
                 journalEvent,
                 shipContext,
                 processHistoricalProgress,
-                batchGeneration
+                batchProfileGeneration
             );
-            if (stale)
+            if (profileSwitched)
             {
                 return;
             }
@@ -270,6 +278,11 @@ public sealed class CombatViewModel : INotifyPropertyChanged
             stateChanged |= eventStateChanged;
             persistenceChanged |= eventPersistenceChanged;
             UpdateFootSession();
+        }
+
+        if (journalEvents.Count > 0)
+        {
+            hasAppliedJournalBatch = true;
         }
 
         journalShipContext = shipContext;
@@ -283,7 +296,14 @@ public sealed class CombatViewModel : INotifyPropertyChanged
 
     private void RecordBoundary(JournalEventEnvelope journalEvent)
     {
-        if (JournalRecordBoundary.TryParse(journalEvent.SourceRecordIdentity, inclusive: true) is { } boundary)
+        if (
+            JournalRecordBoundary.TryParse(
+                journalEvent.SourceRecordIdentity,
+                inclusive: true,
+                journalEvent.SourceJournalPath
+            ) is
+            { } boundary
+        )
         {
             lastAppliedBoundary = boundary;
         }
@@ -312,18 +332,18 @@ public sealed class CombatViewModel : INotifyPropertyChanged
         return false;
     }
 
-    private async Task<(bool StateChanged, bool PersistenceChanged, bool Stale)> ApplyCombatEventAsync(
+    private async Task<(bool StateChanged, bool PersistenceChanged, bool ProfileSwitched)> ApplyCombatEventAsync(
         JournalEventEnvelope journalEvent,
         bool? shipContext,
         bool processHistoricalProgress,
-        int batchGeneration
+        int batchProfileGeneration
     )
     {
         bool backfilled = false;
         if (journalEvent.EventName == "Missions" && AutoShowMassacreMissions)
         {
-            backfilled = await TryBackfillMissingMissionsForSnapshotAsync(journalEvent, batchGeneration);
-            if (backfillGeneration != batchGeneration)
+            backfilled = await TryBackfillMissingMissionsForSnapshotAsync(journalEvent, backfillGeneration);
+            if (profileGeneration != batchProfileGeneration)
             {
                 return (false, false, true);
             }
@@ -362,7 +382,7 @@ public sealed class CombatViewModel : INotifyPropertyChanged
 
     private void StartEnableBackfill()
     {
-        if (string.IsNullOrWhiteSpace(frontierId) || journalDirectories is null)
+        if (!hasAppliedJournalBatch || string.IsNullOrWhiteSpace(frontierId) || journalDirectories is null)
         {
             return;
         }
@@ -374,13 +394,11 @@ public sealed class CombatViewModel : INotifyPropertyChanged
         }
 
         int generation = ++backfillGeneration;
-        activeBackfillTask = RunEnableBackfillAsync(
-            generation,
-            directories,
-            frontierId,
-            isOdyssey,
-            lastAppliedBoundary
-        );
+        Task task = RunEnableBackfillAsync(generation, directories, frontierId, isOdyssey, lastAppliedBoundary);
+        if (!task.IsCompleted && generation == backfillGeneration)
+        {
+            activeBackfillTask = task;
+        }
     }
 
     private async Task RunEnableBackfillAsync(
@@ -403,6 +421,11 @@ public sealed class CombatViewModel : INotifyPropertyChanged
 
             if (state.MergeRecoveredMissions(recovered.MassacreMissions))
             {
+                foreach (MassacreMissionSnapshot mission in state.MassacreMissions)
+                {
+                    persistedMissionIds.Add(mission.MissionId);
+                }
+
                 await SaveCombatAsync();
                 RebuildMassacreMissions();
                 NotifyAllState();
@@ -441,7 +464,11 @@ public sealed class CombatViewModel : INotifyPropertyChanged
 
         string targetFrontierId = frontierId;
         bool targetIsOdyssey = isOdyssey;
-        var stopBefore = JournalRecordBoundary.TryParse(missionsEvent.SourceRecordIdentity, inclusive: false);
+        var stopBefore = JournalRecordBoundary.TryParse(
+            missionsEvent.SourceRecordIdentity,
+            inclusive: false,
+            missionsEvent.SourceJournalPath
+        );
         CombatSnapshot recovered = await Task.Run(() =>
             MassacreMissionJournalImporter.ReadAsync(directories, targetFrontierId, targetIsOdyssey, stopBefore)
         );

@@ -915,6 +915,133 @@ public sealed class CombatViewModelTests : IDisposable
         );
     }
 
+    [Fact]
+    public async Task EnablingBeforeFirstJournalBatchDoesNotDoubleCountBootstrapKills()
+    {
+        string journalDirectory = Path.Combine(temporaryDirectory, "journals");
+        Directory.CreateDirectory(journalDirectory);
+        string journal1 = Path.Combine(journalDirectory, "Journal.2026-12-03T180000.01.log");
+        string journal2 = Path.Combine(journalDirectory, "Journal.2026-12-04T180000.01.log");
+        await File.WriteAllLinesAsync(
+            journal1,
+            [
+                """{"timestamp":"2026-12-03T18:00:00Z","event":"Fileheader","part":1,"Odyssey":true,"gameversion":"4.0.0.1900"}""",
+                """{"timestamp":"2026-12-03T18:00:01Z","event":"Commander","FID":"F123","Name":"CMDR Test"}""",
+                """{"timestamp":"2026-12-03T18:01:00Z","event":"MissionAccepted","Faction":"Giver A","Name":"Mission_Massacre","TargetFaction":"Crimson Pirates","KillCount":10,"MissionID":901}""",
+                """{"timestamp":"2026-12-03T18:10:00Z","event":"Bounty","VictimFaction":"Crimson Pirates"}""",
+            ]
+        );
+        string[] journal2Lines =
+        [
+            """{"timestamp":"2026-12-04T18:00:00Z","event":"Fileheader","part":1,"Odyssey":true,"gameversion":"4.0.0.1900"}""",
+            """{"timestamp":"2026-12-04T18:00:01Z","event":"Commander","FID":"F123","Name":"CMDR Test"}""",
+            """{"timestamp":"2026-12-04T18:00:02Z","event":"Missions","Active":[{"MissionID":901,"Name":"Mission_Massacre_name"}],"Complete":[],"Failed":[]}""",
+            """{"timestamp":"2026-12-04T18:05:00Z","event":"Bounty","VictimFaction":"Crimson Pirates"}""",
+            """{"timestamp":"2026-12-04T18:06:00Z","event":"Bounty","VictimFaction":"Crimson Pirates"}""",
+        ];
+        await File.WriteAllTextAsync(
+            journal2,
+            string.Join('\n', journal2Lines) + '\n',
+            new System.Text.UTF8Encoding(false)
+        );
+        string journal2Name = Path.GetFileName(journal2);
+
+        CombatViewModel viewModel = CreateViewModel(() => [journalDirectory]);
+        viewModel.LoadProfile("F123", "CMDR Test", true, CombatSnapshot.Empty);
+        viewModel.AutoShowMassacreMissions = true;
+        await viewModel.WaitForPendingBackfillAsync();
+
+        await viewModel.ApplyUpdateAsync(
+            [
+                ParseAt(journal2Lines[2], journal2Name, ByteOffsetOfLine(journal2Lines, 2), journal2),
+                ParseAt(journal2Lines[3], journal2Name, ByteOffsetOfLine(journal2Lines, 3), journal2),
+                ParseAt(journal2Lines[4], journal2Name, ByteOffsetOfLine(journal2Lines, 4), journal2),
+            ],
+            new EliteStatus { Flags = StatusFlags.InMainShip },
+            processHistoricalProgress: false
+        );
+
+        Assert.Equal("3/10", Assert.Single(viewModel.MassacreMissions).ProgressText);
+    }
+
+    [Fact]
+    public async Task SynchronouslyCompletingEnableBackfillDoesNotBlockSubsequentUpdates()
+    {
+        string emptyJournals = Path.Combine(temporaryDirectory, "empty-journals");
+        Directory.CreateDirectory(emptyJournals);
+        CombatViewModel viewModel = CreateViewModel(() => [emptyJournals]);
+        viewModel.LoadProfile("F123", "CMDR Test", true, CombatSnapshot.Empty);
+
+        await viewModel.ApplyUpdateAsync(
+            [Parse("""{"timestamp":"2026-12-04T18:00:00Z","event":"Music","MusicTrack":"Exploration"}""")],
+            new EliteStatus { Flags = StatusFlags.InMainShip },
+            processHistoricalProgress: true
+        );
+
+        viewModel.AutoShowMassacreMissions = true;
+        await viewModel.WaitForPendingBackfillAsync();
+
+        Task update = viewModel.ApplyUpdateAsync(
+            [
+                Parse(
+                    """{"timestamp":"2026-12-04T18:01:00Z","event":"MissionAccepted","Faction":"Giver A","Name":"Mission_Massacre","TargetFaction":"Enemy","KillCount":4,"MissionID":951}"""
+                ),
+            ],
+            new EliteStatus { Flags = StatusFlags.InMainShip },
+            processHistoricalProgress: true
+        );
+        Assert.Same(update, await Task.WhenAny(update, Task.Delay(TimeSpan.FromSeconds(5))));
+        await update;
+        Assert.Equal("0/4", Assert.Single(viewModel.MassacreMissions).ProgressText);
+    }
+
+    [Fact]
+    public async Task DisablingMassacreTrackingDuringMissionsBackfillStillAppliesUnrelatedBatchEvents()
+    {
+        string journalDirectory = Path.Combine(temporaryDirectory, "journals");
+        Directory.CreateDirectory(journalDirectory);
+        string journal1 = Path.Combine(journalDirectory, "Journal.2026-12-03T180000.01.log");
+        await File.WriteAllLinesAsync(
+            journal1,
+            [
+                """{"timestamp":"2026-12-03T18:00:00Z","event":"Fileheader","part":1,"Odyssey":true,"gameversion":"4.0.0.1900"}""",
+                """{"timestamp":"2026-12-03T18:00:01Z","event":"Commander","FID":"F123","Name":"CMDR Test"}""",
+                """{"timestamp":"2026-12-03T18:01:00Z","event":"MissionAccepted","Faction":"Giver A","Name":"Mission_Massacre","TargetFaction":"Enemy","KillCount":10,"MissionID":961}""",
+            ]
+        );
+        CombatViewModel? viewModel = null;
+        viewModel = CreateViewModel(() =>
+        {
+            viewModel!.AutoShowMassacreMissions = false;
+            return [journalDirectory];
+        });
+        viewModel.AutoShowFootCombat = true;
+        viewModel.AutoShowMassacreMissions = true;
+        viewModel.LoadProfile("F123", "CMDR Test", true, CombatSnapshot.Empty);
+
+        await viewModel.ApplyUpdateAsync(
+            [
+                Parse(
+                    """{"timestamp":"2026-12-04T18:00:02Z","event":"Missions","Active":[{"MissionID":961,"Name":"Mission_Massacre_name"}],"Complete":[],"Failed":[]}"""
+                ),
+                Parse(
+                    """{"timestamp":"2026-12-04T18:01:00Z","event":"ApproachSettlement","Name":"War Base","StationFaction":{"FactionState":"War"}}"""
+                ),
+                Parse(
+                    """{"timestamp":"2026-12-04T18:02:00Z","event":"FactionKillBond","VictimFaction":"Enemy","Reward":15000}"""
+                ),
+            ],
+            new EliteStatus { Flags2 = StatusFlags2.OnFoot | StatusFlags2.OnFootOnPlanet, Altitude = 25 },
+            processHistoricalProgress: true
+        );
+
+        Assert.Empty(viewModel.MassacreMissions);
+        Assert.True(viewModel.ShouldShowFootCombat);
+        Assert.Equal("War Base", viewModel.SettlementName);
+        Assert.Equal(1, viewModel.FootCombatKills);
+        Assert.Equal("15,000 CR", viewModel.FootCombatBonds);
+    }
+
     private CombatViewModel CreateViewModel(Func<IReadOnlyList<string>>? journalDirectories = null)
     {
         Directory.CreateDirectory(temporaryDirectory);
@@ -925,10 +1052,11 @@ public sealed class CombatViewModelTests : IDisposable
         );
     }
 
-    private static JournalEventEnvelope ParseAt(string json, string fileName, long offset) =>
+    private static JournalEventEnvelope ParseAt(string json, string fileName, long offset, string? filePath = null) =>
         Parse(json) with
         {
             SourceRecordIdentity = $"{fileName}:{offset}",
+            SourceJournalPath = filePath,
         };
 
     private static long ByteOffsetOfLine(string[] lines, int targetIndex)

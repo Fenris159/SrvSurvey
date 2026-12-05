@@ -440,6 +440,27 @@ public sealed class CombatStateTests
         Assert.Equal([4, 6, 4], state.MassacreMissions.Select(mission => mission.Remaining));
     }
 
+    [Fact]
+    public void MergeRecoveredMissionsPreservesRecoveredAcceptanceOrderForSameGiver()
+    {
+        var state = new CombatState();
+        state.Reset(new CombatSnapshot([Mission(20, "Giver A", "Enemy", remaining: 5)]));
+
+        bool merged = state.MergeRecoveredMissions(
+            [
+                new MassacreMissionSnapshot(10, "Giver A", "Enemy", null, 8, 6),
+                new MassacreMissionSnapshot(20, "Giver A", "Enemy", null, 5, 5),
+            ],
+            allowedMissionIds: new HashSet<long> { 10 }
+        );
+
+        Assert.True(merged);
+        Assert.Equal([10L, 20L], state.MassacreMissions.Select(mission => mission.MissionId));
+
+        state.Apply(Parse("""{"timestamp":"2026-12-04T10:15:00Z","event":"Bounty","VictimFaction":"Enemy"}"""));
+        Assert.Equal([(10L, 5), (20L, 5)], state.MassacreMissions.Select(m => (m.MissionId, m.Remaining)));
+    }
+
     private static MassacreMissionSnapshot Mission(
         long missionId,
         string giver,

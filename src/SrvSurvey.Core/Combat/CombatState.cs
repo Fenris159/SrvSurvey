@@ -86,13 +86,12 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
     )
     {
         ArgumentNullException.ThrowIfNull(recovered);
+        MassacreMissionSnapshot[] recoveredList = recovered.Where(IsValidMission).ToArray();
         bool changed = false;
-        foreach (MassacreMissionSnapshot candidate in recovered)
+        for (int index = 0; index < recoveredList.Length; index++)
         {
-            if (
-                !IsValidMission(candidate)
-                || (allowedMissionIds is not null && !allowedMissionIds.Contains(candidate.MissionId))
-            )
+            MassacreMissionSnapshot candidate = recoveredList[index];
+            if (allowedMissionIds is not null && !allowedMissionIds.Contains(candidate.MissionId))
             {
                 continue;
             }
@@ -100,7 +99,7 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
             int existingIndex = massacreMissions.FindIndex(mission => mission.MissionId == candidate.MissionId);
             if (existingIndex < 0)
             {
-                massacreMissions.Add(candidate);
+                massacreMissions.Insert(FindRecoveredInsertIndex(recoveredList, index), candidate);
                 changed = true;
             }
             else if (candidate.Remaining < massacreMissions[existingIndex].Remaining)
@@ -119,6 +118,22 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
         }
 
         return changed;
+    }
+
+    private int FindRecoveredInsertIndex(MassacreMissionSnapshot[] recoveredList, int candidateIndex)
+    {
+        for (int next = candidateIndex + 1; next < recoveredList.Length; next++)
+        {
+            int existingIndex = massacreMissions.FindIndex(mission =>
+                mission.MissionId == recoveredList[next].MissionId
+            );
+            if (existingIndex >= 0)
+            {
+                return existingIndex;
+            }
+        }
+
+        return massacreMissions.Count;
     }
 
     public CombatApplyResult Apply(

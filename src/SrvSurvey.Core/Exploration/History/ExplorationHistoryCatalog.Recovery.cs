@@ -290,7 +290,10 @@ public sealed partial class ExplorationHistoryCatalog
         }
         if (
             !SameSourceVersion(source)
-            && !IsStableAppendOnlyGrowth(source, required.StartOffset, length, required.HeaderHash, hash, token)
+            && (
+                required.PrefixHash is null
+                || !IsStableAppendOnlyGrowth(source, required.StartOffset, length, required.HeaderHash, hash, token)
+            )
         )
         {
             throw new IOException(
@@ -310,9 +313,10 @@ public sealed partial class ExplorationHistoryCatalog
     }
 
     private static void TryCaptureDeferredHashes(
+        SqliteConnection connection,
         DeferredJournal[] entries,
         JournalSource[] sources,
-        DeferredJournal[] excluded,
+        DeferredJournal[] existing,
         CancellationToken token
     )
     {
@@ -320,7 +324,9 @@ public sealed partial class ExplorationHistoryCatalog
         {
             return;
         }
-        var excludedNames = excluded.Select(item => item.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existingByName = existing
+            .GroupBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.OrdinalIgnoreCase);
         Dictionary<string, JournalSource> available = sources.ToDictionary(
             source => source.Name,
             StringComparer.OrdinalIgnoreCase
@@ -330,24 +336,78 @@ public sealed partial class ExplorationHistoryCatalog
             token.ThrowIfCancellationRequested();
             DeferredJournal item = entries[index];
             if (
-                item.PrefixHash is not null
-                || item.ConfirmationRequired
-                || excludedNames.Contains(item.Name)
-                || !available.TryGetValue(item.Name, out JournalSource? source)
-                || item.ModifiedTicks != source.ModifiedTicks
-                || item.CreatedTicks != source.CreatedTicks
-                || item.RawLength != source.Length
-                || source.PrefixHash != item.HeaderHash
-                || source.CompleteLength < item.Length
+                !CanCaptureDeferredHash(connection, item, available, existingByName, token, out JournalSource? source)
+                || TryHashStableRange(source!, item, token) is not { } hash
             )
             {
                 continue;
             }
-            if (TryHashStableRange(source, item, token) is { } hash)
+            entries[index] = item with { PrefixHash = hash, FormatVersion = 1, ConfirmationRequired = false };
+        }
+    }
+
+    private static bool CanCaptureDeferredHash(
+        SqliteConnection connection,
+        DeferredJournal item,
+        Dictionary<string, JournalSource> available,
+        Dictionary<string, DeferredJournal[]> existingByName,
+        CancellationToken token,
+        out JournalSource? source
+    )
+    {
+        source = null;
+        if (
+            item.PrefixHash is not null
+            || item.ConfirmationRequired
+            || !available.TryGetValue(item.Name, out source)
+            || item.ModifiedTicks != source.ModifiedTicks
+            || item.CreatedTicks != source.CreatedTicks
+            || item.RawLength != source.Length
+            || source.PrefixHash != item.HeaderHash
+            || source.CompleteLength < item.Length
+        )
+        {
+            return false;
+        }
+        return !existingByName.TryGetValue(item.Name, out DeferredJournal[]? priorEntries)
+            || ExistingProofsMatchSource(connection, priorEntries, source, available, token);
+    }
+
+    private static bool ExistingProofsMatchSource(
+        SqliteConnection connection,
+        DeferredJournal[] existingEntries,
+        JournalSource source,
+        Dictionary<string, JournalSource> available,
+        CancellationToken token
+    )
+    {
+        foreach (DeferredJournal entry in existingEntries)
+        {
+            if (
+                entry.PrefixHash is null
+                || entry.ConfirmationRequired
+                || entry.FormatVersion == 0
+                || source.PrefixHash != entry.HeaderHash
+                || source.CompleteLength < entry.Length
+            )
             {
-                entries[index] = item with { PrefixHash = hash, FormatVersion = 1, ConfirmationRequired = false };
+                return false;
+            }
+            try
+            {
+                if (HashJournalRange(source.Path, entry.StartOffset, entry.Length, token) != entry.PrefixHash)
+                {
+                    return false;
+                }
+                ValidateCommittedContext(connection, entry, available, reconstruct: true, token);
+            }
+            catch (Exception exception)
+                when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                return false;
             }
         }
+        return SameSourceVersion(source);
     }
 
     private static string? TryHashStableRange(JournalSource source, DeferredJournal item, CancellationToken token)
@@ -355,14 +415,7 @@ public sealed partial class ExplorationHistoryCatalog
         try
         {
             string hash = HashJournalRange(source.Path, item.StartOffset, item.Length, token);
-            if (
-                SameSourceVersion(source)
-                || IsStableAppendOnlyGrowth(source, item.StartOffset, item.Length, item.HeaderHash, hash, token)
-            )
-            {
-                return hash;
-            }
-            return null;
+            return SameSourceVersion(source) ? hash : null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

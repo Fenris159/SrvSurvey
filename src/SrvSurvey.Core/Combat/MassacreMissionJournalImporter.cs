@@ -5,9 +5,13 @@ using SrvSurvey.Core.Journal;
 
 namespace SrvSurvey.Core.Combat;
 
-public sealed record JournalRecordBoundary(string FileName, long ByteOffset, bool Inclusive)
+public sealed record JournalRecordBoundary(string FileName, long ByteOffset, bool Inclusive, string? FilePath = null)
 {
-    public static JournalRecordBoundary? TryParse(string? sourceRecordIdentity, bool inclusive)
+    public static JournalRecordBoundary? TryParse(
+        string? sourceRecordIdentity,
+        bool inclusive,
+        string? sourceJournalPath = null
+    )
     {
         int separator = sourceRecordIdentity?.LastIndexOf(':') ?? -1;
         if (
@@ -24,7 +28,8 @@ public sealed record JournalRecordBoundary(string FileName, long ByteOffset, boo
         }
 
         string fileName = Path.GetFileName(sourceRecordIdentity![..separator]);
-        return fileName.Length > 0 ? new JournalRecordBoundary(fileName, offset, inclusive) : null;
+        string? fullPath = string.IsNullOrWhiteSpace(sourceJournalPath) ? null : Path.GetFullPath(sourceJournalPath);
+        return fileName.Length > 0 ? new JournalRecordBoundary(fileName, offset, inclusive, fullPath) : null;
     }
 
     internal bool ReachedBy(long offset) => Inclusive ? offset > ByteOffset : offset >= ByteOffset;
@@ -33,8 +38,10 @@ public sealed record JournalRecordBoundary(string FileName, long ByteOffset, boo
 /// <summary>Recovers active massacre missions and their kill progress from recent commander journals.</summary>
 public static class MassacreMissionJournalImporter
 {
+    private const string FileheaderEvent = "Fileheader";
     private const int MaximumJournalCount = 64;
     private const long MaximumJournalBytes = 64 * 1024 * 1024;
+    private const int IdentityProbeLines = 32;
 
     public static async Task<CombatSnapshot> ReadAsync(
         IReadOnlyList<string> journalDirectories,
@@ -50,7 +57,7 @@ public static class MassacreMissionJournalImporter
             return CombatSnapshot.Empty;
         }
 
-        FileInfo[] files = SelectJournalFiles(journalDirectories, stopAt);
+        FileInfo[] files = SelectJournalFiles(journalDirectories, frontierId, isOdyssey, stopAt);
         if (files.Length == 0)
         {
             return CombatSnapshot.Empty;
@@ -79,8 +86,7 @@ public static class MassacreMissionJournalImporter
             return;
         }
 
-        bool isStopFile =
-            stopAt is not null && string.Equals(file.Name, stopAt.FileName, StringComparison.OrdinalIgnoreCase);
+        bool isStopFile = IsStopFile(file, stopAt);
         try
         {
             await using var stream = new FileStream(
@@ -98,6 +104,18 @@ public static class MassacreMissionJournalImporter
         {
             // Skip unreadable or transiently locked journal files so live tracking still recovers healthy sessions.
         }
+    }
+
+    private static bool IsStopFile(FileInfo file, JournalRecordBoundary? stopAt)
+    {
+        if (stopAt is null)
+        {
+            return false;
+        }
+
+        return !string.IsNullOrWhiteSpace(stopAt.FilePath)
+            ? PathsEqual(file.FullName, stopAt.FilePath)
+            : string.Equals(file.Name, stopAt.FileName, StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task ReplayStreamAsync(
@@ -132,7 +150,7 @@ public static class MassacreMissionJournalImporter
             {
                 initialized = true;
                 (part, fileGalaxy, continuation) = replay.BeginFile(file.FullName, entry);
-                if (continuation && entry.EventName == "Fileheader")
+                if (continuation && entry.EventName == FileheaderEvent)
                 {
                     continue;
                 }
@@ -149,27 +167,141 @@ public static class MassacreMissionJournalImporter
 
     private static FileInfo[] SelectJournalFiles(
         IReadOnlyList<string> journalDirectories,
+        string frontierId,
+        bool isOdyssey,
         JournalRecordBoundary? stopAt
     )
     {
-        var byName = new Dictionary<string, FileInfo>(StringComparer.OrdinalIgnoreCase);
+        var byName = new Dictionary<string, List<FileInfo>>(StringComparer.OrdinalIgnoreCase);
         foreach (string directory in journalDirectories)
         {
             CollectDirectoryFiles(directory, byName);
         }
 
         JournalFileOrderKey? stopKey = stopAt is null ? null : CreateOrderKey(stopAt.FileName, DateTimeOffset.MaxValue);
-        return byName
-            .Values.Select(file => (File: file, Key: CreateOrderKey(file.Name, new(file.LastWriteTimeUtc))))
+        KeyValuePair<string, List<FileInfo>>[] orderedGroups = byName
+            .Select(entry => (Entry: entry, Key: CreateOrderKey(entry.Key, LatestWriteTime(entry.Value))))
             .Where(candidate => stopKey is null || candidate.Key.CompareTo(stopKey.Value) <= 0)
-            .OrderByDescending(candidate => candidate.Key)
-            .Take(MaximumJournalCount)
-            .Reverse()
-            .Select(candidate => candidate.File)
+            .OrderBy(candidate => candidate.Key)
+            .Select(candidate => candidate.Entry)
             .ToArray();
+
+        var selected = new List<FileInfo>();
+        var selectedPaths = new HashSet<string>(PathComparer);
+        foreach (KeyValuePair<string, List<FileInfo>> group in orderedGroups)
+        {
+            FileInfo? chosen = ChooseCompatibleCopy(
+                group.Key,
+                group.Value,
+                frontierId,
+                isOdyssey,
+                stopAt,
+                selectedPaths
+            );
+            if (chosen is not null)
+            {
+                selected.Add(chosen);
+                selectedPaths.Add(chosen.FullName);
+            }
+        }
+
+        return selected.Count > MaximumJournalCount
+            ? selected.Skip(selected.Count - MaximumJournalCount).ToArray()
+            : selected.ToArray();
     }
 
-    private static void CollectDirectoryFiles(string directory, Dictionary<string, FileInfo> byName)
+    private static FileInfo? ChooseCompatibleCopy(
+        string fileName,
+        List<FileInfo> copies,
+        string frontierId,
+        bool isOdyssey,
+        JournalRecordBoundary? stopAt,
+        HashSet<string> selectedPaths
+    )
+    {
+        if (
+            stopAt is not null
+            && string.Equals(fileName, stopAt.FileName, StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrWhiteSpace(stopAt.FilePath)
+            && File.Exists(stopAt.FilePath)
+        )
+        {
+            return new FileInfo(stopAt.FilePath);
+        }
+
+        return copies
+            .Where(candidate => IsCompatibleCopy(candidate, frontierId, isOdyssey, selectedPaths))
+            .OrderByDescending(candidate => candidate.Length)
+            .ThenByDescending(candidate => candidate.LastWriteTimeUtc)
+            .FirstOrDefault();
+    }
+
+    private static bool IsCompatibleCopy(
+        FileInfo file,
+        string frontierId,
+        bool isOdyssey,
+        HashSet<string> selectedPaths
+    )
+    {
+        FileIdentity identity = ReadFileIdentity(file);
+        bool copyIsOdyssey = identity.FileGalaxy ?? (identity.IsLegacy != true);
+        if (copyIsOdyssey != isOdyssey)
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrWhiteSpace(identity.FrontierId))
+        {
+            return string.Equals(identity.FrontierId, frontierId, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return identity.Part is { Number: > 1, PreviousPath: { } previousPath }
+            && selectedPaths.Contains(Path.GetFullPath(previousPath));
+    }
+
+    private static FileIdentity ReadFileIdentity(FileInfo file)
+    {
+        try
+        {
+            using var stream = new FileStream(
+                file.FullName,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete
+            );
+            using var reader = new StreamReader(stream);
+            var session = new JournalSessionState();
+            bool? fileGalaxy = null;
+            JournalFilePart? part = null;
+            for (int lineIndex = 0; lineIndex < IdentityProbeLines && reader.ReadLine() is { } line; lineIndex++)
+            {
+                if (!JournalEventEnvelope.TryParse(line, out JournalEventEnvelope? entry, out _) || entry is null)
+                {
+                    continue;
+                }
+
+                if (part is null)
+                {
+                    part = JournalFilePart.Read(file.FullName, entry);
+                    fileGalaxy = entry.EventName == FileheaderEvent ? JournalGalaxy.IsLive(entry.Payload) : null;
+                }
+
+                session.Apply(entry);
+                if (!string.IsNullOrWhiteSpace(session.FrontierId))
+                {
+                    break;
+                }
+            }
+
+            return new FileIdentity(session.FrontierId, fileGalaxy, session.IsLegacy, part);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return default;
+        }
+    }
+
+    private static void CollectDirectoryFiles(string directory, Dictionary<string, List<FileInfo>> byName)
     {
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
         {
@@ -178,13 +310,15 @@ public static class MassacreMissionJournalImporter
 
         try
         {
-            foreach (
-                FileInfo file in new DirectoryInfo(directory)
-                    .EnumerateFiles("Journal.*.log")
-                    .Where(candidate => IsPreferredCopy(candidate, byName.GetValueOrDefault(candidate.Name)))
-            )
+            foreach (FileInfo file in new DirectoryInfo(directory).EnumerateFiles("Journal.*.log"))
             {
-                byName[file.Name] = file;
+                if (!byName.TryGetValue(file.Name, out List<FileInfo>? list))
+                {
+                    list = [];
+                    byName[file.Name] = list;
+                }
+
+                list.Add(file);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -193,10 +327,13 @@ public static class MassacreMissionJournalImporter
         }
     }
 
-    private static bool IsPreferredCopy(FileInfo candidate, FileInfo? existing) =>
-        existing is null
-        || candidate.Length > existing.Length
-        || (candidate.Length == existing.Length && candidate.LastWriteTimeUtc > existing.LastWriteTimeUtc);
+    private static DateTimeOffset LatestWriteTime(List<FileInfo> copies) =>
+        new(copies.Max(file => file.LastWriteTimeUtc));
+
+    private static StringComparer PathComparer =>
+        OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+    private static bool PathsEqual(string left, string right) => PathComparer.Equals(left, right);
 
     private static JournalFileOrderKey CreateOrderKey(string fileName, DateTimeOffset fallbackOpenedAt)
     {
@@ -210,6 +347,13 @@ public static class MassacreMissionJournalImporter
                 : 0;
         return new(openedAt, part, fileName);
     }
+
+    private readonly record struct FileIdentity(
+        string? FrontierId,
+        bool? FileGalaxy,
+        bool? IsLegacy,
+        JournalFilePart? Part
+    );
 
     private readonly record struct JournalFileOrderKey(DateTimeOffset OpenedAt, int Part, string FileName)
         : IComparable<JournalFileOrderKey>
@@ -246,7 +390,7 @@ public static class MassacreMissionJournalImporter
         )
         {
             var part = JournalFilePart.Read(fullPath, firstEntry);
-            bool? galaxy = firstEntry.EventName == "Fileheader" ? JournalGalaxy.IsLive(firstEntry.Payload) : null;
+            bool? galaxy = firstEntry.EventName == FileheaderEvent ? JournalGalaxy.IsLive(firstEntry.Payload) : null;
             bool continuation =
                 string.Equals(
                     Path.GetFileName(part?.PreviousPath),
@@ -294,7 +438,7 @@ public static class MassacreMissionJournalImporter
             session.Apply(entry);
             shipContext = entry.EventName switch
             {
-                "Fileheader" => ResetShipContext(),
+                FileheaderEvent => ResetShipContext(),
                 "LoadGame" => ApplyLoadGame(entry.Payload),
                 "Disembark" or "LaunchSRV" => false,
                 "Embark" => !IsTrue(entry.Payload, "SRV") && !IsTrue(entry.Payload, "Taxi"),
