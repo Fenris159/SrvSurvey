@@ -206,13 +206,15 @@ public sealed partial class ExplorationHistoryCatalog
         }
     }
 
+    private sealed record DiscoveryObserver(Action<JournalSource> OnObserved, Action<string, long> OnConflict);
+
     private JournalSource[] DiscoverSources(
         IReadOnlyList<string> directories,
         CancellationToken cancellationToken,
         IProgress<ExplorationHistoryProgress>? progress = null,
         IReadOnlyDictionary<string, long>? baselineStartOffsets = null,
         bool includeFullBaseline = false,
-        Action<JournalSource>? onObserved = null
+        DiscoveryObserver? observer = null
     )
     {
         var found = new Dictionary<string, JournalSource>(StringComparer.OrdinalIgnoreCase);
@@ -226,15 +228,16 @@ public sealed partial class ExplorationHistoryCatalog
                     baselineStartOffsets is not null && baselineStartOffsets.TryGetValue(name, out long knownOffset)
                         ? knownOffset
                         : 0;
+                found.TryGetValue(name, out JournalSource? existing);
                 JournalSource candidate = ReadJournalSource(
                     path,
                     cancellationToken,
                     progress,
                     baselineStart,
                     includeFullBaseline,
-                    onObserved
+                    CreateCopyObserver(existing, observer, cancellationToken)
                 );
-                found[name] = found.TryGetValue(name, out JournalSource? existing)
+                found[name] = existing is not null
                     ? ChooseCompleteSource(existing, candidate, cancellationToken)
                     : candidate;
             }
@@ -243,6 +246,37 @@ public sealed partial class ExplorationHistoryCatalog
             .Values.OrderBy(source => source.FirstTime)
             .ThenBy(source => source.Name, StringComparer.Ordinal)
             .ToArray();
+    }
+
+    private Action<JournalSource>? CreateCopyObserver(
+        JournalSource? existing,
+        DiscoveryObserver? observer,
+        CancellationToken token
+    )
+    {
+        if (observer is null)
+        {
+            return null;
+        }
+        if (existing is null)
+        {
+            return observer.OnObserved;
+        }
+        return observed =>
+        {
+            if (observed.Baseline is null && observed.FullBaseline is null)
+            {
+                return;
+            }
+            if (MatchingPrefix(existing, observed, token))
+            {
+                observer.OnObserved(observed);
+            }
+            else
+            {
+                observer.OnConflict(observed.Name, Math.Min(existing.CompleteLength, observed.CompleteLength));
+            }
+        };
     }
 
     private sealed class JournalSnapshotUnstableException(string name, long completeLength)
@@ -417,7 +451,7 @@ public sealed partial class ExplorationHistoryCatalog
         CancellationToken token,
         long baselineStartOffset = 0,
         bool includeFullBaseline = false,
-        Action<JournalSource>? onObserved = null
+        DiscoveryObserver? observer = null
     )
     {
         JournalSource? selected = null;
@@ -428,7 +462,7 @@ public sealed partial class ExplorationHistoryCatalog
                 token,
                 baselineStartOffset: baselineStartOffset,
                 includeFullBaseline: includeFullBaseline,
-                onObserved: onObserved
+                onObserved: CreateCopyObserver(selected, observer, token)
             );
             selected = selected is null ? candidate : ChooseCompleteSource(selected, candidate, token);
         }

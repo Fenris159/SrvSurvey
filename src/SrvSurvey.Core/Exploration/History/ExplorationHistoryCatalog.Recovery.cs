@@ -343,6 +343,7 @@ public sealed partial class ExplorationHistoryCatalog
         Dictionary<string, long> BaselineOffsets,
         bool ExpectRebuild,
         Action<JournalSource> OnObserved,
+        Action<JournalSource> OnValidatedRefresh,
         IProgress<ExplorationHistoryProgress>? Progress
     );
 
@@ -381,6 +382,7 @@ public sealed partial class ExplorationHistoryCatalog
                 {
                     validatedRefresh = observed;
                     state.OnObserved(observed);
+                    state.OnValidatedRefresh(observed);
                 }
             };
             JournalSource refreshed = ReadJournalSource(

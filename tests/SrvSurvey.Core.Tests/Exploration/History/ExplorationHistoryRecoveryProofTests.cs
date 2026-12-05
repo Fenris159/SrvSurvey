@@ -984,6 +984,146 @@ public sealed partial class ExplorationHistoryCatalogTests
         Assert.Equal(449200, pending.UnsoldValue);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CancellationAfterConflictingPhysicalCopiesRemainsRecoverableWhenCorrectFolderIsSelected(
+        bool keepFirstFolder
+    )
+    {
+        using var fixture = new HistoryFixture();
+        await SeedProofScanAsync(fixture);
+        string firstSale = await WriteProofJournalAsync(fixture, "140000", ProofSale);
+        string saleName = Path.GetFileName(firstSale);
+        string firstText = await File.ReadAllTextAsync(firstSale);
+        string conflictDir = Path.Combine(fixture.Journals, "conflicting-copy");
+        Directory.CreateDirectory(conflictDir);
+        string secondSale = Path.Combine(conflictDir, saleName);
+        await File.WriteAllTextAsync(secondSale, firstText.Replace("2000000", "9000000", StringComparison.Ordinal));
+        File.SetLastWriteTimeUtc(secondSale, File.GetLastWriteTimeUtc(firstSale).AddSeconds(5));
+
+        int saleDiscoveries = 0;
+        using var cts = new CancellationTokenSource();
+        var cancelOnSecondCopy = new SynchronousProgress(progress =>
+        {
+            if (progress.IsDiscovering && progress.CurrentFile == saleName && ++saleDiscoveries == 2)
+            {
+                cts.Cancel();
+            }
+        });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            fixture.Catalog.SynchronizeAsync([fixture.Journals, conflictDir], cancelOnSecondCopy, cts.Token)
+        );
+        Assert.Equal(2, saleDiscoveries);
+        Assert.False((await fixture.Catalog.ReadSummaryAsync()).IsComplete);
+
+        File.Move(firstSale, firstSale + ".saved");
+        File.Move(secondSale, secondSale + ".saved");
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            fixture.Catalog.SynchronizeAsync([fixture.Journals, conflictDir])
+        );
+        Assert.False((await fixture.Catalog.ReadSummaryAsync()).IsComplete);
+
+        if (keepFirstFolder)
+        {
+            File.Move(firstSale + ".saved", firstSale);
+            ExplorationHistorySummary recovered = await fixture.Catalog.SynchronizeAsync([fixture.Journals]);
+            Assert.True(recovered.IsComplete);
+            Assert.Equal(0, recovered.UnsoldValue);
+            Assert.Equal(2000000, recovered.SaleEarnings);
+        }
+        else
+        {
+            File.Move(secondSale + ".saved", secondSale);
+            ExplorationHistorySummary recovered = await fixture.Catalog.SynchronizeAsync([
+                fixture.Journals,
+                conflictDir,
+            ]);
+            Assert.True(recovered.IsComplete);
+            Assert.Equal(0, recovered.UnsoldValue);
+            Assert.Equal(9000000, recovered.SaleEarnings);
+        }
+    }
+
+    [Fact]
+    public async Task FailedUnexpectedRebuildRefreshStillRetainsEarlierValidatedRefreshSaleBoundary()
+    {
+        using var fixture = new HistoryFixture();
+        await SeedProofScanAsync(fixture);
+        string active1 = await WriteProofJournalAsync(fixture, "140000", ProofMusic);
+        string active1Name = Path.GetFileName(active1);
+        string active2 = await WriteProofJournalAsync(fixture, "150000", Location("System A", 200, 0), ProofMusic);
+        await fixture.Catalog.SynchronizeAsync([fixture.Journals]);
+        string committedActive2 = await File.ReadAllTextAsync(active2);
+
+        string staleActive1Dir = Path.Combine(fixture.Journals, "stale-active1-copy");
+        Directory.CreateDirectory(staleActive1Dir);
+        File.Copy(active1, Path.Combine(staleActive1Dir, active1Name));
+
+        string archiveDir = Path.Combine(fixture.Journals, "archive-earlier");
+        Directory.CreateDirectory(archiveDir);
+        string restoredEarlier = Path.Combine(archiveDir, "Journal.2026-10-01T130000.01.log");
+        await File.WriteAllTextAsync(
+            restoredEarlier,
+            string.Join(
+                "\n",
+                """{"timestamp":"2026-10-01T13:00:00Z","event":"Fileheader","Odyssey":true}""",
+                """{"event":"Commander","FID":"F100"}""",
+                ProofMap
+            ) + "\n"
+        );
+
+        bool mutatedDuringArchiveDiscovery = false;
+        var mutateOnArchiveDiscovery = new SynchronousProgress(progress =>
+        {
+            if (
+                progress.IsDiscovering
+                && progress.CurrentFile == Path.GetFileName(restoredEarlier)
+                && !mutatedDuringArchiveDiscovery
+            )
+            {
+                mutatedDuringArchiveDiscovery = true;
+                File.AppendAllText(active1, ProofSale + "\n");
+                File.WriteAllText(
+                    active2,
+                    committedActive2.Replace(
+                        "\"StarSystem\":\"System A\"",
+                        "\"StarSystem\":\"System B\"",
+                        StringComparison.Ordinal
+                    )
+                        + ProofMusic
+                        + "\n"
+                );
+            }
+        });
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            fixture.Catalog.SynchronizeAsync([fixture.Journals, archiveDir], mutateOnArchiveDiscovery)
+        );
+        Assert.True(mutatedDuringArchiveDiscovery);
+
+        await File.WriteAllTextAsync(active2, committedActive2);
+        File.Move(active1, active1 + ".saved");
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            fixture.Catalog.SynchronizeAsync([fixture.Journals, archiveDir, staleActive1Dir])
+        );
+        ExplorationHistorySummary pending = await fixture.Catalog.ReadSummaryAsync();
+        Assert.False(pending.IsComplete);
+        Assert.Equal(449200, pending.UnsoldValue);
+
+        File.Move(active1 + ".saved", active1);
+        ExplorationHistorySummary recovered = await fixture.Catalog.SynchronizeAsync([
+            fixture.Journals,
+            archiveDir,
+            staleActive1Dir,
+        ]);
+        Assert.True(recovered.IsComplete);
+        Assert.Equal(0, recovered.UnsoldValue);
+        Assert.Equal(2700541, recovered.SoldValue);
+        Assert.Equal(2000000, recovered.SaleEarnings);
+    }
+
     private static async Task SeedProofScanAsync(HistoryFixture fixture)
     {
         fixture.Write([Location("Proof system", 100, 0), ProofScan]);

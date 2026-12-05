@@ -95,6 +95,10 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
 
     public static bool IsMassacreKillEvent(string eventName) => eventName is "Bounty" or "FactionKillBond";
 
+    public static bool IsConflictMassacreMission(string missionName) =>
+        !string.IsNullOrWhiteSpace(missionName)
+        && missionName.Contains("_Conflict", StringComparison.OrdinalIgnoreCase);
+
     public static bool TryGetAcceptedMassacreMissionId(JournalEventEnvelope journalEvent, out long missionId)
     {
         ArgumentNullException.ThrowIfNull(journalEvent);
@@ -202,7 +206,8 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
         JournalEventEnvelope journalEvent,
         bool countProgress = true,
         bool countFootCombat = true,
-        bool countShipCombat = false
+        bool countShipCombat = false,
+        IReadOnlySet<long>? reserveSlotMissionIds = null
     )
     {
         ArgumentNullException.ThrowIfNull(journalEvent);
@@ -227,7 +232,8 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
                 journalEvent.Payload,
                 journalEvent.Timestamp ?? timeProvider.GetUtcNow(),
                 countFootCombat,
-                countShipCombat
+                countShipCombat,
+                reserveSlotMissionIds
             ),
             "MissionAccepted" => ApplyMissionAccepted(journalEvent.Payload),
             "MissionCompleted" or "MissionFailed" or "MissionAbandoned" => ApplyMissionRemoved(journalEvent.Payload),
@@ -235,7 +241,8 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
             "Bounty" when countProgress => ApplyMissionKill(
                 journalEvent.Payload,
                 journalEvent.Timestamp ?? timeProvider.GetUtcNow(),
-                combatBond: false
+                combatBond: false,
+                reserveSlotMissionIds
             ),
             _ => CombatApplyResult.None,
         };
@@ -302,7 +309,8 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
         JsonElement root,
         DateTimeOffset timestamp,
         bool countFootCombat,
-        bool countShipCombat
+        bool countShipCombat,
+        IReadOnlySet<long>? reserveSlotMissionIds
     )
     {
         if (countFootCombat)
@@ -313,7 +321,7 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
 
         CombatApplyResult missionResult =
             countShipCombat && string.IsNullOrWhiteSpace(SettlementName)
-                ? ApplyMissionKill(root, timestamp, combatBond: true)
+                ? ApplyMissionKill(root, timestamp, combatBond: true, reserveSlotMissionIds)
                 : CombatApplyResult.None;
         return new CombatApplyResult(countFootCombat || missionResult.StateChanged, missionResult.PersistenceChanged);
     }
@@ -378,7 +386,12 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
         return changed ? CombatApplyResult.Persisted : CombatApplyResult.None;
     }
 
-    private CombatApplyResult ApplyMissionKill(JsonElement root, DateTimeOffset timestamp, bool combatBond)
+    private CombatApplyResult ApplyMissionKill(
+        JsonElement root,
+        DateTimeOffset timestamp,
+        bool combatBond,
+        IReadOnlySet<long>? reserveSlotMissionIds
+    )
     {
         string? victimFaction = GetString(root, "VictimFaction");
         if (string.IsNullOrWhiteSpace(victimFaction))
@@ -393,11 +406,20 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
             MassacreMissionSnapshot mission = massacreMissions[index];
             if (
                 !string.Equals(mission.TargetFaction, victimFaction, StringComparison.OrdinalIgnoreCase)
-                || mission.MissionName.Contains("_Conflict", StringComparison.OrdinalIgnoreCase) != combatBond
-                || mission.Remaining <= 0
+                || IsConflictMassacreMission(mission.MissionName) != combatBond
                 || mission.Expires is { } expires && timestamp > expires
-                || !creditedMissionGivers.Add(mission.MissionGiver)
             )
+            {
+                continue;
+            }
+
+            if (reserveSlotMissionIds?.Contains(mission.MissionId) == true)
+            {
+                creditedMissionGivers.Add(mission.MissionGiver);
+                continue;
+            }
+
+            if (mission.Remaining <= 0 || !creditedMissionGivers.Add(mission.MissionGiver))
             {
                 continue;
             }
