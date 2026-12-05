@@ -13,6 +13,8 @@ public sealed class CombatViewModel : INotifyPropertyChanged
     private readonly CombatSettingsStore settingsStore;
     private readonly CommanderProfileStore profileStore;
     private readonly CombatState state;
+    private readonly Func<IReadOnlyList<string>>? journalDirectories;
+    private readonly HashSet<long> persistedMissionIds = [];
     private EliteStatus? status;
     private string? musicTrack;
     private string? frontierId;
@@ -30,17 +32,21 @@ public sealed class CombatViewModel : INotifyPropertyChanged
     private bool canConfirmRetainedStatus;
     private bool? journalShipContext;
     private bool? fighterParentShipContext;
-    private bool replayUntrackedMissionHistory;
+    private JournalRecordBoundary? lastAppliedBoundary;
+    private int backfillGeneration;
+    private Task? activeBackfillTask;
 
     public CombatViewModel(
         CombatSettingsStore settingsStore,
         CommanderProfileStore profileStore,
-        CombatState? state = null
+        CombatState? state = null,
+        Func<IReadOnlyList<string>>? journalDirectories = null
     )
     {
         this.settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         this.profileStore = profileStore ?? throw new ArgumentNullException(nameof(profileStore));
         this.state = state ?? new CombatState();
+        this.journalDirectories = journalDirectories;
         CombatPreferences preferences = settingsStore.Load();
         autoShowFootCombat = preferences.AutoShowFootCombat;
         autoShowMassacreMissions = preferences.AutoShowMassacreMissions;
@@ -77,6 +83,15 @@ public sealed class CombatViewModel : INotifyPropertyChanged
             }
 
             SavePreferences();
+            if (value)
+            {
+                StartEnableBackfill();
+            }
+            else
+            {
+                InvalidateBackfill();
+            }
+
             NotifyOverlayState();
         }
     }
@@ -136,23 +151,31 @@ public sealed class CombatViewModel : INotifyPropertyChanged
         CombatSnapshot snapshot
     )
     {
+        InvalidateBackfill();
         frontierId = profileFrontierId;
         commanderName = profileCommanderName;
         isOdyssey = profileIsOdyssey;
         state.Reset(snapshot);
+        persistedMissionIds.Clear();
+        foreach (MassacreMissionSnapshot mission in state.MassacreMissions)
+        {
+            persistedMissionIds.Add(mission.MissionId);
+        }
+
         vehicleSession = new();
         latestVehicleEventTime = null;
         vehicleStatusBoundary = null;
         canConfirmRetainedStatus = false;
         journalShipContext = null;
         fighterParentShipContext = null;
-        // Other commander totals can have a checkpoint even when the old tracker ignored every mission.
-        replayUntrackedMissionHistory = state.MassacreMissions.Count == 0;
+        lastAppliedBoundary = null;
         RebuildMassacreMissions();
         footSessionActive = false;
         StatusMessage = string.Empty;
         NotifyAllState();
     }
+
+    internal Task WaitForPendingBackfillAsync() => activeBackfillTask ?? Task.CompletedTask;
 
     /// <summary>
     /// Installs representative combat overlay content for the position editor.
@@ -206,6 +229,12 @@ public sealed class CombatViewModel : INotifyPropertyChanged
     )
     {
         ArgumentNullException.ThrowIfNull(journalEvents);
+        while (activeBackfillTask is { } pendingBackfill)
+        {
+            await pendingBackfill;
+        }
+
+        int batchGeneration = backfillGeneration;
         int remainingVehicleEvents = journalEvents.Count(entry => IsVehicleEvent(entry.EventName));
         bool? shipContext = InitialShipContext(remainingVehicleEvents > 0, currentStatus);
         ApplyCompanionStatus(currentStatus, remainingVehicleEvents > 0);
@@ -215,39 +244,31 @@ public sealed class CombatViewModel : INotifyPropertyChanged
         bool modeChanged = false;
         foreach (JournalEventEnvelope journalEvent in journalEvents)
         {
+            RecordBoundary(journalEvent);
             shipContext = ApplyVehicleContext(
                 journalEvent,
                 shipContext,
                 StatusForLastVehicleEvent(journalEvent, ref remainingVehicleEvents, currentStatus is not null)
             );
-            if (journalEvent.EventName is "Fileheader" or "LoadGame")
-            {
-                modeChanged |= musicTrack is not null;
-                musicTrack = null;
-            }
-            else if (
-                journalEvent.EventName == "Music"
-                && journalEvent.Payload.TryGetProperty("MusicTrack", out JsonElement track)
-            )
-            {
-                string? nextMusicTrack = track.GetString();
-                modeChanged |= !string.Equals(musicTrack, nextMusicTrack, StringComparison.Ordinal);
-                musicTrack = nextMusicTrack;
-            }
-
+            modeChanged |= UpdateMusicTrack(journalEvent);
             if (!ShouldApplyMissionEvent(journalEvent.EventName))
             {
                 continue;
             }
 
-            CombatApplyResult result = state.Apply(
+            (bool eventStateChanged, bool eventPersistenceChanged, bool stale) = await ApplyCombatEventAsync(
                 journalEvent,
-                countProgress: processHistoricalProgress || replayUntrackedMissionHistory,
-                countFootCombat: ShouldCountFootCombat(shipContext, processHistoricalProgress),
-                countShipCombat: ShouldCountShipCombat(shipContext)
+                shipContext,
+                processHistoricalProgress,
+                batchGeneration
             );
-            stateChanged |= result.StateChanged;
-            persistenceChanged |= result.PersistenceChanged;
+            if (stale)
+            {
+                return;
+            }
+
+            stateChanged |= eventStateChanged;
+            persistenceChanged |= eventPersistenceChanged;
             UpdateFootSession();
         }
 
@@ -257,15 +278,179 @@ public sealed class CombatViewModel : INotifyPropertyChanged
             await SaveCombatAsync();
         }
 
-        if (stateChanged || currentStatus is not null || modeChanged)
+        NotifyUpdateApplied(stateChanged, currentStatus is not null || modeChanged);
+    }
+
+    private void RecordBoundary(JournalEventEnvelope journalEvent)
+    {
+        if (JournalRecordBoundary.TryParse(journalEvent.SourceRecordIdentity, inclusive: true) is { } boundary)
         {
-            if (stateChanged)
+            lastAppliedBoundary = boundary;
+        }
+    }
+
+    private bool UpdateMusicTrack(JournalEventEnvelope journalEvent)
+    {
+        if (journalEvent.EventName is "Fileheader" or "LoadGame")
+        {
+            bool changed = musicTrack is not null;
+            musicTrack = null;
+            return changed;
+        }
+
+        if (
+            journalEvent.EventName == "Music"
+            && journalEvent.Payload.TryGetProperty("MusicTrack", out JsonElement track)
+        )
+        {
+            string? nextMusicTrack = track.GetString();
+            bool changed = !string.Equals(musicTrack, nextMusicTrack, StringComparison.Ordinal);
+            musicTrack = nextMusicTrack;
+            return changed;
+        }
+
+        return false;
+    }
+
+    private async Task<(bool StateChanged, bool PersistenceChanged, bool Stale)> ApplyCombatEventAsync(
+        JournalEventEnvelope journalEvent,
+        bool? shipContext,
+        bool processHistoricalProgress,
+        int batchGeneration
+    )
+    {
+        bool backfilled = false;
+        if (journalEvent.EventName == "Missions" && AutoShowMassacreMissions)
+        {
+            backfilled = await TryBackfillMissingMissionsForSnapshotAsync(journalEvent, batchGeneration);
+            if (backfillGeneration != batchGeneration)
             {
-                RebuildMassacreMissions();
+                return (false, false, true);
+            }
+        }
+
+        CombatApplyResult result = state.Apply(
+            journalEvent,
+            countProgress: true,
+            countFootCombat: ShouldCountFootCombat(shipContext, processHistoricalProgress),
+            countShipCombat: ShouldCountShipCombat(shipContext),
+            skipProgressMissionIds: processHistoricalProgress ? null : persistedMissionIds
+        );
+        return (backfilled || result.StateChanged, backfilled || result.PersistenceChanged, false);
+    }
+
+    private void NotifyUpdateApplied(bool stateChanged, bool viewChanged)
+    {
+        if (!stateChanged && !viewChanged)
+        {
+            return;
+        }
+
+        if (stateChanged)
+        {
+            RebuildMassacreMissions();
+        }
+
+        NotifyAllState();
+    }
+
+    private void InvalidateBackfill()
+    {
+        backfillGeneration++;
+        activeBackfillTask = null;
+    }
+
+    private void StartEnableBackfill()
+    {
+        if (string.IsNullOrWhiteSpace(frontierId) || journalDirectories is null)
+        {
+            return;
+        }
+
+        IReadOnlyList<string> directories = journalDirectories();
+        if (directories.Count == 0)
+        {
+            return;
+        }
+
+        int generation = ++backfillGeneration;
+        activeBackfillTask = RunEnableBackfillAsync(
+            generation,
+            directories,
+            frontierId,
+            isOdyssey,
+            lastAppliedBoundary
+        );
+    }
+
+    private async Task RunEnableBackfillAsync(
+        int generation,
+        IReadOnlyList<string> directories,
+        string targetFrontierId,
+        bool targetIsOdyssey,
+        JournalRecordBoundary? stopAt
+    )
+    {
+        try
+        {
+            CombatSnapshot recovered = await Task.Run(() =>
+                MassacreMissionJournalImporter.ReadAsync(directories, targetFrontierId, targetIsOdyssey, stopAt)
+            );
+            if (generation != backfillGeneration || !AutoShowMassacreMissions)
+            {
+                return;
             }
 
-            NotifyAllState();
+            if (state.MergeRecoveredMissions(recovered.MassacreMissions))
+            {
+                await SaveCombatAsync();
+                RebuildMassacreMissions();
+                NotifyAllState();
+            }
         }
+        finally
+        {
+            if (generation == backfillGeneration)
+            {
+                activeBackfillTask = null;
+            }
+        }
+    }
+
+    private async Task<bool> TryBackfillMissingMissionsForSnapshotAsync(
+        JournalEventEnvelope missionsEvent,
+        int generation
+    )
+    {
+        if (string.IsNullOrWhiteSpace(frontierId) || journalDirectories is null)
+        {
+            return false;
+        }
+
+        long[] missingIds = state.FindUntrackedMassacreMissionIds(missionsEvent.Payload);
+        if (missingIds.Length == 0)
+        {
+            return false;
+        }
+
+        IReadOnlyList<string> directories = journalDirectories();
+        if (directories.Count == 0)
+        {
+            return false;
+        }
+
+        string targetFrontierId = frontierId;
+        bool targetIsOdyssey = isOdyssey;
+        var stopBefore = JournalRecordBoundary.TryParse(missionsEvent.SourceRecordIdentity, inclusive: false);
+        CombatSnapshot recovered = await Task.Run(() =>
+            MassacreMissionJournalImporter.ReadAsync(directories, targetFrontierId, targetIsOdyssey, stopBefore)
+        );
+        if (generation != backfillGeneration || !AutoShowMassacreMissions)
+        {
+            return false;
+        }
+
+        return state.MergeRecoveredMissions(recovered.MassacreMissions, missingIds.ToHashSet());
     }
 
     private bool ShouldApplyMissionEvent(string eventName)
@@ -371,7 +556,7 @@ public sealed class CombatViewModel : INotifyPropertyChanged
                 fighterParentShipContext = null;
                 return
                     entry.Payload.TryGetProperty("Ship", out JsonElement ship) && ship.ValueKind == JsonValueKind.String
-                    ? IsShipSymbol(ship.GetString()!)
+                    ? CombatState.IsShipSymbol(ship.GetString())
                     : previous;
             case "Disembark":
             case "LaunchSRV":
@@ -402,15 +587,6 @@ public sealed class CombatViewModel : INotifyPropertyChanged
 
     private static bool IsTrue(JsonElement root, string key) =>
         root.TryGetProperty(key, out JsonElement value) && value.ValueKind == JsonValueKind.True;
-
-    private static bool IsShipSymbol(string symbol) =>
-        !string.IsNullOrWhiteSpace(symbol)
-        && !symbol.Equals("OnFoot", StringComparison.OrdinalIgnoreCase)
-        && !symbol.Contains("suit", StringComparison.OrdinalIgnoreCase)
-        && !symbol.Equals("testbuggy", StringComparison.OrdinalIgnoreCase)
-        && !symbol.Contains("_srv_", StringComparison.OrdinalIgnoreCase)
-        && !EliteSrvTypes.IsNomad(symbol)
-        && !EliteSrvTypes.IsRhino(symbol);
 
     private void UpdateFootSession()
     {
@@ -510,7 +686,8 @@ public sealed class CombatViewModel : INotifyPropertyChanged
             is OverlayGameMode.ExternalPanel
                 or OverlayGameMode.StationServices
                 or OverlayGameMode.SuperCruising
-                or OverlayGameMode.Flying;
+                or OverlayGameMode.Flying
+                or OverlayGameMode.InFighter;
     }
 
     private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)

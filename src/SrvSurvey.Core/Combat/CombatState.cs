@@ -5,6 +5,7 @@ namespace SrvSurvey.Core.Combat;
 
 public sealed class CombatState(TimeProvider? timeProvider = null)
 {
+    private const string MissionIdProperty = "MissionID";
     private readonly TimeProvider timeProvider = timeProvider ?? TimeProvider.System;
     private readonly List<MassacreMissionSnapshot> massacreMissions = [];
 
@@ -22,6 +23,18 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
 
     public bool IsAtWarSettlement =>
         !string.IsNullOrWhiteSpace(SettlementName) && SettlementFactionState is "War" or "CivilWar";
+
+    public static bool IsMassacreMissionName(string? missionName) =>
+        missionName?.StartsWith("Mission_Massacre", StringComparison.OrdinalIgnoreCase) == true;
+
+    public static bool IsShipSymbol(string? symbol) =>
+        !string.IsNullOrWhiteSpace(symbol)
+        && !symbol.Equals("OnFoot", StringComparison.OrdinalIgnoreCase)
+        && !symbol.Contains("suit", StringComparison.OrdinalIgnoreCase)
+        && !symbol.Equals("testbuggy", StringComparison.OrdinalIgnoreCase)
+        && !symbol.Contains("_srv_", StringComparison.OrdinalIgnoreCase)
+        && !EliteSrvTypes.IsNomad(symbol)
+        && !EliteSrvTypes.IsRhino(symbol);
 
     public void Reset(CombatSnapshot snapshot)
     {
@@ -49,11 +62,71 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
         Version++;
     }
 
+    public void ClearSettlementState()
+    {
+        if (ClearSettlement().StateChanged)
+        {
+            Version++;
+        }
+    }
+
+    public long[] FindUntrackedMassacreMissionIds(JsonElement missionsPayload)
+    {
+        var tracked = massacreMissions.Select(mission => mission.MissionId).ToHashSet();
+        return ReadMassacreMissionIds(missionsPayload, "Active")
+            .Concat(ReadMassacreMissionIds(missionsPayload, "Complete"))
+            .Where(id => !tracked.Contains(id))
+            .Distinct()
+            .ToArray();
+    }
+
+    public bool MergeRecoveredMissions(
+        IEnumerable<MassacreMissionSnapshot> recovered,
+        IReadOnlySet<long>? allowedMissionIds = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(recovered);
+        bool changed = false;
+        foreach (MassacreMissionSnapshot candidate in recovered)
+        {
+            if (
+                !IsValidMission(candidate)
+                || (allowedMissionIds is not null && !allowedMissionIds.Contains(candidate.MissionId))
+            )
+            {
+                continue;
+            }
+
+            int existingIndex = massacreMissions.FindIndex(mission => mission.MissionId == candidate.MissionId);
+            if (existingIndex < 0)
+            {
+                massacreMissions.Add(candidate);
+                changed = true;
+            }
+            else if (candidate.Remaining < massacreMissions[existingIndex].Remaining)
+            {
+                massacreMissions[existingIndex] = massacreMissions[existingIndex] with
+                {
+                    Remaining = candidate.Remaining,
+                };
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            Version++;
+        }
+
+        return changed;
+    }
+
     public CombatApplyResult Apply(
         JournalEventEnvelope journalEvent,
         bool countProgress = true,
         bool countFootCombat = true,
-        bool countShipCombat = false
+        bool countShipCombat = false,
+        IReadOnlySet<long>? skipProgressMissionIds = null
     )
     {
         ArgumentNullException.ThrowIfNull(journalEvent);
@@ -78,7 +151,8 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
                 journalEvent.Payload,
                 journalEvent.Timestamp ?? timeProvider.GetUtcNow(),
                 countFootCombat,
-                countShipCombat
+                countShipCombat,
+                skipProgressMissionIds
             ),
             "MissionAccepted" => ApplyMissionAccepted(journalEvent.Payload),
             "MissionCompleted" or "MissionFailed" or "MissionAbandoned" => ApplyMissionRemoved(journalEvent.Payload),
@@ -86,7 +160,8 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
             "Bounty" when countProgress => ApplyMissionKill(
                 journalEvent.Payload,
                 journalEvent.Timestamp ?? timeProvider.GetUtcNow(),
-                combatBond: false
+                combatBond: false,
+                skipProgressMissionIds
             ),
             _ => CombatApplyResult.None,
         };
@@ -153,7 +228,8 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
         JsonElement root,
         DateTimeOffset timestamp,
         bool countFootCombat,
-        bool countShipCombat
+        bool countShipCombat,
+        IReadOnlySet<long>? skipProgressMissionIds
     )
     {
         if (countFootCombat)
@@ -164,7 +240,7 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
 
         CombatApplyResult missionResult =
             countShipCombat && string.IsNullOrWhiteSpace(SettlementName)
-                ? ApplyMissionKill(root, timestamp, combatBond: true)
+                ? ApplyMissionKill(root, timestamp, combatBond: true, skipProgressMissionIds)
                 : CombatApplyResult.None;
         return new CombatApplyResult(countFootCombat || missionResult.StateChanged, missionResult.PersistenceChanged);
     }
@@ -172,9 +248,9 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
     private CombatApplyResult ApplyMissionAccepted(JsonElement root)
     {
         string? missionName = GetString(root, "Name");
-        long missionId = GetInt64(root, "MissionID") ?? 0;
+        long missionId = GetInt64(root, MissionIdProperty) ?? 0;
         if (
-            missionName?.StartsWith("Mission_Massacre", StringComparison.Ordinal) != true
+            !IsMassacreMissionName(missionName)
             || missionId <= 0
             || massacreMissions.Any(mission => mission.MissionId == missionId)
         )
@@ -189,7 +265,7 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
             GetDateTimeOffset(root, "Expiry"),
             Math.Max(0, GetInt32(root, "KillCount") ?? 0),
             Math.Max(0, GetInt32(root, "KillCount") ?? 0),
-            missionName
+            missionName!
         );
         if (!IsValidMission(mission))
         {
@@ -202,7 +278,7 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
 
     private CombatApplyResult ApplyMissionRemoved(JsonElement root)
     {
-        long missionId = GetInt64(root, "MissionID") ?? 0;
+        long missionId = GetInt64(root, MissionIdProperty) ?? 0;
         return missionId > 0 && massacreMissions.RemoveAll(mission => mission.MissionId == missionId) > 0
             ? CombatApplyResult.Persisted
             : CombatApplyResult.None;
@@ -215,7 +291,12 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
         return removed > 0 ? CombatApplyResult.Persisted : CombatApplyResult.None;
     }
 
-    private CombatApplyResult ApplyMissionKill(JsonElement root, DateTimeOffset timestamp, bool combatBond)
+    private CombatApplyResult ApplyMissionKill(
+        JsonElement root,
+        DateTimeOffset timestamp,
+        bool combatBond,
+        IReadOnlySet<long>? skipProgressMissionIds
+    )
     {
         string? victimFaction = GetString(root, "VictimFaction");
         if (string.IsNullOrWhiteSpace(victimFaction))
@@ -223,17 +304,18 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
             return CombatApplyResult.None;
         }
 
-        var creditedMissionGivers = new HashSet<string>(StringComparer.Ordinal);
+        var creditedMissionGivers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         bool changed = false;
         for (int index = 0; index < massacreMissions.Count; index++)
         {
             MassacreMissionSnapshot mission = massacreMissions[index];
             if (
-                !string.Equals(mission.TargetFaction, victimFaction, StringComparison.Ordinal)
-                || mission.MissionName.Contains("_Conflict", StringComparison.Ordinal) != combatBond
+                !string.Equals(mission.TargetFaction, victimFaction, StringComparison.OrdinalIgnoreCase)
+                || mission.MissionName.Contains("_Conflict", StringComparison.OrdinalIgnoreCase) != combatBond
                 || mission.Remaining <= 0
                 || mission.Expires is { } expires && timestamp > expires
                 || !creditedMissionGivers.Add(mission.MissionGiver)
+                || skipProgressMissionIds?.Contains(mission.MissionId) == true
             )
             {
                 continue;
@@ -246,6 +328,23 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
         return changed ? CombatApplyResult.Persisted : CombatApplyResult.None;
     }
 
+    private static IEnumerable<long> ReadMassacreMissionIds(JsonElement root, string propertyName)
+    {
+        if (!root.TryGetProperty(propertyName, out JsonElement missions) || missions.ValueKind != JsonValueKind.Array)
+        {
+            yield break;
+        }
+
+        foreach (JsonElement mission in missions.EnumerateArray())
+        {
+            long missionId = GetInt64(mission, MissionIdProperty) ?? 0;
+            if (missionId > 0 && IsMassacreMissionName(GetString(mission, "Name")))
+            {
+                yield return missionId;
+            }
+        }
+    }
+
     private static IEnumerable<long> ReadMissionIds(JsonElement root, string propertyName)
     {
         if (!root.TryGetProperty(propertyName, out JsonElement missions) || missions.ValueKind != JsonValueKind.Array)
@@ -255,7 +354,7 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
 
         foreach (JsonElement mission in missions.EnumerateArray())
         {
-            long missionId = GetInt64(mission, "MissionID") ?? 0;
+            long missionId = GetInt64(mission, MissionIdProperty) ?? 0;
             if (missionId > 0)
             {
                 yield return missionId;
