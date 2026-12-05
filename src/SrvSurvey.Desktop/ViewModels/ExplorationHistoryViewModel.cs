@@ -29,6 +29,8 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
         Task<ExplorationHistoryDetails>
     > detailReader;
     private readonly Func<ExplorationHistoryCatalog, CancellationToken, Task<ExplorationHistorySummary>> summaryReader;
+    private readonly Action<string>? logDiagnostic;
+    private string? loggedRecoveryPauseKey;
     private readonly HistoryCommand refreshCommand;
     private readonly HistoryCommand confirmRecoveryCommand;
     private bool recoverySourcesConfirmed;
@@ -79,7 +81,8 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
             CancellationToken,
             Task<ExplorationHistoryDetails>
         >? detailReader = null,
-        Func<ExplorationHistoryCatalog, CancellationToken, Task<ExplorationHistorySummary>>? summaryReader = null
+        Func<ExplorationHistoryCatalog, CancellationToken, Task<ExplorationHistorySummary>>? summaryReader = null,
+        Action<string>? logDiagnostic = null
     )
     {
         this.dataDirectory = dataDirectory;
@@ -88,6 +91,7 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
         this.queryReader = queryReader ?? (static (catalog, query, token) => catalog.QueryAsync(query, token));
         this.detailReader = detailReader ?? (static (catalog, row, token) => catalog.ReadDetailsAsync(row, token));
         this.summaryReader = summaryReader ?? (static (catalog, token) => catalog.ReadSummaryAsync(token));
+        this.logDiagnostic = logDiagnostic;
         refreshCommand = new HistoryCommand(RefreshAsync, () => HasCommander && !IsBusy);
         confirmRecoveryCommand = new HistoryCommand(ConfirmRecoveryAsync, CanConfirmRecovery);
         previousCommand = new HistoryCommand(() => MovePageAsync(-1), () => pageOffset > 0 && !IsQueryBusy);
@@ -353,6 +357,7 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
         SelectedRow = null;
         summary = new();
         recoveryIdentity = null;
+        loggedRecoveryPauseKey = null;
         RecoverySourcesConfirmed = false;
         catalog = id is null ? null : new ExplorationHistoryCatalog(dataDirectory, id, live);
         Changed(nameof(AutoResetEstimatedValue));
@@ -448,6 +453,18 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
                 refreshRequiredBeforeSurveyReset = false;
             }
             summary = candidate;
+            if (confirmRecovery)
+            {
+                logDiagnostic?.Invoke(
+                    ExplorationHistoryDiagnostics.FormatRecoveryResumed(
+                        frontierId,
+                        isLive,
+                        candidate.SourceFiles,
+                        candidate.IsComplete
+                    )
+                );
+            }
+            LogRecoveryPausedIfNeeded(candidate);
             NotifyBalance();
             StatusMessage = CatalogStatusMessage();
             await QueryAsync();
@@ -511,6 +528,15 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
         {
             return;
         }
+        logDiagnostic?.Invoke(
+            ExplorationHistoryDiagnostics.FormatSyncFailure(
+                frontierId,
+                isLive,
+                summary.RecoveryConfirmationRequired,
+                exception
+            )
+        );
+        LogRecoveryPausedIfNeeded(summary);
         await QueryAsync();
         if (Current(version, token))
         {
@@ -541,6 +567,29 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
         {
             // Eligibility stays unavailable until an independent summary can be verified.
         }
+    }
+
+    private void LogRecoveryPausedIfNeeded(ExplorationHistorySummary candidate)
+    {
+        if (!candidate.RecoveryConfirmationRequired)
+        {
+            loggedRecoveryPauseKey = null;
+            return;
+        }
+        string key = $"{frontierId}|{isLive}|{candidate.RecoveryIdentity}";
+        if (string.Equals(loggedRecoveryPauseKey, key, StringComparison.Ordinal))
+        {
+            return;
+        }
+        loggedRecoveryPauseKey = key;
+        logDiagnostic?.Invoke(
+            ExplorationHistoryDiagnostics.FormatRecoveryPaused(
+                frontierId,
+                isLive,
+                candidate.RecoveryIdentity,
+                candidate.Notice
+            )
+        );
     }
 
     private async Task QueryAsync()

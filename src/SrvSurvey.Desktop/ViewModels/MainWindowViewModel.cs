@@ -449,7 +449,8 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             ExplorationHistory = new ExplorationHistoryViewModel(
                 AppDataPaths.DataDirectory,
                 commanderProfileStore,
-                () => folderResolution.AvailablePaths
+                () => folderResolution.AvailablePaths,
+                logDiagnostic: message => applicationLogService?.Append(message)
             );
             ExplorationHistory.BalanceChanged += OnExplorationHistoryBalanceChanged;
             rollback.Add(ExplorationHistory.DisposeAsync);

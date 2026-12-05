@@ -288,7 +288,10 @@ public sealed partial class ExplorationHistoryCatalog
                 "Captured journal records changed in " + required.Name + "; restore them before resuming history."
             );
         }
-        if (!SameSourceVersion(source))
+        if (
+            !SameSourceVersion(source)
+            && !IsStableAppendOnlyGrowth(source, required.StartOffset, length, required.HeaderHash, hash, token)
+        )
         {
             throw new IOException(
                 "Journal "
@@ -304,6 +307,90 @@ public sealed partial class ExplorationHistoryCatalog
             FormatVersion = 1,
             ConfirmationRequired = false,
         };
+    }
+
+    private static void TryCaptureDeferredHashes(
+        DeferredJournal[] entries,
+        JournalSource[] sources,
+        DeferredJournal[] excluded,
+        CancellationToken token
+    )
+    {
+        if (entries.Length == 0 || sources.Length == 0)
+        {
+            return;
+        }
+        var excludedNames = excluded.Select(item => item.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, JournalSource> available = sources.ToDictionary(
+            source => source.Name,
+            StringComparer.OrdinalIgnoreCase
+        );
+        for (int index = 0; index < entries.Length; index++)
+        {
+            token.ThrowIfCancellationRequested();
+            DeferredJournal item = entries[index];
+            if (
+                item.PrefixHash is not null
+                || item.ConfirmationRequired
+                || excludedNames.Contains(item.Name)
+                || !available.TryGetValue(item.Name, out JournalSource? source)
+                || item.ModifiedTicks != source.ModifiedTicks
+                || item.CreatedTicks != source.CreatedTicks
+                || item.RawLength != source.Length
+                || source.PrefixHash != item.HeaderHash
+                || source.CompleteLength < item.Length
+            )
+            {
+                continue;
+            }
+            if (TryHashStableRange(source, item, token) is { } hash)
+            {
+                entries[index] = item with { PrefixHash = hash, FormatVersion = 1, ConfirmationRequired = false };
+            }
+        }
+    }
+
+    private static string? TryHashStableRange(JournalSource source, DeferredJournal item, CancellationToken token)
+    {
+        try
+        {
+            string hash = HashJournalRange(source.Path, item.StartOffset, item.Length, token);
+            if (
+                SameSourceVersion(source)
+                || IsStableAppendOnlyGrowth(source, item.StartOffset, item.Length, item.HeaderHash, hash, token)
+            )
+            {
+                return hash;
+            }
+            return null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static bool IsStableAppendOnlyGrowth(
+        JournalSource source,
+        long startOffset,
+        long length,
+        string expectedHeaderHash,
+        string expectedHash,
+        CancellationToken token
+    )
+    {
+        var current = new FileInfo(source.Path);
+        if (
+            !current.Exists
+            || current.Length <= source.Length
+            || (OperatingSystem.IsWindows() && current.CreationTimeUtc.Ticks != source.CreatedTicks)
+        )
+        {
+            return false;
+        }
+        JournalLine? header = ReadLines(source.Path, 0, token, source.Length).FirstOrDefault();
+        return ContentHash(header?.Content ?? string.Empty) == expectedHeaderHash
+            && HashJournalRange(source.Path, startOffset, length, token) == expectedHash;
     }
 
     private static void VerifyLegacyRecord(DeferredJournal required, JournalSource source, CancellationToken token)

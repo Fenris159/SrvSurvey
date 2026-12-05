@@ -6,6 +6,8 @@ namespace SrvSurvey.Core.Exploration.History;
 
 public sealed partial class ExplorationHistoryCatalog
 {
+    private const string CommitSql = "COMMIT;";
+
     private ExplorationHistorySummary Synchronize(
         IReadOnlyList<string> directories,
         IProgress<ExplorationHistoryProgress>? progress,
@@ -32,7 +34,7 @@ public sealed partial class ExplorationHistoryCatalog
     )
     {
         using SqliteConnection connection = Open();
-        JournalSource[] sources;
+        JournalSource[] sources = [];
         DeferredJournal[] required = [];
         DeferredJournal[] captured = [];
         DeferredJournal[] original = [];
@@ -42,6 +44,7 @@ public sealed partial class ExplorationHistoryCatalog
         try
         {
             sources = DiscoverSafely(connection, discover);
+            bool discoveredAll = fullBackfill;
             bool previouslyComplete = ReadMetadata(connection, "complete") == "1";
             original = ReadDeferredJournals(connection);
             required = original.ToArray();
@@ -50,17 +53,22 @@ public sealed partial class ExplorationHistoryCatalog
             if (confirmation && !confirmRecovery)
             {
                 ExplorationHistorySummary paused = ReadSummary(connection);
-                Execute(connection, "COMMIT;");
+                Execute(connection, CommitSql);
                 return paused;
             }
             captured = CreateDeferredJournals(connection, sources, rebuild: false);
             if (required.Length > 0 || confirmation || ReadMetadata(connection, PendingDiscoveryKey) is not null)
             {
-                sources = DiscoverSources(directories, token, progress);
-                captured = captured
-                    .Concat(CreateDeferredJournals(connection, sources, rebuild: false))
-                    .Distinct()
-                    .ToArray();
+                if (!discoveredAll)
+                {
+                    TryCaptureDeferredHashes(captured, sources, required, token);
+                    sources = DiscoverSources(directories, token, progress);
+                    discoveredAll = true;
+                    captured = captured
+                        .Concat(CreateDeferredJournals(connection, sources, rebuild: false))
+                        .Distinct()
+                        .ToArray();
+                }
                 PrepareDeferredJournals(
                     required,
                     sources,
@@ -78,22 +86,18 @@ public sealed partial class ExplorationHistoryCatalog
             if (rebuild)
             {
                 captured = captured.Select(item => item with { CheckpointContext = null }).ToArray();
-                sources = DiscoverSources(directories, token, progress);
-                captured = captured
-                    .Concat(
-                        CreateDeferredJournals(connection, sources, rebuild: false)
-                            .Select(item => item with { CheckpointContext = null })
-                    )
-                    .Distinct()
-                    .ToArray();
-                PrepareDeferredJournals(
-                    required,
-                    sources,
-                    token,
-                    confirmRecovery,
-                    contextConnection: connection,
-                    reconstructContext: true
-                );
+                if (!discoveredAll)
+                {
+                    TryCaptureDeferredHashes(captured, sources, required, token);
+                    sources = DiscoverSources(directories, token, progress);
+                    captured = captured
+                        .Concat(
+                            CreateDeferredJournals(connection, sources, rebuild: false)
+                                .Select(item => item with { CheckpointContext = null })
+                        )
+                        .Distinct()
+                        .ToArray();
+                }
                 ValidateRebuildSources(connection, sources);
             }
             captured = captured.Concat(CreateDeferredJournals(connection, sources, rebuild)).Distinct().ToArray();
@@ -113,12 +117,18 @@ public sealed partial class ExplorationHistoryCatalog
                 SetMetadata(connection, "complete", "1");
             }
             ExplorationHistorySummary result = ReadSummary(connection);
-            Execute(connection, "COMMIT;");
+            Execute(connection, CommitSql);
             return result;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            Execute(connection, "ROLLBACK TO recovery_batch;");
+            Execute(connection, CommitSql);
+            throw;
         }
         catch (Exception failure)
         {
-            PersistFailedReplay(connection, failure, original, required, captured, confirmationObligation);
+            PersistFailedReplay(connection, failure, sources, original, required, captured, confirmationObligation);
             throw;
         }
     }
@@ -126,6 +136,7 @@ public sealed partial class ExplorationHistoryCatalog
     private static void PersistFailedReplay(
         SqliteConnection connection,
         Exception failure,
+        JournalSource[] sources,
         DeferredJournal[] original,
         DeferredJournal[] attempted,
         DeferredJournal[] captured,
@@ -133,6 +144,10 @@ public sealed partial class ExplorationHistoryCatalog
     )
     {
         Execute(connection, "ROLLBACK TO recovery_batch;");
+        if (!confirmationObligation)
+        {
+            TryCaptureDeferredHashes(captured, sources, original, CancellationToken.None);
+        }
         RetainDiscoveryFailure(connection, failure);
         if (
             confirmationObligation
@@ -143,7 +158,7 @@ public sealed partial class ExplorationHistoryCatalog
             SetMetadata(connection, RecoveryConfirmationKey, "1");
         }
         RetainDeferredJournals(connection, original, attempted, captured);
-        Execute(connection, "COMMIT;");
+        Execute(connection, CommitSql);
     }
 
     private sealed record DiscoveryRequirement(string Name, long Length);

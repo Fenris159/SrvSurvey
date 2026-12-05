@@ -114,3 +114,37 @@ public sealed record ExplorationHistoryProgress(
     bool IsPreparing = false,
     bool IsDiscovering = false
 );
+
+public static class ExplorationHistoryDiagnostics
+{
+    public static string FormatSyncFailure(
+        string? frontierId,
+        bool isLive,
+        bool confirmationRequired,
+        Exception exception
+    )
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        return string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"[ExplorationHistory] sync-failed; commander={frontierId ?? "none"}; mode={(isLive ? "live" : "legacy")}; confirmationRequired={confirmationRequired}; error={exception.GetType().Name}: {exception.Message}"
+        );
+    }
+
+    public static string FormatRecoveryPaused(
+        string? frontierId,
+        bool isLive,
+        string? recoveryIdentity,
+        string? notice
+    ) =>
+        string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"[ExplorationHistory] recovery-paused; commander={frontierId ?? "none"}; mode={(isLive ? "live" : "legacy")}; recoveryIdentity={recoveryIdentity ?? "none"}; notice={notice ?? "none"}"
+        );
+
+    public static string FormatRecoveryResumed(string? frontierId, bool isLive, int sourceFiles, bool isComplete) =>
+        string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"[ExplorationHistory] recovery-resumed; commander={frontierId ?? "none"}; mode={(isLive ? "live" : "legacy")}; sources={sourceFiles}; complete={isComplete}"
+        );
+}

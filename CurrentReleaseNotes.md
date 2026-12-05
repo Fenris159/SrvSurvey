@@ -2,12 +2,12 @@
 
 RC77.31 adds multi-controller SDL input with per-device shortcut attribution,
 native OpenXR VR controller button shortcut bindings across WiVRn/Monado and
-Windows VDXR, EDDN whitelist compliance fixes, and colonization Tellus hub
-layout disambiguation. It also includes the RC77.30
-improvements: offscreen WayVR live-panel and calibration rendering, controller
-aiming beams across OpenVR and OpenXR, a bundled Khronos OpenXR loader in
-portable Linux packages, and reliable personal and squadron Fleet Carrier
-itinerary tracking across docked, on-foot, and remote jumps.
+Windows VDXR, EDDN whitelist compliance fixes, colonization Tellus hub layout
+disambiguation, and exploration history live-append recovery hardening. It also
+includes the RC77.30 improvements: offscreen WayVR live-panel and calibration
+rendering, controller aiming beams across OpenVR and OpenXR, a bundled Khronos
+OpenXR loader in portable Linux packages, and reliable personal and squadron
+Fleet Carrier itinerary tracking across docked, on-foot, and remote jumps.
 
 ## Before upgrading
 
@@ -96,3 +96,11 @@ explicit reset.
   combined reports, Fleet Carrier preparation manifests, and the system editor
   without silently altering untouched sites or reclassifying saved Exploration
   Hub builds.
+- **Exploration history live-append recovery and diagnostic logging** prevents
+  automatic value tracking from pausing when Elite Dangerous appends to the
+  active journal during sync verification or schema/valuation rebuilds, when a
+  background sync is cancelled during shutdown or commander switches, or when
+  an unrelated journal temporarily fails to load, while preserving strict
+  verification against tampered or truncated journals and logging history sync
+  failures, recovery-paused transitions, and recovery completions to
+  `srvs-*.txt`.
