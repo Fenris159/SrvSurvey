@@ -206,7 +206,11 @@ public sealed partial class ExplorationHistoryCatalog
         }
     }
 
-    private sealed record DiscoveryObserver(Action<JournalSource> OnObserved, Action<string, long> OnConflict);
+    private sealed record DiscoveryObserver(
+        Action<JournalSource> OnObserved,
+        Action<string, long> OnProvisional,
+        Action<JournalSource, JournalSource> OnConflict
+    );
 
     private JournalSource[] DiscoverSources(
         IReadOnlyList<string> directories,
@@ -266,6 +270,10 @@ public sealed partial class ExplorationHistoryCatalog
         {
             if (observed.Baseline is null && observed.FullBaseline is null)
             {
+                if (observed.CompleteLength > existing.CompleteLength)
+                {
+                    observer.OnProvisional(observed.Name, observed.CompleteLength);
+                }
                 return;
             }
             if (MatchingPrefix(existing, observed, token))
@@ -274,7 +282,7 @@ public sealed partial class ExplorationHistoryCatalog
             }
             else
             {
-                observer.OnConflict(observed.Name, Math.Min(existing.CompleteLength, observed.CompleteLength));
+                observer.OnConflict(existing, observed);
             }
         };
     }

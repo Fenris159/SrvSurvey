@@ -1712,6 +1712,50 @@ public sealed class CombatViewModelTests : IDisposable
         );
     }
 
+    [Fact]
+    public async Task SnapshotCompletedMissionReleasesGiverReservationForSubsequentNewerMission()
+    {
+        CombatViewModel viewModel = CreateViewModel();
+        viewModel.AutoShowMassacreMissions = true;
+        viewModel.LoadProfile(
+            "F123",
+            "CMDR Test",
+            true,
+            new CombatSnapshot([new MassacreMissionSnapshot(993, "Giver A", "Crimson Pirates", null, 5, 0)])
+        );
+        var shipStatus = new EliteStatus { Flags = StatusFlags.InMainShip };
+
+        await viewModel.ApplyUpdateAsync(
+            [
+                Parse(
+                    """{"timestamp":"2026-12-04T18:00:02Z","event":"Missions","Active":[{"MissionID":993,"Name":"Mission_Massacre_name"}],"Complete":[],"Failed":[]}"""
+                ),
+                Parse("""{"timestamp":"2026-12-04T18:01:00Z","event":"Bounty","VictimFaction":"Crimson Pirates"}"""),
+            ],
+            shipStatus,
+            processHistoricalProgress: false
+        );
+
+        await viewModel.ApplyUpdateAsync(
+            [
+                Parse(
+                    """{"timestamp":"2026-12-04T19:00:02Z","event":"Missions","Active":[],"Complete":[{"MissionID":993,"Name":"Mission_Massacre_name"}],"Failed":[]}"""
+                ),
+                Parse(
+                    """{"timestamp":"2026-12-04T19:01:00Z","event":"MissionAccepted","Faction":"Giver A","Name":"Mission_Massacre","TargetFaction":"Crimson Pirates","KillCount":5,"MissionID":994}"""
+                ),
+                Parse("""{"timestamp":"2026-12-04T19:02:00Z","event":"Bounty","VictimFaction":"Crimson Pirates"}"""),
+            ],
+            shipStatus,
+            processHistoricalProgress: false
+        );
+
+        Assert.Equal(
+            [(993L, "5/5"), (994L, "1/5")],
+            viewModel.MassacreMissions.OrderBy(m => m.MissionId).Select(m => (m.MissionId, m.ProgressText))
+        );
+    }
+
     private CombatViewModel CreateViewModel(Func<IReadOnlyList<string>>? journalDirectories = null)
     {
         Directory.CreateDirectory(temporaryDirectory);

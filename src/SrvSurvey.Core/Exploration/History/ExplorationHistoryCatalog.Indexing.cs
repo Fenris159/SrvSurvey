@@ -41,7 +41,8 @@ public sealed partial class ExplorationHistoryCatalog
         DeferredJournal[] original = [];
         var observedSources = new List<JournalSource>();
         var validatedRefreshes = new List<JournalSource>();
-        var conflictingSources = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        var provisionalDiscovery = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        var conflictingCopies = new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
         bool confirmationObligation = false;
         Execute(connection, "BEGIN IMMEDIATE;");
         Execute(connection, "SAVEPOINT recovery_batch;");
@@ -61,10 +62,13 @@ public sealed partial class ExplorationHistoryCatalog
             Dictionary<string, long> baselineOffsets = ReadSourceOffsets(connection);
             bool expectRebuild = ExpectFullBaseline(connection, confirmation || confirmRecovery);
             Action<JournalSource> recordObserved = source =>
-                RecordObservedSource(observedSources, conflictingSources, source);
+                RecordObservedSource(observedSources, conflictingCopies, source);
             var discoveryObserver = new DiscoveryObserver(
                 recordObserved,
-                (name, minimumLength) => RecordConflict(observedSources, conflictingSources, name, minimumLength)
+                (name, completeLength) =>
+                    RecordProvisional(provisionalDiscovery, conflictingCopies, name, completeLength),
+                (existing, conflicting) =>
+                    RecordConflict(observedSources, provisionalDiscovery, conflictingCopies, existing, conflicting)
             );
             sources = DiscoverSafely(connection, () => discover(baselineOffsets, expectRebuild, discoveryObserver));
             bool discoveredAll = fullBackfill;
@@ -162,7 +166,13 @@ public sealed partial class ExplorationHistoryCatalog
         {
             PersistCanceledReplay(
                 connection,
-                new CancelCleanupState(sources, observedSources, conflictingSources, confirmationObligation),
+                new CancelCleanupState(
+                    sources,
+                    observedSources,
+                    provisionalDiscovery,
+                    conflictingCopies,
+                    confirmationObligation
+                ),
                 original,
                 required,
                 captured
@@ -209,11 +219,11 @@ public sealed partial class ExplorationHistoryCatalog
 
     private static void RecordObservedSource(
         List<JournalSource> observedSources,
-        Dictionary<string, long> conflictingSources,
+        Dictionary<string, Dictionary<string, long>> conflictingCopies,
         JournalSource source
     )
     {
-        if (conflictingSources.ContainsKey(source.Name))
+        if (conflictingCopies.ContainsKey(source.Name))
         {
             return;
         }
@@ -232,17 +242,48 @@ public sealed partial class ExplorationHistoryCatalog
         }
     }
 
-    private static void RecordConflict(
-        List<JournalSource> observedSources,
-        Dictionary<string, long> conflictingSources,
+    private static void RecordProvisional(
+        Dictionary<string, long> provisionalDiscovery,
+        Dictionary<string, Dictionary<string, long>> conflictingCopies,
         string name,
-        long minimumLength
+        long completeLength
     )
     {
-        conflictingSources[name] = conflictingSources.TryGetValue(name, out long existingLength)
-            ? Math.Min(existingLength, minimumLength)
-            : minimumLength;
-        observedSources.RemoveAll(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (conflictingCopies.ContainsKey(name))
+        {
+            return;
+        }
+        provisionalDiscovery[name] = provisionalDiscovery.TryGetValue(name, out long existingLength)
+            ? Math.Max(existingLength, completeLength)
+            : completeLength;
+    }
+
+    private static void RecordConflict(
+        List<JournalSource> observedSources,
+        Dictionary<string, long> provisionalDiscovery,
+        Dictionary<string, Dictionary<string, long>> conflictingCopies,
+        JournalSource existing,
+        JournalSource conflicting
+    )
+    {
+        if (!conflictingCopies.TryGetValue(conflicting.Name, out Dictionary<string, long>? copies))
+        {
+            copies = new Dictionary<string, long>(
+                OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal
+            );
+            conflictingCopies[conflicting.Name] = copies;
+        }
+        UpdateCopyWatermark(copies, existing.Path, existing.CompleteLength);
+        UpdateCopyWatermark(copies, conflicting.Path, conflicting.CompleteLength);
+        provisionalDiscovery.Remove(conflicting.Name);
+        observedSources.RemoveAll(item =>
+            string.Equals(item.Name, conflicting.Name, StringComparison.OrdinalIgnoreCase)
+        );
+    }
+
+    private static void UpdateCopyWatermark(Dictionary<string, long> copies, string path, long completeLength)
+    {
+        copies[path] = copies.TryGetValue(path, out long current) ? Math.Max(current, completeLength) : completeLength;
     }
 
     private static bool SamePhysicalObservation(JournalSource left, JournalSource right) =>
@@ -321,7 +362,8 @@ public sealed partial class ExplorationHistoryCatalog
     private sealed record CancelCleanupState(
         JournalSource[] Sources,
         List<JournalSource> ObservedSources,
-        Dictionary<string, long> ConflictingSources,
+        Dictionary<string, long> ProvisionalDiscovery,
+        Dictionary<string, Dictionary<string, long>> ConflictingCopies,
         bool ConfirmationObligation
     );
 
@@ -342,23 +384,17 @@ public sealed partial class ExplorationHistoryCatalog
         Execute(connection, "ROLLBACK TO recovery_batch;");
         JournalSource[] allSources = cleanup
             .Sources.Concat(cleanup.ObservedSources)
-            .Where(source => !cleanup.ConflictingSources.ContainsKey(source.Name))
+            .Where(source => !cleanup.ConflictingCopies.ContainsKey(source.Name))
             .Distinct()
             .ToArray();
-        if (allSources.Length > 0)
-        {
-            captured = captured
-                .Concat(CreateDeferredJournals(connection, allSources, rebuild: false))
-                .Distinct()
-                .ToArray();
-        }
+        captured = AppendMissingDeferredJournals(connection, captured, attempted, allSources);
         if (!cleanup.ConfirmationObligation)
         {
             TryCaptureDeferredHashes(
                 connection,
                 captured,
                 allSources,
-                original,
+                attempted,
                 allowDiskHashing: false,
                 CancellationToken.None
             );
@@ -372,14 +408,46 @@ public sealed partial class ExplorationHistoryCatalog
             SetMetadata(connection, RecoveryConfirmationKey, "1");
         }
         RetainDeferredJournals(connection, original, attempted, captured);
-        if (cleanup.ConflictingSources.Count > 0)
-        {
-            RetainDiscoveryRequirements(
-                connection,
-                cleanup.ConflictingSources.Select(pair => new DiscoveryRequirement(pair.Key, pair.Value)).ToArray()
-            );
-        }
+        DiscoveryRequirement[] discoveryRequirements = CollectCanceledDiscoveryRequirements(
+            cleanup,
+            original,
+            attempted,
+            captured
+        );
+        RetainDiscoveryRequirements(connection, discoveryRequirements);
         Execute(connection, CommitSql);
+    }
+
+    private static DiscoveryRequirement[] CollectCanceledDiscoveryRequirements(
+        CancelCleanupState cleanup,
+        DeferredJournal[] original,
+        DeferredJournal[] attempted,
+        DeferredJournal[] captured
+    )
+    {
+        var requirements = new List<DiscoveryRequirement>();
+        foreach (KeyValuePair<string, Dictionary<string, long>> pair in cleanup.ConflictingCopies)
+        {
+            requirements.Add(new DiscoveryRequirement(pair.Key, pair.Value.Values.Min()));
+        }
+        if (cleanup.ProvisionalDiscovery.Count == 0)
+        {
+            return requirements.ToArray();
+        }
+        DeferredJournal[] retainedEntries = original.Concat(attempted).Concat(captured).ToArray();
+        foreach (
+            KeyValuePair<string, long> pair in cleanup.ProvisionalDiscovery.Where(entry =>
+                !cleanup.ConflictingCopies.ContainsKey(entry.Key)
+                && !retainedEntries.Any(item =>
+                    string.Equals(item.Name, entry.Key, StringComparison.OrdinalIgnoreCase)
+                    && item.Length >= entry.Value
+                )
+            )
+        )
+        {
+            requirements.Add(new DiscoveryRequirement(pair.Key, pair.Value));
+        }
+        return requirements.ToArray();
     }
 
     private static void PersistFailedReplay(
@@ -396,10 +464,7 @@ public sealed partial class ExplorationHistoryCatalog
         {
             JournalSource[] refreshed = cleanup.ValidatedRefreshes.Distinct().ToArray();
             sources = sources.Concat(refreshed).Distinct().ToArray();
-            captured = captured
-                .Concat(CreateDeferredJournals(connection, refreshed, rebuild: false))
-                .Distinct()
-                .ToArray();
+            captured = AppendMissingDeferredJournals(connection, captured, attempted, refreshed);
         }
         if (!cleanup.ConfirmationObligation)
         {
@@ -407,7 +472,7 @@ public sealed partial class ExplorationHistoryCatalog
                 connection,
                 captured,
                 sources,
-                original,
+                attempted,
                 allowDiskHashing: false,
                 CancellationToken.None
             );
@@ -424,6 +489,36 @@ public sealed partial class ExplorationHistoryCatalog
         RetainDeferredJournals(connection, original, attempted, captured);
         Execute(connection, CommitSql);
     }
+
+    private static DeferredJournal[] AppendMissingDeferredJournals(
+        SqliteConnection connection,
+        DeferredJournal[] captured,
+        DeferredJournal[] attempted,
+        JournalSource[] extraSources
+    )
+    {
+        if (extraSources.Length == 0)
+        {
+            return captured;
+        }
+        DeferredJournal[] verified = attempted.Concat(captured).Where(item => item.PrefixHash is not null).ToArray();
+        DeferredJournal[] additions = ReuseVerifiedHashes(
+                CreateDeferredJournals(connection, extraSources, rebuild: false),
+                verified
+            )
+            .Where(item => item.PrefixHash is not null || !IsCoveredByVerifiedProof(item, verified))
+            .ToArray();
+        return additions.Length == 0 ? captured : captured.Concat(additions).Distinct().ToArray();
+    }
+
+    private static bool IsCoveredByVerifiedProof(DeferredJournal item, DeferredJournal[] verified) =>
+        verified.Any(proof =>
+            string.Equals(proof.Name, item.Name, StringComparison.OrdinalIgnoreCase)
+            && proof.HeaderHash == item.HeaderHash
+            && proof.StartOffset <= item.StartOffset
+            && proof.Length >= item.Length
+            && CoversContextObligation(proof, item)
+        );
 
     private sealed record DiscoveryRequirement(string Name, long Length);
 

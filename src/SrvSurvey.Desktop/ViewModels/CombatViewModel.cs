@@ -904,7 +904,9 @@ public sealed class CombatViewModel : INotifyPropertyChanged
                 return null;
             }
 
-            var unreconstructed = PreExistingSavedIds.Where(id => !ReconstructedIds.Contains(id)).ToHashSet();
+            var unreconstructed = PreExistingSavedIds
+                .Where(id => !ReconstructedIds.Contains(id) && !CompletedBySnapshotIds.Contains(id))
+                .ToHashSet();
             return unreconstructed.Count > 0 ? unreconstructed : null;
         }
     }
