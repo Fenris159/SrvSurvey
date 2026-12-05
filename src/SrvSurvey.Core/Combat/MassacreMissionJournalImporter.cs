@@ -497,7 +497,11 @@ public static class MassacreMissionJournalImporter
             )
             {
                 State.Apply(entry, countProgress: true, countFootCombat: false, countShipCombat: shipContext == true);
-                if (entry.EventName == "Missions")
+                if (
+                    entry.EventName == "Missions"
+                    && State.FindUntrackedMassacreMissionIds(entry.Payload).Length == 0
+                    && CombatState.ReadActiveMassacreMissionIds(entry.Payload).Length == 0
+                )
                 {
                     HasUnreconciledFailure = false;
                 }

@@ -298,6 +298,27 @@ public sealed class MassacreMissionJournalImporterTests : IDisposable
             [
                 """{"timestamp":"2026-12-04T18:00:00Z","event":"Fileheader","part":1,"Odyssey":true,"gameversion":"4.0.0.1900"}""",
                 """{"timestamp":"2026-12-04T18:00:01Z","event":"Commander","FID":"F123","Name":"CMDR Test"}""",
+                """{"timestamp":"2026-12-04T18:00:02Z","event":"Missions","Active":[{"MissionID":901,"Name":"Mission_Massacre_name"}],"Complete":[],"Failed":[]}""",
+                """{"timestamp":"2026-12-04T18:01:00Z","event":"MissionAccepted","Faction":"Giver B","Name":"Mission_Massacre","TargetFaction":"Crimson Pirates","KillCount":4,"MissionID":902}""",
+            ]
+        );
+        CombatSnapshot stillUnreconciled = await MassacreMissionJournalImporter.ReadAsync(
+            [temporaryDirectory],
+            "F123",
+            isOdyssey: true,
+            stopAt: null,
+            openStream: file =>
+                file.Name == Path.GetFileName(journal1)
+                    ? new FailingAfterPrefixStream(File.ReadAllBytes(file.FullName), failAfterBytes)
+                    : File.OpenRead(file.FullName)
+        );
+        Assert.Empty(stillUnreconciled.MassacreMissions);
+
+        await File.WriteAllLinesAsync(
+            journal2,
+            [
+                """{"timestamp":"2026-12-04T18:00:00Z","event":"Fileheader","part":1,"Odyssey":true,"gameversion":"4.0.0.1900"}""",
+                """{"timestamp":"2026-12-04T18:00:01Z","event":"Commander","FID":"F123","Name":"CMDR Test"}""",
                 """{"timestamp":"2026-12-04T18:00:02Z","event":"Missions","Active":[],"Complete":[],"Failed":[]}""",
                 """{"timestamp":"2026-12-04T18:01:00Z","event":"MissionAccepted","Faction":"Giver B","Name":"Mission_Massacre","TargetFaction":"Crimson Pirates","KillCount":4,"MissionID":902}""",
             ]

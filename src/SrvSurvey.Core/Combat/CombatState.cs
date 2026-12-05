@@ -70,6 +70,13 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
         }
     }
 
+    public void CopySettlementContextFrom(CombatState source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        SettlementName = source.SettlementName;
+        SettlementFactionState = source.SettlementFactionState;
+    }
+
     public long[] FindUntrackedMassacreMissionIds(JsonElement missionsPayload)
     {
         var tracked = massacreMissions.Select(mission => mission.MissionId).ToHashSet();
@@ -80,19 +87,8 @@ public sealed class CombatState(TimeProvider? timeProvider = null)
             .ToArray();
     }
 
-    public long[] FindActiveZeroRemainingMassacreMissionIds(JsonElement missionsPayload)
-    {
-        var zeroRemaining = massacreMissions
-            .Where(mission => mission.Remaining == 0)
-            .Select(mission => mission.MissionId)
-            .ToHashSet();
-        if (zeroRemaining.Count == 0)
-        {
-            return [];
-        }
-
-        return ReadMassacreMissionIds(missionsPayload, "Active").Where(zeroRemaining.Contains).Distinct().ToArray();
-    }
+    public static long[] ReadActiveMassacreMissionIds(JsonElement missionsPayload) =>
+        ReadMassacreMissionIds(missionsPayload, "Active").Distinct().ToArray();
 
     public static long[] ReadCompletedMissionIds(JsonElement missionsPayload) =>
         ReadMissionIds(missionsPayload, "Complete").Distinct().ToArray();

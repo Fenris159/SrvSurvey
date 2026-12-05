@@ -211,7 +211,8 @@ public sealed partial class ExplorationHistoryCatalog
         CancellationToken cancellationToken,
         IProgress<ExplorationHistoryProgress>? progress = null,
         IReadOnlyDictionary<string, long>? baselineStartOffsets = null,
-        bool includeFullBaseline = false
+        bool includeFullBaseline = false,
+        Action<JournalSource>? onObserved = null
     )
     {
         var found = new Dictionary<string, JournalSource>(StringComparer.OrdinalIgnoreCase);
@@ -230,7 +231,8 @@ public sealed partial class ExplorationHistoryCatalog
                     cancellationToken,
                     progress,
                     baselineStart,
-                    includeFullBaseline
+                    includeFullBaseline,
+                    onObserved
                 );
                 found[name] = found.TryGetValue(name, out JournalSource? existing)
                     ? ChooseCompleteSource(existing, candidate, cancellationToken)
@@ -255,7 +257,8 @@ public sealed partial class ExplorationHistoryCatalog
         CancellationToken token,
         IProgress<ExplorationHistoryProgress>? progress = null,
         long baselineStartOffset = 0,
-        bool includeFullBaseline = false
+        bool includeFullBaseline = false,
+        Action<JournalSource>? onObserved = null
     )
     {
         long minimumCompleteLength = 0;
@@ -268,6 +271,7 @@ public sealed partial class ExplorationHistoryCatalog
                     progress,
                     baselineStartOffset,
                     includeFullBaseline,
+                    onObserved,
                     token
                 );
                 if (candidate.CompleteLength < minimumCompleteLength)
@@ -294,6 +298,7 @@ public sealed partial class ExplorationHistoryCatalog
         IProgress<ExplorationHistoryProgress>? progress,
         long baselineStartOffset,
         bool includeFullBaseline,
+        Action<JournalSource>? onObserved,
         CancellationToken token
     )
     {
@@ -308,25 +313,14 @@ public sealed partial class ExplorationHistoryCatalog
         {
             throw new JournalSnapshotUnstableException(Path.GetFileName(path), 0);
         }
-        progress?.Report(
-            new ExplorationHistoryProgress(0, 0, Path.GetFileName(path), IsPreparing: true, IsDiscovering: true)
-        );
         JournalLine? first = ReadLines(path, 0, token, snapshot.Length).FirstOrDefault();
         JournalEventEnvelope? header = null;
         if (first?.Content is { } text && JournalEventEnvelope.TryParse(text, out JournalEventEnvelope? parsed, out _))
         {
             header = parsed;
         }
-        long baselineStart = baselineStartOffset > 0 ? baselineStartOffset : 0;
-        (SourceBaseline? baseline, SourceBaseline? fullBaseline) = ReadSourceBaselines(
-            path,
-            completeLength,
-            baselineStart,
-            includeFullBaseline,
-            token
-        );
         DateTimeOffset? firstTime = header?.Timestamp;
-        var source = new JournalSource(
+        var metadata = new JournalSource(
             Path.GetFileName(path),
             Path.GetFullPath(path),
             firstTime,
@@ -337,15 +331,25 @@ public sealed partial class ExplorationHistoryCatalog
             snapshot.CreationTimeUtc.Ticks,
             JournalFilePart.Read(path, header),
             header is null ? null : IsLiveHeader(header.Payload)
-        )
-        {
-            Baseline = baseline,
-            FullBaseline = fullBaseline,
-        };
+        );
+        onObserved?.Invoke(metadata);
+        progress?.Report(
+            new ExplorationHistoryProgress(0, 0, Path.GetFileName(path), IsPreparing: true, IsDiscovering: true)
+        );
+        long baselineStart = baselineStartOffset > 0 ? baselineStartOffset : 0;
+        (SourceBaseline? baseline, SourceBaseline? fullBaseline) = ReadSourceBaselines(
+            path,
+            completeLength,
+            baselineStart,
+            includeFullBaseline,
+            token
+        );
+        JournalSource source = metadata with { Baseline = baseline, FullBaseline = fullBaseline };
         if (!SameSourceVersion(source))
         {
             throw new JournalSnapshotUnstableException(source.Name, source.CompleteLength);
         }
+        onObserved?.Invoke(source);
         return source;
     }
 
@@ -407,7 +411,8 @@ public sealed partial class ExplorationHistoryCatalog
         IEnumerable<string> paths,
         CancellationToken token,
         long baselineStartOffset = 0,
-        bool includeFullBaseline = false
+        bool includeFullBaseline = false,
+        Action<JournalSource>? onObserved = null
     )
     {
         JournalSource? selected = null;
@@ -417,7 +422,8 @@ public sealed partial class ExplorationHistoryCatalog
                 path,
                 token,
                 baselineStartOffset: baselineStartOffset,
-                includeFullBaseline: includeFullBaseline
+                includeFullBaseline: includeFullBaseline,
+                onObserved: onObserved
             );
             selected = selected is null ? candidate : ChooseCompleteSource(selected, candidate, token);
         }

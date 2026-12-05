@@ -330,6 +330,144 @@ public sealed partial class ExplorationHistoryCatalog
             && replacement.CheckpointContext == existing.CheckpointContext
         );
 
+    private static (JournalSource[] Sources, DeferredJournal[] Captured) RefreshUnexpectedRebuildSources(
+        SqliteConnection connection,
+        JournalSource[] sources,
+        DeferredJournal[] captured,
+        Dictionary<string, long> baselineOffsets,
+        CancellationToken token
+    )
+    {
+        JournalSource[]? updatedSources = null;
+        DeferredJournal[]? updatedCaptured = null;
+        for (int index = 0; index < sources.Length; index++)
+        {
+            token.ThrowIfCancellationRequested();
+            JournalSource source = sources[index];
+            if (
+                source.FullBaseline is not null
+                || SameSourceVersion(source)
+                || !CanRefreshGrownSource(connection, source, baselineOffsets, token)
+            )
+            {
+                continue;
+            }
+            long knownOffset = baselineOffsets.TryGetValue(source.Name, out long storedOffset) ? storedOffset : 0;
+            JournalSource refreshed = ReadJournalSource(
+                source.Path,
+                token,
+                baselineStartOffset: knownOffset,
+                includeFullBaseline: true
+            );
+            if (
+                refreshed.CompleteLength < source.CompleteLength
+                || refreshed.PrefixHash != source.PrefixHash
+                || (
+                    source.Baseline is { } priorBaseline
+                    && HashJournalRange(refreshed.Path, priorBaseline.StartOffset, source.CompleteLength, token)
+                        != priorBaseline.Hash
+                )
+            )
+            {
+                continue;
+            }
+            updatedSources ??= sources.ToArray();
+            updatedSources[index] = refreshed;
+            if (source.Baseline is { } verifiedBaseline)
+            {
+                updatedCaptured ??= captured.ToArray();
+                PromoteVerifiedCapturedBaseline(updatedCaptured, source, verifiedBaseline);
+            }
+        }
+        return (updatedSources ?? sources, updatedCaptured ?? captured);
+    }
+
+    private static bool CanRefreshGrownSource(
+        SqliteConnection connection,
+        JournalSource source,
+        Dictionary<string, long> baselineOffsets,
+        CancellationToken token
+    )
+    {
+        if (source.Baseline is { } baseline)
+        {
+            return IsStableAppendOnlyGrowth(
+                source,
+                baseline.StartOffset,
+                source.CompleteLength,
+                source.PrefixHash,
+                baseline.Hash,
+                token
+            );
+        }
+        if (!baselineOffsets.TryGetValue(source.Name, out long knownOffset) || source.CompleteLength > knownOffset)
+        {
+            return false;
+        }
+        var current = new FileInfo(source.Path);
+        if (
+            !current.Exists
+            || current.Length <= source.Length
+            || (OperatingSystem.IsWindows() && current.CreationTimeUtc.Ticks != source.CreatedTicks)
+        )
+        {
+            return false;
+        }
+        JournalLine? header = ReadLines(source.Path, 0, token, source.Length).FirstOrDefault();
+        if (ContentHash(header?.Content ?? string.Empty) != source.PrefixHash)
+        {
+            return false;
+        }
+        using SqliteCommand command = Command(
+            connection,
+            "SELECT last_offset,last_hash FROM sources WHERE name=@name;",
+            (NameParameter, source.Name)
+        );
+        using SqliteDataReader reader = command.ExecuteReader();
+        if (!reader.Read())
+        {
+            return false;
+        }
+        long lastOffset = reader.GetInt64(0);
+        string lastHash = reader.GetString(1);
+        if (lastOffset < 0 || lastHash.Length == 0)
+        {
+            return true;
+        }
+        JournalLine? lastLine = ReadLines(source.Path, lastOffset, token).FirstOrDefault();
+        return lastLine?.Content is { } content && ContentHash(content) == lastHash;
+    }
+
+    private static void PromoteVerifiedCapturedBaseline(
+        DeferredJournal[] captured,
+        JournalSource source,
+        SourceBaseline verifiedBaseline
+    )
+    {
+        for (int index = 0; index < captured.Length; index++)
+        {
+            DeferredJournal item = captured[index];
+            if (
+                item.PrefixHash is null
+                && string.Equals(item.Name, source.Name, StringComparison.OrdinalIgnoreCase)
+                && item.StartOffset == verifiedBaseline.StartOffset
+                && item.Length == source.CompleteLength
+                && item.HeaderHash == source.PrefixHash
+                && item.ModifiedTicks == source.ModifiedTicks
+                && item.CreatedTicks == source.CreatedTicks
+                && item.RawLength == source.Length
+            )
+            {
+                captured[index] = item with
+                {
+                    PrefixHash = verifiedBaseline.Hash,
+                    FormatVersion = 1,
+                    ConfirmationRequired = false,
+                };
+            }
+        }
+    }
+
     private static JournalSource[] EnsureSourceBaselines(
         JournalSource[] sources,
         DeferredJournal[] captured,
@@ -483,7 +621,7 @@ public sealed partial class ExplorationHistoryCatalog
         }
         if (
             existingByName.TryGetValue(item.Name, out DeferredJournal[]? priorEntries)
-            && !ExistingProofsMatchSource(connection, priorEntries, source, available, token)
+            && !ExistingProofsMatchSource(connection, item, priorEntries, source, available, token)
         )
         {
             return null;
@@ -493,6 +631,7 @@ public sealed partial class ExplorationHistoryCatalog
 
     private static bool ExistingProofsMatchSource(
         SqliteConnection connection,
+        DeferredJournal candidate,
         DeferredJournal[] existingEntries,
         JournalSource source,
         Dictionary<string, JournalSource> available,
@@ -525,7 +664,19 @@ public sealed partial class ExplorationHistoryCatalog
                 return false;
             }
         }
-        return SameSourceVersion(source);
+        if (SameSourceVersion(source))
+        {
+            return true;
+        }
+        return MatchingBaselineHash(candidate, source) is { } baseline
+            && IsStableAppendOnlyGrowth(
+                source,
+                candidate.StartOffset,
+                candidate.Length,
+                candidate.HeaderHash,
+                baseline,
+                token
+            );
     }
 
     private static string? TryCaptureStableHash(
