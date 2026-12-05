@@ -208,7 +208,7 @@ public sealed partial class ExplorationHistoryCatalog
 
     private sealed record DiscoveryObserver(
         Action<JournalSource> OnObserved,
-        Action<string, long> OnProvisional,
+        Action<JournalSource> OnProvisional,
         Action<JournalSource, JournalSource> OnConflict
     );
 
@@ -270,10 +270,7 @@ public sealed partial class ExplorationHistoryCatalog
         {
             if (observed.Baseline is null && observed.FullBaseline is null)
             {
-                if (observed.CompleteLength > existing.CompleteLength)
-                {
-                    observer.OnProvisional(observed.Name, observed.CompleteLength);
-                }
+                observer.OnProvisional(observed);
                 return;
             }
             if (MatchingPrefix(existing, observed, token))

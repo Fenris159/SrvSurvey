@@ -1169,6 +1169,48 @@ public sealed partial class ExplorationHistoryCatalogTests
     }
 
     [Fact]
+    public async Task ShorterDuplicateCopyCancellationDoesNotMarkAlreadyCompleteCatalogIncomplete()
+    {
+        using var fixture = new HistoryFixture();
+        await SeedProofScanAsync(fixture);
+        string fullCopy = await WriteProofJournalAsync(fixture, "140000", ProofMusic, ProofSale);
+        string journalName = Path.GetFileName(fullCopy);
+        await fixture.Catalog.SynchronizeAsync([fixture.Journals]);
+
+        string shorterDir = Path.Combine(fixture.Journals, "already-indexed-shorter-copy");
+        Directory.CreateDirectory(shorterDir);
+        string shorterCopy = Path.Combine(shorterDir, journalName);
+        await File.WriteAllTextAsync(
+            shorterCopy,
+            string.Join(
+                "\n",
+                """{"timestamp":"2026-10-01T14:00:00Z","event":"Fileheader","Odyssey":true}""",
+                """{"event":"Commander","FID":"F100"}""",
+                ProofMusic
+            ) + "\n"
+        );
+
+        int discoveries = 0;
+        using var cts = new CancellationTokenSource();
+        var cancelOnShorterCopy = new SynchronousProgress(progress =>
+        {
+            if (progress.IsDiscovering && progress.CurrentFile == journalName && ++discoveries == 2)
+            {
+                cts.Cancel();
+            }
+        });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            fixture.Catalog.SynchronizeAsync([fixture.Journals, shorterDir], cancelOnShorterCopy, cts.Token)
+        );
+        Assert.Equal(2, discoveries);
+        ExplorationHistorySummary summary = await fixture.Catalog.ReadSummaryAsync();
+        Assert.True(summary.IsComplete);
+        Assert.Equal(0, summary.UnsoldValue);
+        Assert.Equal(2000000, summary.SaleEarnings);
+    }
+
+    [Fact]
     public async Task TruncatedConflictingCopyRetryDoesNotShrinkRetainedConflictBoundary()
     {
         using var fixture = new HistoryFixture();

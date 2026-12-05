@@ -41,7 +41,7 @@ public sealed partial class ExplorationHistoryCatalog
         DeferredJournal[] original = [];
         var observedSources = new List<JournalSource>();
         var validatedRefreshes = new List<JournalSource>();
-        var provisionalDiscovery = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        var provisionalDiscovery = new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
         var conflictingCopies = new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
         bool confirmationObligation = false;
         Execute(connection, "BEGIN IMMEDIATE;");
@@ -65,8 +65,7 @@ public sealed partial class ExplorationHistoryCatalog
                 RecordObservedSource(observedSources, conflictingCopies, source);
             var discoveryObserver = new DiscoveryObserver(
                 recordObserved,
-                (name, completeLength) =>
-                    RecordProvisional(provisionalDiscovery, conflictingCopies, name, completeLength),
+                source => RecordProvisional(provisionalDiscovery, conflictingCopies, source),
                 (existing, conflicting) =>
                     RecordConflict(observedSources, provisionalDiscovery, conflictingCopies, existing, conflicting)
             );
@@ -243,42 +242,66 @@ public sealed partial class ExplorationHistoryCatalog
     }
 
     private static void RecordProvisional(
-        Dictionary<string, long> provisionalDiscovery,
+        Dictionary<string, Dictionary<string, long>> provisionalDiscovery,
         Dictionary<string, Dictionary<string, long>> conflictingCopies,
-        string name,
-        long completeLength
+        JournalSource source
     )
     {
-        if (conflictingCopies.ContainsKey(name))
+        if (conflictingCopies.TryGetValue(source.Name, out Dictionary<string, long>? conflictWatermarks))
         {
+            UpdateCopyWatermark(conflictWatermarks, source.Path, source.CompleteLength);
             return;
         }
-        provisionalDiscovery[name] = provisionalDiscovery.TryGetValue(name, out long existingLength)
-            ? Math.Max(existingLength, completeLength)
-            : completeLength;
+        Dictionary<string, long> copies = GetOrCreateCopyWatermarks(provisionalDiscovery, source.Name);
+        UpdateCopyWatermark(copies, source.Path, source.CompleteLength);
     }
 
     private static void RecordConflict(
         List<JournalSource> observedSources,
-        Dictionary<string, long> provisionalDiscovery,
+        Dictionary<string, Dictionary<string, long>> provisionalDiscovery,
         Dictionary<string, Dictionary<string, long>> conflictingCopies,
         JournalSource existing,
         JournalSource conflicting
     )
     {
-        if (!conflictingCopies.TryGetValue(conflicting.Name, out Dictionary<string, long>? copies))
+        Dictionary<string, long> copies = GetOrCreateCopyWatermarks(conflictingCopies, conflicting.Name);
+        if (provisionalDiscovery.Remove(conflicting.Name, out Dictionary<string, long>? provisionalCopies))
+        {
+            CarryProvisionalWatermark(copies, provisionalCopies, existing.Path);
+            CarryProvisionalWatermark(copies, provisionalCopies, conflicting.Path);
+        }
+        UpdateCopyWatermark(copies, existing.Path, existing.CompleteLength);
+        UpdateCopyWatermark(copies, conflicting.Path, conflicting.CompleteLength);
+        observedSources.RemoveAll(item =>
+            string.Equals(item.Name, conflicting.Name, StringComparison.OrdinalIgnoreCase)
+        );
+    }
+
+    private static void CarryProvisionalWatermark(
+        Dictionary<string, long> target,
+        Dictionary<string, long> provisionalCopies,
+        string path
+    )
+    {
+        if (provisionalCopies.TryGetValue(path, out long length))
+        {
+            UpdateCopyWatermark(target, path, length);
+        }
+    }
+
+    private static Dictionary<string, long> GetOrCreateCopyWatermarks(
+        Dictionary<string, Dictionary<string, long>> map,
+        string name
+    )
+    {
+        if (!map.TryGetValue(name, out Dictionary<string, long>? copies))
         {
             copies = new Dictionary<string, long>(
                 OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal
             );
-            conflictingCopies[conflicting.Name] = copies;
+            map[name] = copies;
         }
-        UpdateCopyWatermark(copies, existing.Path, existing.CompleteLength);
-        UpdateCopyWatermark(copies, conflicting.Path, conflicting.CompleteLength);
-        provisionalDiscovery.Remove(conflicting.Name);
-        observedSources.RemoveAll(item =>
-            string.Equals(item.Name, conflicting.Name, StringComparison.OrdinalIgnoreCase)
-        );
+        return copies;
     }
 
     private static void UpdateCopyWatermark(Dictionary<string, long> copies, string path, long completeLength)
@@ -362,7 +385,7 @@ public sealed partial class ExplorationHistoryCatalog
     private sealed record CancelCleanupState(
         JournalSource[] Sources,
         List<JournalSource> ObservedSources,
-        Dictionary<string, long> ProvisionalDiscovery,
+        Dictionary<string, Dictionary<string, long>> ProvisionalDiscovery,
         Dictionary<string, Dictionary<string, long>> ConflictingCopies,
         bool ConfirmationObligation
     );
@@ -409,6 +432,7 @@ public sealed partial class ExplorationHistoryCatalog
         }
         RetainDeferredJournals(connection, original, attempted, captured);
         DiscoveryRequirement[] discoveryRequirements = CollectCanceledDiscoveryRequirements(
+            connection,
             cleanup,
             original,
             attempted,
@@ -419,6 +443,7 @@ public sealed partial class ExplorationHistoryCatalog
     }
 
     private static DiscoveryRequirement[] CollectCanceledDiscoveryRequirements(
+        SqliteConnection connection,
         CancelCleanupState cleanup,
         DeferredJournal[] original,
         DeferredJournal[] attempted,
@@ -436,19 +461,42 @@ public sealed partial class ExplorationHistoryCatalog
         }
         DeferredJournal[] retainedEntries = original.Concat(attempted).Concat(captured).ToArray();
         foreach (
-            KeyValuePair<string, long> pair in cleanup.ProvisionalDiscovery.Where(entry =>
-                !cleanup.ConflictingCopies.ContainsKey(entry.Key)
-                && !retainedEntries.Any(item =>
-                    string.Equals(item.Name, entry.Key, StringComparison.OrdinalIgnoreCase)
-                    && item.Length >= entry.Value
+            (string Name, long Length) provisional in cleanup
+                .ProvisionalDiscovery.Where(pair =>
+                    !cleanup.ConflictingCopies.ContainsKey(pair.Key) && pair.Value.Count > 0
                 )
-            )
+                .Select(pair => (Name: pair.Key, Length: pair.Value.Values.Max()))
+                .Where(item =>
+                    item.Length > ReadCommittedOffset(connection, item.Name)
+                    && !HasDurableCompleteBoundary(retainedEntries, item.Name, item.Length)
+                )
         )
         {
-            requirements.Add(new DiscoveryRequirement(pair.Key, pair.Value));
+            requirements.Add(new DiscoveryRequirement(provisional.Name, provisional.Length));
         }
         return requirements.ToArray();
     }
+
+    private static long ReadCommittedOffset(SqliteConnection connection, string name)
+    {
+        using SqliteCommand command = Command(
+            connection,
+            "SELECT next_offset FROM sources WHERE name=@name;",
+            (NameParameter, name)
+        );
+        return command.ExecuteScalar() is long storedOffset ? storedOffset : 0;
+    }
+
+    private static bool HasDurableCompleteBoundary(
+        DeferredJournal[] retainedEntries,
+        string name,
+        long completeLength
+    ) =>
+        retainedEntries.Any(item =>
+            string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)
+            && (item.FormatVersion > 0 || item.PrefixHash is not null)
+            && item.Length >= completeLength
+        );
 
     private static void PersistFailedReplay(
         SqliteConnection connection,
