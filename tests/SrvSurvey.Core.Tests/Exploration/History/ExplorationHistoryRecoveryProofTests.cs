@@ -1269,6 +1269,74 @@ public sealed partial class ExplorationHistoryCatalogTests
     }
 
     [Fact]
+    public async Task UnrelatedShorterCopyCannotLowerEstablishedConflictBoundary()
+    {
+        using var fixture = new HistoryFixture();
+        await SeedProofScanAsync(fixture);
+        string firstSale = await WriteProofJournalAsync(fixture, "140000", ProofMusic, ProofSale);
+        string saleName = Path.GetFileName(firstSale);
+        string firstText = await File.ReadAllTextAsync(firstSale);
+
+        string secondDir = Path.Combine(fixture.Journals, "conflict-b");
+        Directory.CreateDirectory(secondDir);
+        string secondSale = Path.Combine(secondDir, saleName);
+        string conflictingText = firstText.Replace(
+            "\"MusicTrack\":\"MainMenu\"",
+            "\"MusicTrack\":\"Starport\"",
+            StringComparison.Ordinal
+        );
+        await File.WriteAllTextAsync(secondSale, conflictingText);
+        File.SetLastWriteTimeUtc(secondSale, File.GetLastWriteTimeUtc(firstSale).AddSeconds(5));
+
+        string thirdDir = Path.Combine(fixture.Journals, "shorter-c");
+        Directory.CreateDirectory(thirdDir);
+        string thirdSale = Path.Combine(thirdDir, saleName);
+        await File.WriteAllTextAsync(
+            thirdSale,
+            firstText.Replace(ProofSale + "\n", string.Empty, StringComparison.Ordinal)
+        );
+
+        int saleDiscoveries = 0;
+        using var cts = new CancellationTokenSource();
+        var resolveBThenCancelOnC = new SynchronousProgress(progress =>
+        {
+            if (progress.IsDiscovering && progress.CurrentFile == saleName)
+            {
+                saleDiscoveries++;
+                if (saleDiscoveries == 2)
+                {
+                    File.WriteAllText(secondSale, firstText);
+                    File.SetLastWriteTimeUtc(secondSale, File.GetLastWriteTimeUtc(secondSale).AddSeconds(10));
+                }
+                else if (saleDiscoveries == 4)
+                {
+                    cts.Cancel();
+                }
+            }
+        });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            fixture.Catalog.SynchronizeAsync([fixture.Journals, secondDir, thirdDir], resolveBThenCancelOnC, cts.Token)
+        );
+        Assert.Equal(4, saleDiscoveries);
+
+        File.Move(firstSale, firstSale + ".saved");
+        File.Move(secondSale, secondSale + ".saved");
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            fixture.Catalog.SynchronizeAsync([fixture.Journals, secondDir, thirdDir])
+        );
+        ExplorationHistorySummary pending = await fixture.Catalog.ReadSummaryAsync();
+        Assert.False(pending.IsComplete);
+        Assert.Equal(449200, pending.UnsoldValue);
+
+        File.Move(firstSale + ".saved", firstSale);
+        ExplorationHistorySummary recovered = await fixture.Catalog.SynchronizeAsync([fixture.Journals, thirdDir]);
+        Assert.True(recovered.IsComplete);
+        Assert.Equal(0, recovered.UnsoldValue);
+        Assert.Equal(2000000, recovered.SaleEarnings);
+    }
+
+    [Fact]
     public async Task FailedRetryAfterVerifyingRefreshedSaleDoesNotRequireManualConfirmation()
     {
         using var fixture = new HistoryFixture();

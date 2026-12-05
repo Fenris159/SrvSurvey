@@ -247,7 +247,10 @@ public sealed partial class ExplorationHistoryCatalog
         JournalSource source
     )
     {
-        if (conflictingCopies.TryGetValue(source.Name, out Dictionary<string, long>? conflictWatermarks))
+        if (
+            conflictingCopies.TryGetValue(source.Name, out Dictionary<string, long>? conflictWatermarks)
+            && conflictWatermarks.ContainsKey(source.Path)
+        )
         {
             UpdateCopyWatermark(conflictWatermarks, source.Path, source.CompleteLength);
             return;
