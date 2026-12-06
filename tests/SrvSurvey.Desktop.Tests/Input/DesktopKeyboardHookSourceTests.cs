@@ -97,6 +97,62 @@ public sealed class DesktopKeyboardHookSourceTests
     }
 
     [Fact]
+    public async Task WindowsPlainKeyDoesNotInheritUnreleasedModifiers()
+    {
+        using var hook = new TestGlobalHook(TestThreadingMode.Simple);
+        await using DesktopKeyboardHookSource source = Start(
+            OverlayHostKind.Windows,
+            hook,
+            out RecordingKeyboardSink sink
+        );
+
+        hook.SimulateKeyPress(KeyCode.VcLeftControl);
+        hook.SimulateKeyPress(KeyCode.VcRightAlt);
+        // The releases occurred on the secure desktop, outside this hook's input stream.
+        hook.EventMask = _ => EventMask.None;
+        hook.SimulateKeyPress(KeyCode.VcF5);
+
+        Assert.Equal(["F5"], sink.Chords);
+    }
+
+    [Fact]
+    public async Task WindowsMacroChordTriggersOnlyMatchingBinding()
+    {
+        const EventMask modifiers = EventMask.LeftCtrl | EventMask.RightAlt;
+        using var hook = new TestGlobalHook(TestThreadingMode.Simple)
+        {
+            EventMask = _ => EventMask.SimulatedEvent | modifiers,
+        };
+        GlobalInputSettings settings = Settings() with
+        {
+            Bindings = new Dictionary<GlobalInputAction, string>
+            {
+                [GlobalInputAction.Track5] = "ALT CTRL F5",
+                [GlobalInputAction.Track6] = "F5",
+            },
+        };
+        await using var service = new GlobalKeyboardHookService(
+            settings,
+            [new DesktopKeyboardHookSource(OverlayHostKind.Windows, () => hook)],
+            new TestGameWindowTracker { Focused = true },
+            () => false
+        );
+        var triggered = new List<GlobalInputAction>();
+        service.ActionTriggered += (_, args) => triggered.Add(args.Action);
+        service.Start();
+
+        hook.SimulateKeyPress(KeyCode.VcUndefined);
+        hook.SimulateKeyRelease(KeyCode.VcUndefined);
+        hook.SimulateKeyPress(KeyCode.VcF5);
+        hook.SimulateKeyPress(KeyCode.VcF5);
+        hook.SimulateKeyRelease(KeyCode.VcF5);
+        hook.EventMask = _ => EventMask.SimulatedEvent;
+        hook.SimulateKeyPress(KeyCode.VcF5);
+
+        Assert.Equal([GlobalInputAction.Track5, GlobalInputAction.Track6], triggered);
+    }
+
+    [Fact]
     public async Task DispatchesFirstChordAfterIdleWhenPriorKeyReleaseWasMissed()
     {
         using var hook = new TestGlobalHook(TestThreadingMode.Simple);

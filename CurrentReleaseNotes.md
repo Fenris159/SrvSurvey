@@ -31,6 +31,10 @@ explicit reset.
   button states on attach for latched HOTAS switches, isolate chords per device,
   keep existing device-free bindings working across controllers, and keep
   controller device assignments machine-local during profile sync.
+- **Keyboard shortcut fixes** keep Ctrl, Alt, and Shift in captured chords,
+  including modifiers held before the shortcut field received focus. On Windows,
+  configured hotkeys from Stream Deck and other macro pads can trigger actions
+  such as Surface Mining rig tracking.
 - **OpenXR VR controller button shortcuts** lets you bind native VR controller
   buttons (`VrLX`, `VrLY`, `VrLMenu`, `VrLStick`, `VrLGrip`, `VrLTrigger`,
   `VrRA`, `VrRB`, `VrRMenu`, `VrRStick`, `VrRGrip`, `VrRTrigger`) and

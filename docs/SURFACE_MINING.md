@@ -217,6 +217,11 @@ Its numbered circle appears on the radar and its chevron appears below the
 vehicle row. Press the same shortcut again to clear that rig before recording
 a replacement location. This records a location; it does not deploy a rig in-game.
 
+On Windows, a Stream Deck button can send a rig shortcut. Enable key chords in
+**Settings → Input** and configure the button as one **System → Hotkey** action
+containing the full chord, such as **Ctrl+Alt+F5**. Choose a chord that Elite and
+other desktop applications leave available.
+
 Rig locations are saved separately from biology bookmarks for the current
 Commander and body. Distance and direction update as the player moves.
 The placement calculation accounts for the Rhino's cockpit and deployment offsets.
