@@ -96,15 +96,32 @@ public sealed class DesktopKeyboardHookSourceTests
         Assert.Equal(["ALT SHIFT O", "ALT SHIFT O"], sink.Chords);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task WindowsMacroChordTriggersOnlyMatchingBinding(bool modifiersReportedSeparately)
+    [Fact]
+    public async Task WindowsPlainKeyDoesNotInheritUnreleasedModifiers()
+    {
+        using var hook = new TestGlobalHook(TestThreadingMode.Simple);
+        await using DesktopKeyboardHookSource source = Start(
+            OverlayHostKind.Windows,
+            hook,
+            out RecordingKeyboardSink sink
+        );
+
+        hook.SimulateKeyPress(KeyCode.VcLeftControl);
+        hook.SimulateKeyPress(KeyCode.VcRightAlt);
+        // The releases occurred on the secure desktop, outside this hook's input stream.
+        hook.EventMask = _ => EventMask.None;
+        hook.SimulateKeyPress(KeyCode.VcF5);
+
+        Assert.Equal(["F5"], sink.Chords);
+    }
+
+    [Fact]
+    public async Task WindowsMacroChordTriggersOnlyMatchingBinding()
     {
         const EventMask modifiers = EventMask.LeftCtrl | EventMask.RightAlt;
         using var hook = new TestGlobalHook(TestThreadingMode.Simple)
         {
-            EventMask = _ => EventMask.SimulatedEvent | (modifiersReportedSeparately ? EventMask.None : modifiers),
+            EventMask = _ => EventMask.SimulatedEvent | modifiers,
         };
         GlobalInputSettings settings = Settings() with
         {
@@ -124,18 +141,11 @@ public sealed class DesktopKeyboardHookSourceTests
         service.ActionTriggered += (_, args) => triggered.Add(args.Action);
         service.Start();
 
-        if (modifiersReportedSeparately)
-        {
-            hook.SimulateKeyPress(KeyCode.VcLeftControl);
-            hook.SimulateKeyPress(KeyCode.VcRightAlt);
-        }
         hook.SimulateKeyPress(KeyCode.VcUndefined);
         hook.SimulateKeyRelease(KeyCode.VcUndefined);
         hook.SimulateKeyPress(KeyCode.VcF5);
         hook.SimulateKeyPress(KeyCode.VcF5);
         hook.SimulateKeyRelease(KeyCode.VcF5);
-        hook.SimulateKeyRelease(KeyCode.VcRightAlt);
-        hook.SimulateKeyRelease(KeyCode.VcLeftControl);
         hook.EventMask = _ => EventMask.SimulatedEvent;
         hook.SimulateKeyPress(KeyCode.VcF5);
 
