@@ -22,8 +22,49 @@ using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Runtime;
 
+internal sealed record DesktopStartup(string[] Arguments, ApplicationLogService? ApplicationLog)
+{
+    internal AppDataPaths? AppDataPathsOverride { get; init; }
+
+    /// <summary>Borrows an isolated network boundary for composed hosts, including commander replacements.</summary>
+    internal HttpClient? ExternalNetworkClient { get; init; }
+
+    internal DiagnosticReplayContext? DiagnosticReplay { get; init; }
+
+    internal bool BringMainWindowToFront { get; init; }
+
+    internal bool IsCommanderSwitch { get; init; }
+
+    internal CommanderSwitchWindowState? CommanderSwitchWindowState { get; init; }
+
+    internal Action<DesktopStartupCheckpoint>? Checkpoint { get; init; }
+
+    internal Action<DesktopRuntime>? OnRuntimeReplaced { get; init; }
+
+    internal Func<SrvSurvey.Desktop.Platform.Overlay.IGameWindowSwitcher>? GameWindowSwitcherFactory { get; init; }
+
+    internal SrvSurvey.Desktop.ProfileSync.ProfileSyncService? ProfileSyncService { get; init; }
+
+    internal SrvSurvey.Desktop.Platform.CommanderClaimLease? CommanderClaimLease { get; init; }
+
+    internal IReadOnlyDictionary<string, JournalCheckpoint>? CommanderJournalCheckpoints { get; init; }
+
+    internal JournalBaselineSnapshot? CommanderJournalBaseline { get; init; }
+
+    internal JournalSwitchResume? CommanderSwitchJournalResume { get; init; }
+
+    internal ReleaseUpdateSessionState? ReleaseUpdateSessionState { get; init; }
+
+    internal Task<ReleaseUpdateSessionState>? PendingReleaseUpdateCheck { get; init; }
+
+    internal ReferenceDataUpdateSessionState? ReferenceDataUpdateSessionState { get; init; }
+
+    internal Task<ReferenceDataUpdateSessionState>? PendingReferenceDataRefresh { get; init; }
+}
+
 internal sealed partial class DesktopRuntime
 {
+    private HttpClient? externalNetworkClientOverride;
     // Production phases dispose these resources through failure-isolating
     // helpers. CA2213 cannot follow that delegated ownership boundary.
 #pragma warning disable CA2213
@@ -144,6 +185,8 @@ internal sealed partial class DesktopRuntime
         diagnosticReplayContext = diagnosticReplay;
         HttpClient? externalNetworkClient = DiagnosticReplayContext.CreateNetworkClient(diagnosticReplay);
         diagnosticNetworkClientOwnership = externalNetworkClient;
+        externalNetworkClientOverride = startup.ExternalNetworkClient;
+        externalNetworkClient ??= externalNetworkClientOverride;
         AppDataPaths appDataPaths = startup.AppDataPathsOverride ?? AppDataPaths.ResolveCurrent();
         Func<CancellationToken, Task<bool>> confirmWaylandScreenShare = cancellationToken =>
             ConfirmWaylandScreenShareAsync(desktop, cancellationToken);

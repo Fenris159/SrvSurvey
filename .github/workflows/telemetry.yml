@@ -1,0 +1,77 @@
+name: Telemetry validation
+
+on:
+  pull_request:
+    paths:
+      - "services/telemetry/**"
+      - ".github/workflows/telemetry.yml"
+      - "src/SrvSurvey.Core/Network/DailyActiveUsersClient.cs"
+      - "src/SrvSurvey.Desktop/Runtime/DesktopRuntime*.cs"
+      - "tests/SrvSurvey.Core.Tests/Network/DailyActiveUsersClientTests.cs"
+      - "tests/SrvSurvey.Desktop.Tests/Runtime/DesktopRuntimeTests.cs"
+  push:
+    paths:
+      - "services/telemetry/**"
+      - ".github/workflows/telemetry.yml"
+      - "src/SrvSurvey.Core/Network/DailyActiveUsersClient.cs"
+      - "src/SrvSurvey.Desktop/Runtime/DesktopRuntime*.cs"
+      - "tests/SrvSurvey.Core.Tests/Network/DailyActiveUsersClientTests.cs"
+      - "tests/SrvSurvey.Desktop.Tests/Runtime/DesktopRuntimeTests.cs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  worker:
+    name: Worker reporting limits
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/telemetry
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+  desktop:
+    name: Desktop telemetry isolation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore test projects
+        run: |
+          dotnet restore tests/SrvSurvey.Core.Tests/SrvSurvey.Core.Tests.csproj
+          dotnet restore tests/SrvSurvey.Desktop.Tests/SrvSurvey.Desktop.Tests.csproj
+      - name: Verify daily client reports and network boundaries
+        run: >-
+          dotnet test tests/SrvSurvey.Core.Tests/SrvSurvey.Core.Tests.csproj
+          --configuration Release --no-restore
+          --filter "FullyQualifiedName~DailyActiveUsersClientTests|FullyQualifiedName~NetworkSurfaceCoverageTests"
+          --logger trx --results-directory artifacts/telemetry-tests
+      - name: Verify isolated runtime
+        run: >-
+          dotnet test tests/SrvSurvey.Desktop.Tests/SrvSurvey.Desktop.Tests.csproj
+          --configuration Release --no-restore
+          --filter "FullyQualifiedName~DesktopRuntimeTests"
+          --logger trx --results-directory artifacts/telemetry-tests
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: telemetry-desktop-tests
+          path: artifacts/telemetry-tests/*.trx
+          if-no-files-found: warn

@@ -62,6 +62,42 @@ public sealed class DailyActiveUsersClientTests
         Assert.All(fixture.Handler.Requests, request => Assert.Equal(string.Empty, request.Query));
     }
 
+    /// <summary>Retains the installation and reserved day through an update even when the local UTC date moves backward.</summary>
+    [Fact]
+    public async Task ProgramUpdatesAndClockRollbackDoNotRepeatAReservedDay()
+    {
+        using var fixture = new UsageFixture();
+        using var original = new DailyActiveUsersClient(
+            fixture.Root,
+            "before-update",
+            "Linux",
+            fixture.Network,
+            clock: fixture.Clock
+        );
+        Assert.Equal(42, await original.RefreshAsync());
+
+        fixture.Clock.UtcNow = fixture.Clock.UtcNow.AddDays(-1);
+        using var updated = new DailyActiveUsersClient(
+            fixture.Root,
+            "after-update",
+            "Linux",
+            fixture.Network,
+            clock: fixture.Clock
+        );
+        Assert.Equal(42, await updated.RefreshAsync());
+        fixture.Clock.UtcNow = fixture.Clock.UtcNow.AddDays(1);
+        Assert.Equal(42, await updated.RefreshAsync());
+        Assert.Equal(2, fixture.Handler.Requests.Count);
+
+        fixture.Clock.UtcNow = fixture.Clock.UtcNow.AddDays(1);
+        Assert.Equal(42, await updated.RefreshAsync());
+        JsonElement[] reports = fixture.Handler.Reports.ToArray();
+        Assert.Equal(2, reports.Length);
+        Assert.Equal("before-update", reports[0].GetProperty("version").GetString());
+        Assert.Equal("after-update", reports[1].GetProperty("version").GetString());
+        Assert.Equal(reports[0].GetProperty("id").GetString(), reports[1].GetProperty("id").GetString());
+    }
+
     /// <summary>Serializes concurrent instances with the on-disk lease, preventing duplicate check-ins and IDs.</summary>
     [Fact]
     public async Task ConcurrentInstancesShareOneDailyAttempt()
