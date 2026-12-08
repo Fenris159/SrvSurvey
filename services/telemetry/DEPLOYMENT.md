@@ -10,7 +10,7 @@ These are calendar-day limits, rather than a rolling 24-hour interval.
 From this directory:
 
 ```console
-npm ci
+npm ci --ignore-scripts
 npm test
 npm run check
 npm run deploy
@@ -46,10 +46,19 @@ and [Durable Objects storage](https://developers.cloudflare.com/durable-objects/
 - Each half-day slot is reserved before scanning. Duplicate scheduled events,
   restarts, and failed scans cannot start another scan in the same slot. A failed
   refresh retains the previous aggregate until a later scheduled refresh succeeds.
+- Scheduled timestamps protect the midnight/noon boundary from small clock skew;
+  delayed events share the current slot instead of starting extra catch-up scans.
+- KV values are read as text and parsed separately, so malformed records do not
+  stop statistics refreshes or count as installations. Legacy cache bootstrap
+  cannot overwrite statistics that a concurrent scheduled refresh has completed.
+- Public responses stay below the desktop client's 16 KiB limit. Large version
+  and OS breakdowns group overflow into `other`, preserving their totals and the
+  individual Windows/Linux counts. Public active and total counts remain complete.
 - `/stats` also reads the cache. It requires an optional `STATS_SECRET` Worker
   secret through `Authorization: Bearer ...`; query-string secrets are no longer
   accepted. If this endpoint is needed, set a new value with
   `npx wrangler secret put STATS_SECRET`. No credential is stored in the source.
+  Observability redacts query strings, including credentials in old bookmarked URLs.
 
 The new reservation guarantees apply once all production traffic is routed to
 this deployment. Keep a single active deployment when migrating; an older Worker

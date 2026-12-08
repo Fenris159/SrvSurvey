@@ -6,18 +6,33 @@ on:
       - "services/telemetry/**"
       - ".github/workflows/telemetry.yml"
       - "src/SrvSurvey.Core/Network/DailyActiveUsersClient.cs"
+      - "src/SrvSurvey.Core/Network/WellKnownUris.cs"
+      - "src/SrvSurvey.Core/Resources/ReferenceData/well-known-uris.json"
       - "src/SrvSurvey.Desktop/Runtime/DesktopRuntime*.cs"
+      - "src/SrvSurvey.Desktop/ViewModels/ActiveUsersViewModel.cs"
       - "tests/SrvSurvey.Core.Tests/Network/DailyActiveUsersClientTests.cs"
+      - "tests/SrvSurvey.Core.Tests/Coverage/NetworkSurfaceCoverageTests.cs"
       - "tests/SrvSurvey.Desktop.Tests/Runtime/DesktopRuntimeTests.cs"
+      - "tests/SrvSurvey.Desktop.Tests/ViewModels/ActiveUsersViewModelTests.cs"
   push:
+    branches: [SrvSurvey-Avalonia]
     paths:
       - "services/telemetry/**"
       - ".github/workflows/telemetry.yml"
       - "src/SrvSurvey.Core/Network/DailyActiveUsersClient.cs"
+      - "src/SrvSurvey.Core/Network/WellKnownUris.cs"
+      - "src/SrvSurvey.Core/Resources/ReferenceData/well-known-uris.json"
       - "src/SrvSurvey.Desktop/Runtime/DesktopRuntime*.cs"
+      - "src/SrvSurvey.Desktop/ViewModels/ActiveUsersViewModel.cs"
       - "tests/SrvSurvey.Core.Tests/Network/DailyActiveUsersClientTests.cs"
+      - "tests/SrvSurvey.Core.Tests/Coverage/NetworkSurfaceCoverageTests.cs"
       - "tests/SrvSurvey.Desktop.Tests/Runtime/DesktopRuntimeTests.cs"
+      - "tests/SrvSurvey.Desktop.Tests/ViewModels/ActiveUsersViewModelTests.cs"
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -26,6 +41,7 @@ jobs:
   worker:
     name: Worker reporting limits
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: services/telemetry
@@ -37,7 +53,7 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run check
   desktop:
@@ -66,7 +82,7 @@ jobs:
         run: >-
           dotnet test tests/SrvSurvey.Desktop.Tests/SrvSurvey.Desktop.Tests.csproj
           --configuration Release --no-restore
-          --filter "FullyQualifiedName~DesktopRuntimeTests"
+          --filter "FullyQualifiedName~DesktopRuntimeTests|FullyQualifiedName~ActiveUsersViewModelTests"
           --logger trx --results-directory artifacts/telemetry-tests
       - name: Upload test results
         if: always()

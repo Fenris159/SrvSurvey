@@ -18,6 +18,54 @@ function json(value, status = 200) {
   });
 }
 
+function parseObject(raw) {
+  try {
+    const value = JSON.parse(raw);
+    return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function validStats(stats) {
+  return stats && Number.isFinite(stats.cachedAt) &&
+    [stats.totalUnique, stats.active7d, stats.active30d].every(value => Number.isSafeInteger(value) && value >= 0);
+}
+
+function compactBreakdown(counts, preferred = []) {
+  const result = Object.create(null);
+  const encoder = new TextEncoder();
+  const priority = new Set(preferred);
+  // Leave room for the overflow bucket; both maps fit below the client's 16 KiB limit.
+  let remaining = 6 * 1024 - 64;
+  let other = 0;
+  const entries = Object.entries(counts || {})
+    .filter(([, count]) => Number.isSafeInteger(count) && count > 0)
+    .sort(([a, countA], [b, countB]) => Number(priority.has(b)) - Number(priority.has(a)) || countB - countA);
+  for (const [key, count] of entries) {
+    const bytes = encoder.encode(JSON.stringify(key)).byteLength + String(count).length + 2;
+    if (bytes <= remaining) {
+      result[key] = count;
+      remaining -= bytes;
+    } else {
+      other += count;
+    }
+  }
+  if (other) result.other = (result.other || 0) + other;
+  return result;
+}
+
+function publicSnapshot(stats) {
+  return {
+    totalUnique: stats.totalUnique,
+    active7d: stats.active7d,
+    active30d: stats.active30d,
+    byVersion: compactBreakdown(stats.byVersion),
+    byOs: compactBreakdown(stats.byOs, ["linux", "windows", "unknown"]),
+    cachedAt: stats.cachedAt,
+  };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -43,10 +91,11 @@ export default {
         windows: stats.byOs?.windows || 0,
       };
       const which = (url.searchParams.get("value") || "7d").toLowerCase();
+      const value = Object.hasOwn(values, which) ? values[which] : stats.active7d;
       return json({
         schemaVersion: 1,
         label: url.searchParams.get("label") || "active users (7d)",
-        message: String(values[which] ?? stats.active7d),
+        message: String(value ?? stats.active7d),
         color: url.searchParams.get("color") || "blue",
       });
     }
@@ -54,8 +103,11 @@ export default {
     return new Response("SrvSurvey telemetry endpoint", { status: 404 });
   },
 
-  async scheduled(_controller, env) {
-    const response = await coordinator(env).fetch("https://telemetry.internal/refresh", { method: "POST" });
+  async scheduled(controller, env) {
+    const response = await coordinator(env).fetch("https://telemetry.internal/refresh", {
+      method: "POST",
+      headers: { "X-Scheduled-Time": String(controller.scheduledTime ?? "") },
+    });
     if (!response.ok) throw new Error(`Statistics refresh failed (${response.status}).`);
   },
 };
@@ -72,7 +124,7 @@ export class TelemetryCoordinator {
     const url = new URL(request.url);
     try {
       if (request.method === "POST" && url.pathname === "/ping") return await this.ping(request);
-      if (request.method === "POST" && url.pathname === "/refresh") return await this.refresh();
+      if (request.method === "POST" && url.pathname === "/refresh") return await this.refresh(request);
       if (request.method === "GET" && url.pathname === "/public") return await this.publicStats();
       return new Response("Not found", { status: 404 });
     } catch (error) {
@@ -111,13 +163,13 @@ export class TelemetryCoordinator {
     const day = Math.floor(now / DAY_MS);
     if (!(await this.reserve(`installation:${id}`, day))) return new Response("ok");
 
-    const existing = await this.users.get(id, "json");
+    const existing = parseObject(await this.users.get(id, "text"));
     // On migration, retain today's check-in from the previously deployed Worker.
     if (Number.isFinite(existing?.lastSeen) && Math.floor(existing.lastSeen / DAY_MS) >= day) {
       return new Response("ok");
     }
     await this.users.put(id, JSON.stringify({
-      firstSeen: existing?.firstSeen || now,
+      firstSeen: Number.isFinite(existing?.firstSeen) && existing.firstSeen > 0 ? existing.firstSeen : now,
       lastSeen: now,
       version: typeof body.version === "string" && body.version ? body.version.slice(0, 100) : "unknown",
       os: normalizeOs(body.os).slice(0, 64),
@@ -127,17 +179,26 @@ export class TelemetryCoordinator {
 
   async publicStats() {
     let stats = await this.storage.get("stats");
-    if (!stats) {
+    if (!validStats(stats)) {
       // Bootstrap from the deployed Worker's existing aggregate without scanning user records.
-      stats = await this.users.get(CACHE_KEY, "json");
-      if (stats && Number.isFinite(stats.cachedAt)) await this.storage.put("stats", stats);
+      const legacy = parseObject(await this.users.get(CACHE_KEY, "text"));
+      stats = await this.storage.transaction(async transaction => {
+        // A cron refresh may have completed while the legacy KV read was in flight.
+        const current = await transaction.get("stats");
+        if (validStats(current)) return current;
+        if (!validStats(legacy)) return null;
+        await transaction.put("stats", legacy);
+        return legacy;
+      });
     }
-    if (!stats) return json({ error: "Statistics await the next scheduled refresh." }, 503);
-    return json(stats);
+    if (!validStats(stats)) return json({ error: "Statistics await the next scheduled refresh." }, 503);
+    return json(publicSnapshot(stats));
   }
 
-  async refresh() {
-    const now = Date.now();
+  async refresh(request) {
+    const scheduledTime = Number(request.headers.get("X-Scheduled-Time"));
+    // Use the cron boundary if this host trails it; delayed events share the current slot.
+    const now = Number.isFinite(scheduledTime) ? Math.max(Date.now(), scheduledTime) : Date.now();
     const slot = Math.floor(now / HALF_DAY_MS);
     if (!(await this.reserve("statistics-slot", slot))) return new Response("already refreshed");
 
@@ -154,11 +215,11 @@ export class TelemetryCoordinator {
       const page = await this.users.list({ limit: 1000, cursor });
       const names = page.keys.map(key => key.name).filter(name => name !== CACHE_KEY);
       for (let i = 0; i < names.length; i += 100) {
-        const records = await this.users.get(names.slice(i, i + 100), "json");
-        for (const data of records.values()) {
-          if (!data) continue;
+        const records = await this.users.get(names.slice(i, i + 100), "text");
+        for (const raw of records.values()) {
+          const data = parseObject(raw);
+          if (!data || !Number.isFinite(data.lastSeen) || data.lastSeen <= 0) continue;
           stats.totalUnique++;
-          if (!data.lastSeen) continue;
           const age = now - data.lastSeen;
           if (age < 7 * DAY_MS) stats.active7d++;
           if (age < 30 * DAY_MS) stats.active30d++;
@@ -171,9 +232,10 @@ export class TelemetryCoordinator {
       cursor = page.list_complete ? undefined : page.cursor;
     } while (cursor);
 
-    await this.storage.put("stats", stats);
+    const snapshot = publicSnapshot(stats);
+    await this.storage.put("stats", snapshot);
     // Keep the legacy aggregate usable if the Worker is rolled back.
-    await this.users.put(CACHE_KEY, JSON.stringify(stats));
+    await this.users.put(CACHE_KEY, JSON.stringify(snapshot));
     return new Response("refreshed");
   }
 }

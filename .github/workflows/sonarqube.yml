@@ -64,6 +64,26 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Install Node.js for telemetry coverage
+        if: hashFiles('services/telemetry/package-lock.json') != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Measure telemetry Worker coverage
+        if: hashFiles('services/telemetry/package-lock.json') != ''
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npm ci --ignore-scripts --prefix services/telemetry
+          mkdir -p artifacts/linux-coverage/telemetry
+          node --test --experimental-test-coverage \
+            --test-coverage-include=services/telemetry/worker.mjs \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=lcov --test-reporter-destination=artifacts/linux-coverage/telemetry/lcov.info \
+            services/telemetry/worker.test.mjs
+
       - name: Install native test dependencies
         if: steps.layout.outputs.available == 'true'
         run: |
@@ -107,6 +127,7 @@ jobs:
           path: |
             artifacts/linux-coverage/**/coverage.opencover.xml
             artifacts/linux-coverage/source-root.txt
+            artifacts/linux-coverage/telemetry/lcov.info
           if-no-files-found: error
           retention-days: 7
 
@@ -212,6 +233,7 @@ jobs:
             "/o:$env:SONAR_ORGANIZATION",
             '/d:sonar.host.url=https://sonarcloud.io',
             '/d:sonar.cs.opencover.reportsPaths=**/TestResults/**/coverage.opencover.xml',
+            '/d:sonar.javascript.lcov.reportPaths=tests/LinuxCoverage/TestResults/telemetry/lcov.info',
             # Native Windows/X11 services and process-discovery bridges require real
             # compositor, process, or OS resource-manager state. The platform matrix
             # smoke-builds them and dedicated integration tests exercise their live

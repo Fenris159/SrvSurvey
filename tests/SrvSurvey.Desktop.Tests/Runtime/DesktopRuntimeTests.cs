@@ -91,11 +91,73 @@ public sealed class DesktopRuntimeTests
         await main.ActiveUsers.PendingRefresh;
         Assert.Equal("42", main.ActiveUsers.CountText);
         Assert.Equal(1, handler.CheckIns);
+        var imageUri = new Uri(
+            main.CodexImages.BiologyEntries.First(entry => !string.IsNullOrWhiteSpace(entry.ImageUrl)).ImageUrl!
+        );
+        main.CodexImages.PreDownload = true;
+        await WaitUntilAsync(() => handler.RequestedUris.Contains(imageUri));
+        main.CodexImages.PreDownload = false;
         await runtime.RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
         using HttpResponseMessage response = await network.GetAsync(
             SrvSurvey.Core.Network.WellKnownUris.ActiveUsersPublic
         );
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+    }
+
+    /// <summary>Discovery of a commander retains the borrowed network boundary through runtime replacement.</summary>
+    [AvaloniaFact]
+    public async Task CommanderReplacementKeepsProvidedNetworkWithoutTakingOwnership()
+    {
+        using var temp = new ProfileSyncTestRoot();
+        string journals = temp.Path("data", "journals");
+        Directory.CreateDirectory(journals);
+        using var handler = new UsageNetworkHandler();
+        using var network = new HttpClient(handler);
+        var replaced = new TaskCompletionSource<DesktopRuntime>(TaskCreationOptions.RunContinuationsAsynchronously);
+        DesktopRuntime? activeRuntime = null;
+        activeRuntime = StartRuntime(
+            Application.Current!,
+            new ClassicDesktopStyleApplicationLifetime(),
+            new DesktopStartup(["--journal-directory", journals], new ApplicationLogService(temp.Paths.DataDirectory))
+            {
+                AppDataPathsOverride = temp.Paths,
+                ExternalNetworkClient = network,
+                OnRuntimeReplaced = replacement =>
+                {
+                    activeRuntime = replacement;
+                    replaced.TrySetResult(replacement);
+                },
+            },
+            new RecordingDesktopLifetime([])
+        );
+        try
+        {
+            Assert.Equal(0, handler.CheckIns);
+            await File.WriteAllTextAsync(
+                Path.Combine(journals, "Journal.2026-12-08T010000.01.log"),
+                """
+                {"timestamp":"2026-12-08T01:00:00Z","event":"Fileheader","part":1,"Odyssey":true}
+                {"timestamp":"2026-12-08T01:00:01Z","event":"Commander","Name":"Telemetry fixture","FID":"F123"}
+                {"timestamp":"2026-12-08T01:00:02Z","event":"LoadGame","Commander":"Telemetry fixture","FID":"F123"}
+
+                """
+            );
+            DesktopRuntime replacement = await WaitForTaskAsync(replaced.Task);
+            MainWindowViewModel main = Assert.IsType<MainWindowViewModel>(replacement.MainViewModel);
+            await WaitUntilAsync(() => main.FrontierId == "F123");
+            await main.ActiveUsers.PendingRefresh;
+            Assert.Equal("42", main.ActiveUsers.CountText);
+            Assert.Equal(1, handler.CheckIns);
+            await replacement.RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
+            using HttpResponseMessage response = await network.GetAsync(
+                SrvSurvey.Core.Network.WellKnownUris.ActiveUsersPublic
+            );
+            Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+        }
+        finally
+        {
+            await activeRuntime.RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
+        }
     }
 
     /// <summary>Observes the composed runtime before overlay construction and isolates colonization priority from other gates.</summary>
@@ -2592,11 +2654,14 @@ public sealed class DesktopRuntimeTests
 
         public int CheckIns => Volatile.Read(ref checkIns);
 
+        public System.Collections.Concurrent.ConcurrentQueue<Uri> RequestedUris { get; } = new();
+
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken
         )
         {
+            RequestedUris.Enqueue(request.RequestUri!);
             if (request.RequestUri!.Host != SrvSurvey.Core.Network.WellKnownUris.ActiveUsersPublic.Host)
             {
                 return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable));

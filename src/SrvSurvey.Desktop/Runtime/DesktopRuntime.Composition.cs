@@ -452,7 +452,7 @@ internal sealed partial class DesktopRuntime
             viewModel.BiologyCodex,
             mainWindow,
             viewModel.CodexImages,
-            diagnosticReplay is null
+            externalNetworkClient is null
                 ? null
                 : new CodexImageCache(
                     () =>
