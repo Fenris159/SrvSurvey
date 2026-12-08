@@ -223,6 +223,26 @@ public sealed class RouteAutoCopyCoordinatorTests : IAsyncLifetime
         Assert.True(carrier.AutoCopy);
     }
 
+    [AvaloniaFact]
+    public async Task UnmanagedBoxelCannotClaimClipboardOwnership()
+    {
+        RouteWorkspaceViewModel standard = await CreateWorkspaceAsync(FollowRouteKind.Standard);
+        RouteWorkspaceViewModel carrier = await CreateWorkspaceAsync(FollowRouteKind.FleetCarrier);
+        BoxelSearchViewModel managed = CreateInactiveBoxel();
+        BoxelSearchViewModel unrelated = await CreateConfiguredBoxelAsync(autoCopy: true);
+        using var coordinator = new RouteAutoCopyCoordinator(standard, carrier, managed.Session);
+        await coordinator.ClaimAsync(carrier);
+
+        ArgumentException error = await Assert.ThrowsAsync<ArgumentException>(() =>
+            coordinator.ClaimAsync(unrelated.Session)
+        );
+
+        Assert.Equal("source", error.ParamName);
+        Assert.False(standard.AutoCopy);
+        Assert.True(carrier.AutoCopy);
+        Assert.False(managed.AutoCopy);
+    }
+
     [Fact]
     public async Task LatePropertyChangeClaimIsIgnoredAfterDisposal()
     {
