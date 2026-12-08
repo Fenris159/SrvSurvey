@@ -1,0 +1,35 @@
+{
+  "name": "srvsurvey-telemetry",
+  "account_id": "f24c10ebdd322bbde35c07193586154b",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-11",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "persist": true,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": false,
+      "persist": true,
+      "head_sampling_rate": 1
+    }
+  },
+  "kv_namespaces": [
+    { "binding": "USERS", "id": "2d7234060f5a4468aacd8650b83eec15" }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "TELEMETRY", "class_name": "TelemetryCoordinator" }
+    ]
+  },
+  "migrations": [
+    { "tag": "telemetry-v1", "new_sqlite_classes": ["TelemetryCoordinator"] }
+  ],
+  "triggers": { "crons": ["0 0,12 * * *"] }
+}

@@ -49,7 +49,7 @@ public sealed class DailyActiveUsersClient : IDisposable
             LocalUsageState state = ReadState();
             count = state.Active7d;
             var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-            if (state.LastAttemptDay == today)
+            if (state.LastAttemptDay >= today)
             {
                 return count;
             }

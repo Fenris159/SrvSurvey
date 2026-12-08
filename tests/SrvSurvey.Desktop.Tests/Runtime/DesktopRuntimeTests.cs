@@ -22,6 +22,144 @@ namespace SrvSurvey.Desktop.Tests.Runtime;
 [Collection(AvaloniaHeadlessTestCollection.Name)]
 public sealed class DesktopRuntimeTests
 {
+    private static readonly HttpClient OfflineNetwork = DiagnosticReplayContext.CreateNetworkClient();
+
+    private static DesktopRuntime StartRuntime(
+        Application application,
+        IClassicDesktopStyleApplicationLifetime desktop,
+        DesktopStartup startup,
+        IDesktopRuntimeLifetime lifetime
+    ) =>
+        DesktopRuntime.Start(
+            application,
+            desktop,
+            startup with
+            {
+                ExternalNetworkClient = startup.ExternalNetworkClient ?? OfflineNetwork,
+            },
+            lifetime
+        );
+
+    private static DesktopRuntime StartComposition(
+        Application application,
+        IClassicDesktopStyleApplicationLifetime desktop,
+        DesktopStartup startup,
+        IDesktopRuntimeLifetime lifetime,
+        DesktopStartupCheckpoint failureCheckpoint,
+        Action<DesktopRuntime, MainWindow?, DesktopStartupCheckpoint>? observe = null
+    ) =>
+        DesktopRuntime.StartCompositionForTests(
+            application,
+            desktop,
+            startup with
+            {
+                ExternalNetworkClient = startup.ExternalNetworkClient ?? OfflineNetwork,
+            },
+            lifetime,
+            failureCheckpoint,
+            observe
+        );
+
+    /// <summary>Composed startup reports through the provided transport and leaves that shared transport usable after shutdown.</summary>
+    [AvaloniaFact]
+    public async Task ComposedRuntimeUsesProvidedNetworkWithoutTakingOwnership()
+    {
+        using var temp = new ProfileSyncTestRoot();
+        string journals = temp.Path("data", "journals");
+        Directory.CreateDirectory(journals);
+        await File.WriteAllTextAsync(
+            Path.Combine(journals, "Journal.2026-12-08T010000.01.log"),
+            """
+            {"event":"Commander","Name":"Telemetry fixture","FID":"F123"}
+            {"event":"LoadGame","Commander":"Telemetry fixture","FID":"F123"}
+            """
+        );
+        using var handler = new UsageNetworkHandler();
+        using var network = new HttpClient(handler);
+        await using DesktopRuntime runtime = StartRuntime(
+            Application.Current!,
+            new ClassicDesktopStyleApplicationLifetime(),
+            new DesktopStartup(["--journal-directory", journals], new ApplicationLogService(temp.Paths.DataDirectory))
+            {
+                AppDataPathsOverride = temp.Paths,
+                ExternalNetworkClient = network,
+            },
+            new RecordingDesktopLifetime([])
+        );
+        MainWindowViewModel main = Assert.IsType<MainWindowViewModel>(runtime.MainViewModel);
+        await WaitUntilAsync(() => main.FrontierId == "F123");
+        await main.ActiveUsers.PendingRefresh;
+        Assert.Equal("42", main.ActiveUsers.CountText);
+        Assert.Equal(1, handler.CheckIns);
+        var imageUri = new Uri(
+            main.CodexImages.BiologyEntries.First(entry => !string.IsNullOrWhiteSpace(entry.ImageUrl)).ImageUrl!
+        );
+        main.CodexImages.PreDownload = true;
+        await WaitUntilAsync(() => handler.RequestedUris.Contains(imageUri));
+        main.CodexImages.PreDownload = false;
+        await runtime.RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
+        using HttpResponseMessage response = await network.GetAsync(
+            SrvSurvey.Core.Network.WellKnownUris.ActiveUsersPublic
+        );
+        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+    }
+
+    /// <summary>Discovery of a commander retains the borrowed network boundary through runtime replacement.</summary>
+    [AvaloniaFact]
+    public async Task CommanderReplacementKeepsProvidedNetworkWithoutTakingOwnership()
+    {
+        using var temp = new ProfileSyncTestRoot();
+        string journals = temp.Path("data", "journals");
+        Directory.CreateDirectory(journals);
+        using var handler = new UsageNetworkHandler();
+        using var network = new HttpClient(handler);
+        var replaced = new TaskCompletionSource<DesktopRuntime>(TaskCreationOptions.RunContinuationsAsynchronously);
+        DesktopRuntime? activeRuntime = null;
+        activeRuntime = StartRuntime(
+            Application.Current!,
+            new ClassicDesktopStyleApplicationLifetime(),
+            new DesktopStartup(["--journal-directory", journals], new ApplicationLogService(temp.Paths.DataDirectory))
+            {
+                AppDataPathsOverride = temp.Paths,
+                ExternalNetworkClient = network,
+                OnRuntimeReplaced = replacement =>
+                {
+                    activeRuntime = replacement;
+                    replaced.TrySetResult(replacement);
+                },
+            },
+            new RecordingDesktopLifetime([])
+        );
+        try
+        {
+            Assert.Equal(0, handler.CheckIns);
+            await File.WriteAllTextAsync(
+                Path.Combine(journals, "Journal.2026-12-08T010000.01.log"),
+                """
+                {"timestamp":"2026-12-08T01:00:00Z","event":"Fileheader","part":1,"Odyssey":true}
+                {"timestamp":"2026-12-08T01:00:01Z","event":"Commander","Name":"Telemetry fixture","FID":"F123"}
+                {"timestamp":"2026-12-08T01:00:02Z","event":"LoadGame","Commander":"Telemetry fixture","FID":"F123"}
+
+                """
+            );
+            DesktopRuntime replacement = await WaitForTaskAsync(replaced.Task);
+            MainWindowViewModel main = Assert.IsType<MainWindowViewModel>(replacement.MainViewModel);
+            await WaitUntilAsync(() => main.FrontierId == "F123");
+            await main.ActiveUsers.PendingRefresh;
+            Assert.Equal("42", main.ActiveUsers.CountText);
+            Assert.Equal(1, handler.CheckIns);
+            await replacement.RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
+            using HttpResponseMessage response = await network.GetAsync(
+                SrvSurvey.Core.Network.WellKnownUris.ActiveUsersPublic
+            );
+            Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+        }
+        finally
+        {
+            await activeRuntime.RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
+        }
+    }
+
     /// <summary>Observes the composed runtime before overlay construction and isolates colonization priority from other gates.</summary>
     [AvaloniaFact]
     public async Task StartupAppliesColonizationPriorityBeforeOverlayConstruction()
@@ -34,7 +172,7 @@ public sealed class DesktopRuntimeTests
         registry.SetPriorityFacts(OverlayPriorityFacts.None);
         bool? combatPresented = null;
         bool? combatWithoutColony = null;
-        await using var runtime = DesktopRuntime.StartCompositionForTests(
+        await using DesktopRuntime runtime = StartComposition(
             Application.Current!,
             desktop,
             new DesktopStartup([], new ApplicationLogService(temp.Paths.DataDirectory))
@@ -82,7 +220,7 @@ public sealed class DesktopRuntimeTests
         using var temp = new ProfileSyncTestRoot();
         var desktop = new ClassicDesktopStyleApplicationLifetime();
         Task<bool>? dispatched = null;
-        await using var runtime = DesktopRuntime.StartCompositionForTests(
+        await using DesktopRuntime runtime = StartComposition(
             Application.Current!,
             desktop,
             new DesktopStartup([], new ApplicationLogService(temp.Paths.DataDirectory))
@@ -256,7 +394,7 @@ public sealed class DesktopRuntimeTests
         );
         var desktop = new ClassicDesktopStyleApplicationLifetime();
         var applicationLog = new ApplicationLogService(paths.DataDirectory);
-        await using var runtime = DesktopRuntime.StartCompositionForTests(
+        await using DesktopRuntime runtime = StartComposition(
             Application.Current!,
             desktop,
             new DesktopStartup(arguments, applicationLog)
@@ -604,7 +742,7 @@ public sealed class DesktopRuntimeTests
                 []
             );
             var applicationLog = new ApplicationLogService(paths.DataDirectory);
-            await using var runtime = DesktopRuntime.StartCompositionForTests(
+            await using DesktopRuntime runtime = StartComposition(
                 application,
                 desktop,
                 new DesktopStartup([], applicationLog) { AppDataPathsOverride = paths },
@@ -919,7 +1057,7 @@ public sealed class DesktopRuntimeTests
             () => temp.Paths,
             CancellationToken.None
         );
-        activeRuntime = DesktopRuntime.Start(
+        activeRuntime = StartRuntime(
             Application.Current!,
             desktop,
             new DesktopStartup(arguments, applicationLog)
@@ -1081,7 +1219,7 @@ public sealed class DesktopRuntimeTests
             () => temp.Paths,
             CancellationToken.None
         );
-        await using var runtime = DesktopRuntime.Start(
+        await using DesktopRuntime runtime = StartRuntime(
             Application.Current!,
             desktop,
             new DesktopStartup(arguments, applicationLog)
@@ -1144,7 +1282,7 @@ public sealed class DesktopRuntimeTests
             () => temp.Paths,
             CancellationToken.None
         );
-        var runtime = DesktopRuntime.Start(
+        DesktopRuntime runtime = StartRuntime(
             Application.Current!,
             desktop,
             new DesktopStartup(arguments, applicationLog)
@@ -1211,7 +1349,7 @@ public sealed class DesktopRuntimeTests
             () => temp.Paths,
             CancellationToken.None
         );
-        activeRuntime = DesktopRuntime.Start(
+        activeRuntime = StartRuntime(
             Application.Current!,
             desktop,
             new DesktopStartup(arguments, applicationLog)
@@ -1334,7 +1472,7 @@ public sealed class DesktopRuntimeTests
             () => temp.Paths,
             CancellationToken.None
         );
-        var outgoing = DesktopRuntime.Start(
+        DesktopRuntime outgoing = StartRuntime(
             Application.Current!,
             desktop,
             new DesktopStartup(arguments, applicationLog)
@@ -1448,7 +1586,7 @@ public sealed class DesktopRuntimeTests
             IsRestartRequired: false
         );
 
-        activeRuntime = DesktopRuntime.Start(
+        activeRuntime = StartRuntime(
             Application.Current!,
             desktop,
             new DesktopStartup(arguments, applicationLog)
@@ -1573,7 +1711,7 @@ public sealed class DesktopRuntimeTests
         );
 
         // 1. Unbound startup (no journals yet) projects the first commander's FSDJump once, then hands off its confirmed checkpoint without doubling jump count.
-        activeRuntime = DesktopRuntime.Start(
+        activeRuntime = StartRuntime(
             Application.Current!,
             desktop,
             new DesktopStartup(arguments, applicationLog)
@@ -1635,7 +1773,7 @@ public sealed class DesktopRuntimeTests
             // 2. Launching a second explicit instance for F13228986 while F13228986 is owned must fail startup before opening a writable workspace.
             List<string> conflictEvents = [];
             var conflictLifetime = new RecordingDesktopLifetime(conflictEvents);
-            await using var conflicting = DesktopRuntime.Start(
+            await using DesktopRuntime conflicting = StartRuntime(
                 Application.Current!,
                 new ClassicDesktopStyleApplicationLifetime(),
                 new DesktopStartup(["--frontier-id", "F13228986", "--journal-directory", journals], applicationLog)
@@ -1652,7 +1790,7 @@ public sealed class DesktopRuntimeTests
             // 2b. Even if initial startup context had no commander yet and discovery finds F13228986 during runtime composition, startup must still fail before opening F13228986's workspace.
             List<string> lateDiscoveryConflictEvents = [];
             var lateDiscoveryLifetime = new RecordingDesktopLifetime(lateDiscoveryConflictEvents);
-            await using var lateConflicting = DesktopRuntime.Start(
+            await using DesktopRuntime lateConflicting = StartRuntime(
                 Application.Current!,
                 new ClassicDesktopStyleApplicationLifetime(),
                 new DesktopStartup(["--journal-directory", journals], applicationLog)
@@ -1799,7 +1937,7 @@ public sealed class DesktopRuntimeTests
             CancellationToken.None
         );
 
-        activeRuntime = DesktopRuntime.Start(
+        activeRuntime = StartRuntime(
             Application.Current!,
             desktop,
             new DesktopStartup(arguments, applicationLog)
@@ -1915,7 +2053,7 @@ public sealed class DesktopRuntimeTests
             HasAttemptedCheck: true
         );
         List<string> restartLifetimeEvents = [];
-        await using var restarted = DesktopRuntime.Start(
+        await using DesktopRuntime restarted = StartRuntime(
             Application.Current!,
             new ClassicDesktopStyleApplicationLifetime(),
             new DesktopStartup(restartArgs, applicationLog)
@@ -2013,7 +2151,7 @@ public sealed class DesktopRuntimeTests
             CancellationToken.None
         );
 
-        activeRuntime = DesktopRuntime.Start(
+        activeRuntime = StartRuntime(
             Application.Current!,
             desktop,
             new DesktopStartup(arguments, applicationLog)
@@ -2216,7 +2354,7 @@ public sealed class DesktopRuntimeTests
 
         try
         {
-            activeRuntime = DesktopRuntime.Start(
+            activeRuntime = StartRuntime(
                 Application.Current!,
                 desktop,
                 new DesktopStartup(arguments, applicationLog)
@@ -2507,6 +2645,37 @@ public sealed class DesktopRuntimeTests
         {
             StartupFailure = exception;
             events.Add("startup-failure:" + exception.Message);
+        }
+    }
+
+    private sealed class UsageNetworkHandler : HttpMessageHandler
+    {
+        private int checkIns;
+
+        public int CheckIns => Volatile.Read(ref checkIns);
+
+        public System.Collections.Concurrent.ConcurrentQueue<Uri> RequestedUris { get; } = new();
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            RequestedUris.Enqueue(request.RequestUri!);
+            if (request.RequestUri!.Host != SrvSurvey.Core.Network.WellKnownUris.ActiveUsersPublic.Host)
+            {
+                return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable));
+            }
+            if (request.Method == HttpMethod.Post)
+            {
+                Interlocked.Increment(ref checkIns);
+            }
+            return Task.FromResult(
+                new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                {
+                    Content = new StringContent(request.Method == HttpMethod.Post ? "ok" : """{"active7d":42}"""),
+                }
+            );
         }
     }
 

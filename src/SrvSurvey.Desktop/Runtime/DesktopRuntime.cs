@@ -10,43 +10,6 @@ namespace SrvSurvey.Desktop.Runtime;
 
 internal sealed record CommanderSwitchWindowState(bool WasHiddenToTray, bool WasMinimized, bool WasActive);
 
-internal sealed record DesktopStartup(string[] Arguments, ApplicationLogService? ApplicationLog)
-{
-    internal AppDataPaths? AppDataPathsOverride { get; init; }
-
-    internal DiagnosticReplayContext? DiagnosticReplay { get; init; }
-
-    internal bool BringMainWindowToFront { get; init; }
-
-    internal bool IsCommanderSwitch { get; init; }
-
-    internal CommanderSwitchWindowState? CommanderSwitchWindowState { get; init; }
-
-    internal Action<DesktopStartupCheckpoint>? Checkpoint { get; init; }
-
-    internal Action<DesktopRuntime>? OnRuntimeReplaced { get; init; }
-
-    internal Func<SrvSurvey.Desktop.Platform.Overlay.IGameWindowSwitcher>? GameWindowSwitcherFactory { get; init; }
-
-    internal SrvSurvey.Desktop.ProfileSync.ProfileSyncService? ProfileSyncService { get; init; }
-
-    internal SrvSurvey.Desktop.Platform.CommanderClaimLease? CommanderClaimLease { get; init; }
-
-    internal IReadOnlyDictionary<string, JournalCheckpoint>? CommanderJournalCheckpoints { get; init; }
-
-    internal JournalBaselineSnapshot? CommanderJournalBaseline { get; init; }
-
-    internal JournalSwitchResume? CommanderSwitchJournalResume { get; init; }
-
-    internal ReleaseUpdateSessionState? ReleaseUpdateSessionState { get; init; }
-
-    internal Task<ReleaseUpdateSessionState>? PendingReleaseUpdateCheck { get; init; }
-
-    internal ReferenceDataUpdateSessionState? ReferenceDataUpdateSessionState { get; init; }
-
-    internal Task<ReferenceDataUpdateSessionState>? PendingReferenceDataRefresh { get; init; }
-}
-
 internal enum DesktopStartupCheckpoint
 {
     OverlayInfrastructureReady,
@@ -503,6 +466,7 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
                 new DesktopStartup(nextArguments, log)
                 {
                     AppDataPathsOverride = nextPaths,
+                    ExternalNetworkClient = externalNetworkClientOverride,
                     ProfileSyncService = handoff.ProfileSync,
                     CommanderClaimLease = handoff.CommanderClaim,
                     CommanderJournalCheckpoints = handoff.CommanderJournalCheckpoints,

@@ -63,24 +63,7 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
         return ClaimAtSequenceAsync(source, RouteAutoCopySequence.Next());
     }
 
-    public Task ClaimAsync(IBoxelSearchSession source)
-    {
-        ObjectDisposedException.ThrowIf(disposed, this);
-        if (!ReferenceEquals(source, boxel))
-        {
-            throw new ArgumentException("The boxel search is not managed by this coordinator.", nameof(source));
-        }
-
-        if (!CanOwnAutoCopy(source))
-        {
-            return Task.CompletedTask;
-        }
-
-        long version = RouteAutoCopySequence.Next();
-        return TryAdvanceSelection(version, source, out long opVersion)
-            ? ClaimBoxelAsync(source, opVersion)
-            : Task.CompletedTask;
-    }
+    public Task ClaimAsync(IBoxelSearchSession source) => ClaimAtSequenceAsync(source, null);
 
     public async Task ReconcileAsync()
     {
@@ -156,6 +139,25 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
                     : carrierRoutes.FirstOrDefault(carrier => carrier.ShouldAutoCopyNextHop)
             )
         );
+
+    private Task ClaimAtSequenceAsync(IBoxelSearchSession source, long? sequence)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        if (!ReferenceEquals(source, boxel))
+        {
+            throw new ArgumentException("The boxel search is not managed by this coordinator.", nameof(source));
+        }
+
+        if (!CanOwnAutoCopy(source))
+        {
+            return Task.CompletedTask;
+        }
+
+        long version = sequence ?? RouteAutoCopySequence.Next();
+        return TryAdvanceSelection(version, source, out long opVersion)
+            ? ClaimBoxelAsync(source, opVersion)
+            : Task.CompletedTask;
+    }
 
     private Task ClaimAtSequenceAsync(RouteWorkspaceViewModel source, long sequence)
     {
@@ -285,13 +287,16 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
             return;
         }
 
+        // Preserve arrival order before UI dispatch; an older queued notification
+        // must not supersede a route selection that started persisting afterward.
+        long sequence = RouteAutoCopySequence.Next();
         if (Dispatcher.UIThread.CheckAccess())
         {
-            await ClaimAfterPropertyChangeAsync(boxel);
+            await ClaimAfterPropertyChangeAsync(boxel, sequence);
             return;
         }
 
-        Dispatcher.UIThread.Post(async () => await ClaimAfterPropertyChangeAsync(boxel));
+        Dispatcher.UIThread.Post(async () => await ClaimAfterPropertyChangeAsync(boxel, sequence));
     }
 
     internal async Task ClaimAfterPropertyChangeAsync(RouteWorkspaceViewModel source, long? sequence = null)
@@ -309,11 +314,11 @@ public sealed class RouteAutoCopyCoordinator : IDisposable
         }
     }
 
-    internal async Task ClaimAfterPropertyChangeAsync(IBoxelSearchSession source)
+    internal async Task ClaimAfterPropertyChangeAsync(IBoxelSearchSession source, long? sequence = null)
     {
         try
         {
-            await ClaimAsync(source);
+            await ClaimAtSequenceAsync(source, sequence);
         }
         catch (ObjectDisposedException) when (disposed)
         {
