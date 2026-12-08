@@ -37,6 +37,11 @@ and [Durable Objects storage](https://developers.cloudflare.com/durable-objects/
   writing its KV record. Concurrent requests and object restarts share this
   reservation. An uncertain failure can miss that day's report, but cannot cause
   another attempt to write it that day.
+- Overlapping reports for one installation serialize their complete KV read/write,
+  including across midnight, so an earlier report cannot replace a newer day.
+- Ping bodies are limited to 1 KiB while streaming, before forwarding to the
+  shared coordinator. Oversized bodies are cancelled and return 413 without
+  accessing installation storage.
 - On first use, an installation already seen today by the old Worker is left
   unchanged. Existing IDs and `firstSeen` values are retained.
 - `/public` and `/badge` return the stored aggregate. They never scan installations,

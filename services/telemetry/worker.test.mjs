@@ -17,6 +17,7 @@ function fixture(t, initial = []) {
   let staleInstallationReads = false;
   let transactionTail = Promise.resolve();
   let cacheReadPause;
+  let forwardedRequests = 0;
   t.mock.method(Date, "now", () => now);
   t.mock.method(console, "error", () => {});
 
@@ -77,10 +78,14 @@ function fixture(t, initial = []) {
   let object = new TelemetryCoordinator({ storage }, env);
   env.TELEMETRY = {
     idFromName: name => name,
-    get: () => ({ fetch: (input, init) => object.fetch(input instanceof Request ? input : new Request(input, init)) }),
+    get: () => ({ fetch: (input, init) => {
+      forwardedRequests++;
+      return object.fetch(input instanceof Request ? input : new Request(input, init));
+    } }),
   };
   return {
     env, records, calls,
+    get forwardedRequests() { return forwardedRequests; },
     setTime(value) { now = value; },
     restart() { object = new TelemetryCoordinator({ storage }, env); },
     failWrite(value) { failWrite = value; },
@@ -302,4 +307,75 @@ test("large metadata breakdowns keep accurate counts within the desktop response
   assert.equal(stats.byOs.linux, 10);
   assert.equal(Object.values(stats.byVersion).reduce((sum, count) => sum + count, 0), 200);
   assert.equal(Object.values(stats.byOs).reduce((sum, count) => sum + count, 0), 200);
+});
+
+test("oversized streamed pings cancel before forwarding and never reach storage", async t => {
+  const f = fixture(t);
+  let chunksRead = 0;
+  let cancelled = false;
+  const body = new ReadableStream({
+    pull(controller) {
+      chunksRead++;
+      controller.enqueue(new Uint8Array(600).fill(32));
+    },
+    cancel() { cancelled = true; },
+  }, { highWaterMark: 0 });
+  const response = await worker.fetch(new Request("https://telemetry.test/ping", {
+    method: "POST", body, duplex: "half",
+  }), f.env);
+  assert.equal(response.status, 413);
+  assert.equal(chunksRead, 2);
+  assert.equal(cancelled, true);
+  assert.equal(f.forwardedRequests, 0);
+  assert.deepEqual(f.calls, { reads: 0, writes: 0, lists: 0 });
+});
+
+test("a valid ping exactly at the byte limit is accepted", async t => {
+  const f = fixture(t);
+  const body = JSON.stringify({ id: INSTALLATION, version: "v".repeat(970) });
+  assert.equal(new TextEncoder().encode(body).byteLength, 1024);
+  const response = await worker.fetch(new Request("https://telemetry.test/ping", {
+    method: "POST", body,
+  }), f.env);
+  assert.equal(response.status, 200);
+  assert.equal(f.calls.writes, 1);
+  assert.equal(JSON.parse(f.records.get(INSTALLATION)).version.length, 100);
+});
+
+test("overlapping reports at midnight retain the newer day's record", async t => {
+  const f = fixture(t);
+  const beforeMidnight = Date.parse("2026-12-08T23:59:59.999Z");
+  const afterMidnight = Date.parse("2026-12-09T00:00:00Z");
+  const readStarted = Promise.withResolvers();
+  const resumeRead = Promise.withResolvers();
+  const read = f.env.USERS.get.bind(f.env.USERS);
+  let holdFirstRead = true;
+  t.mock.method(f.env.USERS, "get", async (...args) => {
+    const result = await read(...args);
+    if (args[0] === INSTALLATION && holdFirstRead) {
+      holdFirstRead = false;
+      readStarted.resolve();
+      await resumeRead.promise;
+    }
+    return result;
+  });
+  try {
+    f.setTime(beforeMidnight);
+    const older = f.ping("before-midnight");
+    await readStarted.promise;
+    f.setTime(afterMidnight);
+    const newer = f.ping("after-midnight");
+    // Drain ready request/transaction work while the earlier storage read is held.
+    await new Promise(resolve => setImmediate(resolve));
+    resumeRead.resolve();
+    assert.deepEqual((await Promise.all([older, newer])).map(r => r.status), [200, 200]);
+    const record = JSON.parse(f.records.get(INSTALLATION));
+    assert.equal(record.lastSeen, afterMidnight);
+    assert.equal(record.version, "after-midnight");
+    assert.equal(record.firstSeen, beforeMidnight);
+    assert.equal((await f.ping("same-day-retry")).status, 200);
+    assert.equal(f.calls.writes, 2);
+  } finally {
+    resumeRead.resolve();
+  }
 });

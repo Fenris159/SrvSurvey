@@ -382,6 +382,64 @@ public sealed class RouteAutoCopyCoordinatorTests : IAsyncLifetime
         }
     }
 
+    [AvaloniaFact]
+    public async Task EarlierBoxelNotificationCannotOverrideLaterRouteSelection()
+    {
+        RouteWorkspaceViewModel standard = await CreateWorkspaceAsync(FollowRouteKind.Standard);
+        RouteWorkspaceViewModel carrier = await CreateWorkspaceAsync(FollowRouteKind.FleetCarrier);
+        await standard.SetAutoCopyAsync(false);
+        await carrier.SetAutoCopyAsync(false);
+        BoxelSearchViewModel boxel = await CreateConfiguredBoxelAsync(autoCopy: false);
+        using var coordinator = new RouteAutoCopyCoordinator(standard, carrier, boxel.Session);
+        using var routeSaveEntered = new ManualResetEventSlim();
+        var releaseRouteSave = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<bool>? enableRoute = null;
+        standard.BeforeApplyingSavedAutoCopyPreferenceAsync = _ =>
+        {
+            routeSaveEntered.Set();
+            return releaseRouteSave.Task;
+        };
+        boxel.Session.Changed += SelectRouteAfterBoxel;
+        try
+        {
+            Task boxelChange = Task.Run(() => boxel.Session.ExecuteAsync(new SetBoxelAutoCopy(true)));
+            // Hold this UI turn while the background notification queues its claim
+            // and the newer route selection begins persisting on the producer thread.
+            Assert.True(routeSaveEntered.Wait(TimeSpan.FromSeconds(5)));
+            await boxelChange;
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(
+                () => { },
+                Avalonia.Threading.DispatcherPriority.Background
+            );
+            releaseRouteSave.TrySetResult();
+            Assert.NotNull(enableRoute);
+            Assert.True(await enableRoute);
+            await WaitUntilAsync(() => !boxel.AutoCopy);
+            await coordinator.ClaimAsync(standard);
+            Assert.True(standard.AutoCopy);
+            Assert.False(carrier.AutoCopy);
+            Assert.False(boxel.AutoCopy);
+        }
+        finally
+        {
+            boxel.Session.Changed -= SelectRouteAfterBoxel;
+            standard.BeforeApplyingSavedAutoCopyPreferenceAsync = null;
+            releaseRouteSave.TrySetResult();
+            if (enableRoute is not null)
+            {
+                await enableRoute;
+            }
+        }
+
+        void SelectRouteAfterBoxel(object? sender, BoxelSearchSessionChangedEventArgs args)
+        {
+            if (!args.Previous.Search.AutoCopy && args.Current.Search.AutoCopy && enableRoute is null)
+            {
+                enableRoute = standard.SetAutoCopyAsync(true);
+            }
+        }
+    }
+
     [Fact]
     public async Task ReconcileClearsImplicitSelectionsWithoutSavedRoutes()
     {

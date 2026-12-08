@@ -1,6 +1,7 @@
 const CACHE_KEY = "__stats_cache";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HALF_DAY_MS = DAY_MS / 2;
+const MAX_PING_BYTES = 1024;
 
 function coordinator(env) {
   return env.TELEMETRY.get(env.TELEMETRY.idFromName("srvsurvey-telemetry"));
@@ -16,6 +17,29 @@ function json(value, status = 200) {
     status,
     headers: { "Cache-Control": "no-store" },
   });
+}
+
+async function readPingBody(request) {
+  const reader = request.body?.getReader();
+  if (!reader) return new Uint8Array();
+  const buffer = new Uint8Array(MAX_PING_BYTES);
+  let length = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return buffer.subarray(0, length);
+      if (length + value.byteLength > MAX_PING_BYTES) {
+        await reader.cancel().catch(() => {});
+        return new Response("Request too large", { status: 413 });
+      }
+      buffer.set(value, length);
+      length += value.byteLength;
+    }
+  } catch {
+    return new Response("Bad request", { status: 400 });
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 function parseObject(raw) {
@@ -70,7 +94,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/ping") {
-      return coordinator(env).fetch(new Request("https://telemetry.internal/ping", request));
+      const body = await readPingBody(request);
+      if (body instanceof Response) return body;
+      const headers = new Headers(request.headers);
+      headers.delete("Content-Length");
+      return coordinator(env).fetch(new Request("https://telemetry.internal/ping", {
+        method: "POST", headers, body,
+      }));
     }
 
     if (request.method === "GET" && ["/public", "/badge", "/stats"].includes(url.pathname)) {
@@ -118,6 +148,7 @@ export class TelemetryCoordinator {
   constructor(state, env) {
     this.storage = state.storage;
     this.users = env.USERS;
+    this.pendingPings = new Map();
   }
 
   async fetch(request) {
@@ -145,11 +176,11 @@ export class TelemetryCoordinator {
   }
 
   async ping(request) {
+    const raw = await readPingBody(request);
+    if (raw instanceof Response) return raw;
     let body;
     try {
-      const text = await request.text();
-      if (text.length > 1024) return new Response("Request too large", { status: 413 });
-      body = JSON.parse(text);
+      body = JSON.parse(new TextDecoder().decode(raw));
     } catch {
       return new Response("Bad request", { status: 400 });
     }
@@ -160,6 +191,18 @@ export class TelemetryCoordinator {
     }
 
     const now = Date.now();
+    // Keep a prior day's slow KV read/write from finishing after a newer report.
+    const previous = this.pendingPings.get(id) ?? Promise.resolve();
+    const pending = previous.catch(() => {}).then(() => this.recordPing(id, body, now));
+    this.pendingPings.set(id, pending);
+    try {
+      return await pending;
+    } finally {
+      if (this.pendingPings.get(id) === pending) this.pendingPings.delete(id);
+    }
+  }
+
+  async recordPing(id, body, now) {
     const day = Math.floor(now / DAY_MS);
     if (!(await this.reserve(`installation:${id}`, day))) return new Response("ok");
 
