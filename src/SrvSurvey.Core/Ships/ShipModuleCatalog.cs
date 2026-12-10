@@ -111,15 +111,23 @@ public sealed class ShipModuleCatalog
         {
             return ModuleFit.RestrictedSlot;
         }
-        return CheckSpecialSlot(slot.Name, module);
+        return CheckSpecialSlot(ship, slot.Name, module);
     }
 
     /// <summary>
     /// Applies the supported module families for a specialized slot.
     /// </summary>
-    private static ModuleFit CheckSpecialSlot(string slotName, ModuleDefinition module)
+    private static ModuleFit CheckSpecialSlot(ShipDefinition ship, string slotName, ModuleDefinition module)
     {
-        if (module.Type == "icr" && module.AllowedShips.Count > 0 && !StartsWith(slotName, "Cargo"))
+        bool copperheadCargoSlot =
+            ship.Symbol.Equals("MediumSmuggler01", StringComparison.OrdinalIgnoreCase)
+            && slotName is "Slot02_Size6" or "Slot03_Size5";
+        if (
+            module.Type == "icr"
+            && module.AllowedShips.Count > 0
+            && !StartsWith(slotName, "Cargo")
+            && !copperheadCargoSlot
+        )
         {
             return ModuleFit.RestrictedSlot;
         }

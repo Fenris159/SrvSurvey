@@ -213,6 +213,7 @@ public static partial class FrontierCapiSnapshotParser
         ["alliance_crusader"] = "Alliance Crusader",
         ["python_nx"] = "Python Mk II",
         ["anacondamkii"] = "Anaconda Mk II",
+        ["mediumsmuggler01"] = "Copperhead",
     };
 
     public static FrontierAccountSnapshot Parse(string profileJson, string? carrierJson, DateTimeOffset fetchedAt)

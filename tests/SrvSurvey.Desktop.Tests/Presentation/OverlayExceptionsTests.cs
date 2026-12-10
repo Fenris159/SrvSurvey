@@ -59,6 +59,7 @@ public sealed class OverlayExceptionsTests
     [InlineData("Explorer_NX", "Large")]
     [InlineData("PantherMkII", "Large")]
     [InlineData("AnacondaMkII", "Large")]
+    [InlineData("MediumSmuggler01", "Medium")]
     public void RecentShipSymbolsResolveToTheirSizeGroups(string symbol, string group)
     {
         string id = OverlayVehicleCatalog.Resolve(Journal(symbol), new EliteStatus { Flags = StatusFlags.InMainShip });

@@ -144,7 +144,7 @@ public sealed class LawAndDisorderJournalTests : IDisposable
                     entry["Hot"] = hot.Value;
                 }
 
-                foreach (string collection in new[] { "Items", "ShipsHere", "ShipsRemote" })
+                foreach (string collection in new[] { "Modules", "Items", "ShipsHere", "ShipsRemote" })
                 {
                     foreach (JObject item in (entry[collection] as JArray)?.OfType<JObject>() ?? [])
                     {
@@ -159,16 +159,29 @@ public sealed class LawAndDisorderJournalTests : IDisposable
         InaraEvent loadout = Assert.Single(published, item => item.Name == "setCommanderShipLoadout");
         JObject module = Assert.Single(Assert.IsType<JArray>(loadout.Data["shipLoadout"]).OfType<JObject>());
         Assert.Equal("int_engine_size4_class5", module.Value<string>("itemName"));
+        Assert.Equal(hot.HasValue, module.ContainsKey("isHot"));
+        Assert.Equal(hot, module.Value<bool?>("isHot"));
         InaraEvent storage = Assert.Single(published, item => item.Name == "setCommanderStorageModules");
         JObject storedModule = Assert.Single(Assert.IsType<JArray>(storage.Data).OfType<JObject>());
         Assert.Equal("int_cargorack_size2_class1", storedModule.Value<string>("itemName"));
         Assert.Equal(1000, storedModule.Value<int>("itemValue"));
+        Assert.Equal(hot.HasValue, storedModule.ContainsKey("isHot"));
         Assert.Equal(hot, storedModule.Value<bool?>("isHot"));
+        InaraEvent local = Assert.Single(
+            published,
+            item =>
+                item.Name == "setCommanderShip"
+                && item.Data.Value<long>("shipGameID") == 42
+                && item.Data.Value<string>("stationName") == "Galileo"
+        );
+        Assert.Equal(hot.HasValue, Assert.IsType<JObject>(local.Data).ContainsKey("isHot"));
+        Assert.Equal(hot, local.Data.Value<bool?>("isHot"));
         InaraEvent remote = Assert.Single(
             published,
             item => item.Name == "setCommanderShip" && item.Data.Value<long>("shipGameID") == 43
         );
         Assert.Equal("Sirius", remote.Data.Value<string>("starsystemName"));
+        Assert.Equal(hot.HasValue, Assert.IsType<JObject>(remote.Data).ContainsKey("isHot"));
         Assert.Equal(hot, remote.Data.Value<bool?>("isHot"));
     }
 

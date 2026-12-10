@@ -1158,6 +1158,13 @@ public sealed partial class JournalDirectoryMonitor
                 }
             }
         }
+        else if (statusStampState == CompanionFileStampState.Error)
+        {
+            // Metadata errors are already reported by GetCompanionFileStamp.
+            // Retry the last snapshot and signal recovery after a successful read.
+            statusFileStamp = null;
+            statusReadFailureReported = true;
+        }
         else if (statusStampState == CompanionFileStampState.Missing)
         {
             readErrorRecovered = ResetStatusReadFailure();

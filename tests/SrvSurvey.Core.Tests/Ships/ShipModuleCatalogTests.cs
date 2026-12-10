@@ -14,9 +14,9 @@ public sealed class ShipModuleCatalogTests
     [Fact]
     public void CatalogIncludesMercenaryModulesAndShipSpecificArmourWithoutInventedBlueprintSymbols()
     {
-        Assert.Equal("ea787cf805f2c38f72c8d5f168fa1063341ebd9a", Catalog.SourceRevision);
-        Assert.Equal(49, Catalog.Ships.Count);
-        Assert.Equal(1202, Catalog.Modules.Count);
+        Assert.Equal("d3bcdf215105a497f052be32e4e5207950926dad", Catalog.SourceRevision);
+        Assert.Equal(50, Catalog.Ships.Count);
+        Assert.Equal(1214, Catalog.Modules.Count);
         Assert.Equal(25, Catalog.MercenaryModules.Count);
         Assert.Equal("Type-11 Prospector", Catalog.FindShip("LAKONMINER")!.Name);
         Assert.Equal("Lightweight Alloy", Catalog.FindModule("lakonminer_armour_grade1")!.Name);
@@ -52,6 +52,25 @@ public sealed class ShipModuleCatalogTests
             Catalog.Modules.Count(module => module.Symbol.StartsWith("AnacondaMkII_Armour_", StringComparison.Ordinal))
         );
         Assert.Equal(129051593, Catalog.FindModule("Int_LargeCargoRack_Size6_Class1")!.FrontierId);
+    }
+
+    /// <summary>Copperhead and its equipment use upstream identities and the published optional-slot layout.</summary>
+    [Fact]
+    public void CopperheadHasVerifiedSlotsAndLawAndDisorderEquipment()
+    {
+        ShipDefinition ship = Assert.IsType<ShipDefinition>(Catalog.FindShip("mediumsmuggler01"));
+        Assert.Equal("Copperhead", ship.Name);
+        Assert.Equal(
+            [6, 6, 5, 5, 5, 5, 4, 4, 2, 1],
+            ship.Slots.Where(slot => slot.Group == "internal").Select(slot => slot.Size)
+        );
+        Assert.Equal([3, 3, 2, 2, 2, 2], ship.Slots.Where(slot => slot.Group == "hardpoint").Select(slot => slot.Size));
+        Assert.Equal(129051872, Catalog.FindModule("MediumSmuggler01_Armour_Grade1")!.FrontierId);
+        Assert.Equal(129055284, Catalog.FindModule("Int_LargeCargoRack_Size5_Class1")!.FrontierId);
+        Assert.Equal(129051858, Catalog.FindModule("Hpt_FSDDestabiliserMineLauncher_Fixed_Small")!.FrontierId);
+        Assert.Equal(129051856, Catalog.FindModule("Hpt_ScanJammer")!.FrontierId);
+        Assert.Equal(129051855, Catalog.FindModule("Hpt_ManifestScanNeutraliser")!.FrontierId);
+        Assert.Equal(129055283, Catalog.FindModule("Int_SilentRunning_MkII_Size2_Class3")!.FrontierId);
     }
 
     /// <summary>
@@ -102,6 +121,16 @@ public sealed class ShipModuleCatalogTests
     [InlineData("AnacondaMkII", "Armour", "Anaconda_Armour_Grade1", ModuleFit.RestrictedShip)]
     [InlineData("AnacondaMkII", "Armour", "AnacondaMkII_Armour_Grade1", ModuleFit.Allowed)]
     [InlineData("AnacondaMkII", "Armour", "AnacondaMkII_Armour_Grade1_Default", ModuleFit.Allowed)]
+    [InlineData("MediumSmuggler01", "Slot02_Size6", "Int_LargeCargoRack_Size6_Class1", ModuleFit.Allowed)]
+    [InlineData("MediumSmuggler01", "Slot03_Size5", "Int_LargeCargoRack_Size5_Class1", ModuleFit.Allowed)]
+    [InlineData("MediumSmuggler01", "Slot01_Size6", "Int_LargeCargoRack_Size6_Class1", ModuleFit.RestrictedSlot)]
+    [InlineData("MediumSmuggler01", "Slot04_Size5", "Int_LargeCargoRack_Size5_Class1", ModuleFit.RestrictedSlot)]
+    [InlineData("MediumSmuggler01", "Slot02_Size6", "Int_CargoRack_Size6_Class1", ModuleFit.Allowed)]
+    [InlineData("MediumSmuggler01", "Slot03_Size5", "Int_LargeCargoRack_Size6_Class1", ModuleFit.TooLarge)]
+    [InlineData("MediumSmuggler01", "Slot09_Size2", "Int_SilentRunning_MkII_Size2_Class3", ModuleFit.Allowed)]
+    [InlineData("MediumSmuggler01", "TinyHardpoint1", "Hpt_ManifestScanNeutraliser", ModuleFit.Allowed)]
+    [InlineData("Python", "TinyHardpoint1", "Hpt_ManifestScanNeutraliser", ModuleFit.RestrictedShip)]
+    [InlineData("Python", "Slot01_Size6", "Int_SilentRunning_MkII_Size2_Class3", ModuleFit.RestrictedShip)]
     public void HangarAndGeneralFittingRulesMatchTheSource(
         string ship,
         string slot,

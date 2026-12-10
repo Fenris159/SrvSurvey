@@ -61,13 +61,15 @@ public sealed class FrontierCapiSnapshotParserTests
     }
 
     /// <summary>CAPI parsing resolves the new ship identity in both the active ship and stored fleet.</summary>
-    [Fact]
-    public void RecognizesAnacondaMkIIInTheCurrentShipAndFleet()
+    [Theory]
+    [InlineData("anacondamkii", "Anaconda Mk II")]
+    [InlineData("MediumSmuggler01", "Copperhead")]
+    public void RecognizesRecentShipsInTheCurrentShipAndFleet(string symbol, string name)
     {
-        string profile = ProfileJson.Replace("cobramkiii", "anacondamkii", StringComparison.Ordinal);
+        string profile = ProfileJson.Replace("cobramkiii", symbol, StringComparison.Ordinal);
         FrontierAccountSnapshot snapshot = FrontierCapiSnapshotParser.Parse(profile, null, DateTimeOffset.UnixEpoch);
-        Assert.Equal("Anaconda Mk II", snapshot.CurrentShip!.Type);
-        Assert.Contains(snapshot.Ships, ship => ship.Type == "Anaconda Mk II");
+        Assert.Equal(name, snapshot.CurrentShip!.Type);
+        Assert.Contains(snapshot.Ships, ship => ship.Type == name);
     }
 
     [Fact]

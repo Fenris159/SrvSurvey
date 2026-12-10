@@ -6,9 +6,9 @@ combine those facts with actual Loadout mass, fuel capacity, and engineering
 modifiers to submit the equipped ship to Galaxy Plotter.
 
 SrvSurvey embeds a factual snapshot of EDSY revision
-[`ea787cf8`](https://github.com/taleden/EDSY/tree/ea787cf805f2c38f72c8d5f168fa1063341ebd9a),
-whose module database was updated on 2026-10-20. It contains 1,202 module
-records, including ship-specific armour, 49 ships with their slot layouts,
+[`d3bcdf21`](https://github.com/taleden/EDSY/tree/d3bcdf215105a497f052be32e4e5207950926dad),
+whose module database was updated on 2026-12-06. It contains 1,214 module
+records, including ship-specific armour, 50 ships with their slot layouts,
 and 25 decoded MercGear presets. Frontier symbols are retained verbatim.
 Mass and power draw are null where the source does not establish a finite
 value; unknown blueprint symbols remain null. This is a catalogue and fitting
@@ -31,6 +31,13 @@ current Asp Scout, Type-6, Type-7, Federal Dropship and Imperial Clipper layouts
 and updated MercGear blueprint identities. See the [Anaconda Mk II source
 verification](research/anaconda-mkii-reference-data-2026-10-20.md).
 
+The Copperhead (`MediumSmuggler01`) is included with its armour, slot layout,
+and exclusive Manifest Scan Neutraliser and Emissions Sink Stabiliser. It accepts
+Mk II cargo racks in its second and third optional slots, alongside ordinary
+modules; the other optional slots retain their restrictions. The snapshot also
+adds the size-5 Mk II rack, Scanner Scrambler and FSD Destabiliser Mine Launcher.
+See the [Law and Disorder audit](research/law-and-disorder-edcd-2026-12-10.md).
+
 ## Refresh
 
 Run `node tools/Import-EdsyModuleData.mjs` to fetch and extract the pinned
@@ -46,14 +53,20 @@ records upstream limits and primary-source references.
 
 ## Firegroups
 
-The existing curated module list already covers every ordinary hardpoint and
-active utility in this EDSY revision. The EDSY catalogue supplements that list
-and identifies MercGear weapons by their actual engineering blueprint when
+The EDSY catalogue supplements the curated module list with new hardpoint and
+utility names, and identifies MercGear weapons by their actual engineering blueprint when
 localized names are absent. Source-confirmed localized names still work.
 New catalogue entries offered through this path are limited to hardpoints and
-active utilities; passive internal equipment and hangars are not offered.
+supported utilities; passive internal equipment and hangars are not offered.
 Existing scanner, interdictor and limpet-controller actions remain supported.
 Saved configurations retain their module/slot identities.
+
+Equipped Scanner Scramblers (`Hpt_ScanJammer`), Manifest Scan Neutralisers and
+all three FSD Destabiliser Mine Launcher sizes are offered for Primary/Secondary
+profile assignments. The Scanner Scrambler remains enabled while its in-game
+Fire Groups eligibility awaits live verification. EDSY confirms these module
+identities in the [new-module source change](https://github.com/taleden/EDSY/commit/bba248e4c6167d075149b02e0160359f2b076c72).
+SrvSurvey's profiles drive its overlay; assignments inside Elite are made manually.
 
 ## Current-ship SLEF
 

@@ -2,6 +2,16 @@
 
 ## What's changed
 
+- Added Copperhead recognition, its Medium overlay category, and current EDSY
+  ship/module data for Law and Disorder. Fitting checks include its exclusive
+  equipment and Mk II cargo racks in the second and third optional slots.
+- Firegroups now recognizes equipped Scanner Scramblers, Manifest Scan
+  Neutralisers, and all three FSD Destabiliser Mine Launcher sizes for saved
+  Primary/Secondary profiles.
+- Station information now shows Record Cleaner when the data provider reports
+  that service and recognizes historical Interstellar Factors contact names.
+  Criminal security values pass through EDDN publication while personal crime
+  events remain excluded.
 - Verified journal compatibility with Elite Dangerous's Law and Disorder update,
   including the new crime jurisdiction records, target fine and bounty fields,
   revised statistics, and ship/module events without the retired `Hot` field.
@@ -14,5 +24,6 @@
 - Fixed a journal-status warning that could remain after an empty `Status.json`
   became readable again with the same file size and timestamps as an earlier
   snapshot. The last good status is retained during failed reads, and recovery
-  clears the warning even when the restored content is unchanged. Minimal
+  clears the warning even when the restored content is unchanged. Recovery also
+  clears warnings after temporary file-metadata access failures. Minimal
   snapshots containing only `timestamp`, `event`, and `Flags: 0` are supported.

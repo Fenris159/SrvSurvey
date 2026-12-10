@@ -120,8 +120,8 @@ The images stay compact on this page. Select any tile to open the full screensho
 - Configurable mineral thresholds and named announcement presets use separate
   selectable lists, including rename/delete workflows. Announcements can use a
   built-in chime or local Windows/Linux speech services.
-- Includes a Firegroups workspace and reference overlay so mining equipment and
-  active groups remain visible in the cockpit.
+- Includes a [Firegroups workspace](docs/firegroups-workspace.md) and reference
+  overlay so mining equipment and active groups remain visible in the cockpit.
 
 ### Mining searches: Powerplay merits and surface profit
 
@@ -355,8 +355,8 @@ alignment practical before placing and tracking the rig.
   drag-and-drop placement, anchors, global and per-panel opacity, scale and
   visibility controls.
 - Supports separate native overlay windows and a combined host, configurable
-  keyboard/controller shortcuts, click-through behavior and vehicle-specific
-  exceptions.
+  keyboard/controller shortcuts, click-through behavior and [vehicle-specific
+  exceptions](docs/overlay-vehicle-exceptions.md).
 - Provides a [joined stream overlay](docs/JOINED_STREAM_OVERLAY.md) named
   SrvSurveyWindowOne for capture software such as OBS.
 - Ships English, Deutsch, Español, Français, Português (Brasil), Русский and

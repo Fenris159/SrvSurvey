@@ -37,6 +37,7 @@ public static class OverlayVehicleCatalog
         new("asp", "Asp Explorer", MediumGroup),
         new("asp_scout", "Asp Scout", MediumGroup),
         new("corsair", "Corsair", MediumGroup),
+        new("mediumsmuggler01", "Copperhead", MediumGroup),
         new("federation_dropship_mkii", "Federal Assault Ship", MediumGroup),
         new("federation_dropship", "Federal Dropship", MediumGroup),
         new("federation_gunship", "Federal Gunship", MediumGroup),

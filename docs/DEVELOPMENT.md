@@ -213,6 +213,19 @@ OS/app architectures, and .NET runtime for bug reports.
 
 ## Journal compatibility: Law and Disorder
 
+The [EDCD audit](research/law-and-disorder-edcd-2026-12-10.md) covers every EDCD
+repository and branch in the two-day window ending December 10, plus older
+Copperhead preparation. The offline EDSY catalogue now includes Copperhead,
+the new module families, and its second/third optional-slot Mk II rack rule.
+The Medium overlay entry and CAPI name use `MediumSmuggler01`.
+
+The [Spansh/Ardent audit](research/law-and-disorder-spansh-ardent-2026-12-10.md)
+records current public contracts. Provider security/government values remain
+strings; game-facing names must not replace provider filter tokens. Station
+information displays `UnderworldContact` as Record Cleaner and historical
+`Interstellar Factors Contact` reports as Interstellar Factors. No bounty-aware
+API or Copperhead planner acceptance is claimed from catalogue/schema presence alone.
+
 The 2026-12-09 compatibility baseline is
 [ed-journal-schemas commit 1d8bf3d](https://github.com/jixxed/ed-journal-schemas/commit/1d8bf3d2b9d6e4591e59ec43afdc8ef232693c55).
 The comparison starts at `e4976b5f`, before the Law and Disorder schema changes.
@@ -249,7 +262,8 @@ are valid reader inputs; optional status fields remain at their default values.
 Empty or incomplete writes still use the bounded retry and warning policy and
 retain the last successfully read status. A failed read invalidates the cached
 file metadata so a later readable snapshot is retried even if its size and
-timestamps match the earlier successful read. Recovery is signaled even when
+timestamps match the earlier successful read. Metadata-access failures likewise
+invalidate the stamp and mark the reported error for recovery. Recovery is signaled even when
 the restored payload is unchanged, allowing the journal-status warning to clear.
 
 ## Regression contract
