@@ -13,6 +13,46 @@ namespace SrvSurvey.Desktop.Tests.ProfileSync;
 
 public sealed class ProfileSyncStoreTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CopperheadMigrationStaysWithItsCategoryAcrossProfileMergesAndRestores(bool oldDocumentMarker)
+    {
+        using var source = new ProfileSyncTestRoot();
+        using var destination = new ProfileSyncTestRoot();
+        source.Write(
+            "config",
+            "cross-platform-ui.json",
+            oldDocumentMarker
+                ? """{"OverlayVehicleAllowLists":{"_copperheadMigrated":true,"Exploration":["unknown"]}}"""
+                : """{"OverlayVehicleAllowLists":{"Exploration":["unknown"]}}"""
+        );
+        var sourceSettings = new OverlayVehicleSettingsStore(source.Paths.SharedUiSettingsPath);
+        Assert.Equal(
+            ["mediumsmuggler01", "unknown"],
+            sourceSettings.Load(OverlaySettingsCategory.Exploration)!.Order(StringComparer.Ordinal)
+        );
+        ProfileSnapshot legacy = source.Store.Capture();
+
+        var destinationSettings = new OverlayVehicleSettingsStore(destination.Paths.SharedUiSettingsPath);
+        destinationSettings.Save(OverlaySettingsCategory.Global, ["python"]);
+        ProfileSnapshot local = destination.Store.Capture();
+        SyncMergeResult merged = ProfileSyncMerge.Merge(local.Portable, legacy.Portable);
+        Assert.Empty(merged.Conflicts);
+        destination.Store.Apply(local with { Portable = merged.Values });
+
+        Assert.Equal(
+            ["mediumsmuggler01", "unknown"],
+            destinationSettings.Load(OverlaySettingsCategory.Exploration)!.Order(StringComparer.Ordinal)
+        );
+        Assert.Equal(["python"], destinationSettings.Load(OverlaySettingsCategory.Global)!);
+
+        destinationSettings.Save(OverlaySettingsCategory.Exploration, ["unknown"]);
+        source.Store.Apply(ProfileSnapshot.Parse(destination.Store.Capture().Serialize()));
+        Assert.Equal(["unknown"], sourceSettings.Load(OverlaySettingsCategory.Exploration)!);
+        Assert.Equal(["python"], sourceSettings.Load(OverlaySettingsCategory.Global)!);
+    }
+
     [Fact]
     public void PortableCaptureSkipsLocalExplorationIndexesAndRetainsCommanderPreferences()
     {

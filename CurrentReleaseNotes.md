@@ -6,7 +6,8 @@
   ship/module data for Law and Disorder. Fitting checks include its exclusive
   equipment and Mk II cargo racks in the second and third optional slots.
   Existing overlay allow lists retain their previous Other / unknown choice for
-  Copperhead, while later ship-specific selections remain saved independently.
+  Copperhead, including profile sync and restored backups, while later
+  ship-specific selections remain saved independently.
 - Firegroups now recognizes equipped Scanner Scramblers, Manifest Scan
   Neutralisers, and all three FSD Destabiliser Mine Launcher sizes for saved
   Primary/Secondary profiles.

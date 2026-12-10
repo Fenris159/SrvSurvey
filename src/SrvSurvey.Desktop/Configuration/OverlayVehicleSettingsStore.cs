@@ -61,6 +61,7 @@ public sealed class OverlayVehicleSettingsStore(string path)
     public void Save(OverlaySettingsCategory category, IEnumerable<string> allowed)
     {
         var values = new JsonArray(allowed.Select(id => (JsonNode?)JsonValue.Create(id)).ToArray());
+        MarkCopperheadMigrated(values);
         document.Update(root =>
         {
             if (root[SettingsKey] is not JsonObject lists)
@@ -75,24 +76,33 @@ public sealed class OverlayVehicleSettingsStore(string path)
 
     private static void MigrateCopperhead(JsonObject lists)
     {
-        if (lists[CopperheadMigration] is JsonValue flag && flag.TryGetValue<bool>(out bool migrated) && migrated)
-        {
-            return;
-        }
-
-        // Normalize legacy reads without writing settings. The next explicit save
-        // persists all inherited choices and this marker in the portable section.
+        // The old document-wide flag can arrive separately from a synced array.
+        // Keep each array's migration state inside that atomic sync value instead.
+        lists.Remove(CopperheadMigration);
         foreach (
             JsonArray allowed in lists
                 .Select(entry => entry.Value)
                 .OfType<JsonArray>()
-                .Where(allowed => ContainsVehicle(allowed, "unknown") && !ContainsVehicle(allowed, CopperheadId))
+                .Where(allowed => !IsCopperheadMigrated(allowed))
         )
         {
-            allowed.Add(CopperheadId);
+            if (ContainsVehicle(allowed, "unknown") && !ContainsVehicle(allowed, CopperheadId))
+            {
+                allowed.Add(CopperheadId);
+            }
+            MarkCopperheadMigrated(allowed);
         }
-        lists[CopperheadMigration] = true;
     }
+
+    private static bool IsCopperheadMigrated(JsonArray allowed) =>
+        allowed
+            .OfType<JsonObject>()
+            .Any(marker =>
+                marker[CopperheadMigration] is JsonValue flag && flag.TryGetValue<bool>(out bool migrated) && migrated
+            );
+
+    private static void MarkCopperheadMigrated(JsonArray allowed) =>
+        allowed.Add(new JsonObject { [CopperheadMigration] = true });
 
     private static bool ContainsVehicle(JsonArray allowed, string id) =>
         allowed
