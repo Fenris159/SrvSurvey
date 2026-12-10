@@ -5,6 +5,8 @@
 - Added Copperhead recognition, its Medium overlay category, and current EDSY
   ship/module data for Law and Disorder. Fitting checks include its exclusive
   equipment and Mk II cargo racks in the second and third optional slots.
+  Existing overlay allow lists retain their previous Other / unknown choice for
+  Copperhead, while later ship-specific selections remain saved independently.
 - Firegroups now recognizes equipped Scanner Scramblers, Manifest Scan
   Neutralisers, and all three FSD Destabiliser Mine Launcher sizes for saved
   Primary/Secondary profiles.
@@ -27,3 +29,4 @@
   clears the warning even when the restored content is unchanged. Recovery also
   clears warnings after temporary file-metadata access failures. Minimal
   snapshots containing only `timestamp`, `event`, and `Flags: 0` are supported.
+  A missing file keeps recovery pending until a successful content read.

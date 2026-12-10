@@ -1167,7 +1167,6 @@ public sealed partial class JournalDirectoryMonitor
         }
         else if (statusStampState == CompanionFileStampState.Missing)
         {
-            readErrorRecovered = ResetStatusReadFailure();
             statusFileStamp = null;
         }
 

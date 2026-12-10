@@ -265,6 +265,8 @@ file metadata so a later readable snapshot is retried even if its size and
 timestamps match the earlier successful read. Metadata-access failures likewise
 invalidate the stamp and mark the reported error for recovery. Recovery is signaled even when
 the restored payload is unchanged, allowing the journal-status warning to clear.
+Missing files retain the pending recovery state; only a successful content read
+can report that Status.json is readable again.
 
 ## Regression contract
 

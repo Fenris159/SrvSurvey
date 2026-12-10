@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -66,6 +67,71 @@ public sealed class OverlayExceptionsTests
         Assert.Equal(symbol.ToLowerInvariant(), id);
         Assert.Equal(group, OverlayVehicleCatalog.All.Single(v => v.Id == id).Group);
         Assert.Equal(OverlayVehicleCatalog.All.Count, OverlayVehicleCatalog.All.Select(v => v.Id).Distinct().Count());
+    }
+
+    [Fact]
+    public void LegacyCopperheadAllowancesFollowUnknownAndKeepLaterChoicesAcrossRestarts()
+    {
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        try
+        {
+            File.WriteAllText(
+                path,
+                """{"Unrelated":{"Keep":true},"OverlayVehicleAllowLists":{"Global":["anaconda"],"Exploration":["UNKNOWN","python"],"Colonization":[],"Firegroups":["mediumsmuggler01"]}}"""
+            );
+            var store = new OverlayVehicleSettingsStore(path);
+            var model = new OverlayExceptionsViewModel(store, new OverlayWindowRegistry());
+            Assert.True(model.ForCategory(OverlaySettingsCategory.Exploration).Allows("mediumsmuggler01"));
+            Assert.False(model.ForCategory(OverlaySettingsCategory.Global).Allows("mediumsmuggler01"));
+            Assert.Empty(store.Load(OverlaySettingsCategory.Colonization)!);
+            Assert.Equal(["mediumsmuggler01"], store.Load(OverlaySettingsCategory.Firegroups)!);
+            Assert.True(model.ForCategory(OverlaySettingsCategory.MineMap).Allows("mediumsmuggler01"));
+
+            model.ForCategory(OverlaySettingsCategory.Global).CheckAllCommand.Execute(null);
+            var restarted = new OverlayExceptionsViewModel(
+                new OverlayVehicleSettingsStore(path),
+                new OverlayWindowRegistry()
+            );
+            Assert.True(restarted.ForCategory(OverlaySettingsCategory.Exploration).Allows("mediumsmuggler01"));
+            restarted
+                .ForCategory(OverlaySettingsCategory.Exploration)
+                .Entries.Single(e => e.Definition.Id == "mediumsmuggler01")
+                .IsAllowed = false;
+            var excluded = new OverlayExceptionsViewModel(
+                new OverlayVehicleSettingsStore(path),
+                new OverlayWindowRegistry()
+            );
+            Assert.True(excluded.ForCategory(OverlaySettingsCategory.Exploration).Allows("unknown"));
+            Assert.False(excluded.ForCategory(OverlaySettingsCategory.Exploration).Allows("mediumsmuggler01"));
+            Assert.Equal(["mediumsmuggler01"], store.Load(OverlaySettingsCategory.Firegroups)!);
+            using var saved = JsonDocument.Parse(File.ReadAllText(path));
+            Assert.True(saved.RootElement.GetProperty("Unrelated").GetProperty("Keep").GetBoolean());
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void NewCopperheadExclusionDoesNotInheritUnknownAfterRestart()
+    {
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        try
+        {
+            var store = new OverlayVehicleSettingsStore(path);
+            store.Save(OverlaySettingsCategory.Exploration, ["unknown"]);
+            var model = new OverlayExceptionsViewModel(
+                new OverlayVehicleSettingsStore(path),
+                new OverlayWindowRegistry()
+            );
+            Assert.True(model.ForCategory(OverlaySettingsCategory.Exploration).Allows("unknown"));
+            Assert.False(model.ForCategory(OverlaySettingsCategory.Exploration).Allows("mediumsmuggler01"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]

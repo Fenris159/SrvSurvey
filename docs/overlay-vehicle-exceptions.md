@@ -8,6 +8,12 @@ Colonization defaults to allowing Small, Medium and Large ships, with every entr
 
 The shared registry applies a distinct VehicleExcluded presentation reason, preserving domain intent and user visibility toggles. This affects separate/combined windows and the registry render sources used for stream/VR. Offline position previews do not use that runtime gate. A panel shared by multiple settings categories must be allowed by each. Global settings control the panels assigned to Global (Status & utilities); the Flight warning retains its existing Exploration settings ownership.
 
+Legacy allow lists inherit Copperhead from their previous Other / unknown selection.
+Reads normalize this in memory; the next explicit save persists the inherited choices
+and a migration marker inside the portable OverlayVehicleAllowLists section. Later
+Copperhead selections remain independent, including exclusions while unknown stays
+allowed. Empty lists, missing-category defaults and other ship choices are preserved.
+
 Firegroups retains its stable PlotMiningFiregroups identity, shortcut and commander settings. Existing custom placements remain intact; new/default placement is right/bottom with an eight-pixel margin. Firegroup bindings follow Status.json's current group for the identified boarded ship's saved loadout configuration, independently of mining-session and supercruise notification preferences. Firegroups now has its own settings and exceptions window; see [the Firegroups workspace](firegroups-workspace.md). Notifications retain their existing mining-only rules.
 
 ## Catalog sources
@@ -16,7 +22,7 @@ Catalog verified 2026-12-10: 50 ship types plus Nomad, Scarab SRV, Scorpion, Rhi
 
 ## Validation
 
-All 18 focused vehicle-exception checks pass. They cover boarded vehicle versus mothership selection, on-foot/fighter precedence, recent ship symbols, persistence, all/none selection, category isolation, registry visibility restoration and compact vertical presentation. The Colonization regression verifies unchecked Vessel / Vehicle defaults, both panels hiding on foot despite retained Docked flags, restoration when boarding, and saved overrides surviving restart. Headless dialog and overlay rendering supplement source checks; live gameplay remains a user validation step.
+Focused vehicle-exception checks cover boarded vehicle versus mothership selection, on-foot/fighter precedence, recent ship symbols, persistence, all/none selection, category isolation, registry visibility restoration and compact vertical presentation. Copperhead regressions cover inherited legacy choices and later exclusions surviving restart. The Colonization regression verifies unchecked Vessel / Vehicle defaults, both panels hiding on foot despite retained Docked flags, restoration when boarding, and saved overrides surviving restart. Headless dialog and overlay rendering supplement source checks; live gameplay remains a user validation step.
 
 ## Standards review
 

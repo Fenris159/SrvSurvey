@@ -635,8 +635,10 @@ public sealed partial class JournalDirectoryMonitorTests : IDisposable
     }
 
     /// <summary>A metadata failure clears its warning after the same status snapshot becomes readable again.</summary>
-    [Fact]
-    public async Task PollRecoversAfterStatusMetadataErrorWithAnUnchangedSnapshot()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PollRecoversAfterStatusMetadataErrorWithAnUnchangedSnapshot(bool missingBeforeRecovery)
     {
         Directory.CreateDirectory(temporaryDirectory);
         await File.WriteAllTextAsync(
@@ -646,6 +648,7 @@ public sealed partial class JournalDirectoryMonitorTests : IDisposable
         var observedTime = new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
         var stamp = new JournalDirectoryMonitor.CompanionFileStamp(69, observedTime, observedTime);
         bool metadataUnavailable = false;
+        bool statusMissing = false;
         const string error = "Status.json metadata is unavailable.";
         var monitor = new JournalDirectoryMonitor(
             temporaryDirectory,
@@ -653,6 +656,10 @@ public sealed partial class JournalDirectoryMonitorTests : IDisposable
             path =>
             {
                 if (Path.GetFileName(path) != StatusFileReader.FileName)
+                {
+                    return default;
+                }
+                if (statusMissing)
                 {
                     return default;
                 }
@@ -672,6 +679,17 @@ public sealed partial class JournalDirectoryMonitorTests : IDisposable
         Assert.Empty((await monitor.PollAsync()).Errors);
 
         metadataUnavailable = false;
+        if (missingBeforeRecovery)
+        {
+            statusMissing = true;
+            JournalMonitorUpdate missing = await monitor.PollAsync();
+            Assert.False(missing.StatusReadErrorRecovered);
+            Assert.False(missing.HasChanges);
+            Assert.Empty(missing.Errors);
+            Assert.Same(initial.Status, monitor.CurrentStatus);
+            Assert.False((await monitor.PollAsync()).StatusReadErrorRecovered);
+            statusMissing = false;
+        }
         JournalMonitorUpdate recovered = await monitor.PollAsync();
         Assert.True(recovered.StatusReadErrorRecovered);
         Assert.True(recovered.HasChanges);
