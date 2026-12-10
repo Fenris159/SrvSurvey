@@ -1,6 +1,6 @@
 # Development and Validation
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 
 ## Branch purpose
 
@@ -243,6 +243,14 @@ Multicrew activity remains excluded from the local commander's balance.
 Unknown events and additional fields remain valid journal data. The envelope
 keeps the original JSON and full payload, while projections consume the fields
 they need. Do not add a strict schema allowlist to the runtime reader.
+
+Status snapshots containing only `timestamp`, `event: "Status"`, and `Flags: 0`
+are valid reader inputs; optional status fields remain at their default values.
+Empty or incomplete writes still use the bounded retry and warning policy and
+retain the last successfully read status. A failed read invalidates the cached
+file metadata so a later readable snapshot is retried even if its size and
+timestamps match the earlier successful read. Recovery is signaled even when
+the restored payload is unchanged, allowing the journal-status warning to clear.
 
 ## Regression contract
 

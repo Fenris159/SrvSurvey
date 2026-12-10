@@ -6578,6 +6578,29 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
+    public async Task StatusReadRecoveryClearsWarningWithoutAChangedPayload()
+    {
+        using var temp = new ProfileSyncTestRoot();
+        await using MainWindowViewModel viewModel = MainWindowViewModelTestBuilder.Create(
+            null,
+            builder => builder.WithAppDataPaths(temp.Paths)
+        );
+        const string warning =
+            "Could not read Status.json after 3 attempts: The input does not contain any JSON tokens.";
+        var failure = new JournalMonitorUpdate(null, [], null, null, null, null, [warning], IsBootstrapRead: false);
+        await viewModel.ApplyMonitorUpdateAsync(failure, isManualRefresh: false);
+        Assert.Equal(warning, viewModel.StatusMessage);
+
+        var recovered = new JournalMonitorUpdate(null, [], null, null, null, null, [], IsBootstrapRead: false)
+        {
+            StatusReadErrorRecovered = true,
+        };
+        await viewModel.ApplyMonitorUpdateAsync(recovered, isManualRefresh: false);
+
+        Assert.Equal("Status.json is readable again.", viewModel.StatusMessage);
+    }
+
+    [Fact]
     public async Task CommanderSwitchRejectsPreviousAccountsCompanionInventory()
     {
         string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-main-commander-inventory-{Guid.NewGuid():N}");

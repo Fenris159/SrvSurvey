@@ -1147,6 +1147,9 @@ public sealed partial class JournalDirectoryMonitor
             }
             else if (statusResult.Error is not null)
             {
+                // Retry restored content even if its metadata matches the last
+                // successful read, while retaining that read's status and hash.
+                statusFileStamp = null;
                 consecutiveStatusReadFailures++;
                 if (consecutiveStatusReadFailures >= StatusReadFailureReportThreshold && !statusReadFailureReported)
                 {

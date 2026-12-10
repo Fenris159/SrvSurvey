@@ -11,3 +11,8 @@
   or carrier bank transfer supplies an exact balance. Other journal processing
   and reporting continue normally.
 - Preserved compatibility with older journals and their fine/bounty payments.
+- Fixed a journal-status warning that could remain after an empty `Status.json`
+  became readable again with the same file size and timestamps as an earlier
+  snapshot. The last good status is retained during failed reads, and recovery
+  clears the warning even when the restored content is unchanged. Minimal
+  snapshots containing only `timestamp`, `event`, and `Flags: 0` are supported.
