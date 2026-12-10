@@ -1,6 +1,6 @@
 # Development and Validation
 
-Last updated: 2026-12-08
+Last updated: 2026-12-09
 
 ## Branch purpose
 
@@ -11,9 +11,9 @@ full porting audit remain recoverable on `cross-platform-development`.
 
 ## Current release candidate
 
-The branch is versioned as **SrvSurvey-XP 2.1.3.0-rc.77.32**. Its development tag
-is `xp2-v2.1.3.0-rc.77.32`, package manifests use `SrvSurvey.XP`, and distributable
-filenames begin with `SrvSurvey-XP-2.1.3.0-rc.77.32`. The assembly
+The branch is versioned as **SrvSurvey-XP 2.1.3.0-rc.77.33**. Its development tag
+is `xp2-v2.1.3.0-rc.77.33`, package manifests use `SrvSurvey.XP`, and distributable
+filenames begin with `SrvSurvey-XP-2.1.3.0-rc.77.33`. The assembly
 `FileVersion` remains numeric at `2.1.3.0` for Windows compatibility.
 
 RC51 is the permanent legacy update anchor. Its release index is schema 1 and
@@ -210,6 +210,39 @@ network connection. **Available release notes** continues to show the newer
 release returned by an update check. **Copy details**, beside the installed
 version, copies the app version, selected release channel, OS description,
 OS/app architectures, and .NET runtime for bug reports.
+
+## Journal compatibility: Law and Disorder
+
+The 2026-12-09 compatibility baseline is
+[ed-journal-schemas commit 1d8bf3d](https://github.com/jixxed/ed-journal-schemas/commit/1d8bf3d2b9d6e4591e59ec43afdc8ef232693c55).
+The comparison starts at `e4976b5f`, before the Law and Disorder schema changes.
+`LawAndDisorderJournalTests` uses synthetic events covering all 12 affected
+event types through live monitoring, startup reads, historical reads, quest
+payload resolution, and Inara mapping.
+
+- `CommitCrime` and `CrimeVictim` retain their new `Jurisdictions` arrays,
+  including faction/power IDs and localized names. `CrimeConfirm` and
+  `CrimeBountyPayoff` pass through the journal reader like other events.
+- `ShipTargeted` retains the global and unconfirmed local fine/bounty fields.
+- `Statistics` retains the new crime, piracy, and separate stolen/illegal-goods
+  statistics. Inara receives the current statistics without requiring the
+  removed smuggling fields.
+- `Loadout`, `MassModuleStore`, `ModuleRetrieve`, `ModuleStore`, `StoredModules`,
+  and `StoredShips` accept the removal of `Hot`. Inara's stored-ship and
+  stored-module snapshots omit unavailable `isHot` values and preserve explicit
+  values from older journals.
+
+`CrimeBountyPayoff` identifies cleared liabilities but supplies no total payment
+amount. Inara credit reconstruction pauses after this event so later activity
+cannot upload the pre-payment balance. It resumes when `LoadGame.Credits` or
+`CarrierBankTransfer.PlayerBalance` supplies an authoritative balance. Crime
+notices and confirmation events do not debit credits; older `PayBounties`,
+`PayFines`, and `PayLegacyFines` events still apply their explicit `Amount`.
+Multicrew activity remains excluded from the local commander's balance.
+
+Unknown events and additional fields remain valid journal data. The envelope
+keeps the original JSON and full payload, while projections consume the fields
+they need. Do not add a strict schema allowlist to the runtime reader.
 
 ## Regression contract
 
