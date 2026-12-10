@@ -6,6 +6,25 @@ namespace SrvSurvey.Desktop.Tests.ViewModels;
 
 public sealed class StationInfoViewModelTests
 {
+    /// <summary>Current and historical legal contacts remain visible when the provider reports them.</summary>
+    [Theory]
+    [InlineData("Record Cleaner", "Record Cleaner")]
+    [InlineData("UnderworldContact", "Record Cleaner")]
+    [InlineData("underworldcontact", "Record Cleaner")]
+    [InlineData("Interstellar Factors", "Interstellar Factors")]
+    [InlineData("Interstellar Factors Contact", "Interstellar Factors")]
+    public async Task ReportedLegalContactAppearsInStationServices(string service, string expected)
+    {
+        SystemSummary summary = Summary();
+        SystemStationSummary station = summary.Stations.Single(item => item.Name == "Raven Port");
+        using var viewModel = new StationInfoViewModel(
+            new FakeSummaryClient(summary with { Stations = [station with { Services = [service] }] })
+        );
+        await viewModel.UpdateCurrentSystemAsync("Test", 42);
+        viewModel.UpdateStatus(Status("Raven Port", GuiFocus.ExternalPanel));
+        Assert.Equal([expected], viewModel.RelevantServices);
+    }
+
     [Fact]
     public async Task SelectedStationUsesLegacyPanelGateAndPresentsDetails()
     {

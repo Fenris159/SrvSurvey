@@ -1147,6 +1147,9 @@ public sealed partial class JournalDirectoryMonitor
             }
             else if (statusResult.Error is not null)
             {
+                // Retry restored content even if its metadata matches the last
+                // successful read, while retaining that read's status and hash.
+                statusFileStamp = null;
                 consecutiveStatusReadFailures++;
                 if (consecutiveStatusReadFailures >= StatusReadFailureReportThreshold && !statusReadFailureReported)
                 {
@@ -1155,9 +1158,15 @@ public sealed partial class JournalDirectoryMonitor
                 }
             }
         }
+        else if (statusStampState == CompanionFileStampState.Error)
+        {
+            // Metadata errors are already reported by GetCompanionFileStamp.
+            // Retry the last snapshot and signal recovery after a successful read.
+            statusFileStamp = null;
+            statusReadFailureReported = true;
+        }
         else if (statusStampState == CompanionFileStampState.Missing)
         {
-            readErrorRecovered = ResetStatusReadFailure();
             statusFileStamp = null;
         }
 

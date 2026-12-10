@@ -560,6 +560,147 @@ public sealed partial class JournalDirectoryMonitorTests : IDisposable
         Assert.True(recovered.HasChanges);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PollRecoversAfterEmptyStatusWhenMetadataMatchesLastGoodRead(bool sameSnapshot)
+    {
+        Directory.CreateDirectory(temporaryDirectory);
+        string statusPath = Path.Combine(temporaryDirectory, StatusFileReader.FileName);
+        const string zeroFlagsStatus = """{ "timestamp":"2026-12-10T12:00:00Z", "event":"Status", "Flags":0 }""";
+        await File.WriteAllTextAsync(statusPath, zeroFlagsStatus + "\r\n");
+        var observedTime = new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
+        var lastGoodStamp = new JournalDirectoryMonitor.CompanionFileStamp(69, observedTime, observedTime);
+        bool statusIsEmpty = false;
+        var monitor = new JournalDirectoryMonitor(
+            temporaryDirectory,
+            targetFrontierId: null,
+            path =>
+            {
+                if (Path.GetFileName(path) != StatusFileReader.FileName)
+                {
+                    return default;
+                }
+
+                JournalDirectoryMonitor.CompanionFileStamp observedStamp = statusIsEmpty
+                    ? lastGoodStamp with
+                    {
+                        Length = 0,
+                    }
+                    : lastGoodStamp;
+                return new JournalDirectoryMonitor.CompanionFileStampReadResult(observedStamp, Error: null);
+            }
+        );
+
+        JournalMonitorUpdate initial = await monitor.PollAsync();
+        Assert.NotNull(initial.Status);
+        Assert.Equal("Status", initial.Status.EventName);
+        Assert.Equal(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero), initial.Status.Timestamp);
+        Assert.Equal(StatusFlags.None, initial.Status.Flags);
+        Assert.Equal(StatusFlags2.None, initial.Status.Flags2);
+        Assert.Empty(initial.Status.Pips);
+
+        statusIsEmpty = true;
+        await File.WriteAllTextAsync(statusPath, string.Empty);
+        Assert.Empty((await monitor.PollAsync()).Errors);
+        JournalMonitorUpdate failure = await monitor.PollAsync();
+        Assert.Contains("after 3 attempts", Assert.Single(failure.Errors));
+        Assert.Same(initial.Status, monitor.CurrentStatus);
+
+        await File.WriteAllTextAsync(
+            statusPath,
+            (sameSnapshot ? zeroFlagsStatus : """{ "timestamp":"2026-12-10T12:00:00Z", "event":"Status", "Flags":1 }""")
+                + "\r\n"
+        );
+        statusIsEmpty = false;
+        JournalMonitorUpdate recovered = await monitor.PollAsync();
+
+        Assert.True(recovered.StatusReadErrorRecovered);
+        Assert.True(recovered.HasChanges);
+        Assert.Empty(recovered.Errors);
+        Assert.Equal(sameSnapshot ? StatusFlags.None : StatusFlags.Docked, monitor.CurrentStatus?.Flags);
+        if (sameSnapshot)
+        {
+            Assert.Null(recovered.Status);
+            Assert.Same(initial.Status, monitor.CurrentStatus);
+        }
+        else
+        {
+            Assert.Equal(StatusFlags.Docked, recovered.Status?.Flags);
+        }
+
+        JournalMonitorUpdate idle = await monitor.PollAsync();
+        Assert.False(idle.HasChanges);
+        Assert.False(idle.StatusReadErrorRecovered);
+    }
+
+    /// <summary>A metadata failure clears its warning after the same status snapshot becomes readable again.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PollRecoversAfterStatusMetadataErrorWithAnUnchangedSnapshot(bool missingBeforeRecovery)
+    {
+        Directory.CreateDirectory(temporaryDirectory);
+        await File.WriteAllTextAsync(
+            Path.Combine(temporaryDirectory, StatusFileReader.FileName),
+            """{ "timestamp":"2026-12-10T12:00:00Z", "event":"Status", "Flags":0 }""" + "\r\n"
+        );
+        var observedTime = new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
+        var stamp = new JournalDirectoryMonitor.CompanionFileStamp(69, observedTime, observedTime);
+        bool metadataUnavailable = false;
+        bool statusMissing = false;
+        const string error = "Status.json metadata is unavailable.";
+        var monitor = new JournalDirectoryMonitor(
+            temporaryDirectory,
+            targetFrontierId: null,
+            path =>
+            {
+                if (Path.GetFileName(path) != StatusFileReader.FileName)
+                {
+                    return default;
+                }
+                if (statusMissing)
+                {
+                    return default;
+                }
+                return metadataUnavailable
+                    ? new JournalDirectoryMonitor.CompanionFileStampReadResult(Stamp: null, error)
+                    : new JournalDirectoryMonitor.CompanionFileStampReadResult(stamp, Error: null);
+            }
+        );
+        JournalMonitorUpdate initial = await monitor.PollAsync();
+        Assert.Equal(StatusFlags.None, initial.Status?.Flags);
+
+        metadataUnavailable = true;
+        JournalMonitorUpdate failed = await monitor.PollAsync();
+        Assert.Equal(error, Assert.Single(failed.Errors));
+        Assert.False(failed.StatusReadErrorRecovered);
+        Assert.Same(initial.Status, monitor.CurrentStatus);
+        Assert.Empty((await monitor.PollAsync()).Errors);
+
+        metadataUnavailable = false;
+        if (missingBeforeRecovery)
+        {
+            statusMissing = true;
+            JournalMonitorUpdate missing = await monitor.PollAsync();
+            Assert.False(missing.StatusReadErrorRecovered);
+            Assert.False(missing.HasChanges);
+            Assert.Empty(missing.Errors);
+            Assert.Same(initial.Status, monitor.CurrentStatus);
+            Assert.False((await monitor.PollAsync()).StatusReadErrorRecovered);
+            statusMissing = false;
+        }
+        JournalMonitorUpdate recovered = await monitor.PollAsync();
+        Assert.True(recovered.StatusReadErrorRecovered);
+        Assert.True(recovered.HasChanges);
+        Assert.Empty(recovered.Errors);
+        Assert.Null(recovered.Status);
+        Assert.Same(initial.Status, monitor.CurrentStatus);
+        JournalMonitorUpdate idle = await monitor.PollAsync();
+        Assert.False(idle.StatusReadErrorRecovered);
+        Assert.False(idle.HasChanges);
+    }
+
     [Fact]
     public async Task PollReportsCompanionStampFailuresOnceUntilRecovery()
     {

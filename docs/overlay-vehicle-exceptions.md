@@ -8,15 +8,22 @@ Colonization defaults to allowing Small, Medium and Large ships, with every entr
 
 The shared registry applies a distinct VehicleExcluded presentation reason, preserving domain intent and user visibility toggles. This affects separate/combined windows and the registry render sources used for stream/VR. Offline position previews do not use that runtime gate. A panel shared by multiple settings categories must be allowed by each. Global settings control the panels assigned to Global (Status & utilities); the Flight warning retains its existing Exploration settings ownership.
 
+Legacy allow lists inherit Copperhead from their previous Other / unknown selection.
+Reads normalize this in memory; the next explicit save persists the inherited choices.
+Each category's array carries its own metadata object marking migration, so profile
+sync transfers the choices and marker together as one atomic value. Later
+Copperhead selections remain independent, including exclusions while unknown stays
+allowed. Empty lists, missing-category defaults and other ship choices are preserved.
+
 Firegroups retains its stable PlotMiningFiregroups identity, shortcut and commander settings. Existing custom placements remain intact; new/default placement is right/bottom with an eight-pixel margin. Firegroup bindings follow Status.json's current group for the identified boarded ship's saved loadout configuration, independently of mining-session and supercruise notification preferences. Firegroups now has its own settings and exceptions window; see [the Firegroups workspace](firegroups-workspace.md). Notifications retain their existing mining-only rules.
 
 ## Catalog sources
 
-Catalog verified 2026-10-20: 49 ship types plus Nomad, Scarab SRV, Scorpion, Rhino, Fighters, On foot and Other / unknown. Journal symbols come from [EDCD FDevIDs shipyard.csv](https://github.com/EDCD/FDevIDs/blob/master/shipyard.csv); ship sizes and display names come from [EDCD coriolis-data ship definitions](https://github.com/EDCD/coriolis-data/tree/master/ships). The newer Lynx Highliner is Medium per [Frontier's official update announcement](https://steamcommunity.com/app/359320/announcements/). The Anaconda Mk II is Large per the pinned [EDSY reference data](research/anaconda-mkii-reference-data-2026-10-20.md). No runtime download is required; unknown future types use the explicit fallback entry until the catalog is updated.
+Catalog verified 2026-12-10: 50 ship types plus Nomad, Scarab SRV, Scorpion, Rhino, Fighters, On foot and Other / unknown. Journal symbols come from [EDCD FDevIDs shipyard.csv](https://github.com/EDCD/FDevIDs/blob/master/shipyard.csv); ship sizes and display names come from [EDCD coriolis-data ship definitions](https://github.com/EDCD/coriolis-data/tree/master/ships). The newer Lynx Highliner is Medium per [Frontier's official update announcement](https://steamcommunity.com/app/359320/announcements/). The Anaconda Mk II is Large per the pinned [EDSY reference data](research/anaconda-mkii-reference-data-2026-10-20.md). Copperhead (`MediumSmuggler01`) is Medium per the [Law and Disorder source audit](research/law-and-disorder-edcd-2026-12-10.md). No runtime download is required; unknown future types use the explicit fallback entry until the catalog is updated.
 
 ## Validation
 
-All 18 focused vehicle-exception checks pass. They cover boarded vehicle versus mothership selection, on-foot/fighter precedence, recent ship symbols, persistence, all/none selection, category isolation, registry visibility restoration and compact vertical presentation. The Colonization regression verifies unchecked Vessel / Vehicle defaults, both panels hiding on foot despite retained Docked flags, restoration when boarding, and saved overrides surviving restart. Headless dialog and overlay rendering supplement source checks; live gameplay remains a user validation step.
+Focused vehicle-exception checks cover boarded vehicle versus mothership selection, on-foot/fighter precedence, recent ship symbols, persistence, all/none selection, category isolation, registry visibility restoration and compact vertical presentation. Copperhead regressions cover inherited legacy choices and later exclusions surviving restart; a two-device profile merge and backup round-trip cover migration state staying with each category. The Colonization regression verifies unchecked Vessel / Vehicle defaults, both panels hiding on foot despite retained Docked flags, restoration when boarding, and saved overrides surviving restart. Headless dialog and overlay rendering supplement source checks; live gameplay remains a user validation step.
 
 ## Standards review
 

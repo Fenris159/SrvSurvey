@@ -51,6 +51,17 @@ internal sealed class InaraCreditTracker
             return;
         }
 
+        if (eventName == "CrimeBountyPayoff")
+        {
+            // Law and Disorder records the liabilities cleared per jurisdiction,
+            // but no total credits charged. Do not guess a payment from those
+            // debts or keep publishing the pre-payment balance. Resume at the
+            // next authoritative LoadGame or CarrierBankTransfer balance.
+            credits = null;
+            HasUnreportedChanges = false;
+            return;
+        }
+
         if (TryObserveExactBalance(entry, eventName) || !credits.HasValue)
         {
             return;

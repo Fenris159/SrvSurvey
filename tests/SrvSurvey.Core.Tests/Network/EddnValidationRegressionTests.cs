@@ -7,6 +7,44 @@ namespace SrvSurvey.Core.Tests.Network;
 [Trait("Category", "JournalUploadScenario")]
 public sealed class EddnValidationRegressionTests
 {
+    /// <summary>Public criminal-system data survives journal sanitization while personal legal status is removed.</summary>
+    [Theory]
+    [InlineData("$GALAXY_MAP_SECURITY_low_criminal;")]
+    [InlineData("$GALAXY_MAP_SECURITY_medium_criminal;")]
+    [InlineData("$GALAXY_MAP_SECURITY_high_criminal;")]
+    [InlineData("$GALAXY_MAP_INFO_state_lawless;")]
+    public void CriminalSecurityValuesArePublishedWithoutPersonalBounties(string security)
+    {
+        JObject raw = Station("FSDJump", 128000001);
+        raw["SystemGovernment"] = "$government_Anarchy;";
+        raw["SystemGovernment_Localised"] = "Criminal";
+        raw["SystemSecurity"] = security;
+        raw["Wanted"] = true;
+        raw["Bounty"] = 20000;
+        Assert.True(
+            EddnMessageSanitizer.tryBuildJournal(raw, Context(), out EddnPreparedMessage? prepared, out string reason),
+            reason
+        );
+        Assert.Equal("https://eddn.edcd.io/schemas/journal/1", prepared!.schemaRef);
+        Assert.Equal(security, prepared.message.Value<string>("SystemSecurity"));
+        Assert.Equal("$government_Anarchy;", prepared.message.Value<string>("SystemGovernment"));
+        Assert.Null(prepared.message["SystemGovernment_Localised"]);
+        Assert.Null(prepared.message["Wanted"]);
+        Assert.Null(prepared.message["Bounty"]);
+    }
+
+    /// <summary>Commander crime events are not among EDDN's supported public journal messages.</summary>
+    [Theory]
+    [InlineData("CommitCrime")]
+    [InlineData("CrimeVictim")]
+    [InlineData("CrimeConfirm")]
+    [InlineData("CrimeBountyPayoff")]
+    [InlineData("ShipTargeted")]
+    public void PersonalLawAndDisorderEventsAreNotPublished(string eventName)
+    {
+        Assert.False(EddnMessageSanitizer.tryBuildJournal(Station(eventName, 128000001), Context(), out _, out _));
+    }
+
     [Theory]
     [InlineData("Location")]
     [InlineData("Docked")]

@@ -17,10 +17,12 @@ The checked-in catalog is a filtered snapshot of [EDCD FDevIDs outfitting.csv](h
 ## Visibility and compatibility
 
 The [EDSY module snapshot](ship-module-data.md) now supplements the curated
-catalogue with hardpoint and active-utility names and resolves MercGear names
+catalogue with hardpoint and supported-utility names and resolves MercGear names
 from source-confirmed engineering blueprints when localized names are absent.
-The current EDSY snapshot has no additional ordinary hardpoint/active-utility
-symbols beyond those already covered. Hangars and passive internals remain
+The Law and Disorder refresh adds Scanner Scrambler, Manifest Scan Neutraliser
+and the three FSD Destabiliser Mine Launcher sizes to equipped-module choices.
+Scanner Scrambler remains offered for profile assignments while its in-game
+Fire Groups eligibility awaits live verification. Hangars and passive internals remain
 excluded. The complete ship loadout is retained separately for SLEF export;
 firegroups filtering never removes modules from that export.
 

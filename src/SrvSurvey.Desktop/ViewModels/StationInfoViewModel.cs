@@ -21,6 +21,7 @@ public sealed class StationInfoViewModel : INotifyPropertyChanged, IDisposable
         "Vista Genomics",
         "Search and Rescue",
         "Interstellar Factors",
+        "Record Cleaner",
         "Material Trader",
         "Black Market",
         "Technology Broker",
@@ -478,9 +479,16 @@ public sealed class StationInfoViewModel : INotifyPropertyChanged, IDisposable
             return;
         }
 
-        var services = InterestingServices
-            .Where(service => station.Services.Contains(service, StringComparer.OrdinalIgnoreCase))
-            .ToList();
+        var availableServices = new HashSet<string>(station.Services, StringComparer.OrdinalIgnoreCase);
+        if (availableServices.Contains("UnderworldContact"))
+        {
+            availableServices.Add("Record Cleaner");
+        }
+        if (availableServices.Contains("Interstellar Factors Contact"))
+        {
+            availableServices.Add("Interstellar Factors");
+        }
+        var services = InterestingServices.Where(availableServices.Contains).ToList();
         if (string.Equals(station.Government, "Engineer", StringComparison.OrdinalIgnoreCase))
         {
             services.Add("Engineer");

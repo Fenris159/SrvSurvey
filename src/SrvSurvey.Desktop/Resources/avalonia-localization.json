@@ -7885,6 +7885,10 @@
       "translation": "Kupfer"
     },
     {
+      "source": "Copperhead",
+      "translation": "Copperhead"
+    },
+    {
       "source": "Copy MarketID",
       "translation": "MarketID kopieren"
     },
@@ -15479,6 +15483,10 @@
     {
       "source": "Interstellar Factors",
       "translation": "Interstellare Faktoren"
+    },
+    {
+      "source": "Interstellar Factors Contact",
+      "translation": "Interstellar Factors Contact"
     },
     {
       "source": "Invalid overlay layout data at '{0}': {1}",
@@ -24911,6 +24919,10 @@
     {
       "source": "Reconstructing exploration history before creating verified backups...",
       "translation": "Rekonstruktion des Erkundungsverlaufs vor der Erstellung verifizierter Backups ..."
+    },
+    {
+      "source": "Record Cleaner",
+      "translation": "Strafregisterbereiniger"
     },
     {
       "source": "Record material collection surveys",
@@ -35893,6 +35905,10 @@
       "translation": "Verstehen Sie den Live-Commander-Status, die Multi-Commander-Auswahl und den Unterschied zwischen aktuellen Sitzungs- und historischen Daten."
     },
     {
+      "source": "UnderworldContact",
+      "translation": "UnderworldContact"
+    },
+    {
       "source": "Undiscovered",
       "translation": "Unentdeckt"
     },
@@ -40203,6 +40219,10 @@
     {
       "source": "medium",
       "translation": "mittel"
+    },
+    {
+      "source": "mediumsmuggler01",
+      "translation": "mediumsmuggler01"
     },
     {
       "source": "mediumtransport01",
@@ -51295,6 +51315,10 @@
       "translation": "cobre"
     },
     {
+      "source": "Copperhead",
+      "translation": "Copperhead"
+    },
+    {
       "source": "Copy MarketID",
       "translation": "Copiar ID de mercado"
     },
@@ -58889,6 +58913,10 @@
     {
       "source": "Interstellar Factors",
       "translation": "Factores interestelares"
+    },
+    {
+      "source": "Interstellar Factors Contact",
+      "translation": "Interstellar Factors Contact"
     },
     {
       "source": "Invalid overlay layout data at '{0}': {1}",
@@ -68321,6 +68349,10 @@
     {
       "source": "Reconstructing exploration history before creating verified backups...",
       "translation": "Reconstruyendo el historial de exploración antes de crear copias de seguridad verificadas..."
+    },
+    {
+      "source": "Record Cleaner",
+      "translation": "Limpiador de antecedentes"
     },
     {
       "source": "Record material collection surveys",
@@ -79303,6 +79335,10 @@
       "translation": "Comprenda el estado de Commander en vivo, la selección de múltiples Commander y la diferencia entre los datos históricos y de la sesión actual."
     },
     {
+      "source": "UnderworldContact",
+      "translation": "UnderworldContact"
+    },
+    {
       "source": "Undiscovered",
       "translation": "no descubierto"
     },
@@ -83613,6 +83649,10 @@
     {
       "source": "medium",
       "translation": "medio"
+    },
+    {
+      "source": "mediumsmuggler01",
+      "translation": "mediumsmuggler01"
     },
     {
       "source": "mediumtransport01",
@@ -94705,6 +94745,10 @@
       "translation": "cuivre"
     },
     {
+      "source": "Copperhead",
+      "translation": "Copperhead"
+    },
+    {
       "source": "Copy MarketID",
       "translation": "Copier l'ID du marché"
     },
@@ -102299,6 +102343,10 @@
     {
       "source": "Interstellar Factors",
       "translation": "Facteurs interstellaires"
+    },
+    {
+      "source": "Interstellar Factors Contact",
+      "translation": "Interstellar Factors Contact"
     },
     {
       "source": "Invalid overlay layout data at '{0}': {1}",
@@ -111731,6 +111779,10 @@
     {
       "source": "Reconstructing exploration history before creating verified backups...",
       "translation": "Reconstruire l'historique d'exploration avant de créer des sauvegardes vérifiées..."
+    },
+    {
+      "source": "Record Cleaner",
+      "translation": "Effaceur de casier judiciaire"
     },
     {
       "source": "Record material collection surveys",
@@ -122713,6 +122765,10 @@
       "translation": "Comprenez l'état en direct du Commander, la sélection multi-Commandant et la différence entre la session en cours et les données historiques."
     },
     {
+      "source": "UnderworldContact",
+      "translation": "UnderworldContact"
+    },
+    {
       "source": "Undiscovered",
       "translation": "Inconnu"
     },
@@ -127023,6 +127079,10 @@
     {
       "source": "medium",
       "translation": "moyen"
+    },
+    {
+      "source": "mediumsmuggler01",
+      "translation": "mediumsmuggler01"
     },
     {
       "source": "mediumtransport01",
@@ -138115,6 +138175,10 @@
       "translation": "cobre"
     },
     {
+      "source": "Copperhead",
+      "translation": "Copperhead"
+    },
+    {
       "source": "Copy MarketID",
       "translation": "Copiar MarketID"
     },
@@ -145709,6 +145773,10 @@
     {
       "source": "Interstellar Factors",
       "translation": "Fatores Interestelares"
+    },
+    {
+      "source": "Interstellar Factors Contact",
+      "translation": "Interstellar Factors Contact"
     },
     {
       "source": "Invalid overlay layout data at '{0}': {1}",
@@ -155141,6 +155209,10 @@
     {
       "source": "Reconstructing exploration history before creating verified backups...",
       "translation": "Reconstruindo o histórico de exploração antes de criar backups verificados..."
+    },
+    {
+      "source": "Record Cleaner",
+      "translation": "Limpador de antecedentes"
     },
     {
       "source": "Record material collection surveys",
@@ -166123,6 +166195,10 @@
       "translation": "Entenda o estado do Commander ao vivo, a seleção de vários Commanders e a diferença entre a sessão atual e os dados históricos."
     },
     {
+      "source": "UnderworldContact",
+      "translation": "UnderworldContact"
+    },
+    {
       "source": "Undiscovered",
       "translation": "Não descoberto"
     },
@@ -170433,6 +170509,10 @@
     {
       "source": "medium",
       "translation": "médio"
+    },
+    {
+      "source": "mediumsmuggler01",
+      "translation": "mediumsmuggler01"
     },
     {
       "source": "mediumtransport01",
@@ -181525,6 +181605,10 @@
       "translation": "медь"
     },
     {
+      "source": "Copperhead",
+      "translation": "Copperhead"
+    },
+    {
       "source": "Copy MarketID",
       "translation": "Копировать MarketID"
     },
@@ -189119,6 +189203,10 @@
     {
       "source": "Interstellar Factors",
       "translation": "Межзвездные факторы"
+    },
+    {
+      "source": "Interstellar Factors Contact",
+      "translation": "Interstellar Factors Contact"
     },
     {
       "source": "Invalid overlay layout data at '{0}': {1}",
@@ -198551,6 +198639,10 @@
     {
       "source": "Reconstructing exploration history before creating verified backups...",
       "translation": "Восстановление истории исследований перед созданием проверенных резервных копий..."
+    },
+    {
+      "source": "Record Cleaner",
+      "translation": "Чистильщик досье"
     },
     {
       "source": "Record material collection surveys",
@@ -209533,6 +209625,10 @@
       "translation": "Ознакомьтесь с текущим состоянием Commander, выбором нескольких Commander и разницей между данными текущего сеанса и историческими данными."
     },
     {
+      "source": "UnderworldContact",
+      "translation": "UnderworldContact"
+    },
+    {
       "source": "Undiscovered",
       "translation": "Неоткрытый"
     },
@@ -213843,6 +213939,10 @@
     {
       "source": "medium",
       "translation": "средний"
+    },
+    {
+      "source": "mediumsmuggler01",
+      "translation": "mediumsmuggler01"
     },
     {
       "source": "mediumtransport01",
@@ -224935,6 +225035,10 @@
       "translation": "铜"
     },
     {
+      "source": "Copperhead",
+      "translation": "Copperhead"
+    },
+    {
       "source": "Copy MarketID",
       "translation": "复制市场ID"
     },
@@ -232529,6 +232633,10 @@
     {
       "source": "Interstellar Factors",
       "translation": "星际因素"
+    },
+    {
+      "source": "Interstellar Factors Contact",
+      "translation": "Interstellar Factors Contact"
     },
     {
       "source": "Invalid overlay layout data at '{0}': {1}",
@@ -241961,6 +242069,10 @@
     {
       "source": "Reconstructing exploration history before creating verified backups...",
       "translation": "在创建经过验证的备份之前重建探索历史记录..."
+    },
+    {
+      "source": "Record Cleaner",
+      "translation": "犯罪记录清除者"
     },
     {
       "source": "Record material collection surveys",
@@ -252943,6 +253055,10 @@
       "translation": "了解实时 Commander 状态、多 Commander 选择以及当前会话和历史数据之间的差异。"
     },
     {
+      "source": "UnderworldContact",
+      "translation": "UnderworldContact"
+    },
+    {
       "source": "Undiscovered",
       "translation": "未被发现"
     },
@@ -257253,6 +257369,10 @@
     {
       "source": "medium",
       "translation": "中等"
+    },
+    {
+      "source": "mediumsmuggler01",
+      "translation": "mediumsmuggler01"
     },
     {
       "source": "mediumtransport01",
@@ -268345,6 +268465,10 @@
       "translation": "* COPPER >>>!"
     },
     {
+      "source": "Copperhead",
+      "translation": "* COPPERHEAD >>>!"
+    },
+    {
       "source": "Copy MarketID",
       "translation": "* COPY MARKETID >>>!"
     },
@@ -275939,6 +276063,10 @@
     {
       "source": "Interstellar Factors",
       "translation": "* INTERSTELLAR FACTORS >>>!"
+    },
+    {
+      "source": "Interstellar Factors Contact",
+      "translation": "* INTERSTELLAR FACTORS CONTACT >>>!"
     },
     {
       "source": "Invalid overlay layout data at '{0}': {1}",
@@ -285371,6 +285499,10 @@
     {
       "source": "Reconstructing exploration history before creating verified backups...",
       "translation": "* RECONSTRUCTING EXPLORATION HISTORY BEFORE CREATING VERIFIED BACKUPS... >>>!"
+    },
+    {
+      "source": "Record Cleaner",
+      "translation": "* RECORD CLEANER >>>!"
     },
     {
       "source": "Record material collection surveys",
@@ -296353,6 +296485,10 @@
       "translation": "* UNDERSTAND THE LIVE COMMANDER STATE, MULTI-COMMANDER SELECTION, AND THE DIFFERENCE BETWEEN CURRENT-SESSION AND HISTORICAL DATA. >>>!"
     },
     {
+      "source": "UnderworldContact",
+      "translation": "* UNDERWORLDCONTACT >>>!"
+    },
+    {
       "source": "Undiscovered",
       "translation": "* UNDISCOVERED >>>!"
     },
@@ -300663,6 +300799,10 @@
     {
       "source": "medium",
       "translation": "* MEDIUM >>>!"
+    },
+    {
+      "source": "mediumsmuggler01",
+      "translation": "* MEDIUMSMUGGLER01 >>>!"
     },
     {
       "source": "mediumtransport01",
