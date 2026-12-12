@@ -4,6 +4,37 @@ namespace SrvSurvey.Core.Tests.Frontier;
 
 public sealed class FrontierCapiSnapshotParserTests
 {
+    /// <summary>Verifies the website's overlapping profile shape keeps its root-level capabilities and statistics.</summary>
+    [Fact]
+    public void ParsesWebsiteCommanderFleetAndRootCapabilities()
+    {
+        const string json = """
+            {
+              "commander":{"id":123,"name":"Fenris","credits":42,"debt":3,"currentShipId":1,
+                "rank":{"combat":1},"stats":[{"name":"wealth","balance":42}]},
+              "lastSystem":{"id":1,"name":"Sol"},
+              "ship":{"id":1,"name":"cobramkiii"},
+              "ships":{"1":{"id":1,"name":"cobramkiii"},"2":{"id":2,"name":"sidewinder"}},
+              "capabilities":{"Horizons":true,"AllowCobraMkIV":false}
+            }
+            """;
+
+        FrontierAccountSnapshot snapshot = FrontierCapiSnapshotParser.Parse(json, null, DateTimeOffset.UnixEpoch);
+
+        Assert.Equal("Fenris", snapshot.CommanderName);
+        Assert.Equal(42, snapshot.Credits);
+        Assert.Equal(3, snapshot.Debt);
+        Assert.Equal("Sol", snapshot.LastSystem);
+        Assert.Equal(2, snapshot.Ships.Count);
+        Assert.Equal("Cobra Mk III", snapshot.CurrentShip!.Type);
+        Assert.Equal(["Horizons"], snapshot.Capabilities);
+        Assert.Contains(
+            snapshot.ProfileData!,
+            point => point.Path == "profile.commander.stats[0].balance" && point.Value == "42"
+        );
+        Assert.Null(snapshot.LastStationDetails);
+    }
+
     /// <summary>A lagging detailed ship must not retain a second current marker after CAPI reports a ship swap.</summary>
     [Fact]
     public void ConflictingCapiShipSnapshotsOnlyMarkTheSelectedFleetShipCurrent()

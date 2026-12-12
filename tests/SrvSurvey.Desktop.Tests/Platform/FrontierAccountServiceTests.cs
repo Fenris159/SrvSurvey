@@ -8,6 +8,275 @@ namespace SrvSurvey.Desktop.Tests.Platform;
 
 public sealed partial class FrontierAccountServiceTests
 {
+    private const string WebsiteCommandersJson = """
+        {
+          "commander":{"id":123,"name":"Fenris","credits":42,"debt":3,"currentShipId":1,"rank":{"combat":1}},
+          "lastSystem":{"id":1,"name":"Sol"},
+          "ship":{"id":1,"name":"cobramkiii"},
+          "ships":{"1":{"id":1,"name":"cobramkiii"},"2":{"id":2,"name":"sidewinder"}},
+          "capabilities":{"Horizons":true}
+        }
+        """;
+
+    /// <summary>Verifies an upstream profile outage can use the website endpoint without changing authorization.</summary>
+    [Theory]
+    [InlineData(500, false)]
+    [InlineData(503, false)]
+    [InlineData(418, false)]
+    [InlineData(503, true)]
+    public async Task ProfileServerFailureUsesCachedPartialWebsiteDataUntilProfileRecovers(
+        int statusCode,
+        bool oversizedBody
+    )
+    {
+        string root = Directory.CreateTempSubdirectory("SrvSurvey-profile-fallback-").FullName;
+        try
+        {
+            DateTimeOffset now = DateTimeOffset.UnixEpoch;
+            var store = new MemoryCredentialStore { Document = LinkedCredential(now) };
+            bool profileRecovered = false;
+            string serverErrorBody = oversizedBody ? new string('x', 4097) : "{\"message\":\"unavailable\"}";
+            var requests = new List<string>();
+            using FrontierAccountService service = CreateService(
+                store,
+                request =>
+                {
+                    now = now.AddSeconds(1);
+                    requests.Add(request.RequestUri!.Host + request.RequestUri.AbsolutePath);
+                    return request.RequestUri.AbsolutePath switch
+                    {
+                        "/profile" => profileRecovered
+                            ? Json(
+                                HttpStatusCode.OK,
+                                "{\"commander\":{\"id\":123,\"name\":\"Fenris\",\"credits\":84,\"rank\":{}},\"ships\":[]}"
+                            )
+                            : Json((HttpStatusCode)statusCode, serverErrorBody),
+                        "/2.0/website/user/commanders" => Json(HttpStatusCode.OK, WebsiteCommandersJson),
+                        _ => Json(HttpStatusCode.NoContent, string.Empty),
+                    };
+                },
+                root,
+                () => now
+            );
+
+            FrontierAccountSnapshot partial = await service.RefreshAsync();
+
+            Assert.Equal("companion.orerve.net/profile", requests[0]);
+            Assert.Equal("api.orerve.net/2.0/website/user/commanders", requests[1]);
+            Assert.Equal("Fenris", partial.CommanderName);
+            Assert.Equal(42, partial.Credits);
+            Assert.Equal(2, partial.Ships.Count);
+            Assert.Equal(["Horizons"], partial.Capabilities);
+            const string warning =
+                "Frontier's full profile is unavailable. Showing partial data from Frontier's website; some account and station details are missing.";
+            Assert.Equal(warning, partial.ProfileWarning);
+            FrontierAccountState cached = await service.GetStateAsync();
+            Assert.True(cached.IsLinked);
+            Assert.Equal(warning, cached.Snapshot!.ProfileWarning);
+            await Assert.ThrowsAsync<FrontierRefreshCooldownException>(() => service.RefreshAsync());
+            // Two profile requests, five optional sections, and seven daily Powerplay journals.
+            Assert.Equal(14, requests.Count);
+
+            now = now.AddMinutes(1);
+            profileRecovered = true;
+            FrontierAccountSnapshot full = await service.RefreshAsync();
+
+            Assert.Equal(84, full.Credits);
+            Assert.Equal(string.Empty, full.ProfileWarning);
+            Assert.Equal(1, requests.Count(path => path == "api.orerve.net/2.0/website/user/commanders"));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>Verifies fallback uses the rotated token after primary CAPI authentication needed a refresh.</summary>
+    [Fact]
+    public async Task WebsiteFallbackUsesTheRefreshedAuthorization()
+    {
+        DateTimeOffset now = DateTimeOffset.UnixEpoch;
+        var store = new MemoryCredentialStore { Document = LinkedCredential(now) };
+        int profileRequests = 0;
+        string? websiteToken = null;
+        using FrontierAccountService service = CreateService(
+            store,
+            request =>
+            {
+                now = now.AddSeconds(1);
+                switch (request.RequestUri!.AbsolutePath)
+                {
+                    case "/token":
+                        return Json(
+                            HttpStatusCode.OK,
+                            "{\"access_token\":\"rotated-access\",\"refresh_token\":\"rotated-refresh\",\"token_type\":\"Bearer\",\"expires_in\":14400}"
+                        );
+                    case "/profile":
+                        return Json(
+                            ++profileRequests == 1 ? HttpStatusCode.Unauthorized : HttpStatusCode.InternalServerError,
+                            "{}"
+                        );
+                    case "/2.0/website/user/commanders":
+                        websiteToken = request.Headers.Authorization!.Parameter;
+                        return Json(HttpStatusCode.OK, WebsiteCommandersJson);
+                    default:
+                        return Json(HttpStatusCode.NoContent, string.Empty);
+                }
+            },
+            now: () => now
+        );
+
+        FrontierAccountSnapshot snapshot = await service.RefreshAsync();
+
+        Assert.Equal(42, snapshot.Credits);
+        Assert.Equal("rotated-access", websiteToken);
+        Assert.Equal("rotated-refresh", store.Document.Accounts["F123"].RefreshToken);
+    }
+
+    /// <summary>Verifies a website response cannot attach another commander's profile to the selected authorization.</summary>
+    [Fact]
+    public async Task WebsiteFallbackRejectsAnotherCommander()
+    {
+        DateTimeOffset now = DateTimeOffset.UnixEpoch;
+        var store = new MemoryCredentialStore
+        {
+            Document = new FrontierCredentialDocument
+            {
+                Accounts = new Dictionary<string, FrontierAccountCredential>
+                {
+                    ["F123"] = ScopedCredential("first", now),
+                    ["F456"] = ScopedCredential("second", now),
+                },
+            },
+        };
+        using FrontierAccountService service = CreateService(
+            store,
+            request =>
+            {
+                now = now.AddSeconds(1);
+                return request.RequestUri!.AbsolutePath == "/profile"
+                    ? Json(HttpStatusCode.InternalServerError, "{}")
+                    : Json(
+                        HttpStatusCode.OK,
+                        "{\"commander\":{\"id\":456,\"name\":\"Second\",\"rank\":{}},\"ships\":[]}"
+                    );
+            },
+            now: () => now
+        );
+
+        InvalidOperationException error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.RefreshAsync()
+        );
+
+        Assert.Contains("active journal belongs to Fenris", error.Message, StringComparison.Ordinal);
+        Assert.False(store.Document.Accounts.ContainsKey("F123"));
+        Assert.Equal("second", store.Document.Accounts["F456"].AccessToken);
+    }
+
+    /// <summary>Verifies permission failures and rate limits cannot trigger an additional website request.</summary>
+    [Theory]
+    [InlineData(403)]
+    [InlineData(429)]
+    public async Task ProfileClientErrorsDoNotUseWebsiteFallback(int statusCode)
+    {
+        DateTimeOffset now = DateTimeOffset.UnixEpoch;
+        var store = new MemoryCredentialStore { Document = LinkedCredential(now) };
+        var requests = new List<string>();
+        using FrontierAccountService service = CreateService(
+            store,
+            request =>
+            {
+                requests.Add(request.RequestUri!.AbsolutePath);
+                return Json((HttpStatusCode)statusCode, "{}");
+            },
+            now: () => now
+        );
+
+        Exception? error = await Record.ExceptionAsync(() => service.RefreshAsync());
+
+        if (statusCode == 429)
+        {
+            Assert.Contains(
+                "rate limiting",
+                Assert.IsType<InvalidOperationException>(error).Message,
+                StringComparison.Ordinal
+            );
+        }
+        else
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, Assert.IsType<HttpRequestException>(error).StatusCode);
+        }
+
+        Assert.Equal(["/profile"], requests);
+    }
+
+    /// <summary>Verifies a Frontier outage reports the endpoint and safe reference without losing authorization.</summary>
+    [Theory]
+    [InlineData(
+        500,
+        "{\"status\":500,\"message\":\"Internal Server Error\",\"tag\":\"7bhchpr32cjxs\"}",
+        "7bhchpr32cjxs"
+    )]
+    [InlineData(503, "<html>Service unavailable: private-response</html>", "")]
+    [InlineData(418, "{}", "")]
+    [InlineData(502, "{\"tag\":\"unsafe reference\\nprivate-response\"}", "")]
+    public async Task ProfileOutagePreservesAuthorizationAndReportsSafeDiagnostic(
+        int statusCode,
+        string body,
+        string expectedReference
+    )
+    {
+        var now = DateTimeOffset.Parse(
+            "2026-12-12T12:00:00Z",
+            global::System.Globalization.CultureInfo.InvariantCulture
+        );
+        var store = new MemoryCredentialStore
+        {
+            Document = new FrontierCredentialDocument
+            {
+                Accounts = new Dictionary<string, FrontierAccountCredential>
+                {
+                    ["F123"] = ScopedCredential("private-access", now),
+                },
+            },
+        };
+        int requests = 0;
+        using FrontierAccountService service = CreateService(
+            store,
+            _ =>
+            {
+                requests++;
+                return Json((HttpStatusCode)statusCode, body);
+            },
+            now: () => now
+        );
+
+        HttpRequestException error = await Assert.ThrowsAsync<HttpRequestException>(() => service.RefreshAsync());
+
+        Assert.Equal((HttpStatusCode)statusCode, error.StatusCode);
+        Assert.Contains("/profile", error.Message, StringComparison.Ordinal);
+        Assert.Contains($"HTTP {statusCode}", error.Message, StringComparison.Ordinal);
+        Assert.Contains("authorization has been kept", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Refresh", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("private-", error.Message, StringComparison.Ordinal);
+        if (expectedReference.Length > 0)
+        {
+            Assert.Contains("Reference: " + expectedReference, error.Message, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.DoesNotContain("Reference:", error.Message, StringComparison.Ordinal);
+        }
+
+        FrontierAccountState state = await service.GetStateAsync();
+        Assert.True(state.IsLinked);
+        Assert.Null(state.Snapshot);
+        Assert.Equal("private-access", store.Document.Accounts["F123"].AccessToken);
+        Assert.Equal(now, state.LastCapiAttemptAt);
+        await Assert.ThrowsAsync<FrontierRefreshCooldownException>(() => service.RefreshAsync());
+        Assert.Equal(2, requests);
+    }
+
     /// <summary>Verifies that the OAuth audience supports Frontier, Steam, and Epic accounts.</summary>
     [Fact]
     public async Task AuthorizationRequestAllowsFrontierSteamAndEpicAccounts()
@@ -769,12 +1038,12 @@ public sealed partial class FrontierAccountServiceTests
                 global::System.Globalization.CultureInfo.InvariantCulture
             );
             var store = new MemoryCredentialStore { Document = LinkedCredential(now) };
-            int requestCount = 0;
+            var requests = new List<string>();
             using FrontierAccountService service = CreateService(
                 store,
-                _ =>
+                request =>
                 {
-                    requestCount++;
+                    requests.Add(request.RequestUri!.AbsolutePath);
                     return Json(HttpStatusCode.InternalServerError, "{\"message\":\"try later\"}");
                 },
                 root,
@@ -785,7 +1054,7 @@ public sealed partial class FrontierAccountServiceTests
             Assert.Equal(now, store.Document.LastCapiAttemptAt);
 
             await Assert.ThrowsAsync<FrontierRefreshCooldownException>(() => service.RefreshAsync());
-            Assert.Equal(1, requestCount);
+            Assert.Equal(["/profile", "/2.0/website/user/commanders"], requests);
         }
         finally
         {

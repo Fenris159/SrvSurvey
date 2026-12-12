@@ -92,6 +92,7 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
     private const string AuthorizationEndpoint = "https://auth.frontierstore.net/auth";
     private const string TokenEndpoint = "https://auth.frontierstore.net/token";
     private const string ProfileEndpoint = "https://companion.orerve.net/profile?language=en";
+    private const string WebsiteCommandersEndpoint = "https://api.orerve.net/2.0/website/user/commanders";
     private const string CarrierEndpoint = "https://companion.orerve.net/fleetcarrier?language=en";
     private const string SquadronEndpoint = "https://companion.orerve.net/squadron?language=en";
     private const string MarketEndpoint = "https://companion.orerve.net/market?language=en";
@@ -470,14 +471,7 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
             await cache.ClearAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        CapiResponse profile = await RequestCapiAsync(
-                ProfileEndpoint,
-                commander,
-                credential,
-                loaded.IsLegacy,
-                allowNoContent: false,
-                cancellationToken
-            )
+        CapiResponse profile = await RequestProfileAsync(commander, credential, loaded.IsLegacy, cancellationToken)
             .ConfigureAwait(false);
         credential = profile.Credential;
         DateTimeOffset fetchedAt = profile.FetchedAt;
@@ -485,7 +479,10 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
             profile.Content ?? throw new InvalidDataException("Frontier did not return commander profile data."),
             null,
             fetchedAt
-        );
+        ) with
+        {
+            ProfileWarning = profile.Warning,
+        };
         if (!commander.Matches(snapshot))
         {
             await RejectMismatchedAuthorizationAsync(commander, snapshot, loaded.IsLegacy, cancellationToken)
@@ -588,6 +585,69 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
             )
             .ConfigureAwait(false);
         return snapshot;
+    }
+
+    /// <summary>Uses Frontier's overlapping website data when the full CAPI profile is unavailable.</summary>
+    private async Task<CapiResponse> RequestProfileAsync(
+        FrontierCommanderIdentity commander,
+        FrontierAccountCredential credential,
+        bool isLegacy,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            return await RequestCapiAsync(
+                    ProfileEndpoint,
+                    commander,
+                    credential,
+                    isLegacy,
+                    allowNoContent: false,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (HttpRequestException profileError)
+            when (profileError.StatusCode is { } status && ((int)status >= 500 || (int)status == 418))
+        {
+            // The failed primary request may already have rotated its token before returning a server error.
+            FrontierCredentialDocument? document = await credentials.LoadAsync(cancellationToken).ConfigureAwait(false);
+            LoadedCredential? latest = FindCredential(document, commander);
+            if (latest?.Credential.IsLinked != true)
+            {
+                throw new InvalidOperationException("Connect your Frontier account before refreshing this page.");
+            }
+
+            try
+            {
+                CapiResponse fallback = await RequestCapiAsync(
+                        WebsiteCommandersEndpoint,
+                        commander,
+                        latest.Credential,
+                        isLegacy,
+                        allowNoContent: false,
+                        cancellationToken
+                    )
+                    .ConfigureAwait(false);
+                return fallback with
+                {
+                    Warning =
+                        "Frontier's full profile is unavailable. Showing partial data from Frontier's website; some account and station details are missing.",
+                };
+            }
+            catch (HttpRequestException fallbackError)
+                when (fallbackError.StatusCode
+                        is not HttpStatusCode.Unauthorized
+                            and not HttpStatusCode.UnprocessableEntity
+                )
+            {
+                throw new HttpRequestException(
+                    profileError.Message + " The alternate commander service also failed.",
+                    fallbackError,
+                    profileError.StatusCode
+                );
+            }
+        }
     }
 
     /// <summary>Converts optional endpoint failures into section errors while recovering any renewed credentials.</summary>
@@ -1159,8 +1219,9 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
 
             if (!response.IsSuccessStatusCode)
             {
-                string detail = await ReadBoundedStringAsync(response.Content, 4096, cancellationToken)
-                    .ConfigureAwait(false);
+                string detail = await ReadCapiErrorAsync(response.Content, cancellationToken).ConfigureAwait(false);
+                string message = CapiFailureMessage(endpoint, response.StatusCode, detail);
+                Trace.TraceWarning(message);
                 if ((int)response.StatusCode == 429)
                 {
                     TimeSpan? retry = response.Headers.RetryAfter?.Delta;
@@ -1171,12 +1232,7 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
                     );
                 }
 
-                throw new HttpRequestException(
-                    $"Frontier request failed ({(int)response.StatusCode}): "
-                        + FirstNonEmpty(detail, response.ReasonPhrase, "Unknown response"),
-                    null,
-                    response.StatusCode
-                );
+                throw new HttpRequestException(message, null, response.StatusCode);
             }
 
             if (response.StatusCode == HttpStatusCode.PartialContent)
@@ -1188,6 +1244,51 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
                 .ConfigureAwait(false);
             return new CapiResponse(credential, content, fetchedAt);
         }
+    }
+
+    /// <summary>Keeps the HTTP status authoritative when a maintenance page exceeds the diagnostic body limit.</summary>
+    private static async Task<string> ReadCapiErrorAsync(HttpContent content, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ReadBoundedStringAsync(content, 4096, cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidDataException)
+        {
+            return string.Empty;
+        }
+    }
+
+    /// <summary>Explains CAPI failures without exposing response bodies or confusing an outage with revoked OAuth.</summary>
+    private static string CapiFailureMessage(string endpoint, HttpStatusCode statusCode, string detail)
+    {
+        string message = $"Frontier CAPI request to {new Uri(endpoint).AbsolutePath} failed (HTTP {(int)statusCode}).";
+        if ((int)statusCode >= 500 || (int)statusCode == 418)
+        {
+            message +=
+                " Frontier's service is temporarily unavailable. Your authorization has been kept; try Refresh again later.";
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(detail);
+            if (
+                document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("tag", out JsonElement tag)
+                && tag.ValueKind == JsonValueKind.String
+                && tag.GetString() is { Length: > 0 and <= 128 } reference
+                && reference.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_')
+            )
+            {
+                message += " Reference: " + reference;
+            }
+        }
+        catch (JsonException)
+        {
+            // Proxies and maintenance pages can return HTML instead of Frontier's JSON error envelope.
+        }
+
+        return message;
     }
 
     private async Task<(HttpResponseMessage Response, DateTimeOffset FetchedAt)> SendCapiAsync(
@@ -2205,7 +2306,12 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
         httpClient.Dispose();
     }
 
-    private sealed record CapiResponse(FrontierAccountCredential Credential, string? Content, DateTimeOffset FetchedAt);
+    private sealed record CapiResponse(
+        FrontierAccountCredential Credential,
+        string? Content,
+        DateTimeOffset FetchedAt,
+        string Warning = ""
+    );
 
     private sealed record OptionalCapiResponse(
         FrontierAccountCredential Credential,

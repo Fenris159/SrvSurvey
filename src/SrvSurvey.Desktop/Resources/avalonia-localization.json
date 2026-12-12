@@ -12681,6 +12681,10 @@
       "translation": "Frontier CAPI-Cargo-Seed wurde nicht angewendet: {0}"
     },
     {
+      "source": "Frontier CAPI request to {0} failed (HTTP {1}).",
+      "translation": "Frontier CAPI-Anfrage an {0} fehlgeschlagen (HTTP {1})."
+    },
+    {
       "source": "Frontier Developments",
       "translation": "Frontier Entwicklungen"
     },
@@ -12805,10 +12809,6 @@
       "translation": "Der Profilcache Frontier hat kein übergeordnetes Verzeichnis."
     },
     {
-      "source": "Frontier request failed ({0}): {1}",
-      "translation": "Frontier Anfrage fehlgeschlagen ({0}): {1}"
-    },
-    {
       "source": "Frontier response exceeded the {0}-byte safety limit.",
       "translation": "Die Antwort von Frontier hat die {0}-Byte-Sicherheitsgrenze überschritten."
     },
@@ -12837,8 +12837,16 @@
       "translation": "Frontier aktualisiert {0}"
     },
     {
+      "source": "Frontier's full profile is unavailable. Showing partial data from Frontier's website; some account and station details are missing.",
+      "translation": "Das vollständige Profil von Frontier ist nicht verfügbar. Es werden Teildaten von der Website von Frontier angezeigt; Einige Konto- und Stationsdetails fehlen."
+    },
+    {
       "source": "Frontier's profile does not report modern Powerplay status. Refresh Frontier data or load a commander journal.",
       "translation": "Das Profil von Frontier meldet keinen modernen Powerplay-Status. Aktualisieren Sie Frontier Daten oder laden Sie ein Kommandantenjournal."
+    },
+    {
+      "source": "Frontier's service is temporarily unavailable. Your authorization has been kept; try Refresh again later.",
+      "translation": "Der Dienst von Frontier ist vorübergehend nicht verfügbar. Ihre Autorisierung wurde beibehalten; Versuchen Sie die Aktualisierung später noch einmal."
     },
     {
       "source": "Frutexa Metallicum",
@@ -20253,6 +20261,10 @@
       "translation": "Es ist kein {0} zum Kopieren verfügbar."
     },
     {
+      "source": "NoDisplay",
+      "translation": "Keine Anzeige"
+    },
+    {
       "source": "Nomad",
       "translation": "Nomade"
     },
@@ -25103,6 +25115,10 @@
     {
       "source": "Reference-data updates",
       "translation": "Aktualisierungen der Referenzdaten"
+    },
+    {
+      "source": "Reference: {0}",
+      "translation": "Referenz: {0}"
     },
     {
       "source": "Refined",
@@ -41397,6 +41413,10 @@
       "translation": "Tablette"
     },
     {
+      "source": "tag",
+      "translation": "Etikett"
+    },
+    {
       "source": "taxi",
       "translation": "Taxi"
     },
@@ -42041,6 +42061,10 @@
       "translation": "{0} „{1}“ bei {2}"
     },
     {
+      "source": "{0} %u",
+      "translation": "{0} %u"
+    },
+    {
       "source": "{0} (BodyID {1})",
       "translation": "{0} (BodyID {1})"
     },
@@ -42231,6 +42255,10 @@
     {
       "source": "{0} T REMAINING",
       "translation": "{0} T RESTLICH"
+    },
+    {
+      "source": "{0} The alternate commander service also failed.",
+      "translation": "{0} Der alternative Commander-Dienst ist ebenfalls fehlgeschlagen."
     },
     {
       "source": "{0} The native combined-host operations were unavailable, so separate windows remain active.",
@@ -43275,6 +43303,10 @@
     {
       "source": "{0}min",
       "translation": "{0}min"
+    },
+    {
+      "source": "{0}u{1}",
+      "translation": "{0}u{1}"
     },
     {
       "source": "{0}x",
@@ -56111,6 +56143,10 @@
       "translation": "Frontier No se aplicó semilla de carga CAPI: {0}"
     },
     {
+      "source": "Frontier CAPI request to {0} failed (HTTP {1}).",
+      "translation": "Frontier Error en la solicitud CAPI a {0} (HTTP {1})."
+    },
+    {
       "source": "Frontier Developments",
       "translation": "Frontier Novedades"
     },
@@ -56235,10 +56271,6 @@
       "translation": "La caché del perfil Frontier no tiene un directorio principal."
     },
     {
-      "source": "Frontier request failed ({0}): {1}",
-      "translation": "Frontier solicitud fallida ({0}): {1}"
-    },
-    {
       "source": "Frontier response exceeded the {0}-byte safety limit.",
       "translation": "La respuesta de Frontier superó el límite de seguridad de {0} bytes."
     },
@@ -56267,8 +56299,16 @@
       "translation": "Frontier actualizado {0}"
     },
     {
+      "source": "Frontier's full profile is unavailable. Showing partial data from Frontier's website; some account and station details are missing.",
+      "translation": "El perfil completo de Frontier no está disponible. Mostrando datos parciales del sitio web de Frontier; Faltan algunos detalles de la cuenta y de la estación."
+    },
+    {
       "source": "Frontier's profile does not report modern Powerplay status. Refresh Frontier data or load a commander journal.",
       "translation": "El perfil de Frontier no informa el estado moderno de Powerplay. Actualizar datos Frontier o cargar un diario del comandante."
+    },
+    {
+      "source": "Frontier's service is temporarily unavailable. Your authorization has been kept; try Refresh again later.",
+      "translation": "El servicio de Frontier no está disponible temporalmente. Se ha conservado su autorización; Intente Actualizar nuevamente más tarde."
     },
     {
       "source": "Frutexa Metallicum",
@@ -63683,6 +63723,10 @@
       "translation": "No hay {0} disponible para copiar."
     },
     {
+      "source": "NoDisplay",
+      "translation": "Sin pantalla"
+    },
+    {
       "source": "Nomad",
       "translation": "Nómada"
     },
@@ -68533,6 +68577,10 @@
     {
       "source": "Reference-data updates",
       "translation": "Actualizaciones de datos de referencia"
+    },
+    {
+      "source": "Reference: {0}",
+      "translation": "Referencia: {0}"
     },
     {
       "source": "Refined",
@@ -84827,6 +84875,10 @@
       "translation": "tableta"
     },
     {
+      "source": "tag",
+      "translation": "etiqueta"
+    },
+    {
       "source": "taxi",
       "translation": "taxi"
     },
@@ -85471,6 +85523,10 @@
       "translation": "{0} \"{1}\" en {2}"
     },
     {
+      "source": "{0} %u",
+      "translation": "{0} %u"
+    },
+    {
       "source": "{0} (BodyID {1})",
       "translation": "{0} (ID de cuerpo {1})"
     },
@@ -85661,6 +85717,10 @@
     {
       "source": "{0} T REMAINING",
       "translation": "{0} T RESTANTE"
+    },
+    {
+      "source": "{0} The alternate commander service also failed.",
+      "translation": "{0} El servicio de comandante alternativo también falló."
     },
     {
       "source": "{0} The native combined-host operations were unavailable, so separate windows remain active.",
@@ -86705,6 +86765,10 @@
     {
       "source": "{0}min",
       "translation": "{0}min"
+    },
+    {
+      "source": "{0}u{1}",
+      "translation": "{0}u{1}"
     },
     {
       "source": "{0}x",
@@ -99541,6 +99605,10 @@
       "translation": "Frontier Les semences de cargaison CAPI n'ont pas été appliquées : {0}"
     },
     {
+      "source": "Frontier CAPI request to {0} failed (HTTP {1}).",
+      "translation": "Frontier La demande CAPI à {0} a échoué (HTTP {1})."
+    },
+    {
       "source": "Frontier Developments",
       "translation": "Frontier Développements"
     },
@@ -99665,10 +99733,6 @@
       "translation": "Le cache de profil Frontier n'a pas de répertoire parent."
     },
     {
-      "source": "Frontier request failed ({0}): {1}",
-      "translation": "Échec de la requête Frontier ({0}) : {1}"
-    },
-    {
       "source": "Frontier response exceeded the {0}-byte safety limit.",
       "translation": "La réponse de Frontier a dépassé la limite de sécurité de {0} octets."
     },
@@ -99697,8 +99761,16 @@
       "translation": "Frontier mis à jour {0}"
     },
     {
+      "source": "Frontier's full profile is unavailable. Showing partial data from Frontier's website; some account and station details are missing.",
+      "translation": "Le profil complet de Frontier n'est pas disponible. Affichage des données partielles du site Web de Frontier ; certains détails de compte et de station sont manquants."
+    },
+    {
       "source": "Frontier's profile does not report modern Powerplay status. Refresh Frontier data or load a commander journal.",
       "translation": "Le profil de Frontier ne signale pas le statut Powerplay moderne. Actualisez les données Frontier ou chargez un journal du commandant."
+    },
+    {
+      "source": "Frontier's service is temporarily unavailable. Your authorization has been kept; try Refresh again later.",
+      "translation": "Le service de Frontier est temporairement indisponible. Votre autorisation a été conservée ; réessayez d'actualiser plus tard."
     },
     {
       "source": "Frutexa Metallicum",
@@ -107113,6 +107185,10 @@
       "translation": "Aucun {0} n'est disponible pour la copie."
     },
     {
+      "source": "NoDisplay",
+      "translation": "Aucun affichage"
+    },
+    {
       "source": "Nomad",
       "translation": "Nomade"
     },
@@ -111963,6 +112039,10 @@
     {
       "source": "Reference-data updates",
       "translation": "Mises à jour des données de référence"
+    },
+    {
+      "source": "Reference: {0}",
+      "translation": "Référence : {0}"
     },
     {
       "source": "Refined",
@@ -128257,6 +128337,10 @@
       "translation": "comprimé"
     },
     {
+      "source": "tag",
+      "translation": "étiqueter"
+    },
+    {
       "source": "taxi",
       "translation": "taxi"
     },
@@ -128901,6 +128985,10 @@
       "translation": "{0} \"{1}\" à {2}"
     },
     {
+      "source": "{0} %u",
+      "translation": "{0} %u"
+    },
+    {
       "source": "{0} (BodyID {1})",
       "translation": "{0} (ID corps {1})"
     },
@@ -129091,6 +129179,10 @@
     {
       "source": "{0} T REMAINING",
       "translation": "{0} T RESTANT"
+    },
+    {
+      "source": "{0} The alternate commander service also failed.",
+      "translation": "{0} Le service de commandant suppléant a également échoué."
     },
     {
       "source": "{0} The native combined-host operations were unavailable, so separate windows remain active.",
@@ -130135,6 +130227,10 @@
     {
       "source": "{0}min",
       "translation": "{0}min"
+    },
+    {
+      "source": "{0}u{1}",
+      "translation": "{0}u{1}"
     },
     {
       "source": "{0}x",
@@ -142971,6 +143067,10 @@
       "translation": "Frontier Semente de carga CAPI não foi aplicada: {0}"
     },
     {
+      "source": "Frontier CAPI request to {0} failed (HTTP {1}).",
+      "translation": "Frontier Falha na solicitação CAPI para {0} (HTTP {1})."
+    },
+    {
       "source": "Frontier Developments",
       "translation": "Frontier Desenvolvimentos"
     },
@@ -143095,10 +143195,6 @@
       "translation": "O cache do perfil Frontier não possui diretório pai."
     },
     {
-      "source": "Frontier request failed ({0}): {1}",
-      "translation": "Frontier solicitação falhou ({0}): {1}"
-    },
-    {
       "source": "Frontier response exceeded the {0}-byte safety limit.",
       "translation": "A resposta de Frontier excedeu o limite de segurança de {0} bytes."
     },
@@ -143127,8 +143223,16 @@
       "translation": "Frontier atualizado {0}"
     },
     {
+      "source": "Frontier's full profile is unavailable. Showing partial data from Frontier's website; some account and station details are missing.",
+      "translation": "O perfil completo de Frontier não está disponível. Mostrando dados parciais do site de Frontier; alguns detalhes da conta e da estação estão faltando."
+    },
+    {
       "source": "Frontier's profile does not report modern Powerplay status. Refresh Frontier data or load a commander journal.",
       "translation": "O perfil de Frontier não informa o status moderno do Powerplay. Atualize os dados Frontier ou carregue um diário do comandante."
+    },
+    {
+      "source": "Frontier's service is temporarily unavailable. Your authorization has been kept; try Refresh again later.",
+      "translation": "O serviço de Frontier está temporariamente indisponível. Sua autorização foi mantida; tente atualizar novamente mais tarde."
     },
     {
       "source": "Frutexa Metallicum",
@@ -150543,6 +150647,10 @@
       "translation": "Nenhum {0} está disponível para cópia."
     },
     {
+      "source": "NoDisplay",
+      "translation": "Sem exibição"
+    },
+    {
       "source": "Nomad",
       "translation": "Nômade"
     },
@@ -155393,6 +155501,10 @@
     {
       "source": "Reference-data updates",
       "translation": "Atualizações de dados de referência"
+    },
+    {
+      "source": "Reference: {0}",
+      "translation": "Referência: {0}"
     },
     {
       "source": "Refined",
@@ -171687,6 +171799,10 @@
       "translation": "comprimido"
     },
     {
+      "source": "tag",
+      "translation": "marcação"
+    },
+    {
       "source": "taxi",
       "translation": "táxi"
     },
@@ -172331,6 +172447,10 @@
       "translation": "{0} \"{1}\" em {2}"
     },
     {
+      "source": "{0} %u",
+      "translation": "{0} %u"
+    },
+    {
       "source": "{0} (BodyID {1})",
       "translation": "{0} (ID do corpo {1})"
     },
@@ -172521,6 +172641,10 @@
     {
       "source": "{0} T REMAINING",
       "translation": "{0} T RESTANTE"
+    },
+    {
+      "source": "{0} The alternate commander service also failed.",
+      "translation": "{0} O serviço de comandante alternativo também falhou."
     },
     {
       "source": "{0} The native combined-host operations were unavailable, so separate windows remain active.",
@@ -173565,6 +173689,10 @@
     {
       "source": "{0}min",
       "translation": "{0}min"
+    },
+    {
+      "source": "{0}u{1}",
+      "translation": "{0}u{1}"
     },
     {
       "source": "{0}x",
@@ -186401,6 +186529,10 @@
       "translation": "Frontier Начальное значение груза CAPI не применялось: {0}"
     },
     {
+      "source": "Frontier CAPI request to {0} failed (HTTP {1}).",
+      "translation": "Frontier Ошибка запроса CAPI к {0} (HTTP {1})."
+    },
+    {
       "source": "Frontier Developments",
       "translation": "Frontier Разработки"
     },
@@ -186525,10 +186657,6 @@
       "translation": "Кэш профиля Frontier не имеет родительского каталога."
     },
     {
-      "source": "Frontier request failed ({0}): {1}",
-      "translation": "Frontier запрос не выполнен ({0}): {1}"
-    },
-    {
       "source": "Frontier response exceeded the {0}-byte safety limit.",
       "translation": "Ответ Frontier превысил безопасный лимит в {0}-байт."
     },
@@ -186557,8 +186685,16 @@
       "translation": "Frontier обновлен {0}"
     },
     {
+      "source": "Frontier's full profile is unavailable. Showing partial data from Frontier's website; some account and station details are missing.",
+      "translation": "Полный профиль участника Frontier недоступен. Показаны частичные данные с сайта Frontier; некоторые данные об аккаунте и станции отсутствуют."
+    },
+    {
       "source": "Frontier's profile does not report modern Powerplay status. Refresh Frontier data or load a commander journal.",
       "translation": "В профиле Frontier не указан современный статус Powerplay. Обновите данные Frontier или загрузите журнал командира."
+    },
+    {
+      "source": "Frontier's service is temporarily unavailable. Your authorization has been kept; try Refresh again later.",
+      "translation": "Сервис Frontier временно недоступен. Ваше разрешение сохранено; попробуйте обновить позже."
     },
     {
       "source": "Frutexa Metallicum",
@@ -193973,6 +194109,10 @@
       "translation": "Нет {0} для копирования."
     },
     {
+      "source": "NoDisplay",
+      "translation": "НетДисплей"
+    },
+    {
       "source": "Nomad",
       "translation": "Кочевник"
     },
@@ -198823,6 +198963,10 @@
     {
       "source": "Reference-data updates",
       "translation": "Обновления справочных данных"
+    },
+    {
+      "source": "Reference: {0}",
+      "translation": "Ссылка: {0}"
     },
     {
       "source": "Refined",
@@ -215117,6 +215261,10 @@
       "translation": "планшет"
     },
     {
+      "source": "tag",
+      "translation": "ярлык"
+    },
+    {
       "source": "taxi",
       "translation": "такси"
     },
@@ -215761,6 +215909,10 @@
       "translation": "{0} \"{1}\" в {2}"
     },
     {
+      "source": "{0} %u",
+      "translation": "{0} %u"
+    },
+    {
       "source": "{0} (BodyID {1})",
       "translation": "{0} (идентификатор тела {1})"
     },
@@ -215951,6 +216103,10 @@
     {
       "source": "{0} T REMAINING",
       "translation": "{0} T ОСТАЛОСЬ"
+    },
+    {
+      "source": "{0} The alternate commander service also failed.",
+      "translation": "{0} Служба альтернативного командира также не удалась."
     },
     {
       "source": "{0} The native combined-host operations were unavailable, so separate windows remain active.",
@@ -216995,6 +217151,10 @@
     {
       "source": "{0}min",
       "translation": "{0}мин"
+    },
+    {
+      "source": "{0}u{1}",
+      "translation": "{0}u{1}"
     },
     {
       "source": "{0}x",
@@ -229831,6 +229991,10 @@
       "translation": "Frontier CAPI 货物种子未应用：{0}"
     },
     {
+      "source": "Frontier CAPI request to {0} failed (HTTP {1}).",
+      "translation": "Frontier 对 {0} 的 CAPI 请求失败 (HTTP {1})。"
+    },
+    {
       "source": "Frontier Developments",
       "translation": "Frontier 进展"
     },
@@ -229955,10 +230119,6 @@
       "translation": "Frontier 配置文件缓存没有父目录。"
     },
     {
-      "source": "Frontier request failed ({0}): {1}",
-      "translation": "Frontier 请求失败 ({0}): {1}"
-    },
-    {
       "source": "Frontier response exceeded the {0}-byte safety limit.",
       "translation": "Frontier 响应超出了 {0} 字节安全限制。"
     },
@@ -229987,8 +230147,16 @@
       "translation": "Frontier更新{0}"
     },
     {
+      "source": "Frontier's full profile is unavailable. Showing partial data from Frontier's website; some account and station details are missing.",
+      "translation": "Frontier 的完整资料不可用。显示来自Frontier网站的部分数据；一些帐户和电台详细信息丢失。"
+    },
+    {
       "source": "Frontier's profile does not report modern Powerplay status. Refresh Frontier data or load a commander journal.",
       "translation": "Frontier 的配置文件不报告现代 Powerplay 状态。刷新Frontier数据或加载指挥官日志。"
+    },
+    {
+      "source": "Frontier's service is temporarily unavailable. Your authorization has been kept; try Refresh again later.",
+      "translation": "Frontier的服务暂时不可用。您的授权已被保留；稍后再次尝试刷新。"
     },
     {
       "source": "Frutexa Metallicum",
@@ -237403,6 +237571,10 @@
       "translation": "没有 {0} 可供复制。"
     },
     {
+      "source": "NoDisplay",
+      "translation": "无显示"
+    },
+    {
       "source": "Nomad",
       "translation": "游牧者"
     },
@@ -242253,6 +242425,10 @@
     {
       "source": "Reference-data updates",
       "translation": "参考数据更新"
+    },
+    {
+      "source": "Reference: {0}",
+      "translation": "参考：{0}"
     },
     {
       "source": "Refined",
@@ -258547,6 +258723,10 @@
       "translation": "药片"
     },
     {
+      "source": "tag",
+      "translation": "标签"
+    },
+    {
       "source": "taxi",
       "translation": "出租车"
     },
@@ -259191,6 +259371,10 @@
       "translation": "{0} “{1}”位于 {2}"
     },
     {
+      "source": "{0} %u",
+      "translation": "{0} %u"
+    },
+    {
       "source": "{0} (BodyID {1})",
       "translation": "{0}（主体ID {1}）"
     },
@@ -259381,6 +259565,10 @@
     {
       "source": "{0} T REMAINING",
       "translation": "{0} 剩余"
+    },
+    {
+      "source": "{0} The alternate commander service also failed.",
+      "translation": "{0} 备用指挥官服务也失败。"
     },
     {
       "source": "{0} The native combined-host operations were unavailable, so separate windows remain active.",
@@ -260425,6 +260613,10 @@
     {
       "source": "{0}min",
       "translation": "{0}min"
+    },
+    {
+      "source": "{0}u{1}",
+      "translation": "{0}u{1}"
     },
     {
       "source": "{0}x",
@@ -273261,6 +273453,10 @@
       "translation": "* FRONTIER CAPI CARGO SEED WAS NOT APPLIED: {0} >>>!"
     },
     {
+      "source": "Frontier CAPI request to {0} failed (HTTP {1}).",
+      "translation": "* FRONTIER CAPI REQUEST TO {0} FAILED (HTTP {1}). >>>!"
+    },
+    {
       "source": "Frontier Developments",
       "translation": "* FRONTIER DEVELOPMENTS >>>!"
     },
@@ -273385,10 +273581,6 @@
       "translation": "* FRONTIER PROFILE CACHE HAS NO PARENT DIRECTORY. >>>!"
     },
     {
-      "source": "Frontier request failed ({0}): {1}",
-      "translation": "* FRONTIER REQUEST FAILED ({0}): {1} >>>!"
-    },
-    {
       "source": "Frontier response exceeded the {0}-byte safety limit.",
       "translation": "* FRONTIER RESPONSE EXCEEDED THE {0}-BYTE SAFETY LIMIT. >>>!"
     },
@@ -273417,8 +273609,16 @@
       "translation": "* FRONTIER UPDATED {0} >>>!"
     },
     {
+      "source": "Frontier's full profile is unavailable. Showing partial data from Frontier's website; some account and station details are missing.",
+      "translation": "* FRONTIER'S FULL PROFILE IS UNAVAILABLE. SHOWING PARTIAL DATA FROM FRONTIER'S WEBSITE; SOME ACCOUNT AND STATION DETAILS ARE MISSING. >>>!"
+    },
+    {
       "source": "Frontier's profile does not report modern Powerplay status. Refresh Frontier data or load a commander journal.",
       "translation": "* FRONTIER'S PROFILE DOES NOT REPORT MODERN POWERPLAY STATUS. REFRESH FRONTIER DATA OR LOAD A COMMANDER JOURNAL. >>>!"
+    },
+    {
+      "source": "Frontier's service is temporarily unavailable. Your authorization has been kept; try Refresh again later.",
+      "translation": "* FRONTIER'S SERVICE IS TEMPORARILY UNAVAILABLE. YOUR AUTHORIZATION HAS BEEN KEPT; TRY REFRESH AGAIN LATER. >>>!"
     },
     {
       "source": "Frutexa Metallicum",
@@ -280833,6 +281033,10 @@
       "translation": "* NO {0} IS AVAILABLE TO COPY. >>>!"
     },
     {
+      "source": "NoDisplay",
+      "translation": "* NODISPLAY >>>!"
+    },
+    {
       "source": "Nomad",
       "translation": "* NOMAD >>>!"
     },
@@ -285683,6 +285887,10 @@
     {
       "source": "Reference-data updates",
       "translation": "* REFERENCE-DATA UPDATES >>>!"
+    },
+    {
+      "source": "Reference: {0}",
+      "translation": "* REFERENCE: {0} >>>!"
     },
     {
       "source": "Refined",
@@ -301977,6 +302185,10 @@
       "translation": "* TABLET >>>!"
     },
     {
+      "source": "tag",
+      "translation": "* TAG >>>!"
+    },
+    {
       "source": "taxi",
       "translation": "* TAXI >>>!"
     },
@@ -302621,6 +302833,10 @@
       "translation": "* {0} \"{1}\" AT {2} >>>!"
     },
     {
+      "source": "{0} %u",
+      "translation": "* {0} %U >>>!"
+    },
+    {
       "source": "{0} (BodyID {1})",
       "translation": "* {0} (BODYID {1}) >>>!"
     },
@@ -302811,6 +303027,10 @@
     {
       "source": "{0} T REMAINING",
       "translation": "* {0} T REMAINING >>>!"
+    },
+    {
+      "source": "{0} The alternate commander service also failed.",
+      "translation": "* {0} THE ALTERNATE COMMANDER SERVICE ALSO FAILED. >>>!"
     },
     {
       "source": "{0} The native combined-host operations were unavailable, so separate windows remain active.",
@@ -303855,6 +304075,10 @@
     {
       "source": "{0}min",
       "translation": "* {0}MIN >>>!"
+    },
+    {
+      "source": "{0}u{1}",
+      "translation": "* {0}U{1} >>>!"
     },
     {
       "source": "{0}x",

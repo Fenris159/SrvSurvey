@@ -98,7 +98,11 @@ internal static class LinuxDesktopEntryRegistration
     {
         executable = ResolveExecutable(null, executable);
         Directory.CreateDirectory(applicationsDirectory);
-        string desktopFile = Path.Combine(applicationsDirectory, DesktopFileName);
+        string canonicalFile = Path.Combine(applicationsDirectory, DesktopFileName);
+        string desktopFile = mimeType is null
+            ? canonicalFile
+            : await FindIntegratedLauncherAsync(applicationsDirectory, executable, canonicalFile, cancellationToken)
+                .ConfigureAwait(false);
         // Desktop strings are unescaped before Exec arguments, so quoted path characters need both layers.
         string escapedExecutable = executable
             .Replace("\\", "\\\\\\\\", StringComparison.Ordinal)
@@ -124,7 +128,15 @@ internal static class LinuxDesktopEntryRegistration
             ];
         // GIO validates argv[0] before expanding %% escapes; env keeps percent paths in an argument.
         string commandPrefix = executable.Contains('%') ? "/usr/bin/env " : string.Empty;
-        UpdateDesktopEntry(lines, "Exec", _ => commandPrefix + $"\"{escapedExecutable}\" %u");
+        string? integratedCommand = GetDesktopEntryValue(lines, "Exec");
+        UpdateDesktopEntry(
+            lines,
+            "Exec",
+            _ =>
+                desktopFile != canonicalFile && !string.IsNullOrWhiteSpace(integratedCommand)
+                    ? WithUrlArgument(integratedCommand)
+                    : commandPrefix + $"\"{escapedExecutable}\" %u"
+        );
         UpdateDesktopEntry(lines, "TryExec", _ => executable.Replace("\\", "\\\\", StringComparison.Ordinal));
         if (mimeType is not null)
         {
@@ -141,22 +153,137 @@ internal static class LinuxDesktopEntryRegistration
                     ) + ";"
             );
         }
+        await WriteIfChangedAsync(desktopFile, existing, lines, cancellationToken).ConfigureAwait(false);
+        if (desktopFile != canonicalFile && File.Exists(canonicalFile))
+        {
+            // Keep the canonical Wayland portal identity, but advertise OAuth through only the integrated launcher.
+            string[] canonical = await File.ReadAllLinesAsync(canonicalFile, cancellationToken).ConfigureAwait(false);
+            List<string> portalEntry = [.. canonical];
+            UpdateDesktopEntry(
+                portalEntry,
+                "MimeType",
+                current =>
+                    string.Join(
+                        ';',
+                        (current ?? string.Empty)
+                            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                            .Where(value => value != mimeType)
+                    )
+            );
+            await WriteIfChangedAsync(canonicalFile, canonical, portalEntry, cancellationToken).ConfigureAwait(false);
+        }
+        return desktopFile;
+    }
+
+    /// <summary>Finds the launcher's exact installation without matching names or desktop action commands.</summary>
+    private static async Task<string> FindIntegratedLauncherAsync(
+        string directory,
+        string executable,
+        string canonicalFile,
+        CancellationToken token
+    )
+    {
+        if (File.Exists(canonicalFile))
+        {
+            string[] canonical = await File.ReadAllLinesAsync(canonicalFile, token).ConfigureAwait(false);
+            if (GetDesktopEntryValue(canonical, "NoDisplay") != "true")
+            {
+                return canonicalFile;
+            }
+        }
+        foreach (string candidate in Directory.GetFiles(directory, "*.desktop").Order(StringComparer.Ordinal))
+        {
+            if (candidate == canonicalFile || candidate.EndsWith(".frontier-auth.desktop", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            string[] entry;
+            try
+            {
+                entry = await File.ReadAllLinesAsync(candidate, token).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // An unrelated stale or unreadable launcher cannot prevent account linking.
+                continue;
+            }
+            if (
+                GetDesktopEntryValue(entry, "TryExec") == executable.Replace("\\", "\\\\", StringComparison.Ordinal)
+                && !string.IsNullOrWhiteSpace(GetDesktopEntryValue(entry, "Exec"))
+            )
+            {
+                return candidate;
+            }
+        }
+        return canonicalFile;
+    }
+
+    /// <summary>Reads only the main desktop entry, leaving action metadata independent.</summary>
+    private static string? GetDesktopEntryValue(IEnumerable<string> lines, string key)
+    {
+        bool main = false;
+        foreach (string line in lines)
+        {
+            string trimmed = line.Trim();
+            if (trimmed.StartsWith('['))
+            {
+                main = trimmed == "[Desktop Entry]";
+            }
+            int delimiter = line.IndexOf('=');
+            if (main && delimiter >= 0 && line[..delimiter].Trim() == key)
+            {
+                return line[(delimiter + 1)..].TrimStart();
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Accepts callback URLs while preserving integration arguments and escaped percent signs.</summary>
+    private static string WithUrlArgument(string command)
+    {
+        int index = 0;
+        while (index < command.Length - 1)
+        {
+            if (command[index++] != '%')
+            {
+                continue;
+            }
+            char code = command[index++];
+            if (code is 'u' or 'U')
+            {
+                return command;
+            }
+            if (code is 'f' or 'F')
+            {
+                return command[..(index - 1)] + "u" + command[index..];
+            }
+        }
+        return command + " %u";
+    }
+
+    /// <summary>Publishes changed desktop metadata atomically while leaving identical files untouched.</summary>
+    private static async Task WriteIfChangedAsync(
+        string desktopFile,
+        string[]? existing,
+        List<string> lines,
+        CancellationToken token
+    )
+    {
         if (existing is not null && existing.SequenceEqual(lines))
         {
-            return desktopFile;
+            return;
         }
         string temporaryPath = desktopFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            await File.WriteAllLinesAsync(temporaryPath, lines, cancellationToken).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
+            await File.WriteAllLinesAsync(temporaryPath, lines, token).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
             File.Move(temporaryPath, desktopFile, overwrite: true);
         }
         finally
         {
             File.Delete(temporaryPath);
         }
-        return desktopFile;
     }
 
     /// <summary>Updates one main desktop-entry key while preserving launcher metadata and action sections.</summary>

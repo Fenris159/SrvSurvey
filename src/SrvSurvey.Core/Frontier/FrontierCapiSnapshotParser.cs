@@ -298,7 +298,7 @@ public static partial class FrontierCapiSnapshotParser
             parsedCurrentShip,
             ParseRanks(GetObject(commander, "rank")),
             parsedShips,
-            ParseCapabilities(GetObject(commander, "capabilities")),
+            ParseCapabilities(GetObject(commander, "capabilities") ?? GetObject(root, "capabilities")),
             carrierEndpoint?.Carrier,
             fetchedAt,
             GetInt64(commander, "id"),

@@ -18,6 +18,13 @@ host, path, and state exactly match the pending request. Windows registers the
 custom URI handler for the current user; Linux installs a per-user desktop MIME
 association when the user starts the connection.
 
+On Linux, registration reuses an AppImage manager's launcher for the same
+executable, including Gear Lever's custom desktop filenames. It preserves the
+integration command and icon, removes the duplicate callback association from
+SrvSurvey's hidden launcher, and refreshes the desktop MIME cache so the
+application picker has one entry for that installation. The hidden canonical
+launcher remains available for the Wayland desktop portal.
+
 ## Data shown
 
 The linked dashboard reads Frontier's live `/profile`, `/fleetcarrier`,
@@ -39,6 +46,16 @@ The linked dashboard reads Frontier's live `/profile`, `/fleetcarrier`,
 - **Shipyard:** ships for sale, outfitting modules, stock and station services;
 - **Community Goals:** descriptions, objectives, rewards, expiry, overall
   progress and the commander's contribution and standing.
+
+When `/profile` returns a server or maintenance error, SrvSurvey tries
+Frontier's website `/2.0/website/user/commanders` endpoint with the same OAuth
+authorization. This provides commander identity, credits, ranks, statistics,
+the owned fleet, and current-ship details when returned. It omits some account
+and station details, including the full last-starport, suit/loadout and legal
+sections. A visible partial-data notice is saved with the snapshot. Every
+later refresh tries `/profile` first and clears the notice when it recovers.
+Permission failures and rate limits do not trigger this fallback. Commander
+identity verification and request limits apply to both endpoints.
 
 Ranks and major-faction identity use artwork from
 [EDAssets](https://edassets.org/); see the repository's
@@ -151,8 +168,9 @@ Authorizations and cached snapshots are isolated by the stable Frontier ID
 from the active journal. Switching Elite accounts selects that commander's
 saved authorization without reusing another commander's token or cache. A
 commander that has not been linked remains disconnected until the user presses
-**Connect to Frontier**. After authorization, SrvSurvey verifies the `/profile`
-identity against the active journal before attaching the token. The original
+**Connect to Frontier**. After authorization, SrvSurvey verifies the returned
+commander identity against the active journal, whether it came from `/profile`
+or the website fallback, before accepting the profile. The original
 single-account credential and cache files are migrated only after the cached or
 live profile identity can be verified.
 
@@ -178,6 +196,14 @@ their last good section data and display a warning instead of failing the
 entire dashboard. Frontier `429` responses are surfaced with their
 `Retry-After` delay instead of being retried aggressively.
 
+HTTP 5xx and maintenance responses do not discard the saved authorization.
+If the website fallback also fails, the last good cached profile is retained.
+Use **Refresh** after the service recovers; repeating OAuth is unnecessary for
+these errors. CAPI failures identify the endpoint and HTTP
+status in the application log and include Frontier's support reference when
+available. Response bodies and authorization tokens are excluded from these
+diagnostics.
+
 Selecting **Unlink Frontier** removes only the commander currently selected in
 the console and its cached profile from the device; other linked commanders
 remain available. If a manually selected account is unlinked, the console
@@ -190,6 +216,7 @@ that commander to the disconnected state the next time it attempts to refresh.
 - [Frontier developer documentation](https://user.frontierstore.net/developer/docs)
 - [EDCD notes for Frontier OAuth 2](https://github.com/EDCD/FDevIDs/blob/master/Frontier%20API/FrontierDevelopments-oAuth2-notes.md)
 - [EDCD catalog of Frontier CAPI endpoints](https://github.com/EDCD/FDevIDs/blob/master/Frontier%20API/FrontierDevelopments-CAPI-endpoints.md)
+- [Community notes on Frontier's website API](https://gist.github.com/corenting/b6ac5cf8f446f54856e08b6e287fe835)
 - [SrvSurvey privacy statement](PRIVACY.md)
 
 ## Commander workspace readouts

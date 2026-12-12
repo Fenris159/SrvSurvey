@@ -17,6 +17,53 @@ namespace SrvSurvey.Desktop.Tests.ViewModels;
 
 public sealed partial class CommanderProfileViewModelTests
 {
+    /// <summary>Shows the partial-profile notice in the console and removes it after a full refresh.</summary>
+    [AvaloniaFact]
+    public async Task PartialProfileBannerClearsWhenTheFullProfileRecovers()
+    {
+        const string warning = "Showing partial Frontier website data.";
+        FrontierAccountSnapshot partial = CreateSnapshot(DateTimeOffset.UnixEpoch) with { ProfileWarning = warning };
+        using var model = new CommanderProfileViewModel(
+            new StubAccountService(
+                new FrontierAccountState(true, partial, partial.FetchedAt),
+                partial with
+                {
+                    ProfileWarning = string.Empty,
+                }
+            ),
+            () => DateTimeOffset.UnixEpoch
+        );
+        await model.OpenAsync();
+        var view = new CommanderProfileView { DataContext = model };
+        var window = new Window
+        {
+            Content = view,
+            Width = 1000,
+            Height = 800,
+        };
+        try
+        {
+            window.Show();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            TextBlock banner = Assert.Single(
+                view.FindControl<StackPanel>("CommanderFeedback")!.Children.OfType<TextBlock>(),
+                block => block.Text == warning
+            );
+            Assert.True(banner.IsEffectivelyVisible);
+            Assert.Equal(warning, banner.Text);
+
+            await model.RefreshAsync();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+            Assert.False(banner.IsEffectivelyVisible);
+            Assert.Equal(string.Empty, banner.Text);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>Exercises commander readouts, tab navigation and preserved actions across all six palettes.</summary>
     [AvaloniaTheory]
     [InlineData("blue-dark", 1000)]

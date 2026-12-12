@@ -4,6 +4,115 @@ namespace SrvSurvey.Desktop.Tests.Platform;
 
 public sealed class FrontierProtocolRegistrationTests
 {
+    /// <summary>Verifies Gear Lever's launcher is the sole callback target after an earlier OAuth registration.</summary>
+    [Theory]
+    [InlineData(true, "%u", "%u")]
+    [InlineData(false, "%U", "%U")]
+    [InlineData(false, "%f", "%u")]
+    [InlineData(false, "%F", "%u")]
+    [InlineData(false, "--integrated", "--integrated %u")]
+    [InlineData(false, "--label=%%u", "--label=%%u %u")]
+    public async Task RegistrationReusesGearLeverLauncherWithoutAddingASecondHandler(
+        bool hasEarlierRegistration,
+        string arguments,
+        string expectedArguments
+    )
+    {
+        string directory = Directory.CreateTempSubdirectory("SrvSurvey Gear Lever ").FullName;
+        try
+        {
+            const string executable = "/Applications/My Survey/SrvSurvey.AppImage";
+            string integrated = Path.Combine(directory, "srvsurvey-xp_123.desktop");
+            string canonical = Path.Combine(directory, "io.github.fenris159.SrvSurvey.desktop");
+            if (hasEarlierRegistration)
+            {
+                await FrontierProtocolRegistration.WriteLinuxDesktopFileAsync(directory, executable);
+            }
+
+            const string command = "Exec=env DESKTOPINTEGRATION=1 \"/Applications/My Survey/SrvSurvey.AppImage\" ";
+            await File.WriteAllTextAsync(
+                integrated,
+                $"[Desktop Entry]\nType=Application\nName=SrvSurvey-XP\nTryExec={executable}\n{command}{arguments}\nIcon=/Applications/.icons/srvsurvey\nX-AppImage-Name=SrvSurvey\nMimeType=application/json;x-scheme-handler/srvsurvey;\n"
+            );
+
+            string registered = await FrontierProtocolRegistration.WriteLinuxDesktopFileAsync(directory, executable);
+            string repeated = await FrontierProtocolRegistration.WriteLinuxDesktopFileAsync(directory, executable);
+
+            Assert.Equal(integrated, registered);
+            Assert.Equal(integrated, repeated);
+            if (hasEarlierRegistration)
+            {
+                string portal = await File.ReadAllTextAsync(canonical);
+                Assert.Contains("X-SrvSurvey-Managed=true", portal, StringComparison.Ordinal);
+                Assert.Contains("NoDisplay=true", portal, StringComparison.Ordinal);
+                Assert.DoesNotContain("x-scheme-handler/srvsurvey", portal, StringComparison.Ordinal);
+            }
+            Assert.Single(
+                Directory.GetFiles(directory, "*.desktop"),
+                file => File.ReadAllText(file).Contains("x-scheme-handler/srvsurvey", StringComparison.Ordinal)
+            );
+            string content = await File.ReadAllTextAsync(integrated);
+            Assert.Contains(command + expectedArguments + Environment.NewLine, content, StringComparison.Ordinal);
+            Assert.Contains("Icon=/Applications/.icons/srvsurvey", content, StringComparison.Ordinal);
+            Assert.Contains("MimeType=application/json;x-scheme-handler/srvsurvey;", content, StringComparison.Ordinal);
+            if (OperatingSystem.IsLinux())
+            {
+                string cache = await File.ReadAllTextAsync(Path.Combine(directory, "mimeinfo.cache"));
+                Assert.Contains(
+                    "x-scheme-handler/srvsurvey=srvsurvey-xp_123.desktop;",
+                    cache,
+                    StringComparison.Ordinal
+                );
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    /// <summary>Verifies similarly named apps and action-section paths cannot hijack this installation's callback.</summary>
+    [Fact]
+    public async Task RegistrationLeavesOtherInstallationsAndUnrelatedLaunchersUntouched()
+    {
+        string directory = Directory.CreateTempSubdirectory("SrvSurvey other launchers ").FullName;
+        try
+        {
+            string other = Path.Combine(directory, "another-srvsurvey.desktop");
+            const string otherContent =
+                "[Desktop Entry]\nName=SrvSurvey-XP\nTryExec=/other/SrvSurvey.AppImage\nExec=/other/SrvSurvey.AppImage %u\nMimeType=x-scheme-handler/srvsurvey;\n";
+            string action = Path.Combine(directory, "action.desktop");
+            const string actionContent =
+                "[Desktop Entry]\nName=Unrelated\nExec=/bin/true\n\n[Desktop Action Survey]\nTryExec=/Applications/SrvSurvey.AppImage\n";
+            string malformed = Path.Combine(directory, "malformed.desktop");
+            const string malformedContent = "[Desktop Action Survey]\nTryExec=/Applications/SrvSurvey.AppImage\n";
+            await File.WriteAllTextAsync(other, otherContent);
+            await File.WriteAllTextAsync(action, actionContent);
+            await File.WriteAllTextAsync(malformed, malformedContent);
+
+            if (OperatingSystem.IsLinux())
+            {
+                File.CreateSymbolicLink(
+                    Path.Combine(directory, "dangling.desktop"),
+                    Path.Combine(directory, "missing")
+                );
+            }
+            string registered = await FrontierProtocolRegistration.WriteLinuxDesktopFileAsync(
+                directory,
+                "/Applications/SrvSurvey.AppImage"
+            );
+
+            Assert.Equal("io.github.fenris159.SrvSurvey.desktop", Path.GetFileName(registered));
+            Assert.Equal(otherContent, await File.ReadAllTextAsync(other));
+            Assert.Equal(actionContent, await File.ReadAllTextAsync(action));
+            Assert.Equal(malformedContent, await File.ReadAllTextAsync(malformed));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     /// <summary>Verifies a failed cache refresh is reported before the user can open an unusable authorization link.</summary>
     [Theory]
     [InlineData("/bin/false", "could not refresh")]
