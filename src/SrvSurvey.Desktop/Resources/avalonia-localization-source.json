@@ -28570,6 +28570,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/ThemeView.axaml"
   },
   {
+    "Text": "Hidden",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/LinuxDesktopEntryRegistration.cs"
+  },
+  {
     "Text": "HiddenPlannedProjects",
     "IsFormat": false,
     "SourceKinds": [

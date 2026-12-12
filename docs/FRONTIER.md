@@ -25,6 +25,10 @@ SrvSurvey's hidden launcher, and refreshes the desktop MIME cache so the
 application picker has one entry for that installation. The hidden canonical
 launcher remains available for the Wayland desktop portal.
 
+Disabled launchers (`Hidden=true`) are ignored. Launcher reuse supports direct
+AppImage commands and `env` environment assignments. Other wrappers keep their
+existing launch command while the canonical launcher handles OAuth URLs.
+
 ## Data shown
 
 The linked dashboard reads Frontier's live `/profile`, `/fleetcarrier`,

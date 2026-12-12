@@ -4,6 +4,83 @@ namespace SrvSurvey.Desktop.Tests.Platform;
 
 public sealed class FrontierProtocolRegistrationTests
 {
+    /// <summary>Deleted launchers cannot take the callback, while menu-hidden launchers remain usable.</summary>
+    [Theory]
+    [InlineData("Hidden=true", "10-live.desktop")]
+    [InlineData("NoDisplay=true", "00-hidden.desktop")]
+    public async Task RegistrationSkipsDeletedLaunchersButAllowsMenuHiddenLaunchers(
+        string visibility,
+        string expectedFile
+    )
+    {
+        string directory = Directory.CreateTempSubdirectory("SrvSurvey deleted launcher ").FullName;
+        try
+        {
+            const string executable = "/Applications/SrvSurvey.AppImage";
+            string canonical = await FrontierProtocolRegistration.WriteLinuxDesktopFileAsync(directory, executable);
+            string hidden = Path.Combine(directory, "00-hidden.desktop");
+            string content =
+                $"[Desktop Entry]\nType=Application\nName=SrvSurvey-XP\n{visibility}\nTryExec={executable}\nExec={executable}\n";
+            await File.WriteAllTextAsync(hidden, content);
+            await File.WriteAllTextAsync(
+                Path.Combine(directory, "10-live.desktop"),
+                $"[Desktop Entry]\nType=Application\nName=SrvSurvey-XP\nTryExec={executable}\nExec={executable}\n"
+            );
+
+            string registered = await FrontierProtocolRegistration.WriteLinuxDesktopFileAsync(directory, executable);
+
+            Assert.Equal(Path.Combine(directory, expectedFile), registered);
+            Assert.Contains(
+                "MimeType=x-scheme-handler/srvsurvey;",
+                await File.ReadAllTextAsync(registered),
+                StringComparison.Ordinal
+            );
+            Assert.DoesNotContain(
+                "x-scheme-handler/srvsurvey",
+                await File.ReadAllTextAsync(canonical),
+                StringComparison.Ordinal
+            );
+            if (visibility == "Hidden=true")
+            {
+                Assert.Equal(content, await File.ReadAllTextAsync(hidden));
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    /// <summary>Shell wrappers retain their launch semantics while a direct canonical handler receives OAuth URLs.</summary>
+    [Theory]
+    [InlineData("/bin/sh -c /Applications/SrvSurvey.AppImage")]
+    [InlineData("env CUSTOM=1 /bin/sh -c /Applications/SrvSurvey.AppImage")]
+    public async Task RegistrationUsesCanonicalHandlerWhenAnIntegratedWrapperCannotForwardTheUrl(string command)
+    {
+        string directory = Directory.CreateTempSubdirectory("SrvSurvey wrapped launcher ").FullName;
+        try
+        {
+            const string executable = "/Applications/SrvSurvey.AppImage";
+            string canonical = await FrontierProtocolRegistration.WriteLinuxDesktopFileAsync(directory, executable);
+            string integrated = Path.Combine(directory, "wrapped.desktop");
+            string original =
+                $"[Desktop Entry]\nType=Application\nName=SrvSurvey-XP\nTryExec={executable}\nExec={command}\nIcon=custom-icon\n";
+            await File.WriteAllTextAsync(integrated, original);
+
+            string registered = await FrontierProtocolRegistration.WriteLinuxDesktopFileAsync(directory, executable);
+
+            Assert.Equal(canonical, registered);
+            Assert.Equal(original, await File.ReadAllTextAsync(integrated));
+            string content = await File.ReadAllTextAsync(canonical);
+            Assert.Contains("Exec=\"/Applications/SrvSurvey.AppImage\" %u", content, StringComparison.Ordinal);
+            Assert.Contains("MimeType=x-scheme-handler/srvsurvey;", content, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     /// <summary>Verifies Gear Lever's launcher is the sole callback target after an earlier OAuth registration.</summary>
     [Theory]
     [InlineData(true, "%u", "%u")]

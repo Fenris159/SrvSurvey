@@ -14241,6 +14241,10 @@
       "translation": "Hex-Wert"
     },
     {
+      "source": "Hidden",
+      "translation": "Versteckt"
+    },
+    {
       "source": "HiddenPlannedProjects",
       "translation": "HiddenPlannedProjects"
     },
@@ -57701,6 +57705,10 @@
     {
       "source": "Hex value",
       "translation": "valor hexadecimal"
+    },
+    {
+      "source": "Hidden",
+      "translation": "Oculto"
     },
     {
       "source": "HiddenPlannedProjects",
@@ -101165,6 +101173,10 @@
       "translation": "Valeur hexadécimale"
     },
     {
+      "source": "Hidden",
+      "translation": "Caché"
+    },
+    {
       "source": "HiddenPlannedProjects",
       "translation": "Projets planifiés cachés"
     },
@@ -144625,6 +144637,10 @@
     {
       "source": "Hex value",
       "translation": "Valor hexadecimal"
+    },
+    {
+      "source": "Hidden",
+      "translation": "Escondido"
     },
     {
       "source": "HiddenPlannedProjects",
@@ -188089,6 +188105,10 @@
       "translation": "Шестнадцатеричное значение"
     },
     {
+      "source": "Hidden",
+      "translation": "Скрытый"
+    },
+    {
       "source": "HiddenPlannedProjects",
       "translation": "СкрытыеПлановыеПроекты"
     },
@@ -231551,6 +231571,10 @@
       "translation": "十六进制值"
     },
     {
+      "source": "Hidden",
+      "translation": "隐"
+    },
+    {
       "source": "HiddenPlannedProjects",
       "translation": "隐藏的计划项目"
     },
@@ -275011,6 +275035,10 @@
     {
       "source": "Hex value",
       "translation": "* HEX VALUE >>>!"
+    },
+    {
+      "source": "Hidden",
+      "translation": "* HIDDEN >>>!"
     },
     {
       "source": "HiddenPlannedProjects",

@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace SrvSurvey.Desktop.Platform;
 
 /// <summary>Provides the canonical host application identity without requiring Frontier account linking.</summary>
@@ -104,12 +106,7 @@ internal static class LinuxDesktopEntryRegistration
             : await FindIntegratedLauncherAsync(applicationsDirectory, executable, canonicalFile, cancellationToken)
                 .ConfigureAwait(false);
         // Desktop strings are unescaped before Exec arguments, so quoted path characters need both layers.
-        string escapedExecutable = executable
-            .Replace("\\", "\\\\\\\\", StringComparison.Ordinal)
-            .Replace("\"", "\\\\\"", StringComparison.Ordinal)
-            .Replace("$", "\\\\$", StringComparison.Ordinal)
-            .Replace("`", "\\\\`", StringComparison.Ordinal)
-            .Replace("%", "%%", StringComparison.Ordinal);
+        string escapedExecutable = EscapeExecutable(executable);
         string[]? existing = File.Exists(desktopFile)
             ? await File.ReadAllLinesAsync(desktopFile, cancellationToken).ConfigureAwait(false)
             : null;
@@ -209,7 +206,9 @@ internal static class LinuxDesktopEntryRegistration
             }
             if (
                 GetDesktopEntryValue(entry, "TryExec") == executable.Replace("\\", "\\\\", StringComparison.Ordinal)
-                && !string.IsNullOrWhiteSpace(GetDesktopEntryValue(entry, "Exec"))
+                && GetDesktopEntryValue(entry, "Hidden")?.Trim() != "true"
+                && GetDesktopEntryValue(entry, "Exec") is { } command
+                && CanForwardUrl(command, executable)
             )
             {
                 return candidate;
@@ -217,6 +216,25 @@ internal static class LinuxDesktopEntryRegistration
         }
         return canonicalFile;
     }
+
+    /// <summary>Reuses direct AppImage and env commands; unknown wrappers keep the canonical callback handler.</summary>
+    private static bool CanForwardUrl(string command, string executable)
+    {
+        string path = Regex.Escape(EscapeExecutable(executable));
+        string unquotedPath = executable.Any(char.IsWhiteSpace) ? "(?!)" : path;
+        string pattern =
+            $$"""\A(?:(?:/usr/bin/|/bin/)?env[ \t]+(?:[A-Za-z_][A-Za-z0-9_]*=(?:[^ \t"%]*|"[^"%]*")[ \t]+)*)?(?:"{{path}}"|{{unquotedPath}})(?=[ \t]|\z)""";
+        return Regex.IsMatch(command, pattern, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+    }
+
+    /// <summary>Escapes both desktop strings and command arguments for a literal executable path.</summary>
+    private static string EscapeExecutable(string executable) =>
+        executable
+            .Replace("\\", "\\\\\\\\", StringComparison.Ordinal)
+            .Replace("\"", "\\\\\"", StringComparison.Ordinal)
+            .Replace("$", "\\\\$", StringComparison.Ordinal)
+            .Replace("`", "\\\\`", StringComparison.Ordinal)
+            .Replace("%", "%%", StringComparison.Ordinal);
 
     /// <summary>Reads only the main desktop entry, leaving action metadata independent.</summary>
     private static string? GetDesktopEntryValue(IEnumerable<string> lines, string key)
