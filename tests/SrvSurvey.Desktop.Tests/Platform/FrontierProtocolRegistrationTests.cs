@@ -129,7 +129,7 @@ public sealed class FrontierProtocolRegistrationTests
                 file => File.ReadAllText(file).Contains("x-scheme-handler/srvsurvey", StringComparison.Ordinal)
             );
             string content = await File.ReadAllTextAsync(integrated);
-            Assert.Contains(command + expectedArguments + Environment.NewLine, content, StringComparison.Ordinal);
+            Assert.Contains(command + expectedArguments, await File.ReadAllLinesAsync(integrated));
             Assert.Contains("Icon=/Applications/.icons/srvsurvey", content, StringComparison.Ordinal);
             Assert.Contains("MimeType=application/json;x-scheme-handler/srvsurvey;", content, StringComparison.Ordinal);
             if (OperatingSystem.IsLinux())
