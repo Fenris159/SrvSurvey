@@ -29,6 +29,21 @@ internal sealed record DesktopStartup(string[] Arguments, ApplicationLogService?
     /// <summary>Borrows an isolated network boundary for composed hosts, including commander replacements.</summary>
     internal HttpClient? ExternalNetworkClient { get; init; }
 
+    internal bool AllowPlatformJournalDiscovery { get; init; } = true;
+
+    internal bool EnableGlobalInputServices { get; init; } = true;
+
+    internal Func<IGameWindowTracker>? GameWindowTrackerFactory { get; init; }
+
+    internal IControllerDeviceProvider? ControllerDeviceProvider { get; init; }
+
+    internal IEliteGameProcessDetector? EliteGameProcessDetector { get; init; }
+
+    internal Func<
+        string,
+        SrvSurvey.Desktop.Platform.Frontier.IFrontierAccountService
+    >? FrontierAccountServiceFactory { get; init; }
+
     internal DiagnosticReplayContext? DiagnosticReplay { get; init; }
 
     internal bool BringMainWindowToFront { get; init; }
@@ -65,6 +80,12 @@ internal sealed record DesktopStartup(string[] Arguments, ApplicationLogService?
 internal sealed partial class DesktopRuntime
 {
     private HttpClient? externalNetworkClientOverride;
+    private bool allowPlatformJournalDiscovery = true;
+    private bool enableGlobalInputServices = true;
+    private Func<IGameWindowTracker>? gameWindowTrackerFactory;
+    private IControllerDeviceProvider? controllerDeviceProvider;
+    private IEliteGameProcessDetector? eliteGameProcessDetector;
+    private Func<string, SrvSurvey.Desktop.Platform.Frontier.IFrontierAccountService>? frontierAccountServiceFactory;
     // Production phases dispose these resources through failure-isolating
     // helpers. CA2213 cannot follow that delegated ownership boundary.
 #pragma warning disable CA2213
@@ -186,6 +207,12 @@ internal sealed partial class DesktopRuntime
         HttpClient? externalNetworkClient = DiagnosticReplayContext.CreateNetworkClient(diagnosticReplay);
         diagnosticNetworkClientOwnership = externalNetworkClient;
         externalNetworkClientOverride = startup.ExternalNetworkClient;
+        allowPlatformJournalDiscovery = startup.AllowPlatformJournalDiscovery;
+        enableGlobalInputServices = startup.EnableGlobalInputServices;
+        gameWindowTrackerFactory = startup.GameWindowTrackerFactory;
+        controllerDeviceProvider = startup.ControllerDeviceProvider;
+        eliteGameProcessDetector = startup.EliteGameProcessDetector;
+        frontierAccountServiceFactory = startup.FrontierAccountServiceFactory;
         externalNetworkClient ??= externalNetworkClientOverride;
         AppDataPaths appDataPaths = startup.AppDataPathsOverride ?? AppDataPaths.ResolveCurrent();
         Func<CancellationToken, Task<bool>> confirmWaylandScreenShare = cancellationToken =>
@@ -216,7 +243,8 @@ internal sealed partial class DesktopRuntime
             appDataPaths,
             commanderTarget.TargetFrontierId,
             discoverJournalCommander: diagnosticReplay is null,
-            configuredJournalDirectory
+            configuredJournalDirectory,
+            startup.AllowPlatformJournalDiscovery
         );
         CommanderClaimLease? startupCommanderClaim = AcquireStartupCommanderClaim(
             diagnosticReplay,
@@ -249,7 +277,8 @@ internal sealed partial class DesktopRuntime
         var capabilities = OverlayPlatformCapabilities.DetectCurrent();
         globalInputSettings = new GlobalInputSettingsViewModel(
             new GlobalInputSettingsStore(appDataPaths.UiSettingsPath),
-            capabilities
+            capabilities,
+            startup.ControllerDeviceProvider
         );
         GlobalInputSettingsViewModel inputSettings = globalInputSettings;
         var overlayPresentation = OverlayPresentationSession.CreateCurrent(
@@ -309,7 +338,9 @@ internal sealed partial class DesktopRuntime
                 CommanderPreferenceCommandLineOverride = commanderPreferenceResolution.IsCommandLineOverride,
                 CommanderPreferenceInitialStatus = commanderPreferenceResolution.StatusMessage,
                 FrontierProfile = replayProfile.Profile,
+                FrontierAccountServiceFactory = startup.FrontierAccountServiceFactory,
                 IsDiagnosticReplay = diagnosticReplay is not null,
+                AllowPlatformJournalDiscovery = startup.AllowPlatformJournalDiscovery,
                 DiagnosticReplayStatus = replayProfile.Status,
                 ExternalNetworkClient = externalNetworkClient,
                 ReplayViewportProvider = CaptureReplayViewport,
@@ -327,6 +358,7 @@ internal sealed partial class DesktopRuntime
             {
                 FirstFootfallInferenceService = firstFootfallInferenceService,
                 SystemBodyDataClient = new SystemBodyDataClient(externalNetworkClient),
+                EliteGameProcessDetector = startup.EliteGameProcessDetector,
             },
             new MainWindowTravelInputs
             {
@@ -579,7 +611,7 @@ internal sealed partial class DesktopRuntime
             ApplyNonCombatOverlaySuppression
         );
         startup.Checkpoint?.Invoke(DesktopStartupCheckpoint.OverlayDependentsReady);
-        if (diagnosticReplay is null)
+        if (diagnosticReplay is null && startup.EnableGlobalInputServices)
         {
             StartGlobalInputServices(inputSettings, capabilities, viewModel, desktop);
         }
@@ -746,7 +778,8 @@ internal sealed partial class DesktopRuntime
         AppDataPaths paths,
         string? targetFrontierId,
         bool discoverJournalCommander,
-        string? configuredJournalDirectory
+        string? configuredJournalDirectory,
+        bool allowPlatformJournalDiscovery
     )
     {
         string? settingsFrontierId =
@@ -756,7 +789,8 @@ internal sealed partial class DesktopRuntime
         {
             settingsFrontierId = CommanderSettingsProfile.FindLatestJournalFrontierId(
                 paths.SharedUiSettingsPath,
-                configuredJournalDirectory
+                configuredJournalDirectory,
+                allowPlatformJournalDiscovery
             );
         }
 
@@ -1650,7 +1684,9 @@ internal sealed partial class DesktopRuntime
 
     private IGameWindowTracker CreateRawGameWindowTracker()
     {
-        return diagnosticReplayContext?.CreateGameWindowTracker() ?? GameWindowTracker.CreateCurrent();
+        return diagnosticReplayContext?.CreateGameWindowTracker()
+            ?? gameWindowTrackerFactory?.Invoke()
+            ?? GameWindowTracker.CreateCurrent();
     }
 
     private PixelRect? CaptureReplayViewport()

@@ -208,7 +208,8 @@ public sealed class MiningSearchClient : IMiningSearchProvider, IDisposable
         HttpClient? httpClient = null,
         TimeProvider? timeProvider = null,
         MiningCommodityPriceReportStore? commodityReportStore = null,
-        MiningProviderResponseCache? providerResponseCache = null
+        MiningProviderResponseCache? providerResponseCache = null,
+        Func<TimeSpan, CancellationToken, Task>? retryDelay = null
     )
     {
         HttpClient http = httpClient ?? SharedClient;
@@ -223,7 +224,8 @@ public sealed class MiningSearchClient : IMiningSearchProvider, IDisposable
         );
         spansh = new SpanshApi(
             http,
-            onFailure: (route, exception) => diagnostics.Record(SpanshProvider, route, exception)
+            onFailure: (route, exception) => diagnostics.Record(SpanshProvider, route, exception),
+            delayAsync: retryDelay
         );
         if (commodityReportStore?.Load() is { } snapshot)
         {

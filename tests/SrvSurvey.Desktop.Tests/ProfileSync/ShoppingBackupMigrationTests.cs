@@ -120,7 +120,9 @@ public sealed class ShoppingBackupMigrationTests
     [Fact]
     public void OversizedNormalizedHistoryCannotReplaceAnExistingBaseline()
     {
-        using var source = new ProfileSyncTestRoot();
+        const int maximumBytes = 16 * 1024;
+        Assert.Equal(128 * 1024 * 1024, ProfileSnapshot.MaximumBytes);
+        using var source = new ProfileSyncTestRoot(maximumBytes: maximumBytes);
         ProfileSnapshot initial = source.Store.Capture();
         source.Store.SaveBaseline(initial);
         string baselinePath = Path.Combine(source.Store.StateDirectory, "baseline.json");
@@ -130,15 +132,15 @@ public sealed class ShoppingBackupMigrationTests
             .ToDictionary(i => "device-" + i.ToString("D57", CultureInfo.InvariantCulture), _ => 1L);
         var deleted = new SyncValue(null, true, devices);
         var values = Enumerable
-            .Range(0, ProfileSnapshot.MaximumValues)
+            .Range(0, 12)
             .ToDictionary(
                 i => SearchKey + "/field" + i.ToString("D6", CultureInfo.InvariantCulture),
                 _ => deleted,
                 StringComparer.Ordinal
             );
         byte[] original = (initial with { Portable = values }).Serialize();
-        Assert.InRange(original.Length, 1, ProfileSnapshot.MaximumBytes);
-        var accepted = ProfileSnapshot.Parse(original);
+        Assert.InRange(original.Length, 1, maximumBytes);
+        var accepted = ProfileSnapshot.Parse(original, maximumBytes);
 
         Assert.Throws<InvalidDataException>(() => source.Store.SaveBaseline(accepted));
 

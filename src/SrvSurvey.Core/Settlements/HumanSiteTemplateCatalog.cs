@@ -58,7 +58,11 @@ public sealed class HumanSiteTemplateCatalog
         return new HumanSiteTemplateCatalog(updated);
     }
 
-    public static HumanSiteTemplateCatalog LoadEmbedded()
+    private static readonly Lazy<HumanSiteTemplateCatalog> EmbeddedCatalog = new(LoadEmbeddedUncached);
+
+    public static HumanSiteTemplateCatalog LoadEmbedded() => EmbeddedCatalog.Value;
+
+    private static HumanSiteTemplateCatalog LoadEmbeddedUncached()
     {
         Assembly assembly = typeof(HumanSiteTemplateCatalog).Assembly;
         using Stream stream =

@@ -66,17 +66,24 @@ internal sealed class GoogleDriveBackupClient : IGoogleDriveBackupClient
     private readonly ProfileSyncStore store;
     private readonly HttpClient client;
     private readonly Action<Uri> openBrowser;
+    private readonly Func<TimeSpan, CancellationToken, Task> delayAsync;
     private GoogleDriveToken? token;
     private readonly string tokenPath;
     private readonly SemaphoreSlim tokenGate = new(1, 1);
 
     /// <summary>Creates the Drive client using local configuration or publisher assembly metadata.</summary>
-    internal GoogleDriveBackupClient(ProfileSyncStore store, HttpClient? client = null, Action<Uri>? openBrowser = null)
+    internal GoogleDriveBackupClient(
+        ProfileSyncStore store,
+        HttpClient? client = null,
+        Action<Uri>? openBrowser = null,
+        Func<TimeSpan, CancellationToken, Task>? delayAsync = null
+    )
     {
         this.store = store;
         this.client = client ?? new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
         this.openBrowser =
             openBrowser ?? (uri => Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }));
+        this.delayAsync = delayAsync ?? Task.Delay;
         tokenPath = Path.Combine(store.StateDirectory, "google-authorization.dat");
         token = ReadToken();
     }
@@ -376,7 +383,7 @@ internal sealed class GoogleDriveBackupClient : IGoogleDriveBackupClient
             {
                 retries++;
                 checkStatus = true;
-                await Task.Delay(TimeSpan.FromSeconds(1 << (retries - 1)), cancellationToken).ConfigureAwait(false);
+                await delayAsync(TimeSpan.FromSeconds(1 << (retries - 1)), cancellationToken).ConfigureAwait(false);
             }
         }
         throw new InvalidDataException("Google Drive did not confirm the completed backup.");

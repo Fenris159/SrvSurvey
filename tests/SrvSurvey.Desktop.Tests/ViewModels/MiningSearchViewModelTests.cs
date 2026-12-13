@@ -1870,7 +1870,7 @@ public sealed class MiningSearchViewModelTests
         using var http = new HttpClient(handler);
         var cache = new MiningSearchResultCache(temp.Path("data", "mining"));
         using var model = new MiningSearchViewModel(
-            new(http),
+            new(http, retryDelay: (_, _) => Task.CompletedTask),
             new BookmarksViewModel(temp.Path("data", "bookmarks")),
             _ => { },
             () => [],

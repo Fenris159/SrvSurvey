@@ -5,7 +5,6 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Journal;
@@ -13,6 +12,7 @@ using SrvSurvey.Core.Search;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Platform;
 using SrvSurvey.Desktop.Platform.Overlay;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Tests.Platform;
@@ -50,7 +50,7 @@ public sealed class OverlayPositionEditorHostTests : IDisposable
         try
         {
             OverlayPositionPreviewWindow preview = host.PreviewWindows.Single(window => window.Definition.Name == name);
-            using WriteableBitmap? initial = preview.CaptureRenderedFrame();
+            HeadlessLayout.Flush(preview);
             PixelSize initialSize = preview.GetPanelMetrics(preview.RenderScaling).PanelSize;
             Assert.False(preview.FindControl<Thumb>("PanelResizeThumb")!.IsVisible);
             SphericalSearchOverlayViewModel model = Assert.IsType<SphericalSearchOverlayViewModel>(
@@ -64,8 +64,7 @@ public sealed class OverlayPositionEditorHostTests : IDisposable
             );
             model.InstallEditorPreview("Praea Euq IL-P c5-123456789 (Expedition staging system)", "Sol", "Sol", "Sol");
             await model.Sphere.UpdateNavigationAsync(null, new EliteStatus { GuiFocus = GuiFocus.GalaxyMap });
-            using WriteableBitmap? expanded = preview.CaptureRenderedFrame();
-            Dispatcher.UIThread.RunJobs();
+            HeadlessLayout.Flush(preview);
             PixelSize expandedSize = preview.GetPanelMetrics(preview.RenderScaling).PanelSize;
             Assert.True(expandedSize.Width > initialSize.Width);
             Assert.True(expandedSize.Height > initialSize.Height);
@@ -74,8 +73,7 @@ public sealed class OverlayPositionEditorHostTests : IDisposable
                 preview.GetPanelScreenOrigin(preview.RenderScaling)
             );
             await model.Sphere.UpdateNavigationAsync(null, new EliteStatus { GuiFocus = GuiFocus.NoFocus });
-            using WriteableBitmap? contracted = preview.CaptureRenderedFrame();
-            Dispatcher.UIThread.RunJobs();
+            HeadlessLayout.Flush(preview);
             Assert.Equal(initialSize, preview.GetPanelMetrics(preview.RenderScaling).PanelSize);
             Assert.Equal(
                 layout.GetPosition(name, bounds, initialSize),
@@ -120,7 +118,7 @@ public sealed class OverlayPositionEditorHostTests : IDisposable
             model.OpenOverlaySettings("PlotJumpInfo");
             model.ToggleTypographySettingsCommand.Execute(null);
             OverlayPositionEditorWindow toolbar = Assert.IsType<OverlayPositionEditorWindow>(host.EditorToolbar);
-            using WriteableBitmap? initial = toolbar.CaptureRenderedFrame();
+            HeadlessLayout.Flush(toolbar);
             ComboBox chooser = toolbar
                 .GetVisualDescendants()
                 .OfType<ComboBox>()
@@ -135,21 +133,14 @@ public sealed class OverlayPositionEditorHostTests : IDisposable
                 role.BrushChoices.Skip(1).Take(5).Select(choice => choice.DisplayName)
             );
             chooser.SelectedItem = role.BrushChoices.Single(choice => choice.Key == brushKey);
-            using WriteableBitmap? frame = toolbar.CaptureRenderedFrame();
+            HeadlessLayout.Flush(toolbar);
             Assert.Equal(brushKey, role.SelectedBrush.Key);
-            Assert.NotNull(frame);
-            frame.Save(
-                Path.Combine(Path.GetTempPath(), "srvsurvey-overlay-brush-editor.png"),
-                PngBitmapEncoderOptions.Default
-            );
             model.SaveCommand.Execute(null);
             Assert.Equal(brushKey, store.Load().GetTypographyScale("PlotJumpInfo").Brushes.Header);
             Assert.True(model.Begin());
             model.OpenOverlaySettings("PlotJumpInfo");
             model.ToggleTypographySettingsCommand.Execute(null);
-            using WriteableBitmap? reloaded = Assert
-                .IsType<OverlayPositionEditorWindow>(host.EditorToolbar)
-                .CaptureRenderedFrame();
+            HeadlessLayout.Flush(Assert.IsType<OverlayPositionEditorWindow>(host.EditorToolbar));
             Assert.Equal(
                 brushKey,
                 model.TypographyRoles.Single(item => item.Role == OverlayTypographyRole.Header).SelectedBrush.Key
@@ -213,7 +204,7 @@ public sealed class OverlayPositionEditorHostTests : IDisposable
             OverlayPositionPreviewWindow preview = host.PreviewWindows.Single(candidate =>
                 candidate.Definition.Name == name
             );
-            using WriteableBitmap? first = preview.CaptureRenderedFrame();
+            HeadlessLayout.FlushWithInput(preview);
             Thumb grip = preview.FindControl<Thumb>("PanelResizeThumb")!;
             Point start = grip.TranslatePoint(new Point(11, 11), preview)!.Value;
             PixelPoint origin = preview.GetPanelScreenOrigin(preview.RenderScaling);
@@ -225,8 +216,7 @@ public sealed class OverlayPositionEditorHostTests : IDisposable
                 PixelPoint pointer = new(pointerStart.X + step * 12, pointerStart.Y + step * 8);
                 Point relative = preview.PointToClient(pointer);
                 preview.MouseMove(relative, RawInputModifiers.LeftMouseButton);
-                Dispatcher.UIThread.RunJobs();
-                using WriteableBitmap? frame = preview.CaptureRenderedFrame();
+                HeadlessLayout.Flush(preview);
                 PixelPoint actual = preview.PointToScreen(grip.TranslatePoint(new Point(11, 11), preview)!.Value);
                 Assert.True(
                     Math.Abs(actual.X - pointer.X) <= 1
@@ -251,7 +241,7 @@ public sealed class OverlayPositionEditorHostTests : IDisposable
             Assert.True(vm.Begin());
             Dispatcher.UIThread.RunJobs();
             preview = host.PreviewWindows.Single(candidate => candidate.Definition.Name == name);
-            using WriteableBitmap? reopened = preview.CaptureRenderedFrame();
+            HeadlessLayout.Flush(preview);
             Assert.Equal(releasedOrigin, preview.GetPanelScreenOrigin(preview.RenderScaling));
             Assert.Equal(releasedSize, preview.GetPanelMetrics(preview.RenderScaling).PanelSize);
         }
@@ -760,12 +750,7 @@ public sealed class OverlayPositionEditorHostTests : IDisposable
             Assert.Equal(symbol, button.Content);
             Assert.Equal(origin, preview.GetPanelScreenOrigin(preview.RenderScaling));
         }
-        using WriteableBitmap? frame = toolbar.CaptureRenderedFrame();
-        Assert.NotNull(frame);
-        frame.Save(
-            Path.Combine(Path.GetTempPath(), "srvsurvey-overlay-growth-settings.png"),
-            new PngBitmapEncoderOptions()
-        );
+        HeadlessLayout.Flush(toolbar);
         vm.Save();
         Assert.Equal(OverlayGrowthDirection.Automatic, store.Load().Placements["PlotJumpInfo"].GrowthDirection);
     }
@@ -1406,7 +1391,7 @@ public sealed class OverlayPositionEditorHostTests : IDisposable
         var runtimeWindow = new SurfaceMiningOverlayWindow(miningModel);
         OverlayThemeResources.Apply(runtimeWindow, activeLayout, "PlotSurfaceMining", registry);
         runtimeWindow.Show();
-        using WriteableBitmap? initialFrame = runtimeWindow.CaptureRenderedFrame();
+        HeadlessLayout.Flush(runtimeWindow);
         runtimeWindow.Position = new PixelPoint(420, 310);
         var host = new AvaloniaOverlayPositionEditorHost(platform, registry);
         using var viewModel = new OverlayInteractionViewModel(
@@ -1429,11 +1414,11 @@ public sealed class OverlayPositionEditorHostTests : IDisposable
                 host.PreviewWindows,
                 candidate => candidate.Definition.Name == "PlotSurfaceMining"
             );
-            using WriteableBitmap? previewFrame = preview.CaptureRenderedFrame();
+            HeadlessLayout.Flush(preview);
             Assert.Equal(runtimeWindow.Position, preview.GetPanelScreenOrigin(preview.RenderScaling));
             viewModel.OpenOverlaySettings("PlotSurfaceMining");
             viewModel.SelectedOverlayScalePercent = 100;
-            using WriteableBitmap? scaledFrame = preview.CaptureRenderedFrame();
+            HeadlessLayout.Flush(preview);
             OverlayPreviewPanelMetrics metrics = preview.GetPanelMetrics(preview.RenderScaling);
             var placedTopLeft = new PixelPoint(510, 430);
             DragPreviewToWindowPosition(
@@ -1441,7 +1426,7 @@ public sealed class OverlayPositionEditorHostTests : IDisposable
                 new PixelPoint(placedTopLeft.X - metrics.OriginOffset.X, placedTopLeft.Y - metrics.OriginOffset.Y)
             );
             viewModel.Save();
-            using WriteableBitmap? savedFrame = runtimeWindow.CaptureRenderedFrame();
+            HeadlessLayout.Flush(runtimeWindow);
             Assert.Equal(placedTopLeft, runtimeWindow.Position);
             PixelSize runtimeSize = OverlayWindowMetrics.GetPixelSize(registry.Snapshot().Single());
             Assert.Equal(metrics.PanelSize.Width, runtimeSize.Width);
@@ -1581,21 +1566,7 @@ public sealed class OverlayPositionEditorHostTests : IDisposable
             calibration.ToolsWindow.GetVisualDescendants().OfType<TextBlock>(),
             block => block.Text?.Contains("Rotation -6°", StringComparison.Ordinal) == true
         );
-        using (WriteableBitmap? frame = calibration.CaptureRenderedFrame())
-        {
-            Assert.NotNull(frame);
-            string? output = Environment.GetEnvironmentVariable("SRVSURVEY_OVERLAY_RENDER_OUTPUT");
-            if (!string.IsNullOrWhiteSpace(output))
-            {
-                Directory.CreateDirectory(output);
-                using FileStream stream = File.Create(Path.Combine(output, "mining-calibration.png"));
-                frame.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
-                using WriteableBitmap? toolsFrame = calibration.ToolsWindow.CaptureRenderedFrame();
-                Assert.NotNull(toolsFrame);
-                using FileStream toolsStream = File.Create(Path.Combine(output, "mining-calibration-controls.png"));
-                toolsFrame.Save(toolsStream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
-            }
-        }
+        HeadlessLayout.Flush(calibration);
         detection.StartCalibrationTest();
         Assert.Contains(
             calibration.ToolsWindow.GetVisualDescendants().OfType<TextBlock>(),

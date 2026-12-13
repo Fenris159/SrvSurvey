@@ -1592,7 +1592,7 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
             ReportScreenshotResult(screenshots);
         }
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        if (now - state.LastIdleHousekeepingAt < TimeSpan.FromSeconds(5))
+        if (now - state.LastIdleHousekeepingAt < dependencies.IdleHousekeepingInterval)
         {
             return;
         }

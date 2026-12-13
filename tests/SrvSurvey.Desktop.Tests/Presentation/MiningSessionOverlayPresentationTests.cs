@@ -103,20 +103,6 @@ public sealed class MiningSessionOverlayPresentationTests
             Assert.False(recovered.UseCommodityShortTags);
             main.MiningWorkspace.UseCommodityShortTags = true;
             Assert.True(shortTags.IsChecked);
-            string? output = Environment.GetEnvironmentVariable("SRVSURVEY_MINING_SETTINGS_RENDER_OUTPUT");
-            if (output is not null)
-            {
-                Directory.CreateDirectory(output);
-                frame!.Save(
-                    Path.Combine(output, $"mining-session-overlay-settings-default-{width}.png"),
-                    PngBitmapEncoderOptions.Default
-                );
-                using WriteableBitmap? updated = window.CaptureRenderedFrame();
-                updated!.Save(
-                    Path.Combine(output, $"mining-session-overlay-settings-{width}.png"),
-                    PngBitmapEncoderOptions.Default
-                );
-            }
         }
         finally
         {
@@ -201,10 +187,6 @@ public sealed class MiningSessionOverlayPresentationTests
             Assert.True(previewModel.HasProspectingYields);
             Assert.Equal(2, previewModel.ProspectingYields.Count);
             Assert.Equal(2, previewModel.ProspectingYields[0].QualityHits);
-            frame.Save(
-                Path.Combine(Path.GetTempPath(), "srvsurvey-mining-session-preview.png"),
-                PngBitmapEncoderOptions.Default
-            );
         }
         finally
         {

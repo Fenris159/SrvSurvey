@@ -41,7 +41,11 @@ public sealed class NebulaCatalog
         return Math.Sqrt(minimumSquaredDistance);
     }
 
-    public static NebulaCatalog LoadEmbedded()
+    private static readonly Lazy<NebulaCatalog> EmbeddedCatalog = new(LoadEmbeddedUncached);
+
+    public static NebulaCatalog LoadEmbedded() => EmbeddedCatalog.Value;
+
+    private static NebulaCatalog LoadEmbeddedUncached()
     {
         Assembly assembly = typeof(NebulaCatalog).Assembly;
         using Stream stream =

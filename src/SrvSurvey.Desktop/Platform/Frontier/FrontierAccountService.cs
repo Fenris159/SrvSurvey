@@ -48,7 +48,8 @@ public sealed record FrontierAccountServiceOptions(
     Func<DateTimeOffset>? UtcNow = null,
     Func<Uri, CancellationToken, Task>? OpenBrowser = null,
     Func<CancellationToken, Task>? RegisterProtocol = null,
-    IInaraCommunityGoalClient? InaraCommunityGoals = null
+    IInaraCommunityGoalClient? InaraCommunityGoals = null,
+    Func<TimeSpan, CancellationToken, Task>? DelayAsync = null
 );
 
 internal sealed record FrontierCommanderIdentity(string FrontierId, string CommanderName)
@@ -114,6 +115,7 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
     private readonly Func<Uri, CancellationToken, Task> openBrowser;
     private readonly Func<CancellationToken, Task> registerProtocol;
     private readonly IInaraCommunityGoalClient? inaraCommunityGoals;
+    private readonly Func<TimeSpan, CancellationToken, Task> delayAsync;
     private readonly SemaphoreSlim capiGate = new(1, 1);
     private DateTimeOffset? lastCapiRequestAt;
     private FrontierCommanderIdentity? activeCommander;
@@ -148,6 +150,7 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
         openBrowser = options.OpenBrowser ?? OpenBrowserAsync;
         registerProtocol = options.RegisterProtocol ?? FrontierProtocolRegistration.RegisterCurrentAsync;
         inaraCommunityGoals = options.InaraCommunityGoals;
+        delayAsync = options.DelayAsync ?? Task.Delay;
     }
 
     public static FrontierAccountService CreateCurrent(string dataDirectory)
@@ -1305,7 +1308,7 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
                 TimeSpan delay = MinimumCapiRequestSpacing - (utcNow() - prior);
                 if (delay > TimeSpan.Zero)
                 {
-                    await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+                    await delayAsync(delay, cancellationToken).ConfigureAwait(false);
                 }
             }
 

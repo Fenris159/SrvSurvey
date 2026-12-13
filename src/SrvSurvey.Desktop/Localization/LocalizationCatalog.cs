@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -14,6 +15,7 @@ public static class LocalizationCatalog
     private static readonly IReadOnlyDictionary<string, string> EmptyTranslations = new Dictionary<string, string>();
     private static readonly IReadOnlyDictionary<string, TranslationCandidate> EmptyNormalizedTranslations =
         new Dictionary<string, TranslationCandidate>();
+    private static readonly ConcurrentDictionary<string, LoadedLanguage> LoadedLanguages = new(StringComparer.Ordinal);
     private static IReadOnlyDictionary<string, string> translations = EmptyTranslations;
     private static IReadOnlyDictionary<string, string> applicationTranslations = EmptyTranslations;
     private static IReadOnlyDictionary<string, TranslationCandidate> normalizedTranslations =
@@ -34,6 +36,8 @@ public static class LocalizationCatalog
 
     public static string CurrentLanguage { get; private set; } = "en";
 
+    internal static bool IsTranslationActive => !string.Equals(CurrentLanguage, "en", StringComparison.Ordinal);
+
     internal static int LegacyTranslationCount => translations.Count;
 
     internal static int ApplicationTranslationCount => applicationTranslations.Count;
@@ -53,20 +57,37 @@ public static class LocalizationCatalog
             return;
         }
 
-        translations = LoadLegacyTranslations(normalized);
-        applicationTranslations = LoadApplicationTranslations(normalized);
-        normalizedTranslations = translations
+        LoadedLanguage loaded = LoadedLanguages.GetOrAdd(normalized, LoadLanguage);
+        translations = loaded.LegacyTranslations;
+        applicationTranslations = loaded.ApplicationTranslations;
+        normalizedTranslations = loaded.NormalizedTranslations;
+        formatPatterns = loaded.FormatPatterns;
+    }
+
+    private static LoadedLanguage LoadLanguage(string normalized)
+    {
+        IReadOnlyDictionary<string, string> loadedLegacy = LoadLegacyTranslations(normalized);
+        IReadOnlyDictionary<string, string> loadedApplication = LoadApplicationTranslations(normalized);
+        IReadOnlyDictionary<string, TranslationCandidate> loadedNormalized = loadedLegacy
             .Select(entry => new TranslationCandidate(entry.Key, entry.Value))
             .GroupBy(candidate => NormalizeSource(candidate.Source), StringComparer.Ordinal)
             .Where(group => group.Key.Length > 1 && group.Count() == 1)
             .ToDictionary(group => group.Key, group => group.Single(), StringComparer.Ordinal);
-        formatPatterns = applicationTranslations
+        FormatTranslationPattern[] loadedPatterns = loadedApplication
             .Where(entry => FormatTranslationPattern.IsTemplate(entry.Key))
             .Select(entry => FormatTranslationPattern.Create(entry.Key, entry.Value))
             .OrderByDescending(pattern => pattern.Anchor.Length)
             .ThenByDescending(pattern => pattern.Source.Length)
             .ToArray();
+        return new LoadedLanguage(loadedLegacy, loadedApplication, loadedNormalized, loadedPatterns);
     }
+
+    private sealed record LoadedLanguage(
+        IReadOnlyDictionary<string, string> LegacyTranslations,
+        IReadOnlyDictionary<string, string> ApplicationTranslations,
+        IReadOnlyDictionary<string, TranslationCandidate> NormalizedTranslations,
+        IReadOnlyList<FormatTranslationPattern> FormatPatterns
+    );
 
     public static string Translate(string? source)
     {

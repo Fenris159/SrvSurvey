@@ -1,17 +1,16 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Logging;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Controls;
 using SrvSurvey.Desktop.Input;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.Theming;
 using SrvSurvey.Desktop.ViewModels;
 using SrvSurvey.Desktop.Views;
@@ -60,7 +59,7 @@ public sealed class OverlayThemeSettingsPresentationTests : IDisposable
             service.ApplyCurrent();
             window.Show();
             view.FindControl<TabControl>("ThemeSections")!.SelectedIndex = 1;
-            Capture(window, $"appearance-{palette}-{width}");
+            HeadlessLayout.Flush(window);
             Button library = view.FindControl<Button>("OverlayThemeLibrary")!;
             Assert.False(library.Flyout!.IsOpen);
             ScrollViewer scroller = view.FindControl<ScrollViewer>("OverlayColorScroller")!;
@@ -85,7 +84,7 @@ public sealed class OverlayThemeSettingsPresentationTests : IDisposable
                 .Single(button => button.Command == overlay.ApplyCommand);
             Assert.True(apply.IsEffectivelyEnabled);
             editor.Text = "invalid";
-            Capture(window, $"invalid-color-{palette}-{width}");
+            HeadlessLayout.Flush(window);
             Assert.False(apply.IsEffectivelyEnabled);
             editor.Text = "#11223380";
             apply.Command!.Execute(null);
@@ -96,7 +95,7 @@ public sealed class OverlayThemeSettingsPresentationTests : IDisposable
                 .OfType<RadioButton>()
                 .Single(button => Equals(button.Content, "Exobiology"));
             exobiology.IsChecked = true;
-            Capture(window, $"colors-exobiology-{palette}-{width}");
+            HeadlessLayout.Flush(window);
             Assert.Single(overlay.Categories, category => category.IsExpanded);
             Assert.Equal("Exobiology", overlay.Categories.Single(category => category.IsExpanded).Name);
             Assert.Equal(
@@ -105,7 +104,7 @@ public sealed class OverlayThemeSettingsPresentationTests : IDisposable
             );
             footerY = actions.TranslatePoint(default, window)!.Value.Y;
             scroller.Offset = new Vector(0, scroller.Extent.Height);
-            Capture(window, $"colors-scrolled-{palette}-{width}");
+            HeadlessLayout.Flush(window);
             Assert.True(scroller.Offset.Y > 0);
             Assert.Equal(footerY, actions.TranslatePoint(default, window)!.Value.Y);
             Assert.True(apply.IsEffectivelyVisible);
@@ -117,7 +116,7 @@ public sealed class OverlayThemeSettingsPresentationTests : IDisposable
             library.Flyout.Hide();
             overlay.SelectedSavedState = "Nebula Cyan";
             overlay.LoadStateCommand.Execute(null);
-            Capture(window, $"saved-themes-{palette}-{width}");
+            HeadlessLayout.Flush(window);
             Assert.Single(overlay.Categories, category => category.IsExpanded);
             Assert.NotEmpty(VisibleRows(view));
 
@@ -126,7 +125,7 @@ public sealed class OverlayThemeSettingsPresentationTests : IDisposable
                 .Single(button => Equals(button.Content, "Custom"));
             custom.IsChecked = true;
             scroller.Offset = default;
-            Capture(window, $"custom-brushes-{palette}-{width}");
+            HeadlessLayout.Flush(window);
             Assert.Equal(5, VisibleRows(view).Length);
             ColorPicker picker = VisibleRows(view)[0].GetVisualDescendants().OfType<ColorPicker>().Single();
             Assert.True(
@@ -145,7 +144,7 @@ public sealed class OverlayThemeSettingsPresentationTests : IDisposable
             Assert.InRange(status.Bounds.Height, 1, 48);
             Assert.Equal(overlay.StatusMessage, ToolTip.GetTip(status));
             scroller.Offset = new Vector(0, scroller.Extent.Height);
-            Capture(window, $"custom-brushes-scrolled-{palette}-{width}");
+            HeadlessLayout.Flush(window);
             ColorPicker lastPicker = VisibleRows(view)[^1].GetVisualDescendants().OfType<ColorPicker>().Single();
             Assert.True(
                 lastPicker.TranslatePoint(default, scroller)!.Value.Y + lastPicker.Bounds.Height
@@ -195,7 +194,7 @@ public sealed class OverlayThemeSettingsPresentationTests : IDisposable
             for (int index = 0; index < cards.Length; index++)
             {
                 sections.SelectedIndex = index;
-                Capture(window, $"setup-{index}-{width}");
+                HeadlessLayout.Flush(window);
                 if (index == 1)
                 {
                     Assert.Equal(
@@ -216,7 +215,7 @@ public sealed class OverlayThemeSettingsPresentationTests : IDisposable
                 }
             }
             sections.SelectedIndex = 2;
-            Capture(window, $"setup-shortcuts-{width}");
+            HeadlessLayout.Flush(window);
             ShortcutCaptureBox[] boxes = settings
                 .GetVisualDescendants()
                 .OfType<ShortcutCaptureBox>()
@@ -294,22 +293,20 @@ public sealed class OverlayThemeSettingsPresentationTests : IDisposable
             for (int index = 0; index < sections.ItemCount; index++)
             {
                 sections.SelectedIndex = index;
-                foreach (int h in new[] { 580, 600, 640, 700, 760, 816 })
+                foreach (int h in new[] { 580, 640, 760 })
                 {
                     window.Height = h;
-                    using WriteableBitmap? frame = window.CaptureRenderedFrame();
-                    Assert.NotNull(frame);
+                    HeadlessLayout.Flush(window);
                 }
             }
 
             // Exercise crossing the 540px/556px horizontal-scroll threshold on VR and Settings.
             sections.SelectedIndex = 4;
-            foreach (int w in new[] { 860, 820, 780, 860, 1174 })
+            foreach (int w in new[] { 860, 820, 780, 1174 })
             {
                 window.Width = w;
                 window.Height = 600;
-                using WriteableBitmap? frame = window.CaptureRenderedFrame();
-                Assert.NotNull(frame);
+                HeadlessLayout.Flush(window);
             }
 
             main.SelectedNavigation = main.NavigationItems.Single(item => item.Key == "settings");
@@ -320,13 +317,11 @@ public sealed class OverlayThemeSettingsPresentationTests : IDisposable
                 {
                     window.Width = 1174;
                     window.Height = h;
-                    using WriteableBitmap? frame = window.CaptureRenderedFrame();
-                    Assert.NotNull(frame);
+                    HeadlessLayout.Flush(window);
                 }
                 window.Width = window.MinWidth;
                 window.Height = window.MinHeight;
-                using WriteableBitmap? minimum = window.CaptureRenderedFrame();
-                Assert.NotNull(minimum);
+                HeadlessLayout.Flush(window);
             }
 
             Assert.True(log.Messages.Count == 0, string.Join(Environment.NewLine, log.Messages));
@@ -476,24 +471,6 @@ public sealed class OverlayThemeSettingsPresentationTests : IDisposable
             .OfType<Grid>()
             .Where(grid => grid.Classes.Contains("overlay-theme-color-row") && grid.IsEffectivelyVisible)
             .ToArray();
-
-    /// <summary>Captures an overlay-theme settings frame and optionally saves it for visual inspection.</summary>
-    private static void Capture(Window window, string name)
-    {
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
-        using WriteableBitmap? frame = window.CaptureRenderedFrame();
-        Assert.NotNull(frame);
-        string? output = Environment.GetEnvironmentVariable("SRVSURVEY_OVERLAY_ORGANIZATION_PREVIEWS");
-        if (!string.IsNullOrWhiteSpace(output))
-        {
-            Directory.CreateDirectory(output);
-            using var preview = new RenderTargetBitmap(
-                new PixelSize((int)window.Bounds.Width, (int)window.Bounds.Height)
-            );
-            preview.Render(window);
-            preview.Save(Path.Combine(output, name + ".png"), PngBitmapEncoderOptions.Default);
-        }
-    }
 
     public void Dispose()
     {

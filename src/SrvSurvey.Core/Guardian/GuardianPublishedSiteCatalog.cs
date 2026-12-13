@@ -66,7 +66,11 @@ public sealed class GuardianPublishedSiteCatalog
             : [];
     }
 
-    public static GuardianPublishedSiteCatalog LoadEmbedded()
+    private static readonly Lazy<GuardianPublishedSiteCatalog> EmbeddedCatalog = new(LoadEmbeddedUncached);
+
+    public static GuardianPublishedSiteCatalog LoadEmbedded() => EmbeddedCatalog.Value;
+
+    private static GuardianPublishedSiteCatalog LoadEmbeddedUncached()
     {
         Assembly assembly = typeof(GuardianPublishedSiteCatalog).Assembly;
         using Stream stream =

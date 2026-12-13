@@ -1,5 +1,7 @@
+using SrvSurvey.Core.Frontier;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Localization;
+using SrvSurvey.Desktop.Platform.Frontier;
 using SrvSurvey.Desktop.Tests.Localization;
 using SrvSurvey.Desktop.ViewModels;
 
@@ -38,6 +40,44 @@ public sealed class LocalizationViewModelTests : IDisposable
         await WaitUntilAsync(() => restarted);
 
         Assert.True(restarted);
+    }
+
+    /// <summary>Verifies that numeric rank, merits, and timestamped journal-source text use complete translation formats.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PowerplayRankAndTimestampedSourceAreFullyTranslatable(bool fromLocal)
+    {
+        LocalizationCatalog.Initialize("de");
+        FrontierAccountSnapshot snapshot = CommanderProfileViewModelTests.CreateSnapshot(DateTimeOffset.UnixEpoch) with
+        {
+            Ranks = [],
+            Powerplay = new("Aisling Duval", 160, 500, DateTimeOffset.UnixEpoch),
+        };
+        using var model = new CommanderProfileViewModel(
+            new CommanderProfileViewModelTests.StubAccountService(
+                new FrontierAccountState(true, snapshot, snapshot.FetchedAt)
+            )
+        );
+        await model.SetCommanderContextAsync("F123", "Fenris", refreshIfOpen: true);
+        if (fromLocal)
+        {
+            model.UpdateJournalPowerplay(
+                "F123",
+                [
+                    CommanderProfileViewModelTests.ParseJournalEvent(
+                        """{"timestamp":"2026-10-23T03:00:00Z","event":"PowerplayRank","Power":"Aisling Duval","Rank":161}"""
+                    ),
+                ]
+            );
+        }
+        FrontierRankCardViewModel card = Assert.Single(model.Ranks);
+        string translatedSource = LocalizationCatalog.Translate(card.Source);
+
+        Assert.NotEqual(card.Source, translatedSource);
+        Assert.EndsWith(card.Source.Split(" · ", 2)[1], translatedSource);
+        Assert.NotEqual(card.RankText, LocalizationCatalog.Translate(card.RankText));
+        Assert.NotEqual(card.MeritsText, LocalizationCatalog.Translate(card.MeritsText));
     }
 
     public void Dispose()

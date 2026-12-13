@@ -73,6 +73,7 @@ public sealed partial class MainWindowViewModel
                     questSettingsStore = questSettingsStore,
                     questRuntimeCoordinator = questRuntimeCoordinator,
                     folderResolution = folderResolution,
+                    IdleHousekeepingInterval = idleHousekeepingInterval,
                     Shell = new JournalProjectionShell
                     {
                         EnsureCommanderProfileAsync = EnsureCommanderProfileAsync,

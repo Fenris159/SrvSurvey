@@ -5,7 +5,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using SkiaSharp;
@@ -15,6 +14,7 @@ using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Controls;
 using SrvSurvey.Desktop.Platform;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.Tests.ViewModels;
 using SrvSurvey.Desktop.Theming;
 using SrvSurvey.Desktop.ViewModels;
@@ -65,8 +65,7 @@ public sealed class JourneysPresentationTests : IDisposable
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
+            HeadlessLayout.Flush(window);
             ListBox screenshots = view.FindControl<ListBox>("ScreenshotListBox")!;
             Assert.True(screenshots.IsEffectivelyVisible);
             Assert.Equal([screenshot], screenshots.Items.Cast<string>());
@@ -108,27 +107,12 @@ public sealed class JourneysPresentationTests : IDisposable
         try
         {
             window.Show();
-            using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-                string? output = Environment.GetEnvironmentVariable("SRVSURVEY_START_VISITS_RENDER_OUTPUT");
-                if (output is not null)
-                {
-                    Directory.CreateDirectory(output);
-                    frame.Save(
-                        Path.Combine(output, $"journey-current-start-{width}.png"),
-                        PngBitmapEncoderOptions.Default
-                    );
-                }
-            }
+            HeadlessLayout.Flush(window);
             SystemNameEntry entry = view.FindControl<SystemNameEntry>("JourneyStartingSystem")!;
             Assert.True(main.Journey.UseCurrentStart);
             Assert.False(entry.IsEffectivelyVisible);
             view.FindControl<RadioButton>("UsePreviousJourneyStart")!.IsChecked = true;
-            using (WriteableBitmap? previous = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(previous);
-            }
+            HeadlessLayout.Flush(window);
             Assert.True(entry.IsEffectivelyVisible);
             var loaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             main.Journey.PropertyChanged += (_, args) =>
@@ -154,10 +138,7 @@ public sealed class JourneysPresentationTests : IDisposable
                 window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
             }
             await loaded.Task.WaitAsync(TimeSpan.FromSeconds(10));
-            using (WriteableBitmap? loadedFrame = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(loadedFrame);
-            }
+            HeadlessLayout.Flush(window);
             ListBox arrivals = view.FindControl<ListBox>("JourneyStartVisitList")!;
             Button begin = view.FindControl<Button>("BeginJourneyButton")!;
             Assert.True(arrivals.IsEffectivelyVisible);
@@ -189,17 +170,7 @@ public sealed class JourneysPresentationTests : IDisposable
             foreach (RavenThemeDefinition theme in RavenThemeCatalog.All)
             {
                 ApplyTheme(window, theme);
-                using WriteableBitmap? selected = window.CaptureRenderedFrame();
-                Assert.NotNull(selected);
-                string? output = Environment.GetEnvironmentVariable("SRVSURVEY_START_VISITS_RENDER_OUTPUT");
-                if (output is not null)
-                {
-                    Directory.CreateDirectory(output);
-                    selected.Save(
-                        Path.Combine(output, $"journey-system-search-{width}-{theme.Key}.png"),
-                        PngBitmapEncoderOptions.Default
-                    );
-                }
+                HeadlessLayout.Flush(window);
             }
             var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             main.Journey.PropertyChanged += (_, args) =>
@@ -339,72 +310,57 @@ public sealed class JourneysPresentationTests : IDisposable
         Assert.True(main.Journey.IsDirty);
     }
 
-    [AvaloniaTheory]
-    [InlineData(640)]
-    [InlineData(900)]
-    [InlineData(1280)]
-    public async Task EmbeddedFlightLogRendersAcrossWidthsAndAllApplicationThemes(int width)
+    [AvaloniaFact]
+    public async Task EmbeddedFlightLogRendersAcrossWidthsAndAllApplicationThemes()
     {
         using MainWindowViewModel main = await CreateModelAsync();
         var view = new JourneysView { DataContext = main.Journey };
         var window = new Window
         {
             Content = view,
-            Width = width,
+            Width = 1280,
             Height = 1100,
         };
         try
         {
             window.Show();
-            foreach (RavenThemeDefinition theme in RavenThemeCatalog.All)
+            foreach (int width in new[] { 640, 900, 1280 })
             {
-                ApplyTheme(window, theme);
-                using WriteableBitmap? frame = window.CaptureRenderedFrame();
-                Assert.NotNull(frame);
-                Assert.Contains(
-                    view.GetVisualDescendants().OfType<TextBlock>(),
-                    text => text.IsEffectivelyVisible && text.Text == "Journeys"
-                );
-                Assert.True(view.FindControl<Button>("ExportJourneyHtmlButton")!.IsEffectivelyVisible);
-                Assert.Equal(3, view.FindControl<ListBox>("JourneyVisitList")!.ItemCount);
-                Assert.Equal(1, view.FindControl<ListBox>("JourneyLibraryList")!.ItemCount);
-                Assert.Contains(
-                    view.FindControl<ListBox>("JourneyVisitList")!.GetVisualDescendants().OfType<TextBlock>(),
-                    text =>
-                        text.IsEffectivelyVisible
-                        && text.Text is not null
-                        && text.Text.Contains("2 screenshots", StringComparison.Ordinal)
-                        && text.Text.Contains("1 note", StringComparison.Ordinal)
-                        && text.Text.Contains("2 landings", StringComparison.Ordinal)
-                );
-                Grid readout = view.FindControl<Grid>("JourneyReadout")!;
-                Assert.InRange(readout.Bounds.Width, 1, width);
-                Assert.Equal(width < 900 ? 1 : 0, Grid.GetRow(readout));
-                string? output = Environment.GetEnvironmentVariable("SRVSURVEY_JOURNEYS_RENDER_OUTPUT");
-                if (output is not null)
+                window.Width = width;
+                foreach (RavenThemeDefinition theme in RavenThemeCatalog.All)
                 {
-                    Directory.CreateDirectory(output);
-                    frame.Save(
-                        Path.Combine(output, $"journeys-{theme.Key}-{width}.png"),
-                        PngBitmapEncoderOptions.Default
+                    ApplyTheme(window, theme);
+                    HeadlessLayout.Flush(window);
+                    Assert.Contains(
+                        view.GetVisualDescendants().OfType<TextBlock>(),
+                        text => text.IsEffectivelyVisible && text.Text == "Journeys"
                     );
+                    Assert.True(view.FindControl<Button>("ExportJourneyHtmlButton")!.IsEffectivelyVisible);
+                    Assert.Equal(3, view.FindControl<ListBox>("JourneyVisitList")!.ItemCount);
+                    Assert.Equal(1, view.FindControl<ListBox>("JourneyLibraryList")!.ItemCount);
+                    Assert.Contains(
+                        view.FindControl<ListBox>("JourneyVisitList")!.GetVisualDescendants().OfType<TextBlock>(),
+                        text =>
+                            text.IsEffectivelyVisible
+                            && text.Text is not null
+                            && text.Text.Contains("2 screenshots", StringComparison.Ordinal)
+                            && text.Text.Contains("1 note", StringComparison.Ordinal)
+                            && text.Text.Contains("2 landings", StringComparison.Ordinal)
+                    );
+                    Grid readout = view.FindControl<Grid>("JourneyReadout")!;
+                    Assert.InRange(readout.Bounds.Width, 1, width);
+                    Assert.Equal(width < 900 ? 1 : 0, Grid.GetRow(readout));
                 }
             }
             TabControl tabs = view.FindControl<TabControl>("JourneyDetailTabs")!;
             tabs.SelectedIndex = 1;
-            using (WriteableBitmap? statistics = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(statistics);
-                Assert.Contains(
-                    view.GetVisualDescendants().OfType<TextBlock>(),
-                    text => text.IsEffectivelyVisible && text.Text == "Biology base value"
-                );
-            }
+            HeadlessLayout.Flush(window);
+            Assert.Contains(
+                view.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.IsEffectivelyVisible && text.Text == "Biology base value"
+            );
             tabs.SelectedIndex = 2;
-            using (WriteableBitmap? details = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(details);
-            }
+            HeadlessLayout.Flush(window);
 
             CheckBox utc = view.FindControl<CheckBox>("GalacticTimeCheckBox")!;
             utc.IsChecked = true;
@@ -446,34 +402,22 @@ public sealed class JourneysPresentationTests : IDisposable
         try
         {
             window.Show();
-            using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-            }
+            HeadlessLayout.Flush(window);
 
             await main.Journey.ArchiveSelectedAsync();
-            using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-            }
+            HeadlessLayout.Flush(window);
 
             Assert.Equal(0, view.FindControl<ListBox>("JourneyLibraryList")!.ItemCount);
             Button archive = view.GetVisualDescendants()
                 .OfType<Button>()
                 .Single(button => Equals(button.Content, main.Journey.ArchiveLabel));
             archive.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-            }
+            HeadlessLayout.Flush(window);
 
             Assert.True(main.Journey.ShowArchived);
             Assert.Equal(1, view.FindControl<ListBox>("JourneyLibraryList")!.ItemCount);
             main.Journey.RequestDeleteCommand.Execute(null);
-            using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-            }
+            HeadlessLayout.Flush(window);
 
             Assert.Contains(
                 view.GetVisualDescendants().OfType<TextBlock>(),
@@ -488,10 +432,7 @@ public sealed class JourneysPresentationTests : IDisposable
             Assert.False(main.Journey.ShowArchived);
             string journeyPath = main.Journey.SelectedJourney!.Document.FilePath;
             main.Journey.RequestDeleteCommand.Execute(null);
-            using (WriteableBitmap? confirmation = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(confirmation);
-            }
+            HeadlessLayout.Flush(window);
             Button confirm = view.FindControl<Button>("ConfirmDeleteJourneyButton")!;
             Assert.Same(main.Journey.ConfirmDeleteCommand, confirm.Command);
             var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -508,10 +449,7 @@ public sealed class JourneysPresentationTests : IDisposable
             window.MouseDown(center, MouseButton.Left);
             window.MouseUp(center, MouseButton.Left);
             await completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
-            using (WriteableBitmap? deleted = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(deleted);
-            }
+            HeadlessLayout.Flush(window);
             Assert.False(File.Exists(journeyPath));
             Assert.Equal(0, view.FindControl<ListBox>("JourneyLibraryList")!.ItemCount);
         }
@@ -601,16 +539,10 @@ public sealed class JourneysPresentationTests : IDisposable
             window.Show();
             main.SelectedNavigation = main.NavigationItems.Single(item => item.Key == "journeys");
             await main.Journey.SetPreferencesAsync(true, false);
-            using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-            }
+            HeadlessLayout.Flush(window);
             Assert.True(window.Topmost);
             main.SelectedNavigation = main.NavigationItems.Single(item => item.Key == "travel");
-            using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-            }
+            HeadlessLayout.Flush(window);
             Assert.False(window.Topmost);
         }
         finally
@@ -641,10 +573,7 @@ public sealed class JourneysPresentationTests : IDisposable
         try
         {
             window.Show();
-            using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-            }
+            HeadlessLayout.Flush(window);
             Button clear = Assert.Single(
                 view.GetVisualDescendants().OfType<Button>(),
                 button => Equals(button.Content, "Clear unavailable journey") && button.IsEffectivelyVisible
@@ -652,19 +581,13 @@ public sealed class JourneysPresentationTests : IDisposable
             Assert.True(clear.IsEnabled);
             Assert.Same(main.Journey.ClearUnavailableJourneyCommand, clear.Command);
             await main.Journey.ClearUnavailableJourneyAsync();
-            using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-            }
+            HeadlessLayout.Flush(window);
             Assert.False(clear.IsEffectivelyVisible);
             Assert.Equal("{broken", await File.ReadAllTextAsync(unavailable));
             JourneyDocument saved = main.Journey.SelectedJourney!.Document;
             await new JourneyStore(data).SaveAsync(saved with { EndTime = null });
             await main.Journey.RefreshAsync();
-            using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-            }
+            HeadlessLayout.Flush(window);
             Button resume = Assert.Single(
                 view.GetVisualDescendants().OfType<Button>(),
                 button => Equals(button.Content, "Resume journey") && button.IsEffectivelyVisible

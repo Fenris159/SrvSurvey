@@ -161,20 +161,27 @@ public sealed class JournalCoverageInventoryTests
     public void EverySupportedEventHasProductionConsumerAndRegressionEvidence()
     {
         string repositoryRoot = FindRepositoryRoot();
-        string[] productionFiles = EnumerateSourceFiles(repositoryRoot, "src/SrvSurvey.Core", "src/SrvSurvey.Desktop");
-        string[] regressionFiles = EnumerateSourceFiles(repositoryRoot, "tests")
+        string[] productionContents = EnumerateSourceFiles(
+                repositoryRoot,
+                "src/SrvSurvey.Core",
+                "src/SrvSurvey.Desktop"
+            )
+            .Select(File.ReadAllText)
+            .ToArray();
+        string[] regressionContents = EnumerateSourceFiles(repositoryRoot, "tests")
             .Where(path => !path.EndsWith("JournalCoverageInventoryTests.cs", StringComparison.Ordinal))
+            .Select(File.ReadAllText)
             .ToArray();
 
         foreach (string? eventName in Groups.SelectMany(group => group.Events))
         {
             string literal = $"\"{eventName}\"";
             Assert.True(
-                productionFiles.Any(path => File.ReadAllText(path).Contains(literal, StringComparison.Ordinal)),
+                productionContents.Any(content => content.Contains(literal, StringComparison.Ordinal)),
                 $"Supported event {eventName} has no production consumer."
             );
             Assert.True(
-                regressionFiles.Any(path => File.ReadAllText(path).Contains(literal, StringComparison.Ordinal)),
+                regressionContents.Any(content => content.Contains(literal, StringComparison.Ordinal)),
                 $"Supported event {eventName} has no event-specific regression evidence."
             );
         }
@@ -228,21 +235,7 @@ public sealed class JournalCoverageInventoryTests
             .ToArray();
     }
 
-    private static string FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "SrvSurvey.slnx")))
-            {
-                return directory.FullName;
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new DirectoryNotFoundException("Could not locate the SrvSurvey repository root.");
-    }
+    private static string FindRepositoryRoot() => SrvSurvey.Core.Tests.Infrastructure.TestRepositoryRoot.Find();
 
     private sealed record JournalParityGroup(
         string Name,

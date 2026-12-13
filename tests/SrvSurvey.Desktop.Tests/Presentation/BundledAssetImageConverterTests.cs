@@ -57,19 +57,5 @@ public sealed class BundledAssetImageConverterTests
         Assert.Null(result);
     }
 
-    private static string FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "SrvSurvey.slnx")))
-            {
-                return directory.FullName;
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new DirectoryNotFoundException("Could not find the repository root.");
-    }
+    private static string FindRepositoryRoot() => SrvSurvey.Desktop.Tests.Infrastructure.TestRepositoryRoot.Find();
 }

@@ -7,11 +7,11 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Exobiology;
 using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.Theming;
 using SrvSurvey.Desktop.ViewModels;
 
@@ -37,9 +37,7 @@ public sealed class CodexBingoPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
-            SavePreview(frame, $"hierarchy-{theme}-{width}");
+            HeadlessLayout.Flush(window);
             TreeView tree = Assert.Single(window.GetVisualDescendants().OfType<TreeView>());
             ScrollContentPresenter viewport = Assert.Single(
                 tree.GetVisualDescendants().OfType<ScrollContentPresenter>()
@@ -93,9 +91,7 @@ public sealed class CodexBingoPresentationTests
                 .OfType<Button>()
                 .Single(button => button.Command == model.OpenLocationCommand);
             Assert.True(location.IsEffectivelyEnabled);
-            using WriteableBitmap? initial = window.CaptureRenderedFrame();
-            Assert.NotNull(initial);
-            SavePreview(initial, $"discovered-{theme}-{width}");
+            HeadlessLayout.FlushWithInput(window);
             ScrollViewer scroll = window.FindControl<ScrollViewer>("BingoDetailsScroll")!;
             ScrollContentPresenter viewport = Assert.Single(
                 scroll.GetVisualDescendants().OfType<ScrollContentPresenter>()
@@ -103,31 +99,26 @@ public sealed class CodexBingoPresentationTests
             Control tools = window.FindControl<Border>("BingoCanonnTools")!;
             Point toolsTop = tools.TranslatePoint(default, window)!.Value;
             location.BringIntoView();
-            using WriteableBitmap? locationFrame = window.CaptureRenderedFrame();
-            Assert.NotNull(locationFrame);
+            HeadlessLayout.Flush(window);
             AssertButtonFits(location, viewport);
 
             tree.SelectedItem = model.RootNodes[0].Find("entry:2202001");
             Button manual = window.FindControl<Button>("BingoManualAction")!;
-            using WriteableBitmap? selectionFrame = window.CaptureRenderedFrame();
-            Assert.NotNull(selectionFrame);
+            HeadlessLayout.Flush(window);
             manual.BringIntoView();
-            using WriteableBitmap? manualFrame = window.CaptureRenderedFrame();
-            Assert.NotNull(manualFrame);
+            HeadlessLayout.FlushWithInput(window);
             Assert.True(manual.IsEffectivelyEnabled);
             AssertButtonFits(manual, viewport);
             Click(window, manual);
             Assert.True(model.IsManualConfirmationPending);
             Control confirmation = window.FindControl<Border>("BingoManualConfirmation")!;
-            using WriteableBitmap? layout = window.CaptureRenderedFrame();
-            Assert.NotNull(layout);
+            HeadlessLayout.Flush(window);
             Button cancel = confirmation
                 .GetVisualDescendants()
                 .OfType<Button>()
                 .Single(button => button.Command == model.CancelManualCommand);
             confirmation.BringIntoView();
-            using WriteableBitmap? review = window.CaptureRenderedFrame();
-            Assert.NotNull(review);
+            HeadlessLayout.FlushWithInput(window);
             Assert.True(confirmation.IsEffectivelyVisible);
             foreach (Button button in confirmation.GetVisualDescendants().OfType<Button>())
             {
@@ -135,7 +126,6 @@ public sealed class CodexBingoPresentationTests
             }
             Assert.Equal(toolsTop.Y, tools.TranslatePoint(default, window)!.Value.Y, 1);
             Assert.InRange(toolsTop.Y + tools.Bounds.Height, tools.Bounds.Height, window.ClientSize.Height);
-            SavePreview(review, $"manual-review-{theme}-{width}");
             Click(window, cancel);
             Assert.False(model.IsManualConfirmationPending);
         }
@@ -201,14 +191,14 @@ public sealed class CodexBingoPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             TreeView tree = Assert.Single(window.GetVisualDescendants().OfType<TreeView>());
             ScrollViewer hierarchy = Assert.Single(tree.GetVisualDescendants().OfType<ScrollViewer>());
             Assert.True(hierarchy.Viewport.Height > 100);
             ScrollViewer status = window.FindControl<ScrollViewer>("BingoStatusViewport")!;
             Assert.True(status.Extent.Height > status.Viewport.Height);
             status.ScrollToEnd();
-            using WriteableBitmap? scrolled = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             TextBlock text = window.FindControl<TextBlock>("BingoStatusText")!;
             Assert.Equal(fixture.Model.StatusMessage, text.Text);
             ScrollContentPresenter viewport = status.GetVisualDescendants().OfType<ScrollContentPresenter>().Single();
@@ -253,18 +243,6 @@ public sealed class CodexBingoPresentationTests
         Assert.Equal(node.CompletionPercent, progress.Value);
         Point progressRight = progress.TranslatePoint(new Point(progress.Bounds.Width, 0), viewport)!.Value;
         Assert.True(progressRight.X <= clearEdge, $"{node.Name} progress runs into the scrollbar gutter.");
-    }
-
-    private static void SavePreview(WriteableBitmap frame, string name)
-    {
-        string? output = Environment.GetEnvironmentVariable("SRVSURVEY_BINGO_DESIGN_OUTPUT");
-        if (output is null)
-        {
-            return;
-        }
-        Directory.CreateDirectory(output);
-        using FileStream file = File.Create(Path.Combine(output, name + ".png"));
-        frame.Save(file, PngBitmapEncoderOptions.Default);
     }
 
     private sealed class BingoFixture : IDisposable

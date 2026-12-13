@@ -36,6 +36,20 @@ public sealed class DesktopRuntimeTests
             startup with
             {
                 ExternalNetworkClient = startup.ExternalNetworkClient ?? OfflineNetwork,
+                AllowPlatformJournalDiscovery = false,
+                EnableGlobalInputServices = false,
+                GameWindowTrackerFactory =
+                    startup.GameWindowTrackerFactory ?? (static () => new UnavailableGameWindowTracker()),
+                GameWindowSwitcherFactory =
+                    startup.GameWindowSwitcherFactory ?? (static () => new FixedGameWindowSwitcher(0)),
+                ControllerDeviceProvider =
+                    startup.ControllerDeviceProvider
+                    ?? MainWindowViewModelTestBuilder.OfflineControllerDeviceProvider.Instance,
+                EliteGameProcessDetector =
+                    startup.EliteGameProcessDetector
+                    ?? MainWindowViewModelTestBuilder.OfflineEliteGameProcessDetector.Instance,
+                FrontierAccountServiceFactory =
+                    startup.FrontierAccountServiceFactory ?? (static _ => new DiagnosticReplayFrontierAccountService()),
             },
             lifetime
         );
@@ -54,6 +68,20 @@ public sealed class DesktopRuntimeTests
             startup with
             {
                 ExternalNetworkClient = startup.ExternalNetworkClient ?? OfflineNetwork,
+                AllowPlatformJournalDiscovery = false,
+                EnableGlobalInputServices = false,
+                GameWindowTrackerFactory =
+                    startup.GameWindowTrackerFactory ?? (static () => new UnavailableGameWindowTracker()),
+                GameWindowSwitcherFactory =
+                    startup.GameWindowSwitcherFactory ?? (static () => new FixedGameWindowSwitcher(0)),
+                ControllerDeviceProvider =
+                    startup.ControllerDeviceProvider
+                    ?? MainWindowViewModelTestBuilder.OfflineControllerDeviceProvider.Instance,
+                EliteGameProcessDetector =
+                    startup.EliteGameProcessDetector
+                    ?? MainWindowViewModelTestBuilder.OfflineEliteGameProcessDetector.Instance,
+                FrontierAccountServiceFactory =
+                    startup.FrontierAccountServiceFactory ?? (static _ => new DiagnosticReplayFrontierAccountService()),
             },
             lifetime,
             failureCheckpoint,

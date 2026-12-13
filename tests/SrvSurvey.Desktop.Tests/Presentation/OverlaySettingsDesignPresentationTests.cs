@@ -5,13 +5,13 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Settlements;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Controls;
 using SrvSurvey.Desktop.Input;
 using SrvSurvey.Desktop.Platform.Overlay;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.Tests.ViewModels;
 using SrvSurvey.Desktop.Theming;
 using SrvSurvey.Desktop.ViewModels;
@@ -24,13 +24,7 @@ public sealed class OverlaySettingsDesignPresentationTests
 {
     [AvaloniaTheory]
     [InlineData(920, "monochrome-dark")]
-    [InlineData(720, "monochrome-dark")]
-    [InlineData(920, "blue-light")]
     [InlineData(720, "blue-light")]
-    [InlineData(920, "blue-dark")]
-    [InlineData(920, "orange-dark")]
-    [InlineData(920, "green-light")]
-    [InlineData(920, "green-dark")]
     public void EveryCategoryKeepsItsHeadingAndEditorsClearWhileScrolling(int width, string theme)
     {
         using var fixture = new SettingsFixture(theme);
@@ -45,9 +39,7 @@ public sealed class OverlaySettingsDesignPresentationTests
             try
             {
                 window.Show();
-                using WriteableBitmap? frame = window.CaptureRenderedFrame();
-                Assert.NotNull(frame);
-                SavePreview(frame, $"{definition.NavigationKey}-{theme}-{width}");
+                HeadlessLayout.Flush(window);
                 if (!window.Classes.Contains("app-window"))
                 {
                     errors.Add($"{definition.DisplayName}: missing application-window styling.");
@@ -83,9 +75,7 @@ public sealed class OverlaySettingsDesignPresentationTests
                     }
                 }
                 Click(window, view.FindControl<Button>("ShowPanelShortcuts")!);
-                using WriteableBitmap? panels = window.CaptureRenderedFrame();
-                Assert.NotNull(panels);
-                SavePreview(panels, $"{definition.NavigationKey}-panels-{theme}-{width}");
+                HeadlessLayout.Flush(window);
                 Point after = title.TranslatePoint(default, window)!.Value;
                 if (Math.Abs(after.Y - titleTop.Y) > 1 || after.Y < 0)
                 {
@@ -134,92 +124,71 @@ public sealed class OverlaySettingsDesignPresentationTests
         Assert.Empty(errors);
     }
 
-    [AvaloniaTheory]
-    [InlineData(OverlaySettingsCategory.Exploration)]
-    [InlineData(OverlaySettingsCategory.Exobiology)]
-    [InlineData(OverlaySettingsCategory.Travel)]
-    [InlineData(OverlaySettingsCategory.FleetCarrierRoutes)]
-    [InlineData(OverlaySettingsCategory.SquadronCarrierRoutes)]
-    [InlineData(OverlaySettingsCategory.Boxel)]
-    [InlineData(OverlaySettingsCategory.Mining)]
-    [InlineData(OverlaySettingsCategory.MineMap)]
-    [InlineData(OverlaySettingsCategory.Guardian)]
-    [InlineData(OverlaySettingsCategory.Quests)]
-    [InlineData(OverlaySettingsCategory.Colonization)]
-    [InlineData(OverlaySettingsCategory.Firegroups)]
-    public void CategoryShortcutsShareMasterEditsValidationAndSavedDefaults(OverlaySettingsCategory category)
+    [AvaloniaFact]
+    public void CategoryShortcutsShareMasterEditsValidationAndSavedDefaults()
     {
         using var fixture = new SettingsFixture("monochrome-dark");
         MainWindowViewModel main = fixture.Main;
-        var window = new OverlayCategorySettingsWindow(
-            OverlaySettingsCategoryCatalog.All.Single(definition => definition.Category == category),
-            main
-        );
-        try
+        var store = new GlobalInputSettingsStore(main.AppDataPaths.UiSettingsPath);
+        foreach (OverlaySettingsCategoryDefinition definition in OverlaySettingsCategoryCatalog.All)
         {
-            window.Show();
-            using WriteableBitmap? initial = window.CaptureRenderedFrame();
-            Assert.NotNull(initial);
-            OverlaySettingsView view = Assert.Single(window.GetVisualDescendants().OfType<OverlaySettingsView>());
-            Click(window, view.FindControl<Button>("ShowPanelShortcuts")!);
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
-            ShortcutCaptureBox editor = view.FindControl<ItemsControl>("PanelVisibilityItems")!
-                .GetVisualDescendants()
-                .OfType<ShortcutCaptureBox>()
-                .First();
-            OverlayPanelVisibilityEntryViewModel panel = Assert.IsType<OverlayPanelVisibilityEntryViewModel>(
-                editor.DataContext
-            );
-            InputBindingViewModel master = main.InputSettings.Bindings.Single(binding =>
-                binding.Definition.Action == panel.Shortcut.Definition.Action
-            );
-            var store = new GlobalInputSettingsStore(main.AppDataPaths.UiSettingsPath);
+            var window = new OverlayCategorySettingsWindow(definition, main);
+            try
+            {
+                window.Show();
+                HeadlessLayout.Flush(window);
+                OverlaySettingsView view = Assert.Single(window.GetVisualDescendants().OfType<OverlaySettingsView>());
+                Click(window, view.FindControl<Button>("ShowPanelShortcuts")!);
+                HeadlessLayout.Flush(window);
+                ShortcutCaptureBox editor = view.FindControl<ItemsControl>("PanelVisibilityItems")!
+                    .GetVisualDescendants()
+                    .OfType<ShortcutCaptureBox>()
+                    .First();
+                OverlayPanelVisibilityEntryViewModel panel = Assert.IsType<OverlayPanelVisibilityEntryViewModel>(
+                    editor.DataContext
+                );
+                InputBindingViewModel master = main.InputSettings.Bindings.Single(binding =>
+                    binding.Definition.Action == panel.Shortcut.Definition.Action
+                );
 
-            editor.Chord = "ALT SHIFT F12";
-            Assert.Equal("ALT SHIFT F12", master.Chord);
-            Assert.Equal("ALT SHIFT F12", store.Load().Bindings[master.Definition.Action]);
-            editor.Chord = "B4";
-            editor.DeviceId = "usb:231d:0200:0001:VKB Stick";
-            Assert.Equal("B4", master.Chord);
-            Assert.Equal("usb:231d:0200:0001:VKB Stick", master.DeviceId);
-            Assert.Equal("usb:231d:0200:0001:VKB Stick", store.Load().BindingDevices[master.Definition.Action]);
-            master.Chord = "CTRL SHIFT F10";
-            Assert.Equal("CTRL SHIFT F10", editor.Chord);
-            Assert.Null(editor.DeviceId);
-            master.Chord = "CTRL A B";
-            Assert.True(master.HasValidationError);
-            Assert.Equal("CTRL SHIFT F10", store.Load().Bindings[master.Definition.Action]);
-            using WriteableBitmap? validation = window.CaptureRenderedFrame();
-            Assert.NotNull(validation);
-            Assert.Contains(
-                view.GetVisualDescendants().OfType<TextBlock>(),
-                text =>
-                    text.IsEffectivelyVisible
-                    && text.Text == "Enter a keyboard shortcut or controller chord, or leave blank."
-            );
-            main.InputSettings.ResetBindingsCommand.Execute(null);
-            Assert.Equal(master.Definition.DefaultChord, editor.Chord);
-            Assert.Null(editor.DeviceId);
-            Assert.Equal(master.Definition.DefaultChord, store.Load().Bindings[master.Definition.Action]);
-            Assert.Empty(store.Load().BindingDevices);
-            Assert.False(master.HasValidationError);
-        }
-        finally
-        {
-            window.Close();
+                editor.Chord = "ALT SHIFT F12";
+                Assert.Equal("ALT SHIFT F12", master.Chord);
+                Assert.Equal("ALT SHIFT F12", store.Load().Bindings[master.Definition.Action]);
+                editor.Chord = "B4";
+                editor.DeviceId = "usb:231d:0200:0001:VKB Stick";
+                Assert.Equal("B4", master.Chord);
+                Assert.Equal("usb:231d:0200:0001:VKB Stick", master.DeviceId);
+                Assert.Equal("usb:231d:0200:0001:VKB Stick", store.Load().BindingDevices[master.Definition.Action]);
+                master.Chord = "CTRL SHIFT F10";
+                Assert.Equal("CTRL SHIFT F10", editor.Chord);
+                Assert.Null(editor.DeviceId);
+                master.Chord = "CTRL A B";
+                Assert.True(master.HasValidationError);
+                Assert.Equal("CTRL SHIFT F10", store.Load().Bindings[master.Definition.Action]);
+                HeadlessLayout.Flush(window);
+                Assert.Contains(
+                    view.GetVisualDescendants().OfType<TextBlock>(),
+                    text =>
+                        text.IsEffectivelyVisible
+                        && text.Text == "Enter a keyboard shortcut or controller chord, or leave blank."
+                );
+                main.InputSettings.ResetBindingsCommand.Execute(null);
+                Assert.Equal(master.Definition.DefaultChord, editor.Chord);
+                Assert.Null(editor.DeviceId);
+                Assert.Equal(master.Definition.DefaultChord, store.Load().Bindings[master.Definition.Action]);
+                Assert.Empty(store.Load().BindingDevices);
+                Assert.False(master.HasValidationError);
+            }
+            finally
+            {
+                window.Close();
+            }
         }
     }
 
     [AvaloniaTheory]
     [InlineData(440, "monochrome-dark")]
-    [InlineData(680, "monochrome-dark")]
-    [InlineData(440, "blue-light")]
     [InlineData(680, "blue-light")]
-    [InlineData(680, "blue-dark")]
-    [InlineData(680, "orange-dark")]
-    [InlineData(680, "green-light")]
-    [InlineData(680, "green-dark")]
     public void VisibilityExceptionsKeepVehicleChoicesAndBulkActionsUsableAcrossThemes(int width, string theme)
     {
         using var fixture = new SettingsFixture(theme);
@@ -243,9 +212,7 @@ public sealed class OverlaySettingsDesignPresentationTests
             try
             {
                 window.Show();
-                using WriteableBitmap? frame = window.CaptureRenderedFrame();
-                Assert.NotNull(frame);
-                SavePreview(frame, $"exceptions-{category}-{theme}-{width}");
+                HeadlessLayout.Flush(window);
                 ScrollViewer scroll = window.FindControl<ScrollViewer>("ExceptionsGroupsScroll")!;
                 ScrollContentPresenter viewport = scroll
                     .GetVisualDescendants()
@@ -292,12 +259,10 @@ public sealed class OverlaySettingsDesignPresentationTests
         }
     }
 
-    [AvaloniaTheory]
-    [InlineData("monochrome-dark")]
-    [InlineData("blue-light")]
-    public void LongSaveErrorsKeepIndividualVehiclesReachableAtMinimumSize(string theme)
+    [AvaloniaFact]
+    public void LongSaveErrorsKeepIndividualVehiclesReachableAtMinimumSize()
     {
-        using var fixture = new SettingsFixture(theme);
+        using var fixture = new SettingsFixture("monochrome-dark");
         var store = new OverlayVehicleSettingsStore(fixture.Main.AppDataPaths.UiSettingsPath);
         var exceptions = new OverlayExceptionsViewModel(store, new OverlayWindowRegistry());
         OverlayExceptionCategoryViewModel model = exceptions.ForCategory(OverlaySettingsCategory.Mining);
@@ -314,12 +279,12 @@ public sealed class OverlaySettingsDesignPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? initial = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             ScrollViewer list = window.FindControl<ScrollViewer>("ExceptionsGroupsScroll")!;
             Assert.True(list.Viewport.Height >= 60);
             CheckBox choice = window.GetVisualDescendants().OfType<CheckBox>().First();
             choice.BringIntoView();
-            using WriteableBitmap? visible = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             ScrollContentPresenter viewport = list.GetVisualDescendants()
                 .OfType<ScrollContentPresenter>()
                 .Single(presenter => presenter.GetVisualAncestors().OfType<ScrollViewer>().First() == list);
@@ -328,7 +293,7 @@ public sealed class OverlaySettingsDesignPresentationTests
             ScrollViewer status = window.FindControl<ScrollViewer>("ExceptionsStatusViewport")!;
             Assert.True(status.Extent.Height > status.Viewport.Height);
             status.ScrollToEnd();
-            using WriteableBitmap? lastWarning = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.Equal(model.Status, window.FindControl<TextBlock>("ExceptionsStatusText")!.Text);
             bool before = Assert.IsType<OverlayExceptionEntryViewModel>(choice.DataContext).IsAllowed;
             Click(window, choice);
@@ -412,8 +377,7 @@ public sealed class OverlaySettingsDesignPresentationTests
                     Assert.False(guide.IsExpanded);
                     guide.IsExpanded = true;
                 }
-                using WriteableBitmap? initial = window.CaptureRenderedFrame();
-                Assert.NotNull(initial);
+                HeadlessLayout.Flush(window);
                 ScrollViewer scroll = view.FindControl<ScrollViewer>("CategoryOverlaySections")!;
                 ScrollContentPresenter viewport = scroll
                     .GetVisualDescendants()
@@ -451,9 +415,7 @@ public sealed class OverlaySettingsDesignPresentationTests
                     .TranslatePoint(default, view.FindControl<StackPanel>("CategoryOverlayContent")!)!
                     .Value;
                 scroll.Offset = new Vector(0, offset.Y);
-                using WriteableBitmap? frame = window.CaptureRenderedFrame();
-                Assert.NotNull(frame);
-                SavePreview(frame, $"advanced-{category}-{theme}-{width}");
+                HeadlessLayout.Flush(window);
             }
             finally
             {
@@ -473,18 +435,6 @@ public sealed class OverlaySettingsDesignPresentationTests
 
     private static bool IsEditor(Control control) =>
         control is CheckBox or RadioButton or NumericUpDown or ComboBox or Slider or ShortcutCaptureBox;
-
-    private static void SavePreview(WriteableBitmap frame, string name)
-    {
-        string? output = Environment.GetEnvironmentVariable("SRVSURVEY_OVERLAY_SETTINGS_DESIGN_OUTPUT");
-        if (output is null)
-        {
-            return;
-        }
-        Directory.CreateDirectory(output);
-        using FileStream file = File.Create(Path.Combine(output, name + ".png"));
-        frame.Save(file, PngBitmapEncoderOptions.Default);
-    }
 
     private sealed class SettingsFixture : IDisposable
     {

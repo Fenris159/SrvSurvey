@@ -4,7 +4,7 @@ using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Tests.Platform.Overlay;
 
-[Collection(AvaloniaHeadlessTestCollection.Name)]
+[Collection(WaylandCaptureTestGroup.Name)]
 public sealed class ScreenCaptureResponsivenessTests
 {
     /// <summary>Models the UI timer reading capability while a worker awaits screen-sharing approval.</summary>

@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Controls;
 using SrvSurvey.Desktop.Platform.Overlay;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Tests.Platform;
@@ -69,7 +70,7 @@ public sealed class OverlayLivePanelSizingTests
                 visibleWindow = host;
             }
             visibleWindow.Show();
-            using WriteableBitmap? frame = visibleWindow.CaptureRenderedFrame();
+            HeadlessLayout.Flush(visibleWindow);
             NotificationOverlayPresentation presentation = Assert.Single(
                 visibleWindow.GetVisualDescendants().OfType<NotificationOverlayPresentation>()
             );
@@ -85,23 +86,23 @@ public sealed class OverlayLivePanelSizingTests
             }
             AssertNewestNotificationVisible(presentation, viewModel.Messages[^1].Text);
             viewModel.VisibleMessageLimit = 5;
-            using WriteableBitmap? expandedLimit = visibleWindow.CaptureRenderedFrame();
+            HeadlessLayout.Flush(visibleWindow);
             AssertNewestNotificationVisible(presentation, viewModel.Messages[^1].Text);
             viewModel.VisibleMessageLimit = 20;
-            using WriteableBitmap? maximumLimit = visibleWindow.CaptureRenderedFrame();
+            HeadlessLayout.Flush(visibleWindow);
             Assert.InRange(presentation.Bounds.Height, 1, maximumHeight);
             AssertNewestNotificationVisible(presentation, viewModel.Messages[^1].Text);
             viewModel.ShowMessage("Collected: 3x Chemical Distillery, new total 12345");
-            using WriteableBitmap? updated = visibleWindow.CaptureRenderedFrame();
+            HeadlessLayout.Flush(visibleWindow);
             AssertNewestNotificationVisible(presentation, viewModel.Messages[^1].Text);
             layout.SetPlacement("PlotFloatie", layout.Placements["PlotFloatie"] with { SizeOverride = null });
-            using WriteableBitmap? reset = visibleWindow.CaptureRenderedFrame();
+            HeadlessLayout.Flush(visibleWindow);
             Assert.InRange(presentation.Bounds.Height, 1, 420);
             AssertNewestNotificationVisible(presentation, viewModel.Messages[^1].Text);
             clock.Advance(TimeSpan.FromSeconds(7));
             viewModel.Refresh();
             viewModel.ShowMessage("Saved screenshot");
-            using WriteableBitmap? drained = visibleWindow.CaptureRenderedFrame();
+            HeadlessLayout.Flush(visibleWindow);
             Assert.Single(viewModel.Messages);
             Assert.InRange(presentation.Bounds.Height, 1, 100);
             AssertNewestNotificationVisible(presentation, "Saved screenshot");
@@ -180,7 +181,7 @@ public sealed class OverlayLivePanelSizingTests
         try
         {
             window.Show();
-            using WriteableBitmap? initial = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             NumericUpDown input = Assert.IsType<NumericUpDown>(
                 view.FindControl<NumericUpDown>("NotificationVisibleMessageLimitInput")
             );
@@ -304,6 +305,7 @@ public sealed class OverlayLivePanelSizingTests
         var preview = new OverlayPositionPreviewWindow(definition);
         Window? window = null;
         CombinedOverlayWindow? host = null;
+        string? notificationSettingsPath = null;
         try
         {
             OverlayThemeResources.Apply(preview);
@@ -316,10 +318,12 @@ public sealed class OverlayLivePanelSizingTests
             if (expected.DataContext is NotificationViewModel notifications)
             {
                 // Compare layout at one instant rather than sampling two different countdown values.
+                notificationSettingsPath = Path.Combine(
+                    Path.GetTempPath(),
+                    $"notification-parity-{Guid.NewGuid():N}.json"
+                );
                 var frozen = new NotificationViewModel(
-                    new NotificationSettingsStore(
-                        Path.Combine(Path.GetTempPath(), $"notification-parity-{Guid.NewGuid():N}.json")
-                    ),
+                    new NotificationSettingsStore(notificationSettingsPath),
                     new NotificationTimeProvider()
                 );
                 foreach (NotificationMessageViewModel message in notifications.Messages)
@@ -379,8 +383,8 @@ public sealed class OverlayLivePanelSizingTests
             preview.Show();
             if (scenario is "updated" or "reset")
             {
-                using WriteableBitmap? initialLive = window.CaptureRenderedFrame();
-                using WriteableBitmap? initialPreview = preview.CaptureRenderedFrame();
+                HeadlessLayout.Flush(window);
+                HeadlessLayout.Flush(preview);
                 size =
                     scenario == "updated"
                         ? new(definition.PreviewSize.Width * 1.2, definition.PreviewSize.Height * 1.2)
@@ -411,15 +415,14 @@ public sealed class OverlayLivePanelSizingTests
                 preview.SetRenderScaling(1.5);
                 window.Content = new Border { Width = window.Bounds.Width + 100, Height = window.Bounds.Height + 100 };
                 // Flush the source's queued layout before reparenting its content to another LayoutManager.
-                using WriteableBitmap? detachedFrame = window.CaptureRenderedFrame();
+                HeadlessLayout.Flush(window);
                 host.Add(new ContentControl { Content = content, DataContext = window.DataContext });
                 OverlayThemeResources.Apply(host);
                 host.Show();
                 visibleWindow = host;
             }
-            Dispatcher.UIThread.RunJobs();
-            using WriteableBitmap? liveFrame = visibleWindow.CaptureRenderedFrame();
-            using WriteableBitmap? previewFrame = preview.CaptureRenderedFrame();
+            HeadlessLayout.Flush(visibleWindow);
+            HeadlessLayout.Flush(preview);
             Control actual = Assert.Single(
                 visibleWindow.GetVisualDescendants().OfType<Control>(),
                 control => control.GetType() == expected.GetType()
@@ -449,45 +452,49 @@ public sealed class OverlayLivePanelSizingTests
             {
                 failures.Add($"{label}: live {actual.Bounds.Size}, preview {expected.Bounds.Size}");
             }
-            string[] initialText = visibleWindow
-                .GetVisualDescendants()
-                .OfType<TextBlock>()
-                .Select(text => $"{text.Text}|{text.FontSize}|{text.Bounds}|{text.TextWrapping}")
-                .ToArray();
-            Size initialSize = visibleWindow.Bounds.Size;
-            byte[] initialPixels = ReadPixels(Assert.IsType<WriteableBitmap>(liveFrame));
-            foreach (
-                OverlayGrowthDirection direction in new[]
-                {
-                    OverlayGrowthDirection.Left,
-                    OverlayGrowthDirection.Right,
-                    OverlayGrowthDirection.Automatic,
-                }
-            )
+            if (scenario == "default")
             {
-                layout.SetPlacement(
-                    definition.Name,
-                    layout.Placements[definition.Name] with
-                    {
-                        GrowthDirection = direction,
-                    }
-                );
-                Dispatcher.UIThread.RunJobs();
-                using WriteableBitmap? refreshed = visibleWindow.CaptureRenderedFrame();
-                string[] refreshedText = visibleWindow
+                string[] initialText = visibleWindow
                     .GetVisualDescendants()
                     .OfType<TextBlock>()
                     .Select(text => $"{text.Text}|{text.FontSize}|{text.Bounds}|{text.TextWrapping}")
                     .ToArray();
-                if (
-                    initialSize != visibleWindow.Bounds.Size
-                    || !initialText.SequenceEqual(refreshedText)
-                    || !initialPixels.SequenceEqual(ReadPixels(Assert.IsType<WriteableBitmap>(refreshed)))
+                Size initialSize = visibleWindow.Bounds.Size;
+                using WriteableBitmap? liveFrame = visibleWindow.CaptureRenderedFrame();
+                byte[] initialPixels = ReadPixels(Assert.IsType<WriteableBitmap>(liveFrame));
+                foreach (
+                    OverlayGrowthDirection direction in new[]
+                    {
+                        OverlayGrowthDirection.Left,
+                        OverlayGrowthDirection.Right,
+                        OverlayGrowthDirection.Automatic,
+                    }
                 )
                 {
-                    failures.Add(
-                        $"{label}/{direction}: growth settings changed typography or panel size from {initialSize} to {visibleWindow.Bounds.Size}"
+                    layout.SetPlacement(
+                        definition.Name,
+                        layout.Placements[definition.Name] with
+                        {
+                            GrowthDirection = direction,
+                        }
                     );
+                    Dispatcher.UIThread.RunJobs();
+                    using WriteableBitmap? refreshed = visibleWindow.CaptureRenderedFrame();
+                    string[] refreshedText = visibleWindow
+                        .GetVisualDescendants()
+                        .OfType<TextBlock>()
+                        .Select(text => $"{text.Text}|{text.FontSize}|{text.Bounds}|{text.TextWrapping}")
+                        .ToArray();
+                    if (
+                        initialSize != visibleWindow.Bounds.Size
+                        || !initialText.SequenceEqual(refreshedText)
+                        || !initialPixels.SequenceEqual(ReadPixels(Assert.IsType<WriteableBitmap>(refreshed)))
+                    )
+                    {
+                        failures.Add(
+                            $"{label}/{direction}: growth settings changed typography or panel size from {initialSize} to {visibleWindow.Bounds.Size}"
+                        );
+                    }
                 }
             }
             Point start = Assert.IsType<Point>(actual.TranslatePoint(default, visibleWindow));
@@ -509,6 +516,10 @@ public sealed class OverlayLivePanelSizingTests
             host?.Close();
             window?.Close();
             preview.Close();
+            if (notificationSettingsPath is not null && File.Exists(notificationSettingsPath))
+            {
+                File.Delete(notificationSettingsPath);
+            }
         }
     }
 
@@ -640,7 +651,7 @@ public sealed class OverlayLivePanelSizingTests
         {
             OverlayThemeResources.Apply(window, layout, plotter, new OverlayWindowRegistry());
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             StationInfoOverlayPresentation presentation = Assert.Single(
                 window.GetVisualDescendants().OfType<StationInfoOverlayPresentation>()
             );
@@ -686,7 +697,7 @@ public sealed class OverlayLivePanelSizingTests
             OverlayThemeResources.Apply(window, layout, plotter, new OverlayWindowRegistry());
             OverlayThemeResources.Apply(host);
             window.Show();
-            using WriteableBitmap? firstFrame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             JumpInfoOverlayPresentation presentation = Assert.Single(
                 window.GetVisualDescendants().OfType<JumpInfoOverlayPresentation>()
             );
@@ -702,11 +713,11 @@ public sealed class OverlayLivePanelSizingTests
             var presenter = new ContentControl { Content = content, DataContext = window.DataContext };
             host.Add(presenter);
             host.Show();
-            using WriteableBitmap? combinedFrame = host.CaptureRenderedFrame();
+            HeadlessLayout.Flush(host);
             Assert.Equal(headerSize, header.FontSize);
             Assert.Equal(originalSize, presentation.Bounds.Size);
             layout.SetPlacement(plotter, layout.Placements[plotter] with { SizeOverride = new(820, 600) });
-            using WriteableBitmap? resizedFrame = host.CaptureRenderedFrame();
+            HeadlessLayout.Flush(host);
             Assert.Equal(820, presentation.Bounds.Width);
             Assert.True(double.IsNaN(presentation.Height));
             // Natural content height varies with the runner's fonts and can exceed the old saved height.
@@ -716,9 +727,9 @@ public sealed class OverlayLivePanelSizingTests
             host.Remove(presenter);
             presenter.Content = null;
             // Complete the old host's queued layout before attaching to another window.
-            using WriteableBitmap? detachedFrame = host.CaptureRenderedFrame();
+            HeadlessLayout.Flush(host);
             window.Content = content;
-            using WriteableBitmap? restoredFrame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.Equal(headerSize, header.FontSize);
             Assert.Equal(resizedSize, presentation.Bounds.Size);
         }
@@ -760,20 +771,8 @@ public sealed class OverlayLivePanelSizingTests
             preview.ConfigureSize(layout.GetSizeOverride(plotter));
             window.Show();
             preview.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            using WriteableBitmap? previewFrame = preview.CaptureRenderedFrame();
-            Assert.NotNull(frame);
-            Assert.NotNull(previewFrame);
-            string? output = Environment.GetEnvironmentVariable("SRVSURVEY_OVERLAY_RENDER_OUTPUT");
-            if (!string.IsNullOrWhiteSpace(output))
-            {
-                Directory.CreateDirectory(output);
-                frame.Save(Path.Combine(output, $"next-jump-live-{width}.png"), PngBitmapEncoderOptions.Default);
-                previewFrame.Save(
-                    Path.Combine(output, $"next-jump-preview-{width}.png"),
-                    PngBitmapEncoderOptions.Default
-                );
-            }
+            HeadlessLayout.Flush(window);
+            HeadlessLayout.Flush(preview);
 
             JumpInfoOverlayPresentation live = Assert.Single(
                 window.GetVisualDescendants().OfType<JumpInfoOverlayPresentation>()

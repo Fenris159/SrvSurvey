@@ -15,12 +15,16 @@ public sealed class ColonizationMarketSearchClient : IColonizationMarketSearch, 
     private readonly SpanshApi spansh;
 
     /// <summary>Shares one time source across provider validation and stale-stock warnings while preserving shared HTTP defaults.</summary>
-    public ColonizationMarketSearchClient(HttpClient? client = null, TimeProvider? timeProvider = null)
+    public ColonizationMarketSearchClient(
+        HttpClient? client = null,
+        TimeProvider? timeProvider = null,
+        Func<TimeSpan, CancellationToken, Task>? retryDelay = null
+    )
     {
         clock = timeProvider ?? TimeProvider.System;
         HttpClient http = client ?? SharedClient;
         ardent = new ArdentApi(http, maximumConcurrentRequests: 3);
-        spansh = new SpanshApi(http);
+        spansh = new SpanshApi(http, delayAsync: retryDelay);
     }
 
     public void Dispose() => ardent.Dispose();

@@ -356,7 +356,11 @@ public sealed class ColonizationBuildCatalog
             .ToArray();
     }
 
-    public static ColonizationBuildCatalog LoadEmbedded()
+    private static readonly Lazy<ColonizationBuildCatalog> EmbeddedCatalog = new(LoadEmbeddedUncached);
+
+    public static ColonizationBuildCatalog LoadEmbedded() => EmbeddedCatalog.Value;
+
+    private static ColonizationBuildCatalog LoadEmbeddedUncached()
     {
         Assembly assembly = typeof(ColonizationBuildCatalog).Assembly;
         using Stream stream =

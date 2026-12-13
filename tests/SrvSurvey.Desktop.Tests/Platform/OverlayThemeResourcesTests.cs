@@ -732,21 +732,7 @@ public sealed class OverlayThemeResourcesTests
         Assert.Empty(emptyReplacement.Children);
     }
 
-    private static string FindRepositoryRoot()
-    {
-        var current = new DirectoryInfo(AppContext.BaseDirectory);
-        while (current is not null)
-        {
-            if (File.Exists(Path.Combine(current.FullName, "SrvSurvey.slnx")))
-            {
-                return current.FullName;
-            }
-
-            current = current.Parent;
-        }
-
-        throw new DirectoryNotFoundException("Could not locate the repository root.");
-    }
+    private static string FindRepositoryRoot() => SrvSurvey.Desktop.Tests.Infrastructure.TestRepositoryRoot.Find();
 
     private static void AssertFontContains(string path, string glyphs)
     {

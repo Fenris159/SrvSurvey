@@ -164,7 +164,11 @@ public sealed class RavenThemeService
 
     private void ApplyApplicationTheme(RavenThemeDefinition theme)
     {
-        application.RequestedThemeVariant = theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
+        ThemeVariant targetVariant = theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
+        if (application.RequestedThemeVariant != targetVariant)
+        {
+            application.RequestedThemeVariant = targetVariant;
+        }
 
         ApplyFluentAccent(theme.ControlAccentColor);
         SetBrush("RavenWindowBrush", theme.WindowColor);
@@ -216,7 +220,7 @@ public sealed class RavenThemeService
         overlayTheme = theme;
         foreach (KeyValuePair<string, Color> entry in theme.Colors)
         {
-            application.Resources[$"LegacyTheme.{entry.Key}"] = new SolidColorBrush(entry.Value);
+            SetBrush($"LegacyTheme.{entry.Key}", entry.Value);
         }
 
         foreach (KeyValuePair<string, Color> entry in OverlayCustomBrushes.Defaults)
@@ -236,12 +240,12 @@ public sealed class RavenThemeService
         );
 
         OverlayTypographySettings typography = theme.EffectiveTypography;
-        application.Resources["RavenOverlayHeaderFontSize"] = typography.Header;
-        application.Resources["RavenOverlayTitleFontSize"] = typography.Title;
-        application.Resources["RavenOverlayValueFontSize"] = typography.Value;
-        application.Resources["RavenOverlayBodyFontSize"] = typography.Body;
-        application.Resources["RavenOverlayDetailFontSize"] = typography.Detail;
-        application.Resources["RavenOverlayCaptionFontSize"] = typography.Caption;
+        SetResource("RavenOverlayHeaderFontSize", typography.Header);
+        SetResource("RavenOverlayTitleFontSize", typography.Title);
+        SetResource("RavenOverlayValueFontSize", typography.Value);
+        SetResource("RavenOverlayBodyFontSize", typography.Body);
+        SetResource("RavenOverlayDetailFontSize", typography.Detail);
+        SetResource("RavenOverlayCaptionFontSize", typography.Caption);
 
         foreach (string themeKey in BiologyEdgeKeys)
         {
@@ -256,24 +260,47 @@ public sealed class RavenThemeService
 
     private void SetBrush(string key, string value)
     {
-        application.Resources[key] = new SolidColorBrush(Color.Parse(value));
+        SetBrush(key, Color.Parse(value));
     }
 
     private void SetBrush(string key, Color value)
     {
+        if (
+            application.Resources.TryGetValue(key, out object? existing)
+            && existing is SolidColorBrush brush
+            && brush.Color == value
+        )
+        {
+            return;
+        }
+
         application.Resources[key] = new SolidColorBrush(value);
+    }
+
+    private void SetResource<T>(string key, T value)
+        where T : notnull
+    {
+        if (
+            application.Resources.TryGetValue(key, out object? existing)
+            && EqualityComparer<object>.Default.Equals(existing, value)
+        )
+        {
+            return;
+        }
+
+        application.Resources[key] = value;
     }
 
     private void ApplyFluentAccent(string value)
     {
         var accent = Color.Parse(value);
-        application.Resources["SystemAccentColor"] = accent;
-        application.Resources["SystemAccentColorLight1"] = Mix(accent, Colors.White, 0.15);
-        application.Resources["SystemAccentColorLight2"] = Mix(accent, Colors.White, 0.30);
-        application.Resources["SystemAccentColorLight3"] = Mix(accent, Colors.White, 0.45);
-        application.Resources["SystemAccentColorDark1"] = Mix(accent, Colors.Black, 0.15);
-        application.Resources["SystemAccentColorDark2"] = Mix(accent, Colors.Black, 0.30);
-        application.Resources["SystemAccentColorDark3"] = Mix(accent, Colors.Black, 0.45);
+        SetResource("SystemAccentColor", accent);
+        SetResource("SystemAccentColorLight1", Mix(accent, Colors.White, 0.15));
+        SetResource("SystemAccentColorLight2", Mix(accent, Colors.White, 0.30));
+        SetResource("SystemAccentColorLight3", Mix(accent, Colors.White, 0.45));
+        SetResource("SystemAccentColorDark1", Mix(accent, Colors.Black, 0.15));
+        SetResource("SystemAccentColorDark2", Mix(accent, Colors.Black, 0.30));
+        SetResource("SystemAccentColorDark3", Mix(accent, Colors.Black, 0.45));
     }
 
     private void ApplyFluentCheckBoxResources(RavenThemeDefinition theme)
@@ -312,14 +339,17 @@ public sealed class RavenThemeService
     private void SetInsetShadow(string key, string value)
     {
         var color = Color.Parse(value);
-        application.Resources[key] = new BoxShadows(
-            new BoxShadow
-            {
-                Blur = 10,
-                Color = Color.FromArgb(153, color.R, color.G, color.B),
-                IsInset = true,
-                Spread = 2,
-            }
+        SetResource(
+            key,
+            new BoxShadows(
+                new BoxShadow
+                {
+                    Blur = 10,
+                    Color = Color.FromArgb(153, color.R, color.G, color.B),
+                    IsInset = true,
+                    Spread = 2,
+                }
+            )
         );
     }
 
@@ -327,19 +357,22 @@ public sealed class RavenThemeService
     {
         if (theme.UseSurfaceOnlyDepth)
         {
-            application.Resources["RavenWarningInsetShadow"] = new BoxShadows();
-            application.Resources["RavenFloatingPanelShadow"] = new BoxShadows();
+            SetResource("RavenWarningInsetShadow", new BoxShadows());
+            SetResource("RavenFloatingPanelShadow", new BoxShadows());
             return;
         }
 
         SetInsetShadow("RavenWarningInsetShadow", theme.WarningColor);
-        application.Resources["RavenFloatingPanelShadow"] = new BoxShadows(
-            new BoxShadow
-            {
-                OffsetY = 8,
-                Blur = 24,
-                Color = Color.Parse("#66000000"),
-            }
+        SetResource(
+            "RavenFloatingPanelShadow",
+            new BoxShadows(
+                new BoxShadow
+                {
+                    OffsetY = 8,
+                    Blur = 24,
+                    Color = Color.Parse("#66000000"),
+                }
+            )
         );
     }
 

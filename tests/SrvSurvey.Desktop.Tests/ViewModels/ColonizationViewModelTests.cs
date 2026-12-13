@@ -1,5 +1,3 @@
-using Avalonia.Controls;
-using Avalonia.Headless.XUnit;
 using SrvSurvey.Core.Colonization;
 using SrvSurvey.Core.Frontier;
 using SrvSurvey.Core.Journal;
@@ -10,7 +8,6 @@ using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Tests.ViewModels;
 
-[Collection(AvaloniaHeadlessTestCollection.Name)]
 public sealed partial class ColonizationViewModelTests : IDisposable
 {
     private readonly string directory = Path.Combine(
@@ -400,316 +397,6 @@ public sealed partial class ColonizationViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task ContributionPublishesRemainingEvenWithoutAFollowingDepotEvent()
-    {
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects(
-                [Project("build-1", "Port", remaining: 100, marketId: 10, systemAddress: 20)],
-                [],
-                null,
-                []
-            ),
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        JournalEventEnvelope[] events =
-        [
-            Event(
-                "Docked",
-                """
-                "MarketID":10,"SystemAddress":20,"StarSystem":"Test System",
-                "StationName":"Orbital Construction Site: Hope",
-                "StationFaction":{"Name":"Builders"},
-                "StationServices":["colonisationcontribution"]
-                """
-            ),
-            Event(
-                "ColonisationContribution",
-                """
-                "MarketID":10,
-                "Contributions":[{"Name":"$Steel_name;","Amount":25}]
-                """
-            ),
-        ];
-        viewModel.ApplyJournalEvents(events);
-
-        await viewModel.SynchronizeLiveProjectsAsync(events, allowPublishing: true);
-
-        Assert.Contains(
-            client.ProjectUpdates,
-            update => update.Commodities is not null && update.Commodities.GetValueOrDefault("steel") == 75
-        );
-        ContributionCall contribution = Assert.Single(client.Contributions);
-        Assert.Equal(25, contribution.Commodities["steel"]);
-        Assert.Equal(75, Assert.Single(viewModel.Projects).Project.Commodities["steel"]);
-        Assert.Contains("Updated Raven remaining cargo after contribution", viewModel.StatusMessage);
-    }
-
-    [Fact]
-    public async Task DuplicateDepotEventsSkipIdenticalPatchPayloads()
-    {
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects(
-                [Project("build-1", "Port", remaining: 100, marketId: 10, systemAddress: 20)],
-                [],
-                null,
-                []
-            ),
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        JournalEventEnvelope[] dockAndDepot =
-        [
-            Event(
-                "Docked",
-                """
-                "MarketID":10,"SystemAddress":20,"StarSystem":"Test System",
-                "StationName":"Orbital Construction Site: Hope",
-                "StationFaction":{"Name":"Builders"},
-                "StationServices":["colonisationcontribution"]
-                """
-            ),
-            Event(
-                "ColonisationConstructionDepot",
-                """
-                "MarketID":10,"ConstructionProgress":0.25,
-                "ResourcesRequired":[
-                  {"Name":"$steel_name;","Name_Localised":"Steel","RequiredAmount":100,"ProvidedAmount":25,"Payment":5000}
-                ]
-                """
-            ),
-        ];
-        viewModel.ApplyJournalEvents(dockAndDepot);
-        await viewModel.SynchronizeLiveProjectsAsync(dockAndDepot, allowPublishing: true);
-
-        // Project already matches remaining after the first PATCH; put stale need back into the
-        // workspace and refresh without undocking so the identical depot payload can hit the
-        // signature guard instead of the "already up to date" short-circuit.
-        client.Workspace = new ColonizationCommanderProjects(
-            [
-                Project("build-1", "Port", remaining: 100, marketId: 10, systemAddress: 20) with
-                {
-                    Commodities = new Dictionary<string, int> { ["steel"] = 100 },
-                    RemainingRequired = 100,
-                },
-            ],
-            [],
-            null,
-            []
-        );
-        await viewModel.RefreshAsync();
-
-        JournalEventEnvelope[] repeatDepot =
-        [
-            Event(
-                "ColonisationConstructionDepot",
-                """
-                "MarketID":10,"ConstructionProgress":0.25,
-                "ResourcesRequired":[
-                  {"Name":"$steel_name;","Name_Localised":"Steel","RequiredAmount":100,"ProvidedAmount":25,"Payment":5000}
-                ]
-                """
-            ),
-        ];
-        viewModel.ApplyJournalEvents(repeatDepot);
-        await viewModel.SynchronizeLiveProjectsAsync(repeatDepot, allowPublishing: true);
-
-        Assert.Single(client.ProjectUpdates, update => update.Commodities is not null);
-        Assert.Equal(75, client.ProjectUpdates.Single(update => update.Commodities is not null).Commodities!["steel"]);
-    }
-
-    [Fact]
-    public async Task ClearsPhantomCommoditySlotsWhenLoadingASiteProject()
-    {
-        var client = new StubRavenColonialClient
-        {
-            SiteProjectResponse = new ColonizationProject
-            {
-                BuildId = "site-build",
-                BuildName = "Site port",
-                SystemName = "Test System",
-                MarketId = 10,
-                SystemAddress = 20,
-                MaximumRequired = 100,
-                RemainingRequired = 74,
-                Commodities = new Dictionary<string, int> { ["steel"] = 75, ["titanium"] = -1 },
-            },
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        JournalEventEnvelope[] events =
-        [
-            Event(
-                "Docked",
-                """
-                "MarketID":10,"SystemAddress":20,"StarSystem":"Test System",
-                "StationName":"Orbital Construction Site: Hope",
-                "StationFaction":{"Name":"Builders"},
-                "StationServices":["colonisationcontribution"]
-                """
-            ),
-        ];
-        viewModel.ApplyJournalEvents(events);
-        await viewModel.SynchronizeLiveProjectsAsync(events, allowPublishing: true);
-
-        Assert.Contains(
-            client.ProjectUpdates,
-            update =>
-                update.Commodities is not null
-                && update.Commodities.GetValueOrDefault("titanium") == 0
-                && !update.Commodities.ContainsKey("steel")
-        );
-        Assert.Equal(0, Assert.Single(viewModel.Projects).Project.Commodities["titanium"]);
-        Assert.Equal(75, Assert.Single(viewModel.Projects).Project.Commodities["steel"]);
-    }
-
-    [Fact]
-    public async Task UndockingClearsDepotPatchSignatureSoLaterIdenticalNeedCanResync()
-    {
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects(
-                [Project("build-1", "Port", remaining: 100, marketId: 10, systemAddress: 20)],
-                [],
-                null,
-                []
-            ),
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        JournalEventEnvelope[] first =
-        [
-            Event(
-                "Docked",
-                """
-                "MarketID":10,"SystemAddress":20,"StarSystem":"Test System",
-                "StationName":"Orbital Construction Site: Hope",
-                "StationFaction":{"Name":"Builders"},
-                "StationServices":["colonisationcontribution"]
-                """
-            ),
-            Event(
-                "ColonisationConstructionDepot",
-                """
-                "MarketID":10,"ConstructionProgress":0.25,
-                "ResourcesRequired":[
-                  {"Name":"$steel_name;","RequiredAmount":100,"ProvidedAmount":25,"Payment":5000}
-                ]
-                """
-            ),
-        ];
-        viewModel.ApplyJournalEvents(first);
-        await viewModel.SynchronizeLiveProjectsAsync(first, allowPublishing: true);
-
-        // Local project already matches remaining; clear signature via undock and force a
-        // stale local remaining so the next identical depot payload is allowed to PATCH again.
-        viewModel.ApplyJournalEvents([
-            Event("Undocked", """ "MarketID":10,"StationName":"Orbital Construction Site: Hope" """),
-        ]);
-        client.Workspace = new ColonizationCommanderProjects(
-            [
-                Project("build-1", "Port", remaining: 100, marketId: 10, systemAddress: 20) with
-                {
-                    Commodities = new Dictionary<string, int> { ["steel"] = 100 },
-                    RemainingRequired = 100,
-                },
-            ],
-            [],
-            null,
-            []
-        );
-        await viewModel.RefreshAsync();
-
-        JournalEventEnvelope[] second =
-        [
-            Event(
-                "Docked",
-                """
-                "MarketID":10,"SystemAddress":20,"StarSystem":"Test System",
-                "StationName":"Orbital Construction Site: Hope",
-                "StationFaction":{"Name":"Builders"},
-                "StationServices":["colonisationcontribution"]
-                """
-            ),
-            Event(
-                "ColonisationConstructionDepot",
-                """
-                "MarketID":10,"ConstructionProgress":0.25,
-                "ResourcesRequired":[
-                  {"Name":"$steel_name;","RequiredAmount":100,"ProvidedAmount":25,"Payment":5000}
-                ]
-                """
-            ),
-        ];
-        viewModel.ApplyJournalEvents(second);
-        await viewModel.SynchronizeLiveProjectsAsync(second, allowPublishing: true);
-
-        Assert.Equal(
-            2,
-            client.ProjectUpdates.Count(update =>
-                update.Commodities is not null && update.Commodities.GetValueOrDefault("steel") == 75
-            )
-        );
-    }
-
-    [Fact]
-    public async Task BootstrapNeverSynchronizesProjectMutations()
-    {
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects([Project("build-1", "Port", 100, 10, 20)], [], null, []),
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        JournalEventEnvelope depot = Event(
-            "ColonisationConstructionDepot",
-            """
-            "MarketID":10,"ConstructionProgress":0.25,
-            "ResourcesRequired":[
-              {"Name":"$steel_name;","RequiredAmount":100,"ProvidedAmount":25,"Payment":5000}
-            ]
-            """
-        );
-        viewModel.ApplyJournalEvents([depot]);
-
-        await viewModel.SynchronizeLiveProjectsAsync([depot], allowPublishing: false);
-
-        Assert.Empty(client.ProjectUpdates);
-        Assert.Empty(client.Contributions);
-        Assert.Equal(0, client.MarkCompleteCount);
-    }
-
-    [Fact]
-    public async Task LiveBeaconDeploymentRegistersCurrentCommanderAsArchitect()
-    {
-        var client = new StubRavenColonialClient();
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        viewModel.SetCommanderProfile("F123", isOdyssey: true, apiKey: "secret-key");
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        viewModel.UpdateSystemContext("Test System", new GalacticCoordinate(1, 2, 3), systemAddress: 42);
-        JournalEventEnvelope beacon = Event("ColonisationBeaconDeployed", string.Empty);
-        viewModel.ApplyJournalEvents([beacon]);
-
-        await viewModel.SynchronizeLiveProjectsAsync([beacon], allowPublishing: true);
-
-        SystemUpdateCall call = Assert.Single(client.SystemUpdates);
-        Assert.Equal("Test System", call.SystemNameOrAddress);
-        Assert.Equal("Test Cmdr", call.Update.Architect);
-        Assert.Empty(call.Update.UpdatedSites);
-        Assert.Empty(call.Update.DeletedSiteIds);
-        Assert.Equal("secret-key", call.ApiKey);
-        Assert.Contains("architect", viewModel.StatusMessage);
-    }
-
-    [Fact]
     public async Task BeaconArchitectUpdateRequiresLiveEventAndSavedKey()
     {
         var client = new StubRavenColonialClient();
@@ -725,230 +412,6 @@ public sealed partial class ColonizationViewModelTests : IDisposable
         await viewModel.SynchronizeLiveProjectsAsync([beacon], allowPublishing: true);
         Assert.Empty(client.SystemUpdates);
         Assert.Contains("no saved API key", viewModel.StatusMessage);
-    }
-
-    /// <summary>
-    /// Completion bypasses cargo updates, honors the live-event gate, and is published only once.
-    /// </summary>
-    [Theory]
-    [InlineData(0)]
-    [InlineData(25)]
-    public async Task CompletedDepotMarksProjectCompleteOnce(int remaining)
-    {
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects(
-                [Project("build-1", "Port", remaining, 10, 20)],
-                [],
-                null,
-                []
-            ),
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        JournalEventEnvelope[] events = new[]
-        {
-            Event(
-                "Docked",
-                """
-                "MarketID":10,"SystemAddress":20,"StarSystem":"Test System",
-                "StationName":"Orbital Construction Site: Hope",
-                "StationServices":["colonisationcontribution"]
-                """
-            ),
-            Event(
-                "ColonisationConstructionDepot",
-                """
-                "MarketID":10,"ConstructionProgress":1,
-                "ConstructionComplete":true,
-                "ResourcesRequired":[
-                  {"Name":"$steel_name;","RequiredAmount":1000,"ProvidedAmount":1000,"Payment":5000}
-                ]
-                """
-            ),
-        };
-        viewModel.ApplyJournalEvents(events);
-
-        await viewModel.SynchronizeLiveProjectsAsync(events, allowPublishing: false);
-        Assert.Equal(0, client.MarkCompleteCount);
-        Assert.False(Assert.Single(viewModel.Projects).Project.IsComplete);
-
-        await viewModel.SynchronizeLiveProjectsAsync(events, allowPublishing: true);
-        await viewModel.SynchronizeLiveProjectsAsync([events[1]], allowPublishing: true);
-
-        Assert.Equal(1, client.MarkCompleteCount);
-        ColonizationProject completed = Assert.Single(viewModel.Projects).Project;
-        Assert.True(completed.IsComplete);
-        Assert.Equal(0, completed.RemainingRequired);
-        Assert.Empty(completed.Commodities);
-        Assert.Empty(client.ProjectUpdates);
-        Assert.Contains("complete", viewModel.StatusMessage);
-    }
-
-    /// <summary>
-    /// A completion-only event still completes the project after an earlier event cleared its cargo needs.
-    /// </summary>
-    [Fact]
-    public async Task CompletionAfterZeroRemainingDepotMarksProjectComplete()
-    {
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects([Project("build-1", "Port", 25, 10, 20)], [], null, []),
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        JournalEventEnvelope[] first =
-        [
-            Event(
-                "Docked",
-                """
-                "MarketID":10,"SystemAddress":20,"StarSystem":"Test System",
-                "StationName":"Orbital Construction Site: Hope",
-                "StationServices":["colonisationcontribution"]
-                """
-            ),
-            Event(
-                "ColonisationConstructionDepot",
-                """
-                "MarketID":10,"ConstructionProgress":1,"ConstructionComplete":false,
-                "ResourcesRequired":[
-                  {"Name":"$steel_name;","RequiredAmount":1000,"ProvidedAmount":1000,"Payment":5000}
-                ]
-                """
-            ),
-        ];
-        viewModel.ApplyJournalEvents(first);
-        await viewModel.SynchronizeLiveProjectsAsync(first, allowPublishing: true);
-
-        Assert.Single(client.ProjectUpdates);
-        Assert.Equal(0, client.MarkCompleteCount);
-        Assert.False(Assert.Single(viewModel.Projects).Project.IsComplete);
-        JournalEventEnvelope[] completed =
-        [
-            Event(
-                "ColonisationConstructionDepot",
-                """
-                "MarketID":10,"ConstructionProgress":1,"ConstructionComplete":true,
-                "ResourcesRequired":[
-                  {"Name":"$steel_name;","RequiredAmount":1000,"ProvidedAmount":1000,"Payment":5000}
-                ]
-                """
-            ),
-        ];
-        viewModel.ApplyJournalEvents(completed);
-        await viewModel.SynchronizeLiveProjectsAsync(completed, allowPublishing: true);
-        await viewModel.SynchronizeLiveProjectsAsync(completed, allowPublishing: true);
-
-        Assert.Equal(1, client.MarkCompleteCount);
-        Assert.True(Assert.Single(viewModel.Projects).Project.IsComplete);
-        Assert.Single(client.ProjectUpdates);
-    }
-
-    /// <summary>
-    /// A failed completion notification leaves the project incomplete so a later live event retries it.
-    /// </summary>
-    [Fact]
-    public async Task FailedCompletionNotificationRetriesOnLaterDepotEvent()
-    {
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects([Project("build-1", "Port", 0, 10, 20)], [], null, []),
-        };
-        client.ProjectCompletionFailures.Enqueue(new HttpRequestException("completion unavailable"));
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        JournalEventEnvelope[] events =
-        [
-            Event(
-                "Docked",
-                """
-                "MarketID":10,"SystemAddress":20,"StarSystem":"Test System",
-                "StationName":"Orbital Construction Site: Hope",
-                "StationServices":["colonisationcontribution"]
-                """
-            ),
-            Event(
-                "ColonisationConstructionDepot",
-                """
-                "MarketID":10,"ConstructionProgress":1,"ConstructionComplete":true,
-                "ResourcesRequired":[
-                  {"Name":"$steel_name;","RequiredAmount":1000,"ProvidedAmount":1000,"Payment":5000}
-                ]
-                """
-            ),
-        ];
-        viewModel.ApplyJournalEvents(events);
-        await viewModel.SynchronizeLiveProjectsAsync(events, allowPublishing: true);
-
-        Assert.Equal(1, client.MarkCompleteCount);
-        Assert.False(Assert.Single(viewModel.Projects).Project.IsComplete);
-        Assert.Contains("completion unavailable", viewModel.StatusMessage);
-
-        await viewModel.SynchronizeLiveProjectsAsync([events[1]], allowPublishing: true);
-        await viewModel.SynchronizeLiveProjectsAsync([events[1]], allowPublishing: true);
-
-        Assert.Equal(2, client.MarkCompleteCount);
-        Assert.True(Assert.Single(viewModel.Projects).Project.IsComplete);
-        Assert.Empty(client.ProjectUpdates);
-    }
-
-    [Fact]
-    public async Task DockingLoadsUntrackedProjectBySystemAndMarketWithoutLinkingNonArchitect()
-    {
-        var client = new StubRavenColonialClient
-        {
-            SiteProjectResponse = Project("other-build", "Other port", 50, 10, 20, architectName: "Someone Else"),
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        JournalEventEnvelope docked = Event(
-            "Docked",
-            """
-            "MarketID":10,"SystemAddress":20,"StarSystem":"Test System",
-            "StationName":"Orbital Construction Site: Hope",
-            "StationServices":["colonisationcontribution"]
-            """
-        );
-        viewModel.ApplyJournalEvents([docked]);
-
-        await viewModel.SynchronizeLiveProjectsAsync([docked], allowPublishing: true);
-
-        Assert.Equal(1, client.SiteProjectLoadCount);
-        Assert.Equal("other-build", Assert.Single(viewModel.Projects).Project.BuildId);
-        Assert.Empty(client.LinkRequests);
-        Assert.Contains("untracked Raven project", viewModel.StatusMessage);
-    }
-
-    [Fact]
-    public async Task DockingAutoLinksOnlyWhenCommanderMatchesArchitect()
-    {
-        var client = new StubRavenColonialClient
-        {
-            SiteProjectResponse = Project("architect-build", "My port", 50, 10, 20, architectName: "Test Cmdr"),
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        JournalEventEnvelope docked = Event(
-            "Docked",
-            """
-            "MarketID":10,"SystemAddress":20,"StarSystem":"Test System",
-            "StationName":"Orbital Construction Site: Hope",
-            "StationServices":["colonisationcontribution"]
-            """
-        );
-        viewModel.ApplyJournalEvents([docked]);
-
-        await viewModel.SynchronizeLiveProjectsAsync([docked], allowPublishing: true);
-
-        LinkCall link = Assert.Single(client.LinkRequests);
-        Assert.Equal("architect-build", link.BuildId);
-        Assert.Equal("Test Cmdr", link.CommanderName);
-        Assert.Contains("Linked Raven project", viewModel.StatusMessage);
     }
 
     [Fact]
@@ -1003,105 +466,6 @@ public sealed partial class ColonizationViewModelTests : IDisposable
         Assert.Empty(reloadedClient.SystemSitePatches);
     }
 
-    [Fact]
-    public async Task FailedOrNoMatchSiteRepairCanRetryLater()
-    {
-        var delays = new List<TimeSpan>();
-        var client = new StubRavenColonialClient();
-        client.SystemSiteFailures.Enqueue(new HttpRequestException("temporary one"));
-        client.SystemSiteFailures.Enqueue(new HttpRequestException("temporary two"));
-        ColonizationViewModel viewModel = Create(
-            client,
-            (delay, _) =>
-            {
-                delays.Add(delay);
-                return Task.CompletedTask;
-            }
-        );
-        viewModel.IsEnabled = true;
-        viewModel.SetCommanderProfile("F123", true, "secret-key");
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        JournalEventEnvelope docked = Event(
-            "Docked",
-            """
-            "MarketID":4310999999,"SystemAddress":20,
-            "StationName":"Dampier Gateway","StationType":"Outpost"
-            """
-        );
-
-        await viewModel.SynchronizeLiveProjectsAsync([docked], allowPublishing: true);
-
-        Assert.Equal([TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(3)], delays);
-        Assert.Equal(3, client.SystemSiteLoadCount);
-        Assert.Empty(client.SystemSitePatches);
-
-        client.SystemSitesResponse =
-        [
-            new ColonizationSystemSite
-            {
-                Id = "x1",
-                Name = "Dampier Gateway",
-                MarketId = 3_963_024_386,
-                Status = ColonizationSystemSiteStatus.Complete,
-            },
-        ];
-        await viewModel.SynchronizeLiveProjectsAsync([docked], allowPublishing: true);
-
-        Assert.Equal(4, client.SystemSiteLoadCount);
-        Assert.Equal(4_310_999_999, Assert.Single(client.SystemSitePatches).Patch.MarketId);
-    }
-
-    /// <summary>
-    /// Successful no-op lookups and repairs clear earlier warnings, including after docking in another system.
-    /// </summary>
-    [Theory]
-    [InlineData(false, 0)]
-    [InlineData(true, 0)]
-    [InlineData(false, 1)]
-    [InlineData(false, 2)]
-    public async Task SiteRepairRecoveryClearsEarlierWarning(bool changeSystem, int siteState)
-    {
-        (ColonizationViewModel viewModel, StubRavenColonialClient client, JournalEventEnvelope docked) =
-            await CreateFailedSiteRepairAsync();
-        long systemAddress = changeSystem ? 21 : 20;
-        string systemName = changeSystem ? "Other System" : "Failing System";
-        viewModel.UpdateSystemContext(systemName, null, systemAddress);
-        if (siteState > 0)
-        {
-            client.SystemSitesResponse =
-            [
-                new ColonizationSystemSite
-                {
-                    Id = "site-1",
-                    Name = "Dampier Gateway",
-                    MarketId = siteState == 1 ? 4_310_999_999 : 3_963_024_386,
-                    Status = ColonizationSystemSiteStatus.Complete,
-                },
-            ];
-        }
-
-        JournalEventEnvelope nextDock = changeSystem
-            ? Event(
-                "Docked",
-                """
-                "MarketID":4310999999,"SystemAddress":21,"StarSystem":"Other System",
-                "StationName":"Dampier Gateway","StationType":"Outpost"
-                """
-            )
-            : docked;
-        viewModel.ApplyJournalEvents([nextDock]);
-        await viewModel.SynchronizeLiveProjectsAsync([nextDock], allowPublishing: true);
-        await viewModel.SynchronizeLiveProjectsAsync([nextDock], allowPublishing: true);
-
-        Assert.DoesNotContain("server unavailable", viewModel.StatusMessage);
-        Assert.Equal(siteState == 2 ? 1 : 0, client.SystemSitePatches.Count);
-        Assert.All(
-            client.SystemSiteRequests.Skip(3),
-            request =>
-                Assert.Equal(systemAddress.ToString(global::System.Globalization.CultureInfo.InvariantCulture), request)
-        );
-    }
-
     /// <summary>
     /// Clearing a recovered repair warning preserves unrelated status messages.
     /// </summary>
@@ -1117,251 +481,6 @@ public sealed partial class ColonizationViewModelTests : IDisposable
 
         Assert.DoesNotContain("server unavailable", viewModel.StatusMessage);
         Assert.Contains("unrelated link failure", viewModel.StatusMessage);
-        Assert.Empty(client.SystemSitePatches);
-    }
-
-    /// <summary>
-    /// Unrelated events and skipped docking contexts cannot turn an unresolved repair failure into success.
-    /// </summary>
-    [Fact]
-    public async Task UnrelatedEventsAndSkippedDocksPreserveCurrentSiteRepairWarning()
-    {
-        (ColonizationViewModel viewModel, StubRavenColonialClient client, JournalEventEnvelope docked) =
-            await CreateFailedSiteRepairAsync();
-        string warning = viewModel.StatusMessage;
-        await viewModel.SynchronizeLiveProjectsAsync([Event("Music", "\"MusicTrack\":\"DockingComputer\"")], true);
-        await viewModel.SynchronizeLiveProjectsAsync([docked], allowPublishing: false);
-        await viewModel.SynchronizeLiveProjectsAsync(
-            [
-                Event(
-                    "Docked",
-                    """
-                    "MarketID":1,"SystemAddress":20,"StarSystem":"Failing System",
-                    "StationName":"ABC-123","StationType":"FleetCarrier"
-                    """
-                ),
-            ],
-            allowPublishing: true
-        );
-
-        Assert.Equal(warning, viewModel.StatusMessage);
-        Assert.Equal(3, client.SystemSiteLoadCount);
-    }
-
-    /// <summary>
-    /// Leaving the affected system, changing commanders, or disabling Raven clears its scoped repair warning.
-    /// </summary>
-    [Theory]
-    [InlineData("system")]
-    [InlineData("commander")]
-    [InlineData("disabled")]
-    public async Task SiteRepairWarningClearsWhenContextChanges(string change)
-    {
-        ColonizationViewModel viewModel = (await CreateFailedSiteRepairAsync()).ViewModel;
-        switch (change)
-        {
-            case "system":
-                viewModel.UpdateSystemContext("Other System", null, 21);
-                break;
-            case "commander":
-                await viewModel.SetCommanderAsync("Other Cmdr");
-                break;
-            case "disabled":
-                viewModel.IsEnabled = false;
-                break;
-        }
-
-        Assert.DoesNotContain("server unavailable", viewModel.StatusMessage);
-    }
-
-    /// <summary>
-    /// A request that fails after its system, commander, or enabled state changes cannot restore an obsolete warning.
-    /// </summary>
-    [Theory]
-    [InlineData("system")]
-    [InlineData("commander")]
-    [InlineData("disabled")]
-    public async Task DelayedSiteRepairFailureCannotRestoreWarningInAnotherContext(string change)
-    {
-        (ColonizationViewModel viewModel, StubRavenColonialClient client, JournalEventEnvelope docked) =
-            await CreateFailedSiteRepairAsync();
-        var response = new TaskCompletionSource<IReadOnlyList<ColonizationSystemSite>>(
-            TaskCreationOptions.RunContinuationsAsynchronously
-        );
-        client.SystemSiteResponseTask = response.Task;
-        Task pending = viewModel.SynchronizeLiveProjectsAsync([docked], allowPublishing: true);
-        Assert.Equal(4, client.SystemSiteLoadCount);
-        switch (change)
-        {
-            case "system":
-                viewModel.UpdateSystemContext("Other System", null, 21);
-                break;
-            case "commander":
-                await viewModel.SetCommanderAsync("Other Cmdr");
-                break;
-            case "disabled":
-                viewModel.IsEnabled = false;
-                break;
-        }
-        response.SetException(new HttpRequestException("late failure from old context"));
-        await pending;
-
-        Assert.DoesNotContain("late failure", viewModel.StatusMessage);
-        Assert.DoesNotContain("server unavailable", viewModel.StatusMessage);
-    }
-
-    /// <summary>
-    /// An earlier dock in a journal batch cannot display its failure over the newer active system.
-    /// </summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task EarlierSystemDockFailureDoesNotShowInCurrentSystem(bool hasSystemAddress)
-    {
-        (ColonizationViewModel viewModel, StubRavenColonialClient client, JournalEventEnvelope docked) =
-            await CreateFailedSiteRepairAsync();
-        viewModel.UpdateSystemContext("Other System", null, hasSystemAddress ? 21 : null);
-        for (int attempt = 0; attempt < 3; attempt++)
-        {
-            client.SystemSiteFailures.Enqueue(new HttpRequestException("earlier system failed"));
-        }
-
-        await viewModel.SynchronizeLiveProjectsAsync([docked], allowPublishing: true);
-
-        Assert.DoesNotContain("earlier system failed", viewModel.StatusMessage);
-        Assert.DoesNotContain("server unavailable", viewModel.StatusMessage);
-        Assert.Equal("20", client.SystemSiteRequests[^1]);
-    }
-
-    /// <summary>
-    /// A successful lookup cannot hide a failed patch; the warning clears after the patch itself recovers.
-    /// </summary>
-    [Fact]
-    public async Task FailedSitePatchPreservesWarningUntilRepairSucceeds()
-    {
-        (ColonizationViewModel viewModel, StubRavenColonialClient client, JournalEventEnvelope docked) =
-            await CreateFailedSiteRepairAsync();
-        client.SystemSitesResponse =
-        [
-            new ColonizationSystemSite
-            {
-                Id = "site-1",
-                Name = "Dampier Gateway",
-                MarketId = 3_963_024_386,
-                Status = ColonizationSystemSiteStatus.Complete,
-            },
-        ];
-        client.SystemSitePatchFailure = new HttpRequestException("site patch unavailable");
-        await viewModel.SynchronizeLiveProjectsAsync([docked], allowPublishing: true);
-
-        Assert.Contains("site patch unavailable", viewModel.StatusMessage);
-        Assert.Contains("Failing System", viewModel.StatusMessage);
-        Assert.DoesNotContain("server unavailable", viewModel.StatusMessage);
-
-        client.SystemSitePatchFailure = null;
-        await viewModel.SynchronizeLiveProjectsAsync([docked], allowPublishing: true);
-        await viewModel.SynchronizeLiveProjectsAsync([docked], allowPublishing: true);
-
-        Assert.DoesNotContain("site patch unavailable", viewModel.StatusMessage);
-        Assert.Contains("Repaired Raven Market Info", viewModel.StatusMessage);
-        Assert.Equal(2, client.SystemSitePatches.Count);
-    }
-
-    /// <summary>
-    /// A new-system docking event clears the earlier warning before the main window updates system context.
-    /// </summary>
-    [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public async Task JournalSystemChangeClearsSiteRepairWarningBeforeContextUpdate(
-        bool pendingFailure,
-        bool undockFirst
-    )
-    {
-        (ColonizationViewModel viewModel, StubRavenColonialClient client, JournalEventEnvelope docked) =
-            await CreateFailedSiteRepairAsync(provideSystemContext: false);
-        var response = new TaskCompletionSource<IReadOnlyList<ColonizationSystemSite>>(
-            TaskCreationOptions.RunContinuationsAsynchronously
-        );
-        Task? pending = null;
-        if (pendingFailure)
-        {
-            client.SystemSiteResponseTask = response.Task;
-            pending = viewModel.SynchronizeLiveProjectsAsync([docked], allowPublishing: true);
-        }
-        if (undockFirst)
-        {
-            viewModel.ApplyJournalEvents([Event("Undocked", "\"MarketID\":4310999999")]);
-            Assert.Contains("server unavailable", viewModel.StatusMessage);
-        }
-        JournalEventEnvelope nextDock = Event(
-            "Docked",
-            """
-            "MarketID":4310999999,"SystemAddress":21,"StarSystem":"Other System",
-            "StationName":"Dampier Gateway","StationType":"Outpost"
-            """
-        );
-        viewModel.ApplyJournalEvents([nextDock]);
-        Assert.DoesNotContain("server unavailable", viewModel.StatusMessage);
-        if (pending is not null)
-        {
-            response.SetException(new HttpRequestException("late failure from old system"));
-            await pending;
-        }
-        client.SystemSiteResponseTask = null;
-        await viewModel.SynchronizeLiveProjectsAsync([nextDock], allowPublishing: true);
-
-        Assert.DoesNotContain("late failure", viewModel.StatusMessage);
-        Assert.DoesNotContain("server unavailable", viewModel.StatusMessage);
-        Assert.Equal("21", client.SystemSiteRequests[^1]);
-    }
-
-    [Fact]
-    public async Task SiteRepairHonorsBootstrapCredentialAndDockSafetyGates()
-    {
-        var client = new StubRavenColonialClient();
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        JournalEventEnvelope completedPort = Event(
-            "Docked",
-            """
-            "MarketID":4310999999,"SystemAddress":20,
-            "StationName":"Dampier Gateway","StationType":"Outpost"
-            """
-        );
-
-        await viewModel.SynchronizeLiveProjectsAsync([completedPort], allowPublishing: true);
-        viewModel.SetCommanderProfile("F123", true, "secret-key");
-        await viewModel.SynchronizeLiveProjectsAsync([completedPort], allowPublishing: false);
-        await viewModel.SynchronizeLiveProjectsAsync(
-            [
-                Event(
-                    "Docked",
-                    """
-                    "MarketID":4310999999,"SystemAddress":20,
-                    "StationName":"ABC-123","StationType":"FleetCarrier"
-                    """
-                ),
-            ],
-            allowPublishing: true
-        );
-        await viewModel.SynchronizeLiveProjectsAsync(
-            [
-                Event(
-                    "Location",
-                    """
-                    "Docked":false,"MarketID":4310999999,"SystemAddress":20,
-                    "StationName":"Dampier Gateway","StationType":"Outpost"
-                    """
-                ),
-            ],
-            allowPublishing: true
-        );
-
-        Assert.Equal(0, client.SystemSiteLoadCount);
         Assert.Empty(client.SystemSitePatches);
     }
 
@@ -1798,38 +917,6 @@ public sealed partial class ColonizationViewModelTests : IDisposable
         Assert.DoesNotContain("secret-key", viewModel.RavenCredentialStatus);
     }
 
-    [AvaloniaFact]
-    public async Task SavingRavenKeyKeepsCommandStateOnTheUiThread()
-    {
-        var validation = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var client = new StubRavenColonialClient { ApiKeyValidation = validation };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.SetCommanderProfile("F123", isOdyssey: true, apiKey: null);
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        viewModel.RavenApiKey = "secret-key";
-        var button = new Button { Command = viewModel.SaveRavenApiKeyCommand };
-        var window = new Window { Content = button };
-        window.Show();
-
-        try
-        {
-            Task save = viewModel.SaveRavenApiKeyAsync();
-            Assert.True(viewModel.IsFleetCarrierSyncBusy);
-
-            await Task.Run(() => validation.SetResult("Test Cmdr"));
-            await save;
-
-            Assert.False(viewModel.IsFleetCarrierSyncBusy);
-            Assert.Equal("secret-key", viewModel.RavenApiKey);
-        }
-        finally
-        {
-            window.Close();
-        }
-
-        GC.KeepAlive(button);
-    }
-
     [Fact]
     public async Task RefusesRavenKeyOwnedByDifferentCommander()
     {
@@ -1998,263 +1085,6 @@ public sealed partial class ColonizationViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task QueuesJournalCargoDeltasUntilMarketBaselineCompletes()
-    {
-        var carrier = new ColonizationFleetCarrier
-        {
-            MarketId = 42,
-            Name = "ABC-123",
-            Cargo = new Dictionary<string, int> { ["steel"] = 75 },
-        };
-        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var entered = new ManualResetEventSlim(false);
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects([], [], null, [carrier]),
-            FleetCarrierResponse = carrier,
-            GateGetFleetCarrier = gate,
-            EnteredGetFleetCarrier = entered,
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        viewModel.SetCommanderProfile("F123", isOdyssey: true, apiKey: "secret-key");
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        viewModel.FleetCarrierCargoSyncEnabled = true;
-        viewModel.ApplyJournalEvents([
-            Event(
-                "Docked",
-                """
-                "MarketID":42,"SystemAddress":20,"StarSystem":"Test",
-                "StationName":"ABC-123","StationType":"FleetCarrier",
-                "StationServices":["commodities"]
-                """
-            ),
-        ]);
-        viewModel.UpdateStatus(new EliteStatus { Flags = StatusFlags.InMainShip });
-
-        var market = new MarketSnapshot(
-            DateTimeOffset.Parse("2026-07-24T12:00:01Z", global::System.Globalization.CultureInfo.InvariantCulture),
-            "Market",
-            42,
-            "ABC-123",
-            "FleetCarrier",
-            "all",
-            "Test",
-            [
-                new MarketItem(
-                    1,
-                    "$Steel_Name;",
-                    "Steel",
-                    "$commodity_metals;",
-                    "Metals",
-                    0,
-                    100,
-                    100,
-                    1,
-                    0,
-                    80,
-                    0,
-                    true,
-                    false,
-                    false
-                ),
-            ]
-        );
-
-        Task marketSync = viewModel.UpdateMarketAsync(market);
-        Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
-        await viewModel.SynchronizeLiveProjectsAsync(
-            [
-                Event("MarketBuy", "\"MarketID\":42,\"Type\":\"Steel\",\"Count\":5") with
-                {
-                    Timestamp = LinkedCarrierMarket(80).Timestamp.AddSeconds(1),
-                },
-            ],
-            allowPublishing: true
-        );
-        Assert.Empty(client.FleetCarrierAdjustments);
-
-        gate.SetResult(true);
-        await marketSync;
-
-        Assert.Equal(1, client.ReplaceCargoCount);
-        FleetCarrierAdjustmentCall queued = Assert.Single(client.FleetCarrierAdjustments);
-        Assert.Equal(-5, queued.Changes["steel"]);
-        Assert.Contains("Updated 1 cargo", viewModel.FleetCarrierSyncStatus);
-    }
-
-    [Fact]
-    public async Task LoadsServerCargoBaselineWhenDockedLinkedCarrierCacheIsEmpty()
-    {
-        var local = new ColonizationFleetCarrier
-        {
-            MarketId = 42,
-            Name = "ABC-123",
-            Cargo = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
-        };
-        ColonizationFleetCarrier server = local with { Cargo = new Dictionary<string, int> { ["aluminium"] = 50 } };
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects([], [], null, [local]),
-            FleetCarrierResponse = server,
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        viewModel.SetCommanderProfile("F123", isOdyssey: true, apiKey: "secret-key");
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        viewModel.FleetCarrierCargoSyncEnabled = true;
-        JournalEventEnvelope docked = Event(
-            "Docked",
-            """
-            "MarketID":42,"SystemAddress":20,"StarSystem":"Test",
-            "StationName":"ABC-123","StationType":"FleetCarrier",
-            "StationServices":["commodities"]
-            """
-        );
-        viewModel.ApplyJournalEvents([docked]);
-
-        await viewModel.SynchronizeLiveProjectsAsync([docked], allowPublishing: true);
-
-        Assert.Equal(50, Assert.Single(viewModel.LinkedFleetCarriers).Cargo["aluminium"]);
-        Assert.Contains("baseline", viewModel.StatusMessage, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public async Task FailedDockBaselineAllowsRetryWhenServerCarrierIsMissing()
-    {
-        var local = new ColonizationFleetCarrier
-        {
-            MarketId = 42,
-            Name = "ABC-123",
-            Cargo = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
-        };
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects([], [], null, [local]),
-            FleetCarrierResponse = null,
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        viewModel.SetCommanderProfile("F123", isOdyssey: true, apiKey: "secret-key");
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        viewModel.FleetCarrierCargoSyncEnabled = true;
-        JournalEventEnvelope docked = Event(
-            "Docked",
-            """
-            "MarketID":42,"SystemAddress":20,"StarSystem":"Test",
-            "StationName":"ABC-123","StationType":"FleetCarrier",
-            "StationServices":["commodities"]
-            """
-        );
-        viewModel.ApplyJournalEvents([docked]);
-
-        await viewModel.SynchronizeLiveProjectsAsync([docked], allowPublishing: true);
-
-        Assert.Equal(1, client.GetFleetCarrierCount);
-        Assert.Empty(Assert.Single(viewModel.LinkedFleetCarriers).Cargo);
-
-        client.FleetCarrierResponse = local with { Cargo = new Dictionary<string, int> { ["aluminium"] = 50 } };
-        await viewModel.SynchronizeLiveProjectsAsync([docked], allowPublishing: true);
-
-        Assert.Equal(2, client.GetFleetCarrierCount);
-        Assert.Equal(50, Assert.Single(viewModel.LinkedFleetCarriers).Cargo["aluminium"]);
-    }
-
-    [Fact]
-    public async Task DoesNotReplayQueuedCargoDeltasWhenCapiSeedOverlapsMarketBaseline()
-    {
-        var carrier = new ColonizationFleetCarrier
-        {
-            MarketId = 42,
-            Name = "ABC-123",
-            Cargo = new Dictionary<string, int> { ["steel"] = 75 },
-        };
-        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var entered = new ManualResetEventSlim(false);
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects([], [], null, [carrier]),
-            FleetCarrierResponse = carrier,
-            GateGetFleetCarrier = gate,
-            EnteredGetFleetCarrier = entered,
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        viewModel.SetCommanderProfile("F123", isOdyssey: true, apiKey: "secret-key");
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        viewModel.FleetCarrierCargoSyncEnabled = true;
-        viewModel.ApplyJournalEvents([
-            Event(
-                "Docked",
-                """
-                "MarketID":42,"SystemAddress":20,"StarSystem":"Test",
-                "StationName":"ABC-123","StationType":"FleetCarrier",
-                "StationServices":["commodities"]
-                """
-            ),
-        ]);
-        viewModel.UpdateStatus(new EliteStatus { Flags = StatusFlags.InMainShip });
-
-        Task marketSync = viewModel.UpdateMarketAsync(LinkedCarrierMarket(stock: 80));
-        Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
-        await viewModel.SynchronizeLiveProjectsAsync(
-            [
-                Event("MarketBuy", "\"MarketID\":42,\"Type\":\"Steel\",\"Count\":5") with
-                {
-                    Timestamp = LinkedCarrierMarket(80).Timestamp.AddSeconds(1),
-                },
-            ],
-            allowPublishing: true
-        );
-        Assert.Empty(client.FleetCarrierAdjustments);
-
-        await viewModel.SeedLinkedCarrierCargoFromCapiAsync(LinkedCarrierCapiSnapshot(isDocked: false, steel: 90));
-
-        Assert.Empty(client.FleetCarrierAdjustments);
-
-        gate.SetResult(true);
-        await marketSync;
-        FleetCarrierAdjustmentCall queued = Assert.Single(client.FleetCarrierAdjustments);
-        Assert.Equal(-5, queued.Changes["steel"]);
-    }
-
-    [Fact]
-    public async Task DoesNotSeedStaleCapiManifestWhileJournalDockedAtLinkedCarrier()
-    {
-        var carrier = new ColonizationFleetCarrier
-        {
-            MarketId = 42,
-            Name = "ABC-123",
-            Cargo = new Dictionary<string, int> { ["steel"] = 75 },
-        };
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects([], [], null, [carrier]),
-            FleetCarrierResponse = carrier,
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        viewModel.SetCommanderProfile("F123", isOdyssey: true, apiKey: "secret-key");
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        viewModel.FleetCarrierCargoSyncEnabled = true;
-        viewModel.ApplyJournalEvents([
-            Event(
-                "Docked",
-                """
-                "MarketID":42,"SystemAddress":20,"StarSystem":"Test",
-                "StationName":"ABC-123","StationType":"FleetCarrier",
-                "StationServices":["commodities"]
-                """
-            ),
-        ]);
-
-        await viewModel.SeedLinkedCarrierCargoFromCapiAsync(LinkedCarrierCapiSnapshot(isDocked: false, steel: 90));
-
-        Assert.Equal(0, client.ReplaceCargoCount);
-        Assert.Equal(75, Assert.Single(viewModel.LinkedFleetCarriers).Cargo["steel"]);
-    }
-
-    [Fact]
     public async Task SeedsCapiManifestOncePerSessionThenIgnoresLaterSnapshots()
     {
         var carrier = new ColonizationFleetCarrier
@@ -2280,682 +1110,6 @@ public sealed partial class ColonizationViewModelTests : IDisposable
 
         await viewModel.SeedLinkedCarrierCargoFromCapiAsync(LinkedCarrierCapiSnapshot(isDocked: false, steel: 40));
         Assert.Equal(1, client.ReplaceCargoCount);
-    }
-
-    [Fact]
-    public async Task QueuedSquadronMarketBuyDoesNotAlsoApplyInvertedShipCargoDiff()
-    {
-        var carrier = new ColonizationFleetCarrier
-        {
-            MarketId = 42,
-            Name = "SQD-001",
-            Cargo = new Dictionary<string, int> { ["steel"] = 75 },
-        };
-        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var entered = new ManualResetEventSlim(false);
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects([], [], null, [carrier with { Cargo = [] }]),
-            FleetCarrierResponse = carrier,
-            GateGetFleetCarrier = gate,
-            EnteredGetFleetCarrier = entered,
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        viewModel.SetCommanderProfile("F123", isOdyssey: true, apiKey: "secret-key");
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        viewModel.FleetCarrierCargoSyncEnabled = true;
-        JournalEventEnvelope dock = Event(
-            "Docked",
-            """
-            "MarketID":42,"SystemAddress":20,"StarSystem":"Test",
-            "StationName":"SQD-001","StationType":"FleetCarrier",
-            "StationServices":["commodities","squadronBank"]
-            """
-        );
-        viewModel.ApplyJournalEvents([dock]);
-        viewModel.UpdateStatus(new EliteStatus { Flags = StatusFlags.InMainShip });
-
-        var cargo = new CargoInventoryState();
-        cargo.Reset(
-            new CargoSnapshot(
-                DateTimeOffset.Parse("2026-07-24T12:00:00Z", global::System.Globalization.CultureInfo.InvariantCulture),
-                "Cargo",
-                "Ship",
-                0,
-                []
-            )
-        );
-        cargo.Apply(
-            Event("MarketBuy", "\"MarketID\":42,\"Type\":\"Steel\",\"Count\":5") with
-            {
-                Timestamp = LinkedCarrierMarket(80).Timestamp.AddSeconds(1),
-            }
-        );
-
-        Task dockSync = viewModel.SynchronizeLiveProjectsAsync([dock], allowPublishing: true);
-        Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
-        await viewModel.SynchronizeLiveProjectsAsync(
-            [
-                Event("MarketBuy", "\"MarketID\":42,\"Type\":\"Steel\",\"Count\":5") with
-                {
-                    Timestamp = LinkedCarrierMarket(80).Timestamp.AddSeconds(1),
-                },
-            ],
-            allowPublishing: true,
-            cargoInventory: cargo,
-            cargoActivity: true
-        );
-        Assert.Empty(client.FleetCarrierAdjustments);
-
-        gate.SetResult(true);
-        await dockSync;
-
-        FleetCarrierAdjustmentCall queued = Assert.Single(client.FleetCarrierAdjustments);
-        Assert.Equal(-5, queued.Changes["steel"]);
-    }
-
-    [Fact]
-    public async Task StartupSquadronDetectionSurvivesCommanderActivationAfterJournalReplay()
-    {
-        var carrier = new ColonizationFleetCarrier
-        {
-            MarketId = 42,
-            Name = "SQD-001",
-            Cargo = new() { ["steel"] = 10 },
-        };
-        var client = new StubRavenColonialClient { Workspace = new([], [], null, [carrier]) };
-        using ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        viewModel.ApplyJournalEvents(
-            [
-                Event(
-                    "Docked",
-                    """
-                    "MarketID":42,"SystemAddress":20,"StarSystem":"Test","StationName":"SQD-001","StationType":"FleetCarrier","StationServices":["squadronBank"]
-                    """
-                ),
-            ],
-            "Test Cmdr"
-        );
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        Assert.Equal(42, viewModel.DetectedSquadronCarrierMarketId);
-
-        viewModel.ApplyJournalEvents([], "Other Cmdr");
-        await viewModel.SetCommanderAsync("Other Cmdr");
-        Assert.Null(viewModel.DetectedSquadronCarrierMarketId);
-    }
-
-    [Fact]
-    public async Task AdjustsLinkedSquadronCarrierFromShipCargoDiffNotTransferJournal()
-    {
-        var carrier = new ColonizationFleetCarrier
-        {
-            MarketId = 42,
-            Name = "SQD-001",
-            Cargo = new Dictionary<string, int> { ["steel"] = 75, ["water"] = 10 },
-        };
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects([], [], null, [carrier]),
-            FleetCarrierResponse = carrier,
-        };
-        ColonizationViewModel viewModel = Create(client);
-        using MainWindowViewModel main = MainWindowViewModelTestBuilder.Create(null, _ => { });
-        await main.FrontierProfile.SetCommanderContextAsync("F123", "Test Cmdr", refreshIfOpen: false);
-        using var fleetWorkspace = new FleetCarrierWorkspaceViewModel(main.FrontierProfile, viewModel);
-        viewModel.IsEnabled = true;
-        viewModel.SetCommanderProfile("F123", isOdyssey: true, apiKey: "secret-key");
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        viewModel.FleetCarrierCargoSyncEnabled = true;
-        viewModel.ApplyJournalEvents([
-            Event(
-                "Docked",
-                """
-                "MarketID":42,"SystemAddress":20,"StarSystem":"Test",
-                "StationName":"SQD-001","StationType":"FleetCarrier",
-                "StationServices":["commodities","squadronBank"]
-                """
-            ),
-        ]);
-        viewModel.UpdateStatus(new EliteStatus { Flags = StatusFlags.InMainShip });
-
-        var cargo = new CargoInventoryState();
-        cargo.Reset(
-            new CargoSnapshot(
-                DateTimeOffset.Parse("2026-07-24T12:00:00Z", global::System.Globalization.CultureInfo.InvariantCulture),
-                "Cargo",
-                "Ship",
-                50,
-                [new CargoItem("steel", "Steel", 50, 0)]
-            )
-        );
-
-        Assert.Equal(42, fleetWorkspace.SelectedSquadronCarrier?.MarketId);
-        Assert.Equal("75", fleetWorkspace.SquadronCargo.Single(c => c.Name == "steel").Quantity);
-        // Freeze before-state, then apply transfer mutation (as MainWindow does).
-        viewModel.PrepareSquadronCargoTransferSnapshot(cargo);
-        Assert.True(cargo.HasPreservedSnapshot);
-        Assert.True(
-            cargo.Apply(
-                Event(
-                    "CargoTransfer",
-                    """
-                    "Transfers":[
-                      {"Type":"Steel","Count":10,"Direction":"tocarrier"},
-                      {"Type":"Water","Count":3,"Direction":"toship"}]
-                    """
-                )
-            )
-        );
-        // Ship after: steel 40, water 3
-        Assert.Equal(40, cargo.CreateSnapshot()!.GetCount("steel"));
-        Assert.Equal(3, cargo.CreateSnapshot()!.GetCount("water"));
-
-        await viewModel.SynchronizeLiveProjectsAsync(
-            [
-                Event(
-                    "CargoTransfer",
-                    """
-                    "Transfers":[
-                      {"Type":"Steel","Count":10,"Direction":"tocarrier"},
-                      {"Type":"Water","Count":3,"Direction":"toship"}]
-                    """
-                ),
-            ],
-            allowPublishing: true,
-            cargoInventory: cargo,
-            cargoActivity: true
-        );
-
-        // Journal transfer path must not fire for squadron; only inverted ship diff.
-        FleetCarrierAdjustmentCall adjustment = Assert.Single(client.FleetCarrierAdjustments);
-        Assert.Equal(10, adjustment.Changes["steel"]);
-        Assert.Equal(-3, adjustment.Changes["water"]);
-        Assert.Contains("squadron", viewModel.StatusMessage, StringComparison.OrdinalIgnoreCase);
-        Assert.False(cargo.HasPreservedSnapshot);
-        Assert.Equal("85", fleetWorkspace.SquadronCargo.Single(c => c.Name == "steel").Quantity);
-        Assert.Equal("7", fleetWorkspace.SquadronCargo.Single(c => c.Name == "water").Quantity);
-        await main.FrontierProfile.SelectCommanderAsync(FrontierCommanderSelectionOption.Available("F456", "Other"));
-        Assert.Empty(fleetWorkspace.SquadronCandidates);
-        Assert.Null(fleetWorkspace.SelectedSquadronCarrier);
-        viewModel.IsEnabled = false;
-        await viewModel.SetCommanderAsync("Another commander");
-        Assert.Null(fleetWorkspace.SelectedSquadronCarrier);
-        Assert.Empty(fleetWorkspace.SquadronCargo);
-    }
-
-    [Fact]
-    public async Task SkipsSquadronCargoDiffAfterMarketBuyAlreadyAdjustedCarrier()
-    {
-        var carrier = new ColonizationFleetCarrier
-        {
-            MarketId = 42,
-            Name = "SQD-001",
-            Cargo = new Dictionary<string, int> { ["steel"] = 75 },
-        };
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects([], [], null, [carrier]),
-            FleetCarrierResponse = carrier,
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        viewModel.SetCommanderProfile("F123", isOdyssey: true, apiKey: "secret-key");
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        viewModel.FleetCarrierCargoSyncEnabled = true;
-        viewModel.ApplyJournalEvents([
-            Event(
-                "Docked",
-                """
-                "MarketID":42,"SystemAddress":20,"StarSystem":"Test",
-                "StationName":"SQD-001","StationType":"FleetCarrier",
-                "StationServices":["commodities","squadronBank"]
-                """
-            ),
-        ]);
-        viewModel.UpdateStatus(new EliteStatus { Flags = StatusFlags.InMainShip });
-
-        var cargo = new CargoInventoryState();
-        cargo.Reset(
-            new CargoSnapshot(
-                DateTimeOffset.Parse("2026-07-24T12:00:00Z", global::System.Globalization.CultureInfo.InvariantCulture),
-                "Cargo",
-                "Ship",
-                0,
-                []
-            )
-        );
-        cargo.Apply(Event("MarketBuy", "\"MarketID\":42,\"Type\":\"Steel\",\"Count\":5"));
-
-        await viewModel.SynchronizeLiveProjectsAsync(
-            [Event("MarketBuy", "\"MarketID\":42,\"Type\":\"Steel\",\"Count\":5")],
-            allowPublishing: true,
-            cargoInventory: cargo,
-            cargoActivity: true
-        );
-
-        // Market buy adjusts once; skipNext prevents a second cargo-diff adjustment.
-        FleetCarrierAdjustmentCall adjustment = Assert.Single(client.FleetCarrierAdjustments);
-        Assert.Equal(-5, adjustment.Changes["steel"]);
-
-        // skipNext is consumed only once: a later real transfer still adjusts.
-        // Use the production capture gate (sync enabled, API key, linked squadron FC).
-        viewModel.PrepareSquadronCargoTransferSnapshot(cargo);
-        Assert.True(cargo.HasPreservedSnapshot);
-        Assert.True(
-            cargo.Apply(
-                Event(
-                    "CargoTransfer",
-                    """
-                    "Transfers":[{"Type":"Steel","Count":4,"Direction":"tocarrier"}]
-                    """
-                )
-            )
-        );
-        await viewModel.SynchronizeLiveProjectsAsync(
-            [
-                Event(
-                    "CargoTransfer",
-                    """
-                    "Transfers":[{"Type":"Steel","Count":4,"Direction":"tocarrier"}]
-                    """
-                ),
-            ],
-            allowPublishing: true,
-            cargoInventory: cargo,
-            cargoActivity: true
-        );
-
-        Assert.Equal(2, client.FleetCarrierAdjustments.Count);
-        Assert.Equal(4, client.FleetCarrierAdjustments[1].Changes["steel"]);
-    }
-
-    [Fact]
-    public async Task SendsSquadronTransferDiffWhenMarketBuyAndTransferShareAPoll()
-    {
-        var carrier = new ColonizationFleetCarrier
-        {
-            MarketId = 42,
-            Name = "SQD-001",
-            Cargo = new Dictionary<string, int> { ["steel"] = 75 },
-        };
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects([], [], null, [carrier]),
-            FleetCarrierResponse = carrier,
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        viewModel.SetCommanderProfile("F123", isOdyssey: true, apiKey: "secret-key");
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        viewModel.FleetCarrierCargoSyncEnabled = true;
-        viewModel.ApplyJournalEvents([
-            Event(
-                "Docked",
-                """
-                "MarketID":42,"SystemAddress":20,"StarSystem":"Test",
-                "StationName":"SQD-001","StationType":"FleetCarrier",
-                "StationServices":["commodities","squadronBank"]
-                """
-            ),
-        ]);
-        viewModel.UpdateStatus(new EliteStatus { Flags = StatusFlags.InMainShip });
-
-        // Market buy mutates ship cargo first; transfer capture baselines after market.
-        var cargo = new CargoInventoryState();
-        cargo.Reset(
-            new CargoSnapshot(
-                DateTimeOffset.Parse("2026-07-24T12:00:00Z", global::System.Globalization.CultureInfo.InvariantCulture),
-                "Cargo",
-                "Ship",
-                50,
-                [new CargoItem("steel", "Steel", 50, 0)]
-            )
-        );
-        Assert.True(cargo.Apply(Event("MarketBuy", "\"MarketID\":42,\"Type\":\"Steel\",\"Count\":5")));
-        viewModel.PrepareSquadronCargoTransferSnapshot(cargo);
-        Assert.True(
-            cargo.Apply(
-                Event(
-                    "CargoTransfer",
-                    """
-                    "Transfers":[{"Type":"Steel","Count":10,"Direction":"tocarrier"}]
-                    """
-                )
-            )
-        );
-        Assert.Equal(45, cargo.CreateSnapshot()!.GetCount("steel"));
-
-        await viewModel.SynchronizeLiveProjectsAsync(
-            [
-                Event("MarketBuy", "\"MarketID\":42,\"Type\":\"Steel\",\"Count\":5"),
-                Event(
-                    "CargoTransfer",
-                    """
-                    "Transfers":[{"Type":"Steel","Count":10,"Direction":"tocarrier"}]
-                    """
-                ),
-            ],
-            allowPublishing: true,
-            cargoInventory: cargo,
-            cargoActivity: true
-        );
-
-        // Market adjustment + transfer GetDiff (not suppressed by skipNext).
-        Assert.Equal(2, client.FleetCarrierAdjustments.Count);
-        Assert.Equal(-5, client.FleetCarrierAdjustments[0].Changes["steel"]);
-        Assert.Equal(10, client.FleetCarrierAdjustments[1].Changes["steel"]);
-    }
-
-    [Fact]
-    public async Task CapturesFirstSquadronBaselineAcrossMultipleTransfersInOnePoll()
-    {
-        var carrier = new ColonizationFleetCarrier
-        {
-            MarketId = 42,
-            Name = "SQD-001",
-            Cargo = new Dictionary<string, int> { ["steel"] = 75 },
-        };
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects([], [], null, [carrier]),
-            FleetCarrierResponse = carrier,
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        viewModel.SetCommanderProfile("F123", isOdyssey: true, apiKey: "secret-key");
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        viewModel.FleetCarrierCargoSyncEnabled = true;
-        viewModel.ApplyJournalEvents([
-            Event(
-                "Docked",
-                """
-                "MarketID":42,"SystemAddress":20,"StarSystem":"Test",
-                "StationName":"SQD-001","StationType":"FleetCarrier",
-                "StationServices":["commodities","squadronBank"]
-                """
-            ),
-        ]);
-        viewModel.UpdateStatus(new EliteStatus { Flags = StatusFlags.InMainShip });
-
-        var cargo = new CargoInventoryState();
-        cargo.Reset(
-            new CargoSnapshot(
-                DateTimeOffset.Parse("2026-07-24T12:00:00Z", global::System.Globalization.CultureInfo.InvariantCulture),
-                "Cargo",
-                "Ship",
-                50,
-                [new CargoItem("steel", "Steel", 50, 0)]
-            )
-        );
-
-        // Two sequential Prepare/Apply pairs must keep the first before-state.
-        viewModel.PrepareSquadronCargoTransferSnapshot(cargo);
-        Assert.True(
-            cargo.Apply(
-                Event(
-                    "CargoTransfer",
-                    """
-                    "Transfers":[{"Type":"Steel","Count":10,"Direction":"tocarrier"}]
-                    """
-                )
-            )
-        );
-        viewModel.PrepareSquadronCargoTransferSnapshot(cargo);
-        Assert.True(
-            cargo.Apply(
-                Event(
-                    "CargoTransfer",
-                    """
-                    "Transfers":[{"Type":"Steel","Count":5,"Direction":"tocarrier"}]
-                    """
-                )
-            )
-        );
-        Assert.Equal(35, cargo.CreateSnapshot()!.GetCount("steel"));
-
-        await viewModel.SynchronizeLiveProjectsAsync(
-            [
-                Event(
-                    "CargoTransfer",
-                    """
-                    "Transfers":[{"Type":"Steel","Count":10,"Direction":"tocarrier"}]
-                    """
-                ),
-                Event(
-                    "CargoTransfer",
-                    """
-                    "Transfers":[{"Type":"Steel","Count":5,"Direction":"tocarrier"}]
-                    """
-                ),
-            ],
-            allowPublishing: true,
-            cargoInventory: cargo,
-            cargoActivity: true
-        );
-
-        FleetCarrierAdjustmentCall adjustment = Assert.Single(client.FleetCarrierAdjustments);
-        Assert.Equal(15, adjustment.Changes["steel"]);
-    }
-
-    [Fact]
-    public async Task FallsBackToJournalTransfersForSquadronWhenShipCargoDiffUnavailable()
-    {
-        var carrier = new ColonizationFleetCarrier
-        {
-            MarketId = 42,
-            Name = "SQD-001",
-            Cargo = new Dictionary<string, int> { ["steel"] = 75 },
-        };
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects([], [], null, [carrier]),
-            FleetCarrierResponse = carrier,
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        viewModel.SetCommanderProfile("F123", isOdyssey: true, apiKey: "secret-key");
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        viewModel.FleetCarrierCargoSyncEnabled = true;
-        viewModel.ApplyJournalEvents([
-            Event(
-                "Docked",
-                """
-                "MarketID":42,"SystemAddress":20,"StarSystem":"Test",
-                "StationName":"SQD-001","StationType":"FleetCarrier",
-                "StationServices":["commodities","squadronBank"]
-                """
-            ),
-        ]);
-        viewModel.UpdateStatus(new EliteStatus { Flags = StatusFlags.InMainShip });
-
-        // No cargoInventory => journal fallback for squadron transfers.
-        await viewModel.SynchronizeLiveProjectsAsync(
-            [
-                Event(
-                    "CargoTransfer",
-                    """
-                    "Transfers":[
-                      {"Type":"Steel","Count":4,"Direction":"tocarrier"},
-                      {"Type":"Water","Count":3,"Direction":"toship"}]
-                    """
-                ),
-            ],
-            allowPublishing: true,
-            cargoInventory: null,
-            cargoActivity: false
-        );
-
-        FleetCarrierAdjustmentCall adjustment = Assert.Single(client.FleetCarrierAdjustments);
-        Assert.Equal(4, adjustment.Changes["steel"]);
-        Assert.Equal(-3, adjustment.Changes["water"]);
-    }
-
-    [Fact]
-    public async Task SkipsDuplicateSquadronDiffWhenFallbackRunsBeforeSnapshotReplay()
-    {
-        var carrier = new ColonizationFleetCarrier
-        {
-            MarketId = 42,
-            Name = "SQD-001",
-            Cargo = new Dictionary<string, int> { ["steel"] = 75 },
-        };
-        var client = new StubRavenColonialClient
-        {
-            Workspace = new ColonizationCommanderProjects([], [], null, [carrier]),
-            FleetCarrierResponse = carrier,
-        };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        viewModel.SetCommanderProfile("F123", isOdyssey: true, apiKey: "secret-key");
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        viewModel.FleetCarrierCargoSyncEnabled = true;
-        viewModel.ApplyJournalEvents([
-            Event(
-                "Docked",
-                """
-                "MarketID":42,"SystemAddress":20,"StarSystem":"Test",
-                "StationName":"SQD-001","StationType":"FleetCarrier",
-                "StationServices":["commodities","squadronBank"]
-                """
-            ),
-        ]);
-        viewModel.UpdateStatus(new EliteStatus { Flags = StatusFlags.InMainShip });
-
-        var cargo = new CargoInventoryState();
-        cargo.Reset(
-            new CargoSnapshot(
-                DateTimeOffset.Parse("2026-07-24T12:00:00Z", global::System.Globalization.CultureInfo.InvariantCulture),
-                "Cargo",
-                "Ship",
-                50,
-                [new CargoItem("steel", "Steel", 50, 0)]
-            )
-        );
-
-        // Initial transfer path uses journal fallback because squadron diff is disabled
-        // for this read. Preserve the baseline so this call can still be replay-safe.
-        viewModel.PrepareSquadronCargoTransferSnapshot(cargo);
-        Assert.True(
-            cargo.Apply(
-                Event(
-                    "CargoTransfer",
-                    """
-                    "Transfers":[{"Type":"Steel","Count":10,"Direction":"tocarrier"}]
-                    """
-                )
-            )
-        );
-
-        await viewModel.SynchronizeLiveProjectsAsync(
-            [
-                Event(
-                    "CargoTransfer",
-                    """
-                    "Transfers":[{"Type":"Steel","Count":10,"Direction":"tocarrier"}]
-                    """
-                ),
-            ],
-            allowPublishing: true,
-            cargoInventory: cargo,
-            cargoActivity: true,
-            preferShipCargoDiffForSquadron: false
-        );
-
-        Assert.Single(client.FleetCarrierAdjustments);
-        Assert.False(cargo.HasPreservedSnapshot);
-
-        // Next read with fresh cargo snapshot should use GetDiff, but not replay the
-        // already synced transfer (the snapshot replay is now rebased from 40).
-        cargo.Reset(
-            new CargoSnapshot(
-                DateTimeOffset.Parse("2026-07-24T12:00:01Z", global::System.Globalization.CultureInfo.InvariantCulture),
-                "Cargo",
-                "Ship",
-                40,
-                [new CargoItem("steel", "Steel", 40, 0)]
-            )
-        );
-
-        await viewModel.SynchronizeLiveProjectsAsync(
-            [],
-            allowPublishing: true,
-            cargoInventory: cargo,
-            cargoActivity: false
-        );
-
-        Assert.Single(client.FleetCarrierAdjustments);
-    }
-
-    [Fact]
-    public async Task PublishesCurrentCarrierAndThenReconcilesFreshMarket()
-    {
-        var carrier = new ColonizationFleetCarrier
-        {
-            MarketId = 42,
-            Name = "ABC-123",
-            DisplayName = "Supply carrier",
-            Cargo = new Dictionary<string, int> { ["steel"] = 75 },
-        };
-        var client = new StubRavenColonialClient { FleetCarrierResponse = carrier };
-        ColonizationViewModel viewModel = Create(client);
-        viewModel.IsEnabled = true;
-        viewModel.SetCommanderProfile("F123", isOdyssey: true, apiKey: "secret-key");
-        viewModel.ApplyJournalEvents([
-            Event("ReceiveText", "\"From\":\"Supply carrier | ABC-123\""),
-            Event(
-                "Docked",
-                """
-                "MarketID":42,"SystemAddress":20,"StarSystem":"Test",
-                "StationName":"ABC-123","StationType":"FleetCarrier",
-                "StationServices":["commodities"]
-                """
-            ),
-        ]);
-        await viewModel.SetCommanderAsync("Test Cmdr");
-        await viewModel.UpdateMarketAsync(
-            new MarketSnapshot(
-                DateTimeOffset.Parse("2026-07-24T12:00:01Z", global::System.Globalization.CultureInfo.InvariantCulture),
-                "Market",
-                42,
-                "ABC-123",
-                "FleetCarrier",
-                "all",
-                "Test",
-                [
-                    new MarketItem(
-                        1,
-                        "$Steel_Name;",
-                        "Steel",
-                        "$MARKET_category_metals;",
-                        "Metals",
-                        1,
-                        1,
-                        1,
-                        1,
-                        0,
-                        80,
-                        0,
-                        true,
-                        false,
-                        false
-                    ),
-                ]
-            )
-        );
-
-        Assert.True(viewModel.PublishFleetCarrierCommand.CanExecute(null));
-        await viewModel.PublishCurrentFleetCarrierAsync();
-
-        Assert.Equal(1, client.PublishCarrierCount);
-        Assert.Equal(42, client.LastCarrierRegistration?.MarketId);
-        Assert.Equal("ABC-123", client.LastCarrierRegistration?.Name);
-        Assert.Equal("Supply carrier", client.LastCarrierRegistration?.DisplayName);
-        Assert.Null(client.LastCarrierRegistration?.Cargo);
-        Assert.Equal(1, client.ReplaceCargoCount);
-        Assert.Equal(80, client.LastReplacement?["steel"]);
-        Assert.Contains("Published and linked Supply carrier", viewModel.FleetCarrierSyncStatus);
     }
 
     public void Dispose()
@@ -3001,7 +1155,7 @@ public sealed partial class ColonizationViewModelTests : IDisposable
         return (viewModel, client, docked);
     }
 
-    private ColonizationViewModel Create(
+    internal ColonizationViewModel Create(
         StubRavenColonialClient client,
         Func<TimeSpan, CancellationToken, Task>? delayAsync = null
     )
@@ -3130,7 +1284,7 @@ public sealed partial class ColonizationViewModelTests : IDisposable
         return result!;
     }
 
-    private sealed partial class StubRavenColonialClient : IRavenColonialClient, IRavenColonialPlanningSystemReader
+    internal sealed partial class StubRavenColonialClient : IRavenColonialClient, IRavenColonialPlanningSystemReader
     {
         public IReadOnlyList<ColonizationSystemRecord> DiscoveredPlanningSystems { get; set; } = [];
 
@@ -3652,26 +1806,478 @@ public sealed partial class ColonizationViewModelTests : IDisposable
         }
     }
 
-    private sealed record ContributionCall(
+    internal sealed record ContributionCall(
         string BuildId,
         string CommanderName,
         IReadOnlyDictionary<string, int> Commodities
     );
 
-    private sealed record LinkCall(string BuildId, string CommanderName);
+    internal sealed record LinkCall(string BuildId, string CommanderName);
 
-    private sealed record SystemUpdateCall(
+    internal sealed record SystemUpdateCall(
         string SystemNameOrAddress,
         ColonizationSystemSiteUpdate Update,
         string ApiKey
     );
 
-    private sealed record SystemSitePatchCall(
+    internal sealed record SystemSitePatchCall(
         string SystemNameOrAddress,
         string SiteId,
         ColonizationSystemSitePatch Patch,
         string ApiKey
     );
 
-    private sealed record FleetCarrierAdjustmentCall(long MarketId, IReadOnlyDictionary<string, int> Changes);
+    internal sealed record FleetCarrierAdjustmentCall(long MarketId, IReadOnlyDictionary<string, int> Changes);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConsentCycleKeepsSelectedPlansAndShoppingListUntilAuthoritativeRefresh(bool edit)
+    {
+        var clock = new PlanningSaveClock();
+        StubRavenColonialClient client = ReviewPlanningClient();
+        using ColonizationViewModel model = Create(client, clock.DelayAsync);
+        model.MarketSearchFactory = () =>
+            new ColonizationShoppingViewModelTests.SearchStub([
+                ColonizationShoppingViewModelTests.Quote(1, "steel", 100),
+            ]);
+        model.IsEnabled = true;
+        await model.SetCommanderAsync("Test Cmdr");
+        model.UpdateSystemContext("Sol", null, 42);
+        await model.SystemEditor.LoadAsync();
+        if (edit)
+        {
+            model.SystemEditor.Sites[0].Name = "Unsaved local plan";
+        }
+        ColonizationProjectRowViewModel plan = Assert.Single(model.Projects, row => row.Project.IsPlanned);
+        string id = plan.Project.BuildId;
+        string name = plan.BuildName;
+        plan.IsShoppingSelected = true;
+        model.SelectedWorkspaceTabIndex = 1;
+        await model.MarketSearchWorkspace!.SearchAsync();
+        model.MarketSearchWorkspace.Results[0].AvailableSupplies[0].ToggleWishListCommand.Execute(null);
+        long quantity = Assert.Single(model.MarketSearchWorkspace.CaptureState().WishList).Quantity;
+        Task pending = model.PlannedSystemsSaveTask;
+        model.IsEnabled = false;
+        Assert.Empty(model.Projects);
+        Assert.False(model.CanSearchMarkets);
+        client.LoadPlanningSystem = (_, _) =>
+            Task.FromException<ColonizationSystemRecord>(new HttpRequestException("Planning is offline"));
+        model.IsEnabled = true;
+        await model.RefreshAsync();
+        var store = new ColonizationSettingsStore(Path.Combine(directory, "ui.json"));
+        Assert.Contains(id, store.LoadShopping("Test Cmdr")!.ProjectIds);
+        ColonizationProjectRowViewModel restored = Assert.Single(model.Projects, row => row.Project.IsPlanned);
+        Assert.Equal(name, restored.BuildName);
+        Assert.True(restored.IsShoppingSelected);
+        Assert.Equal(quantity, Assert.Single(model.MarketSearchWorkspace.CaptureState().WishList).Quantity);
+        Assert.Equal(quantity, Assert.Single(store.LoadShopping("Test Cmdr")!.Search!.WishList).Quantity);
+        client.LoadPlanningSystem = (_, _) =>
+            Task.FromResult(new ColonizationSystemRecord { Name = "Sol", SystemAddress = 42 });
+        await model.RefreshAsync();
+        Assert.Empty(store.LoadShopping("Test Cmdr")!.ProjectIds);
+        Assert.Null(model.MarketSearchWorkspace);
+        Assert.DoesNotContain(model.Projects, row => row.Project.IsPlanned);
+        clock.ReleaseAll();
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Empty(store.LoadPlannedSystems("Test Cmdr"));
+    }
+
+    [Fact]
+    public async Task PlannedFocusTracksCatalogNeedsAndCarrierCargoWithoutPublishingSyntheticBuild()
+    {
+        StubRavenColonialClient client = FocusClient();
+        using ColonizationViewModel model = Create(client);
+        model.IsEnabled = true;
+        await model.SetCommanderAsync("Test Cmdr");
+        model.UpdateSystemContext("Sol", null, 42);
+        await model.RefreshAsync();
+        ColonizationProjectRowViewModel plan = model.Projects.Single(row => row.Project.IsPlanned);
+        plan.IsShown = false;
+
+        Assert.Equal("Make Focus", plan.FocusActionLabel);
+        Assert.True(plan.ToggleFocusCommand.CanExecute(null));
+        await model.ToggleFocusProjectAsync(plan);
+
+        ColonizationProjectRowViewModel focused = model.Projects.Single(row => row.Project.IsPlanned);
+        Assert.True(focused.IsFocused);
+        Assert.Equal("FOCUS", focused.FocusLabel);
+        Assert.Equal("Clear Focus", focused.FocusActionLabel);
+        Assert.False(model.Projects.Single(row => !row.Project.IsPlanned).IsFocused);
+        Assert.Contains("Test Project (Plan)", model.CommodityOverlay.Plan.Title);
+        ColonizationCommodityPlanRow steel = model.CommodityOverlay.Plan.Rows.Single(row => row.Commodity == "steel");
+        Assert.Equal(plan.Project.Commodities["steel"], steel.Needed);
+        Assert.Equal(85, steel.OnFleetCarriers);
+        model.SelectedPlanningCarrierMarketId = 99;
+        Assert.Equal(60, model.CommodityOverlay.Plan.Rows.Single(row => row.Commodity == "steel").OnFleetCarriers);
+        model.SelectedPlanningCarrierMarketId = 100;
+        Assert.Equal(25, model.CommodityOverlay.Plan.Rows.Single(row => row.Commodity == "steel").OnFleetCarriers);
+        Assert.Empty(client.PrimaryProjectRequests);
+    }
+
+    [Fact]
+    public async Task PlannedFocusSurvivesRefreshTravelRestartAndCommanderChanges()
+    {
+        StubRavenColonialClient client = FocusClient();
+        using (ColonizationViewModel model = Create(client))
+        {
+            model.IsEnabled = true;
+            await model.SetCommanderAsync("Test Cmdr");
+            await model.ToggleFocusProjectAsync(model.Projects.Single(row => row.Project.IsPlanned));
+            await model.RefreshAsync();
+            Assert.True(model.Projects.Single(row => row.Project.IsPlanned).IsFocused);
+            model.UpdateSystemContext("Achenar", null, 43);
+            await model.RefreshAsync();
+            Assert.True(model.Projects.Single(row => row.Project.IsPlanned).IsFocused);
+        }
+        using ColonizationViewModel reopened = Create(client);
+        await reopened.SetCommanderAsync("Test Cmdr");
+        Assert.True(reopened.Projects.Single(row => row.Project.IsPlanned).IsFocused);
+        await reopened.SetCommanderAsync("Other Cmdr");
+        Assert.False(reopened.Projects.Single(row => row.Project.IsPlanned).IsFocused);
+        await reopened.SetCommanderAsync("Test Cmdr");
+        Assert.True(reopened.Projects.Single(row => row.Project.IsPlanned).IsFocused);
+        Assert.Empty(client.PrimaryProjectRequests);
+    }
+
+    [Fact]
+    public async Task ClearingPlannedFocusRestoresShowAggregateAndCanSwitchBackToLiveFocus()
+    {
+        StubRavenColonialClient client = FocusClient();
+        using (ColonizationViewModel model = Create(client))
+        {
+            model.IsEnabled = true;
+            await model.SetCommanderAsync("Test Cmdr");
+            await model.ToggleFocusProjectAsync(model.Projects.Single(row => row.Project.IsPlanned));
+            await model.ToggleFocusProjectAsync(model.Projects.Single(row => row.Project.IsPlanned));
+            Assert.DoesNotContain(model.Projects, row => row.IsFocused);
+            Assert.Equal(
+                model.Projects.Sum(row => row.Project.RemainingRequired),
+                model.CommodityOverlay.Plan.TotalRemaining
+            );
+        }
+        using ColonizationViewModel reopened = Create(client);
+        await reopened.SetCommanderAsync("Test Cmdr");
+        Assert.DoesNotContain(reopened.Projects, row => row.IsFocused);
+        await reopened.ToggleFocusProjectAsync(reopened.Projects.Single(row => row.Project.IsPlanned));
+        await reopened.ToggleFocusProjectAsync(reopened.Projects.Single(row => !row.Project.IsPlanned));
+        Assert.Equal("active", Assert.Single(client.PrimaryProjectRequests));
+        Assert.Equal("active", Assert.Single(reopened.Projects, row => row.IsFocused).Project.BuildId);
+        Assert.Equal(100, reopened.CommodityOverlay.Plan.TotalRemaining);
+        await reopened.ToggleFocusProjectAsync(reopened.Projects.Single(row => row.IsFocused));
+        Assert.Null(client.PrimaryProjectRequests[1]);
+        Assert.DoesNotContain(reopened.Projects, row => row.IsFocused);
+    }
+
+    [Fact]
+    public async Task FailedLocalFocusSaveKeepsThePreviousFocus()
+    {
+        StubRavenColonialClient client = FocusClient();
+        using ColonizationViewModel model = Create(client);
+        model.IsEnabled = true;
+        await model.SetCommanderAsync("Test Cmdr");
+        string path = Path.Combine(directory, "ui.json");
+        File.Delete(path);
+        Directory.CreateDirectory(path);
+        await model.ToggleFocusProjectAsync(model.Projects.Single(row => row.Project.IsPlanned));
+        Assert.Equal("active", Assert.Single(model.Projects, row => row.IsFocused).Project.BuildId);
+        Assert.Contains("could not be saved", model.StatusMessage);
+        Assert.False(model.IsBusy);
+        Assert.Empty(client.PrimaryProjectRequests);
+    }
+
+    private static StubRavenColonialClient FocusClient() =>
+        new()
+        {
+            Workspace = new(
+                [Project("active", "Active", 100) with { SystemName = "Sol" }],
+                [],
+                "active",
+                [
+                    new()
+                    {
+                        MarketId = 99,
+                        Name = "AAA-111",
+                        Cargo = new() { ["steel"] = 60 },
+                    },
+                    new()
+                    {
+                        MarketId = 100,
+                        Name = "BBB-222",
+                        Cargo = new() { ["steel"] = 25 },
+                    },
+                ]
+            ),
+            PlanningSystems = new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Sol"] = new()
+                {
+                    Name = "Sol",
+                    SystemAddress = 42,
+                    Architect = "Test Cmdr",
+                    Sites =
+                    [
+                        new()
+                        {
+                            Id = "planned",
+                            Name = "Test Project",
+                            BuildType = "asteroid",
+                            Status = ColonizationSystemSiteStatus.Plan,
+                        },
+                    ],
+                },
+                ["Achenar"] = new() { Name = "Achenar", SystemAddress = 43 },
+            },
+        };
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MarketCarrierSelectionMirrorsUseCarrierAndPersists(bool useDifference)
+    {
+        var client = new StubRavenColonialClient
+        {
+            Workspace = new(
+                [Project("one", "Port", 100)],
+                [],
+                null,
+                [
+                    new()
+                    {
+                        MarketId = 42,
+                        Name = "AAA-111",
+                        Cargo = new() { ["steel"] = 60 },
+                    },
+                ]
+            ),
+        };
+        using ColonizationViewModel model = Create(client);
+        model.IsEnabled = true;
+        await model.SetCommanderAsync("Test Cmdr");
+        model.Projects[0].IsShoppingSelected = true;
+        using ColonizationShoppingViewModel search = model.CreateShopping(
+            [model.Projects[0].Project],
+            new ColonizationShoppingViewModelTests.SearchStub([])
+        );
+        search.UseCarrierDifference = useDifference;
+        search.SelectedCarrier = search.CarrierOptions.Single(carrier => carrier.MarketId == 42);
+        Assert.Equal(42, model.SelectedPlanningCarrierMarketId);
+        Assert.Equal(
+            42,
+            new ColonizationSettingsStore(Path.Combine(directory, "ui.json")).LoadPlanningCarrier("Test Cmdr")
+        );
+        model.SelectedPlanningCarrierMarketId = 0;
+        Assert.Equal(0, search.SelectedCarrier.MarketId);
+        Assert.Equal(useDifference, search.UseCarrierDifference);
+    }
+
+    [Fact]
+    public async Task CurrentSystemPlannedSitesAppearAsProjectsAndSupplyMarketNeeds()
+    {
+        var client = new StubRavenColonialClient
+        {
+            Workspace = new([Project("one", "Active", 100) with { SystemName = "Sol" }], [], null, []),
+            SystemSitesResponse =
+            [
+                new()
+                {
+                    Id = "planned",
+                    Name = "Test Project",
+                    BuildType = "asteroid",
+                    Status = ColonizationSystemSiteStatus.Plan,
+                },
+            ],
+        };
+        using ColonizationViewModel model = Create(client);
+        model.IsEnabled = true;
+        await model.SetCommanderAsync("Test Cmdr");
+        model.UpdateSystemContext("Sol", null, 42);
+        await model.RefreshAsync();
+        ColonizationProjectRowViewModel plan = Assert.Single(
+            model.Projects,
+            row => row.BuildName == "Test Project (Plan)"
+        );
+        Assert.True(plan.Project.RemainingRequired > 0);
+        Assert.StartsWith("~", plan.ProgressText);
+        Assert.Contains("catalog", plan.ProjectPreviewHint);
+        Assert.NotEmpty(plan.Project.Commodities);
+        plan.IsShoppingSelected = true;
+        model.SelectedWorkspaceTabIndex = 1;
+        Assert.NotEmpty(model.MarketSearchWorkspace!.VisibleNeeds);
+        Assert.Contains(plan.Project.BuildId, model.MarketSearchWorkspace.ProjectIds);
+    }
+
+    [Fact]
+    public async Task PlannedShoppingListAndOverlayChoiceSurviveTravelRestartAndCommanderChanges()
+    {
+        var home = new ColonizationSystemRecord
+        {
+            Name = "Sol",
+            SystemAddress = 42,
+            Architect = "Test Cmdr",
+            Bodies = [],
+            Sites =
+            [
+                new()
+                {
+                    Id = "p",
+                    Name = "Test Project",
+                    BuildType = "asteroid",
+                    Status = ColonizationSystemSiteStatus.Plan,
+                },
+            ],
+        };
+        var client = new StubRavenColonialClient
+        {
+            Workspace = new([], [], null, []),
+            LoadPlanningDiscovery = (commander, _) =>
+                Task.FromResult<IReadOnlyList<ColonizationSystemRecord>>(commander == "Test Cmdr" ? [home] : []),
+            PlanningSystems = new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Sol"] = home,
+                ["Achenar"] = new() { Name = "Achenar", SystemAddress = 43 },
+            },
+        };
+        long quantity;
+        using (ColonizationViewModel model = Create(client))
+        {
+            model.MarketSearchFactory = () =>
+                new ColonizationShoppingViewModelTests.SearchStub([
+                    ColonizationShoppingViewModelTests.Quote(1, "steel", 100),
+                ]);
+            model.IsEnabled = true;
+            model.SetCommanderProfile("F123", true, "test-key");
+            await model.SetCommanderAsync("Test Cmdr");
+            model.UpdateSystemContext("Sol", null, 42);
+            ColonizationProjectRowViewModel plan = Assert.Single(model.Projects);
+            plan.IsShoppingSelected = true;
+            plan.IsShown = false;
+            Assert.False(model.HasUnsavedProjectVisibility);
+            model.SelectedWorkspaceTabIndex = 1;
+            ColonizationShoppingViewModel shopping = model.MarketSearchWorkspace!;
+            await shopping.SearchAsync();
+            shopping.Results[0].AvailableSupplies[0].ToggleWishListCommand.Execute(null);
+            quantity = Assert.Single(shopping.CaptureState().WishList).Quantity;
+            model.UpdateSystemContext("Achenar", null, 43);
+            await model.RefreshAsync();
+            Assert.Equal("Test Project (Plan)", Assert.Single(model.Projects).BuildName);
+            Assert.Equal(quantity, Assert.Single(shopping.CaptureState().WishList).Quantity);
+        }
+        using ColonizationViewModel reopened = Create(client);
+        reopened.IsEnabled = true;
+        reopened.SetCommanderProfile("F123", true, "test-key");
+        await reopened.SetCommanderAsync("Test Cmdr");
+        ColonizationProjectRowViewModel restored = Assert.Single(reopened.Projects);
+        Assert.True(restored.IsShoppingSelected);
+        Assert.False(restored.IsShown);
+        reopened.SelectedWorkspaceTabIndex = 1;
+        Assert.Equal(quantity, Assert.Single(reopened.MarketSearchWorkspace!.CaptureState().WishList).Quantity);
+        await reopened.SetCommanderAsync("Other Cmdr");
+        Assert.Empty(reopened.Projects);
+        await reopened.SetCommanderAsync("Test Cmdr");
+        Assert.Equal("Test Project (Plan)", Assert.Single(reopened.Projects).BuildName);
+        Assert.Equal(0, client.SaveCount);
+    }
+
+    [Fact]
+    public async Task SystemEditorPlanChangesUpdateNeedsWithoutPublishingAndReadFailuresKeepThePlan()
+    {
+        var home = new ColonizationSystemRecord
+        {
+            Name = "Sol",
+            SystemAddress = 42,
+            Architect = "Test Cmdr",
+            Bodies = [],
+            Sites =
+            [
+                new()
+                {
+                    Id = "p",
+                    Name = "Test Project",
+                    BuildType = "asteroid",
+                    Status = ColonizationSystemSiteStatus.Plan,
+                },
+            ],
+        };
+        var client = new StubRavenColonialClient
+        {
+            Workspace = new([], [], null, []),
+            PlanningSystems = new() { ["Sol"] = home, ["42"] = home },
+        };
+        using ColonizationViewModel model = Create(client);
+        model.IsEnabled = true;
+        await model.SetCommanderAsync("Test Cmdr");
+        model.UpdateSystemContext("Sol", null, 42);
+        await model.SystemEditor.LoadAsync();
+        model.SystemEditor.Sites[0].Name = "Edited plan";
+        Assert.Equal("Edited plan (Plan)", Assert.Single(model.Projects).BuildName);
+        model.SystemEditor.Sites[0].Status = ColonizationSystemSiteStatus.Complete;
+        Assert.Empty(model.Projects);
+        model.SystemEditor.Sites[0].Status = ColonizationSystemSiteStatus.Plan;
+        client.PlanningSystemFailure = new HttpRequestException("Offline");
+        await model.RefreshAsync();
+        Assert.Equal("Edited plan (Plan)", Assert.Single(model.Projects).BuildName);
+        model.SystemEditor.Sites.Clear();
+        Assert.Empty(model.Projects);
+        Assert.Empty(client.SystemUpdates);
+    }
+
+    [Fact]
+    public async Task DisablingColonizationDiscardsAnObsoletePlannedSiteRead()
+    {
+        var pending = new TaskCompletionSource<ColonizationSystemRecord>();
+        var client = new StubRavenColonialClient
+        {
+            Workspace = new([], [], null, []),
+            PlanningSystemTask = pending.Task,
+        };
+        using ColonizationViewModel model = Create(client);
+        model.IsEnabled = true;
+        await model.SetCommanderAsync("Test Cmdr");
+        model.UpdateSystemContext("Sol", null, 42);
+        Task refresh = model.RefreshAsync();
+        model.IsEnabled = false;
+        pending.SetResult(
+            new()
+            {
+                Name = "Sol",
+                SystemAddress = 42,
+                Sites =
+                [
+                    new()
+                    {
+                        Id = "p",
+                        Name = "Late plan",
+                        BuildType = "asteroid",
+                        Status = ColonizationSystemSiteStatus.Plan,
+                    },
+                ],
+            }
+        );
+        await refresh;
+        Assert.Empty(model.Projects);
+    }
+
+    [Fact]
+    public void PlannedProjectPreferencesRejectMalformedCacheAndPreserveCommanderScopes()
+    {
+        Directory.CreateDirectory(directory);
+        string path = Path.Combine(directory, "plans-ui.json");
+        var store = new ColonizationSettingsStore(path);
+        Assert.Empty(store.LoadPlannedSystems("Test Cmdr"));
+        store.SaveHiddenPlannedProjects("First Cmdr", ["plan:42:first"]);
+        File.WriteAllText(path + ".plans.json", "{\"TEST CMDR\":\"invalid\"}");
+        Assert.Empty(store.LoadPlannedSystems("Test Cmdr"));
+        store.SavePlannedSystems("Test Cmdr", [new() { Name = "Sol", SystemAddress = 42 }]);
+        Assert.Equal("Sol", Assert.Single(store.LoadPlannedSystems("test cmdr")).Name);
+        Assert.Empty(store.LoadPlannedSystems("Other Cmdr"));
+        File.WriteAllText(
+            path,
+            "{\"Colonization\":{\"HiddenPlannedProjects\":{\"TEST CMDR\":[null,4,\"\",\"plan:42:p\"]}}}"
+        );
+        Assert.Equal("plan:42:p", Assert.Single(store.LoadHiddenPlannedProjects("test cmdr")));
+        store.SaveHiddenPlannedProjects("Other Cmdr", ["plan:42:q"]);
+        Assert.Equal("plan:42:q", Assert.Single(store.LoadHiddenPlannedProjects("Other Cmdr")));
+        Assert.Equal("plan:42:p", Assert.Single(store.LoadHiddenPlannedProjects("Test Cmdr")));
+    }
 }

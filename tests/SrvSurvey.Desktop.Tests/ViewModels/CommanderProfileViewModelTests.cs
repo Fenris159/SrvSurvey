@@ -1,4 +1,4 @@
-using Avalonia.Headless.XUnit;
+using System.Globalization;
 using SrvSurvey.Core.Frontier;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Storage;
@@ -1453,7 +1453,7 @@ public sealed partial class CommanderProfileViewModelTests
         Assert.True(SpinWait.SpinUntil(() => !viewModel.IsBusy, TimeSpan.FromSeconds(3)));
     }
 
-    [AvaloniaFact]
+    [Fact]
     public async Task CommanderCardNavigationSelectsProfileOutsideCategoryList()
     {
         string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-profile-navigation-{Guid.NewGuid():N}");
@@ -1564,7 +1564,7 @@ public sealed partial class CommanderProfileViewModelTests
         Assert.Contains("Linked squadron cargo", profile.CarrierCargoSource);
     }
 
-    [AvaloniaFact]
+    [Fact]
     public async Task SlowFrontierRefreshDoesNotBlockLocalJournalStartup()
     {
         string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-carrier-startup-{Guid.NewGuid():N}");
@@ -1613,7 +1613,7 @@ public sealed partial class CommanderProfileViewModelTests
     }
 
     /// <summary>Verifies startup loads linked carrier data without opening the card or repeating a completed refresh.</summary>
-    [AvaloniaFact]
+    [Fact]
     public async Task StartupLoadsLinkedCarrierWithoutOpeningCommanderCardAndDoesNotRepeatRefresh()
     {
         string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-carrier-startup-{Guid.NewGuid():N}");
@@ -1661,7 +1661,7 @@ public sealed partial class CommanderProfileViewModelTests
     }
 
     /// <summary>Verifies the production journal projection supplies reputation and Powerplay status without carrier data.</summary>
-    [AvaloniaFact]
+    [Fact]
     public async Task MainJournalRefreshSuppliesReputationWhenCarrierIsAbsent()
     {
         string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-profile-reputation-{Guid.NewGuid():N}");
@@ -1728,7 +1728,7 @@ public sealed partial class CommanderProfileViewModelTests
     }
 
     /// <summary>Verifies the production journal projection updates and clears the displayed carrier jump as events arrive.</summary>
-    [AvaloniaFact]
+    [Fact]
     public async Task MainJournalRefreshUpdatesAndClearsCurrentCarrierJumpImmediately()
     {
         string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-profile-carrier-jump-{Guid.NewGuid():N}");
@@ -1797,7 +1797,7 @@ public sealed partial class CommanderProfileViewModelTests
         }
     }
 
-    private static FrontierAccountSnapshot CreateSnapshot(DateTimeOffset fetchedAt)
+    internal static FrontierAccountSnapshot CreateSnapshot(DateTimeOffset fetchedAt)
     {
         var ship = new FrontierShipSnapshot(
             7,
@@ -1913,7 +1913,7 @@ public sealed partial class CommanderProfileViewModelTests
         );
     }
 
-    private static JournalEventEnvelope ParseJournalEvent(string json)
+    internal static JournalEventEnvelope ParseJournalEvent(string json)
     {
         Assert.True(
             JournalEventEnvelope.TryParse(json, out JournalEventEnvelope? journalEvent, out string? error),
@@ -1922,7 +1922,7 @@ public sealed partial class CommanderProfileViewModelTests
         return Assert.IsType<JournalEventEnvelope>(journalEvent);
     }
 
-    private sealed class StubAccountService : IFrontierAccountService
+    internal sealed class StubAccountService : IFrontierAccountService
     {
         private FrontierAccountState state;
         private readonly FrontierAccountSnapshot? refreshed;
@@ -2048,6 +2048,390 @@ public sealed partial class CommanderProfileViewModelTests
         {
             RequestedFrontierId = frontierId;
             return Task.FromResult(result);
+        }
+    }
+
+    [Fact]
+    public async Task ProjectedModulesResolveTheirOwnLegacyMetadata()
+    {
+        DateTimeOffset at = DateTimeOffset.UnixEpoch;
+        FrontierAccountSnapshot baseline = CreateSnapshot(at);
+        FrontierShipSnapshot old = baseline.CurrentShip! with
+        {
+            DataPoints = [new("ship.modules.mainengines.module.name", "int_engine_size2_class1")],
+        };
+        FrontierShipSnapshot stored = old with
+        {
+            Id = 8,
+            Type = "Python",
+            Modules = [new("Main Engines", 1, "Legacy thrusters", "", 1, false, 100, true, 1, "", "", null, [])],
+            DataPoints = [new("ship.modules.mainengines.module.name", "int_engine_size5_class5")],
+        };
+        FrontierAccountSnapshot cached = baseline with { CurrentShip = old, Ships = [old, stored] };
+        using var model = new CommanderProfileViewModel(new StubAccountService(new(true, cached, at)), () => at);
+        await model.SetCommanderContextAsync("F123", "Fenris", true);
+        model.UpdateJournalState("F123", [ReconciliationEvents(1)[3]]);
+        Assert.Equal("5A", Assert.Single(model.CurrentShipModules).ClassRating);
+    }
+
+    [Fact]
+    public async Task TimestamplessCarrierEventsCannotSupersedeObservedJumps()
+    {
+        DateTimeOffset at = DateTimeOffset.UnixEpoch;
+        FrontierAccountSnapshot cached = CreateSnapshot(at) with { CarrierFetchedAt = at };
+        using var model = new CommanderProfileViewModel(
+            new StubAccountService(new(true, cached, at)),
+            () => at.AddDays(1)
+        );
+        await model.OpenAsync();
+        model.UpdateJournalCarrierJump("Fenris", [ReconciliationEvents(1)[2]]);
+        model.UpdateJournalCarrierJump(
+            "Fenris",
+            [ParseJournalEvent("""{"event":"CarrierJumpRequest","CarrierID":111,"SystemName":"Unobserved"}""")]
+        );
+        Assert.Equal("Achenar", model.CarrierOperations.Single(row => row.Label == "Current jump").Value);
+        model.UpdateJournalCarrierJump(
+            "Fenris",
+            [
+                ParseJournalEvent(
+                    """{"timestamp":"1970-01-01T00:00:02Z","event":"CarrierJumpCancelled","CarrierID":111}"""
+                ),
+            ]
+        );
+        Assert.Equal("None plotted", model.CarrierOperations.Single(row => row.Label == "Current jump").Value);
+    }
+
+    [Fact]
+    public async Task UnknownJournalShipIdHasOnePendingFleetRowUntilCapiIdentifiesIt()
+    {
+        DateTimeOffset at = DateTimeOffset.UnixEpoch;
+        FrontierAccountSnapshot cached = CreateSnapshot(at);
+        FrontierShipSnapshot known = cached.CurrentShip! with { Id = 8, Type = "Anaconda", Name = "New Anaconda" };
+        FrontierAccountSnapshot fresh = cached with
+        {
+            FetchedAt = at.AddSeconds(2),
+            CurrentShip = known,
+            Ships = [cached.CurrentShip, known],
+        };
+        using var model = new CommanderProfileViewModel(new StubAccountService(new(true, cached, at), fresh), () => at);
+        await model.SetCommanderContextAsync("F123", "Fenris", true);
+        model.UpdateJournalState(
+            "F123",
+            [ParseJournalEvent("""{"timestamp":"1970-01-01T00:00:01Z","event":"ShipyardBuy","ShipType":"anaconda"}""")]
+        );
+        Assert.Null(model.CurrentShip!.Id);
+        Assert.Equal("Anaconda", Assert.Single(model.Ships, row => row.Status == "CURRENT").Name);
+        Assert.Equal("2 ships", model.FleetCount);
+        await model.RefreshAsync();
+        Assert.Equal(8, model.CurrentShip.Id);
+        Assert.Equal("New Anaconda", Assert.Single(model.Ships, row => row.Status == "CURRENT").Name);
+        Assert.Equal("2 ships", model.FleetCount);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReviewRegressionUncachedCommanderCannotKeepThePreviousJournalShip(bool linked)
+    {
+        DateTimeOffset start = DateTimeOffset.UnixEpoch;
+        FrontierAccountSnapshot cached = CreateSnapshot(start);
+        var account = new StubAccountService(new(true, cached, start));
+        account.SetStateForCommander("F123", new(true, cached, start));
+        account.SetStateForCommander("F456", new(linked, null, null));
+        account.PendingRefresh = Task.FromException<FrontierAccountSnapshot>(new HttpRequestException("Offline"));
+        using var model = new CommanderProfileViewModel(account, () => start);
+        await model.SetCommanderContextAsync("F123", "Fenris", true);
+        model.UpdateJournalState(
+            "F123",
+            [
+                ParseJournalEvent(
+                    """
+                    {"timestamp":"1970-01-01T00:00:01Z","event":"Loadout","Ship":"python","ShipID":8,"Modules":[{"Slot":"MainEngines","Item":"int_engine_size5_class5"}]}
+                    """
+                ),
+            ]
+        );
+        Assert.Single(model.CurrentShipModules);
+        await model.SelectCommanderAsync(FrontierCommanderSelectionOption.Available("F456", "Second"));
+        Assert.Null(model.Snapshot);
+        Assert.False(model.IsViewingJournalCommander);
+        Assert.Null(model.CurrentShip);
+        Assert.Empty(model.CurrentShipModules);
+        Assert.Empty(model.CurrentShipModuleGroups);
+        Assert.Equal("—", model.CurrentShipDescription);
+        await model.SelectCommanderAsync(model.CommanderSelectionOptions.Single(option => option.IsAutomatic));
+        Assert.Equal(8, model.CurrentShip!.Id);
+        Assert.Single(model.CurrentShipModules);
+    }
+
+    [Fact]
+    public async Task ReviewRegressionDetectedCommanderChangeInvalidatesAManuallySelectedShipsRows()
+    {
+        DateTimeOffset start = DateTimeOffset.UnixEpoch;
+        FrontierAccountSnapshot cached = CreateSnapshot(start);
+        var account = new StubAccountService(new(true, cached, start));
+        account.SetStateForCommander("F123", new(true, cached, start));
+        using var model = new CommanderProfileViewModel(account, () => start);
+        await model.SetCommanderContextAsync("F123", "Fenris", true);
+        model.UpdateJournalState(
+            "F123",
+            [
+                ParseJournalEvent(
+                    """
+                    {"timestamp":"1970-01-01T00:00:01Z","event":"Loadout","Ship":"python","ShipID":8,"Modules":[{"Slot":"MainEngines","Item":"int_engine_size5_class5"}]}
+                    """
+                ),
+            ]
+        );
+        Assert.Single(model.CurrentShipModules);
+        Assert.Equal("Python", Assert.Single(model.Ships, ship => ship.Status == "CURRENT").Name);
+        await model.SelectCommanderAsync(FrontierCommanderSelectionOption.Available("F123", "Fenris"));
+        await model.SetCommanderContextAsync("F456", "Second", false);
+        Assert.False(model.IsViewingJournalCommander);
+        Assert.Equal(7, model.CurrentShip!.Id);
+        Assert.Empty(model.CurrentShipModules);
+        Assert.Empty(model.CurrentShipModuleGroups);
+        Assert.Equal("Surveyor", Assert.Single(model.Ships, ship => ship.Status == "CURRENT").Name);
+    }
+
+    [Fact]
+    public async Task ReviewRegressionSameCommanderRestartCanResumeTheOwnShipAfterCrew()
+    {
+        DateTimeOffset start = DateTimeOffset.UnixEpoch;
+        FrontierAccountSnapshot cached = CreateSnapshot(start);
+        using var model = new CommanderProfileViewModel(new StubAccountService(new(true, cached, start)), () => start);
+        await model.SetCommanderContextAsync("F123", "Fenris", true);
+        model.UpdateJournalState(
+            "F123",
+            [
+                ReconciliationEvents(1)[3],
+                ParseJournalEvent("""{"timestamp":"1970-01-01T00:00:02Z","event":"JoinACrew"}"""),
+            ]
+        );
+        model.UpdateJournalState(
+            "F123",
+            [
+                ParseJournalEvent("""{"timestamp":"1970-01-01T00:00:03Z","event":"Fileheader"}"""),
+                ParseJournalEvent(
+                    """{"timestamp":"1970-01-01T00:00:04Z","event":"Commander","Name":"Fenris","FID":"F123"}"""
+                ),
+                ParseJournalEvent(
+                    """{"timestamp":"1970-01-01T00:00:05Z","event":"LoadGame","Commander":"Fenris","FID":"F123","Ship":"python","ShipID":7}"""
+                ),
+                ParseJournalEvent(
+                    """{"timestamp":"1970-01-01T00:00:06Z","event":"Loadout","Ship":"python","ShipID":7,"ShipName":"Returned ship","Modules":[{"Slot":"MainEngines","Item":"int_engine_size5_class5"}]}"""
+                ),
+            ],
+            "Fenris"
+        );
+        Assert.Equal(7, model.CurrentShip!.Id);
+        Assert.Contains("Returned ship", model.CurrentShipDescription);
+        Assert.Single(model.CurrentShipModules);
+    }
+
+    internal static readonly string[] CommanderFactionDisplayOrder = ["Federation", "Empire", "Alliance"];
+    private static readonly string[] NavalFactions = ["Federation", "Empire"];
+    private static readonly string[] NavalRankNames = ["Rear Admiral", "Duke"];
+
+    [Fact]
+    public async Task JournalRefreshDeliversRankProgressAndPromotionsToTheCommanderCards()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-rank-refresh-{Guid.NewGuid():N}");
+        string journals = Path.Combine(root, "journals");
+        Directory.CreateDirectory(journals);
+        string journal = Path.Combine(journals, "Journal.2026-11-08T000000.01.log");
+        FrontierAccountSnapshot snapshot = RankProgressSnapshot();
+        using var profile = new CommanderProfileViewModel(
+            new StubAccountService(new(true, snapshot, snapshot.FetchedAt))
+        );
+        try
+        {
+            await File.WriteAllTextAsync(
+                journal,
+                """
+                {"timestamp":"2026-11-08T00:00:00Z","event":"Fileheader","Odyssey":true}
+                {"timestamp":"2026-11-08T00:00:01Z","event":"Commander","FID":"F123","Name":"Fenris"}
+                {"timestamp":"2026-11-08T00:00:02Z","event":"LoadGame","Commander":"Fenris","FID":"F123","Ship":"federation_corvette","Odyssey":true}
+                {"timestamp":"2026-11-08T00:00:03Z","event":"Rank","Combat":6}
+                {"timestamp":"2026-11-08T00:00:04Z","event":"Progress","Combat":10.5}
+                """ + "\n"
+            );
+            var paths = new AppDataPaths(
+                Path.Combine(root, "config"),
+                Path.Combine(root, "data"),
+                Path.Combine(root, "cache"),
+                []
+            )
+            {
+                SettingsFrontierId = "F123",
+            };
+            await profile.SetCommanderContextAsync("F123", "Fenris", false);
+            await profile.OpenAsync();
+            await using MainWindowViewModel main = MainWindowViewModelTestBuilder.Create(
+                journals,
+                builder => builder.WithAppDataPaths(paths).WithFrontierProfile(profile)
+            );
+            await main.RefreshAsync();
+            Assert.Equal(10.5, profile.Ranks.Single(rank => rank.Category == "Combat").ProgressValue);
+            await File.AppendAllTextAsync(
+                journal,
+                """{"timestamp":"2026-11-08T00:00:05Z","event":"Progress","Combat":35.5}""" + "\n"
+            );
+            await main.RefreshAsync();
+            Assert.Equal(35.5, profile.Ranks.Single(rank => rank.Category == "Combat").ProgressValue);
+            await File.AppendAllTextAsync(
+                journal,
+                """{"timestamp":"2026-11-08T00:00:06Z","event":"Promotion","Combat":7}""" + "\n"
+            );
+            await main.RefreshAsync();
+            FrontierRankCardViewModel promoted = profile.Ranks.Single(rank => rank.Category == "Combat");
+            Assert.Equal("Deadly", promoted.Name);
+            Assert.Equal("Progress unavailable", promoted.ProgressText);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public async Task NavalRanksRemainAvailableWithoutOptionalReputation()
+    {
+        using var culture = new RankProgressCultureScope();
+        FrontierAccountSnapshot snapshot = RankProgressSnapshot() with { CommanderReputation = [], Carrier = null };
+        using var model = new CommanderProfileViewModel(
+            new StubAccountService(new(true, snapshot, snapshot.FetchedAt))
+        );
+        await model.SetCommanderContextAsync("F123", "Fenris", false);
+        await model.OpenAsync();
+
+        Assert.Equal(NavalFactions, model.CommanderReputation.Select(row => row.Faction));
+        Assert.Equal(NavalRankNames, model.CommanderReputation.Select(row => row.NavalRank!.Name));
+        Assert.All(model.CommanderReputation, row => Assert.Equal("Unavailable", row.Score));
+    }
+
+    [Fact]
+    public async Task AttributedJournalRanksFillCategoriesMissingFromCapi()
+    {
+        FrontierAccountSnapshot snapshot = RankProgressSnapshot() with
+        {
+            Ranks = [new("combat", "Combat", 6, "Dangerous")],
+        };
+        using var model = new CommanderProfileViewModel(
+            new StubAccountService(new(true, snapshot, snapshot.FetchedAt))
+        );
+        await model.SetCommanderContextAsync("F123", "Fenris", false);
+        await model.OpenAsync();
+        model.UpdateJournalState(
+            "F123",
+            [
+                ParseJournalEvent(
+                    """{"timestamp":"1970-01-01T00:01:00Z","event":"Rank","Soldier":2,"Exobiologist":7}"""
+                ),
+                ParseJournalEvent(
+                    """{"timestamp":"1970-01-01T00:02:00Z","event":"Progress","Soldier":12.5,"Exobiologist":25}"""
+                ),
+            ]
+        );
+
+        Assert.Equal("Rookie", model.PilotRanks.Single(row => row.Category == "Mercenary").Name);
+        Assert.Equal(12.5, model.PilotRanks.Single(row => row.Category == "Mercenary").ProgressValue);
+        Assert.Equal("Geneticist", model.PilotRanks.Single(row => row.Category == "Exobiology").Name);
+        Assert.Equal(25, model.PilotRanks.Single(row => row.Category == "Exobiology").ProgressValue);
+    }
+
+    [Fact]
+    public async Task RankProgressCannotLeakAcrossCommanderBoundaries()
+    {
+        using var culture = new RankProgressCultureScope();
+        FrontierAccountSnapshot snapshot = RankProgressSnapshot();
+        using var model = new CommanderProfileViewModel(
+            new StubAccountService(new(true, snapshot, snapshot.FetchedAt))
+        );
+        await model.SetCommanderContextAsync("F123", "Fenris", false);
+        await model.OpenAsync();
+        SupplyRankProgress(model);
+        model.UpdateJournalState(
+            "F123",
+            [
+                ParseJournalEvent(
+                    """{"timestamp":"1970-01-01T00:04:00Z","event":"Commander","FID":"F456","Name":"Other"}"""
+                ),
+                ParseJournalEvent("""{"timestamp":"1970-01-01T00:05:00Z","event":"Progress","Combat":99}"""),
+            ]
+        );
+        Assert.Equal(37.625, model.Ranks.Single(rank => rank.Category == "Combat").ProgressValue);
+        await model.SetCommanderContextAsync("F456", "Other", false);
+        await model.SetCommanderContextAsync("F123", "Fenris", false);
+        await model.OpenAsync();
+        Assert.Equal("Progress unavailable", model.Ranks.Single(rank => rank.Category == "Combat").ProgressText);
+        model.UpdateJournalState(
+            "F123",
+            [
+                ParseJournalEvent("""{"timestamp":"1970-01-01T00:06:00Z","event":"Rank","Combat":6}"""),
+                ParseJournalEvent("""{"timestamp":"1970-01-01T00:07:00Z","event":"Progress","Combat":10.5}"""),
+            ]
+        );
+        Assert.Equal("10.5%", model.Ranks.Single(rank => rank.Category == "Combat").ProgressText);
+        model.UpdateJournalState(
+            "F123",
+            [ParseJournalEvent("""{"timestamp":"1970-01-01T00:08:00Z","event":"Promotion","Combat":7}""")]
+        );
+        FrontierRankCardViewModel promoted = model.Ranks.Single(rank => rank.Category == "Combat");
+        Assert.Equal("Deadly", promoted.Name);
+        Assert.Equal("Progress unavailable", promoted.ProgressText);
+    }
+
+    internal static FrontierAccountSnapshot RankProgressSnapshot() =>
+        CreateSnapshot(DateTimeOffset.UnixEpoch) with
+        {
+            Ranks =
+            [
+                new("combat", "Combat", 6, "Dangerous"),
+                new("trade", "Trade", 13, "Elite V"),
+                new("explore", "Exploration", 8, "Elite"),
+                new("soldier", "Mercenary", 2, "Rookie"),
+                new("exobiologist", "Exobiology", 7, "Geneticist"),
+                new("cqc", "CQC", 0, "Helpless"),
+                new("federation", "Federation", 12, "Rear Admiral"),
+                new("empire", "Empire", 12, "Duke"),
+            ],
+            Powerplay = new("A. Lavigny-Duval", 161, 1_263_182, DateTimeOffset.UnixEpoch),
+            CommanderReputation =
+            [
+                new("Alliance", 75),
+                new("Independent", -1),
+                new("Other", 10),
+                new("Empire", 75),
+                new("Federation", 74),
+            ],
+        };
+
+    internal static void SupplyRankProgress(CommanderProfileViewModel model) =>
+        model.UpdateJournalState(
+            "F123",
+            [
+                ParseJournalEvent(
+                    """{"timestamp":"1970-01-01T00:01:00Z","event":"Rank","Combat":6,"Trade":13,"Explore":8,"Soldier":2,"Exobiologist":7,"Federation":12,"Empire":12}"""
+                ),
+                ParseJournalEvent(
+                    """{"timestamp":"1970-01-01T00:02:00Z","event":"Progress","Combat":37.625,"Trade":0,"Explore":4.35,"Soldier":12.5,"Exobiologist":0,"Federation":37,"Empire":82}"""
+                ),
+            ]
+        );
+
+    internal sealed class RankProgressCultureScope : IDisposable
+    {
+        private readonly CultureInfo previous = CultureInfo.CurrentCulture;
+
+        public RankProgressCultureScope()
+        {
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        }
+
+        public void Dispose()
+        {
+            CultureInfo.CurrentCulture = previous;
         }
     }
 }

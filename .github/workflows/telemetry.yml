@@ -68,20 +68,28 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           dotnet-version: 10.0.x
-      - name: Restore test projects
+      - name: Cache NuGet dependencies
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-${{ runner.arch }}-nuget-v1-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets', '**/packages.lock.json', '**/nuget.config', '**/NuGet.Config', '**/NuGet.config', 'global.json', '**/dotnet-tools.json') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-nuget-v1-
+      - name: Restore and build test projects
         run: |
           dotnet restore tests/SrvSurvey.Core.Tests/SrvSurvey.Core.Tests.csproj
           dotnet restore tests/SrvSurvey.Desktop.Tests/SrvSurvey.Desktop.Tests.csproj
+          dotnet build tests/SrvSurvey.Core.Tests/SrvSurvey.Core.Tests.csproj --configuration Release --no-restore
+          dotnet build tests/SrvSurvey.Desktop.Tests/SrvSurvey.Desktop.Tests.csproj --configuration Release --no-restore
       - name: Verify daily client reports and network boundaries
         run: >-
           dotnet test tests/SrvSurvey.Core.Tests/SrvSurvey.Core.Tests.csproj
-          --configuration Release --no-restore
+          --configuration Release --no-build --no-restore
           --filter "FullyQualifiedName~DailyActiveUsersClientTests|FullyQualifiedName~NetworkSurfaceCoverageTests"
           --logger trx --results-directory artifacts/telemetry-tests
       - name: Verify isolated runtime
         run: >-
           dotnet test tests/SrvSurvey.Desktop.Tests/SrvSurvey.Desktop.Tests.csproj
-          --configuration Release --no-restore
+          --configuration Release --no-build --no-restore
           --filter "FullyQualifiedName~DesktopRuntimeTests|FullyQualifiedName~ActiveUsersViewModelTests"
           --logger trx --results-directory artifacts/telemetry-tests
       - name: Upload test results

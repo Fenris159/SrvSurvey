@@ -322,13 +322,132 @@ public sealed class ProfileSyncServiceTests
     {
         using var root = new ProfileSyncTestRoot();
         root.Write("data", "bookmarks.json", "[]");
-        var cloud = new FakeProfileDrive { BeforeUpload = token => Task.Delay(TimeSpan.FromSeconds(26), token) };
-        using var service = new ProfileSyncService(root.Store, cloud);
+        var clock = new ManualTimeProvider();
+        var cloud = new FakeProfileDrive
+        {
+            BeforeUpload = token =>
+            {
+                clock.Advance(TimeSpan.FromSeconds(26));
+                token.ThrowIfCancellationRequested();
+                return Task.CompletedTask;
+            },
+        };
+        using var service = new ProfileSyncService(root.Store, cloud, timeProvider: clock);
 
         await service.BackupAsync();
 
         Assert.Single(cloud.Uploaded);
         Assert.Contains("saved locally and to Google Drive", service.Status);
+
+        cloud.BeforeUpload = token =>
+        {
+            clock.Advance(TimeSpan.FromMinutes(10));
+            token.ThrowIfCancellationRequested();
+            return Task.CompletedTask;
+        };
+
+        await service.BackupAsync();
+
+        Assert.Single(cloud.Uploaded);
+        Assert.Contains("timed out", service.Status);
+    }
+
+    private sealed class ManualTimeProvider : TimeProvider
+    {
+        private readonly Lock gate = new();
+        private readonly List<ManualTimer> timers = [];
+        private DateTimeOffset now = new(2026, 10, 1, 12, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            lock (gate)
+            {
+                return now;
+            }
+        }
+
+        public void Advance(TimeSpan delta)
+        {
+            List<ManualTimer> due;
+            lock (gate)
+            {
+                now += delta;
+                due = timers.Where(timer => timer.DueTime <= now).ToList();
+                foreach (ManualTimer timer in due)
+                {
+                    timers.Remove(timer);
+                }
+            }
+
+            foreach (ManualTimer timer in due)
+            {
+                timer.Fire();
+            }
+        }
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = new ManualTimer(this, callback, state, GetUtcNow() + dueTime);
+            if (dueTime != Timeout.InfiniteTimeSpan)
+            {
+                lock (gate)
+                {
+                    timers.Add(timer);
+                }
+            }
+
+            return timer;
+        }
+
+        private void Remove(ManualTimer timer)
+        {
+            lock (gate)
+            {
+                timers.Remove(timer);
+            }
+        }
+
+        private sealed class ManualTimer(
+            ManualTimeProvider owner,
+            TimerCallback callback,
+            object? state,
+            DateTimeOffset dueTime
+        ) : ITimer
+        {
+            private bool disposed;
+            public DateTimeOffset DueTime { get; private set; } = dueTime;
+
+            public void Fire()
+            {
+                if (!disposed)
+                {
+                    callback(state);
+                }
+            }
+
+            public bool Change(TimeSpan dueTime, TimeSpan period)
+            {
+                if (disposed)
+                {
+                    return false;
+                }
+
+                DueTime = owner.GetUtcNow() + dueTime;
+                return true;
+            }
+
+            public void Dispose()
+            {
+                disposed = true;
+                owner.Remove(this);
+            }
+
+            public ValueTask DisposeAsync()
+            {
+                Dispose();
+                return ValueTask.CompletedTask;
+            }
+        }
     }
 
     /// <summary>Verifies that optional startup construction failure returns a fallback and logs the cause.</summary>

@@ -278,13 +278,6 @@ public sealed class PriorScansOverlayRenderingTests
             Window window = Assert.IsType<PriorScansOverlayWindow>(host.CurrentWindow);
             using WriteableBitmap? liveFrame = window.CaptureRenderedFrame();
             using WriteableBitmap? previewFrame = preview.CaptureRenderedFrame();
-            if (savedWidth == 0)
-            {
-                liveFrame?.Save(
-                    Path.Combine(Path.GetTempPath(), $"srvsurvey-prior-scans-enabled-{panelEnabled}-dpi-{scaling}.png"),
-                    PngBitmapEncoderOptions.Default
-                );
-            }
             PriorScansOverlayPresentation actual = Assert.Single(
                 window.GetVisualDescendants().OfType<PriorScansOverlayPresentation>()
             );

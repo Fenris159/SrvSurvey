@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using SrvSurvey.Core.Diagnostics;
 using SrvSurvey.Core.EdAstro;
 using SrvSurvey.Core.Edsm;
@@ -7,14 +8,24 @@ using SrvSurvey.Core.Network;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Input;
 using SrvSurvey.Desktop.Platform;
+using SrvSurvey.Desktop.Platform.Frontier;
 using SrvSurvey.Desktop.Platform.Overlay;
+using SrvSurvey.Desktop.Runtime;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
 internal sealed class MainWindowViewModelTestBuilder
 {
     private static readonly HttpClient OfflineNetwork = new(new OfflineNetworkHandler());
+    private static readonly ConcurrentBag<string> IsolatedRoots = [];
+
+    static MainWindowViewModelTestBuilder()
+    {
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => CleanupIsolatedRoots();
+    }
+
     private AppDataPaths? appDataPaths;
     private ApplicationLogService? applicationLogService;
     private IBoxelSystemResolver? boxelSystemResolver;
@@ -44,6 +55,8 @@ internal sealed class MainWindowViewModelTestBuilder
     private bool suppressInitialOtherCommanderSwitch;
     private IVoxStellarPublisher? voxStellarPublisher;
     private bool isDiagnosticReplay;
+    private bool allowPlatformJournalDiscovery;
+    private TimeSpan? idleHousekeepingInterval;
     private string? diagnosticReplayStatus;
     private Action<MainWindowViewModelConstructionCheckpoint>? checkpoint;
 
@@ -77,8 +90,12 @@ internal sealed class MainWindowViewModelTestBuilder
                     AllowAutomaticCommanderSwitch = allowAutomaticCommanderSwitch,
                     SuppressInitialOtherCommanderSwitch = suppressInitialOtherCommanderSwitch,
                     FrontierProfile = frontierProfile,
+                    FrontierAccountServiceFactory = static _ => new DiagnosticReplayFrontierAccountService(),
+                    ControllerDeviceProvider = OfflineControllerDeviceProvider.Instance,
+                    IdleHousekeepingInterval = idleHousekeepingInterval,
                     ExternalNetworkClient = externalNetworkClient ?? OfflineNetwork,
                     IsDiagnosticReplay = isDiagnosticReplay,
+                    AllowPlatformJournalDiscovery = allowPlatformJournalDiscovery,
                     DiagnosticReplayStatus = diagnosticReplayStatus,
                 },
                 Overlay = new MainWindowOverlayInputs
@@ -95,13 +112,13 @@ internal sealed class MainWindowViewModelTestBuilder
                     FirstFootfallInferenceService = firstFootfallInferenceService,
                     SystemBodyDataClient = systemBodyDataClient,
                     ExplorationPoiClient = explorationPoiClient,
-                    EliteGameProcessDetector = eliteGameProcessDetector,
+                    EliteGameProcessDetector = eliteGameProcessDetector ?? OfflineEliteGameProcessDetector.Instance,
                     SystemBodyDataRetryDelay = systemBodyDataRetryDelay,
                     HumanSiteSettingsStore = humanSiteSettingsStore,
                 },
                 Travel = new MainWindowTravelInputs
                 {
-                    GameWindowSwitcher = gameWindowSwitcher,
+                    GameWindowSwitcher = gameWindowSwitcher ?? new OfflineGameWindowSwitcher(),
                     StationInfoSettingsStore = stationInfoSettingsStore,
                 },
                 Online = new MainWindowOnlineInputs
@@ -220,6 +237,45 @@ internal sealed class MainWindowViewModelTestBuilder
     public MainWindowViewModelTestBuilder WithVoxStellarPublisher(IVoxStellarPublisher value) =>
         Set(ref voxStellarPublisher, value);
 
+    private sealed class OfflineGameWindowSwitcher : IGameWindowSwitcher
+    {
+        public int GetAvailableWindowCount() => 0;
+
+        public bool TryActivateCurrent() => false;
+
+        public bool TryActivateNext() => false;
+
+        public void Dispose() { }
+    }
+
+    internal sealed class OfflineControllerDeviceProvider : IControllerDeviceProvider
+    {
+        public static OfflineControllerDeviceProvider Instance { get; } = new();
+
+        public ControllerDeviceDiscoveryResult Discover() => new([], ErrorMessage: null);
+    }
+
+    internal sealed class OfflineEliteGameProcessDetector : IEliteGameProcessDetector
+    {
+        public static OfflineEliteGameProcessDetector Instance { get; } = new();
+
+        public bool IsRunning() => false;
+
+        public int? TryGetRunningProcessCount() => 0;
+    }
+
+    public MainWindowViewModelTestBuilder WithIdleHousekeepingInterval(TimeSpan value)
+    {
+        idleHousekeepingInterval = value;
+        return this;
+    }
+
+    public MainWindowViewModelTestBuilder WithPlatformJournalDiscovery(bool allow = true)
+    {
+        allowPlatformJournalDiscovery = allow;
+        return this;
+    }
+
     public MainWindowViewModelTestBuilder AsDiagnosticReplay(string status)
     {
         isDiagnosticReplay = true;
@@ -250,11 +306,30 @@ internal sealed class MainWindowViewModelTestBuilder
     private static AppDataPaths CreateIsolatedPaths()
     {
         string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-main-window-{Guid.NewGuid():N}");
+        IsolatedRoots.Add(root);
         return new AppDataPaths(
             Path.Combine(root, "config"),
             Path.Combine(root, "data"),
             Path.Combine(root, "cache"),
             []
         );
+    }
+
+    private static void CleanupIsolatedRoots()
+    {
+        while (IsolatedRoots.TryTake(out string? root))
+        {
+            try
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, recursive: true);
+                }
+            }
+            catch
+            {
+                // Best-effort cleanup at test host exit.
+            }
+        }
     }
 }

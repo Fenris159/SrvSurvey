@@ -25,7 +25,11 @@ public sealed class GreenGasGiantCriteriaCatalog
     public int TemperatureCount =>
         known.Values.Sum(values => values.Count) + theorized.Values.Sum(values => values.Count);
 
-    public static GreenGasGiantCriteriaCatalog LoadEmbedded()
+    private static readonly Lazy<GreenGasGiantCriteriaCatalog> EmbeddedCatalog = new(LoadEmbeddedUncached);
+
+    public static GreenGasGiantCriteriaCatalog LoadEmbedded() => EmbeddedCatalog.Value;
+
+    private static GreenGasGiantCriteriaCatalog LoadEmbeddedUncached()
     {
         Assembly assembly = typeof(GreenGasGiantCriteriaCatalog).Assembly;
         using Stream stream =

@@ -4,13 +4,12 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Avalonia.Media.Imaging;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Combat;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Platform.Overlay;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.Tests.ViewModels;
 using SrvSurvey.Desktop.ViewModels;
 
@@ -97,7 +96,7 @@ public sealed class MissionOverlaySizingTests
         foreach ((int viewport, double maximum) in new[] { (3840, 1000d), (320, 304d), (3840, 1000d) })
         {
             OverlayWindowMetrics.PrepareForPlacement(window, layout, plotter, 1, 2160, viewport);
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Control panel = Assert.IsType<Control>(
                 OverlayThemeResources.GetPresentationRoot(window),
                 exactMatch: false
@@ -126,7 +125,7 @@ public sealed class MissionOverlaySizingTests
             preview.ConfigureScale(OverlayScaleCatalog.GetIndex(50), null, 1);
             preview.ConfigureViewport(480, 480);
             preview.Show();
-            using WriteableBitmap? frame = preview.CaptureRenderedFrame();
+            HeadlessLayout.Flush(preview);
             Assert.InRange(preview.RuntimePresentation.Bounds.Height * 1.5, 100, 464);
         }
         finally
@@ -253,8 +252,8 @@ public sealed class MissionOverlaySizingTests
             preview.ConfigureSize(new(900, 900));
             preview.Show();
             fixture.Window.Show();
-            using WriteableBitmap? initialFrame = preview.CaptureRenderedFrame();
-            using WriteableBitmap? liveFrame = fixture.Window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(preview);
+            HeadlessLayout.Flush(fixture.Window);
             double initial = preview.RuntimePresentation.Bounds.Width;
             Assert.Equal(
                 OverlayThemeResources.GetPresentationRoot(fixture.Window)!.Bounds.Width,
@@ -263,27 +262,23 @@ public sealed class MissionOverlaySizingTests
             );
             Assert.False(preview.FindControl<Thumb>("PanelResizeThumb")!.IsVisible);
             fixture.AddLongMission("Independent Industrial Workers of the Outer Colonies Cooperative");
-            using WriteableBitmap? expandedFrame = preview.CaptureRenderedFrame();
-            using WriteableBitmap? expandedLive = fixture.Window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(preview);
+            HeadlessLayout.Flush(fixture.Window);
             Assert.True(preview.RuntimePresentation.Bounds.Width > initial + 100);
             Assert.Equal(
                 OverlayThemeResources.GetPresentationRoot(fixture.Window)!.Bounds.Width,
                 preview.RuntimePresentation.Bounds.Width,
                 precision: 1
             );
-            expandedFrame!.Save(
-                Path.Combine(Path.GetTempPath(), $"srvsurvey-{plotter}-content-width.png"),
-                PngBitmapEncoderOptions.Default
-            );
             double expandedHeight = preview.RuntimePresentation.Bounds.Height;
             preview.ConfigureViewport(320);
-            using WriteableBitmap? wrapped = preview.CaptureRenderedFrame();
+            HeadlessLayout.Flush(preview);
             Assert.InRange(preview.RuntimePresentation.Bounds.Width, initial, 304);
             Assert.True(preview.RuntimePresentation.Bounds.Height > expandedHeight);
             preview.ConfigureViewport(1280);
             fixture.SetMissionCount(1);
             preview.ConfigureSize(new(80, 900));
-            using WriteableBitmap? contracted = preview.CaptureRenderedFrame();
+            HeadlessLayout.Flush(preview);
             Assert.Equal(initial, preview.RuntimePresentation.Bounds.Width);
         }
         finally
@@ -323,10 +318,10 @@ public sealed class MissionOverlaySizingTests
             Window surface = window;
             if (combined)
             {
-                using WriteableBitmap? initialFrame = window.CaptureRenderedFrame();
+                HeadlessLayout.Flush(window);
                 Control content = Assert.IsType<Control>(window.Content, exactMatch: false);
                 window.Content = new Border { Width = 360, Height = 200 };
-                using WriteableBitmap? detachedFrame = window.CaptureRenderedFrame();
+                HeadlessLayout.Flush(window);
                 host.Add(new ContentControl { Content = content, DataContext = window.DataContext });
                 OverlayThemeResources.Apply(host);
                 host.Show();
@@ -335,8 +330,7 @@ public sealed class MissionOverlaySizingTests
             foreach ((int width, int height) in new[] { (1280, 720), (480, 480), (800, 800) })
             {
                 OverlayWindowMetrics.PrepareForPlacement(window, layout, plotter, 1, height, width);
-                Dispatcher.UIThread.RunJobs();
-                using WriteableBitmap? frame = surface.CaptureRenderedFrame();
+                HeadlessLayout.Flush(surface);
                 PixelSize size = OverlayWindowMetrics.GetPixelSize(new(window, plotter));
                 Assert.InRange(size.Height, 1, height - 15);
                 Assert.InRange(size.Width, 1, width - 15);
@@ -351,7 +345,7 @@ public sealed class MissionOverlaySizingTests
                 {
                     Assert.True(scroller.Extent.Height > scroller.Viewport.Height);
                     scroller.Offset = new Vector(0, scroller.Extent.Height);
-                    using WriteableBitmap? scrolledFrame = surface.CaptureRenderedFrame();
+                    HeadlessLayout.Flush(surface);
                     Assert.True(scroller.Offset.Y > 0);
                 }
             }
@@ -388,11 +382,9 @@ public sealed class MissionOverlaySizingTests
 
     private static void Settle(Window window, HostedOverlayTestHarness host)
     {
-        Dispatcher.UIThread.RunJobs();
-        using WriteableBitmap? frame = window.CaptureRenderedFrame();
+        HeadlessLayout.Flush(window);
         host.Tick();
-        window.UpdateLayout();
-        Dispatcher.UIThread.RunJobs();
+        HeadlessLayout.Flush(window);
     }
 
     private sealed class MissionFixture : IDisposable

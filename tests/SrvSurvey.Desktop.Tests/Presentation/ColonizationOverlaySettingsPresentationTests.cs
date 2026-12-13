@@ -3,7 +3,6 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
-using Avalonia.Media.Imaging;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Controls;
 using SrvSurvey.Desktop.Input;
@@ -42,7 +41,7 @@ public sealed class ColonizationOverlaySettingsPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             CheckBox collapse = view.FindControl<CheckBox>("CollapseCoveredCommodityGroupsCheckBox")!;
             CheckBox hide = view.FindControl<CheckBox>("HideCollapsedCommodityGroupsCheckBox")!;
             CheckBox autoHide = view.FindControl<CheckBox>("ColonizationAutoHideUntilDockedCheckBox")!;

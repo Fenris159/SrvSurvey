@@ -4,7 +4,7 @@ using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Tests.ViewModels;
 
-[Collection(AvaloniaHeadlessTestCollection.Name)]
+[Collection(WaylandCaptureTestGroup.Name)]
 public sealed class WaylandCaptureSettingsViewModelTests : IDisposable
 {
     private readonly string dataDirectory = Path.Combine(

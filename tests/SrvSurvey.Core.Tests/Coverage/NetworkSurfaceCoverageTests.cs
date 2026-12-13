@@ -344,21 +344,7 @@ public sealed class NetworkSurfaceCoverageTests
         Assert.Contains("ActivateAsync", referenceService);
     }
 
-    private static string FindRepositoryRoot()
-    {
-        var current = new DirectoryInfo(AppContext.BaseDirectory);
-        while (current is not null)
-        {
-            if (File.Exists(Path.Combine(current.FullName, "SrvSurvey.slnx")))
-            {
-                return current.FullName;
-            }
-
-            current = current.Parent;
-        }
-
-        throw new DirectoryNotFoundException("Could not locate the repository root.");
-    }
+    private static string FindRepositoryRoot() => SrvSurvey.Core.Tests.Infrastructure.TestRepositoryRoot.Find();
 
     private static string Native(string relativePath)
     {

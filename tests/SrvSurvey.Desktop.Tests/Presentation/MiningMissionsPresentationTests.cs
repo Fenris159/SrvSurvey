@@ -115,10 +115,6 @@ public sealed class MiningMissionsPresentationTests
             Assert.All(view.GetVisualDescendants().OfType<ProgressBar>(), bar => Assert.Equal(4, bar.Bounds.Height));
             using WriteableBitmap? settled = window.CaptureRenderedFrame();
             Assert.InRange(cards[1].GetVisualDescendants().OfType<ProgressBar>().Last().Value, 21.05, 21.06);
-            settled!.Save(
-                Path.Combine(Path.GetTempPath(), $"srvsurvey-mining-missions-{theme}.png"),
-                PngBitmapEncoderOptions.Default
-            );
             CheckBox tracking = cards[0].GetVisualDescendants().OfType<CheckBox>().Single();
             Assert.True(tracking.IsChecked);
             tracking.IsChecked = false;
@@ -164,10 +160,6 @@ public sealed class MiningMissionsPresentationTests
             Assert.NotNull(previewFrame);
             Assert.IsType<MiningMissionsOverlayPresentation>(preview.RuntimePresentation);
             Assert.Contains(preview.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Bromellite");
-            previewFrame.Save(
-                Path.Combine(Path.GetTempPath(), "srvsurvey-mining-missions-overlay-preview.png"),
-                PngBitmapEncoderOptions.Default
-            );
             fixture.Accept(1);
             fixture.Feed(
                 """{"event":"MissionAccepted","Name":"Mission_Mining_Wing","MissionID":2,"Commodity":"platinum","Count":10,"DestinationSystem":"Sol","DestinationStation":"Galileo"}"""

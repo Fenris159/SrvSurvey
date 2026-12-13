@@ -15,9 +15,12 @@ public static class GuideCatalog
     private const string HumanSettlementConflictZoneMap = "Human settlement conflict-zone map";
 
     private static readonly Lazy<GuideSectionViewModel[]> ChatCommandSections = new(LoadChatCommandSections);
+    private static readonly Lazy<IReadOnlyList<GuideCategoryViewModel>> CachedCatalog = new(CreateCore);
 
     /// <summary>Returns the complete offline guide, including the shipped chat-command reference.</summary>
-    public static IReadOnlyList<GuideCategoryViewModel> Create()
+    public static IReadOnlyList<GuideCategoryViewModel> Create() => CachedCatalog.Value;
+
+    private static IReadOnlyList<GuideCategoryViewModel> CreateCore()
     {
         return
         [

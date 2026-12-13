@@ -2,7 +2,6 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Logging;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Colonization;
@@ -118,7 +117,7 @@ public sealed class ColonizationNexusBindingTests
     private static void Render(Window window)
     {
         Dispatcher.UIThread.RunJobs();
-        using WriteableBitmap? frame = window.CaptureRenderedFrame();
+        SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
     }
 
     /// <summary>Observes binding diagnostics without changing which failures Avalonia reports.</summary>

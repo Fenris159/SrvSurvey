@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$RepositoryRoot = (Split-Path -Parent $PSScriptRoot),
     [switch]$TranslateMissing,
     [switch]$RegenerateAll,
@@ -32,6 +32,7 @@ function Invoke-Generation {
     $temporaryCatalog = [IO.Path]::GetTempFileName()
 
     try {
+        Ensure-LocalizationToolBuilt -Paths $paths
         $freshSource = Invoke-SourceExtraction -Paths $paths -TemporarySource $temporarySource
         Save-OrVerifySource -Paths $paths -FreshSource $freshSource
 
@@ -53,21 +54,35 @@ function Invoke-Generation {
 }
 
 function Get-LocalizationPaths {
+    $toolDirectory = Join-Path $RepositoryRoot "tools/SrvSurvey.LocalizationTool"
     return [pscustomobject]@{
         SourcePath = Join-Path $RepositoryRoot `
             "src/SrvSurvey.Desktop/Resources/avalonia-localization-source.json"
         OutputPath = Join-Path $RepositoryRoot `
             "src/SrvSurvey.Desktop/Resources/avalonia-localization.json"
-        ToolProject = Join-Path $RepositoryRoot `
-            "tools/SrvSurvey.LocalizationTool/SrvSurvey.LocalizationTool.csproj"
+        ToolProject = Join-Path $toolDirectory "SrvSurvey.LocalizationTool.csproj"
+        ToolAssets = Join-Path $toolDirectory "obj/project.assets.json"
+        ToolAssembly = Join-Path $toolDirectory "bin/Release/net10.0/SrvSurvey.LocalizationTool.dll"
+    }
+}
+
+function Ensure-LocalizationToolBuilt {
+    param($Paths)
+
+    $buildArguments = @("build", $Paths.ToolProject, "--configuration", "Release", "--nologo", "-v:q")
+    if (Test-Path -LiteralPath $Paths.ToolAssets) {
+        $buildArguments += "--no-restore"
+    }
+    & dotnet @buildArguments | Out-Host
+    if ($LASTEXITCODE -ne 0) {
+        throw "Building the localization tool failed."
     }
 }
 
 function Invoke-SourceExtraction {
     param($Paths, [string]$TemporarySource)
 
-    dotnet run --project $Paths.ToolProject --configuration Release -- `
-        $RepositoryRoot $TemporarySource | Out-Host
+    & dotnet $Paths.ToolAssembly $RepositoryRoot $TemporarySource | Out-Host
     if ($LASTEXITCODE -ne 0) {
         throw "The localization source extractor failed."
     }
@@ -76,7 +91,7 @@ function Invoke-SourceExtraction {
         (Test-Path -LiteralPath $Paths.SourcePath)) {
         $temporaryMergedSource = [IO.Path]::GetTempFileName()
         try {
-            dotnet run --project $Paths.ToolProject --configuration Release -- `
+            & dotnet $Paths.ToolAssembly `
                 merge-source `
                 $Paths.SourcePath `
                 $TemporarySource `
@@ -127,8 +142,7 @@ function Get-ExistingCatalog {
         return $existing
     }
 
-    dotnet run --project $Paths.ToolProject --configuration Release -- `
-        normalize-catalog $Paths.OutputPath $TemporaryCatalog | Out-Host
+    & dotnet $Paths.ToolAssembly normalize-catalog $Paths.OutputPath $TemporaryCatalog | Out-Host
     if ($LASTEXITCODE -ne 0) {
         throw "The localization catalog normalizer failed."
     }

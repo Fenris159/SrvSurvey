@@ -101,7 +101,7 @@ public sealed class PublishedReferenceUpdateService : IPublishedReferenceUpdateS
         Action<PublishedReferenceUpdateCheckpoint>? checkpoint
     )
     {
-        this.indexClient = indexClient ?? new PublishedDataIndexClient();
+        this.indexClient = indexClient ?? new PublishedDataIndexClient(client);
         this.versionStore = versionStore ?? new PublishedReferenceVersionStore();
         this.client = client ?? SharedClient;
         this.uris = uris ?? PublishedReferenceUris.Default;

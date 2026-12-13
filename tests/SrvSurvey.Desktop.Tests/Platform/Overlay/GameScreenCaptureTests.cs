@@ -5,7 +5,7 @@ using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.Tests.Platform.Overlay;
 
-[Collection(AvaloniaHeadlessTestCollection.Name)]
+[Collection(WaylandCaptureTestGroup.Name)]
 public sealed class GameScreenCaptureTests : IDisposable
 {
     [Fact]

@@ -1,9 +1,5 @@
 using System.Collections.Concurrent;
 using System.Net;
-using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
-using Avalonia.Data;
-using Avalonia.Headless.XUnit;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Core.Storage;
@@ -12,11 +8,10 @@ using static SrvSurvey.Desktop.Tests.JournalEventEnvelopeTestParser;
 
 namespace SrvSurvey.Desktop.Tests.ViewModels;
 
-[Collection(AvaloniaHeadlessTestCollection.Name)]
 public sealed class BoxelSearchViewModelTests : IAsyncLifetime
 {
-    private readonly List<BoxelSearchSession> sessions = [];
-    private readonly string temporaryDirectory = Path.Combine(
+    internal readonly List<BoxelSearchSession> sessions = [];
+    internal readonly string temporaryDirectory = Path.Combine(
         Path.GetTempPath(),
         $"SrvSurvey-boxel-vm-tests-{Guid.NewGuid():N}"
     );
@@ -148,40 +143,6 @@ public sealed class BoxelSearchViewModelTests : IAsyncLifetime
         Assert.Equal(completedPrefix ? 2 : 1, viewModel.Session.Current.Search.TotalCompletedSystemCount);
     }
 
-    [AvaloniaFact]
-    public async Task BothBoundAutoCopyControlsMirrorSelectionInEitherDirection()
-    {
-        BoxelSearchViewModel viewModel = CreateViewModel(
-            new CommanderProfileStore(temporaryDirectory),
-            new StubResolver([])
-        );
-        await viewModel.LoadProfileAsync("F123", "Drew", true, BoxelSearchSnapshot.Empty);
-        viewModel.TopBoxelText = "Col 359 Sector NR-T c4-1";
-        viewModel.LowMassCode = "c";
-        await viewModel.ActivateAsync();
-        var workspaceToggle = new CheckBox();
-        var overlayToggle = new CheckBox();
-        using IDisposable workspaceBinding = workspaceToggle.Bind(
-            ToggleButton.IsCheckedProperty,
-            new Binding(nameof(BoxelSearchViewModel.AutoCopy)) { Source = viewModel, Mode = BindingMode.TwoWay }
-        );
-        using IDisposable overlayBinding = overlayToggle.Bind(
-            ToggleButton.IsCheckedProperty,
-            new Binding(nameof(BoxelSearchViewModel.AutoCopy)) { Source = viewModel, Mode = BindingMode.TwoWay }
-        );
-
-        workspaceToggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
-        await viewModel.RefreshCurrentAsync();
-        Assert.True(workspaceToggle.IsChecked);
-        Assert.True(overlayToggle.IsChecked);
-
-        overlayToggle.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
-        await viewModel.RefreshCurrentAsync();
-        Assert.False(workspaceToggle.IsChecked);
-        Assert.False(overlayToggle.IsChecked);
-        Assert.False(viewModel.Session.Current.Search.AutoCopy);
-    }
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -262,44 +223,6 @@ public sealed class BoxelSearchViewModelTests : IAsyncLifetime
         Assert.True(viewModel.Systems.Single(row => row.Name.EndsWith("c4-18", StringComparison.Ordinal)).IsComplete);
         Assert.Equal("30", viewModel.LastSystemAvailable);
         Assert.Equal("2 of 31 systems complete", viewModel.SystemProgress);
-    }
-
-    [AvaloniaFact]
-    public async Task ChangingStartDateAndBothRulesUsesTheLatestOptionsAndRetainsTheManualRange()
-    {
-        var profileStore = new CommanderProfileStore(temporaryDirectory);
-        BoxelSearchViewModel viewModel = CreateViewModel(
-            profileStore,
-            new StubResolver([Observation("Col 359 Sector NR-T c4-0", 83517084434)])
-        );
-        await viewModel.LoadProfileAsync("F123", "Drew", true, BoxelSearchSnapshot.Empty);
-        viewModel.TopBoxelText = "Col 359 Sector NR-T c4-0";
-        viewModel.LowMassCode = "c";
-        viewModel.StartedOn = DateTimeOffset.Parse(
-            "2026-05-01T00:00:00Z",
-            global::System.Globalization.CultureInfo.InvariantCulture
-        );
-        await viewModel.ActivateAsync();
-        viewModel.LastSystemAvailable = "30";
-        await viewModel.ApplyLastSystemAvailableAsync();
-        Assert.False(viewModel.Systems[0].IsComplete);
-
-        viewModel.SkipAlreadyVisited = true;
-        viewModel.SkipKnownToSpansh = true;
-        viewModel.StartedOn = DateTimeOffset.Parse(
-            "2026-07-01T00:00:00Z",
-            global::System.Globalization.CultureInfo.InvariantCulture
-        );
-        viewModel.CompleteOnFssAllBodies = true;
-        await viewModel.RefreshCurrentAsync();
-
-        Assert.True(viewModel.Systems[0].IsComplete);
-        Assert.Equal("30", viewModel.LastSystemAvailable);
-        CommanderProfileLoadResult saved = await profileStore.LoadAsync("F123", true);
-        Assert.True(saved.Data?.BoxelSearch.SkipAlreadyVisited);
-        Assert.True(saved.Data?.BoxelSearch.SkipKnownToSpansh);
-        Assert.Equal(viewModel.StartedOn, saved.Data?.BoxelSearch.StartedOn);
-        Assert.Equal(BoxelCompletionMode.FssAllBodies, saved.Data?.BoxelSearch.CompletionMode);
     }
 
     /// <summary>Legacy searches without a start date use the injected local clock; persisted dates remain authoritative.</summary>
@@ -424,47 +347,6 @@ public sealed class BoxelSearchViewModelTests : IAsyncLifetime
         Assert.Equal(BoxelCompletionMode.FssAllBodies, saved.Data?.BoxelSearch.CompletionMode);
     }
 
-    [AvaloniaFact]
-    public async Task InterleavedCompletionRuleEditsRetainTheLatestDesiredOptions()
-    {
-        var profileStore = new DelayedProfileStore();
-        var session = new BoxelSearchSession(
-            profileStore,
-            new LegacySystemDataReader(temporaryDirectory),
-            new EmptyBoxelStore(temporaryDirectory),
-            new SavedBoxelSearchStore(temporaryDirectory),
-            new StubResolver([])
-        );
-        sessions.Add(session);
-        var viewModel = new BoxelSearchViewModel(session);
-        await viewModel.LoadProfileAsync("F123", "Drew", true, BoxelSearchSnapshot.Empty);
-        viewModel.TopBoxelText = "Col 359 Sector NR-T c4-0";
-        await viewModel.ActivateAsync();
-        profileStore.BlockWrites = true;
-        try
-        {
-            viewModel.SkipAlreadyVisited = true;
-            await profileStore.FirstWriteEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            viewModel.SkipKnownToSpansh = true;
-            profileStore.ReleaseFirstWrite.TrySetResult();
-            await profileStore.SecondWriteEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            viewModel.CompleteOnFssAllBodies = true;
-            profileStore.ReleaseSecondWrite.TrySetResult();
-            await viewModel.RefreshCurrentAsync();
-
-            Assert.True(viewModel.SkipAlreadyVisited);
-            Assert.True(viewModel.SkipKnownToSpansh);
-            Assert.True(viewModel.CompleteOnFssAllBodies);
-            Assert.True(session.Current.Search.Persistence.SkipKnownToSpansh);
-        }
-        finally
-        {
-            profileStore.ReleaseFirstWrite.TrySetResult();
-            profileStore.ReleaseSecondWrite.TrySetResult();
-            viewModel.CancelPendingOperations();
-        }
-    }
-
     [Fact]
     public async Task LoadedActiveSearchAppliesCompletionRulesWithoutReactivation()
     {
@@ -531,60 +413,6 @@ public sealed class BoxelSearchViewModelTests : IAsyncLifetime
         Assert.Equal(customDate, viewModel.StartedOn);
         viewModel.TopBoxelText = "Praea Euq IL-P c5-0";
         Assert.Equal(clock.Now.Date, viewModel.StartedOn.Date);
-    }
-
-    [AvaloniaFact]
-    public async Task EditsDuringProfileSwitchCannotOverwriteTheNewCommandersRules()
-    {
-        var profileStore = new DelayedProfileStore();
-        var session = new BoxelSearchSession(
-            profileStore,
-            new LegacySystemDataReader(temporaryDirectory),
-            new EmptyBoxelStore(temporaryDirectory),
-            new SavedBoxelSearchStore(temporaryDirectory),
-            new StubResolver([])
-        );
-        sessions.Add(session);
-        var viewModel = new BoxelSearchViewModel(session);
-        await viewModel.LoadProfileAsync("F123", "Drew", true, BoxelSearchSnapshot.Empty);
-        viewModel.TopBoxelText = "Col 359 Sector NR-T c4-0";
-        await viewModel.ActivateAsync();
-        profileStore.BlockWrites = true;
-        try
-        {
-            viewModel.SkipAlreadyVisited = true;
-            await profileStore.FirstWriteEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            Task profileSwitch = viewModel.LoadProfileAsync(
-                "F456",
-                "Other",
-                true,
-                new BoxelSearchSnapshot
-                {
-                    Active = true,
-                    TopBoxel = BoxelAddress.Parse("Praea Euq IL-P c5-0"),
-                    Current = BoxelAddress.Parse("Praea Euq IL-P c5-0"),
-                    CurrentCount = 2,
-                    StartedOn = new DateTimeOffset(2026, 9, 10, 0, 0, 0, TimeSpan.Zero),
-                }
-            );
-            viewModel.SkipKnownToSpansh = true;
-            profileStore.ReleaseFirstWrite.TrySetResult();
-            profileStore.ReleaseSecondWrite.TrySetResult();
-            await profileSwitch;
-            await viewModel.RefreshCurrentAsync();
-
-            Assert.Equal("F456", session.Current.Context.Profile?.FrontierId);
-            Assert.False(session.Current.Search.Persistence.SkipAlreadyVisited);
-            Assert.False(session.Current.Search.Persistence.SkipKnownToSpansh);
-            Assert.False(viewModel.SkipAlreadyVisited);
-            Assert.False(viewModel.SkipKnownToSpansh);
-        }
-        finally
-        {
-            profileStore.ReleaseFirstWrite.TrySetResult();
-            profileStore.ReleaseSecondWrite.TrySetResult();
-            viewModel.CancelPendingOperations();
-        }
     }
 
     [Fact]
@@ -673,34 +501,6 @@ public sealed class BoxelSearchViewModelTests : IAsyncLifetime
         Assert.Equal("AUTO-COPY READY", viewModel.NextSystemClipboardStatus);
         Assert.False(viewModel.RequiresManualCopy);
         await viewModel.DisableAsync();
-    }
-
-    [AvaloniaFact]
-    public async Task CancellingAuditKeepsSurveyStatisticsUpdatesSubscribed()
-    {
-        using var coordinator = new BoxelSurveyStatsCoordinator(
-            new BoxelSurveyStatsStore(temporaryDirectory),
-            TimeSpan.FromHours(1)
-        );
-        await coordinator.SwitchCommanderAsync("F123");
-        BoxelSearchViewModel viewModel = CreateViewModel(
-            new CommanderProfileStore(temporaryDirectory),
-            new StubResolver([]),
-            surveyStats: coordinator
-        );
-
-        await viewModel.CancelAuditAsync();
-        await coordinator.ApplyJournalEventsAsync([
-            Parse(
-                """{"timestamp":"2026-07-10T12:00:00Z","event":"FSDJump","StarSystem":"Praea Euq IL-P c5-0","SystemAddress":2001}"""
-            ),
-        ]);
-
-        Assert.Contains("Praea Euq IL-P c5-", viewModel.StatsGlanceText, StringComparison.Ordinal);
-        Assert.Contains("1 recorded", viewModel.StatsGlanceText, StringComparison.Ordinal);
-        Assert.Contains("highest suffix 0", viewModel.StatsGlanceText, StringComparison.Ordinal);
-        Assert.DoesNotContain("1 / 1", viewModel.StatsGlanceText, StringComparison.Ordinal);
-        viewModel.CancelPendingOperations();
     }
 
     [Fact]
@@ -1908,7 +1708,7 @@ public sealed class BoxelSearchViewModelTests : IAsyncLifetime
         return viewModel;
     }
 
-    private BoxelSearchViewModel CreateViewModel(
+    internal BoxelSearchViewModel CreateViewModel(
         CommanderProfileStore store,
         IBoxelSystemResolver resolver,
         ISystemNameSuggestionClient? suggestionClient = null,
@@ -1926,7 +1726,7 @@ public sealed class BoxelSearchViewModelTests : IAsyncLifetime
         );
     }
 
-    private static BoxelSystemObservation Observation(string name, long address, bool hasKnownBodies = true)
+    internal static BoxelSystemObservation Observation(string name, long address, bool hasKnownBodies = true)
     {
         return new BoxelSystemObservation(
             BoxelAddress.Parse(name) with
@@ -1976,7 +1776,7 @@ public sealed class BoxelSearchViewModelTests : IAsyncLifetime
         public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
-    private sealed class DelayedProfileStore : IBoxelSearchProfileStore
+    internal sealed class DelayedProfileStore : IBoxelSearchProfileStore
     {
         private int blockedWriteCount;
         public bool BlockWrites { get; set; }
@@ -2132,7 +1932,7 @@ public sealed class BoxelSearchViewModelTests : IAsyncLifetime
         }
     }
 
-    private sealed class StubResolver(IReadOnlyList<BoxelSystemObservation> systems) : IBoxelSystemResolver
+    internal sealed class StubResolver(IReadOnlyList<BoxelSystemObservation> systems) : IBoxelSystemResolver
     {
         public IReadOnlyList<BoxelSystemObservation> Systems { get; set; } = systems;
 
