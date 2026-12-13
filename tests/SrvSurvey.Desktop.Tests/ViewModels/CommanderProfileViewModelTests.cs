@@ -9,6 +9,27 @@ namespace SrvSurvey.Desktop.Tests.ViewModels;
 
 public sealed partial class CommanderProfileViewModelTests
 {
+    /// <summary>Verifies the partial-profile notice survives cached opens and clears when a full profile returns.</summary>
+    [Fact]
+    public async Task ProfileWarningFollowsTheDisplayedSnapshot()
+    {
+        const string warning = "Showing partial Frontier website data.";
+        FrontierAccountSnapshot partial = CreateSnapshot(DateTimeOffset.UnixEpoch) with { ProfileWarning = warning };
+        var account = new StubAccountService(new FrontierAccountState(true, partial, DateTimeOffset.UnixEpoch));
+        using var viewModel = new CommanderProfileViewModel(account, () => DateTimeOffset.UnixEpoch);
+
+        await viewModel.OpenAsync();
+
+        Assert.True(viewModel.HasProfileWarning);
+        Assert.Equal(warning, viewModel.ProfileWarning);
+        account.SetState(
+            new FrontierAccountState(true, partial with { ProfileWarning = string.Empty }, DateTimeOffset.UnixEpoch)
+        );
+        await viewModel.OpenAsync();
+        Assert.False(viewModel.HasProfileWarning);
+        Assert.Equal(string.Empty, viewModel.ProfileWarning);
+    }
+
     /// <summary>Cached current flags cannot survive a refresh as a second marker beside the selected ship.</summary>
     [Fact]
     public async Task OwnedFleetRefreshUsesOneCurrentShipDespiteStaleCachedFlags()

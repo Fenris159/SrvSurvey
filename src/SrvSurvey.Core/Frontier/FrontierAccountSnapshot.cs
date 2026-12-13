@@ -44,6 +44,8 @@ public sealed record FrontierAccountSnapshot(
     string PowerplayError = ""
 )
 {
+    public string ProfileWarning { get; init; } = string.Empty;
+
     public long FleetValue => Ships.Sum(ship => ship.Value);
 
     public long NetWorth => Credits - Debt + FleetValue + (Carrier?.BankBalance ?? 0);

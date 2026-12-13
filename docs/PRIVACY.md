@@ -189,8 +189,12 @@ shared client secret.
 
 After authorization, SrvSurvey reads the live `/profile`, `/fleetcarrier`,
 `/market`, `/shipyard`, and `/communitygoals` endpoints to populate the
-commander dashboard. It does not request Frontier's visited-stars or journal
-resources. This information is displayed locally and is not uploaded to
+commander dashboard. When `/profile` returns HTTP 5xx or the maintenance status
+418, it tries Frontier's `https://api.orerve.net/2.0/website/user/commanders`
+endpoint using the same OAuth authorization and shows a partial-data notice.
+Powerplay status may also be read from up to seven daily Frontier journal
+resources, as described in [Frontier account linking](FRONTIER.md). Visited-stars
+resources are not requested. This information is displayed locally and is not uploaded to
 SrvSurvey, another SrvSurvey user, or a third party. Authentication tokens are
 protected with Windows Data Protection on Windows or a Secret Service-compatible
 keyring on Linux; there is no plaintext fallback. A normalized dashboard cache,
@@ -198,9 +202,9 @@ including detailed ship, carrier, market, shipyard, and Community Goal fields,
 is kept separately for each journal Frontier ID in the commander's local
 SrvSurvey data directory. Tokens are selected only for the active journal
 commander unless the user explicitly chooses another locally linked account in
-the console's manual selector. A newly authorized `/profile` identity must
-match the journal commander for which linking began before the account is
-attached. Raw API responses
+the console's manual selector. The commander identity returned by either
+profile endpoint must match the journal commander for which linking began
+before its profile is accepted. Raw API responses
 are not persisted.
 
 The **Current Ship** tab may also display the active ship's cargo and Odyssey

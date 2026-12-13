@@ -82,6 +82,8 @@
             <ProgressBar Height="2" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
             <TextBlock Classes="muted" FontSize="12" IsVisible="{Binding StatusMessage, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
                        TextWrapping="Wrap" Text="{Binding StatusMessage}" />
+            <TextBlock Classes="muted" FontSize="12" IsVisible="{Binding HasProfileWarning}"
+                       TextWrapping="Wrap" Text="{Binding ProfileWarning}" />
           </StackPanel>
         </Grid>
       </Border>

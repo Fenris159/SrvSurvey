@@ -1460,6 +1460,16 @@ public sealed class DesktopRuntimeTests
             """
         );
         File.SetLastWriteTimeUtc(firstJournal, new DateTime(2026, 11, 23, 6, 1, 57, DateTimeKind.Utc));
+        string pendingJournal = Path.Combine(journals, "next-commander.tmp");
+        await File.WriteAllTextAsync(
+            pendingJournal,
+            """
+            {"event":"Commander","Name":"Second Cmdr","FID":"F14004033"}
+            {"event":"LoadGame","Commander":"Second Cmdr","FID":"F14004033"}
+
+            """
+        );
+        File.SetLastWriteTimeUtc(pendingJournal, new DateTime(2026, 11, 23, 6, 2, 57, DateTimeKind.Utc));
 
         var desktop = new ClassicDesktopStyleApplicationLifetime();
         List<string> lifetimeEvents = [];
@@ -1490,6 +1500,8 @@ public sealed class DesktopRuntimeTests
             Assert.True(outgoing.HasLinuxTerminationRegistration);
         }
 
+        // Publish the active game's commander change atomically before requesting the matching handoff.
+        File.Move(pendingJournal, Path.Combine(journals, "Journal.2026-11-23T060257.01.log"));
         Task switchTask = outgoing.SwitchCommanderAsync("F14004033");
         if (OperatingSystem.IsLinux())
         {

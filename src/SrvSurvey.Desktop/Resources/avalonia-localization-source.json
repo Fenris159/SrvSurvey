@@ -25440,6 +25440,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationDeliveryMessages.cs"
   },
   {
+    "Text": "Frontier CAPI request to {0} failed (HTTP {1}).",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierAccountService.cs"
+  },
+  {
     "Text": "Frontier Developments",
     "IsFormat": false,
     "SourceKinds": [
@@ -25688,14 +25696,6 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierProfileCacheStore.cs"
   },
   {
-    "Text": "Frontier request failed ({0}): {1}",
-    "IsFormat": true,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierAccountService.cs"
-  },
-  {
     "Text": "Frontier response exceeded the {0}-byte safety limit.",
     "IsFormat": true,
     "SourceKinds": [
@@ -25752,12 +25752,28 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
   },
   {
+    "Text": "Frontier\u0027s full profile is unavailable. Showing partial data from Frontier\u0027s website; some account and station details are missing.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierAccountService.cs"
+  },
+  {
     "Text": "Frontier\u0027s profile does not report modern Powerplay status. Refresh Frontier data or load a commander journal.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+  },
+  {
+    "Text": "Frontier\u0027s service is temporarily unavailable. Your authorization has been kept; try Refresh again later.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierAccountService.cs"
   },
   {
     "Text": "Frutexa Metallicum",
@@ -28552,6 +28568,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/ThemeView.axaml"
+  },
+  {
+    "Text": "Hidden",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/LinuxDesktopEntryRegistration.cs"
   },
   {
     "Text": "HiddenPlannedProjects",
@@ -40652,6 +40676,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BiologyCodexBingoViewModel.cs"
   },
   {
+    "Text": "NoDisplay",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/LinuxDesktopEntryRegistration.cs"
+  },
+  {
     "Text": "Nomad",
     "IsFormat": false,
     "SourceKinds": [
@@ -50381,6 +50413,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Reference: {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierAccountService.cs"
   },
   {
     "Text": "Refined",
@@ -83032,6 +83072,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Controls/GuardianArtifactGlyphControl.cs"
   },
   {
+    "Text": "tag",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierAccountService.cs"
+  },
+  {
     "Text": "taxi",
     "IsFormat": false,
     "SourceKinds": [
@@ -84321,6 +84369,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ErrorReportViewModel.cs"
   },
   {
+    "Text": "{0} %u",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/LinuxDesktopEntryRegistration.cs"
+  },
+  {
     "Text": "{0} (BodyID {1})",
     "IsFormat": true,
     "SourceKinds": [
@@ -84703,6 +84759,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningCargoOverlayViewModel.cs"
+  },
+  {
+    "Text": "{0} The alternate commander service also failed.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierAccountService.cs"
   },
   {
     "Text": "{0} The native combined-host operations were unavailable, so separate windows remain active.",
@@ -86791,6 +86855,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/RouteWorkspaceViewModel.cs"
+  },
+  {
+    "Text": "{0}u{1}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/LinuxDesktopEntryRegistration.cs"
   },
   {
     "Text": "{0}x",

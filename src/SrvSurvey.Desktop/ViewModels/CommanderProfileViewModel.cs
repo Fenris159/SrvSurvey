@@ -341,6 +341,10 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
 
     public bool HasSnapshot => Snapshot is not null;
 
+    public string ProfileWarning => Snapshot?.ProfileWarning ?? string.Empty;
+
+    public bool HasProfileWarning => !string.IsNullOrWhiteSpace(ProfileWarning);
+
     public string CommanderName => Snapshot?.CommanderName ?? "Commander";
 
     public string Balance => FormatCredits(Snapshot?.Credits ?? 0);
