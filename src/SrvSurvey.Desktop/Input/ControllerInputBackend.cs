@@ -42,8 +42,10 @@ public sealed class SdlControllerInputBackend : IControllerInputBackend
     private const int TriggerThreshold = 30_000;
     private const int EventBufferSize = 32;
     private const int PollDelayMilliseconds = 12;
+    private const int IdlePollDelayMilliseconds = 250;
     private const SDL.InitFlags InputSubsystems = SDL.InitFlags.Joystick | SDL.InitFlags.Gamepad;
     private static readonly SemaphoreSlim SdlLifecycleGate = new(1, 1);
+    private static readonly string[] ButtonTokens = CreateButtonTokens();
 
     private static readonly SDL.GamepadButton[] StandardButtons =
     [
@@ -173,7 +175,8 @@ public sealed class SdlControllerInputBackend : IControllerInputBackend
             SDL.UpdateGamepads();
             SDL.UpdateJoysticks();
             session.Step(events, Environment.TickCount64);
-            await Task.Delay(PollDelayMilliseconds, cancellationToken).ConfigureAwait(false);
+            int delayMilliseconds = session.HasActiveControllers ? PollDelayMilliseconds : IdlePollDelayMilliseconds;
+            await Task.Delay(delayMilliseconds, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -202,19 +205,26 @@ public sealed class SdlControllerInputBackend : IControllerInputBackend
 
     internal static HashSet<string> ReadJoystick(SdlOpenController controller)
     {
-        HashSet<string> pressed = [];
-        int buttonCount = Math.Min(SDL.GetNumJoystickButtons(controller.Joystick), 128);
+        var pressed = new HashSet<string>(StringComparer.Ordinal);
+        ReadJoystick(controller, pressed);
+        return pressed;
+    }
+
+    internal static void ReadJoystick(SdlOpenController controller, HashSet<string> destination)
+    {
+        destination.Clear();
+        int buttonCount = Math.Min(SDL.GetNumJoystickButtons(controller.Joystick), ButtonTokens.Length);
         for (int index = 0; index < buttonCount; index++)
         {
             if (SDL.GetJoystickButton(controller.Joystick, index))
             {
-                pressed.Add($"B{index + 1}");
+                destination.Add(ButtonTokens[index]);
             }
         }
 
         if (SDL.GetNumJoystickHats(controller.Joystick) > 0)
         {
-            AddHat(pressed, SDL.GetJoystickHat(controller.Joystick, 0));
+            AddHat(destination, SDL.GetJoystickHat(controller.Joystick, 0));
         }
 
         if (
@@ -225,15 +235,24 @@ public sealed class SdlControllerInputBackend : IControllerInputBackend
             short triggerAxis = SDL.GetJoystickAxis(controller.Joystick, 2);
             if (triggerAxis <= -TriggerThreshold)
             {
-                pressed.Add("LT");
+                destination.Add("LT");
             }
             else if (triggerAxis >= TriggerThreshold)
             {
-                pressed.Add("RT");
+                destination.Add("RT");
             }
         }
+    }
 
-        return pressed;
+    private static string[] CreateButtonTokens()
+    {
+        string[] tokens = new string[128];
+        for (int index = 0; index < tokens.Length; index++)
+        {
+            tokens[index] = $"B{index + 1}";
+        }
+
+        return tokens;
     }
 
     private static void AddHat(HashSet<string> pressed, SDL.JoystickHat direction)
@@ -283,6 +302,15 @@ internal interface ISdlControllerMonitorHost
     void SynchronizeGamepadInitialState(SdlOpenController controller, SdlGamepadInputState state);
 
     HashSet<string> ReadJoystickTokens(SdlOpenController controller);
+
+    void ReadJoystickTokens(SdlOpenController controller, HashSet<string> destination)
+    {
+        destination.Clear();
+        foreach (string token in ReadJoystickTokens(controller))
+        {
+            destination.Add(token);
+        }
+    }
 
     int PeepEvents(SDL.Event[] events);
 
@@ -334,6 +362,9 @@ internal sealed class NativeSdlControllerMonitorHost : ISdlControllerMonitorHost
     public HashSet<string> ReadJoystickTokens(SdlOpenController controller) =>
         SdlControllerInputBackend.ReadJoystick(controller);
 
+    public void ReadJoystickTokens(SdlOpenController controller, HashSet<string> destination) =>
+        SdlControllerInputBackend.ReadJoystick(controller, destination);
+
     public int PeepEvents(SDL.Event[] events) =>
         SDL.PeepEvents(
             events,
@@ -357,6 +388,8 @@ internal sealed class SdlMultiControllerSession : IDisposable
     private readonly Dictionary<uint, MonitoredController> active = [];
     private readonly HashSet<uint> excludedDuplicateInstances = [];
     private readonly Dictionary<uint, HashSet<string>> coexistingBaseIdsByInstance = [];
+    private readonly List<SDL.Event> drainedEvents = [];
+    private readonly List<uint> disconnectedInstances = [];
     private string? lastReportedStatus;
     private bool lastConnectedState;
     private long nextRescanTicks;
@@ -375,9 +408,11 @@ internal sealed class SdlMultiControllerSession : IDisposable
         this.onStatusChanged = onStatusChanged;
     }
 
+    public bool HasActiveControllers => active.Count > 0;
+
     public void Step(SDL.Event[] events, long nowTicks)
     {
-        List<SDL.Event> drainedEvents = DrainSdlEvents(events);
+        DrainSdlEvents(events);
         bool eventTopologyChanged = ProcessTopologyEvents(drainedEvents, out HashSet<uint>? removedActiveInstances);
         bool disconnected = RemoveDisconnectedControllers(removedActiveInstances);
         DispatchGamepadInputEvents(drainedEvents);
@@ -404,20 +439,24 @@ internal sealed class SdlMultiControllerSession : IDisposable
 
     private bool RemoveDisconnectedControllers(HashSet<uint>? removedActiveInstances = null)
     {
-        uint[] disconnected = active
-            .Where(pair =>
+        disconnectedInstances.Clear();
+        foreach (KeyValuePair<uint, MonitoredController> pair in active)
+        {
+            if (
                 !host.IsConnected(pair.Value.Controller)
                 || (removedActiveInstances is not null && removedActiveInstances.Contains(pair.Key))
             )
-            .Select(pair => pair.Key)
-            .ToArray();
+            {
+                disconnectedInstances.Add(pair.Key);
+            }
+        }
 
-        if (disconnected.Length == 0)
+        if (disconnectedInstances.Count == 0)
         {
             return false;
         }
 
-        foreach (uint instanceId in disconnected)
+        foreach (uint instanceId in disconnectedInstances)
         {
             RemoveAndReportDisconnected(instanceId);
         }
@@ -558,7 +597,9 @@ internal sealed class SdlMultiControllerSession : IDisposable
             return entry;
         }
 
-        return new MonitoredController(opened, gamepadState: null, host.ReadJoystickTokens(opened));
+        var initialTokens = new HashSet<string>(StringComparer.Ordinal);
+        host.ReadJoystickTokens(opened, initialTokens);
+        return new MonitoredController(opened, gamepadState: null, initialTokens);
     }
 
     private void ReportMonitoringStatus(string? openFailureMessage)
@@ -591,9 +632,9 @@ internal sealed class SdlMultiControllerSession : IDisposable
             : $"Controller input is active ({names.Length} controllers): {string.Join(", ", names)}.";
     }
 
-    private List<SDL.Event> DrainSdlEvents(SDL.Event[] events)
+    private void DrainSdlEvents(SDL.Event[] events)
     {
-        var drained = new List<SDL.Event>();
+        drainedEvents.Clear();
         int count;
         do
         {
@@ -605,11 +646,9 @@ internal sealed class SdlMultiControllerSession : IDisposable
 
             for (int index = 0; index < count; index++)
             {
-                drained.Add(events[index]);
+                drainedEvents.Add(events[index]);
             }
         } while (count == events.Length);
-
-        return drained;
     }
 
     private bool ProcessTopologyEvents(List<SDL.Event> drainedEvents, out HashSet<uint>? removedActiveInstances)
@@ -765,19 +804,31 @@ internal sealed class SdlMultiControllerSession : IDisposable
                 continue;
             }
 
-            HashSet<string> current = host.ReadJoystickTokens(entry.Controller);
+            HashSet<string> current = entry.CurrentJoystickTokens;
+            HashSet<string> previous = entry.PreviousJoystickTokens;
+            host.ReadJoystickTokens(entry.Controller, current);
             ControllerDeviceInfo device = entry.Device;
-            foreach (string token in entry.PreviousJoystickTokens.Except(current))
+            foreach (string token in previous)
             {
+                if (current.Contains(token))
+                {
+                    continue;
+                }
+
                 onInputChanged(new ControllerInputChange(token, IsPressed: false, device.Id, device.Name, device));
             }
 
-            foreach (string token in current.Except(entry.PreviousJoystickTokens))
+            foreach (string token in current)
             {
+                if (previous.Contains(token))
+                {
+                    continue;
+                }
+
                 onInputChanged(new ControllerInputChange(token, IsPressed: true, device.Id, device.Name, device));
             }
 
-            entry.PreviousJoystickTokens = current;
+            entry.SwapJoystickTokens();
         }
     }
 
@@ -797,7 +848,15 @@ internal sealed class SdlMultiControllerSession : IDisposable
 
         public SdlGamepadInputState? GamepadState { get; private set; } = gamepadState;
 
-        public HashSet<string> PreviousJoystickTokens { get; set; } = initialJoystickTokens ?? [];
+        public HashSet<string> PreviousJoystickTokens { get; private set; } =
+            initialJoystickTokens ?? new HashSet<string>(StringComparer.Ordinal);
+
+        public HashSet<string> CurrentJoystickTokens { get; private set; } = new(StringComparer.Ordinal);
+
+        public void SwapJoystickTokens()
+        {
+            (PreviousJoystickTokens, CurrentJoystickTokens) = (CurrentJoystickTokens, PreviousJoystickTokens);
+        }
 
         public bool MatchesConfiguredDevice(string configuredId) =>
             Device.MatchesId(configuredId) || initialDevice.MatchesId(configuredId);

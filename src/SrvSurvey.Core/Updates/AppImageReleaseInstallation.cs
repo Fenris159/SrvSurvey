@@ -85,7 +85,7 @@ public sealed class AppImageReleaseInstallationPreparer : IAppImageReleaseInstal
         }
         catch
         {
-            TryDeleteFile(candidatePath);
+            UpdateFileHelpers.TryDeleteFile(candidatePath);
             throw;
         }
 
@@ -111,7 +111,7 @@ public sealed class AppImageReleaseInstallationPreparer : IAppImageReleaseInstal
     {
         ArgumentNullException.ThrowIfNull(preparation);
         cancellationToken.ThrowIfCancellationRequested();
-        TryDeleteFile(preparation.CandidateDirectory);
+        UpdateFileHelpers.TryDeleteFile(preparation.CandidateDirectory);
         return Task.CompletedTask;
     }
 
@@ -138,7 +138,7 @@ public sealed class AppImageReleaseInstallationPreparer : IAppImageReleaseInstal
             }
             finally
             {
-                TryDeleteFile(probePath);
+                UpdateFileHelpers.TryDeleteFile(probePath);
             }
 
             return true;
@@ -189,7 +189,7 @@ public sealed class AppImageReleaseInstallationPreparer : IAppImageReleaseInstal
     {
         ValidateRegularFile(path, "The AppImage update candidate");
         ValidateSha256(expectedSha256);
-        await using FileStream stream = OpenRead(path);
+        await using FileStream stream = UpdateFileHelpers.OpenSequentialRead(path);
         byte[] header = new byte[AppImageHeaderLength];
         int headerBytes = await stream
             .ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken)
@@ -226,8 +226,9 @@ public sealed class AppImageReleaseInstallationPreparer : IAppImageReleaseInstal
     {
         ValidateRegularFile(path, "The installed AppImage");
         FileSnapshot before = GetSnapshot(path);
-        await using FileStream stream = OpenRead(path);
-        byte[] fileHash = await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false);
+        byte[] fileHash = await UpdateFileHelpers
+            .ComputeSha256BytesAsync(path, cancellationToken)
+            .ConfigureAwait(false);
         FileSnapshot after = GetSnapshot(path);
         if (before != after)
         {
@@ -243,24 +244,9 @@ public sealed class AppImageReleaseInstallationPreparer : IAppImageReleaseInstal
         return Convert.ToHexString(fingerprint.GetHashAndReset()).ToLowerInvariant();
     }
 
-    internal static void TryDeleteFile(string path)
-    {
-        try
-        {
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // Cleanup is best effort; retained files support recovery diagnostics.
-        }
-    }
-
     private static async Task CopyFileAsync(string source, string destination, CancellationToken cancellationToken)
     {
-        await using FileStream input = OpenRead(source);
+        await using FileStream input = UpdateFileHelpers.OpenSequentialRead(source);
         await using var output = new FileStream(
             destination,
             FileMode.CreateNew,
@@ -273,16 +259,6 @@ public sealed class AppImageReleaseInstallationPreparer : IAppImageReleaseInstal
         await output.FlushAsync(cancellationToken).ConfigureAwait(false);
         output.Flush(flushToDisk: true);
     }
-
-    private static FileStream OpenRead(string path) =>
-        new(
-            path,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.Read,
-            128 * 1024,
-            FileOptions.Asynchronous | FileOptions.SequentialScan
-        );
 
     private static FileSnapshot GetSnapshot(string path)
     {

@@ -11,39 +11,37 @@ public sealed class GuardianOverlaySettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public GuardianOverlayPreferences Load()
-    {
-        var settings = documentStore.Load()["GuardianOverlays"] as JsonObject;
-        GuardianOverlayPreferences defaults = GuardianOverlayPreferences.Default;
-        return new GuardianOverlayPreferences(
-            GetBoolean(settings, "EnableGuardianSites", defaults.EnableGuardianSites),
-            GetBoolean(settings, "AutoShowGuardianSummary", defaults.AutoShowGuardianSummary),
-            GetBoolean(settings, "AutoShowRamTah", defaults.AutoShowRamTah),
-            GetBoolean(settings, "SuppressForActiveBuildProjects", defaults.SuppressForActiveBuildProjects),
-            GetBoolean(settings, "AutoZoomNearObelisks", defaults.AutoZoomNearObelisks),
-            GetBoolean(settings, "AutoZoomInSrvTurret", defaults.AutoZoomInSrvTurret),
-            GetBoolean(settings, "ShowComponentMaterials", defaults.ShowComponentMaterials),
-            GetInteger(settings, "OverlaySizeIndex", defaults.OverlaySizeIndex),
-            GetBoolean(settings, "DisableRuinsMeasurementGrid", defaults.DisableRuinsMeasurementGrid),
-            GetBoolean(settings, "DisableAerialAlignmentGrid", defaults.DisableAerialAlignmentGrid),
-            GetBoolean(settings, "ShowMapNotes", defaults.ShowMapNotes),
-            GetBoolean(settings, "ShowMapLegend", defaults.ShowMapLegend)
-        );
-    }
+    public GuardianOverlayPreferences Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, "GuardianOverlays");
+            GuardianOverlayPreferences defaults = GuardianOverlayPreferences.Default;
+            return new GuardianOverlayPreferences(
+                UiSettingsJson.GetBool(settings, "EnableGuardianSites", defaults.EnableGuardianSites),
+                UiSettingsJson.GetBool(settings, "AutoShowGuardianSummary", defaults.AutoShowGuardianSummary),
+                UiSettingsJson.GetBool(settings, "AutoShowRamTah", defaults.AutoShowRamTah),
+                UiSettingsJson.GetBool(
+                    settings,
+                    "SuppressForActiveBuildProjects",
+                    defaults.SuppressForActiveBuildProjects
+                ),
+                UiSettingsJson.GetBool(settings, "AutoZoomNearObelisks", defaults.AutoZoomNearObelisks),
+                UiSettingsJson.GetBool(settings, "AutoZoomInSrvTurret", defaults.AutoZoomInSrvTurret),
+                UiSettingsJson.GetBool(settings, "ShowComponentMaterials", defaults.ShowComponentMaterials),
+                UiSettingsJson.GetInt(settings, "OverlaySizeIndex", defaults.OverlaySizeIndex, 0, 4),
+                UiSettingsJson.GetBool(settings, "DisableRuinsMeasurementGrid", defaults.DisableRuinsMeasurementGrid),
+                UiSettingsJson.GetBool(settings, "DisableAerialAlignmentGrid", defaults.DisableAerialAlignmentGrid),
+                UiSettingsJson.GetBool(settings, "ShowMapNotes", defaults.ShowMapNotes),
+                UiSettingsJson.GetBool(settings, "ShowMapLegend", defaults.ShowMapLegend)
+            );
+        });
 
     public void Save(GuardianOverlayPreferences preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            var settings = root["GuardianOverlays"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["GuardianOverlays"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "GuardianOverlays");
             settings["EnableGuardianSites"] = preferences.EnableGuardianSites;
             settings["AutoShowGuardianSummary"] = preferences.AutoShowGuardianSummary;
             settings["AutoShowRamTah"] = preferences.AutoShowRamTah;
@@ -57,20 +55,6 @@ public sealed class GuardianOverlaySettingsStore
             settings["ShowMapNotes"] = preferences.ShowMapNotes;
             settings["ShowMapLegend"] = preferences.ShowMapLegend;
         });
-    }
-
-    private static bool GetBoolean(JsonObject? settings, string propertyName, bool fallback)
-    {
-        return settings?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result)
-            ? result
-            : fallback;
-    }
-
-    private static int GetInteger(JsonObject? settings, string propertyName, int fallback)
-    {
-        return settings?[propertyName] is JsonValue value && value.TryGetValue<int>(out int result)
-            ? Math.Clamp(result, 0, 4)
-            : fallback;
     }
 }
 

@@ -31,9 +31,11 @@ public sealed class EdAstroPublisher : IEdAstroPublisher
     private const int MaximumResponseBytes = 128 * 1024;
     private static readonly TimeSpan EventListLifetime = TimeSpan.FromDays(1);
     private static readonly TimeSpan LogInterval = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan MaxWorkerPollInterval = TimeSpan.FromSeconds(1);
     private JournalUploadPrivacy? privacy;
     private readonly Lock sync = new();
     private readonly SemaphoreSlim sending = new(1, 1);
+    private readonly SemaphoreSlim? wake;
     private readonly HttpClient client;
     private readonly EdAstroTrafficBudget trafficBudget;
     private readonly JournalUploadOutbox<QueuedEvent>? outbox;
@@ -59,6 +61,7 @@ public sealed class EdAstroPublisher : IEdAstroPublisher
     private bool enabled;
     private bool consentInitialized;
     private bool suspended;
+    private bool wakePending;
     private bool disposed;
 
     /// <summary>Creates an initially disabled publisher; injected HTTP and time keep delivery testable.</summary>
@@ -98,6 +101,7 @@ public sealed class EdAstroPublisher : IEdAstroPublisher
         nextSummaryAt = this.utcNow() + LogInterval;
         if (automaticProcessing)
         {
+            wake = new SemaphoreSlim(0, 1);
             worker = Task.Run(RunWorkerAsync, CancellationToken.None);
         }
     }
@@ -113,13 +117,16 @@ public sealed class EdAstroPublisher : IEdAstroPublisher
 
     private void PrivacyChanged(bool restricting)
     {
-        if (!restricting)
-        {
-            return;
-        }
         lock (sync)
         {
-            activeRequest?.Cancel();
+            if (restricting)
+            {
+                activeRequest?.Cancel();
+            }
+            else
+            {
+                SignalWorkerLocked();
+            }
         }
     }
 
@@ -148,10 +155,12 @@ public sealed class EdAstroPublisher : IEdAstroPublisher
             if (enabled)
             {
                 outbox?.AcceptConsent();
+                SignalWorkerLocked();
             }
             generation++;
             if (!enabled)
             {
+                // A peer can have accepted the initial consent epoch before either instance creates a queue.
                 outbox?.ClearAll();
                 queue.Clear();
                 seen.Clear();
@@ -176,6 +185,10 @@ public sealed class EdAstroPublisher : IEdAstroPublisher
             {
                 activeRequest?.Cancel();
             }
+            else
+            {
+                SignalWorkerLocked();
+            }
         }
     }
 
@@ -196,18 +209,25 @@ public sealed class EdAstroPublisher : IEdAstroPublisher
             {
                 return;
             }
-            if (!RestoreOwner(request.CommanderName) || !request.AllowPublishing)
+            if (!RestoreOwner(request.CommanderName))
             {
                 return;
             }
-            string session = request.CommanderName + "\n" + request.JournalPath;
-            foreach (JournalEventEnvelope entry in request.JournalEvents)
+            if (request.AllowPublishing)
             {
-                if (IsOtherCommander(entry, request.CommanderName))
+                string session = request.CommanderName + "\n" + request.JournalPath;
+                foreach (JournalEventEnvelope entry in request.JournalEvents)
                 {
-                    break;
+                    if (IsOtherCommander(entry, request.CommanderName))
+                    {
+                        break;
+                    }
+                    QueueEvent(entry, session, request.IsOdyssey);
                 }
-                QueueEvent(entry, session, request.IsOdyssey);
+            }
+            if (queue.Count > 0)
+            {
+                SignalWorkerLocked();
             }
         }
     }
@@ -570,7 +590,7 @@ public sealed class EdAstroPublisher : IEdAstroPublisher
     /// <summary>Distinguishes accepted, unwanted, transiently deferred and rejected batches using the provider JSON result.</summary>
     private void HandleOutcome(HttpStatusCode status, byte[] bytes, QueuedEvent[] batch)
     {
-        if ((int)status >= 500 || status is HttpStatusCode.TooManyRequests or HttpStatusCode.RequestTimeout)
+        if (UploadPublisherHelpers.IsTransientHttpStatus((int)status))
         {
             DeferFailure("EDAstro deferred a journal batch; queued data will retry.");
             return;
@@ -710,25 +730,54 @@ public sealed class EdAstroPublisher : IEdAstroPublisher
     }
 
     /// <summary>Keeps a failed diagnostic sink from interrupting journal contribution.</summary>
-    private void WriteLog(string message)
+    private void WriteLog(string message) => UploadPublisherHelpers.SafeLog(log, message);
+
+    private void SignalWorkerLocked()
     {
-        try
+        if (wake is not null && !disposed && !wakePending)
         {
-            log(message);
-        }
-        catch
-        { /* Diagnostics must never interrupt journal contribution. */
+            wakePending = true;
+            wake.Release();
         }
     }
 
-    /// <summary>Runs paced background delivery until application shutdown cancels the worker.</summary>
+    private TimeSpan GetWorkerDelayLocked()
+    {
+        if (disposed || !enabled || suspended || queue.Count == 0 || !CanRelease(queue[0]))
+        {
+            return Timeout.InfiniteTimeSpan;
+        }
+
+        TimeSpan remaining = nextRequestAt - utcNow();
+        if (remaining <= TimeSpan.Zero)
+        {
+            return TimeSpan.Zero;
+        }
+
+        return remaining < MaxWorkerPollInterval ? remaining : MaxWorkerPollInterval;
+    }
+
+    /// <summary>Runs signal-driven background delivery until application shutdown cancels the worker.</summary>
     private async Task RunWorkerAsync()
     {
         try
         {
             while (!lifetime.IsCancellationRequested)
             {
-                await Task.Delay(TimeSpan.FromSeconds(1), lifetime.Token).ConfigureAwait(false);
+                TimeSpan delay;
+                lock (sync)
+                {
+                    delay = GetWorkerDelayLocked();
+                }
+
+                if (await wake!.WaitAsync(delay, lifetime.Token).ConfigureAwait(false))
+                {
+                    lock (sync)
+                    {
+                        wakePending = false;
+                    }
+                }
+
                 try
                 {
                     await ProcessPendingAsync(lifetime.Token).ConfigureAwait(false);
@@ -777,6 +826,7 @@ public sealed class EdAstroPublisher : IEdAstroPublisher
         }
         sending.Release();
         sending.Dispose();
+        wake?.Dispose();
         lifetime.Dispose();
         outbox?.Dispose();
         if (ownsClient)

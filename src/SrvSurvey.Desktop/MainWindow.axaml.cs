@@ -13,15 +13,53 @@ using SrvSurvey.Desktop.Input;
 using SrvSurvey.Desktop.Platform;
 using SrvSurvey.Desktop.Runtime;
 using SrvSurvey.Desktop.ViewModels;
+using SrvSurvey.Desktop.Views;
 
 namespace SrvSurvey.Desktop;
 
 public sealed partial class MainWindow : Window
 {
+    private static readonly Dictionary<string, Type> WorkspaceViewTypes = new(StringComparer.Ordinal)
+    {
+        ["profile"] = typeof(CommanderProfileView),
+        ["overview"] = typeof(OverviewView),
+        ["exploration"] = typeof(ExplorationView),
+        ["fleet-carrier"] = typeof(FleetCarrierWorkspaceView),
+        ["firegroups"] = typeof(FiregroupsView),
+        ["mining"] = typeof(MiningView),
+        ["mine-map"] = typeof(MineMapView),
+        ["exobiology"] = typeof(ExobiologyView),
+        ["travel"] = typeof(TravelView),
+        ["journeys"] = typeof(JourneysView),
+        ["boxel"] = typeof(BoxelView),
+        ["search"] = typeof(SearchView),
+        ["bookmarks"] = typeof(BookmarksView),
+        ["guardian"] = typeof(GuardianView),
+        ["quests"] = typeof(QuestView),
+        ["colonisation"] = typeof(ColonizationView),
+        ["diagnostics"] = typeof(DiagnosticsView),
+        ["settings"] = typeof(SettingsView),
+        ["theme"] = typeof(ThemeView),
+        ["guides"] = typeof(GuidesView),
+    };
+
+    private static readonly Dictionary<string, Func<MainWindowViewModel, object>> WorkspaceSubViewModels = new(
+        StringComparer.Ordinal
+    )
+    {
+        ["profile"] = static model => model.FrontierProfile,
+        ["journeys"] = static model => model.Journey,
+        ["bookmarks"] = static model => model.Bookmarks,
+    };
+
     private readonly MainWindowViewModel viewModel;
     private readonly bool ownsApplicationLifetime;
     private readonly Dictionary<OverlaySettingsCategory, OverlayCategorySettingsWindow> overlaySettingsWindows = [];
+    private readonly Dictionary<string, Control> realizedWorkspaceViews = new(StringComparer.Ordinal);
     private readonly JournalMonitorSession? monitorSession;
+    private MainWindowViewModel? activeWorkspaceViewModel;
+    private MiningView? miningWorkspacePage;
+    private MineMapView? surfaceMiningWorkspacePage;
     private IReadOnlyList<MainWindowMonitor> applicationMonitors = [];
     private PixelPoint? lastNormalPosition;
     private Size lastNormalSize;
@@ -50,6 +88,7 @@ public sealed partial class MainWindow : Window
         monitorSession = ownsApplicationLifetime ? new JournalMonitorSession() : null;
         InputContext = new ApplicationInputContext();
         InitializeComponent();
+        DataContextChanged += OnWindowDataContextChanged;
         DataContext = viewModel;
         viewModel.DesktopBehavior.ApplicationWindowPreferencesChanged += OnApplicationWindowPreferencesChanged;
         Screens.Changed += OnScreensChanged;
@@ -59,11 +98,6 @@ public sealed partial class MainWindow : Window
             viewModel.DesktopBehavior.LastApplicationWindowPosition,
             viewModel.DesktopBehavior.LastApplicationWindowGeometry
         );
-        viewModel.PropertyChanged += OnMiningWidthContextChanged;
-        viewModel.MineMap.PropertyChanged += OnMiningWidthContextChanged;
-        viewModel.MiningWorkspace.PropertyChanged += OnMiningWidthContextChanged;
-        SurfaceMiningWorkspacePage.SurfaceResultsWidthTarget.Scroller.SizeChanged += OnMiningResultsSizeChanged;
-        MiningWorkspacePage.PowerplayResultsWidthTarget.Scroller.SizeChanged += OnMiningResultsSizeChanged;
         SizeChanged += OnMiningResultsSizeChanged;
         SizeChanged += OnWindowSizeChanged;
         viewModel.ReleaseUpdates.SetDiagnosticsNavigator(NavigateToReleaseUpdates);
@@ -141,16 +175,130 @@ public sealed partial class MainWindow : Window
         UpdateMiningWidthButton();
     }
 
-    private (ScrollViewer Scroller, Control Table)? GetMiningResultsWidthTarget()
+    private void OnWindowDataContextChanged(object? sender, EventArgs eventArgs) =>
+        AttachWorkspaceViewModel(DataContext as MainWindowViewModel);
+
+    private void AttachWorkspaceViewModel(MainWindowViewModel? next)
     {
-        if (viewModel.IsMineMapSelected && viewModel.MineMap.SelectedTab == 4)
+        if (ReferenceEquals(activeWorkspaceViewModel, next))
         {
-            return SurfaceMiningWorkspacePage.SurfaceResultsWidthTarget;
+            return;
         }
 
-        if (viewModel.IsMiningSelected && viewModel.MiningWorkspace.SelectedTab == 3)
+        if (activeWorkspaceViewModel is not null)
         {
-            return MiningWorkspacePage.PowerplayResultsWidthTarget;
+            activeWorkspaceViewModel.PropertyChanged -= OnWorkspaceViewModelPropertyChanged;
+            activeWorkspaceViewModel.MineMap.PropertyChanged -= OnMiningWidthContextChanged;
+            activeWorkspaceViewModel.MiningWorkspace.PropertyChanged -= OnMiningWidthContextChanged;
+        }
+
+        activeWorkspaceViewModel = next;
+        foreach ((string key, Control view) in realizedWorkspaceViews)
+        {
+            ApplyWorkspaceViewDataContext(key, view, next);
+        }
+
+        if (next is not null)
+        {
+            next.PropertyChanged += OnWorkspaceViewModelPropertyChanged;
+            next.MineMap.PropertyChanged += OnMiningWidthContextChanged;
+            next.MiningWorkspace.PropertyChanged += OnMiningWidthContextChanged;
+        }
+
+        UpdateActiveWorkspaceView();
+    }
+
+    private void OnWorkspaceViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is nameof(MainWindowViewModel.IsProfileSelected) or null or "")
+        {
+            UpdateActiveWorkspaceView();
+        }
+    }
+
+    private static string? GetActiveWorkspaceKey(MainWindowViewModel? model)
+    {
+        if (model is null)
+        {
+            return null;
+        }
+
+        return model.IsProfileSelected ? "profile" : model.SelectedNavigation?.Key;
+    }
+
+    private void UpdateActiveWorkspaceView()
+    {
+        MainWindowViewModel? active = activeWorkspaceViewModel;
+        string? activeKey = GetActiveWorkspaceKey(active);
+        if (active is not null && activeKey is not null)
+        {
+            if (activeKey == "settings")
+            {
+                active.InputSettings.EnsureControllerDevicesDiscovered();
+            }
+
+            if (!realizedWorkspaceViews.ContainsKey(activeKey) && CreateWorkspaceView(activeKey, active) is { } created)
+            {
+                realizedWorkspaceViews[activeKey] = created;
+                int insertIndex = MainWorkspace.Children.IndexOf(MiningWidthExpandButton);
+                MainWorkspace.Children.Insert(insertIndex >= 0 ? insertIndex : MainWorkspace.Children.Count, created);
+            }
+        }
+
+        foreach ((string key, Control view) in realizedWorkspaceViews)
+        {
+            view.IsVisible = string.Equals(key, activeKey, StringComparison.Ordinal);
+        }
+
+        UpdateMiningWidthButton();
+    }
+
+    private Control? CreateWorkspaceView(string key, MainWindowViewModel model)
+    {
+        if (!WorkspaceViewTypes.TryGetValue(key, out Type? viewType))
+        {
+            return null;
+        }
+
+        var control = (Control)Activator.CreateInstance(viewType)!;
+        ApplyWorkspaceViewDataContext(key, control, model);
+        if (control is MiningView miningView)
+        {
+            miningWorkspacePage = miningView;
+            miningView.PowerplayResultsWidthTarget.Scroller.SizeChanged += OnMiningResultsSizeChanged;
+        }
+        else if (control is MineMapView mineMapView)
+        {
+            surfaceMiningWorkspacePage = mineMapView;
+            mineMapView.SurfaceResultsWidthTarget.Scroller.SizeChanged += OnMiningResultsSizeChanged;
+        }
+
+        return control;
+    }
+
+    private static void ApplyWorkspaceViewDataContext(string key, Control control, MainWindowViewModel? model)
+    {
+        if (WorkspaceSubViewModels.TryGetValue(key, out Func<MainWindowViewModel, object>? selectDataContext))
+        {
+            control.DataContext = model is null ? null : selectDataContext(model);
+        }
+    }
+
+    private (ScrollViewer Scroller, Control Table)? GetMiningResultsWidthTarget()
+    {
+        if (activeWorkspaceViewModel is not { } active)
+        {
+            return null;
+        }
+
+        if (active.IsMineMapSelected && active.MineMap.SelectedTab == 4)
+        {
+            return surfaceMiningWorkspacePage?.SurfaceResultsWidthTarget;
+        }
+
+        if (active.IsMiningSelected && active.MiningWorkspace.SelectedTab == 3)
+        {
+            return miningWorkspacePage?.PowerplayResultsWidthTarget;
         }
 
         return null;
@@ -160,9 +308,7 @@ public sealed partial class MainWindow : Window
     {
         if (
             eventArgs.PropertyName
-            is nameof(MainWindowViewModel.IsMineMapSelected)
-                or nameof(MainWindowViewModel.IsMiningSelected)
-                or nameof(MineMapViewModel.SelectedTab)
+            is nameof(MineMapViewModel.SelectedTab)
                 or nameof(MiningWorkspaceViewModel.SelectedTab)
         )
         {
@@ -594,11 +740,10 @@ public sealed partial class MainWindow : Window
     {
         drawnTitleBar?.RemoveHandler(PointerPressedEvent, OnDrawnTitleBarPointerPressed);
         drawnTitleBar = null;
-        viewModel.PropertyChanged -= OnMiningWidthContextChanged;
-        viewModel.MineMap.PropertyChanged -= OnMiningWidthContextChanged;
-        viewModel.MiningWorkspace.PropertyChanged -= OnMiningWidthContextChanged;
-        SurfaceMiningWorkspacePage.SurfaceResultsWidthTarget.Scroller.SizeChanged -= OnMiningResultsSizeChanged;
-        MiningWorkspacePage.PowerplayResultsWidthTarget.Scroller.SizeChanged -= OnMiningResultsSizeChanged;
+        DataContextChanged -= OnWindowDataContextChanged;
+        AttachWorkspaceViewModel(null);
+        surfaceMiningWorkspacePage?.SurfaceResultsWidthTarget.Scroller.SizeChanged -= OnMiningResultsSizeChanged;
+        miningWorkspacePage?.PowerplayResultsWidthTarget.Scroller.SizeChanged -= OnMiningResultsSizeChanged;
         SizeChanged -= OnMiningResultsSizeChanged;
         SizeChanged -= OnWindowSizeChanged;
         ReleaseRuntimeDependents();

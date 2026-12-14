@@ -12,14 +12,15 @@ public sealed class CommanderPreferenceSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public CommanderPreferencePreferences Load()
-    {
-        var settings = documentStore.Load()["CommanderPreference"] as JsonObject;
-        return new CommanderPreferencePreferences(
-            NormalizeName(GetString(settings, "PreferredCommanderName")),
-            NormalizeFrontierId(GetString(settings, "PreferredFrontierId"))
-        );
-    }
+    public CommanderPreferencePreferences Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, "CommanderPreference");
+            return new CommanderPreferencePreferences(
+                NormalizeName(UiSettingsJson.GetString(settings, "PreferredCommanderName")),
+                NormalizeFrontierId(UiSettingsJson.GetString(settings, "PreferredFrontierId"))
+            );
+        });
 
     public void Save(CommanderPreferencePreferences preferences)
     {
@@ -33,24 +34,10 @@ public sealed class CommanderPreferenceSettingsStore
 
         documentStore.Update(root =>
         {
-            root["Version"] = 1;
-            var settings = root["CommanderPreference"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["CommanderPreference"] = settings;
-            }
-
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "CommanderPreference");
             settings["PreferredCommanderName"] = commanderName;
             settings["PreferredFrontierId"] = frontierId;
         });
-    }
-
-    private static string? GetString(JsonObject? settings, string propertyName)
-    {
-        return settings?[propertyName] is JsonValue value && value.TryGetValue<string>(out string? result)
-            ? result
-            : null;
     }
 
     private static string? NormalizeName(string? value)

@@ -18,6 +18,9 @@ internal sealed class CombinedOverlayPresentationController : IDisposable
     private readonly OverlayDispatcherTimer timer;
     private CombinedOverlayWindow? host;
     private PixelRect hostBounds;
+    private double lastHostScreenScaling;
+    private double lastHostRenderScaling;
+    private bool hasAppliedHostGeometry;
     private OverlayPreparationResult? hostPreparation;
     private PixelRect[] appliedInputRegions = [];
     private OverlayInteractionResult? appliedInputResult;
@@ -41,7 +44,6 @@ internal sealed class CombinedOverlayPresentationController : IDisposable
         this.registry = registry ?? OverlayWindowRegistry.Shared;
         timer = new OverlayDispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         timer.Tick += OnTimerTick;
-        timer.Start();
     }
 
     public OverlayPlatformCapabilities Capabilities => nativePlatform.Capabilities;
@@ -103,9 +105,11 @@ internal sealed class CombinedOverlayPresentationController : IDisposable
             presenter.PointerMoved += OnPresenterPointerMoved;
             presenter.PointerReleased += OnPresenterPointerReleased;
             presenter.PointerCaptureLost += OnPresenterPointerCaptureLost;
-            registry.SetPresentationVisual(window, content);
+            Entry registeredEntry = entry;
+            registry.SetPresentationVisual(window, content, _ => SynchronizeRegisteredEntry(registeredEntry));
             EnsureHost();
             host?.Add(presenter);
+            UpdateTimerState();
         }
         else
         {
@@ -284,24 +288,64 @@ internal sealed class CombinedOverlayPresentationController : IDisposable
             return;
         }
 
-        hostBounds = gameWindow.OverlayCanvasBounds ?? gameWindow.ClientBounds;
-        window.Position = hostBounds.Position;
-        window.Width = hostBounds.Width / screen.Scaling;
-        window.Height = hostBounds.Height / screen.Scaling;
-        foreach (Entry entry in entries.Values)
-        {
-            UpdateEntry(entry);
-        }
+        PixelRect nextHostBounds = gameWindow.OverlayCanvasBounds ?? gameWindow.ClientBounds;
+        bool geometryChanged = ApplyHostGeometryIfChanged(window, nextHostBounds, screen.Scaling, window.RenderScaling);
 
         if (!window.IsVisible)
         {
             window.Show();
         }
 
-        if (interactiveWindows.Count > 0)
+        if ((geometryChanged || appliedInputResult is null) && interactiveWindows.Count > 0)
         {
             ApplyHostInputRegion();
         }
+    }
+
+    private void SynchronizeRegisteredEntry(Entry registeredEntry)
+    {
+        if (disposed || !entries.ContainsKey(registeredEntry.Window))
+        {
+            return;
+        }
+
+        UpdateEntry(registeredEntry);
+        if (interactiveWindows.Contains(registeredEntry.Window))
+        {
+            ApplyHostInputRegion();
+        }
+    }
+
+    private bool ApplyHostGeometryIfChanged(
+        CombinedOverlayWindow window,
+        PixelRect nextHostBounds,
+        double screenScaling,
+        double renderScaling
+    )
+    {
+        bool geometryChanged =
+            !hasAppliedHostGeometry
+            || nextHostBounds != hostBounds
+            || Math.Abs(screenScaling - lastHostScreenScaling) > 0.0001
+            || Math.Abs(renderScaling - lastHostRenderScaling) > 0.0001;
+        if (!geometryChanged)
+        {
+            return false;
+        }
+
+        hostBounds = nextHostBounds;
+        lastHostScreenScaling = screenScaling;
+        lastHostRenderScaling = renderScaling;
+        hasAppliedHostGeometry = true;
+        window.Position = hostBounds.Position;
+        window.Width = hostBounds.Width / screenScaling;
+        window.Height = hostBounds.Height / screenScaling;
+        foreach (Entry entry in entries.Values)
+        {
+            UpdateEntry(entry);
+        }
+
+        return true;
     }
 
     private void UpdateEntry(Entry entry)
@@ -339,12 +383,25 @@ internal sealed class CombinedOverlayPresentationController : IDisposable
 
     private void HideHost(CombinedOverlayWindow window)
     {
+        hasAppliedHostGeometry = false;
         if (!window.IsVisible)
         {
             return;
         }
         ReleaseGamescopeInput(window);
         window.Hide();
+    }
+
+    private void UpdateTimerState()
+    {
+        if (!disposed && entries.Count > 0)
+        {
+            timer.Start();
+        }
+        else
+        {
+            timer.Stop();
+        }
     }
 
     private void ReleaseGamescopeInput(CombinedOverlayWindow window)
@@ -579,6 +636,7 @@ internal sealed class CombinedOverlayPresentationController : IDisposable
         host?.Remove(entry.Presenter);
         entry.Presenter.Content = null;
         registry.SetPresentationVisual(window, null);
+        UpdateTimerState();
         UpdateHost();
         ApplyHostInputRegion();
     }

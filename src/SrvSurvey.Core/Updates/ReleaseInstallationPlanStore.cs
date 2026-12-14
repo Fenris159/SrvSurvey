@@ -110,7 +110,7 @@ public sealed class ReleaseInstallationPlanStore
         }
         catch
         {
-            TryDeleteDirectory(paths.PlanDirectory);
+            UpdateFileHelpers.TryDeleteDirectory(paths.PlanDirectory);
             throw;
         }
 
@@ -512,10 +512,7 @@ public sealed class ReleaseInstallationPlanStore
         }
         finally
         {
-            if (File.Exists(temporaryPath))
-            {
-                File.Delete(temporaryPath);
-            }
+            UpdateFileHelpers.DeleteFileIfExists(temporaryPath);
         }
     }
 
@@ -686,21 +683,6 @@ public sealed class ReleaseInstallationPlanStore
         }
 
         return value;
-    }
-
-    private static void TryDeleteDirectory(string path)
-    {
-        try
-        {
-            if (Directory.Exists(path))
-            {
-                Directory.Delete(path, recursive: true);
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // Cleanup is best effort; a later run can remove the stale plan.
-        }
     }
 
     private sealed record PlanPaths(

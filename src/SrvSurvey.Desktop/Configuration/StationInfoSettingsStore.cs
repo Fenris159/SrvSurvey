@@ -11,29 +11,21 @@ public sealed class StationInfoSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public StationInfoPreferences Load()
-    {
-        var settings = documentStore.Load()["StationInfo"] as JsonObject;
-        return new StationInfoPreferences(
-            settings?["AutoShow"] is JsonValue value && value.TryGetValue<bool>(out bool autoShow)
-                ? autoShow
-                : StationInfoPreferences.Default.AutoShow
-        );
-    }
+    public StationInfoPreferences Load() =>
+        documentStore.Read(root => new StationInfoPreferences(
+            UiSettingsJson.GetBool(
+                UiSettingsJson.GetSection(root, "StationInfo"),
+                "AutoShow",
+                StationInfoPreferences.Default.AutoShow
+            )
+        ));
 
     public void Save(StationInfoPreferences preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            var settings = root["StationInfo"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["StationInfo"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "StationInfo");
             settings["AutoShow"] = preferences.AutoShow;
         });
     }

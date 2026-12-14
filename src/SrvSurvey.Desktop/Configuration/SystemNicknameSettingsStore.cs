@@ -11,24 +11,16 @@ public sealed class SystemNicknameSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public bool LoadEnabled()
-    {
-        var settings = documentStore.Load()["SystemNicknames"] as JsonObject;
-        return settings?["Enabled"] is JsonValue enabled && enabled.TryGetValue<bool>(out bool value) && value;
-    }
+    public bool LoadEnabled() =>
+        documentStore.Read(root =>
+            UiSettingsJson.GetBool(UiSettingsJson.GetSection(root, "SystemNicknames"), "Enabled", fallback: false)
+        );
 
     public void SaveEnabled(bool enabled)
     {
         documentStore.Update(root =>
         {
-            var settings = root["SystemNicknames"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["SystemNicknames"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "SystemNicknames");
             settings["Enabled"] = enabled;
         });
     }

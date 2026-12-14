@@ -1,5 +1,3 @@
-using System.Threading.Channels;
-
 namespace SrvSurvey.Core.Updates;
 
 public sealed record ReleaseInstallationCleanupResult(
@@ -301,9 +299,9 @@ public sealed class ReleasePackageCacheCleaner
 
 public sealed class ReleaseUpdateHistoryCleanupCoordinator
 {
-    private readonly Channel<bool> gate = CreateGate();
+    private readonly SemaphoreSlim gate = new(1, 1);
 
-    public async Task<ReleaseInstallationCleanupResult> CleanInstallationAsync(
+    public Task<ReleaseInstallationCleanupResult> CleanInstallationAsync(
         ReleaseInstallationHistoryCleaner cleaner,
         string installationDirectory,
         IEnumerable<string>? protectedDirectories = null,
@@ -311,78 +309,42 @@ public sealed class ReleaseUpdateHistoryCleanupCoordinator
     )
     {
         ArgumentNullException.ThrowIfNull(cleaner);
-        _ = await gate.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            return await cleaner
-                .CleanAsync(installationDirectory, protectedDirectories, cancellationToken)
-                .ConfigureAwait(false);
-        }
-        finally
-        {
-            ReleaseGate();
-        }
+        return RunSerializedAsync(
+            () => cleaner.CleanAsync(installationDirectory, protectedDirectories, cancellationToken),
+            cancellationToken
+        );
     }
 
-    public async Task<ReleasePackageCacheCleanupResult> CleanPackageCacheAsync(
+    public Task<ReleasePackageCacheCleanupResult> CleanPackageCacheAsync(
         ReleasePackageCacheCleaner cleaner,
         string dataDirectory,
         CancellationToken cancellationToken = default
     )
     {
         ArgumentNullException.ThrowIfNull(cleaner);
-        _ = await gate.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            return await cleaner.CleanAsync(dataDirectory, cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            ReleaseGate();
-        }
+        return RunSerializedAsync(() => cleaner.CleanAsync(dataDirectory, cancellationToken), cancellationToken);
     }
 
-    public async Task<ReleaseInstallationPlanCleanupResult> CleanPlansAsync(
+    public Task<ReleaseInstallationPlanCleanupResult> CleanPlansAsync(
         ReleaseInstallationPlanCleaner cleaner,
         string dataDirectory,
         CancellationToken cancellationToken = default
     )
     {
         ArgumentNullException.ThrowIfNull(cleaner);
-        _ = await gate.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+        return RunSerializedAsync(() => cleaner.CleanAsync(dataDirectory, cancellationToken), cancellationToken);
+    }
+
+    private async Task<T> RunSerializedAsync<T>(Func<Task<T>> operation, CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return await cleaner.CleanAsync(dataDirectory, cancellationToken).ConfigureAwait(false);
+            return await operation().ConfigureAwait(false);
         }
         finally
         {
-            ReleaseGate();
-        }
-    }
-
-    private static Channel<bool> CreateGate()
-    {
-        var channel = Channel.CreateBounded<bool>(
-            new BoundedChannelOptions(1)
-            {
-                FullMode = BoundedChannelFullMode.Wait,
-                SingleReader = false,
-                SingleWriter = false,
-            }
-        );
-        if (!channel.Writer.TryWrite(true))
-        {
-            throw new InvalidOperationException("Could not initialize the release-history cleanup gate.");
-        }
-
-        return channel;
-    }
-
-    private void ReleaseGate()
-    {
-        if (!gate.Writer.TryWrite(true))
-        {
-            throw new InvalidOperationException("The release-history cleanup gate was released more than once.");
+            gate.Release();
         }
     }
 }

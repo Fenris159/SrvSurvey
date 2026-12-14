@@ -80,13 +80,13 @@ public sealed partial class ColonizationProjectPreview
 {
     public const int LargeShipCapacity = 794;
     public const int MediumShipCapacity = 400;
-    private static readonly Dictionary<string, CommodityName> CommodityNames = LoadResource<
-        Dictionary<string, CommodityName>
-    >("colonization-commodity-names.json");
-    private static readonly ColonizationBuildEffects[] BuildEffects = LoadResource<ColonizationBuildEffects[]>(
-        "colonization-effects.json"
-    );
+    private static readonly IReadOnlyDictionary<string, ColonizationCommodityMetadata> CommodityNames =
+        ColonizationCommodityNames.Entries;
+    private static readonly Dictionary<string, ColonizationBuildEffects> BuildEffectsByLayout =
+        LoadBuildEffectsByLayout();
     private static readonly ColonizationBuildCatalog BuildCatalog = ColonizationBuildCatalog.LoadEmbedded();
+
+    private IReadOnlyDictionary<string, HashSet<string>>? commanders;
 
     /// <summary>Copies carrier cargo and calculates per-commodity coverage without double counting Raven's spaced aliases.</summary>
     public ColonizationProjectPreview(ColonizationProjectPreviewData data, DateTimeOffset fetchedAt)
@@ -126,13 +126,17 @@ public sealed partial class ColonizationProjectPreview
         IEnumerable<string> keys = needs
             .Keys.Concat(carriers.SelectMany(carrier => carrier.Cargo?.Keys ?? []).Where(CommodityNames.ContainsKey))
             .Distinct(StringComparer.OrdinalIgnoreCase);
-        return keys.Select(key => new ColonizationPreviewCommodity(
-                key,
-                CommodityNames.GetValueOrDefault(key)?.Name ?? key,
-                CommodityNames.GetValueOrDefault(key)?.Category ?? "Other",
-                needs.GetValueOrDefault(key),
-                carriers.Select(carrier => carrier.Cargo?.GetValueOrDefault(key)).ToArray()
-            ))
+        return keys.Select(key =>
+            {
+                ColonizationCommodityMetadata? metadata = CommodityNames.GetValueOrDefault(key);
+                return new ColonizationPreviewCommodity(
+                    key,
+                    metadata?.Name ?? key,
+                    metadata?.Category ?? "Other",
+                    needs.GetValueOrDefault(key),
+                    carriers.Select(carrier => carrier.Cargo?.GetValueOrDefault(key)).ToArray()
+                );
+            })
             .OrderBy(row => row.Category, StringComparer.OrdinalIgnoreCase)
             .ThenBy(row => row.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
@@ -151,15 +155,7 @@ public sealed partial class ColonizationProjectPreview
     public IReadOnlyList<ColonizationProject> Projects { get; }
     public bool IsCombined { get; }
     public long MaximumRequired { get; }
-    public IReadOnlyDictionary<string, HashSet<string>> Commanders =>
-        Projects
-            .SelectMany(project => project.Commanders)
-            .GroupBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(
-                group => group.Key,
-                group => group.SelectMany(pair => pair.Value).ToHashSet(StringComparer.OrdinalIgnoreCase),
-                StringComparer.OrdinalIgnoreCase
-            );
+    public IReadOnlyDictionary<string, HashSet<string>> Commanders => commanders ??= BuildCommanders(Projects);
     public ColonizationProjectStatistics? Statistics { get; }
     public ColonizationBuildEffects? Effects { get; }
     public DateTimeOffset FetchedAt { get; }
@@ -203,10 +199,7 @@ public sealed partial class ColonizationProjectPreview
     )
     {
         string layout = canonicalBuildType.ToLowerInvariant();
-        ColonizationBuildEffects? effects = BuildEffects.FirstOrDefault(build =>
-            build.Layouts.Contains(layout, StringComparer.OrdinalIgnoreCase)
-        );
-        if (effects is null)
+        if (!BuildEffectsByLayout.TryGetValue(layout, out ColonizationBuildEffects? effects))
         {
             return null;
         }
@@ -217,6 +210,42 @@ public sealed partial class ColonizationProjectPreview
                 : "No landing pads",
             AverageHaul = cost?.TotalCargo ?? effects.AverageHaul,
         };
+    }
+
+    private static Dictionary<string, HashSet<string>> BuildCommanders(IReadOnlyList<ColonizationProject> projects)
+    {
+        var result = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < projects.Count; i++)
+        {
+            foreach (KeyValuePair<string, HashSet<string>> pair in projects[i].Commanders)
+            {
+                if (!result.TryGetValue(pair.Key, out HashSet<string>? assignments))
+                {
+                    assignments = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    result[pair.Key] = assignments;
+                }
+
+                assignments.UnionWith(pair.Value);
+            }
+        }
+
+        return result;
+    }
+
+    private static Dictionary<string, ColonizationBuildEffects> LoadBuildEffectsByLayout()
+    {
+        ColonizationBuildEffects[] effects = LoadResource<ColonizationBuildEffects[]>("colonization-effects.json");
+        var byLayout = new Dictionary<string, ColonizationBuildEffects>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < effects.Length; i++)
+        {
+            ColonizationBuildEffects effect = effects[i];
+            for (int j = 0; j < effect.Layouts.Length; j++)
+            {
+                byLayout.TryAdd(effect.Layouts[j], effect);
+            }
+        }
+
+        return byLayout;
     }
 
     /// <summary>
@@ -234,6 +263,4 @@ public sealed partial class ColonizationProjectPreview
         return JsonSerializer.Deserialize<T>(stream)
             ?? throw new InvalidDataException($"Empty build preview reference data: {name}");
     }
-
-    private sealed record CommodityName(string Name, string Category);
 }

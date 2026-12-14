@@ -15,7 +15,9 @@ internal sealed record GameKeyboardEventBatch(
 /// <summary>Follows a verified Gamescope bridge or discovers Elite's nested display without changing the application's DISPLAY.</summary>
 internal sealed class GamescopeKeyboardInput : IKeyboardActivationSource
 {
-    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(20);
+    private static readonly TimeSpan ActivePollInterval = TimeSpan.FromMilliseconds(20);
+    private static readonly TimeSpan IdlePollInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan BridgeCheckInterval = TimeSpan.FromMilliseconds(950);
     private readonly Func<GamescopeGameWindowBridge?> readBridge;
     private readonly Func<string, IX11KeyboardRecord?> createRecord;
     private readonly string? desktopDisplay;
@@ -23,13 +25,15 @@ internal sealed class GamescopeKeyboardInput : IKeyboardActivationSource
     private readonly Func<string?> readFocusedDisplay;
     private readonly Func<string, IGameWindowTracker?> createTracker;
     private readonly KeyPressTracker keys = new(KeyboardInputSource.NestedDisplay, usesX11Events: true);
-    private readonly CancellationTokenSource pollCancellation = new();
+    private readonly Lock pollLifecycleLock = new();
+    private CancellationTokenSource? pollCancellation;
     private IGameWindowTracker? nestedTracker;
     private GamescopeGameWindowBridge? bridge;
     private IX11KeyboardRecord? record;
     private long lastBridgeCheck;
     private IKeyboardActivationSink? sink;
-    private Task? pollTask;
+    private Task pollTask = Task.CompletedTask;
+    private bool disposed;
     private volatile bool enabled;
     private volatile bool gameForeground;
 
@@ -69,28 +73,38 @@ internal sealed class GamescopeKeyboardInput : IKeyboardActivationSource
 
     public void Attach(IKeyboardActivationSink sink) => this.sink = sink;
 
-    /// <summary>Starts draining buffered game-display events without blocking the desktop dispatcher.</summary>
-    public void Start(GlobalInputSettings settings)
-    {
-        enabled = settings.KeyboardEnabled;
-        pollTask ??= PollAsync();
-    }
+    /// <summary>Starts draining buffered game-display events when keyboard input is enabled.</summary>
+    public void Start(GlobalInputSettings settings) => UpdatePollingState(settings.KeyboardEnabled);
 
-    /// <summary>Closes the game connection on the next poll when keyboard input is disabled.</summary>
-    public void Update(GlobalInputSettings settings) => enabled = settings.KeyboardEnabled;
+    /// <summary>Starts or stops game-display polling when keyboard input enablement changes.</summary>
+    public void Update(GlobalInputSettings settings) => UpdatePollingState(settings.KeyboardEnabled);
 
     public void ResetDetection() => keys.Clear();
 
     /// <summary>Stops polling before the native connections are closed.</summary>
     public async ValueTask DisposeAsync()
     {
-        await pollCancellation.CancelAsync().ConfigureAwait(false);
-        if (pollTask is not null)
+        CancellationTokenSource? toCancel;
+        Task pending;
+        lock (pollLifecycleLock)
         {
-            await pollTask.ConfigureAwait(false);
+            disposed = true;
+            enabled = false;
+            toCancel = pollCancellation;
+            pollCancellation = null;
+            pending = pollTask;
         }
+
+        if (toCancel is not null)
+        {
+            await StopPollingAsync(pending, toCancel).ConfigureAwait(false);
+        }
+        else
+        {
+            await pending.ConfigureAwait(false);
+        }
+
         CloseDisplay();
-        pollCancellation.Dispose();
     }
 
     /// <summary>Reopens changed game displays and drains their buffered press/release events.</summary>
@@ -113,43 +127,116 @@ internal sealed class GamescopeKeyboardInput : IKeyboardActivationSource
         return new GameKeyboardEventBatch(changed, events, nestedTracker?.GetSnapshot().IsForeground == true);
     }
 
-    private async Task PollAsync()
+    private void UpdatePollingState(bool shouldRun)
     {
-        using var timer = new PeriodicTimer(PollInterval);
+        lock (pollLifecycleLock)
+        {
+            enabled = shouldRun;
+            if (disposed)
+            {
+                return;
+            }
+
+            if (shouldRun)
+            {
+                if (pollCancellation is not null)
+                {
+                    return;
+                }
+
+                var cancellation = new CancellationTokenSource();
+                pollCancellation = cancellation;
+                Task previous = pollTask;
+                pollTask = Task.Run(() => PollAsync(previous, cancellation.Token), CancellationToken.None);
+                return;
+            }
+
+            if (pollCancellation is null)
+            {
+                return;
+            }
+
+            CancellationTokenSource toCancel = pollCancellation;
+            pollCancellation = null;
+            Task running = pollTask;
+            pollTask = StopPollingAsync(running, toCancel);
+        }
+    }
+
+    private static async Task StopPollingAsync(Task running, CancellationTokenSource cancellation)
+    {
+        try
+        {
+            await cancellation.CancelAsync().ConfigureAwait(false);
+            await running.ConfigureAwait(false);
+        }
+        finally
+        {
+            cancellation.Dispose();
+        }
+    }
+
+    private async Task PollAsync(Task previous, CancellationToken cancellationToken)
+    {
+        await previous.ConfigureAwait(false);
         bool failureReported = false;
         try
         {
-            while (await timer.WaitForNextTickAsync(pollCancellation.Token).ConfigureAwait(false))
+            while (!cancellationToken.IsCancellationRequested)
             {
-                try
-                {
-                    Deliver(ReadEvents(enabled));
-                    failureReported = false;
-                }
-                catch (Exception exception)
-                    when (exception is not OperationCanceledException || !pollCancellation.IsCancellationRequested)
-                {
-                    keys.Clear();
-                    gameForeground = false;
-                    try
-                    {
-                        sink?.ReleaseSelection(KeyboardInputSource.NestedDisplay);
-                    }
-                    catch (Exception)
-                    {
-                        // A failing observer must not prevent the next poll from recovering.
-                    }
-                    if (!failureReported)
-                    {
-                        failureReported = true;
-                        Trace.TraceWarning("Game keyboard polling failed: {0}", exception.Message);
-                    }
-                }
+                PollOnce(ref failureReported, cancellationToken);
+                TimeSpan delay = record is not null ? ActivePollInterval : IdlePollInterval;
+                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
             }
         }
-        catch (OperationCanceledException) when (pollCancellation.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            // The nested listener stops before its native connections are disposed.
+            // The nested listener stops when disabled or before its native connections are disposed.
+        }
+        finally
+        {
+            CloseOnLoopExit();
+        }
+    }
+
+    private void PollOnce(ref bool failureReported, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Deliver(ReadEvents(enabled));
+            failureReported = false;
+        }
+        catch (Exception exception)
+            when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            keys.Clear();
+            gameForeground = false;
+            try
+            {
+                sink?.ReleaseSelection(KeyboardInputSource.NestedDisplay);
+            }
+            catch (Exception)
+            {
+                // A failing observer must not prevent the next poll from recovering.
+            }
+
+            if (!failureReported)
+            {
+                failureReported = true;
+                Trace.TraceWarning("Game keyboard polling failed: {0}", exception.Message);
+            }
+        }
+    }
+
+    private void CloseOnLoopExit()
+    {
+        try
+        {
+            Deliver(ReadEvents(false));
+        }
+        catch (Exception)
+        {
+            CloseDisplay();
         }
     }
 
@@ -187,12 +274,12 @@ internal sealed class GamescopeKeyboardInput : IKeyboardActivationSource
     private bool RefreshBridge()
     {
         long now = Stopwatch.GetTimestamp();
-        if (lastBridgeCheck != 0 && Stopwatch.GetElapsedTime(lastBridgeCheck, now) < TimeSpan.FromSeconds(1))
+        if (lastBridgeCheck != 0 && Stopwatch.GetElapsedTime(lastBridgeCheck, now) < BridgeCheckInterval)
         {
             return false;
         }
-        lastBridgeCheck = now;
         GamescopeGameWindowBridge? current = ReadPreferredBridge(out bool discovered);
+        lastBridgeCheck = now;
         if (current is not null && NormalizeDisplay(current.Display) == NormalizeDisplay(desktopDisplay))
         {
             current = null; // The desktop hook already listens on this server.
@@ -201,11 +288,12 @@ internal sealed class GamescopeKeyboardInput : IKeyboardActivationSource
         {
             return false;
         }
+        bool hadBridge = record is not null || bridge is not null;
         DisposeRecord();
         bridge = current;
         if (current is null)
         {
-            return true;
+            return hadBridge;
         }
         record = createRecord(current.Display);
         if (record is not null && discovered)

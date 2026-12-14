@@ -54,41 +54,12 @@ public sealed class SystemBodyDataRetryStore
         }
     }
 
-    public async Task SaveAsync(SystemBodyDataRetryState state, CancellationToken cancellationToken = default)
+    public Task SaveAsync(SystemBodyDataRetryState state, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
         Validate(state.FrontierId, state);
-        Directory.CreateDirectory(stateDirectory);
         string path = GetPath(state.FrontierId);
-        string temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            await using (
-                var stream = new FileStream(
-                    temporaryPath,
-                    FileMode.CreateNew,
-                    FileAccess.Write,
-                    FileShare.None,
-                    4096,
-                    FileOptions.Asynchronous | FileOptions.WriteThrough
-                )
-            )
-            {
-                await JsonSerializer
-                    .SerializeAsync(stream, state, SerializerOptions, cancellationToken)
-                    .ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            File.Move(temporaryPath, path, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporaryPath))
-            {
-                File.Delete(temporaryPath);
-            }
-        }
+        return AtomicFileWriter.WriteJsonAsync(path, state, SerializerOptions, writeThrough: true, cancellationToken);
     }
 
     private string GetPath(string frontierId)

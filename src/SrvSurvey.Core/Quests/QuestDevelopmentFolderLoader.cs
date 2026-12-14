@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Quests;
 
@@ -388,10 +389,7 @@ public sealed class QuestDevelopmentFolderLoader
 
     private static void RejectReparsePoint(string path)
     {
-        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-        {
-            throw new InvalidDataException($"Quest source links are not imported: {Path.GetFileName(path)}");
-        }
+        StoragePathGuard.RejectReparsePoint(path, $"Quest source links are not imported: {Path.GetFileName(path)}");
     }
 
     private static StringComparer PathComparer =>

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Search;
 
@@ -12,7 +13,6 @@ public sealed class MiningSearchResultCache(string dataDirectory) : IMiningSearc
     private static readonly ConcurrentDictionary<string, MiningSearchResultCache> SharedCaches = new(
         StringComparer.Ordinal
     );
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = false };
     private readonly string directory = Path.Combine(dataDirectory, "mining-search-cache");
     private bool? hideIrrelevantMaterialTags;
 
@@ -47,7 +47,10 @@ public sealed class MiningSearchResultCache(string dataDirectory) : IMiningSearc
                 return default;
             }
 
-            CacheEntry<T>? entry = JsonSerializer.Deserialize<CacheEntry<T>>(File.ReadAllText(path), JsonOptions);
+            CacheEntry<T>? entry = JsonSerializer.Deserialize<CacheEntry<T>>(
+                File.ReadAllText(path),
+                StorageJsonOptions.Compact
+            );
             return entry?.Version == SchemaVersion ? entry.Value : default;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -73,15 +76,12 @@ public sealed class MiningSearchResultCache(string dataDirectory) : IMiningSearc
     {
         try
         {
-            Directory.CreateDirectory(directory);
             string entry = EntryPath(workspace, key);
-            string temporary = entry + ".tmp";
-            File.WriteAllText(
-                temporary,
-                JsonSerializer.Serialize(new CacheEntry<T>(SchemaVersion, snapshot), JsonOptions)
+            AtomicFileWriter.WriteAllText(
+                entry,
+                JsonSerializer.Serialize(new CacheEntry<T>(SchemaVersion, snapshot), StorageJsonOptions.Compact)
             );
-            File.Move(temporary, entry, true);
-            File.WriteAllText(Path.Combine(directory, workspace + "-last.txt"), key);
+            AtomicFileWriter.WriteAllText(Path.Combine(directory, workspace + "-last.txt"), key);
             foreach (
                 FileInfo old in new DirectoryInfo(directory)
                     .GetFiles(workspace + "-*.json")

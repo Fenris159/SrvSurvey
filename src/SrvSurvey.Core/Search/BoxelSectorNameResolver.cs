@@ -1160,7 +1160,6 @@ internal static class BoxelSectorNameResolver
         {
             // Either the prefix or suffix lookup failed, likely a dodgy name
             Debug.WriteLine("Failed to look up prefixes/suffixes in _c1_get_offset_from_name; bad sector name?");
-            Debugger.Break();
             return 0;
         }
     }
@@ -1277,14 +1276,7 @@ internal static class BoxelSectorNameResolver
     #region sector.py
     // From: https://bitbucket.org/Esvandiary/edts/src/develop/edtslib/sector.py
 
-    private const int sector_size = 1280;
     private static readonly int[] galaxy_size = [128, 128, 128];
-
-    public static int get_mcode_cube_width(char mcode)
-    {
-        int d = 'h' - mcode;
-        return sector_size / (int)Math.Pow(2, d);
-    }
 
     #endregion
 

@@ -28,14 +28,16 @@ public sealed class GlobalKeyboardHookService : IAsyncDisposable, IKeyboardActiv
     private readonly Func<bool> suppressShortcuts;
     private readonly GlobalInputBindingRouter router;
     private readonly KeyboardInputSelector inputSelector = new();
-    private readonly CancellationTokenSource refreshCancellation = new();
-    private Task? refreshTask;
+    private CancellationTokenSource? refreshCancellation;
+    private Task refreshTask = Task.CompletedTask;
+    private volatile KeyboardInputDiagnostics? lastPublishedDiagnostics;
+    private bool started;
     private GlobalInputSettings settings;
     private Task? disposalTask;
     private volatile bool disposed;
     private string status;
     private string lastKeyboardInput = "No configured shortcut received yet.";
-    private string keyboardFocusStatus = "Waiting for Elite Dangerous.";
+    private volatile string keyboardFocusStatus = "Waiting for Elite Dangerous.";
     private bool hadGameContext;
     private bool gameWasRunning;
     private int? gameProcessId;
@@ -101,25 +103,7 @@ public sealed class GlobalKeyboardHookService : IAsyncDisposable, IKeyboardActiv
         {
             lock (callbackLock)
             {
-                (KeyboardInputSource Kind, KeyboardSourceState State)[] states =
-                [
-                    .. sources.Select(source => (source.Kind, source.State)),
-                ];
-                GameDisplayConnection? display = FindGameDisplay(states.Select(entry => entry.State));
-                return new KeyboardInputDiagnostics(
-                    inputSelector.SelectedMode,
-                    IsAvailable(states, KeyboardInputSource.Desktop),
-                    IsAvailable(states, KeyboardInputSource.NestedDisplay),
-                    IsAvailable(states, KeyboardInputSource.Portal),
-                    Volatile.Read(ref lastKeyboardInput),
-                    keyboardFocusStatus,
-                    display is not null ? $"Game display {display.Display}." : "No separate game display is connected."
-                )
-                {
-                    DesktopShortcutSettings = states
-                        .Select(entry => entry.State.DesktopShortcutSettings)
-                        .FirstOrDefault(offered => offered is not null),
-                };
+                return CaptureDiagnosticsLocked();
             }
         }
     }
@@ -154,25 +138,25 @@ public sealed class GlobalKeyboardHookService : IAsyncDisposable, IKeyboardActiv
             source.ResetDetection();
         }
         Volatile.Write(ref lastKeyboardInput, "Input detection reset. Use a shortcut with Elite Dangerous focused.");
+        lastPublishedDiagnostics = null;
+
         StatusChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Starts every keyboard source and the periodic focus diagnostics.</summary>
+    /// <summary>Starts every keyboard source and periodic focus diagnostics when keyboard input is enabled.</summary>
     public void Start()
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        lock (lifecycleLock)
-        {
-            refreshTask ??= Task.Run(RefreshDiagnosticsAsync, CancellationToken.None);
-        }
         GlobalInputSettings current = Volatile.Read(ref settings);
         foreach (IKeyboardActivationSource source in sources)
         {
             source.Start(current);
         }
+
+        UpdateDiagnosticsPolling(current.KeyboardEnabled, markStarted: true);
         if (!current.KeyboardEnabled)
         {
-            SetStatus("Global keyboard input is disabled.");
+            ApplyDisabledStatus();
         }
     }
 
@@ -204,9 +188,11 @@ public sealed class GlobalKeyboardHookService : IAsyncDisposable, IKeyboardActiv
         {
             source.Update(updatedSettings);
         }
+
+        UpdateDiagnosticsPolling(updatedSettings.KeyboardEnabled, markStarted: false);
         if (!updatedSettings.KeyboardEnabled)
         {
-            SetStatus("Global keyboard input is disabled.");
+            ApplyDisabledStatus();
         }
     }
 
@@ -343,24 +329,129 @@ public sealed class GlobalKeyboardHookService : IAsyncDisposable, IKeyboardActiv
     private static GameDisplayConnection? FindGameDisplay(IEnumerable<KeyboardSourceState> states) =>
         states.Select(state => state.GameDisplay).FirstOrDefault(display => display is not null);
 
-    /// <summary>Refreshes focus diagnostics once per second without blocking the desktop dispatcher.</summary>
-    private async Task RefreshDiagnosticsAsync()
+    private KeyboardInputDiagnostics CaptureDiagnosticsLocked()
     {
+        (KeyboardInputSource Kind, KeyboardSourceState State)[] states =
+        [
+            .. sources.Select(source => (source.Kind, source.State)),
+        ];
+        GameDisplayConnection? display = FindGameDisplay(states.Select(entry => entry.State));
+        return new KeyboardInputDiagnostics(
+            inputSelector.SelectedMode,
+            IsAvailable(states, KeyboardInputSource.Desktop),
+            IsAvailable(states, KeyboardInputSource.NestedDisplay),
+            IsAvailable(states, KeyboardInputSource.Portal),
+            Volatile.Read(ref lastKeyboardInput),
+            keyboardFocusStatus,
+            display is not null ? $"Game display {display.Display}." : "No separate game display is connected."
+        )
+        {
+            DesktopShortcutSettings = states
+                .Select(entry => entry.State.DesktopShortcutSettings)
+                .FirstOrDefault(offered => offered is not null),
+        };
+    }
+
+    private void UpdateDiagnosticsPolling(bool shouldRun, bool markStarted)
+    {
+        lock (lifecycleLock)
+        {
+            if (markStarted)
+            {
+                started = true;
+            }
+
+            if (disposed || !started)
+            {
+                return;
+            }
+
+            if (shouldRun)
+            {
+                if (refreshCancellation is not null)
+                {
+                    return;
+                }
+
+                var cancellation = new CancellationTokenSource();
+                refreshCancellation = cancellation;
+                Task previous = refreshTask;
+                refreshTask = Task.Run(
+                    () => RefreshDiagnosticsAsync(previous, cancellation.Token),
+                    CancellationToken.None
+                );
+                return;
+            }
+
+            if (refreshCancellation is null)
+            {
+                return;
+            }
+
+            CancellationTokenSource toCancel = refreshCancellation;
+            refreshCancellation = null;
+            Task running = refreshTask;
+            refreshTask = StopDiagnosticsRefreshAsync(running, toCancel);
+        }
+    }
+
+    private static async Task StopDiagnosticsRefreshAsync(Task running, CancellationTokenSource cancellation)
+    {
+        try
+        {
+            await cancellation.CancelAsync().ConfigureAwait(false);
+            await running.ConfigureAwait(false);
+        }
+        finally
+        {
+            cancellation.Dispose();
+        }
+    }
+
+    private void ApplyDisabledStatus()
+    {
+        const string disabledFocus = "Global keyboard input is disabled.";
+        string previous = Interlocked.Exchange(ref keyboardFocusStatus, disabledFocus);
+        lastPublishedDiagnostics = null;
+
+        if (!SetStatus(disabledFocus) && !string.Equals(previous, disabledFocus, StringComparison.Ordinal))
+        {
+            StatusChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Refreshes focus diagnostics once per second while enabled, notifying observers only when diagnostics change.</summary>
+    private async Task RefreshDiagnosticsAsync(Task previous, CancellationToken cancellationToken)
+    {
+        await previous.ConfigureAwait(false);
         using var timer = new PeriodicTimer(DiagnosticsRefreshInterval);
         try
         {
             do
             {
+                bool changed;
                 lock (callbackLock)
                 {
+                    if (disposed || cancellationToken.IsCancellationRequested)
+                    {
+                        break;
+                    }
+
                     RefreshGameContext();
+                    KeyboardInputDiagnostics current = CaptureDiagnosticsLocked();
+                    changed = lastPublishedDiagnostics != current;
+                    lastPublishedDiagnostics = current;
+                }
+
+                if (changed)
+                {
                     StatusChanged?.Invoke(this, EventArgs.Empty);
                 }
-            } while (await timer.WaitForNextTickAsync(refreshCancellation.Token).ConfigureAwait(false));
+            } while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
         }
-        catch (OperationCanceledException) when (refreshCancellation.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            // Diagnostics stop before sources and the shared tracker are disposed.
+            // Diagnostics stop when disabled or before sources and the shared tracker are disposed.
         }
     }
 
@@ -413,6 +504,7 @@ public sealed class GlobalKeyboardHookService : IAsyncDisposable, IKeyboardActiv
             (_, true) => "SrvSurvey has focus; automatic detection is not learned here.",
             _ => "Elite Dangerous focus is unconfirmed; automatic detection was not learned.",
         };
+        lastPublishedDiagnostics = CaptureDiagnosticsLocked();
         StatusChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -420,13 +512,19 @@ public sealed class GlobalKeyboardHookService : IAsyncDisposable, IKeyboardActiv
     private async Task DisposeCoreAsync()
     {
         disposed = true;
-        await refreshCancellation.CancelAsync().ConfigureAwait(false);
+        CancellationTokenSource? toCancel = refreshCancellation;
+        refreshCancellation = null;
+        Task pending = refreshTask;
         Exception? disposalFailure = null;
         try
         {
-            if (refreshTask is not null)
+            if (toCancel is not null)
             {
-                await refreshTask.ConfigureAwait(false);
+                await StopDiagnosticsRefreshAsync(pending, toCancel).ConfigureAwait(false);
+            }
+            else
+            {
+                await pending.ConfigureAwait(false);
             }
         }
         catch (Exception exception)
@@ -444,7 +542,6 @@ public sealed class GlobalKeyboardHookService : IAsyncDisposable, IKeyboardActiv
                 disposalFailure ??= exception;
             }
         }
-        refreshCancellation.Dispose();
         try
         {
             lock (callbackLock)
@@ -462,7 +559,7 @@ public sealed class GlobalKeyboardHookService : IAsyncDisposable, IKeyboardActiv
         }
     }
 
-    private void SetStatus(string status, string? expectedStatus = null)
+    private bool SetStatus(string status, string? expectedStatus = null)
     {
         lock (statusLock)
         {
@@ -471,13 +568,14 @@ public sealed class GlobalKeyboardHookService : IAsyncDisposable, IKeyboardActiv
                 || string.Equals(this.status, status, StringComparison.Ordinal)
             )
             {
-                return;
+                return false;
             }
 
             this.status = status;
         }
 
         StatusChanged?.Invoke(this, EventArgs.Empty);
+        return true;
     }
 }
 

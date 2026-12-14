@@ -29,7 +29,7 @@ internal sealed class JournalUploadOutbox<T> : IDisposable
     private string? path;
     private bool disposed;
     private bool checkpointPending;
-    private string consentEpoch;
+    private string? consentEpoch;
 
     /// <summary>Creates isolated provider storage without opening files until an attributable session is available.</summary>
     public JournalUploadOutbox(
@@ -55,15 +55,6 @@ internal sealed class JournalUploadOutbox<T> : IDisposable
         this.validate = validate;
         this.log = log;
         this.contentIdentity = contentIdentity;
-        consentEpoch = string.Empty;
-        try
-        {
-            consentEpoch = ReadConsentEpoch();
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            Report("Journal upload storage is unavailable; application startup can continue without delivery.");
-        }
     }
 
     internal void EnableExpeditionRetention()
@@ -87,7 +78,9 @@ internal sealed class JournalUploadOutbox<T> : IDisposable
             {
                 try
                 {
-                    return !disposed && consentEpoch == ReadConsentEpoch();
+                    string current = ReadConsentEpoch();
+                    consentEpoch ??= current;
+                    return !disposed && consentEpoch == current;
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                 {
@@ -105,7 +98,7 @@ internal sealed class JournalUploadOutbox<T> : IDisposable
             try
             {
                 string current = ReadConsentEpoch();
-                if (current != consentEpoch)
+                if (consentEpoch is null || current != consentEpoch)
                 {
                     CloseOwner();
                     consentEpoch = current;
@@ -400,7 +393,10 @@ internal sealed class JournalUploadOutbox<T> : IDisposable
     /// <summary>Encodes only captured payloads and hashed owner identities, never credentials supplied by a live sender.</summary>
     private byte[] Encode(Delta delta) =>
         Encoding.UTF8.GetBytes(
-            JsonConvert.SerializeObject(new StoredDelta(1, owner!, consentEpoch, delta), Formatting.None) + "\n"
+            JsonConvert.SerializeObject(
+                new StoredDelta(1, owner!, consentEpoch ?? string.Empty, delta),
+                Formatting.None
+            ) + "\n"
         );
 
     /// <summary>Replays complete flushed rows and removes only an unfinished last append before accepting further writes.</summary>
@@ -453,7 +449,7 @@ internal sealed class JournalUploadOutbox<T> : IDisposable
             StoredDelta record =
                 document.ToObject<StoredDelta>()
                 ?? throw new JsonSerializationException("A durable upload record was null.");
-            if (record.ConsentEpoch != consentEpoch)
+            if (record.ConsentEpoch != (consentEpoch ?? string.Empty))
             {
                 return;
             }
@@ -634,20 +630,7 @@ internal sealed class JournalUploadOutbox<T> : IDisposable
     }
 
     /// <summary>Reports storage failures without allowing an application log callback to change delivery behavior.</summary>
-    private void Report(string? message)
-    {
-        if (message is null)
-        {
-            return;
-        }
-        try
-        {
-            log(message);
-        }
-        catch (Exception)
-        { /* Diagnostics cannot authorize or interrupt publication. */
-        }
-    }
+    private void Report(string? message) => UploadPublisherHelpers.SafeLog(log, message);
 
     /// <summary>Closes the leased storage while preserving all captured reports for the next eligible session.</summary>
     public void Dispose()
@@ -670,4 +653,10 @@ internal sealed class JournalUploadOutbox<T> : IDisposable
 
     /// <summary>Validates the format and owner of every committed queue change before applying it.</summary>
     private sealed record StoredDelta(int Schema, string Owner, string ConsentEpoch, Delta Change);
+}
+
+internal static class JournalUploadOutboxStorage
+{
+    public static bool HasProviderDirectory(string directory, string provider) =>
+        Directory.Exists(Path.Combine(Path.GetFullPath(directory), provider));
 }

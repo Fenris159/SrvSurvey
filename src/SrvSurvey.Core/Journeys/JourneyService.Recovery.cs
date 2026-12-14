@@ -27,6 +27,7 @@ public sealed partial class JourneyService
         if (string.IsNullOrWhiteSpace(profile.ActiveJourneyFileName))
         {
             activeProcessor = null;
+            activeStateMatchesStore = false;
             pendingLiveProgress = null;
             pendingJournalEvents.Clear();
             pendingHistoryReplay = null;
@@ -54,6 +55,7 @@ public sealed partial class JourneyService
             if (!load.Exists)
             {
                 activeProcessor = null;
+                activeStateMatchesStore = false;
                 pendingLiveProgress = null;
                 pendingJournalEvents.Clear();
                 pendingHistoryReplay = null;
@@ -90,6 +92,7 @@ public sealed partial class JourneyService
         if (!journey.IsActive)
         {
             activeProcessor = null;
+            activeStateMatchesStore = false;
             pendingLiveProgress = null;
             pendingJournalEvents.Clear();
             pendingHistoryReplay = null;
@@ -161,6 +164,7 @@ public sealed partial class JourneyService
         )
         {
             activeProcessor = new(journey, exobiologyCatalog, isOdyssey);
+            activeStateMatchesStore = upgradeWarning is null && !journey.RequiresMetadataUpgrade;
             pendingLiveProgress = null;
             pendingJournalEvents.Clear();
             pendingHistoryReplay = null;
@@ -189,6 +193,7 @@ public sealed partial class JourneyService
     private JourneyServiceResult Unavailable(string frontierId, bool isOdyssey, string fileName, string error)
     {
         activeProcessor = null;
+        activeStateMatchesStore = false;
         pendingLiveProgress = null;
         pendingJournalEvents.Clear();
         pendingHistoryReplay = null;
@@ -265,6 +270,7 @@ public sealed partial class JourneyService
             )
             {
                 activeProcessor = null;
+                activeStateMatchesStore = false;
                 pendingLiveProgress = null;
                 pendingJournalEvents.Clear();
                 pendingHistoryReplay = null;
@@ -363,6 +369,7 @@ public sealed partial class JourneyService
     {
         ParkPendingProgress();
         activeProcessor = null;
+        activeStateMatchesStore = false;
         pendingLiveProgress = null;
         pendingJournalEvents.Clear();
         pendingHistoryReplay = null;

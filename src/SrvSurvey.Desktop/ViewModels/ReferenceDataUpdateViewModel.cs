@@ -1,11 +1,9 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Updates;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class ReferenceDataUpdateViewModel : INotifyPropertyChanged
+public sealed class ReferenceDataUpdateViewModel : WorkspaceObservable
 {
     private const string CatalogStatusPrefix = "Catalogs updated this session: ";
     private const string BackupStatusPrefix = "Backup created this session: ";
@@ -14,8 +12,8 @@ public sealed class ReferenceDataUpdateViewModel : INotifyPropertyChanged
     private readonly IPublishedReferenceUpdateService service;
     private readonly string dataDirectory;
     private readonly Action<string>? log;
-    private readonly AsyncCommand refreshCommand;
-    private readonly AsyncCommand restartCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand restartCommand;
     private Func<Task>? restartHandler;
     private string statusMessage;
     private string updatedCatalogs = CatalogStatusPrefix + "None yet; the automatic check is pending.";
@@ -38,13 +36,11 @@ public sealed class ReferenceDataUpdateViewModel : INotifyPropertyChanged
         this.dataDirectory = Path.GetFullPath(dataDirectory);
         this.log = log;
         statusMessage = initialStatus;
-        refreshCommand = new AsyncCommand(RefreshAsync, () => !IsRefreshing);
-        restartCommand = new AsyncCommand(RestartAsync, () => IsRestartRequired && restartHandler is not null);
+        refreshCommand = new WorkspaceAsyncCommand(RefreshAsync, () => !IsRefreshing);
+        restartCommand = new WorkspaceAsyncCommand(RestartAsync, () => IsRestartRequired && restartHandler is not null);
         RefreshCommand = refreshCommand;
         RestartCommand = restartCommand;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public ICommand RefreshCommand { get; }
 
@@ -76,7 +72,7 @@ public sealed class ReferenceDataUpdateViewModel : INotifyPropertyChanged
             if (SetField(ref isRefreshing, value))
             {
                 OnPropertyChanged(nameof(RefreshButtonText));
-                refreshCommand.RaiseCanExecuteChanged();
+                refreshCommand.Refresh();
             }
         }
     }
@@ -88,7 +84,7 @@ public sealed class ReferenceDataUpdateViewModel : INotifyPropertyChanged
         {
             if (SetField(ref isRestartRequired, value))
             {
-                restartCommand.RaiseCanExecuteChanged();
+                restartCommand.Refresh();
             }
         }
     }
@@ -98,7 +94,7 @@ public sealed class ReferenceDataUpdateViewModel : INotifyPropertyChanged
     public void SetRestartHandler(Func<Task>? handler)
     {
         restartHandler = handler;
-        restartCommand.RaiseCanExecuteChanged();
+        restartCommand.Refresh();
     }
 
     internal ReferenceDataUpdateSessionState CaptureSessionState() =>
@@ -296,57 +292,6 @@ public sealed class ReferenceDataUpdateViewModel : INotifyPropertyChanged
         if (restartHandler is not null && IsRestartRequired)
         {
             await restartHandler();
-        }
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool isExecuting;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => !isExecuting && canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            isExecuting = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                isExecuting = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 }

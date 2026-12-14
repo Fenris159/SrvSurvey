@@ -1,6 +1,4 @@
-using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Journeys;
 using SrvSurvey.Core.Network;
@@ -9,18 +7,18 @@ using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class SystemNotesViewModel : INotifyPropertyChanged
+public sealed class SystemNotesViewModel : WorkspaceObservable
 {
     private const string Unavailable = "\u2014";
 
     private readonly SystemNoteStore noteStore;
     private readonly SystemNotesSettingsStore settingsStore;
     private readonly JourneyService? journeyService;
-    private readonly AsyncCommand openWindowCommand;
-    private readonly AsyncCommand openCanonnCommand;
-    private readonly AsyncCommand openSpanshCommand;
-    private readonly AsyncCommand openEdsmCommand;
-    private readonly AsyncCommand openImagesCommand;
+    private readonly WorkspaceAsyncCommand openWindowCommand;
+    private readonly WorkspaceAsyncCommand openCanonnCommand;
+    private readonly WorkspaceAsyncCommand openSpanshCommand;
+    private readonly WorkspaceAsyncCommand openEdsmCommand;
+    private readonly WorkspaceAsyncCommand openImagesCommand;
     private SystemNoteContext? currentContext;
     private SystemNoteContext? loadedContext;
     private string notes = string.Empty;
@@ -48,14 +46,20 @@ public sealed class SystemNotesViewModel : INotifyPropertyChanged
         statusMessage = settings.IsSuccess
             ? "Open notes for the current system."
             : settings.Error ?? "The system-notes settings could not be loaded.";
-        openWindowCommand = new AsyncCommand(OpenWindowAsync, CanOpenWindow);
-        openCanonnCommand = new AsyncCommand(OpenCanonnAsync, HasLoadedSystem);
-        openSpanshCommand = new AsyncCommand(OpenSpanshAsync, HasLoadedSystemAddress);
-        openEdsmCommand = new AsyncCommand(OpenEdsmAsync, HasLoadedSystemAddress);
-        openImagesCommand = new AsyncCommand(OpenImagesAsync, () => HasImagesDirectory);
+        openWindowCommand = new WorkspaceAsyncCommand(OpenWindowAsync, CanOpenWindow, preventReentrancy: false);
+        openCanonnCommand = new WorkspaceAsyncCommand(OpenCanonnAsync, HasLoadedSystem, preventReentrancy: false);
+        openSpanshCommand = new WorkspaceAsyncCommand(
+            OpenSpanshAsync,
+            HasLoadedSystemAddress,
+            preventReentrancy: false
+        );
+        openEdsmCommand = new WorkspaceAsyncCommand(OpenEdsmAsync, HasLoadedSystemAddress, preventReentrancy: false);
+        openImagesCommand = new WorkspaceAsyncCommand(
+            OpenImagesAsync,
+            () => HasImagesDirectory,
+            preventReentrancy: false
+        );
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public bool HasCurrentSystem => currentContext is not null;
 
@@ -159,7 +163,7 @@ public sealed class SystemNotesViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(HasCurrentSystem));
         OnPropertyChanged(nameof(SystemName));
         OnPropertyChanged(nameof(SystemAddress));
-        openWindowCommand.RaiseCanExecuteChanged();
+        openWindowCommand.Refresh();
         if (next is null)
         {
             StatusMessage = "Waiting for the current commander and system.";
@@ -173,7 +177,7 @@ public sealed class SystemNotesViewModel : INotifyPropertyChanged
     public void SetWindowOpener(Func<Task<bool>>? opener)
     {
         windowOpener = opener;
-        openWindowCommand.RaiseCanExecuteChanged();
+        openWindowCommand.Refresh();
     }
 
     public void SetPlatformServices(Func<Uri, Task<bool>>? launchUri, Func<DirectoryInfo, Task<bool>>? launchDirectory)
@@ -438,11 +442,11 @@ public sealed class SystemNotesViewModel : INotifyPropertyChanged
 
     private void RaiseCommands()
     {
-        openWindowCommand.RaiseCanExecuteChanged();
-        openCanonnCommand.RaiseCanExecuteChanged();
-        openSpanshCommand.RaiseCanExecuteChanged();
-        openEdsmCommand.RaiseCanExecuteChanged();
-        openImagesCommand.RaiseCanExecuteChanged();
+        openWindowCommand.Refresh();
+        openCanonnCommand.Refresh();
+        openSpanshCommand.Refresh();
+        openEdsmCommand.Refresh();
+        openImagesCommand.Refresh();
     }
 
     private static bool IsSameSystem(SystemNoteContext? left, SystemNoteContext? right)
@@ -453,45 +457,5 @@ public sealed class SystemNotesViewModel : INotifyPropertyChanged
                 && left.SystemAddress == right.SystemAddress
                 && string.Equals(left.FrontierId, right.FrontierId, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(left.SystemName, right.SystemName, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }

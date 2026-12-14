@@ -9,16 +9,12 @@ public sealed partial class ColonizationSettingsStore
     private const string CarrierSelectionsKey = "carrierSelections";
 
     /// <summary>Keeps market snapshots separate from frequently updated UI preferences.</summary>
-    internal ColonizationShoppingSession? LoadShopping(string commander)
-    {
-        return ReadShopping(shoppingDocumentStore.Load(), commander.ToUpperInvariant());
-    }
+    internal ColonizationShoppingSession? LoadShopping(string commander) =>
+        shoppingDocumentStore.Read(root => ReadShopping(root, commander.ToUpperInvariant()));
 
     /// <summary>Loads carrier preferences even after the last project tag has removed the saved search.</summary>
-    internal ColonizationCarrierSelectionState? LoadShoppingCarrierSelection(string commander)
-    {
-        return ReadCarrierSelection(shoppingDocumentStore.Load(), commander.ToUpperInvariant());
-    }
+    internal ColonizationCarrierSelectionState? LoadShoppingCarrierSelection(string commander) =>
+        shoppingDocumentStore.Read(root => ReadCarrierSelection(root, commander.ToUpperInvariant()));
 
     /// <summary>Rejects malformed or unsupported search snapshots without preventing a fresh workspace.</summary>
     private static ColonizationShoppingSession? ReadShopping(JsonObject root, string commanderKey)

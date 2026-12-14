@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
 using SrvSurvey.Desktop.Input;
@@ -7,6 +8,10 @@ namespace SrvSurvey.Desktop.Platform.Overlay;
 internal sealed record GamescopeGameWindowBridge(int ProcessId, string Display, PixelRect HostBounds)
 {
     internal const string MarkerPrefix = nameof(GamescopeGameWindowBridge) + ".";
+    private static readonly TimeSpan NegativeDiscoveryBackoff = TimeSpan.FromSeconds(1);
+    private static readonly Lock DiscoveryBackoffGate = new();
+    private static long lastNegativeDiscoveryTimestamp;
+    private static bool hasNegativeDiscovery;
 
     /// <summary>Desktop focus from the outer X11 window or its native Wayland publisher.</summary>
     internal bool? IsHostForeground { get; init; }
@@ -24,12 +29,38 @@ internal sealed record GamescopeGameWindowBridge(int ProcessId, string Display, 
     /// <summary>Maps a normal Steam-launched nested compositor through its verified desktop window.</summary>
     internal static GamescopeGameWindowBridge? DiscoverCurrent()
     {
-        return TryReadCurrent()
+        lock (DiscoveryBackoffGate)
+        {
+            if (
+                hasNegativeDiscovery
+                && Stopwatch.GetElapsedTime(lastNegativeDiscoveryTimestamp) < NegativeDiscoveryBackoff
+            )
+            {
+                return null;
+            }
+        }
+
+        GamescopeGameWindowBridge? bridge =
+            TryReadCurrent()
             ?? Discover(
                 "/proc",
                 X11GameWindowTracker.ReadDesktopWindows(),
                 Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR")
             );
+        lock (DiscoveryBackoffGate)
+        {
+            if (bridge is null)
+            {
+                hasNegativeDiscovery = true;
+                lastNegativeDiscoveryTimestamp = Stopwatch.GetTimestamp();
+            }
+            else
+            {
+                hasNegativeDiscovery = false;
+            }
+        }
+
+        return bridge;
     }
 
     internal static GamescopeGameWindowBridge? Discover(

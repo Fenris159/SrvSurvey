@@ -5,13 +5,13 @@ using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class OverlayLayoutSettingsViewModel : INotifyPropertyChanged
+public sealed class OverlayLayoutSettingsViewModel : WorkspaceObservable
 {
     private readonly LegacyOverlayLayoutStore store;
     private readonly LegacyOverlayLayout activeLayout;
-    private readonly DelegateCommand saveCommand;
-    private readonly DelegateCommand resetSelectedCommand;
-    private readonly DelegateCommand recoverCommand;
+    private readonly WorkspaceCommand saveCommand;
+    private readonly WorkspaceCommand resetSelectedCommand;
+    private readonly WorkspaceCommand recoverCommand;
     private OverlayPlacementEditorViewModel? selectedOverlay;
     private string statusMessage = string.Empty;
     private bool hasLoadError;
@@ -20,17 +20,19 @@ public sealed class OverlayLayoutSettingsViewModel : INotifyPropertyChanged
     {
         this.store = store ?? throw new ArgumentNullException(nameof(store));
         this.activeLayout = activeLayout ?? throw new ArgumentNullException(nameof(activeLayout));
-        recoverCommand = new DelegateCommand(RecoverLayout, () => hasLoadError);
+        recoverCommand = new WorkspaceCommand(RecoverLayout, () => hasLoadError, guardExecute: false);
         RecoverCommand = recoverCommand;
-        saveCommand = new DelegateCommand(Save, () => IsDirty && !hasLoadError);
-        resetSelectedCommand = new DelegateCommand(ResetSelected, () => SelectedOverlay is not null);
-        ReloadCommand = new DelegateCommand(Reload);
+        saveCommand = new WorkspaceCommand(Save, () => IsDirty && !hasLoadError, guardExecute: false);
+        resetSelectedCommand = new WorkspaceCommand(
+            ResetSelected,
+            () => SelectedOverlay is not null,
+            guardExecute: false
+        );
+        ReloadCommand = new WorkspaceCommand(Reload, guardExecute: false);
         SaveCommand = saveCommand;
         ResetSelectedCommand = resetSelectedCommand;
         Reload();
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public IReadOnlyList<OverlayPlacementEditorViewModel> Overlays { get; private set; } = [];
 
@@ -41,7 +43,7 @@ public sealed class OverlayLayoutSettingsViewModel : INotifyPropertyChanged
         {
             if (SetField(ref selectedOverlay, value))
             {
-                resetSelectedCommand.RaiseCanExecuteChanged();
+                resetSelectedCommand.Refresh();
             }
         }
     }
@@ -119,7 +121,7 @@ public sealed class OverlayLayoutSettingsViewModel : INotifyPropertyChanged
         LegacyOverlayLayout layout = store.Load();
         hasLoadError = layout.Error is not null;
         OnPropertyChanged(nameof(CanRecoverLayout));
-        recoverCommand.RaiseCanExecuteChanged();
+        recoverCommand.Refresh();
         double inheritedOpacity = (layout.DefaultOpacity ?? 1d) * 100d;
         Overlays = OverlayLayoutCatalog
             .Supported.Select(definition => new OverlayPlacementEditorViewModel(
@@ -196,38 +198,7 @@ public sealed class OverlayLayoutSettingsViewModel : INotifyPropertyChanged
     private void OnEditorChanged()
     {
         OnPropertyChanged(nameof(IsDirty));
-        saveCommand.RaiseCanExecuteChanged();
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class DelegateCommand(Action execute, Func<bool>? canExecute = null) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute?.Invoke() ?? true;
-
-        public void Execute(object? parameter) => execute();
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
+        saveCommand.Refresh();
     }
 }
 

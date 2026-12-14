@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Quests;
 
@@ -505,11 +506,7 @@ public sealed class LegacyQuestStateStore
 
     private static void ValidateFrontierId(string frontierId)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(frontierId);
-        if (ContainsPathSeparator(frontierId))
-        {
-            throw new ArgumentException("The Frontier ID cannot contain path separators.", nameof(frontierId));
-        }
+        StoragePathGuard.ValidateFrontierId(frontierId);
     }
 
     private static void ValidateProgressIdentity(RavenCommanderQuest progress)

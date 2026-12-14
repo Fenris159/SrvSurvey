@@ -119,10 +119,14 @@ public sealed class EliteGameProcessDetectorTests : IDisposable
         WriteProcess(proc, "202", "wine64-preloade", "\"C:\\Program Files (x86)\\Steam\\EliteDangerous64.exe\" /vr\0");
         WriteProcess(proc, "203", "EDLaunch.exe", "C:\\Steam\\EDLaunch.exe\0");
 
-        var detector = new EliteGameProcessDetector(() => true, proc);
+        var clock = new AdjustableTimeProvider();
+        var detector = new EliteGameProcessDetector(() => true, proc, timeProvider: clock);
         Assert.Equal(2, detector.TryGetRunningProcessCount());
 
         Directory.Delete(Path.Combine(proc, "202"), recursive: true);
+        // Cached within the 1s TTL, then refreshes once TTL expires.
+        Assert.Equal(2, detector.TryGetRunningProcessCount());
+        clock.Advance(TimeSpan.FromSeconds(2));
         Assert.Equal(1, detector.TryGetRunningProcessCount());
 
         Assert.Null(

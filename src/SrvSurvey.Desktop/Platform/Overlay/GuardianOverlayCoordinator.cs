@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
@@ -6,55 +5,69 @@ using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
-public sealed class GuardianOverlayCoordinator : IDisposable
+public sealed class GuardianOverlayCoordinator : PassiveOverlayCoordinatorBase
 {
     private const string GuardianPlotterName = "PlotGuardians";
 
     private readonly GuardianViewModel guardian;
     private readonly GuardianOverlayViewModel viewModel;
     private readonly OverlayPresentationSession presentationSession;
-    private readonly IOverlayPlatformService zoomPlatform;
+    private readonly OverlayWindowRegistry windowRegistry;
+    private readonly AuxiliaryZoomOverlayHost zoomHost;
     private readonly HostedOverlayWindow liveSiteWindow;
     private readonly HostedOverlayWindow guardianStatusWindow;
     private readonly HostedOverlayWindow systemSummaryWindow;
     private readonly HostedOverlayWindow ramTahWindow;
-    private GuardianZoomOverlayWindow? zoomWindow;
-    private bool zoomOverlayUnavailable;
-    private bool isSuppressed;
-    private bool disposed;
+    private bool isSynchronizingIntent;
 
     public GuardianOverlayCoordinator(GuardianViewModel guardian, OverlayPresentationSession presentationSession)
     {
         this.guardian = guardian ?? throw new ArgumentNullException(nameof(guardian));
         this.presentationSession = presentationSession ?? throw new ArgumentNullException(nameof(presentationSession));
-        zoomPlatform = presentationSession.CreatePlatformService();
-        liveSiteWindow = HostWindow(
+        windowRegistry = presentationSession.WindowRegistry;
+        liveSiteWindow = HostGuardianWindow(
             GuardianPlotterName,
             model => new GuardianOverlayWindow(model),
             (gameBounds, windowSize) => OverlayWindowPlacement.BottomRight(gameBounds, windowSize, 20),
-            OnTick
+            OnTick,
+            () => false
         );
-        guardianStatusWindow = HostWindow(
+        zoomHost = new AuxiliaryZoomOverlayHost(
+            presentationSession,
+            liveSiteWindow,
+            GuardianPlotterName,
+            () => new GuardianZoomOverlayWindow(new GuardianZoomOverlayViewModel(zoomIn => AdjustZoom(zoomIn))),
+            PositionZoomWindow,
+            showOwnedByHost: false
+        );
+        guardianStatusWindow = HostGuardianWindow(
             "PlotGuardianStatus",
             model => new GuardianStatusOverlayWindow(model),
             (gameBounds, windowSize) => OverlayWindowPlacement.TopCenter(gameBounds, windowSize, 8)
         );
-        systemSummaryWindow = HostWindow(
+        systemSummaryWindow = HostGuardianWindow(
             "PlotGuardianSystem",
             model => new GuardianSystemOverlayWindow(model),
             (gameBounds, _) => new PixelPoint(gameBounds.X + 10, gameBounds.Y + 8)
         );
-        ramTahWindow = HostWindow(
+        ramTahWindow = HostGuardianWindow(
             "PlotRamTah",
             model => new RamTahOverlayWindow(model),
             (gameBounds, windowSize) => OverlayWindowPlacement.MiddleRight(gameBounds, windowSize, 8)
         );
         viewModel = new GuardianOverlayViewModel(guardian, liveSiteWindow.Capabilities);
-        liveSiteWindow.VisibilityChanged += OnLiveSiteVisibilityChanged;
-        guardianStatusWindow.VisibilityChanged += OnHostedVisibilityChanged;
-        systemSummaryWindow.VisibilityChanged += OnHostedVisibilityChanged;
-        ramTahWindow.VisibilityChanged += OnHostedVisibilityChanged;
-        this.guardian.PropertyChanged += OnGuardianPropertyChanged;
+        ObserveProperties(
+            this.guardian,
+            static name =>
+                name
+                    is nameof(GuardianViewModel.HasActiveSite)
+                        or nameof(GuardianViewModel.EnableGuardianSites)
+                        or nameof(GuardianViewModel.ShouldShowLiveSiteOverlay)
+                        or nameof(GuardianViewModel.ShouldShowGuardianStatusOverlay)
+                        or nameof(GuardianViewModel.ShouldShowGuardianSystemSummary)
+                        or nameof(GuardianViewModel.ShouldShowRamTahOverlay)
+        );
+        windowRegistry.Changed += OnWindowRegistryChanged;
         SynchronizeIntent();
     }
 
@@ -72,38 +85,13 @@ public sealed class GuardianOverlayCoordinator : IDisposable
 
     public string PlatformStatus => liveSiteWindow.Capabilities.StatusText;
 
-    public bool IsSuppressed => isSuppressed;
+    public void ToggleVisibility() => SetSuppressed(!IsSuppressed);
 
-    public void ToggleVisibility()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        isSuppressed = !isSuppressed;
-        SynchronizeIntent();
-    }
-
-    public void SetSuppressed(bool value)
-    {
-        if (disposed || value == isSuppressed)
-        {
-            return;
-        }
-
-        isSuppressed = value;
-        SynchronizeIntent();
-    }
-
-    public bool AdjustZoom(bool zoomIn)
-    {
-        return !disposed && IsLiveSiteVisible && guardian.AdjustMapZoom(zoomIn);
-    }
+    public bool AdjustZoom(bool zoomIn) => !IsDisposed && IsLiveSiteVisible && guardian.AdjustMapZoom(zoomIn);
 
     public bool ResetZoom()
     {
-        if (disposed || !IsLiveSiteVisible)
+        if (IsDisposed || !IsLiveSiteVisible)
         {
             return false;
         }
@@ -112,35 +100,57 @@ public sealed class GuardianOverlayCoordinator : IDisposable
         return true;
     }
 
-    public void Dispose()
+    protected override void OnDisposing()
     {
-        if (disposed)
-        {
-            return;
-        }
-
-        disposed = true;
-        guardian.PropertyChanged -= OnGuardianPropertyChanged;
-        liveSiteWindow.VisibilityChanged -= OnLiveSiteVisibilityChanged;
-        guardianStatusWindow.VisibilityChanged -= OnHostedVisibilityChanged;
-        systemSummaryWindow.VisibilityChanged -= OnHostedVisibilityChanged;
-        ramTahWindow.VisibilityChanged -= OnHostedVisibilityChanged;
-        CloseZoomWindow();
-        liveSiteWindow.Dispose();
-        guardianStatusWindow.Dispose();
-        systemSummaryWindow.Dispose();
-        ramTahWindow.Dispose();
-        zoomPlatform.Dispose();
+        windowRegistry.Changed -= OnWindowRegistryChanged;
+        zoomHost.Dispose();
     }
 
-    private HostedOverlayWindow HostWindow(
+    protected override void SynchronizeIntentCore()
+    {
+        isSynchronizingIntent = true;
+        try
+        {
+            liveSiteWindow.Reconcile(!IsSuppressed && guardian.ShouldShowLiveSiteOverlay);
+            zoomHost.Synchronize();
+            guardianStatusWindow.Reconcile(
+                !IsSuppressed
+                    && guardian.ShouldShowGuardianStatusOverlay
+                    && windowRegistry.ShouldHost("PlotGuardianStatus")
+            );
+            systemSummaryWindow.Reconcile(
+                !IsSuppressed
+                    && guardian.ShouldShowGuardianSystemSummary
+                    && windowRegistry.ShouldHost("PlotGuardianSystem")
+            );
+            ramTahWindow.Reconcile(!IsSuppressed && guardian.ShouldShowRamTahOverlay);
+        }
+        finally
+        {
+            isSynchronizingIntent = false;
+        }
+    }
+
+    protected override void OnHostedVisibilityChanged(object? sender, EventArgs eventArgs)
+    {
+        if (ReferenceEquals(sender, liveSiteWindow))
+        {
+            zoomHost.Synchronize();
+        }
+
+        VisibilityChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private HostedOverlayWindow HostGuardianWindow(
         string plotterName,
         Func<GuardianOverlayViewModel, Window> createWindow,
         Func<PixelRect, PixelSize, PixelPoint> fallbackPlacement,
-        Action? tick = null
+        Action? tick = null,
+        Func<bool>? shouldTick = null
     )
     {
-        return presentationSession.HostPassiveWindow(
+        return HostWindow(
+            presentationSession,
             new PassiveOverlayWindowDefinition(
                 plotterName,
                 _ => createWindow(viewModel),
@@ -149,131 +159,34 @@ public sealed class GuardianOverlayCoordinator : IDisposable
             )
             {
                 Tick = tick,
-            }
+                ShouldTick = shouldTick,
+            },
+            forwardVisibility: true
         );
     }
 
-    private void OnTick()
+    private void OnWindowRegistryChanged(object? sender, EventArgs eventArgs)
     {
-        guardian.UpdateOverlayAnimation(DateTimeOffset.UtcNow);
-        SynchronizeIntent();
-    }
-
-    private void OnGuardianPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-    {
-        if (
-            eventArgs.PropertyName
-            is nameof(GuardianViewModel.HasActiveSite)
-                or nameof(GuardianViewModel.EnableGuardianSites)
-                or nameof(GuardianViewModel.ShouldShowLiveSiteOverlay)
-                or nameof(GuardianViewModel.ShouldShowGuardianStatusOverlay)
-                or nameof(GuardianViewModel.ShouldShowGuardianSystemSummary)
-                or nameof(GuardianViewModel.ShouldShowRamTahOverlay)
-        )
+        if (!isSynchronizingIntent)
         {
             SynchronizeIntent();
         }
     }
 
-    private void SynchronizeIntent()
+    private void OnTick()
     {
-        if (disposed)
-        {
-            return;
-        }
-
-        OverlayWindowRegistry registry = presentationSession.WindowRegistry;
-        liveSiteWindow.Reconcile(!isSuppressed && guardian.ShouldShowLiveSiteOverlay);
-        SynchronizeZoomWindow();
-        guardianStatusWindow.Reconcile(
-            !isSuppressed && guardian.ShouldShowGuardianStatusOverlay && registry.ShouldHost("PlotGuardianStatus")
-        );
-        systemSummaryWindow.Reconcile(
-            !isSuppressed && guardian.ShouldShowGuardianSystemSummary && registry.ShouldHost("PlotGuardianSystem")
-        );
-        ramTahWindow.Reconcile(!isSuppressed && guardian.ShouldShowRamTahOverlay);
+        guardian.UpdateOverlayAnimation(DateTimeOffset.UtcNow);
+        zoomHost.Synchronize();
     }
 
-    private void OnLiveSiteVisibilityChanged(object? sender, EventArgs eventArgs)
-    {
-        SynchronizeZoomWindow();
-        VisibilityChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    private void OnHostedVisibilityChanged(object? sender, EventArgs eventArgs)
-    {
-        VisibilityChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    private void SynchronizeZoomWindow()
-    {
-        if (
-            disposed
-            || presentationSession.UsesOffscreenVrPresentation
-            || !liveSiteWindow.IsVisible
-            || zoomOverlayUnavailable
-        )
-        {
-            CloseZoomWindow();
-            return;
-        }
-
-        if (zoomWindow is not null)
-        {
-            PositionZoomWindow(zoomWindow);
-            return;
-        }
-
-        var overlay = new GuardianZoomOverlayWindow(new GuardianZoomOverlayViewModel(zoomIn => AdjustZoom(zoomIn)));
-        OverlayThemeResources.Apply(overlay);
-        presentationSession.ConfigureAuxiliaryWindow(overlay, GuardianPlotterName);
-        overlay.Opened += OnZoomWindowOpened;
-        overlay.Closed += OnZoomWindowClosed;
-        zoomWindow = overlay;
-        overlay.Show();
-    }
-
-    private void OnZoomWindowOpened(object? sender, EventArgs eventArgs)
-    {
-        if (sender is not GuardianZoomOverlayWindow opened || !ReferenceEquals(zoomWindow, opened))
-        {
-            return;
-        }
-
-        PositionZoomWindow(opened);
-        OverlayPreparationResult preparation = zoomPlatform.PreparePassiveWindow(opened);
-        if (!preparation.IsClickThrough)
-        {
-            zoomOverlayUnavailable = true;
-            CloseZoomWindow();
-            return;
-        }
-
-        OverlayInteractionResult interaction = zoomPlatform.SetInteractive(opened, interactive: true);
-        if (!interaction.IsPrepared || !interaction.IsInteractive)
-        {
-            zoomOverlayUnavailable = true;
-            CloseZoomWindow();
-        }
-    }
-
-    private void OnZoomWindowClosed(object? sender, EventArgs eventArgs)
-    {
-        if (sender is GuardianZoomOverlayWindow closed && ReferenceEquals(zoomWindow, closed))
-        {
-            zoomWindow = null;
-        }
-    }
-
-    private void PositionZoomWindow(Window window)
+    private void PositionZoomWindow(Window window, Window siteWindow)
     {
         PixelRect gameBounds = liveSiteWindow.GameWindow.ClientBounds;
-        Window? siteWindow = liveSiteWindow.CurrentWindow;
         Screen? screen =
-            siteWindow?.Screens.ScreenFromBounds(gameBounds)
+            siteWindow.Screens.ScreenFromBounds(gameBounds)
             ?? window.Screens.ScreenFromBounds(gameBounds)
             ?? window.Screens.Primary;
-        if (siteWindow is null || screen is null)
+        if (screen is null)
         {
             return;
         }
@@ -296,19 +209,5 @@ public sealed class GuardianOverlayCoordinator : IDisposable
         {
             window.Position = position;
         }
-    }
-
-    private void CloseZoomWindow()
-    {
-        GuardianZoomOverlayWindow? closing = zoomWindow;
-        if (closing is null)
-        {
-            return;
-        }
-
-        zoomWindow = null;
-        closing.Opened -= OnZoomWindowOpened;
-        closing.Closed -= OnZoomWindowClosed;
-        closing.Close();
     }
 }

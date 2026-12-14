@@ -14,11 +14,12 @@ public sealed class GuardianGestureSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public GuardianGesturePreferences Load()
-    {
-        var settings = documentStore.Load()["GuardianGestures"] as JsonObject;
-        return new GuardianGesturePreferences(GetTrigger(settings), GetDuration(settings));
-    }
+    public GuardianGesturePreferences Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, "GuardianGestures");
+            return new GuardianGesturePreferences(GetTrigger(settings), GetDuration(settings));
+        });
 
     public void Save(GuardianGesturePreferences preferences)
     {
@@ -27,14 +28,7 @@ public sealed class GuardianGestureSettingsStore
         int duration = NormalizeDuration(preferences.BlinkDurationMilliseconds);
         documentStore.Update(root =>
         {
-            root["Version"] = 1;
-            var settings = root["GuardianGestures"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["GuardianGestures"] = settings;
-            }
-
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "GuardianGestures");
             settings["BlinkTrigger"] = (uint)trigger;
             settings["BlinkDurationMilliseconds"] = duration;
         });

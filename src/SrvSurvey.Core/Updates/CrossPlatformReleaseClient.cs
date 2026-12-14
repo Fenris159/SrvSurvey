@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using SrvSurvey.Core.Network;
 
 namespace SrvSurvey.Core.Updates;
 
@@ -87,7 +88,13 @@ public sealed class CrossPlatformReleaseClient : ICrossPlatformReleaseClient
                 .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
                 .ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
-            byte[] bytes = await ReadBoundedAsync(response.Content, MaximumReleaseApiBytes, pageUri, cancellationToken)
+            byte[] bytes = await BoundedHttpContent
+                .ReadBytesAsync(
+                    response.Content,
+                    MaximumReleaseApiBytes,
+                    $"The update response ({pageUri})",
+                    cancellationToken
+                )
                 .ConfigureAwait(false);
             ReleasePage parsed = ParseReleasePage(bytes, channel);
             releaseCount += parsed.ReleaseCount;
@@ -121,10 +128,11 @@ public sealed class CrossPlatformReleaseClient : ICrossPlatformReleaseClient
             .SendAsync(indexRequest, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
         indexResponse.EnsureSuccessStatusCode();
-        byte[] indexBytes = await ReadBoundedAsync(
+        byte[] indexBytes = await BoundedHttpContent
+            .ReadBytesAsync(
                 indexResponse.Content,
                 MaximumReleaseIndexBytes,
-                indexAsset.DownloadUri,
+                $"The update response ({indexAsset.DownloadUri})",
                 cancellationToken
             )
             .ConfigureAwait(false);
@@ -443,41 +451,6 @@ public sealed class CrossPlatformReleaseClient : ICrossPlatformReleaseClient
             sha256,
             matchingAssets[0].DownloadUri
         );
-    }
-
-    private static async Task<byte[]> ReadBoundedAsync(
-        HttpContent content,
-        int maximumBytes,
-        Uri uri,
-        CancellationToken cancellationToken
-    )
-    {
-        long? contentLength = content.Headers.ContentLength;
-        if (contentLength.HasValue && contentLength.Value > maximumBytes)
-        {
-            throw new InvalidDataException($"The update response exceeded {maximumBytes:N0} bytes: {uri}");
-        }
-
-        await using Stream input = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        using var output = new MemoryStream();
-        byte[] buffer = new byte[16 * 1024];
-        while (true)
-        {
-            int read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
-            if (read == 0)
-            {
-                break;
-            }
-
-            if (output.Length + read > maximumBytes)
-            {
-                throw new InvalidDataException($"The update response exceeded {maximumBytes:N0} bytes: {uri}");
-            }
-
-            await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-        }
-
-        return output.ToArray();
     }
 
     private static HttpRequestMessage CreateGitHubRequest(Uri uri)

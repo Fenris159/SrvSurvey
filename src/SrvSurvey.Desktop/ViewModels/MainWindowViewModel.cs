@@ -18,7 +18,6 @@ using SrvSurvey.Core.Guardian;
 using SrvSurvey.Core.Inara;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Journeys;
-using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Network;
 using SrvSurvey.Core.Quests;
@@ -46,6 +45,8 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
 
     private static readonly TimeSpan DefaultSystemBodyDataRetryDelay = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan MaximumSystemBodyDataRetryDelay = TimeSpan.FromMinutes(4);
+    private static readonly TimeSpan DefaultMonitorPollingInterval = TimeSpan.FromMilliseconds(250);
+    private static readonly TimeSpan MaximumIdleMonitorPollingInterval = TimeSpan.FromSeconds(3);
     private const int MaximumSystemBodyDataRetryAttempts = 3;
 
     private const string Unavailable = "—";
@@ -71,17 +72,11 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
 
     private readonly JournalFolderResolution folderResolution;
     private readonly JournalDirectoryMonitor? journalMonitor;
-    private readonly JournalSourceRegistry journalSources;
-    private readonly CommanderClaimRegistry commanderClaims;
     private readonly JournalProjectionState projectionState = new();
     private readonly JournalProjection journalProjections;
+    private readonly MainWindowViewModelConstructionRollback ownedCleanup;
+    private readonly Lazy<GuidesViewModel> guides = new(() => new GuidesViewModel(GuideCatalog.Create()));
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Usage",
-        "CA2213:Disposable fields should be disposed",
-        Justification = "DisposeAsync releases this store through the failure-isolating cleanup helper."
-    )]
-    private readonly CompanionTimelineStore companionTimelineStore;
     private JournalSessionState journalState => projectionState.Session;
     private ExplorationState explorationState => projectionState.Exploration;
     private ExobiologyState exobiologyState => projectionState.Exobiology;
@@ -96,10 +91,14 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
     private readonly TimeSpan idleHousekeepingInterval;
     private CargoInventoryState cargoInventoryState => projectionState.CargoInventory;
     private readonly FirstFootfallInferenceSettingsStore firstFootfallInferenceSettingsStore;
-    private readonly IFirstFootfallInferenceService firstFootfallInferenceService;
-    // DisposeAsync releases these owned resources through failure-isolating
-    // helpers. The analyzers cannot follow the delegated cleanup calls.
+    // DisposeAsync releases these owned resources through ownedCleanup.
+    // The analyzers cannot follow the delegated cleanup stack.
 #pragma warning disable CA2213, S2930
+    private readonly JournalSourceRegistry journalSources;
+    private readonly CommanderClaimRegistry commanderClaims;
+    private readonly CompanionTimelineStore companionTimelineStore;
+    private readonly IFirstFootfallInferenceService firstFootfallInferenceService;
+    private bool firstFootfallDisposed;
     private readonly CancellationTokenSource firstFootfallInferenceCancellation = new();
     private readonly SemaphoreSlim journalUpdateGate = new(1, 1);
     private readonly Lock journalUpdateLifetime = new();
@@ -116,6 +115,9 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
     private readonly PriorScansPanelAvailabilityBinding priorScansPanelAvailability;
     private readonly BoxelSearchSession boxelSearchSession;
     private readonly BoxelSurveyStatsCoordinator boxelSurveyStats;
+    private readonly FallbackSystemNameSuggestionClient boxelNameSuggestions;
+    private readonly QuestRuntimeCoordinator questRuntimeCoordinator;
+    private readonly HttpClient? visitedStarsHttpClient;
 #pragma warning restore CA2213, S2930
     private readonly GreenGasGiantPublicationCoordinator greenGasGiantPublicationCoordinator;
     private readonly IEddnPublisher eddnPublisher;
@@ -125,26 +127,21 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
     private readonly IEdsmPublisher edsmPublisher;
     private readonly RavenThemeService? themeService;
     private readonly LegacyProfileImporter profileImporter;
-
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Usage",
-        "CA2213:Disposable fields should be disposed",
-        Justification = "DisposeAsync awaits this coordinator through the failure-isolating cleanup helper."
-    )]
-    private readonly QuestRuntimeCoordinator questRuntimeCoordinator;
+    private readonly Func<IReadOnlyList<string>> profileJournalDirectories;
+    private readonly CommanderProfileCatalog sharedCommanderProfileCatalog;
+    private readonly CommanderProfileCatalog availableJournalsCommanderCatalog;
     private readonly QuestSettingsStore questSettingsStore;
-    private readonly HttpClient? visitedStarsHttpClient;
     private readonly ApplicationLogService? applicationLogService;
     private Func<DirectoryInfo, Task<bool>>? journalCommandDirectoryLauncher;
     private Func<Task>? journalCommandShutdownRequester;
     private Func<string, Task>? journalCommandClipboardWriter;
-    private readonly AsyncCommand importLegacyProfileCommand;
-    private readonly AsyncCommand resetExplorationCommand;
-    private readonly AsyncCommand cancelResetExplorationCommand;
-    private readonly AsyncCommand resetExobiologyCommand;
-    private readonly AsyncCommand cancelResetExobiologyCommand;
-    private readonly AsyncCommand clearSurfaceTrackersCommand;
-    private readonly AsyncCommand toggleFirstFootfallCommand;
+    private readonly WorkspaceAsyncCommand importLegacyProfileCommand;
+    private readonly WorkspaceAsyncCommand resetExplorationCommand;
+    private readonly WorkspaceAsyncCommand cancelResetExplorationCommand;
+    private readonly WorkspaceAsyncCommand resetExobiologyCommand;
+    private readonly WorkspaceAsyncCommand cancelResetExobiologyCommand;
+    private readonly WorkspaceAsyncCommand clearSurfaceTrackersCommand;
+    private readonly WorkspaceAsyncCommand toggleFirstFootfallCommand;
     private bool isBusy;
     private bool isImportingProfile;
     private bool acceptsProfileImportProgress;
@@ -204,11 +201,14 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
     private bool isProfileSelected;
     private bool isSidebarCollapsed;
     private ThemeOptionViewModel selectedTheme;
+    private IReadOnlyList<LegacyProfileOptionViewModel>? legacyProfiles;
+    private bool legacyProfilesDiscovered;
+    private bool legacyProfileSourceExplicit;
     private LegacyProfileOptionViewModel? selectedLegacyProfile;
-    private string legacyProfileSourcePath;
+    private string legacyProfileSourcePath = string.Empty;
     private ProfileImportSource profileImportSource = new(string.Empty, ProfileImportSourceKind.Legacy, null);
-    private bool canRetryProfileRecovery;
-    private string profileStatusMessage;
+    private bool? canRetryProfileRecovery;
+    private string? profileStatusMessage;
     private string settingsLinkStatusMessage = string.Empty;
     private string questStatusMessage = "Quests are disabled.";
     private string? surveyCodexFrontierId;
@@ -256,7 +256,6 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
     private string? blockedUnboundFrontierId;
     private bool automaticCommanderSwitchRequested;
     private bool profileSyncDetached;
-    private readonly FallbackSystemNameSuggestionClient boxelNameSuggestions;
 
     public MainWindowViewModel(string? configuredJournalDirectory)
         : this(configuredJournalDirectory, new MainWindowViewModelConstructionContext()) { }
@@ -273,72 +272,32 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         MainWindowExplorationInputs exploration = construction.Exploration;
         MainWindowTravelInputs travel = construction.Travel;
         MainWindowOnlineInputs online = construction.Online;
-        // Locals that would shadow instance fields use a resolved* prefix (S1117).
-        RavenThemeService? resolvedThemeService = foundation.ThemeService;
-        AppDataPaths? appDataPaths = foundation.AppDataPaths;
-        IBoxelSystemResolver? boxelSystemResolver = exploration.BoxelSystemResolver;
-        GlobalInputSettingsViewModel? inputSettings = foundation.InputSettings;
-        GuardianOverlaySettingsStore? guardianOverlaySettingsStore = overlay.GuardianOverlaySettingsStore;
-        StationInfoSettingsStore? stationInfoSettingsStore = travel.StationInfoSettingsStore;
-        HumanSiteSettingsStore? humanSiteSettingsStore = exploration.HumanSiteSettingsStore;
-        ApplicationLogService? resolvedApplicationLogService = foundation.ApplicationLogService;
-        LegacyOverlayLayoutStore? overlayLayoutStore = overlay.OverlayLayoutStore;
-        LegacyOverlayLayout? overlayLayout = overlay.OverlayLayout;
-        IScreenshotProcessingService? screenshotProcessingService = overlay.ScreenshotProcessingService;
-        string? targetFrontierId = foundation.TargetFrontierId;
-        IGameWindowSwitcher? gameWindowSwitcher = travel.GameWindowSwitcher;
-        GreenGasGiantPublicationCoordinator? resolvedGreenGasGiantPublicationCoordinator =
-            online.GreenGasGiantPublicationCoordinator;
-        DesktopBehaviorSettingsStore? desktopBehaviorSettingsStore = overlay.DesktopBehaviorSettingsStore;
-        CommanderPreferenceSettingsStore? commanderPreferenceSettingsStore =
-            foundation.CommanderPreferenceSettingsStore;
-        bool commanderPreferenceCommandLineOverride = foundation.CommanderPreferenceCommandLineOverride;
-        string? commanderPreferenceInitialStatus = foundation.CommanderPreferenceInitialStatus;
-        IFirstFootfallInferenceService? resolvedFirstFootfallInferenceService =
-            exploration.FirstFootfallInferenceService;
-        OverlayThemeSettingsViewModel? overlayThemeSettings = overlay.OverlayThemeSettings;
-        OverlayInteractionViewModel? overlayInteraction = overlay.OverlayInteraction;
-        ICanonnHumanSiteClient? canonnHumanSiteClient = online.CanonnHumanSiteClient;
-        ICanonnHumanSitePublisher? canonnHumanSitePublisher = online.CanonnHumanSitePublisher;
-        IEdAstroPublisher? resolvedEdAstroPublisher = online.EdAstroPublisher;
-        IEddnPublisher? resolvedEddnPublisher = online.EddnPublisher;
-        IVoxStellarPublisher? resolvedVoxStellarPublisher = online.VoxStellarPublisher;
-        ISystemBodyDataClient? resolvedSystemBodyDataClient = exploration.SystemBodyDataClient;
-        IInaraPublisher? resolvedInaraPublisher = online.InaraPublisher;
-        IEdsmPublisher? resolvedEdsmPublisher = online.EdsmPublisher;
-        CommanderProfileViewModel? frontierProfile = foundation.FrontierProfile;
         HttpClient? externalNetworkClient = foundation.ExternalNetworkClient;
 
-        var rollback = new MainWindowViewModelConstructionRollback(resolvedApplicationLogService);
-        rollback.Add(firstFootfallInferenceCancellation.Dispose);
-        rollback.Add(journalUpdateGate.Dispose);
-        rollback.Add(frontierProfile);
-        rollback.Add(overlayInteraction);
-        rollback.Add(resolvedFirstFootfallInferenceService);
-        var gameWindowOwnership = new MainWindowViewModelConstructionOwnership<IGameWindowSwitcher>(gameWindowSwitcher);
-        rollback.Add(gameWindowOwnership);
-        var commanderClaimOwnership = new MainWindowViewModelConstructionOwnership<CommanderClaimLease>(
-            foundation.CommanderClaimLease
-        );
-        rollback.Add(commanderClaimOwnership);
-        rollback.Add(resolvedInaraPublisher);
-        rollback.Add(resolvedEdsmPublisher);
-        rollback.Add(resolvedEddnPublisher as IDisposable);
-        rollback.Add(resolvedEdAstroPublisher);
-        rollback.Add(resolvedVoxStellarPublisher as IDisposable);
+        ownedCleanup = new MainWindowViewModelConstructionRollback(foundation.ApplicationLogService);
+        ownedCleanup.Add(firstFootfallInferenceCancellation.Dispose);
+        ownedCleanup.Add(journalUpdateGate.Dispose);
+        ownedCleanup.Add(foundation.FrontierProfile);
+        ownedCleanup.Add(overlay.OverlayInteraction);
+        ownedCleanup.Add(() => DisposeProvidedFirstFootfall(exploration.FirstFootfallInferenceService));
+        IGameWindowSwitcher? pendingGameWindowSwitcher = travel.GameWindowSwitcher;
+        ownedCleanup.Add(() => pendingGameWindowSwitcher?.Dispose());
+        CommanderClaimLease? pendingCommanderClaim = foundation.CommanderClaimLease;
+        ownedCleanup.Add(() => pendingCommanderClaim?.Dispose());
+        RegisterProvidedOnlineCleanup(online);
 
         try
         {
-            this.themeService = resolvedThemeService;
-            this.profileImporter = new LegacyProfileImporter();
-            this.applicationLogService = resolvedApplicationLogService;
+            themeService = foundation.ThemeService;
+            profileImporter = new LegacyProfileImporter();
+            applicationLogService = foundation.ApplicationLogService;
             IsDiagnosticReplay = foundation.IsDiagnosticReplay;
             DiagnosticReplayStatus = foundation.DiagnosticReplayStatus ?? string.Empty;
-            AppDataPaths = appDataPaths ?? AppDataPaths.ResolveCurrent();
+            AppDataPaths = foundation.AppDataPaths ?? AppDataPaths.ResolveCurrent();
             journalSources = new JournalSourceRegistry(AppDataPaths.CacheDirectory);
-            rollback.Add(journalSources);
+            ownedCleanup.Add(journalSources);
             commanderClaims = new CommanderClaimRegistry(AppDataPaths.CacheDirectory);
-            rollback.Add(commanderClaims);
+            ownedCleanup.Add(commanderClaims);
             (AllowAutomaticCommanderSwitch, suppressInitialOtherCommanderSwitch) = ResolveAutomaticCommanderSwitchMode(
                 IsDiagnosticReplay,
                 foundation
@@ -352,30 +311,38 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 IsDiagnosticReplay,
                 allowPlatformJournalDiscovery
             );
-            Func<IReadOnlyList<string>> profileJournalDirectories = () =>
+            profileJournalDirectories = () =>
                 ResolveProfileJournalDirectories(
                     sharedJournalSettingsStore,
                     configuredJournalDirectory,
                     IsDiagnosticReplay,
                     allowPlatformJournalDiscovery
                 );
+            sharedCommanderProfileCatalog = new CommanderProfileCatalog(
+                AppDataPaths.DataDirectory,
+                profileJournalDirectories
+            );
+            availableJournalsCommanderCatalog = new CommanderProfileCatalog(
+                AppDataPaths.DataDirectory,
+                folderResolution.AvailablePaths
+            );
             idleHousekeepingInterval = foundation.IdleHousekeepingInterval ?? TimeSpan.FromSeconds(5);
             FrontierProfile =
-                frontierProfile
+                foundation.FrontierProfile
                 ?? new CommanderProfileViewModel(
                     foundation.FrontierAccountServiceFactory?.Invoke(AppDataPaths.DataDirectory)
                         ?? FrontierAccountService.CreateCurrent(AppDataPaths.DataDirectory),
                     communityGoalHistoryReader: CreateCommunityGoalHistoryReader(folderResolution),
-                    profileCatalog: new CommanderProfileCatalog(AppDataPaths.DataDirectory, profileJournalDirectories)
+                    profileCatalog: sharedCommanderProfileCatalog
                 );
-            rollback.AddIfCreated(frontierProfile, FrontierProfile);
+            ownedCleanup.AddIfCreated(foundation.FrontierProfile, FrontierProfile);
             LegacyReferenceCatalogLoadResult legacyReferences = LegacyReferenceCatalogLoader.Load(
                 AppDataPaths.DataDirectory
             );
             var regionalCodexCandidates = RegionalCodexCandidateCatalog.Load(AppDataPaths.DataDirectory);
             var knownSystems = KnownSystemAddressCatalog.Load(AppDataPaths.DataDirectory);
             AppendReferenceCatalogWarnings(
-                resolvedApplicationLogService,
+                applicationLogService,
                 legacyReferences.Warnings,
                 regionalCodexCandidates.Warnings,
                 knownSystems.Warnings
@@ -386,7 +353,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 new PublishedReferenceUpdateService(client: externalNetworkClient),
                 AppDataPaths.DataDirectory,
                 ReferenceDataStatus,
-                CreateReferenceUpdateLogger(resolvedApplicationLogService)
+                CreateReferenceUpdateLogger(applicationLogService)
             );
             Localization = new LocalizationViewModel(
                 new LocalizationSettingsStore(AppDataPaths.UiSettingsPath, AppDataPaths.OverlaySettingsDirectory)
@@ -396,38 +363,38 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 new DiscordCarrierWebhookClient(
                     externalNetworkClient,
                     imageCropper: DiscordCarrierImageProcessor.Crop,
-                    log: message => resolvedApplicationLogService?.Append(message)
+                    log: message => applicationLogService?.Append(message)
                 ),
                 () => !IsDiagnosticReplay,
-                log: message => resolvedApplicationLogService?.Append(message)
+                log: message => applicationLogService?.Append(message)
             );
-            rollback.Add(() => DiscordCarrierAnnouncements.DisposeAsync().AsTask().GetAwaiter().GetResult());
+            ownedCleanup.Add(DiscordCarrierAnnouncements.DisposeAsync);
             WaylandCapture = new WaylandCaptureSettingsViewModel(
                 AppDataPaths.DataDirectory,
                 !IsDiagnosticReplay && OperatingSystem.IsLinux() && GameScreenCapture.IsWaylandSession(),
-                message => resolvedApplicationLogService?.Append(message),
+                message => applicationLogService?.Append(message),
                 new WaylandCaptureSettingsStore(AppDataPaths.UiSettingsPath)
             );
 
             Uri? ravenServiceUri = new RavenServiceSettingsStore(AppDataPaths.UiSettingsPath).LoadServiceUri();
-            this.questSettingsStore = new QuestSettingsStore(AppDataPaths.UiSettingsPath);
-            this.questRuntimeCoordinator = new QuestRuntimeCoordinator(
+            questSettingsStore = new QuestSettingsStore(AppDataPaths.UiSettingsPath);
+            questRuntimeCoordinator = new QuestRuntimeCoordinator(
                 new LegacyQuestStateStore(AppDataPaths.DataDirectory),
                 new RavenQuestClient(httpClient: externalNetworkClient, serviceUri: ravenServiceUri),
-                message => resolvedApplicationLogService?.Append(message)
+                message => applicationLogService?.Append(message)
             );
-            rollback.Add(this.questRuntimeCoordinator.DisposeAsync);
-            QuestWorkspace = new QuestWorkspaceViewModel(this.questRuntimeCoordinator, this.questSettingsStore);
-            rollback.Add(QuestWorkspace.Dispose);
+            ownedCleanup.Add(questRuntimeCoordinator.DisposeAsync);
+            QuestWorkspace = new QuestWorkspaceViewModel(questRuntimeCoordinator, questSettingsStore);
+            ownedCleanup.Add(QuestWorkspace.Dispose);
             QuestIndicator = new QuestIndicatorViewModel();
-            this.questRuntimeCoordinator.Changed += OnQuestCoordinatorChanged;
-            rollback.Add(() => this.questRuntimeCoordinator.Changed -= OnQuestCoordinatorChanged);
+            questRuntimeCoordinator.Changed += OnQuestCoordinatorChanged;
+            ownedCleanup.Add(() => questRuntimeCoordinator.Changed -= OnQuestCoordinatorChanged);
             SystemNicknames = new SystemNicknameViewModel(
                 SystemNicknameCatalog.Load(AppDataPaths.DataDirectory),
                 new SystemNicknameSettingsStore(AppDataPaths.UiSettingsPath)
             );
-            DiagnosticsLog = new DiagnosticsLogViewModel(resolvedApplicationLogService);
-            rollback.Add(DiagnosticsLog.Dispose);
+            DiagnosticsLog = new DiagnosticsLogViewModel(applicationLogService);
+            ownedCleanup.Add(DiagnosticsLog.Dispose);
             ReleaseUpdates = new ReleaseUpdateViewModel(
                 new ReleaseUpdateService(
                     releaseClient: externalNetworkClient is null
@@ -441,7 +408,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             companionTimelineStore = new CompanionTimelineStore(
                 CompanionTimelineStore.ResolveDirectory(AppDataPaths.DataDirectory)
             );
-            rollback.Add(companionTimelineStore);
+            ownedCleanup.Add(companionTimelineStore);
             JournalHistory = new JournalHistoryViewModel(
                 ResolveJournalPathOrDefault(folderResolution, AppDataPaths.DataDirectory),
                 (typeof(MainWindowViewModel).Assembly.GetName().Version ?? new Version(0, 0)).ToString(),
@@ -449,7 +416,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 presentationSnapshotProvider: () =>
                     ReplayPresentationSnapshotStore.Capture(AppDataPaths, foundation.ReplayViewportProvider?.Invoke())
             );
-            rollback.Add(JournalHistory.Dispose);
+            ownedCleanup.Add(JournalHistory.Dispose);
             JournalSettings = new JournalSettingsViewModel(sharedJournalSettingsStore, configuredJournalDirectory);
             commanderProfileStore = new CommanderProfileStore(AppDataPaths.DataDirectory);
             ExplorationHistory = new ExplorationHistoryViewModel(
@@ -459,27 +426,27 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 logDiagnostic: message => applicationLogService?.Append(message)
             );
             ExplorationHistory.BalanceChanged += OnExplorationHistoryBalanceChanged;
-            rollback.Add(ExplorationHistory.DisposeAsync);
+            ownedCleanup.Add(ExplorationHistory.DisposeAsync);
+            ownedCleanup.Add(() => ExplorationHistory.BalanceChanged -= OnExplorationHistoryBalanceChanged);
             commanderCodexStore = new CommanderCodexStore(AppDataPaths.DataDirectory);
             commanderCodexJournalTracker = new CommanderCodexJournalTracker(commanderCodexStore);
-            this.systemScanPersistenceStore = new SystemScanPersistenceStore(AppDataPaths.DataDirectory);
+            systemScanPersistenceStore = new SystemScanPersistenceStore(AppDataPaths.DataDirectory);
             systemBodyDataRetryStore = new SystemBodyDataRetryStore(AppDataPaths.CacheDirectory);
-            this.systemBodyDataClient = resolvedSystemBodyDataClient;
+            systemBodyDataClient = exploration.SystemBodyDataClient;
             eliteGameProcessDetector = exploration.EliteGameProcessDetector ?? new EliteGameProcessDetector();
             systemBodyDataRetryDelay = exploration.SystemBodyDataRetryDelay ?? DefaultSystemBodyDataRetryDelay;
-            this.firstFootfallInferenceSettingsStore = new FirstFootfallInferenceSettingsStore(
-                AppDataPaths.UiSettingsPath
-            );
-            this.firstFootfallInferenceService =
-                resolvedFirstFootfallInferenceService ?? new UnavailableFirstFootfallInferenceService();
-            rollback.AddIfCreated(resolvedFirstFootfallInferenceService, this.firstFootfallInferenceService);
+            firstFootfallInferenceSettingsStore = new FirstFootfallInferenceSettingsStore(AppDataPaths.UiSettingsPath);
+            firstFootfallInferenceService =
+                exploration.FirstFootfallInferenceService ?? new UnavailableFirstFootfallInferenceService();
+            RegisterOwnedFirstFootfallCleanup(exploration.FirstFootfallInferenceService);
             construction.Checkpoint?.Invoke(MainWindowViewModelConstructionCheckpoint.FoundationReady);
             InputSettings =
-                inputSettings
+                foundation.InputSettings
                 ?? new GlobalInputSettingsViewModel(
                     new GlobalInputSettingsStore(AppDataPaths.UiSettingsPath),
                     OverlayPlatformCapabilities.DetectCurrent(),
-                    foundation.ControllerDeviceProvider
+                    foundation.ControllerDeviceProvider,
+                    deferControllerDiscovery: true
                 );
             OverlayPanelVisibility = new OverlayPanelVisibilityViewModel(
                 new OverlayPanelVisibilitySettingsStore(AppDataPaths.UiSettingsPath),
@@ -488,15 +455,16 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             OverlayExceptions = new OverlayExceptionsViewModel(
                 new OverlayVehicleSettingsStore(AppDataPaths.UiSettingsPath)
             );
-            IGameWindowSwitcher sharedGameWindowSwitcher = gameWindowSwitcher ?? GameWindowSwitcher.CreateCurrent();
-            gameWindowOwnership.Own(sharedGameWindowSwitcher);
+            IGameWindowSwitcher sharedGameWindowSwitcher =
+                pendingGameWindowSwitcher ?? GameWindowSwitcher.CreateCurrent();
+            pendingGameWindowSwitcher = sharedGameWindowSwitcher;
             DesktopBehavior = new DesktopBehaviorViewModel(
-                desktopBehaviorSettingsStore ?? new DesktopBehaviorSettingsStore(AppDataPaths.UiSettingsPath),
+                overlay.DesktopBehaviorSettingsStore ?? new DesktopBehaviorSettingsStore(AppDataPaths.UiSettingsPath),
                 sharedGameWindowSwitcher
             );
             LegacyOverlayLayoutStore sharedOverlayLayoutStore =
-                overlayLayoutStore ?? new LegacyOverlayLayoutStore(AppDataPaths.OverlaySettingsDirectory);
-            LegacyOverlayLayout activeOverlayLayout = overlayLayout ?? sharedOverlayLayoutStore.Load();
+                overlay.OverlayLayoutStore ?? new LegacyOverlayLayoutStore(AppDataPaths.OverlaySettingsDirectory);
+            LegacyOverlayLayout activeOverlayLayout = overlay.OverlayLayout ?? sharedOverlayLayoutStore.Load();
             OverlayLayout = new OverlayLayoutSettingsViewModel(sharedOverlayLayoutStore, activeOverlayLayout);
             OverlayScale = new OverlayScaleSettingsViewModel(
                 new OverlayScaleSettingsStore(AppDataPaths.UiSettingsPath),
@@ -506,9 +474,10 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 new OverlayBehaviorSettingsStore(AppDataPaths.UiSettingsPath)
             );
             OverlayInteraction =
-                overlayInteraction ?? new OverlayInteractionViewModel(OverlayPlatformCapabilities.DetectCurrent());
+                overlay.OverlayInteraction
+                ?? new OverlayInteractionViewModel(OverlayPlatformCapabilities.DetectCurrent());
             OverlayInteraction.OverlayBehavior = OverlayBehavior;
-            rollback.AddIfCreated(overlayInteraction, OverlayInteraction);
+            ownedCleanup.AddIfCreated(overlay.OverlayInteraction, OverlayInteraction);
             OverlayInteractionBinding = InputSettings.Bindings.Single(binding =>
                 binding.Definition.Action == GlobalInputAction.ToggleOverlayInteraction
             );
@@ -519,23 +488,23 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 binding.Definition.Action == GlobalInputAction.ToggleCollapseCoveredColonyGroups
             );
             OverlayTheme =
-                overlayThemeSettings
+                overlay.OverlayThemeSettings
                 ?? new OverlayThemeSettingsViewModel(
                     new LegacyOverlayThemeStore(Path.Combine(AppDataPaths.OverlaySettingsDirectory, "theme.json")),
                     new OverlayThemeStateStore(
                         Path.Combine(AppDataPaths.OverlaySettingsDirectory, "overlay-theme-states.json")
                     ),
-                    resolvedThemeService
+                    themeService
                 );
             ScreenshotProcessing = new ScreenshotProcessingViewModel(
                 new ScreenshotProcessingSettingsStore(AppDataPaths.UiSettingsPath),
-                screenshotProcessingService,
+                overlay.ScreenshotProcessingService,
                 ResolvePrimaryJournalPath(folderResolution),
                 AppDataPaths.ScreenshotQueueDirectory,
                 deferOutputInitialization: true,
                 timeProvider: overlay.ScreenshotTimeProvider
             );
-            ScreenshotProcessing.UseDiagnosticLog(message => resolvedApplicationLogService?.Append(message));
+            ScreenshotProcessing.UseDiagnosticLog(message => applicationLogService?.Append(message));
             construction.Checkpoint?.Invoke(MainWindowViewModelConstructionCheckpoint.OverlayReady);
             DockToDock = new DockToDockViewModel(
                 new DockToDockSettingsStore(AppDataPaths.UiSettingsPath),
@@ -554,83 +523,53 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             );
             NetworkPrivacy = new NetworkPrivacyViewModel(new NetworkPrivacySettingsStore(AppDataPaths.UiSettingsPath));
             Inara = new InaraSettingsViewModel(commanderProfileStore);
-            this.inaraPublisher =
-                resolvedInaraPublisher
-                ?? new InaraPublisher(
-                    PublicationSoftwareVersion,
-                    httpClient: externalNetworkClient,
-                    log: message => resolvedApplicationLogService?.Append(message),
-                    acceptedEventLog: new InaraAcceptedEventLog(
-                        Path.Combine(AppDataPaths.DataDirectory, "logs", "inara-accepted.txt")
-                    ),
-                    outboxDirectory: JournalUploadStorageDirectory
-                );
-            rollback.AddIfCreated(resolvedInaraPublisher, this.inaraPublisher);
-            this.inaraPublisher.SetUploadPrivacy(NetworkPrivacy.UploadPrivacy);
+            inaraPublisher = CreateInaraPublisher(online.InaraPublisher, externalNetworkClient);
+            inaraPublisher.SetUploadPrivacy(NetworkPrivacy.UploadPrivacy);
             Inara.ApiKeyChanged += OnInaraApiKeyChanged;
-            rollback.Add(() => Inara.ApiKeyChanged -= OnInaraApiKeyChanged);
+            ownedCleanup.Add(() => Inara.ApiKeyChanged -= OnInaraApiKeyChanged);
             Edsm = new EdsmSettingsViewModel(commanderProfileStore);
-            this.edsmPublisher =
-                resolvedEdsmPublisher
-                ?? new EdsmPublisher(
-                    PublicationSoftwareVersion,
-                    httpClient: externalNetworkClient,
-                    log: message => resolvedApplicationLogService?.Append(message),
-                    outboxDirectory: JournalUploadStorageDirectory
-                );
-            rollback.AddIfCreated(resolvedEdsmPublisher, this.edsmPublisher);
-            this.edsmPublisher.SetUploadPrivacy(NetworkPrivacy.UploadPrivacy);
+            edsmPublisher = CreateEdsmPublisher(online.EdsmPublisher, externalNetworkClient);
+            edsmPublisher.SetUploadPrivacy(NetworkPrivacy.UploadPrivacy);
             Edsm.CredentialsChanged += OnEdsmCredentialsChanged;
-            rollback.Add(() => Edsm.CredentialsChanged -= OnEdsmCredentialsChanged);
-            this.eddnPublisher =
-                resolvedEddnPublisher
+            ownedCleanup.Add(() => Edsm.CredentialsChanged -= OnEdsmCredentialsChanged);
+            eddnPublisher =
+                online.EddnPublisher
                 ?? new EddnCommanderPublisher(
                     PublicationSoftwareVersion,
                     Path.Combine(AppDataPaths.JournalUploadDirectory, "eddn"),
                     Path.Combine(AppDataPaths.DataDirectory, "eddn-outbox-v1.json"),
                     client: externalNetworkClient,
-                    log: message => resolvedApplicationLogService?.Append(message)
+                    log: message => applicationLogService?.Append(message)
                 );
-            rollback.AddIfCreated(resolvedEddnPublisher, this.eddnPublisher as IDisposable);
+            ownedCleanup.AddIfCreated(online.EddnPublisher, eddnPublisher as IDisposable);
             NetworkPrivacy.EddnUploadEnabledChanged += OnEddnUploadEnabledChanged;
-            rollback.Add(() => NetworkPrivacy.EddnUploadEnabledChanged -= OnEddnUploadEnabledChanged);
-            this.eddnPublisher.SetUploadPrivacy(NetworkPrivacy.UploadPrivacy);
-            InitializeEddnPublisher(targetFrontierId);
-            this.edAstroPublisher =
-                resolvedEdAstroPublisher
+            ownedCleanup.Add(() => NetworkPrivacy.EddnUploadEnabledChanged -= OnEddnUploadEnabledChanged);
+            eddnPublisher.SetUploadPrivacy(NetworkPrivacy.UploadPrivacy);
+            InitializeEddnPublisher(foundation.TargetFrontierId);
+            edAstroPublisher =
+                online.EdAstroPublisher
                 ?? new EdAstroPublisher(
                     PublicationSoftwareVersion,
                     client: externalNetworkClient,
-                    log: message => resolvedApplicationLogService?.Append(message),
+                    log: message => applicationLogService?.Append(message),
                     outboxDirectory: JournalUploadStorageDirectory
                 );
-            rollback.AddIfCreated(resolvedEdAstroPublisher, this.edAstroPublisher);
+            ownedCleanup.AddIfCreated(online.EdAstroPublisher, edAstroPublisher);
             NetworkPrivacy.EdAstroUploadEnabledChanged += OnEdAstroUploadEnabledChanged;
-            rollback.Add(() => NetworkPrivacy.EdAstroUploadEnabledChanged -= OnEdAstroUploadEnabledChanged);
-            this.edAstroPublisher.SetUploadPrivacy(NetworkPrivacy.UploadPrivacy);
-            this.edAstroPublisher.SetEnabled(NetworkPrivacy.EdAstroUploadEnabled);
-            this.voxStellarPublisher =
-                resolvedVoxStellarPublisher
-                ?? new VoxStellarPublisher(
-                    PublicationSoftwareVersion,
-                    IsDiagnosticReplay ? string.Empty : VoxStellarSharedKeyProvider.GetSharedKey(),
-                    new VoxStellarPublisherOptions
-                    {
-                        Client = externalNetworkClient,
-                        Log = message => resolvedApplicationLogService?.Append(message),
-                        OutboxDirectory = JournalUploadStorageDirectory,
-                    }
-                );
+            ownedCleanup.Add(() => NetworkPrivacy.EdAstroUploadEnabledChanged -= OnEdAstroUploadEnabledChanged);
+            edAstroPublisher.SetUploadPrivacy(NetworkPrivacy.UploadPrivacy);
+            edAstroPublisher.SetEnabled(NetworkPrivacy.EdAstroUploadEnabled);
+            voxStellarPublisher = CreateVoxStellarPublisher(online.VoxStellarPublisher, externalNetworkClient);
             VoxStellar = new VoxStellarSharingViewModel(
                 new VoxStellarSettingsStore(AppDataPaths.UiSettingsPath),
-                this.voxStellarPublisher.IsConfigured
+                voxStellarPublisher.IsConfigured
             );
-            rollback.AddIfCreated(resolvedVoxStellarPublisher, this.voxStellarPublisher as IDisposable);
+            ownedCleanup.AddIfCreated(online.VoxStellarPublisher, voxStellarPublisher as IDisposable);
             VoxStellar.UploadEnabledChanged += OnVoxStellarUploadEnabledChanged;
-            rollback.Add(() => VoxStellar.UploadEnabledChanged -= OnVoxStellarUploadEnabledChanged);
-            this.voxStellarPublisher.SetEnabled(VoxStellar.JournalUploadEnabled);
-            this.greenGasGiantPublicationCoordinator =
-                resolvedGreenGasGiantPublicationCoordinator
+            ownedCleanup.Add(() => VoxStellar.UploadEnabledChanged -= OnVoxStellarUploadEnabledChanged);
+            voxStellarPublisher.SetEnabled(VoxStellar.JournalUploadEnabled);
+            greenGasGiantPublicationCoordinator =
+                online.GreenGasGiantPublicationCoordinator
                 ?? new GreenGasGiantPublicationCoordinator(
                     legacyReferences.GreenGasGiants,
                     new GreenGasGiantClient(httpClient: externalNetworkClient, serviceUri: ravenServiceUri)
@@ -644,11 +583,11 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             {
                 MarketSearchFactory = () => new ColonizationMarketSearchClient(externalNetworkClient),
             };
-            rollback.Add(Colonization.Dispose);
-            ConfigureBodyCatalogRecovery(externalNetworkClient, resolvedApplicationLogService);
+            ownedCleanup.Add(Colonization.Dispose);
+            ConfigureBodyCatalogRecovery(externalNetworkClient, applicationLogService);
             OverlayInteraction.ColonizationOverlay = Colonization.CommodityOverlay;
             FleetCarrierWorkspace = new FleetCarrierWorkspaceViewModel(FrontierProfile, Colonization);
-            rollback.Add(FleetCarrierWorkspace.Dispose);
+            ownedCleanup.Add(FleetCarrierWorkspace.Dispose);
             var sharedSystemResolver = new SpanshStarSystemResolver(externalNetworkClient);
             Bookmarks = new BookmarksViewModel(AppDataPaths.DataDirectory, ShowSurfaceMiningMap);
             Firegroups = new FiregroupsWorkspaceViewModel(
@@ -664,13 +603,13 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 options: new()
                 {
                     OverlaySettings = new MiningOverlaySettingsStore(AppDataPaths.SharedUiSettingsPath),
-                    CommanderId = targetFrontierId ?? AppDataPaths.SettingsFrontierId,
+                    CommanderId = foundation.TargetFrontierId ?? AppDataPaths.SettingsFrontierId,
                 }
             );
             MiningWorkspace.UseSessionBindings(InputSettings);
             MiningWorkspace.UseJournalDirectories(LiveJournalDirectories());
-            MiningWorkspace.Search.UseDiagnosticLog(message => resolvedApplicationLogService?.Append(message));
-            rollback.Add(MiningWorkspace.Dispose);
+            MiningWorkspace.Search.UseDiagnosticLog(message => applicationLogService?.Append(message));
+            ownedCleanup.Add(MiningWorkspace.Dispose);
             ExobiologyReferenceCatalog sharedExobiologyCatalog = legacyReferences.Exobiology;
             string defaultCodexImageCache = Path.Combine(AppDataPaths.CacheDirectory, "codex-images");
             CodexImages = new CodexImageSettingsViewModel(
@@ -685,15 +624,16 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 CreateJourneyHistoryReader(folderResolution, AppDataPaths.DataDirectory),
                 commanderProfileStore,
                 sharedExobiologyCatalog,
-                CreateReferenceUpdateLogger(resolvedApplicationLogService)
+                CreateReferenceUpdateLogger(applicationLogService)
             );
             Search = new SphereLimitViewModel(commanderProfileStore, sharedSystemResolver);
             NearestSystems = new NearestSystemsViewModel(
                 new NearestSystemsClient(externalNetworkClient),
                 sharedSystemResolver
             );
+            ownedCleanup.Add(NearestSystems.Dispose);
             boxelSurveyStats = new BoxelSurveyStatsCoordinator(new BoxelSurveyStatsStore(AppDataPaths.DataDirectory));
-            rollback.Add(boxelSurveyStats.DisposeAsync);
+            ownedCleanup.Add(boxelSurveyStats.DisposeAsync);
             boxelSurveyStats.TreatNavBeaconAsFullyScanned = new BoxelSurveyStatsSettingsStore(
                 AppDataPaths.UiSettingsPath
             )
@@ -705,28 +645,28 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 new LegacySystemDataReader(AppDataPaths.DataDirectory),
                 new EmptyBoxelStore(AppDataPaths.DataDirectory),
                 new SavedBoxelSearchStore(AppDataPaths.DataDirectory),
-                boxelSystemResolver ?? new SpanshBoxelClient(externalNetworkClient),
+                exploration.BoxelSystemResolver ?? new SpanshBoxelClient(externalNetworkClient),
                 new BoxelSearchSessionServices
                 {
                     Clipboard = BoxelClipboard,
-                    Diagnostics = resolvedApplicationLogService is null
+                    Diagnostics = applicationLogService is null
                         ? null
-                        : new ApplicationLogBoxelSearchDiagnosticSink(resolvedApplicationLogService),
+                        : new ApplicationLogBoxelSearchDiagnosticSink(applicationLogService),
                 }
             );
-            rollback.Add(boxelSearchSession.DisposeAsync);
+            ownedCleanup.Add(boxelSearchSession.DisposeAsync);
             boxelNameSuggestions = new FallbackSystemNameSuggestionClient(
                 new EdsmSystemNameSuggestionClient(externalNetworkClient),
                 new ArdentSystemNameSuggestionClient(externalNetworkClient)
             );
-            rollback.Add(boxelNameSuggestions.Dispose);
+            ownedCleanup.Add(boxelNameSuggestions.Dispose);
             BoxelSearch = new BoxelSearchViewModel(
                 boxelSearchSession,
                 knownSystems: knownSystems,
                 systemNameSuggestionClient: boxelNameSuggestions,
                 surveyStats: boxelSurveyStats
             );
-            rollback.Add(BoxelSearch.CancelPendingOperations);
+            ownedCleanup.Add(BoxelSearch.CancelPendingOperations);
             construction.Checkpoint?.Invoke(MainWindowViewModelConstructionCheckpoint.ExplorationReady);
             GroundTarget = new GroundTargetViewModel(
                 new GroundTargetSettingsStore(AppDataPaths.OverlaySettingsDirectory)
@@ -749,7 +689,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 plannerClient: spanshPlannerClient,
                 currentShip: CurrentShipExport
             );
-            rollback.Add(Route.SpanshSearch!.Dispose);
+            ownedCleanup.Add(Route.SpanshSearch!.Dispose);
             RouteManager = new RouteManagerViewModel(routeService, Route);
             var sharedJumpInfoSettingsStore = new JumpInfoSettingsStore(AppDataPaths.UiSettingsPath);
             var sharedSystemSummaryClient = new SystemSummaryClient(
@@ -766,8 +706,8 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 sharedSystemSummaryClient,
                 sharedSystemResolver
             );
-            rollback.Add(FleetCarrierRoute.SpanshSearch!.Dispose);
-            rollback.Add(FleetCarrierRoute.CancelCarrierDestinationLookup);
+            ownedCleanup.Add(FleetCarrierRoute.SpanshSearch!.Dispose);
+            ownedCleanup.Add(FleetCarrierRoute.CancelCarrierDestinationLookup);
             (SquadronCarrierRoute, SquadronCarrierRouteManager) = CreateCarrierRouteWorkspace(
                 carrierRouteLibrary.ForCarrier(FollowRouteCarrierKind.Squadron),
                 FollowRouteCarrierKind.Squadron,
@@ -778,37 +718,37 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 sharedSystemResolver
             );
             FleetCarrierRoute.ShareCarrierLibraryWith(SquadronCarrierRoute);
-            rollback.Add(SquadronCarrierRoute.SpanshSearch!.Dispose);
-            rollback.Add(SquadronCarrierRoute.CancelCarrierDestinationLookup);
+            ownedCleanup.Add(SquadronCarrierRoute.SpanshSearch!.Dispose);
+            ownedCleanup.Add(SquadronCarrierRoute.CancelCarrierDestinationLookup);
             FrontierProfile.PropertyChanged += OnFrontierProfilePropertyChanged;
-            rollback.Add(() => FrontierProfile.PropertyChanged -= OnFrontierProfilePropertyChanged);
+            ownedCleanup.Add(() => FrontierProfile.PropertyChanged -= OnFrontierProfilePropertyChanged);
             routeAutoCopyCoordinator = new RouteAutoCopyCoordinator(
                 Route,
                 FleetCarrierRoute,
                 boxelSearchSession,
                 SquadronCarrierRoute
             );
-            rollback.Add(routeAutoCopyCoordinator.Dispose);
+            ownedCleanup.Add(routeAutoCopyCoordinator.Dispose);
             JumpInfo = new JumpInfoViewModel(
                 sharedSystemSummaryClient,
                 sharedJumpInfoSettingsStore,
                 legacyReferences.GuardianSites,
-                log: message => resolvedApplicationLogService?.Append(message)
+                log: message => applicationLogService?.Append(message)
             );
-            rollback.Add(JumpInfo.Dispose);
+            ownedCleanup.Add(JumpInfo.Dispose);
             GalaxyMap = new GalaxyMapOverlayViewModel(
                 sharedSystemSummaryClient,
                 new GalaxyMapSettingsStore(AppDataPaths.UiSettingsPath),
                 SystemNicknames,
-                log: message => resolvedApplicationLogService?.Append(message)
+                log: message => applicationLogService?.Append(message)
             );
-            rollback.Add(GalaxyMap.Dispose);
+            ownedCleanup.Add(GalaxyMap.Dispose);
             StationInfo = new StationInfoViewModel(
                 sharedSystemSummaryClient,
-                stationInfoSettingsStore ?? new StationInfoSettingsStore(AppDataPaths.UiSettingsPath),
-                log: message => resolvedApplicationLogService?.Append(message)
+                travel.StationInfoSettingsStore ?? new StationInfoSettingsStore(AppDataPaths.UiSettingsPath),
+                log: message => applicationLogService?.Append(message)
             );
-            rollback.Add(StationInfo.Dispose);
+            ownedCleanup.Add(StationInfo.Dispose);
             construction.Checkpoint?.Invoke(MainWindowViewModelConstructionCheckpoint.TravelReady);
             BiologyRewards = new BiologyRewardSettingsViewModel(
                 new BiologyRewardSettingsStore(AppDataPaths.UiSettingsPath)
@@ -821,7 +761,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 regionalCodexCandidates: regionalCodexCandidates
             );
             priorScansPanelAvailability = new PriorScansPanelAvailabilityBinding(SystemSurvey, OverlayPanelVisibility);
-            rollback.Add(priorScansPanelAvailability.Dispose);
+            ownedCleanup.Add(priorScansPanelAvailability.Dispose);
             ExplorationPois = new ExplorationPoiViewModel(
                 exploration.ExplorationPoiClient
                     ?? new EdAstroPoiClient(AppDataPaths.CacheDirectory, externalNetworkClient),
@@ -830,22 +770,23 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 sharedSystemResolver,
                 new CodexImageCache(Path.Combine(AppDataPaths.CacheDirectory, "poi-images"), externalNetworkClient)
             );
-            rollback.Add(ExplorationPois.Dispose);
+            ownedCleanup.Add(ExplorationPois.Dispose);
             ExplorationPois.CatalogChanged += OnPoiCatalogChanged;
             SystemSurvey.PropertyChanged += OnPoiExternalDataChanged;
-            rollback.Add(() => ExplorationPois.CatalogChanged -= OnPoiCatalogChanged);
-            rollback.Add(() => SystemSurvey.PropertyChanged -= OnPoiExternalDataChanged);
+            ownedCleanup.Add(() => ExplorationPois.CatalogChanged -= OnPoiCatalogChanged);
+            ownedCleanup.Add(() => SystemSurvey.PropertyChanged -= OnPoiExternalDataChanged);
             ExplorationPois.SetExternalEnabled(SystemSurvey.UseExternalData && !IsDiagnosticReplay);
             HumanSite = new HumanSiteViewModel(
                 new HumanSiteViewModelOptions
                 {
-                    SettingsStore = humanSiteSettingsStore ?? new HumanSiteSettingsStore(AppDataPaths.UiSettingsPath),
+                    SettingsStore =
+                        exploration.HumanSiteSettingsStore ?? new HumanSiteSettingsStore(AppDataPaths.UiSettingsPath),
                     KnowledgeStore = new HumanSiteKnowledgeStore(AppDataPaths.DataDirectory),
                     MaterialStore = new HumanSiteMaterialStore(AppDataPaths.DataDirectory),
                     TemplateCatalog = legacyReferences.HumanSiteTemplates,
-                    CanonnClient = canonnHumanSiteClient,
+                    CanonnClient = online.CanonnHumanSiteClient,
                     UseExternalData = () => SystemSurvey.UseExternalData,
-                    CanonnPublisher = canonnHumanSitePublisher,
+                    CanonnPublisher = online.CanonnHumanSitePublisher,
                     PublishCanonnGeometry = () => NetworkPrivacy.UploadHumanSettlementGeometry,
                     ReportCanonnPublication = result =>
                     {
@@ -858,7 +799,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 }
             );
             BiologyRewards.PropertyChanged += OnBiologyRewardsChanged;
-            rollback.Add(() => BiologyRewards.PropertyChanged -= OnBiologyRewardsChanged);
+            ownedCleanup.Add(() => BiologyRewards.PropertyChanged -= OnBiologyRewardsChanged);
             Combat = new CombatViewModel(
                 new CombatSettingsStore(AppDataPaths.UiSettingsPath),
                 commanderProfileStore,
@@ -870,12 +811,12 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 systemSurfaceStore,
                 new SurfaceSurveyJournalTracker(systemSurfaceStore, sharedExobiologyCatalog)
             );
-            rollback.Add(SurfaceSurvey.Dispose);
+            ownedCleanup.Add(SurfaceSurvey.Dispose);
             Mining = new SurfaceMiningViewModel(
                 new SystemSurfaceStore(Path.Combine(AppDataPaths.DataDirectory, "mining")),
                 new SurfaceMiningSettingsStore(AppDataPaths.UiSettingsPath)
             );
-            rollback.Add(Mining.Dispose);
+            ownedCleanup.Add(Mining.Dispose);
             MineMap = new MineMapViewModel(
                 AppDataPaths.DataDirectory,
                 new MineMapSettingsStore(AppDataPaths.UiSettingsPath),
@@ -886,29 +827,27 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 requestOverviewMapVisibility: () => OverlayPanelVisibility.EnsureVisible("PlotMineMap")
             );
             MineMap.UseSurfaceSearch(
-                new MiningSearchClient(
-                    externalNetworkClient,
-                    commodityReportStore: new MiningCommodityPriceReportStore(AppDataPaths.DataDirectory),
-                    providerResponseCache: new MiningProviderResponseCache(AppDataPaths.DataDirectory)
-                ),
-                message => resolvedApplicationLogService?.Append(message)
+                MiningWorkspace.SearchClient,
+                message => applicationLogService?.Append(message),
+                ownsClient: false,
+                refreshPrices: false
             );
-            rollback.Add(MineMap.Dispose);
+            ownedCleanup.Add(MineMap.Dispose);
             MineMap.PropertyChanged += OnMineMapPropertyChanged;
-            rollback.Add(() => MineMap.PropertyChanged -= OnMineMapPropertyChanged);
+            ownedCleanup.Add(() => MineMap.PropertyChanged -= OnMineMapPropertyChanged);
             OverlayInteraction.MiningDetection = Mining.Detection;
             BiologyPredictions = new BiologyPredictionsViewModel(
                 SystemSurvey,
                 new BiologyPredictionsSettingsStore(AppDataPaths.UiSettingsPath)
             );
-            rollback.Add(BiologyPredictions.Dispose);
+            ownedCleanup.Add(BiologyPredictions.Dispose);
             BiologyCodex = new BiologyCodexViewModel(
                 SystemSurvey,
                 sharedExobiologyCatalog,
                 legacyReferences.BiologyCriteria,
                 () => activeProfileCommanderName ?? journalState.CommanderName
             );
-            rollback.Add(BiologyCodex.Dispose);
+            ownedCleanup.Add(BiologyCodex.Dispose);
             string journalImportDirectory = ResolveJournalPathOrDefault(folderResolution, AppDataPaths.DataDirectory);
             ProfileBackupDirectory = Path.Combine(
                 Path.GetDirectoryName(AppDataPaths.DataDirectory) ?? AppDataPaths.ConfigDirectory,
@@ -925,9 +864,9 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 new CommanderCodexJournalImporter(journalImportDirectory, commanderCodexStore),
                 new CodexDiscoveryLocationClient(externalNetworkClient)
             );
-            rollback.Add(CodexBingo.Dispose);
+            ownedCleanup.Add(CodexBingo.Dispose);
             JournalPostProcessor = new JournalPostProcessorViewModel(
-                new CommanderProfileCatalog(AppDataPaths.DataDirectory, folderResolution.AvailablePaths),
+                availableJournalsCommanderCatalog,
                 new JournalHistoryAnalyzer(journalImportDirectory),
                 new LegacySystemBiologyAnalyzer(AppDataPaths.DataDirectory),
                 new HistoricalSystemRebuildService(
@@ -939,7 +878,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 new GreenGasGiantClient(httpClient: externalNetworkClient, serviceUri: ravenServiceUri),
                 () => NetworkPrivacy.UploadGreenGasGiantCandidates
             );
-            rollback.Add(JournalPostProcessor.Cancel);
+            ownedCleanup.Add(JournalPostProcessor.Cancel);
             RamTah = new RamTahViewModel(commanderProfileStore);
             Guardian = new GuardianViewModel(
                 AppDataPaths.DataDirectory,
@@ -950,7 +889,9 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                     Templates = legacyReferences.GuardianTemplates,
                     RamTah = RamTah,
                     OverlaySettingsStore =
-                        guardianOverlaySettingsStore ?? new GuardianOverlaySettingsStore(AppDataPaths.UiSettingsPath),
+                        overlay.GuardianOverlaySettingsStore
+                        ?? new GuardianOverlaySettingsStore(AppDataPaths.UiSettingsPath),
+                    SystemResolver = sharedSystemResolver,
                     GesturePreferences = new GuardianGestureSettingsStore(AppDataPaths.UiSettingsPath).Load(),
                     AerialAltitudeProvider = () =>
                         new GuardianAerialAltitudes(
@@ -961,50 +902,35 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                     ScreenshotTargetFolderProvider = () => ScreenshotProcessing.TargetFolder,
                 }
             );
-            rollback.Add(Guardian.Dispose);
+            ownedCleanup.Add(Guardian.Dispose);
             ScreenshotProcessing.PropertyChanged += OnScreenshotProcessingChanged;
-            rollback.Add(() => ScreenshotProcessing.PropertyChanged -= OnScreenshotProcessingChanged);
+            ownedCleanup.Add(() => ScreenshotProcessing.PropertyChanged -= OnScreenshotProcessingChanged);
             projectionState.Exobiology = new ExobiologyState(sharedExobiologyCatalog);
-            LegacyProfiles = LegacyProfileLocator
-                .Discover(AppDataPaths.LegacyProfileCandidates)
-                .Select(discovery => new LegacyProfileOptionViewModel(discovery))
-                .ToArray();
-            selectedLegacyProfile = SelectInitialLegacyProfile(LegacyProfiles);
-            legacyProfileSourcePath = selectedLegacyProfile?.Path ?? string.Empty;
-            if (!string.IsNullOrWhiteSpace(legacyProfileSourcePath))
-            {
-                profileImportSource = LegacyProfileLocator.ResolveManualSelectionSource(
-                    legacyProfileSourcePath,
-                    AppDataPaths.DataDirectory
-                );
-            }
-            canRetryProfileRecovery = LegacyProfileImporter.CanRetryRecovery(AppDataPaths.DataDirectory);
-            profileStatusMessage = GetInitialProfileStatus();
-            importLegacyProfileCommand = new AsyncCommand(ImportLegacyProfileAsync, CanImportLegacyProfile);
+            importLegacyProfileCommand = new WorkspaceAsyncCommand(
+                ImportLegacyProfileAsync,
+                CanImportLegacyProfile,
+                preventReentrancy: false
+            );
             ImportLegacyProfileCommand = importLegacyProfileCommand;
             JournalFolderPath = ResolvePrimaryJournalPath(folderResolution) ?? "No journal location is configured.";
             CandidatePaths = FormatCandidatePathsDisplay(folderResolution);
             // Journal ownership must stay aligned with the commander-specific settings loaded at startup.
             TargetFrontierId =
-                NormalizeOptionalId(targetFrontierId)
+                NormalizeOptionalId(foundation.TargetFrontierId)
                 ?? CommanderSettingsProfile.NormalizeFrontierId(AppDataPaths.SettingsFrontierId);
             string? claimFrontierId = TargetFrontierId ?? AppDataPaths.SettingsFrontierId;
-            CommanderClaimLease? inheritedClaim = foundation.CommanderClaimLease;
-            commanderClaimOwnership.Transfer();
+            CommanderClaimLease? inheritedClaim = pendingCommanderClaim;
+            pendingCommanderClaim = null;
             AcquireStartupCommanderClaim(inheritedClaim, claimFrontierId);
-            var commanderProfileCatalog = new CommanderProfileCatalog(
-                AppDataPaths.DataDirectory,
-                profileJournalDirectories
-            );
             CommanderPreference = new CommanderPreferenceViewModel(
-                commanderPreferenceSettingsStore
+                foundation.CommanderPreferenceSettingsStore
                     ?? new CommanderPreferenceSettingsStore(AppDataPaths.SharedUiSettingsPath),
-                commanderProfileCatalog,
-                commanderPreferenceCommandLineOverride,
-                commanderPreferenceInitialStatus
+                sharedCommanderProfileCatalog,
+                foundation.CommanderPreferenceCommandLineOverride,
+                foundation.CommanderPreferenceInitialStatus
             );
             CommanderInstances = new CommanderInstancesViewModel(
-                commanderProfileCatalog,
+                sharedCommanderProfileCatalog,
                 new ApplicationCommanderInstanceLauncher(),
                 JournalFolderPath,
                 TargetFrontierId,
@@ -1012,34 +938,32 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 eliteGameProcessDetector
             );
             CommanderInstances.PropertyChanged += OnCommanderInstancesPropertyChanged;
-            rollback.Add(CommanderInstances.Dispose);
-            rollback.Add(() => CommanderInstances.PropertyChanged -= OnCommanderInstancesPropertyChanged);
-            gameWindowOwnership.Transfer();
+            ownedCleanup.Add(CommanderInstances.Dispose);
+            ownedCleanup.Add(() => CommanderInstances.PropertyChanged -= OnCommanderInstancesPropertyChanged);
+            pendingGameWindowSwitcher = null;
             SetSharedCargoSuppressed(CommanderInstances.HasMultipleGameWindows);
-            this.eddnPublisher.SetSuspended(IsDiagnosticReplay);
-            this.edAstroPublisher.SetSuspended(IsDiagnosticReplay);
-            this.eddnPublisher.SetCompanionDataAllowed(
-                !CommanderInstances.HasMultipleGameWindows && !IsDiagnosticReplay
-            );
+            eddnPublisher.SetSuspended(IsDiagnosticReplay);
+            edAstroPublisher.SetSuspended(IsDiagnosticReplay);
+            eddnPublisher.SetCompanionDataAllowed(!CommanderInstances.HasMultipleGameWindows && !IsDiagnosticReplay);
             (visitedStarsHttpClient, VisitedStarsCache) = CreateVisitedStarsCache(
-                provided: null,
                 appDataPaths: AppDataPaths,
                 journalDirectories: folderResolution.AvailablePaths,
                 externalNetworkClient,
+                eliteGameProcessDetector,
                 externalEffectsAllowed: !IsDiagnosticReplay
             );
-            rollback.Add(visitedStarsHttpClient);
+            ownedCleanup.Add(visitedStarsHttpClient);
             ActiveUsers = new ActiveUsersViewModel(
                 new DailyActiveUsersClient(
                     AppDataPaths.DataDirectory,
                     ReleaseVersion.FromAssembly(typeof(MainWindowViewModel).Assembly).ToString(),
                     System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier.Split('-')[0],
                     externalNetworkClient,
-                    message => resolvedApplicationLogService?.Append(message)
+                    message => applicationLogService?.Append(message)
                 ),
                 enabled: !IsDiagnosticReplay
             );
-            rollback.Add(ActiveUsers.DisposeAsync);
+            ownedCleanup.Add(ActiveUsers.DisposeAsync);
             statusMessage = BuildJournalReadyStatus(folderResolution.IsFound, TargetFrontierId);
             journalBaseline = ResolveInitialJournalBaseline(
                 foundation.CommanderJournalBaseline,
@@ -1051,29 +975,55 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 foundation.CommanderSwitchJournalResume
             );
             journalProjections = CreateJournalProjection();
-            RefreshCommand = new AsyncCommand(RefreshAsync, () => !IsBusy);
-            ShowProfileCommand = new AsyncCommand(ShowProfileAsync, () => true);
-            resetExplorationCommand = new AsyncCommand(ResetExplorationAsync, CanEditCommanderProfile);
+            RefreshCommand = new WorkspaceAsyncCommand(RefreshAsync, () => !IsBusy, preventReentrancy: false);
+            ShowProfileCommand = new WorkspaceAsyncCommand(ShowProfileAsync, () => true, preventReentrancy: false);
+            resetExplorationCommand = new WorkspaceAsyncCommand(
+                ResetExplorationAsync,
+                CanEditCommanderProfile,
+                preventReentrancy: false
+            );
             ResetExplorationCommand = resetExplorationCommand;
-            resetExplorationOdometerCommand = new AsyncCommand(ResetExplorationOdometerAsync, CanEditCommanderProfile);
-            resetExplorationValueCommand = new AsyncCommand(ResetExplorationValueAsync, CanEditCommanderProfile);
-            cancelResetExplorationCommand = new AsyncCommand(
+            resetExplorationOdometerCommand = new WorkspaceAsyncCommand(
+                ResetExplorationOdometerAsync,
+                CanEditCommanderProfile,
+                preventReentrancy: false
+            );
+            resetExplorationValueCommand = new WorkspaceAsyncCommand(
+                ResetExplorationValueAsync,
+                CanEditCommanderProfile,
+                preventReentrancy: false
+            );
+            cancelResetExplorationCommand = new WorkspaceAsyncCommand(
                 CancelResetExplorationAsync,
-                () => IsResetExplorationPending
+                () => IsResetExplorationPending,
+                preventReentrancy: false
             );
             CancelResetExplorationCommand = cancelResetExplorationCommand;
-            resetExobiologyCommand = new AsyncCommand(ResetExobiologyAsync, CanEditCommanderProfile);
+            resetExobiologyCommand = new WorkspaceAsyncCommand(
+                ResetExobiologyAsync,
+                CanEditCommanderProfile,
+                preventReentrancy: false
+            );
             ResetExobiologyCommand = resetExobiologyCommand;
-            cancelResetExobiologyCommand = new AsyncCommand(CancelResetExobiologyAsync, () => IsResetExobiologyPending);
+            cancelResetExobiologyCommand = new WorkspaceAsyncCommand(
+                CancelResetExobiologyAsync,
+                () => IsResetExobiologyPending,
+                preventReentrancy: false
+            );
             CancelResetExobiologyCommand = cancelResetExobiologyCommand;
-            clearSurfaceTrackersCommand = new AsyncCommand(ClearSurfaceTrackersAsync, CanEditCommanderProfile);
+            clearSurfaceTrackersCommand = new WorkspaceAsyncCommand(
+                ClearSurfaceTrackersAsync,
+                CanEditCommanderProfile,
+                preventReentrancy: false
+            );
             ClearSurfaceTrackersCommand = clearSurfaceTrackersCommand;
-            toggleFirstFootfallCommand = new AsyncCommand(
+            toggleFirstFootfallCommand = new WorkspaceAsyncCommand(
                 async () =>
                 {
                     await ToggleCurrentBodyFirstFootfallAsync();
                 },
-                () => CanToggleCurrentBodyFirstFootfall
+                () => CanToggleCurrentBodyFirstFootfall,
+                preventReentrancy: false
             );
             ToggleFirstFootfallCommand = toggleFirstFootfallCommand;
 
@@ -1131,7 +1081,6 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             }
                 .Select(key => NavigationItems.Single(item => item.Key == key))
                 .ToArray();
-            Guides = new GuidesViewModel(GuideCatalog.Create());
             SettingsWorkspace = new SettingsWorkspaceViewModel();
             ProfileSync = new ProfileSyncViewModel(
                 foundation.ProfileSyncService
@@ -1139,7 +1088,13 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                         new SrvSurvey.Desktop.ProfileSync.ProfileSyncStore(AppDataPaths)
                     )
             );
-            rollback.Add(ProfileSync.Dispose);
+            ownedCleanup.Add(() =>
+            {
+                if (!profileSyncDetached && !Volatile.Read(ref disposed))
+                {
+                    ProfileSync.Dispose();
+                }
+            });
             ProfileSync.BeforeCapture = SaveWorkspaceContinuity;
             RestoreWorkspaceContinuity();
 
@@ -1150,11 +1105,10 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 .ToArray();
             selectedTheme = ThemeOptions.Single(option => option.Definition.Key == currentTheme.Key);
             construction.Checkpoint?.Invoke(MainWindowViewModelConstructionCheckpoint.OnlineAndShellReady);
-            rollback.Commit();
         }
         catch
         {
-            rollback.Rollback();
+            ownedCleanup.Rollback();
             throw;
         }
     }
@@ -1217,7 +1171,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
 
     public IReadOnlyList<ThemeOptionViewModel> ThemeOptions { get; }
 
-    public GuidesViewModel Guides { get; }
+    public GuidesViewModel Guides => guides.Value;
 
     public CommanderProfileViewModel FrontierProfile { get; }
     public FleetCarrierWorkspaceViewModel FleetCarrierWorkspace { get; }
@@ -1448,7 +1402,14 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
 
     public JournalPostProcessorViewModel JournalPostProcessor { get; }
 
-    public IReadOnlyList<LegacyProfileOptionViewModel> LegacyProfiles { get; }
+    public IReadOnlyList<LegacyProfileOptionViewModel> LegacyProfiles
+    {
+        get
+        {
+            EnsureLegacyProfilesDiscovered();
+            return legacyProfiles!;
+        }
+    }
 
     public string? TargetFrontierId { get; }
 
@@ -1468,9 +1429,15 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
 
     public LegacyProfileOptionViewModel? SelectedLegacyProfile
     {
-        get => selectedLegacyProfile;
+        get
+        {
+            EnsureLegacyProfilesDiscovered();
+            return selectedLegacyProfile;
+        }
         set
         {
+            EnsureLegacyProfilesDiscovered();
+            legacyProfileSourceExplicit = true;
             if (SetField(ref selectedLegacyProfile, value))
             {
                 if (value is not null)
@@ -1478,16 +1445,25 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                     LegacyProfileSourcePath = value.Path;
                 }
 
-                importLegacyProfileCommand.RaiseCanExecuteChanged();
+                importLegacyProfileCommand.Refresh();
             }
         }
     }
 
     public string LegacyProfileSourcePath
     {
-        get => legacyProfileSourcePath;
+        get
+        {
+            if (!legacyProfileSourceExplicit)
+            {
+                EnsureLegacyProfilesDiscovered();
+            }
+
+            return legacyProfileSourcePath;
+        }
         set
         {
+            legacyProfileSourceExplicit = true;
             string normalized = value?.Trim() ?? string.Empty;
             if (!string.IsNullOrWhiteSpace(normalized) && Directory.Exists(normalized))
             {
@@ -1517,13 +1493,21 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                     };
             }
 
-            importLegacyProfileCommand.RaiseCanExecuteChanged();
+            importLegacyProfileCommand.Refresh();
         }
     }
 
     public string ProfileStatusMessage
     {
-        get => profileStatusMessage;
+        get
+        {
+            if (profileStatusMessage is null)
+            {
+                EnsureLegacyProfilesDiscovered();
+            }
+
+            return profileStatusMessage!;
+        }
         private set => SetField(ref profileStatusMessage, value);
     }
 
@@ -1554,13 +1538,16 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             {
                 return "Importing profile...";
             }
-            if (canRetryProfileRecovery && HasCompletedLegacyImport)
+            if (CanRetryProfileRecovery && HasCompletedLegacyImport)
             {
                 return "Retry profile recovery";
             }
             return "Back up, verify, and merge";
         }
     }
+
+    private bool CanRetryProfileRecovery =>
+        canRetryProfileRecovery ??= LegacyProfileImporter.CanRetryRecovery(AppDataPaths.DataDirectory);
 
     public bool HasCompletedLegacyImport =>
         File.Exists(Path.Combine(AppDataPaths.DataDirectory, LegacyProfileImporter.ManifestFileName));
@@ -1572,10 +1559,38 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         {
             if (SetField(ref isImportingProfile, value))
             {
-                importLegacyProfileCommand.RaiseCanExecuteChanged();
+                importLegacyProfileCommand.Refresh();
                 OnPropertyChanged(nameof(ImportProfileButtonText));
             }
         }
+    }
+
+    private void EnsureLegacyProfilesDiscovered()
+    {
+        if (legacyProfilesDiscovered)
+        {
+            return;
+        }
+
+        legacyProfilesDiscovered = true;
+        legacyProfiles = LegacyProfileLocator
+            .Discover(AppDataPaths.LegacyProfileCandidates)
+            .Select(candidate => new LegacyProfileOptionViewModel(candidate))
+            .ToArray();
+        if (!legacyProfileSourceExplicit)
+        {
+            selectedLegacyProfile = SelectInitialLegacyProfile(legacyProfiles);
+            legacyProfileSourcePath = selectedLegacyProfile?.Path ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(legacyProfileSourcePath))
+            {
+                profileImportSource = LegacyProfileLocator.ResolveManualSelectionSource(
+                    legacyProfileSourcePath,
+                    AppDataPaths.DataDirectory
+                );
+            }
+        }
+
+        profileStatusMessage ??= GetInitialProfileStatus();
     }
 
     public string JournalFolderPath { get; }
@@ -1643,14 +1658,15 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             {
                 value.IsSelected = true;
                 ExpandNavigationGroupFor(value.Key);
-                if (value.Key == "boxel")
+                if (value.Key == BoxelNavigationKey)
                 {
                     BoxelSearch.RefreshDefaultSearchStartDate();
                 }
-            }
+                else if (value.Key == SettingsNavigationKey)
+                {
+                    InputSettings.EnsureControllerDevicesDiscovered();
+                }
 
-            if (value is not null)
-            {
                 isProfileSelected = false;
             }
 
@@ -1832,6 +1848,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
 
     private void RaiseNavigationSelectionChanged()
     {
+        MineMap.SetWorkspaceActive(IsMineMapSelected);
         OnPropertyChanged(nameof(IsProfileSelected));
         OnPropertyChanged(nameof(IsOverviewSelected));
         OnPropertyChanged(nameof(IsExplorationSelected));
@@ -1951,7 +1968,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         {
             if (SetField(ref isBusy, value))
             {
-                ((AsyncCommand)RefreshCommand).RaiseCanExecuteChanged();
+                ((WorkspaceAsyncCommand)RefreshCommand).Refresh();
                 OnPropertyChanged(nameof(RefreshButtonText));
             }
         }
@@ -2154,7 +2171,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         {
             if (SetField(ref canToggleCurrentBodyFirstFootfall, value))
             {
-                toggleFirstFootfallCommand.RaiseCanExecuteChanged();
+                toggleFirstFootfallCommand.Refresh();
             }
         }
     }
@@ -2201,7 +2218,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             if (SetField(ref isResetExobiologyPending, value))
             {
                 OnPropertyChanged(nameof(ResetExobiologyButtonText));
-                cancelResetExobiologyCommand.RaiseCanExecuteChanged();
+                cancelResetExobiologyCommand.Refresh();
             }
         }
     }
@@ -2216,11 +2233,21 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             return;
         }
 
+        IReadOnlyList<string> profileDirectories = profileJournalDirectories();
+        Task<CommanderProfileCatalogResult> profileCatalogTask = sharedCommanderProfileCatalog.LoadAsync(
+            CancellationToken.None
+        );
+        Task<CommanderProfileCatalogResult> availableCatalogTask = profileDirectories.SequenceEqual(
+            folderResolution.AvailablePaths,
+            StringComparer.OrdinalIgnoreCase
+        )
+            ? profileCatalogTask
+            : availableJournalsCommanderCatalog.LoadAsync(CancellationToken.None);
         await Task.WhenAll(
-            CommanderPreference.RefreshAsync(),
-            CommanderInstances.RefreshAsync(),
-            VisitedStarsCache.RefreshAsync(),
-            JournalPostProcessor.RefreshCommandersAsync()
+            CommanderPreference.RefreshAsync(profileCatalogTask),
+            CommanderInstances.RefreshAsync(profileCatalogTask),
+            VisitedStarsCache.RefreshAsync(availableCatalogTask),
+            JournalPostProcessor.RefreshCommandersAsync(availableCatalogTask)
         );
         if (journalMonitor is null)
         {
@@ -2262,15 +2289,25 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             return;
         }
 
-        TimeSpan interval = pollingInterval ?? TimeSpan.FromMilliseconds(250);
         using var changes = new JournalDirectoryChangeSignal(journalMonitor.JournalDirectories);
+        int consecutiveIdlePolls = 0;
         try
         {
             while (!Volatile.Read(ref disposed))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                await PollAndApplyMonitorUpdateAsync(isManualRefresh: false, cancellationToken);
-                await changes.WaitAsync(interval, cancellationToken);
+                bool hadActivity = await PollAndApplyMonitorUpdateAsync(
+                    isManualRefresh: false,
+                    cancellationToken,
+                    changeSignal: changes
+                );
+                consecutiveIdlePolls = hadActivity ? 0 : Math.Min(consecutiveIdlePolls + 1, 4);
+                TimeSpan waitInterval = ComputeMonitorFallbackInterval(
+                    pollingInterval,
+                    changes.IsWatchingAllDirectories,
+                    consecutiveIdlePolls
+                );
+                await changes.WaitAsync(waitInterval, cancellationToken);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -2281,6 +2318,22 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         {
             StatusMessage = "Live journal monitoring stopped: " + exception.Message;
         }
+    }
+
+    private static TimeSpan ComputeMonitorFallbackInterval(
+        TimeSpan? configuredInterval,
+        bool isWatchingAllDirectories,
+        int consecutiveIdlePolls
+    )
+    {
+        if (configuredInterval is { } explicitInterval)
+        {
+            return explicitInterval;
+        }
+
+        int backoffShift = isWatchingAllDirectories ? Math.Clamp(consecutiveIdlePolls, 0, 4) : 0;
+        long scaledTicks = DefaultMonitorPollingInterval.Ticks << backoffShift;
+        return TimeSpan.FromTicks(Math.Min(scaledTicks, MaximumIdleMonitorPollingInterval.Ticks));
     }
 
     public void SetJournalCommandPlatformServices(
@@ -2379,7 +2432,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             logWriteSuspension?.Dispose();
             Volatile.Write(ref acceptsProfileImportProgress, false);
             IsImportingProfile = false;
-            importLegacyProfileCommand.RaiseCanExecuteChanged();
+            importLegacyProfileCommand.Refresh();
         }
     }
 
@@ -2639,7 +2692,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             return "Profile import is unavailable during diagnostic replay.";
         }
 
-        if (HasCompletedLegacyImport && canRetryProfileRecovery)
+        if (HasCompletedLegacyImport && CanRetryProfileRecovery)
         {
             return "Recovered profile data is available. The previous import reported warnings; choose a profile folder to retry recovery. "
                 + $"Full report: {LegacyProfileImporter.GetRecoveryReportPath(AppDataPaths.DataDirectory)}";
@@ -2815,19 +2868,13 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             : new JournalDirectoryMonitor(resolution.AvailablePaths, targetFrontierId, switchResume);
 
     private static (HttpClient? Client, VisitedStarsCacheViewModel Cache) CreateVisitedStarsCache(
-        VisitedStarsCacheViewModel? provided,
         AppDataPaths appDataPaths,
         IReadOnlyList<string> journalDirectories,
         HttpClient? externalNetworkClient,
+        IEliteGameProcessDetector processDetector,
         bool externalEffectsAllowed
     )
     {
-        if (provided is not null)
-        {
-            return (null, provided);
-        }
-
-        var processDetector = new EliteGameProcessDetector();
         Func<bool> isGameRunning = externalEffectsAllowed ? processDetector.IsRunning : static () => false;
         Func<string, string?> targetResolver = externalEffectsAllowed
             ? VisitedStarsCacheTargetLocator.ResolveCurrent
@@ -2938,23 +2985,32 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
     ) => inheritedBaseline ?? (availablePaths.Count > 0 ? JournalBaselineSnapshot.Capture(availablePaths) : null);
 
     /// <summary>Keeps each journal poll and its asynchronous projection together so event-time maps remain valid.</summary>
-    private async Task PollAndApplyMonitorUpdateAsync(bool isManualRefresh, CancellationToken cancellationToken)
+    private async Task<bool> PollAndApplyMonitorUpdateAsync(
+        bool isManualRefresh,
+        CancellationToken cancellationToken,
+        JournalDirectoryChangeSignal? changeSignal = null
+    )
     {
         lock (journalUpdateLifetime)
         {
             if (disposed || Volatile.Read(ref automaticCommanderSwitchRequested))
             {
-                return;
+                return false;
             }
             journalUpdateUsers++;
         }
         string? automaticSwitchTarget = null;
+        bool hadActivity = false;
         try
         {
             await journalUpdateGate.WaitAsync(cancellationToken);
             try
             {
-                automaticSwitchTarget = await PollLockedMonitorUpdateAsync(isManualRefresh, cancellationToken);
+                (automaticSwitchTarget, hadActivity) = await PollLockedMonitorUpdateAsync(
+                    isManualRefresh,
+                    changeSignal,
+                    cancellationToken
+                );
             }
             finally
             {
@@ -2977,19 +3033,26 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         {
             AutomaticCommanderSwitchRequested?.Invoke(automaticSwitchTarget);
         }
+
+        return hadActivity;
     }
 
-    private async Task<string?> PollLockedMonitorUpdateAsync(bool isManualRefresh, CancellationToken cancellationToken)
+    private async Task<(string? AutomaticSwitchTarget, bool HadActivity)> PollLockedMonitorUpdateAsync(
+        bool isManualRefresh,
+        JournalDirectoryChangeSignal? changeSignal,
+        CancellationToken cancellationToken
+    )
     {
         if (Volatile.Read(ref disposed) || Volatile.Read(ref automaticCommanderSwitchRequested))
         {
-            return null;
+            return (null, false);
         }
 
-        JournalMonitorUpdate update = await journalMonitor!.PollAsync(cancellationToken);
+        JournalMonitorUpdate update = await journalMonitor!.PollAsync(changeSignal, cancellationToken);
+        bool hadActivity = update.HasChanges || update.HasPendingLiveTail;
         if (TryHandleUnboundJournalOwnership(update, out string? unboundSwitchTarget))
         {
-            return unboundSwitchTarget;
+            return (unboundSwitchTarget, hadActivity);
         }
 
         bool retryExploration = explorationSavePending;
@@ -3015,6 +3078,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             retryExploration = explorationSavePending;
             retryExobiology = exobiologySavePending;
             update = await journalMonitor.PollAsync(cancellationToken);
+            hadActivity = hadActivity || update.HasChanges || update.HasPendingLiveTail;
             await ApplyAndPersistMonitorUpdateAsync(
                 update,
                 isManualRefresh,
@@ -3025,7 +3089,8 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             );
         }
 
-        return update.HasPendingLiveTail ? null : EvaluateAutomaticCommanderSwitch(update);
+        string? switchTarget = update.HasPendingLiveTail ? null : EvaluateAutomaticCommanderSwitch(update);
+        return (switchTarget, hadActivity || unboundCancelled || explorationSavePending || exobiologySavePending);
     }
 
     /// <summary>Requires exclusive commander ownership before an unbound runtime projects commander-scoped journal writes.</summary>
@@ -3626,13 +3691,13 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         activeProfileCommanderName = journalState.CommanderName ?? result.Data?.CommanderName;
         activeProfileIsOdyssey = isOdyssey;
         activeCommanderProfileReady = result.Data is not null;
-        resetExplorationCommand.RaiseCanExecuteChanged();
-        resetExplorationOdometerCommand.RaiseCanExecuteChanged();
-        resetExplorationValueCommand.RaiseCanExecuteChanged();
+        resetExplorationCommand.Refresh();
+        resetExplorationOdometerCommand.Refresh();
+        resetExplorationValueCommand.Refresh();
         SetPendingExplorationReset(null);
         IsResetExobiologyPending = false;
-        resetExobiologyCommand.RaiseCanExecuteChanged();
-        clearSurfaceTrackersCommand.RaiseCanExecuteChanged();
+        resetExobiologyCommand.Refresh();
+        clearSurfaceTrackersCommand.Refresh();
 
         if (result.Data is null)
         {
@@ -4603,7 +4668,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         }
         finally
         {
-            clearSurfaceTrackersCommand.RaiseCanExecuteChanged();
+            clearSurfaceTrackersCommand.Refresh();
         }
     }
 
@@ -5342,14 +5407,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
 
     public void Dispose()
     {
-        try
-        {
-            Task.Run(() => DisposeAsync().AsTask(), CancellationToken.None).GetAwaiter().GetResult();
-        }
-        finally
-        {
-            boxelNameSuggestions.Dispose();
-        }
+        Task.Run(() => DisposeAsync().AsTask(), CancellationToken.None).GetAwaiter().GetResult();
     }
 
     /// <summary>Captures the final journal append and gives retained cargo a bounded shutdown attempt.</summary>
@@ -5410,119 +5468,152 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         await drain;
         List<Exception> failures = [];
 
-        void TryDispose(Action cleanup)
-        {
-            try
-            {
-                cleanup();
-            }
-            catch (Exception exception)
-            {
-                failures.Add(exception);
-            }
-        }
-
-        async Task TryDisposeAsync(Func<ValueTask> cleanup)
-        {
-            try
-            {
-                await cleanup();
-            }
-            catch (Exception exception)
-            {
-                failures.Add(exception);
-            }
-        }
-
-        await TryDisposeAsync(() => new ValueTask(DrainCarrierCargoAtShutdownAsync()));
-        TryDispose(SaveWorkspaceContinuity);
-        await TryDisposeAsync(ActiveUsers.DisposeAsync);
-        await TryDisposeAsync(DiscordCarrierAnnouncements.DisposeAsync);
-        TryDispose(journalUpdateGate.Dispose);
-        TryDispose(routeAutoCopyCoordinator.Dispose);
-        TryDispose(priorScansPanelAvailability.Dispose);
-        TryDispose(Route.SpanshSearch!.Dispose);
-        TryDispose(FleetCarrierRoute.SpanshSearch!.Dispose);
-        TryDispose(FleetCarrierRoute.CancelCarrierDestinationLookup);
-        TryDispose(SquadronCarrierRoute.SpanshSearch!.Dispose);
-        TryDispose(SquadronCarrierRoute.CancelCarrierDestinationLookup);
-        await TryDisposeAsync(() => new ValueTask(Route.FlushWorkspaceAsync()));
-        await TryDisposeAsync(() => new ValueTask(FleetCarrierRoute.FlushWorkspaceAsync()));
-        await TryDisposeAsync(() => new ValueTask(SquadronCarrierRoute.FlushWorkspaceAsync()));
-        await TryDisposeAsync(boxelSurveyStats.DisposeAsync);
-        TryDispose(BoxelSearch.CancelPendingOperations);
-        TryDispose(boxelNameSuggestions.Dispose);
-        await TryDisposeAsync(boxelSearchSession.DisposeAsync);
-        TryDispose(JournalPostProcessor.Cancel);
-        TryDispose(CancelSystemBodyDataRequest);
-        await TryDisposeAsync(() => new ValueTask(PendingSystemBodyDataLoad));
-        await TryDisposeAsync(() => new ValueTask(firstFootfallInferenceCancellation.CancelAsync()));
-        TryDispose(firstFootfallInferenceService.Dispose);
-        TryDispose(firstFootfallInferenceCancellation.Dispose);
-        TryDispose(DiagnosticsLog.Dispose);
-        TryDispose(JournalHistory.Dispose);
-        await TryDisposeAsync(ExplorationHistory.DisposeAsync);
-        TryDispose(companionTimelineStore.Dispose);
-        TryDispose(JumpInfo.Dispose);
-        TryDispose(() => ExplorationPois.CatalogChanged -= OnPoiCatalogChanged);
-        TryDispose(() => SystemSurvey.PropertyChanged -= OnPoiExternalDataChanged);
-        TryDispose(ExplorationPois.Dispose);
-        TryDispose(BiologyPredictions.Dispose);
-        TryDispose(BiologyCodex.Dispose);
-        MineMap.PropertyChanged -= OnMineMapPropertyChanged;
-        TryDispose(Mining.Dispose);
-        TryDispose(MineMap.Dispose);
-        TryDispose(SurfaceSurvey.Dispose);
-        TryDispose(CodexBingo.Dispose);
-        TryDispose(NearestSystems.Dispose);
-        TryDispose(StationInfo.Dispose);
-        TryDispose(MiningWorkspace.Dispose);
-        TryDispose(FleetCarrierWorkspace.Dispose);
-        // Keep the owned disposal call visible to resource-lifetime analysis.
-        TryDispose(() => journalSources.Dispose());
-        TryDispose(() => commanderClaims.Dispose());
-        TryDispose(Colonization.Dispose);
-        TryDispose(GalaxyMap.Dispose);
-        ScreenshotProcessing.PropertyChanged -= OnScreenshotProcessingChanged;
-        TryDispose(Guardian.Dispose);
-        TryDispose(QuestWorkspace.Dispose);
-        Inara.ApiKeyChanged -= OnInaraApiKeyChanged;
-        using var inaraShutdownCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(45));
-        await TryDisposeAsync(() => new ValueTask(inaraPublisher.StopAsync(inaraShutdownCancellation.Token)));
-        Edsm.CredentialsChanged -= OnEdsmCredentialsChanged;
-        using var edsmShutdownCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(45));
-        await TryDisposeAsync(() => new ValueTask(edsmPublisher.StopAsync(edsmShutdownCancellation.Token)));
-        CommanderInstances.PropertyChanged -= OnCommanderInstancesPropertyChanged;
-        TryDispose(CommanderInstances.Dispose);
-        BiologyRewards.PropertyChanged -= OnBiologyRewardsChanged;
-        TryDispose(OverlayInteraction.Dispose);
-        FrontierProfile.PropertyChanged -= OnFrontierProfilePropertyChanged;
-        TryDispose(FrontierProfile.Dispose);
-        TryDispose(() => visitedStarsHttpClient?.Dispose());
-        NetworkPrivacy.EdAstroUploadEnabledChanged -= OnEdAstroUploadEnabledChanged;
-        TryDispose(edAstroPublisher.Dispose);
-        NetworkPrivacy.EddnUploadEnabledChanged -= OnEddnUploadEnabledChanged;
-        if (eddnPublisher is IDisposable disposableEddnPublisher)
-        {
-            TryDispose(disposableEddnPublisher.Dispose);
-        }
-        VoxStellar.UploadEnabledChanged -= OnVoxStellarUploadEnabledChanged;
-        if (voxStellarPublisher is IDisposable disposableVoxStellarPublisher)
-        {
-            TryDispose(disposableVoxStellarPublisher.Dispose);
-        }
-        questRuntimeCoordinator.Changed -= OnQuestCoordinatorChanged;
-        await TryDisposeAsync(questRuntimeCoordinator.DisposeAsync);
+        await TryDisposeAsync(failures, () => new ValueTask(DrainCarrierCargoAtShutdownAsync()));
+        TryDispose(failures, SaveWorkspaceContinuity);
+        await TryDisposeAsync(failures, () => new ValueTask(Route.FlushWorkspaceAsync()));
+        await TryDisposeAsync(failures, () => new ValueTask(FleetCarrierRoute.FlushWorkspaceAsync()));
+        await TryDisposeAsync(failures, () => new ValueTask(SquadronCarrierRoute.FlushWorkspaceAsync()));
+        TryDispose(failures, CancelSystemBodyDataRequest);
+        await TryDisposeAsync(failures, () => new ValueTask(PendingSystemBodyDataLoad));
+        await TryDisposeAsync(failures, () => new ValueTask(firstFootfallInferenceCancellation.CancelAsync()));
+        TryDispose(failures, DisposeFirstFootfall);
+        await ownedCleanup.DisposeAllAsync(failures);
         if (!profileSyncDetached)
         {
             if (!IsDiagnosticReplay)
             {
-                await TryDisposeAsync(() => new ValueTask(ProfileSync.ShutdownAsync()));
+                await TryDisposeAsync(failures, () => new ValueTask(ProfileSync.ShutdownAsync()));
             }
 
-            TryDispose(ProfileSync.Dispose);
+            TryDispose(failures, ProfileSync.Dispose);
         }
         ThrowDisposalFailures(failures);
+    }
+
+    private static void TryDispose(List<Exception> failures, Action cleanup)
+    {
+        try
+        {
+            cleanup();
+        }
+        catch (Exception exception)
+        {
+            failures.Add(exception);
+        }
+    }
+
+    private static async Task TryDisposeAsync(List<Exception> failures, Func<ValueTask> cleanup)
+    {
+        try
+        {
+            await cleanup();
+        }
+        catch (Exception exception)
+        {
+            failures.Add(exception);
+        }
+    }
+
+    private void RegisterOwnedFirstFootfallCleanup(IFirstFootfallInferenceService? provided)
+    {
+        if (provided is null)
+        {
+            ownedCleanup.Add(DisposeFirstFootfall);
+        }
+    }
+
+    private IInaraPublisher CreateInaraPublisher(IInaraPublisher? provided, HttpClient? externalNetworkClient)
+    {
+        if (provided is not null)
+        {
+            return provided;
+        }
+        var created = new InaraPublisher(
+            PublicationSoftwareVersion,
+            httpClient: externalNetworkClient,
+            log: message => applicationLogService?.Append(message),
+            acceptedEventLog: new InaraAcceptedEventLog(
+                Path.Combine(AppDataPaths.DataDirectory, "logs", "inara-accepted.txt")
+            ),
+            outboxDirectory: JournalUploadStorageDirectory
+        );
+        ownedCleanup.Add(() => StopPublisherAsync(created.StopAsync));
+        return created;
+    }
+
+    private IEdsmPublisher CreateEdsmPublisher(IEdsmPublisher? provided, HttpClient? externalNetworkClient)
+    {
+        if (provided is not null)
+        {
+            return provided;
+        }
+        var created = new EdsmPublisher(
+            PublicationSoftwareVersion,
+            httpClient: externalNetworkClient,
+            log: message => applicationLogService?.Append(message),
+            outboxDirectory: JournalUploadStorageDirectory
+        );
+        ownedCleanup.Add(() => StopPublisherAsync(created.StopAsync));
+        return created;
+    }
+
+    private IVoxStellarPublisher CreateVoxStellarPublisher(
+        IVoxStellarPublisher? provided,
+        HttpClient? externalNetworkClient
+    )
+    {
+        return provided
+            ?? new VoxStellarPublisher(
+                PublicationSoftwareVersion,
+                IsDiagnosticReplay ? string.Empty : VoxStellarSharedKeyProvider.GetSharedKey(),
+                new VoxStellarPublisherOptions
+                {
+                    Client = externalNetworkClient,
+                    Log = message => applicationLogService?.Append(message),
+                    OutboxDirectory = JournalUploadStorageDirectory,
+                }
+            );
+    }
+
+    private void RegisterProvidedOnlineCleanup(MainWindowOnlineInputs online)
+    {
+        if (online.InaraPublisher is { } providedInaraPublisher)
+        {
+            ownedCleanup.Add(() => StopPublisherAsync(providedInaraPublisher.StopAsync));
+        }
+        if (online.EdsmPublisher is { } providedEdsmPublisher)
+        {
+            ownedCleanup.Add(() => StopPublisherAsync(providedEdsmPublisher.StopAsync));
+        }
+        ownedCleanup.Add(online.EddnPublisher as IDisposable);
+        ownedCleanup.Add(online.EdAstroPublisher);
+        ownedCleanup.Add(online.VoxStellarPublisher as IDisposable);
+    }
+
+    private void DisposeFirstFootfall()
+    {
+        if (firstFootfallDisposed)
+        {
+            return;
+        }
+        firstFootfallDisposed = true;
+        firstFootfallInferenceService?.Dispose();
+    }
+
+    private void DisposeProvidedFirstFootfall(IFirstFootfallInferenceService? provided)
+    {
+        if (firstFootfallDisposed)
+        {
+            return;
+        }
+        firstFootfallDisposed = true;
+        provided?.Dispose();
+    }
+
+    private static async ValueTask StopPublisherAsync(Func<CancellationToken, Task> stopAsync)
+    {
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+        await stopAsync(cancellation.Token);
     }
 
     private static void ThrowDisposalFailures(List<Exception> failures)
@@ -5685,37 +5776,5 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            try
-            {
-                await execute();
-            }
-            catch (OperationCanceledException)
-            {
-                // Command disposal/cancellation is not a user-facing failure.
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }

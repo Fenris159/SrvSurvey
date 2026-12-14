@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Mining;
 
@@ -83,7 +84,6 @@ public sealed record MiningRing
 /// <summary>Commander-scoped mining history and recovery, stored independently of overlay configuration.</summary>
 public sealed class MiningStore
 {
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
     private readonly string directory;
 
     public MiningStore(string directory)
@@ -105,25 +105,12 @@ public sealed class MiningStore
         return File.Exists(path) ? Parse(File.ReadAllText(path)) : new();
     }
 
-    public static string Export(MiningCommanderData state) => JsonSerializer.Serialize(state, Options);
+    public static string Export(MiningCommanderData state) =>
+        JsonSerializer.Serialize(state, StorageJsonOptions.Indented);
 
     public void Save(string commander, MiningCommanderData state)
     {
-        string path = GetPath(commander);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            File.WriteAllText(temporary, Export(state));
-            File.Move(temporary, path, true);
-        }
-        finally
-        {
-            if (File.Exists(temporary))
-            {
-                File.Delete(temporary);
-            }
-        }
+        AtomicFileWriter.WriteAllText(GetPath(commander), Export(state));
     }
 
     public MiningCommanderData Restore(string commander, string json)
@@ -165,7 +152,7 @@ public sealed class MiningStore
         }
 
         MiningCommanderData state =
-            JsonSerializer.Deserialize<MiningCommanderData>(json, Options)
+            JsonSerializer.Deserialize<MiningCommanderData>(json, StorageJsonOptions.Indented)
             ?? throw new JsonException("Empty mining backup.");
         if (
             state.CargoReconciliation is null

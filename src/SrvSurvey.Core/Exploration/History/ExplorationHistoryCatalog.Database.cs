@@ -289,6 +289,7 @@ public sealed partial class ExplorationHistoryCatalog
             counts.Sum() > 0
             || Convert.ToInt64(losses.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) > 0;
         bool surveyValueAvailable = IsSurveyValueAvailable(connection);
+        bool recoveryConfirmationRequired = NeedsRecoveryConfirmation(connection, ReadDeferredJournals(connection));
         return new ExplorationHistorySummary
         {
             UnsoldValue = values[0],
@@ -316,8 +317,8 @@ public sealed partial class ExplorationHistoryCatalog
             RecoveryIdentity = ReadMetadata(connection, ReconciliationPendingKey) is { } pending
                 ? ContentHash(pending)
                 : null,
-            RecoveryConfirmationRequired = NeedsRecoveryConfirmation(connection, ReadDeferredJournals(connection)),
-            Notice = NeedsRecoveryConfirmation(connection, ReadDeferredJournals(connection))
+            RecoveryConfirmationRequired = recoveryConfirmationRequired,
+            Notice = recoveryConfirmationRequired
                 ? "This retry cannot identify every original input. Restore all journals involved in the interrupted import, then confirm recovery."
                 : ReadMetadata(connection, "notice"),
         };

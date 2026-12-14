@@ -102,7 +102,7 @@ public sealed class ReleasePackageDownloadService : IReleasePackageDownloadServi
             }
 
             string actualHash = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
-            if (!HashesMatch(actualHash, package.Sha256))
+            if (!UpdateFileHelpers.HashesMatch(actualHash, package.Sha256))
             {
                 throw new InvalidDataException("The package SHA-256 does not match the release index.");
             }
@@ -115,10 +115,7 @@ public sealed class ReleasePackageDownloadService : IReleasePackageDownloadServi
         }
         finally
         {
-            if (File.Exists(partialPath))
-            {
-                File.Delete(partialPath);
-            }
+            UpdateFileHelpers.DeleteFileIfExists(partialPath);
         }
     }
 
@@ -135,28 +132,10 @@ public sealed class ReleasePackageDownloadService : IReleasePackageDownloadServi
             return false;
         }
 
-        await using var stream = new FileStream(
-            path,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.Read,
-            128 * 1024,
-            FileOptions.Asynchronous | FileOptions.SequentialScan
-        );
-        byte[] hash = await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false);
-        return HashesMatch(Convert.ToHexString(hash), expectedHash);
-    }
-
-    private static bool HashesMatch(string left, string right)
-    {
-        try
-        {
-            return CryptographicOperations.FixedTimeEquals(Convert.FromHexString(left), Convert.FromHexString(right));
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
+        string actualHash = await UpdateFileHelpers
+            .ComputeSha256HexAsync(path, cancellationToken)
+            .ConfigureAwait(false);
+        return UpdateFileHelpers.HashesMatch(actualHash, expectedHash);
     }
 
     private static string ResolvePackageDirectory(

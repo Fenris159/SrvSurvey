@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace SrvSurvey.Core.Journal;
@@ -7,8 +6,6 @@ public static class StatusFileReader
 {
     public const string FileName = "Status.json";
 
-    private static readonly JsonSerializerOptions SerializerOptions = new() { PropertyNameCaseInsensitive = true };
-
     public static async Task<StatusReadResult> ReadAsync(
         string path,
         int maximumAttempts = 3,
@@ -16,50 +13,15 @@ public static class StatusFileReader
         CancellationToken cancellationToken = default
     )
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumAttempts, 1);
-        TimeSpan delay = retryDelay ?? TimeSpan.FromMilliseconds(25);
-        Exception? lastException = null;
-
-        for (int attempt = 1; attempt <= maximumAttempts; attempt++)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            try
-            {
-                await using var stream = new FileStream(
-                    path,
-                    FileMode.Open,
-                    FileAccess.Read,
-                    FileShare.ReadWrite | FileShare.Delete,
-                    16 * 1024,
-                    FileOptions.Asynchronous | FileOptions.SequentialScan
-                );
-                using var content = new MemoryStream();
-                await stream.CopyToAsync(content, cancellationToken).ConfigureAwait(false);
-                byte[] bytes = content.ToArray();
-                EliteStatus? status =
-                    JsonSerializer.Deserialize<EliteStatus>(bytes, SerializerOptions)
-                    ?? throw new JsonException("Status.json contained no JSON value.");
-                string hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
-                return new StatusReadResult(status, hash, null, attempt);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
-            {
-                lastException = exception;
-                if (attempt < maximumAttempts)
-                {
-                    await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
-                }
-            }
-        }
-
-        return new StatusReadResult(
-            null,
-            null,
-            $"Could not read {path} after {maximumAttempts} attempts: " + lastException?.Message,
-            maximumAttempts
-        );
+        CompanionReadOutcome<EliteStatus> outcome = await CompanionFileReader
+            .ReadAsync(path, Parse, null, maximumAttempts, retryDelay, cancellationToken)
+            .ConfigureAwait(false);
+        return new StatusReadResult(outcome.Value, outcome.ContentHash, outcome.Error, outcome.Attempts);
     }
+
+    internal static EliteStatus Parse(ReadOnlySpan<byte> utf8Json) =>
+        JsonSerializer.Deserialize<EliteStatus>(utf8Json, CompanionFileReader.SerializerOptions)
+        ?? throw new JsonException("Status.json contained no JSON value.");
 }
 
 public sealed record StatusReadResult(EliteStatus? Status, string? ContentHash, string? Error, int Attempts)

@@ -11,26 +11,20 @@ public sealed class StreamOverlaySettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public bool LoadEnabled()
-    {
-        var settings = documentStore.Load()["Streaming"] as JsonObject;
-        return settings?["JoinedOverlayEnabled"] is JsonValue value
-            && value.TryGetValue<bool>(out bool enabled)
-            && enabled;
-    }
+    public bool LoadEnabled() =>
+        documentStore.Read(root =>
+            UiSettingsJson.GetBool(
+                UiSettingsJson.GetSection(root, "Streaming"),
+                "JoinedOverlayEnabled",
+                fallback: false
+            )
+        );
 
     public void SaveEnabled(bool enabled)
     {
         documentStore.Update(root =>
         {
-            var settings = root["Streaming"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["Streaming"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "Streaming");
             settings["JoinedOverlayEnabled"] = enabled;
         });
     }

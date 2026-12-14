@@ -11,24 +11,16 @@ public sealed class QuestSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public bool LoadEnabled()
-    {
-        var settings = documentStore.Load()["Quests"] as JsonObject;
-        return settings?["Enabled"] is JsonValue enabled && enabled.TryGetValue<bool>(out bool value) && value;
-    }
+    public bool LoadEnabled() =>
+        documentStore.Read(root =>
+            UiSettingsJson.GetBool(UiSettingsJson.GetSection(root, "Quests"), "Enabled", fallback: false)
+        );
 
     public void SaveEnabled(bool enabled)
     {
         documentStore.Update(root =>
         {
-            var settings = root["Quests"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["Quests"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "Quests");
             settings["Enabled"] = enabled;
         });
     }

@@ -13,6 +13,7 @@ public sealed class OverlayThemeStateStore
     private static readonly ConcurrentDictionary<string, object> FileLocks = new(
         OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal
     );
+    private static readonly string[] RequiredColorKeys = LegacyOverlayThemeStore.CreateDefault().Colors.Keys.ToArray();
     private readonly string path;
     private readonly object fileLock;
 
@@ -287,8 +288,7 @@ public sealed class OverlayThemeStateStore
 
     private static void ValidateColors(string name, IReadOnlyDictionary<string, Color> colors)
     {
-        IReadOnlyDictionary<string, Color> defaults = LegacyOverlayThemeStore.CreateDefault().Colors;
-        string? missingColor = defaults.Keys.FirstOrDefault(required => !colors.ContainsKey(required));
+        string? missingColor = RequiredColorKeys.FirstOrDefault(required => !colors.ContainsKey(required));
         if (missingColor is not null)
         {
             throw new InvalidDataException($"Overlay theme state '{name}' does not define '{missingColor}'.");

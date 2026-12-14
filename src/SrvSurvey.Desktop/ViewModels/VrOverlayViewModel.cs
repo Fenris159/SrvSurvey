@@ -1,7 +1,5 @@
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Windows.Input;
 using SrvSurvey.Desktop.Configuration;
@@ -9,7 +7,7 @@ using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class VrOverlayViewModel : INotifyPropertyChanged
+public sealed class VrOverlayViewModel : WorkspaceObservable
 {
     public const string DefaultMode = "Default";
     public const string AllCategoriesLabel = "All overlays";
@@ -18,11 +16,11 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
     private readonly VrOverlaySettingsStore settingsStore;
     private readonly VrOverlayCalibrationStore calibrationStore;
     private readonly IReadOnlyList<VrPlatformProfile> platformProfiles;
-    private readonly List<RelayCommand> calibrationCommands = [];
+    private readonly List<WorkspaceCommand> calibrationCommands = [];
     private readonly Dictionary<string, VrOverlayCalibration> pendingAdjustments = new(StringComparer.Ordinal);
-    private readonly RelayCommand saveCommand;
-    private readonly RelayCommand resetCommand;
-    private readonly RelayCommand cancelCommand;
+    private readonly WorkspaceCommand saveCommand;
+    private readonly WorkspaceCommand resetCommand;
+    private readonly WorkspaceCommand cancelCommand;
     private VrOverlayPreferences preferences;
     private VrOverlayCalibrationCatalog catalog;
     private VrPlatformProfile selectedPlatformProfile;
@@ -106,16 +104,17 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
             statusMessage = $"VR calibrations could not be loaded: {exception.Message}";
         }
 
-        saveCommand = new RelayCommand(SaveCalibration, () => HasSelection);
-        resetCommand = new RelayCommand(ResetCalibration, () => HasSelection);
-        cancelCommand = new RelayCommand(CancelAdjustment, () => IsAdjusting);
+        saveCommand = new WorkspaceCommand(SaveCalibration, () => HasSelection, guardExecute: false);
+        resetCommand = new WorkspaceCommand(ResetCalibration, () => HasSelection, guardExecute: false);
+        cancelCommand = new WorkspaceCommand(CancelAdjustment, () => IsAdjusting, guardExecute: false);
         SaveCommand = saveCommand;
         ResetCommand = resetCommand;
         CancelCommand = cancelCommand;
-        RefreshConnectionCommand = new RelayCommand(RequestConnectionCheck, () => true);
-        ToggleInteractionCommand = new RelayCommand(
+        RefreshConnectionCommand = new WorkspaceCommand(RequestConnectionCheck, () => true, guardExecute: false);
+        ToggleInteractionCommand = new WorkspaceCommand(
             () => InteractionToggleRequested?.Invoke(this, EventArgs.Empty),
-            () => true
+            () => true,
+            guardExecute: false
         );
         PlaceInFrontCommand = CreateCalibrationCommand(() => PlaceInFrontRequested?.Invoke(this, EventArgs.Empty));
         PreviousCategoryCommand = CreateCalibrationCommand(() => CycleCategory(-1));
@@ -125,8 +124,6 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
         PreviousModeCommand = CreateCalibrationCommand(() => CycleMode(-1));
         NextModeCommand = CreateCalibrationCommand(() => CycleMode(1));
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public event EventHandler? CalibrationChanged;
 
@@ -1191,39 +1188,22 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
         );
     }
 
-    private RelayCommand CreateCalibrationCommand(Action action)
+    private WorkspaceCommand CreateCalibrationCommand(Action action)
     {
-        var command = new RelayCommand(action, () => HasSelection);
+        var command = new WorkspaceCommand(action, () => HasSelection, guardExecute: false);
         calibrationCommands.Add(command);
         return command;
     }
 
     private void RaiseCommandStates()
     {
-        saveCommand.RaiseCanExecuteChanged();
-        resetCommand.RaiseCanExecuteChanged();
-        cancelCommand.RaiseCanExecuteChanged();
-        foreach (RelayCommand command in calibrationCommands)
+        saveCommand.Refresh();
+        resetCommand.Refresh();
+        cancelCommand.Refresh();
+        foreach (WorkspaceCommand command in calibrationCommands)
         {
-            command.RaiseCanExecuteChanged();
+            command.Refresh();
         }
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
     private static VrOverlayCalibrationCatalog EmptyCatalog()
@@ -1233,25 +1213,5 @@ public sealed class VrOverlayViewModel : INotifyPropertyChanged
             new Dictionary<string, VrOverlayCalibration>(StringComparer.Ordinal),
             new Dictionary<string, IReadOnlyDictionary<string, VrOverlayCalibration>>(StringComparer.OrdinalIgnoreCase)
         );
-    }
-
-    private sealed class RelayCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public void Execute(object? parameter)
-        {
-            execute();
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }

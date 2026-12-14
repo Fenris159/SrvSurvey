@@ -49,7 +49,6 @@ public sealed class LegacyOrganicProfileMigrator
     private const string VariantProperty = "variant";
     private const string FirstVisitedProperty = "firstVisited";
     private const string LastVisitedProperty = "lastVisited";
-    private static readonly JsonSerializerOptions SerializerOptions = new() { WriteIndented = true };
 
     private readonly string dataDirectory;
     private readonly ExobiologyReferenceCatalog catalog;
@@ -1444,37 +1443,9 @@ public sealed class LegacyOrganicProfileMigrator
         return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
     }
 
-    private static async Task WriteObjectAsync(string path, JsonObject root, CancellationToken cancellationToken)
+    private static Task WriteObjectAsync(string path, JsonObject root, CancellationToken cancellationToken)
     {
-        string temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            await using (
-                var stream = new FileStream(
-                    temporaryPath,
-                    FileMode.CreateNew,
-                    FileAccess.Write,
-                    FileShare.None,
-                    16 * 1024,
-                    FileOptions.Asynchronous
-                )
-            )
-            {
-                await JsonSerializer
-                    .SerializeAsync(stream, root, SerializerOptions, cancellationToken)
-                    .ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            File.Move(temporaryPath, path, true);
-        }
-        finally
-        {
-            if (File.Exists(temporaryPath))
-            {
-                File.Delete(temporaryPath);
-            }
-        }
+        return AtomicFileWriter.WriteJsonAsync(path, root, StorageJsonOptions.Indented, cancellationToken);
     }
 
     private static string? GetFrontierIdFromProfilePath(string path)

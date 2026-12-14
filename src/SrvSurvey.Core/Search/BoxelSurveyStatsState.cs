@@ -103,9 +103,6 @@ public sealed class BoxelSurveyStatsState
     public bool HasLoadedDocument(string prefix) =>
         boxels.TryGetValue(prefix, out WorkingBoxel? boxel) && boxel.IsHydrated;
 
-    public bool ShouldLoadDocument(string prefix) =>
-        boxels.TryGetValue(prefix, out WorkingBoxel? boxel) && !boxel.IsHydrated;
-
     public bool UnloadDocument(string prefix)
     {
         if (!boxels.TryGetValue(prefix, out WorkingBoxel? boxel) || !boxel.IsHydrated)

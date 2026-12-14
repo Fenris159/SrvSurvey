@@ -11,38 +11,25 @@ public sealed class GalaxyMapSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public GalaxyMapPreferences Load()
-    {
-        var settings = documentStore.Load()["GalaxyMap"] as JsonObject;
-        return new GalaxyMapPreferences(
-            GetBoolean(settings, "AutoShow", true),
-            GetBoolean(settings, "ShowFactions", true)
-        );
-    }
+    public GalaxyMapPreferences Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, "GalaxyMap");
+            return new GalaxyMapPreferences(
+                UiSettingsJson.GetBool(settings, "AutoShow", true),
+                UiSettingsJson.GetBool(settings, "ShowFactions", true)
+            );
+        });
 
     public void Save(GalaxyMapPreferences preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            var settings = root["GalaxyMap"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["GalaxyMap"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "GalaxyMap");
             settings["AutoShow"] = preferences.AutoShow;
             settings["ShowFactions"] = preferences.ShowFactions;
         });
-    }
-
-    private static bool GetBoolean(JsonObject? settings, string propertyName, bool fallback)
-    {
-        return settings?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result)
-            ? result
-            : fallback;
     }
 }
 

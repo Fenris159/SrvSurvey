@@ -15438,14 +15438,6 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.cs"
   },
   {
-    "Text": "Construction ownership cannot replace an owned resource.",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MainWindowViewModelFactory.cs"
-  },
-  {
     "Text": "Construction shopping overlay",
     "IsFormat": false,
     "SourceKinds": [
@@ -35206,7 +35198,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Runtime/DesktopRuntime.Composition.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MainWindowViewModelFactory.cs"
   },
   {
     "Text": "MainMenu",
@@ -69344,14 +69336,6 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ExplorationHistoryViewModel.cs"
   },
   {
-    "Text": "The startup resource was already transferred.",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MainWindowViewModelFactory.cs"
-  },
-  {
     "Text": "The stored system notes changed. Reload them before saving your edits.",
     "IsFormat": false,
     "SourceKinds": [
@@ -74447,7 +74431,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Configuration/BiologyPredictionsSettingsStore.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/ColonizationSettingsStore.cs"
   },
   {
     "Text": "Very unforgiving; small mistakes = hull damage or death",
@@ -77637,7 +77621,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MainWindowViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/MainWindow.axaml.cs"
   },
   {
     "Text": "border",
@@ -78661,7 +78645,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/MainWindow.axaml.cs"
   },
   {
     "Text": "diamondback",
@@ -79885,7 +79869,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MainWindowViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/MainWindow.axaml.cs"
   },
   {
     "Text": "gun",
@@ -80333,7 +80317,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MainWindowViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/MainWindow.axaml.cs"
   },
   {
     "Text": "json",
@@ -82397,7 +82381,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierCredentialStore.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/MainWindow.axaml.cs"
   },
   {
     "Text": "searchandrescue",
@@ -82485,7 +82469,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/LegacyOverlayLayoutStore.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/MainWindow.axaml.cs"
   },
   {
     "Text": "settings-migration",
@@ -83253,7 +83237,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MainWindowViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/MainWindow.axaml.cs"
   },
   {
     "Text": "then",

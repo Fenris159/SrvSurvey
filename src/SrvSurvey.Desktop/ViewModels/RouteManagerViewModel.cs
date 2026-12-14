@@ -1,30 +1,29 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Routes;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class RouteManagerViewModel : INotifyPropertyChanged
+public sealed class RouteManagerViewModel : WorkspaceObservable
 {
     private readonly FollowRouteService routeService;
     private readonly RouteWorkspaceViewModel workspace;
-    private readonly AsyncCommand openWorkspaceCommand;
-    private readonly AsyncCommand deactivateCommand;
-    private readonly AsyncCommand toggleAutoCopyCommand;
-    private readonly AsyncCommand openSelectedCommand;
-    private readonly AsyncCommand refreshCommand;
-    private readonly AsyncCommand confirmDeleteCommand;
-    private readonly AsyncCommand saveNotesCommand;
-    private readonly AsyncCommand saveRenameCommand;
-    private readonly RelayCommand requestDeleteCommand;
-    private readonly RelayCommand cancelDialogCommand;
-    private readonly RelayCommand sortNameCommand;
-    private readonly RelayCommand sortDateCommand;
-    private readonly RelayCommand selectAllCommand;
-    private readonly RelayCommand clearSelectionCommand;
+    private readonly WorkspaceAsyncCommand openWorkspaceCommand;
+    private readonly WorkspaceAsyncCommand deactivateCommand;
+    private readonly WorkspaceAsyncCommand toggleAutoCopyCommand;
+    private readonly WorkspaceAsyncCommand openSelectedCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand confirmDeleteCommand;
+    private readonly WorkspaceAsyncCommand saveNotesCommand;
+    private readonly WorkspaceAsyncCommand saveRenameCommand;
+    private readonly WorkspaceCommand requestDeleteCommand;
+    private readonly WorkspaceCommand cancelDialogCommand;
+    private readonly WorkspaceCommand sortNameCommand;
+    private readonly WorkspaceCommand sortDateCommand;
+    private readonly WorkspaceCommand selectAllCommand;
+    private readonly WorkspaceCommand clearSelectionCommand;
     private string? frontierId;
     private bool isBusy;
     private bool isRefreshing;
@@ -45,34 +44,35 @@ public sealed class RouteManagerViewModel : INotifyPropertyChanged
     {
         this.routeService = routeService ?? throw new ArgumentNullException(nameof(routeService));
         this.workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
-        openWorkspaceCommand = new AsyncCommand(OpenWorkspaceAsync, () => HasProfile && !IsBusy);
-        deactivateCommand = new AsyncCommand(DeactivateAsync, () => CanDeactivate && !IsDialogVisible);
-        toggleAutoCopyCommand = new AsyncCommand(ToggleAutoCopyAsync, () => CanToggleAutoCopy && !IsDialogVisible);
-        openSelectedCommand = new AsyncCommand(OpenSelectedAsync, () => HasSingleSelection && !IsBusy);
-        refreshCommand = new AsyncCommand(RefreshAsync, () => HasProfile && !IsBusy);
-        requestDeleteCommand = new RelayCommand(RequestDelete, () => HasSelection && !IsBusy && !IsDialogVisible);
-        confirmDeleteCommand = new AsyncCommand(
+        openWorkspaceCommand = new WorkspaceAsyncCommand(OpenWorkspaceAsync, () => HasProfile && !IsBusy);
+        deactivateCommand = new WorkspaceAsyncCommand(DeactivateAsync, () => CanDeactivate && !IsDialogVisible);
+        toggleAutoCopyCommand = new WorkspaceAsyncCommand(
+            ToggleAutoCopyAsync,
+            () => CanToggleAutoCopy && !IsDialogVisible
+        );
+        openSelectedCommand = new WorkspaceAsyncCommand(OpenSelectedAsync, () => HasSingleSelection && !IsBusy);
+        refreshCommand = new WorkspaceAsyncCommand(RefreshAsync, () => HasProfile && !IsBusy);
+        requestDeleteCommand = new WorkspaceCommand(RequestDelete, () => HasSelection && !IsBusy && !IsDialogVisible);
+        confirmDeleteCommand = new WorkspaceAsyncCommand(
             ConfirmDeleteAsync,
             () => HasSelection && !IsBusy && IsDeleteConfirmationVisible
         );
-        cancelDialogCommand = new RelayCommand(CloseDialogs, () => IsDialogVisible);
-        saveNotesCommand = new AsyncCommand(
+        cancelDialogCommand = new WorkspaceCommand(CloseDialogs, () => IsDialogVisible);
+        saveNotesCommand = new WorkspaceAsyncCommand(
             SaveNotesAsync,
             () => EditingRoute is not null && !IsBusy && IsNotesVisible
         );
-        saveRenameCommand = new AsyncCommand(
+        saveRenameCommand = new WorkspaceAsyncCommand(
             SaveRenameAsync,
             () => EditingRoute is not null && !string.IsNullOrWhiteSpace(RenameDraft) && !IsBusy && IsRenameVisible
         );
-        sortNameCommand = new RelayCommand(SortByName, () => !IsBusy);
-        sortDateCommand = new RelayCommand(SortByDate, () => !IsBusy);
-        selectAllCommand = new RelayCommand(SelectAll, () => HasRoutes && !IsBusy);
-        clearSelectionCommand = new RelayCommand(ClearSelection, () => HasSelection && !IsBusy);
+        sortNameCommand = new WorkspaceCommand(SortByName, () => !IsBusy);
+        sortDateCommand = new WorkspaceCommand(SortByDate, () => !IsBusy);
+        selectAllCommand = new WorkspaceCommand(SelectAll, () => HasRoutes && !IsBusy);
+        clearSelectionCommand = new WorkspaceCommand(ClearSelection, () => HasSelection && !IsBusy);
         workspace.CatalogChanged += OnWorkspaceCatalogChanged;
         workspace.PropertyChanged += OnWorkspacePropertyChanged;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public ObservableCollection<RouteManagerItemViewModel> Routes { get; } = [];
 
@@ -267,7 +267,7 @@ public sealed class RouteManagerViewModel : INotifyPropertyChanged
         {
             if (SetField(ref renameDraft, value))
             {
-                saveRenameCommand.RaiseCanExecuteChanged();
+                saveRenameCommand.Refresh();
             }
         }
     }
@@ -913,8 +913,8 @@ public sealed class RouteManagerViewModel : INotifyPropertyChanged
         {
             OnPropertyChanged(nameof(CanDeactivate));
             OnPropertyChanged(nameof(CanToggleAutoCopy));
-            deactivateCommand.RaiseCanExecuteChanged();
-            toggleAutoCopyCommand.RaiseCanExecuteChanged();
+            deactivateCommand.Refresh();
+            toggleAutoCopyCommand.Refresh();
         }
     }
 
@@ -941,20 +941,20 @@ public sealed class RouteManagerViewModel : INotifyPropertyChanged
 
     private void RaiseCommands()
     {
-        openWorkspaceCommand.RaiseCanExecuteChanged();
-        deactivateCommand.RaiseCanExecuteChanged();
-        toggleAutoCopyCommand.RaiseCanExecuteChanged();
-        openSelectedCommand.RaiseCanExecuteChanged();
-        refreshCommand.RaiseCanExecuteChanged();
-        confirmDeleteCommand.RaiseCanExecuteChanged();
-        saveNotesCommand.RaiseCanExecuteChanged();
-        saveRenameCommand.RaiseCanExecuteChanged();
-        requestDeleteCommand.RaiseCanExecuteChanged();
-        cancelDialogCommand.RaiseCanExecuteChanged();
-        sortNameCommand.RaiseCanExecuteChanged();
-        sortDateCommand.RaiseCanExecuteChanged();
-        selectAllCommand.RaiseCanExecuteChanged();
-        clearSelectionCommand.RaiseCanExecuteChanged();
+        openWorkspaceCommand.Refresh();
+        deactivateCommand.Refresh();
+        toggleAutoCopyCommand.Refresh();
+        openSelectedCommand.Refresh();
+        refreshCommand.Refresh();
+        confirmDeleteCommand.Refresh();
+        saveNotesCommand.Refresh();
+        saveRenameCommand.Refresh();
+        requestDeleteCommand.Refresh();
+        cancelDialogCommand.Refresh();
+        sortNameCommand.Refresh();
+        sortDateCommand.Refresh();
+        selectAllCommand.Refresh();
+        clearSelectionCommand.Refresh();
         foreach (RouteManagerItemViewModel route in Routes)
         {
             route.RaiseCanExecuteChanged();
@@ -972,85 +972,8 @@ public sealed class RouteManagerViewModel : INotifyPropertyChanged
                 or NotSupportedException;
     }
 
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
     private static StringComparer PathComparer =>
         OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool isExecuting;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return !isExecuting && canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            isExecuting = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                isExecuting = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private sealed class RelayCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
 
     private sealed class RouteManagerSortComparer : IComparer<object>
     {
@@ -1068,17 +991,17 @@ public sealed class RouteManagerViewModel : INotifyPropertyChanged
     }
 }
 
-public sealed class RouteManagerItemViewModel : INotifyPropertyChanged
+public sealed class RouteManagerItemViewModel : WorkspaceObservable
 {
     private readonly Action selectionChanged;
     private readonly Func<RouteManagerItemViewModel, Task> toggleFavorite;
     private readonly Action<RouteManagerItemViewModel> editNotes;
     private readonly Action<RouteManagerItemViewModel> rename;
     private readonly Func<RouteManagerItemViewModel, Task> activate;
-    private readonly AsyncCommand toggleFavoriteCommand;
-    private readonly RelayCommand editNotesCommand;
-    private readonly RelayCommand renameCommand;
-    private readonly AsyncCommand activateCommand;
+    private readonly WorkspaceAsyncCommand toggleFavoriteCommand;
+    private readonly WorkspaceCommand editNotesCommand;
+    private readonly WorkspaceCommand renameCommand;
+    private readonly WorkspaceAsyncCommand activateCommand;
     private string name;
     private string fileName;
     private string filePath;
@@ -1111,13 +1034,11 @@ public sealed class RouteManagerItemViewModel : INotifyPropertyChanged
         createdAt = entry.CreatedAt;
         notes = entry.Notes;
         isFavorite = entry.IsFavorite;
-        toggleFavoriteCommand = new AsyncCommand(() => this.toggleFavorite(this));
-        editNotesCommand = new RelayCommand(() => this.editNotes(this));
-        renameCommand = new RelayCommand(() => this.rename(this));
-        activateCommand = new AsyncCommand(() => this.activate(this));
+        toggleFavoriteCommand = new WorkspaceAsyncCommand(() => this.toggleFavorite(this));
+        editNotesCommand = new WorkspaceCommand(() => this.editNotes(this));
+        renameCommand = new WorkspaceCommand(() => this.rename(this));
+        activateCommand = new WorkspaceAsyncCommand(() => this.activate(this));
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public string Name => name;
 
@@ -1215,84 +1136,10 @@ public sealed class RouteManagerItemViewModel : INotifyPropertyChanged
 
     public void RaiseCanExecuteChanged()
     {
-        toggleFavoriteCommand.RaiseCanExecuteChanged();
-        editNotesCommand.RaiseCanExecuteChanged();
-        renameCommand.RaiseCanExecuteChanged();
-        activateCommand.RaiseCanExecuteChanged();
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute) : ICommand
-    {
-        private bool isExecuting;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return !isExecuting;
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            isExecuting = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                isExecuting = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private sealed class RelayCommand(Action execute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return true;
-        }
-
-        public void Execute(object? parameter)
-        {
-            execute();
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
+        toggleFavoriteCommand.Refresh();
+        editNotesCommand.Refresh();
+        renameCommand.Refresh();
+        activateCommand.Refresh();
     }
 }
 

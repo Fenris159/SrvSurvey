@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
@@ -6,18 +5,15 @@ using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
-public sealed class MultiGameCommanderOverlayCoordinator : IDisposable
+public sealed class MultiGameCommanderOverlayCoordinator : PassiveOverlayCoordinatorBase
 {
     private static readonly TimeSpan InventoryInterval = TimeSpan.FromSeconds(5);
     private readonly CommanderInstancesViewModel commanderInstances;
     private readonly OverlayBehaviorViewModel overlayBehavior;
     private readonly Func<bool> isApplicationActive;
     private readonly TimeProvider timeProvider;
-    private readonly bool usesOffscreenVrPresentation;
     private readonly HostedOverlayWindow hostedWindow;
     private DateTimeOffset nextInventoryRefresh;
-    private bool isSuppressed;
-    private bool disposed;
 
     public MultiGameCommanderOverlayCoordinator(
         CommanderInstancesViewModel commanderInstances,
@@ -32,8 +28,8 @@ public sealed class MultiGameCommanderOverlayCoordinator : IDisposable
         ArgumentNullException.ThrowIfNull(presentationSession);
         this.isApplicationActive = isApplicationActive ?? throw new ArgumentNullException(nameof(isApplicationActive));
         this.timeProvider = timeProvider ?? TimeProvider.System;
-        usesOffscreenVrPresentation = presentationSession.UsesOffscreenVrPresentation;
-        hostedWindow = presentationSession.HostPassiveWindow(
+        hostedWindow = HostWindow(
+            presentationSession,
             new PassiveOverlayWindowDefinition(
                 "PlotMultiGameCommander",
                 _ => new MultiGameCommanderOverlayWindow(commanderInstances),
@@ -41,30 +37,32 @@ public sealed class MultiGameCommanderOverlayCoordinator : IDisposable
             )
             {
                 Tick = OnTick,
+                ShouldTick = () => CanMonitorGameWindows,
                 ConfigureWindow = window => window.Opacity = 0.82,
                 Placement = PlaceAboveGame,
                 IsGameWindowEligible = snapshot =>
                     snapshot.IsAvailable && snapshot.IsVisible && (snapshot.IsForeground || this.isApplicationActive()),
             }
         );
-        commanderInstances.PropertyChanged += OnStateChanged;
-        overlayBehavior.PropertyChanged += OnStateChanged;
-        RefreshInventory();
+        ObserveProperties(
+            commanderInstances,
+            static name =>
+                name
+                    is nameof(CommanderInstancesViewModel.HasMultipleGameWindows)
+                        or nameof(CommanderInstancesViewModel.MultiGameOverlayLabel)
+        );
+        ObserveProperty(overlayBehavior, nameof(OverlayBehaviorViewModel.HideMultiGameCommanderOverlay));
+        if (CanMonitorGameWindows)
+        {
+            RefreshInventory();
+        }
+
         SynchronizeIntent();
     }
 
     public bool IsVisible => hostedWindow.IsVisible;
 
-    public void SetSuppressed(bool value)
-    {
-        if (disposed || value == isSuppressed)
-        {
-            return;
-        }
-
-        isSuppressed = value;
-        SynchronizeIntent();
-    }
+    private bool CanMonitorGameWindows => !IsSuppressed && !overlayBehavior.HideMultiGameCommanderOverlay;
 
     public static bool ShouldShow(MultiGameOverlayVisibilityContext context)
     {
@@ -88,72 +86,31 @@ public sealed class MultiGameCommanderOverlayCoordinator : IDisposable
             && (context.GameWindow.IsForeground || context.IsApplicationActive);
     }
 
-    public void Dispose()
+    protected override void SynchronizeIntentCore()
     {
-        if (disposed)
-        {
-            return;
-        }
-
-        disposed = true;
-        commanderInstances.PropertyChanged -= OnStateChanged;
-        overlayBehavior.PropertyChanged -= OnStateChanged;
-        hostedWindow.Dispose();
-    }
-
-    private void OnTick()
-    {
-        if (timeProvider.GetUtcNow() >= nextInventoryRefresh)
+        if (CanMonitorGameWindows && timeProvider.GetUtcNow() >= nextInventoryRefresh)
         {
             RefreshInventory();
         }
 
-        SynchronizeIntent();
+        hostedWindow.Reconcile(CanMonitorGameWindows && commanderInstances.HasMultipleGameWindows);
     }
 
-    private void OnStateChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    private void OnTick()
     {
-        if (
-            eventArgs.PropertyName
-            is nameof(CommanderInstancesViewModel.HasMultipleGameWindows)
-                or nameof(CommanderInstancesViewModel.MultiGameOverlayLabel)
-                or nameof(OverlayBehaviorViewModel.HideMultiGameCommanderOverlay)
-        )
+        if (!CanMonitorGameWindows || timeProvider.GetUtcNow() < nextInventoryRefresh)
         {
-            SynchronizeIntent();
+            return;
         }
+
+        RefreshInventory();
+        SynchronizeIntent();
     }
 
     private void RefreshInventory()
     {
         commanderInstances.RefreshGameWindowCount();
         nextInventoryRefresh = timeProvider.GetUtcNow() + InventoryInterval;
-    }
-
-    private void SynchronizeIntent()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        OverlayPlatformCapabilities capabilities = hostedWindow.Capabilities;
-        hostedWindow.Reconcile(
-            ShouldShow(
-                new MultiGameOverlayVisibilityContext
-                {
-                    HasMultipleGameWindows = commanderInstances.HasMultipleGameWindows,
-                    HideByPreference = overlayBehavior.HideMultiGameCommanderOverlay,
-                    IsSuppressed = isSuppressed,
-                    UsesOffscreenVrPresentation = usesOffscreenVrPresentation,
-                    SupportsPassiveOverlay = capabilities.SupportsPassiveOverlay,
-                    SupportsClickThrough = capabilities.SupportsClickThrough,
-                    SupportsGameWindowTracking = capabilities.SupportsGameWindowTracking,
-                    GameWindow = hostedWindow.GameWindow,
-                    IsApplicationActive = isApplicationActive(),
-                }
-            )
-        );
     }
 
     private static PixelPoint PlaceAboveGame(HostedOverlayPlacement placement)

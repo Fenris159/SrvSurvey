@@ -7,7 +7,7 @@ using Newtonsoft.Json.Linq;
 
 namespace SrvSurvey.Core.Network;
 
-internal sealed class EddnTransport
+internal sealed class EddnTransport : IDisposable
 {
     internal const int MaximumPayloadBytes = 1024 * 1024;
     internal const int MaximumUncompressedPayloadBytes = 10 * 1024 * 1024;
@@ -54,10 +54,12 @@ internal sealed class EddnTransport
     };
 
     private readonly HttpClient client;
+    private readonly bool ownsClient;
     private readonly Uri endpoint;
 
     internal EddnTransport(HttpClient? client = null, Uri? endpoint = null, string? userAgent = null)
     {
+        ownsClient = client is null;
         this.client = client ?? createClient(userAgent ?? "SrvSurvey");
         this.endpoint = endpoint ?? defaultEndpoint;
         validateEndpoint(this.endpoint);
@@ -195,7 +197,14 @@ internal sealed class EddnTransport
             .ConfigureAwait(false);
         string detail = response.IsSuccessStatusCode
             ? string.Empty
-            : await readBoundedResponse(response.Content, cancellationToken).ConfigureAwait(false);
+            : await BoundedHttpContent
+                .ReadStringPrefixAsync(
+                    response.Content,
+                    MaximumResponseDetailBytes,
+                    appendEllipsis: false,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
 
         return new EddnUploadResult(
             queued.useTestSchemas,
@@ -225,25 +234,12 @@ internal sealed class EddnTransport
         return client;
     }
 
-    private static async Task<string> readBoundedResponse(HttpContent content, CancellationToken cancellationToken)
+    public void Dispose()
     {
-        using Stream stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        byte[] buffer = new byte[MaximumResponseDetailBytes];
-        int total = 0;
-        while (total < buffer.Length)
+        if (ownsClient)
         {
-            int read = await stream
-                .ReadAsync(buffer.AsMemory(total, buffer.Length - total), cancellationToken)
-                .ConfigureAwait(false);
-            if (read == 0)
-            {
-                break;
-            }
-
-            total += read;
+            client.Dispose();
         }
-
-        return Encoding.UTF8.GetString(buffer, 0, total);
     }
 
     private static void validateEndpoint(Uri endpoint)

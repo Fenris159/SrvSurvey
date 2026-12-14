@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text.Json;
 using SrvSurvey.Core.Exobiology;
@@ -16,6 +17,9 @@ public sealed class SystemScanState
     private const string FixedLifeRing = "$Fixed_Event_Life_Ring;";
     private const string BodyIdProperty = "BodyID";
     private const string BodyNameProperty = "BodyName";
+    private static readonly IReadOnlyDictionary<string, double> EmptyComposition = new Dictionary<string, double>(
+        StringComparer.OrdinalIgnoreCase
+    ).AsReadOnly();
     private static readonly Lazy<ExobiologyReferenceCatalog> DefaultBioCatalog = new(
         ExobiologyReferenceCatalog.LoadEmbedded
     );
@@ -145,13 +149,44 @@ public sealed class SystemScanState
             .Values.OrderBy(body => body.BodyId)
             .Select(body => body.CreateSnapshot(isOdyssey, SystemName))
             .ToArray();
-        int fssBodyCount = bodySnapshots.Count(body => body.CountsTowardFss);
-        int nonBodySignalCount = Math.Max(
-            0,
-            RawNonBodySignalCount
-                - bodySnapshots.Count(body => body.Kind == SystemBodyKind.Asteroid)
-                - signals.Values.Count(signal => signal.IsRoutineStation)
-        );
+        int fssBodyCount = 0;
+        int asteroidCount = 0;
+        int scannedBodyCount = 0;
+        int dssCompletedBodyCount = 0;
+        long totalScanValue = 0;
+        for (int i = 0; i < bodySnapshots.Length; i++)
+        {
+            SystemScanBodySnapshot body = bodySnapshots[i];
+            if (body.CountsTowardFss)
+            {
+                fssBodyCount++;
+            }
+
+            if (body.Kind == SystemBodyKind.Asteroid)
+            {
+                asteroidCount++;
+            }
+
+            if (body.IsScanned)
+            {
+                scannedBodyCount++;
+            }
+
+            if (body.IsDssComplete)
+            {
+                dssCompletedBodyCount++;
+            }
+
+            totalScanValue += body.CurrentScanValue;
+        }
+
+        int routineStationCount = 0;
+        foreach (SignalState signal in signals.Values)
+        {
+            routineStationCount += signal.IsRoutineStation ? 1 : 0;
+        }
+
+        int nonBodySignalCount = Math.Max(0, RawNonBodySignalCount - asteroidCount - routineStationCount);
 
         return new SystemScanSnapshot(
             SystemName,
@@ -162,9 +197,9 @@ public sealed class SystemScanState
             HasDiscoveryScan,
             AllBodiesFound,
             fssBodyCount,
-            bodySnapshots.Count(body => body.IsScanned),
-            bodySnapshots.Count(body => body.IsDssComplete),
-            bodySnapshots.Sum(body => (long)body.CurrentScanValue),
+            scannedBodyCount,
+            dssCompletedBodyCount,
+            totalScanValue,
             RawNonBodySignalCount,
             nonBodySignalCount,
             CurrentBodyId,
@@ -356,7 +391,7 @@ public sealed class SystemScanState
         body.WasDiscovered = GetBoolean(root, "WasDiscovered") ?? false;
         body.WasMapped = GetBoolean(root, "WasMapped") ?? false;
         body.WasFootfalled = GetBoolean(root, "WasFootfalled");
-        List<SystemBodyParentSnapshot>? parents = ReadParents(root);
+        ReadOnlyCollection<SystemBodyParentSnapshot>? parents = ReadParents(root);
         if (parents is not null)
         {
             body.Parents = parents;
@@ -432,7 +467,7 @@ public sealed class SystemScanState
                 }
             }
 
-            body.BiologicalSignalCount = Math.Max(body.BiologicalSignalCount, body.Organisms.Count);
+            body.BiologicalSignalCount = Math.Max(body.BiologicalSignalCount, body.OrganismCount);
         }
     }
 
@@ -468,7 +503,7 @@ public sealed class SystemScanState
 
         organism.IsScanned = true;
         organism.IsAnalyzed |= GetString(root, "ScanType") == "Analyse";
-        body.BiologicalSignalCount = Math.Max(body.BiologicalSignalCount, body.Organisms.Count);
+        body.BiologicalSignalCount = Math.Max(body.BiologicalSignalCount, body.OrganismCount);
     }
 
     private void ApplyCodexEntry(JsonElement root)
@@ -487,7 +522,7 @@ public sealed class SystemScanState
                 ?? GetInt64(root, "EntryID")?.ToString(CultureInfo.InvariantCulture);
             if (!string.IsNullOrWhiteSpace(name))
             {
-                body.AnalyzedGeologicalSignals.Add(name);
+                body.AddAnalyzedGeologicalSignal(name);
             }
 
             return;
@@ -516,12 +551,7 @@ public sealed class SystemScanState
         );
         organism.Genus = genus;
         organism.GenusLocalized ??=
-            body.Organisms.FirstOrDefault(candidate =>
-                !ReferenceEquals(candidate, organism)
-                && string.Equals(candidate.Genus, genus, StringComparison.Ordinal)
-                && !string.IsNullOrWhiteSpace(candidate.GenusLocalized)
-            )?.GenusLocalized
-            ?? ExobiologyReferenceCatalog.GetGenusDisplayName(reference);
+            body.FindLocalizedGenus(organism, genus) ?? ExobiologyReferenceCatalog.GetGenusDisplayName(reference);
         organism.Species = reference.SpeciesName;
         organism.Variant = reference.VariantName;
         organism.VariantLocalized =
@@ -649,7 +679,7 @@ public sealed class SystemScanState
             changed |= MergeKnownOrganism(target, sourceOrganism);
         }
 
-        changed |= SetMaximum(ref target.BiologicalSignalCount, target.Organisms.Count);
+        changed |= SetMaximum(ref target.BiologicalSignalCount, target.OrganismCount);
         return changed;
     }
 
@@ -778,14 +808,14 @@ public sealed class SystemScanState
         changed |= MergeRings(target, source.Rings);
         if (target.Parents.Count == 0 && source.Parents.Count > 0)
         {
-            target.Parents = source.Parents.ToArray();
-            target.HasRingParent = source.Parents.Count > 0 && source.Parents[0].Kind == SystemBodyParentKind.Ring;
+            target.Parents = Array.AsReadOnly(source.Parents.ToArray());
+            target.HasRingParent = source.Parents[0].Kind == SystemBodyParentKind.Ring;
             changed = true;
         }
 
         foreach (string signal in source.AnalyzedGeologicalSignals)
         {
-            changed |= target.AnalyzedGeologicalSignals.Add(signal);
+            changed |= target.AddAnalyzedGeologicalSignal(signal);
         }
 
         return changed;
@@ -803,15 +833,14 @@ public sealed class SystemScanState
 
         var merged = new Dictionary<string, double>(target, StringComparer.OrdinalIgnoreCase);
         bool changed = false;
-        foreach (KeyValuePair<string, double> pair in source.Where(pair => !merged.ContainsKey(pair.Key)))
+        foreach (KeyValuePair<string, double> pair in source)
         {
-            merged[pair.Key] = pair.Value;
-            changed = true;
+            changed |= merged.TryAdd(pair.Key, pair.Value);
         }
 
         if (changed)
         {
-            target = merged;
+            target = merged.AsReadOnly();
         }
 
         return changed;
@@ -854,7 +883,7 @@ public sealed class SystemScanState
 
         if (changed)
         {
-            target.Rings = rings;
+            target.Rings = Array.AsReadOnly(rings.ToArray());
         }
 
         return changed;
@@ -961,59 +990,83 @@ public sealed class SystemScanState
             return 0;
         }
 
-        JsonElement signal = signalsElement
-            .EnumerateArray()
-            .FirstOrDefault(signal => GetString(signal, "Type") == type);
-        return signal.ValueKind == JsonValueKind.Undefined ? 0 : GetInt32(signal, "Count") ?? 0;
+        foreach (JsonElement signal in signalsElement.EnumerateArray())
+        {
+            if (GetString(signal, "Type") != type)
+            {
+                continue;
+            }
+
+            return GetInt32(signal, "Count") ?? 0;
+        }
+
+        return 0;
     }
 
-    private static Dictionary<string, double> ReadComposition(JsonElement root, string propertyName)
+    private static IReadOnlyDictionary<string, double> ReadComposition(JsonElement root, string propertyName)
     {
         if (!root.TryGetProperty(propertyName, out JsonElement values) || values.ValueKind != JsonValueKind.Array)
         {
-            return new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            return EmptyComposition;
         }
 
-        var result = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, double>? result = null;
         foreach (JsonElement value in values.EnumerateArray())
         {
             string? name = GetString(value, "Name");
             double? percent = GetDouble(value, "Percent");
             if (!string.IsNullOrWhiteSpace(name) && percent is not null)
             {
+                result ??= new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
                 result[name] = percent.Value;
             }
         }
 
-        return result;
+        return result is null ? EmptyComposition : result.AsReadOnly();
     }
 
-    private static SystemRingSnapshot[] ReadRings(JsonElement root)
+    private static ReadOnlyCollection<SystemRingSnapshot> ReadRings(JsonElement root)
     {
         if (!root.TryGetProperty("Rings", out JsonElement rings) || rings.ValueKind != JsonValueKind.Array)
         {
-            return [];
+            return ReadOnlyCollection<SystemRingSnapshot>.Empty;
         }
 
-        return rings
-            .EnumerateArray()
-            .Select(ring => new SystemRingSnapshot(
+        int count = rings.GetArrayLength();
+        if (count == 0)
+        {
+            return ReadOnlyCollection<SystemRingSnapshot>.Empty;
+        }
+
+        var result = new SystemRingSnapshot[count];
+        int index = 0;
+        foreach (JsonElement ring in rings.EnumerateArray())
+        {
+            result[index++] = new SystemRingSnapshot(
                 GetString(ring, "Name") ?? "Ring",
                 GetString(ring, "RingClass"),
                 GetDouble(ring, "InnerRad") ?? 0,
                 GetDouble(ring, "OuterRad") ?? 0
-            ))
-            .ToArray();
+            );
+        }
+
+        return Array.AsReadOnly(result);
     }
 
-    private static List<SystemBodyParentSnapshot>? ReadParents(JsonElement root)
+    private static ReadOnlyCollection<SystemBodyParentSnapshot>? ReadParents(JsonElement root)
     {
         if (!root.TryGetProperty("Parents", out JsonElement parents) || parents.ValueKind != JsonValueKind.Array)
         {
             return null;
         }
 
-        var result = new List<SystemBodyParentSnapshot>();
+        int count = parents.GetArrayLength();
+        if (count == 0)
+        {
+            return ReadOnlyCollection<SystemBodyParentSnapshot>.Empty;
+        }
+
+        var result = new List<SystemBodyParentSnapshot>(count);
         foreach (JsonElement parent in parents.EnumerateArray())
         {
             if (parent.ValueKind != JsonValueKind.Object)
@@ -1034,7 +1087,9 @@ public sealed class SystemScanState
             result.Add(new SystemBodyParentSnapshot(kind, bodyId));
         }
 
-        return result;
+        return result.Count == 0
+            ? ReadOnlyCollection<SystemBodyParentSnapshot>.Empty
+            : Array.AsReadOnly(result.ToArray());
     }
 
     private static string? GetString(JsonElement root, string propertyName)
@@ -1064,23 +1119,39 @@ public sealed class SystemScanState
             return null;
         }
 
-        JsonElement[] coordinates = value.EnumerateArray().Take(3).ToArray();
-        if (
-            coordinates.Any(coordinate =>
+        double x = 0;
+        double y = 0;
+        double z = 0;
+        int index = 0;
+        foreach (JsonElement coordinate in value.EnumerateArray())
+        {
+            if (
                 coordinate.ValueKind != JsonValueKind.Number
                 || !coordinate.TryGetDouble(out double number)
                 || !double.IsFinite(number)
             )
-        )
-        {
-            return null;
+            {
+                return null;
+            }
+
+            if (index == 0)
+            {
+                x = number;
+            }
+            else if (index == 1)
+            {
+                y = number;
+            }
+            else
+            {
+                z = number;
+                break;
+            }
+
+            index++;
         }
 
-        return new GalacticCoordinate(
-            coordinates[0].GetDouble(),
-            coordinates[1].GetDouble(),
-            coordinates[2].GetDouble()
-        );
+        return new GalacticCoordinate(x, y, z);
     }
 
     private static double? GetDouble(JsonElement root, string propertyName)
@@ -1175,21 +1246,48 @@ public sealed class SystemScanState
 
         public long ScanSequence;
 
-        public IReadOnlyDictionary<string, double> AtmosphereComposition = new Dictionary<string, double>(
-            StringComparer.OrdinalIgnoreCase
-        );
+        public IReadOnlyDictionary<string, double> AtmosphereComposition = EmptyComposition;
 
-        public IReadOnlyDictionary<string, double> Materials = new Dictionary<string, double>(
-            StringComparer.OrdinalIgnoreCase
-        );
+        public IReadOnlyDictionary<string, double> Materials = EmptyComposition;
 
-        public IReadOnlyList<SystemRingSnapshot> Rings = [];
+        public IReadOnlyList<SystemRingSnapshot> Rings = ReadOnlyCollection<SystemRingSnapshot>.Empty;
 
-        public IReadOnlyList<SystemBodyParentSnapshot> Parents = [];
+        public IReadOnlyList<SystemBodyParentSnapshot> Parents = ReadOnlyCollection<SystemBodyParentSnapshot>.Empty;
 
-        public List<OrganismState> Organisms { get; } = [];
+        private List<OrganismState>? organisms;
 
-        public HashSet<string> AnalyzedGeologicalSignals { get; } = new(StringComparer.Ordinal);
+        private HashSet<string>? analyzedGeologicalSignals;
+
+        public int OrganismCount => organisms?.Count ?? 0;
+
+        public bool AddAnalyzedGeologicalSignal(string name)
+        {
+            analyzedGeologicalSignals ??= new HashSet<string>(StringComparer.Ordinal);
+            return analyzedGeologicalSignals.Add(name);
+        }
+
+        public string? FindLocalizedGenus(OrganismState exclude, string genus)
+        {
+            if (organisms is null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < organisms.Count; i++)
+            {
+                OrganismState candidate = organisms[i];
+                if (
+                    !ReferenceEquals(candidate, exclude)
+                    && string.Equals(candidate.Genus, genus, StringComparison.Ordinal)
+                    && !string.IsNullOrWhiteSpace(candidate.GenusLocalized)
+                )
+                {
+                    return candidate.GenusLocalized;
+                }
+            }
+
+            return null;
+        }
 
         public SystemScanBodySnapshot CreateSnapshot(bool isOdyssey, string? systemName)
         {
@@ -1241,6 +1339,37 @@ public sealed class SystemScanState
                 )
                 : scanValue;
 
+            int analyzedBiologicalCount = 0;
+            SystemOrganismSnapshot[] organismSnapshots;
+            if (organisms is { Count: > 0 })
+            {
+                for (int i = 0; i < organisms.Count; i++)
+                {
+                    if (organisms[i].IsAnalyzed)
+                    {
+                        analyzedBiologicalCount++;
+                    }
+                }
+
+                organismSnapshots = organisms
+                    .OrderBy(organism => organism.Genus, StringComparer.Ordinal)
+                    .ThenBy(organism => organism.EntryId ?? long.MaxValue)
+                    .ThenBy(organism => organism.Variant, StringComparer.Ordinal)
+                    .ThenBy(organism => organism.Species, StringComparer.Ordinal)
+                    .Select(organism => organism.CreateSnapshot())
+                    .ToArray();
+            }
+            else
+            {
+                organismSnapshots = [];
+            }
+
+            int analyzedGeologicalCount = analyzedGeologicalSignals?.Count ?? 0;
+            string[] geologicalSnapshots =
+                analyzedGeologicalCount > 0
+                    ? analyzedGeologicalSignals!.OrderBy(name => name, StringComparer.Ordinal).ToArray()
+                    : [];
+
             return new SystemScanBodySnapshot(
                 BodyId,
                 Name,
@@ -1270,25 +1399,19 @@ public sealed class SystemScanState
                 AtmosphereType,
                 Volcanism,
                 BiologicalSignalCount,
-                Math.Min(BiologicalSignalCount, Organisms.Count(organism => organism.IsAnalyzed)),
+                Math.Min(BiologicalSignalCount, analyzedBiologicalCount),
                 GeologicalSignalCount,
-                Math.Min(GeologicalSignalCount, AnalyzedGeologicalSignals.Count),
+                Math.Min(GeologicalSignalCount, analyzedGeologicalCount),
                 scanValue,
                 mappedValue,
                 currentValue,
                 ScanSequence,
-                new Dictionary<string, double>(AtmosphereComposition),
-                new Dictionary<string, double>(Materials),
-                Rings.ToArray(),
-                Parents.ToArray(),
-                Organisms
-                    .OrderBy(organism => organism.Genus, StringComparer.Ordinal)
-                    .ThenBy(organism => organism.EntryId ?? long.MaxValue)
-                    .ThenBy(organism => organism.Variant, StringComparer.Ordinal)
-                    .ThenBy(organism => organism.Species, StringComparer.Ordinal)
-                    .Select(organism => organism.CreateSnapshot())
-                    .ToArray(),
-                AnalyzedGeologicalSignals.OrderBy(name => name, StringComparer.Ordinal).ToArray()
+                AtmosphereComposition,
+                Materials,
+                Rings,
+                Parents,
+                organismSnapshots,
+                geologicalSnapshots
             );
         }
 
@@ -1318,15 +1441,21 @@ public sealed class SystemScanState
             }
 
             organism = new OrganismState(genus);
-            Organisms.Add(organism);
+            organisms ??= [];
+            organisms.Add(organism);
             created = true;
             return organism;
         }
 
         private OrganismState? FindOrganism(string genus, long? entryId, string? variant, string? species)
         {
+            if (organisms is not { Count: > 0 })
+            {
+                return null;
+            }
+
             return OrganismIdentityMatcher.FindBestMatch(
-                Organisms,
+                organisms,
                 new OrganismIdentity(genus, entryId, variant, species),
                 organism => new OrganismIdentity(organism.Genus, organism.EntryId, organism.Variant, organism.Species)
             );

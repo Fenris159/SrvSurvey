@@ -15,32 +15,95 @@ public static class MiningCommodityName
     // Keep Diamond and Low Temperature Diamonds as separate identities.
     public static string Key(string? value)
     {
-        string key = CompactKey(value);
-        return LocalizedKeys.Value.GetValueOrDefault(key, key);
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        ReadOnlySpan<char> source = value.AsSpan();
+        Span<char> buffer = source.Length <= 128 ? stackalloc char[source.Length] : new char[source.Length];
+        ReadOnlySpan<char> compact = NormalizeCompactSpan(source, buffer);
+        if (LocalizedKeys.Value.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(compact, out string? mapped))
+        {
+            return mapped;
+        }
+
+        return compact.Length == 0 ? string.Empty : new string(compact);
     }
 
     private static string CompactKey(string? value)
     {
-        string unwrapped = (value ?? "")
-            .Trim()
-            .TrimStart('$')
-            .Replace("_name;", "", StringComparison.OrdinalIgnoreCase)
-            .Replace("SAA_SignalType_", "", StringComparison.OrdinalIgnoreCase);
-        string compact = new(unwrapped.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
-        return compact switch
+        if (string.IsNullOrEmpty(value))
         {
-            "voidopals" or "voidopal" => "opal",
-            "lowtemperaturediamonds" => "lowtemperaturediamond",
-            _ => compact,
-        };
+            return string.Empty;
+        }
+
+        ReadOnlySpan<char> source = value.AsSpan();
+        Span<char> buffer = source.Length <= 128 ? stackalloc char[source.Length] : new char[source.Length];
+        ReadOnlySpan<char> compact = NormalizeCompactSpan(source, buffer);
+        return compact.Length == 0 ? string.Empty : new string(compact);
+    }
+
+    private static ReadOnlySpan<char> NormalizeCompactSpan(scoped ReadOnlySpan<char> source, Span<char> destination)
+    {
+        const string nameSuffix = "_name;";
+        const string signalPrefix = "SAA_SignalType_";
+        int written = 0;
+        int index = 0;
+        while (index < source.Length)
+        {
+            if (
+                index <= source.Length - nameSuffix.Length
+                && source.Slice(index, nameSuffix.Length).Equals(nameSuffix, StringComparison.OrdinalIgnoreCase)
+            )
+            {
+                index += nameSuffix.Length;
+                continue;
+            }
+
+            if (
+                index <= source.Length - signalPrefix.Length
+                && source.Slice(index, signalPrefix.Length).Equals(signalPrefix, StringComparison.OrdinalIgnoreCase)
+            )
+            {
+                index += signalPrefix.Length;
+                continue;
+            }
+
+            char ch = source[index++];
+            if (char.IsLetterOrDigit(ch))
+            {
+                destination[written++] = char.ToLowerInvariant(ch);
+            }
+        }
+
+        ReadOnlySpan<char> compact = destination[..written];
+        if (compact.SequenceEqual("voidopals") || compact.SequenceEqual("voidopal"))
+        {
+            return "opal";
+        }
+
+        return compact.SequenceEqual("lowtemperaturediamonds") ? "lowtemperaturediamond" : compact;
     }
 
     public static string Normalize(string? value) => Key(value);
 
     public static bool Same(string? left, string? right) => Key(left) == Key(right);
 
-    public static string Canonical(string value) =>
-        CanonicalNames.Value.TryGetValue(CompactKey(value), out string? name) ? name : value;
+    public static string Canonical(string value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return value;
+        }
+
+        ReadOnlySpan<char> source = value.AsSpan();
+        Span<char> buffer = source.Length <= 128 ? stackalloc char[source.Length] : new char[source.Length];
+        ReadOnlySpan<char> compact = NormalizeCompactSpan(source, buffer);
+        return CanonicalNames.Value.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(compact, out string? name)
+            ? name
+            : value;
+    }
 
     private static Dictionary<string, string> BuildCanonicalNames()
     {

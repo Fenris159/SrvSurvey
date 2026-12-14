@@ -7,10 +7,6 @@ namespace SrvSurvey.Core.Storage;
 
 internal sealed class LegacySystemDataFileStore
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new() { WriteIndented = true };
-    private static readonly ConcurrentDictionary<string, SemaphoreSlim> UpdateLocks = new(
-        StringComparer.OrdinalIgnoreCase
-    );
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> ProfileWriteLocks = new(
         StringComparer.OrdinalIgnoreCase
     );
@@ -47,45 +43,17 @@ internal sealed class LegacySystemDataFileStore
     {
         ValidateContext(context);
         ArgumentNullException.ThrowIfNull(update);
-        return await ExecuteProfileWriteAsync(
-                context.FrontierId,
-                async token =>
+        LegacySystemDataFileMutationResult<bool> result = await UpdateWithResultAsync(
+                context,
+                root =>
                 {
-                    string path = FindSystemPath(context) ?? GetNewSystemPath(context);
-                    SemaphoreSlim updateLock = UpdateLocks.GetOrAdd(
-                        Path.GetFullPath(path),
-                        static _ => new SemaphoreSlim(1, 1)
-                    );
-                    await updateLock.WaitAsync(token).ConfigureAwait(false);
-                    try
-                    {
-                        JsonObject root;
-                        if (File.Exists(path))
-                        {
-                            JsonObjectReadResult readResult = await ReadObjectAsync(path, token).ConfigureAwait(false);
-                            root =
-                                readResult.Root
-                                ?? throw new InvalidDataException(
-                                    "The system data file is malformed and was not overwritten: " + readResult.Error
-                                );
-                        }
-                        else
-                        {
-                            root = CreateSystemData(context);
-                        }
-
-                        update(root);
-                        await WriteObjectAsync(path, root, token).ConfigureAwait(false);
-                        return path;
-                    }
-                    finally
-                    {
-                        updateLock.Release();
-                    }
+                    update(root);
+                    return true;
                 },
                 cancellationToken
             )
             .ConfigureAwait(false);
+        return result.Path;
     }
 
     public async Task<LegacySystemDataFileMutationResult<T>> UpdateWithResultAsync<T>(
@@ -101,36 +69,26 @@ internal sealed class LegacySystemDataFileStore
                 async token =>
                 {
                     string path = FindSystemPath(context) ?? GetNewSystemPath(context);
-                    SemaphoreSlim updateLock = UpdateLocks.GetOrAdd(
-                        Path.GetFullPath(path),
-                        static _ => new SemaphoreSlim(1, 1)
-                    );
-                    await updateLock.WaitAsync(token).ConfigureAwait(false);
-                    try
+                    JsonObject root;
+                    if (File.Exists(path))
                     {
-                        JsonObject root;
-                        if (File.Exists(path))
-                        {
-                            JsonObjectReadResult readResult = await ReadObjectAsync(path, token).ConfigureAwait(false);
-                            root =
-                                readResult.Root
-                                ?? throw new InvalidDataException(
-                                    "The system data file is malformed and was not overwritten: " + readResult.Error
-                                );
-                        }
-                        else
-                        {
-                            root = CreateSystemData(context);
-                        }
+                        JsonObjectReadResult readResult = await ReadObjectAsync(path, token).ConfigureAwait(false);
+                        root =
+                            readResult.Root
+                            ?? throw new InvalidDataException(
+                                "The system data file is malformed and was not overwritten: " + readResult.Error
+                            );
+                    }
+                    else
+                    {
+                        root = CreateSystemData(context);
+                    }
 
-                        T? result = update(root);
-                        await WriteObjectAsync(path, root, token).ConfigureAwait(false);
-                        return new LegacySystemDataFileMutationResult<T>(path, result);
-                    }
-                    finally
-                    {
-                        updateLock.Release();
-                    }
+                    T result = update(root);
+                    await AtomicFileWriter
+                        .WriteJsonAsync(path, root, StorageJsonOptions.Indented, token)
+                        .ConfigureAwait(false);
+                    return new LegacySystemDataFileMutationResult<T>(path, result);
                 },
                 cancellationToken
             )
@@ -150,36 +108,26 @@ internal sealed class LegacySystemDataFileStore
                 async token =>
                 {
                     string path = FindSystemPath(context) ?? GetNewSystemPath(context);
-                    SemaphoreSlim updateLock = UpdateLocks.GetOrAdd(
-                        Path.GetFullPath(path),
-                        static _ => new SemaphoreSlim(1, 1)
-                    );
-                    await updateLock.WaitAsync(token).ConfigureAwait(false);
-                    try
+                    if (!File.Exists(path))
                     {
-                        if (!File.Exists(path))
-                        {
-                            return new LegacySystemDataFileUpdateResult(path, false, false, null);
-                        }
-
-                        JsonObjectReadResult readResult = await ReadObjectAsync(path, token).ConfigureAwait(false);
-                        if (readResult.Root is null)
-                        {
-                            return new LegacySystemDataFileUpdateResult(path, true, false, readResult.Error);
-                        }
-
-                        bool changed = update(readResult.Root);
-                        if (changed)
-                        {
-                            await WriteObjectAsync(path, readResult.Root, token).ConfigureAwait(false);
-                        }
-
-                        return new LegacySystemDataFileUpdateResult(path, true, changed, null);
+                        return new LegacySystemDataFileUpdateResult(path, false, false, null);
                     }
-                    finally
+
+                    JsonObjectReadResult readResult = await ReadObjectAsync(path, token).ConfigureAwait(false);
+                    if (readResult.Root is null)
                     {
-                        updateLock.Release();
+                        return new LegacySystemDataFileUpdateResult(path, true, false, readResult.Error);
                     }
+
+                    bool changed = update(readResult.Root);
+                    if (changed)
+                    {
+                        await AtomicFileWriter
+                            .WriteJsonAsync(path, readResult.Root, StorageJsonOptions.Indented, token)
+                            .ConfigureAwait(false);
+                    }
+
+                    return new LegacySystemDataFileUpdateResult(path, true, changed, null);
                 },
                 cancellationToken
             )
@@ -192,7 +140,7 @@ internal sealed class LegacySystemDataFileStore
         CancellationToken cancellationToken = default
     )
     {
-        ValidateFrontierId(frontierId);
+        StoragePathGuard.ValidateFrontierId(frontierId);
         ArgumentNullException.ThrowIfNull(operation);
         string key = Path.GetFullPath(Path.Combine(dataDirectory, "systems", frontierId));
         SemaphoreSlim profileLock = ProfileWriteLocks.GetOrAdd(key, static _ => new SemaphoreSlim(1, 1));
@@ -245,6 +193,12 @@ internal sealed class LegacySystemDataFileStore
 
     private string? FindSystemPath(LegacySystemDataFileContext context)
     {
+        string canonicalPath = GetNewSystemPath(context);
+        if (File.Exists(canonicalPath))
+        {
+            return canonicalPath;
+        }
+
         string directory = GetSystemDirectory(context.FrontierId);
         if (!Directory.Exists(directory))
         {
@@ -287,20 +241,7 @@ internal sealed class LegacySystemDataFileStore
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentException.ThrowIfNullOrWhiteSpace(context.SystemName);
-        ValidateFrontierId(context.FrontierId);
-    }
-
-    private static void ValidateFrontierId(string frontierId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(frontierId);
-        if (
-            frontierId is "." or ".."
-            || !string.Equals(Path.GetFileName(frontierId), frontierId, StringComparison.Ordinal)
-            || frontierId.IndexOfAny([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]) >= 0
-        )
-        {
-            throw new ArgumentException("The Frontier ID must be a folder name, not a path.", nameof(frontierId));
-        }
+        StoragePathGuard.ValidateFrontierId(context.FrontierId);
     }
 
     private static async Task<JsonObjectReadResult> ReadObjectAsync(string path, CancellationToken cancellationToken)
@@ -325,43 +266,6 @@ internal sealed class LegacySystemDataFileStore
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
             return new JsonObjectReadResult(null, $"Could not read {path}: {exception.Message}");
-        }
-    }
-
-    private static async Task WriteObjectAsync(string path, JsonObject root, CancellationToken cancellationToken)
-    {
-        string directory =
-            Path.GetDirectoryName(path)
-            ?? throw new InvalidOperationException($"The system data path has no parent directory: {path}");
-        Directory.CreateDirectory(directory);
-        string temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            await using (
-                var stream = new FileStream(
-                    temporaryPath,
-                    FileMode.CreateNew,
-                    FileAccess.Write,
-                    FileShare.None,
-                    16 * 1024,
-                    FileOptions.Asynchronous
-                )
-            )
-            {
-                await JsonSerializer
-                    .SerializeAsync(stream, root, SerializerOptions, cancellationToken)
-                    .ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            File.Move(temporaryPath, path, true);
-        }
-        finally
-        {
-            if (File.Exists(temporaryPath))
-            {
-                File.Delete(temporaryPath);
-            }
         }
     }
 

@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using SrvSurvey.Core.Search;
@@ -9,8 +8,6 @@ public static class NavRouteFileReader
 {
     public const string FileName = "NavRoute.json";
 
-    private static readonly JsonSerializerOptions SerializerOptions = new() { PropertyNameCaseInsensitive = true };
-
     public static async Task<NavRouteReadResult> ReadAsync(
         string path,
         int maximumAttempts = 3,
@@ -18,59 +15,27 @@ public static class NavRouteFileReader
         CancellationToken cancellationToken = default
     )
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumAttempts, 1);
-        TimeSpan delay = retryDelay ?? TimeSpan.FromMilliseconds(25);
-        Exception? lastException = null;
+        CompanionReadOutcome<NavRouteSnapshot> outcome = await CompanionFileReader
+            .ReadAsync(path, Parse, null, maximumAttempts, retryDelay, cancellationToken)
+            .ConfigureAwait(false);
+        return new NavRouteReadResult(outcome.Value, outcome.ContentHash, outcome.Error, outcome.Attempts);
+    }
 
-        for (int attempt = 1; attempt <= maximumAttempts; attempt++)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            try
-            {
-                await using var stream = new FileStream(
-                    path,
-                    FileMode.Open,
-                    FileAccess.Read,
-                    FileShare.ReadWrite | FileShare.Delete,
-                    16 * 1024,
-                    FileOptions.Asynchronous | FileOptions.SequentialScan
-                );
-                using var content = new MemoryStream();
-                await stream.CopyToAsync(content, cancellationToken).ConfigureAwait(false);
-                byte[] bytes = content.ToArray();
-                NavRouteData data =
-                    JsonSerializer.Deserialize<NavRouteData>(bytes, SerializerOptions)
-                    ?? throw new JsonException("NavRoute.json contained no JSON value.");
-                NavRouteEntry[] entries = (data.Route ?? [])
-                    .Where(entry => !string.IsNullOrWhiteSpace(entry.StarSystem))
-                    .Select(entry => new NavRouteEntry(
-                        entry.StarSystem!,
-                        entry.SystemAddress,
-                        GetCoordinate(entry.StarPos),
-                        entry.StarClass
-                    ))
-                    .ToArray();
-                var snapshot = new NavRouteSnapshot(data.Timestamp, data.EventName ?? string.Empty, entries);
-                string hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
-                return new NavRouteReadResult(snapshot, hash, null, attempt);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
-            {
-                lastException = exception;
-                if (attempt < maximumAttempts)
-                {
-                    await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
-                }
-            }
-        }
-
-        return new NavRouteReadResult(
-            null,
-            null,
-            $"Could not read {path} after {maximumAttempts} attempts: " + lastException?.Message,
-            maximumAttempts
-        );
+    internal static NavRouteSnapshot Parse(ReadOnlySpan<byte> utf8Json)
+    {
+        NavRouteData data =
+            JsonSerializer.Deserialize<NavRouteData>(utf8Json, CompanionFileReader.SerializerOptions)
+            ?? throw new JsonException("NavRoute.json contained no JSON value.");
+        NavRouteEntry[] entries = (data.Route ?? [])
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.StarSystem))
+            .Select(entry => new NavRouteEntry(
+                entry.StarSystem!,
+                entry.SystemAddress,
+                GetCoordinate(entry.StarPos),
+                entry.StarClass
+            ))
+            .ToArray();
+        return new NavRouteSnapshot(data.Timestamp, data.EventName ?? string.Empty, entries);
     }
 
     private static GalacticCoordinate? GetCoordinate(IReadOnlyList<double>? position)

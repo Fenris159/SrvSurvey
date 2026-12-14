@@ -1,12 +1,11 @@
 using System.Text.Json;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Ships;
 
 /// <summary>A complete journal loadout, including internals, original engineering and extension fields.</summary>
 public sealed partial class ShipLoadout
 {
-    private static readonly JsonSerializerOptions ExportOptions = new() { WriteIndented = true };
-
     /// <summary>
     /// Clones the complete loadout so later journal buffers cannot alter the snapshot.
     /// </summary>
@@ -72,6 +71,6 @@ public sealed partial class ShipLoadout
                     data = Payload,
                 },
             },
-            ExportOptions
+            StorageJsonOptions.Indented
         );
 }

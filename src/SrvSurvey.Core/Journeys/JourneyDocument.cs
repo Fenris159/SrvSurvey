@@ -32,6 +32,8 @@ public sealed record JourneyDocument(
 
     public bool IsArchived { get; init; }
 
+    internal bool RequiresMetadataUpgrade { get; init; }
+
     public bool IsActive => EndTime is null;
 
     public JourneySystemVisit? CurrentSystem => VisitedSystems.LastOrDefault(visit => visit.Departed is null);

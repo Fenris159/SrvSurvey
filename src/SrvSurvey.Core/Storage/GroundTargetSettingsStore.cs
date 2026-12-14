@@ -4,17 +4,8 @@ using SrvSurvey.Core.Navigation;
 
 namespace SrvSurvey.Core.Storage;
 
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Design",
-    "CA1001:Types that own disposable fields should be disposable",
-    Justification = "The store is application-scoped and its semaphore may still have in-flight waiters."
-)]
 public sealed class GroundTargetSettingsStore(string dataDirectory)
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new() { WriteIndented = true };
-
-    private readonly SemaphoreSlim saveLock = new(1, 1);
-
     public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetFullPath(dataDirectory), "settings.json");
 
     public GroundTargetSettingsLoadResult Load()
@@ -26,7 +17,13 @@ public sealed class GroundTargetSettingsStore(string dataDirectory)
 
         try
         {
-            if (JsonNode.Parse(File.ReadAllText(Path)) is not JsonObject root)
+            using var stream = new FileStream(
+                Path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete
+            );
+            if (JsonNode.Parse(stream) is not JsonObject root)
             {
                 return new GroundTargetSettingsLoadResult(Path, true, null, $"{Path} does not contain a JSON object.");
             }
@@ -60,86 +57,25 @@ public sealed class GroundTargetSettingsStore(string dataDirectory)
         }
     }
 
-    public async Task SaveAsync(GroundTargetSnapshot snapshot, CancellationToken cancellationToken = default)
+    public Task SaveAsync(GroundTargetSnapshot snapshot, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-        await saveLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            JsonObject root;
-            if (File.Exists(Path))
+        return SettingsJsonFile.UpdateAsync(
+            Path,
+            root =>
             {
-                try
+                if (root["targetLatLong"] is not JsonObject coordinate)
                 {
-                    root =
-                        JsonNode.Parse(await File.ReadAllTextAsync(Path, cancellationToken).ConfigureAwait(false))
-                            as JsonObject
-                        ?? throw new InvalidDataException(
-                            $"The settings file is malformed and was not overwritten: "
-                                + $"{Path} does not contain a JSON object."
-                        );
-                }
-                catch (JsonException exception)
-                {
-                    throw new InvalidDataException(
-                        "The settings file is malformed and was not overwritten: " + exception.Message,
-                        exception
-                    );
-                }
-            }
-            else
-            {
-                root = [];
-            }
-
-            if (root["targetLatLong"] is not JsonObject coordinate)
-            {
-                coordinate = [];
-                root["targetLatLong"] = coordinate;
-            }
-
-            coordinate["lat"] = snapshot.Target.Latitude;
-            coordinate["long"] = snapshot.Target.Longitude;
-            root["targetLatLongActive"] = snapshot.IsActive;
-
-            string directory =
-                System.IO.Path.GetDirectoryName(Path)
-                ?? throw new InvalidOperationException($"The settings path has no parent directory: {Path}");
-            Directory.CreateDirectory(directory);
-            string temporaryPath = $"{Path}.{Guid.NewGuid():N}.tmp";
-            try
-            {
-                await using (
-                    var stream = new FileStream(
-                        temporaryPath,
-                        FileMode.CreateNew,
-                        FileAccess.Write,
-                        FileShare.None,
-                        16 * 1024,
-                        FileOptions.Asynchronous
-                    )
-                )
-                {
-                    await JsonSerializer
-                        .SerializeAsync(stream, root, SerializerOptions, cancellationToken)
-                        .ConfigureAwait(false);
-                    await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                    coordinate = [];
+                    root["targetLatLong"] = coordinate;
                 }
 
-                File.Move(temporaryPath, Path, true);
-            }
-            finally
-            {
-                if (File.Exists(temporaryPath))
-                {
-                    File.Delete(temporaryPath);
-                }
-            }
-        }
-        finally
-        {
-            saveLock.Release();
-        }
+                coordinate["lat"] = snapshot.Target.Latitude;
+                coordinate["long"] = snapshot.Target.Longitude;
+                root["targetLatLongActive"] = snapshot.IsActive;
+            },
+            cancellationToken
+        );
     }
 
     private static bool? GetBoolean(JsonObject root, string propertyName)

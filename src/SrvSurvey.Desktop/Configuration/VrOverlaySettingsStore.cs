@@ -13,59 +13,36 @@ public sealed class VrOverlaySettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public VrOverlayPreferences Load()
-    {
-        var settings = documentStore.Load()["VirtualReality"] as JsonObject;
-        string runtimeProcessName = GetString(settings, "RuntimeProcessName", "vrserver");
-        return new VrOverlayPreferences(
-            GetBoolean(settings, "Enabled", false),
-            GetString(
-                settings,
-                "RuntimeProfileId",
-                string.Equals(runtimeProcessName, "vrserver", StringComparison.OrdinalIgnoreCase)
-                    ? DefaultProfileId
-                    : CustomProfileId
-            ),
-            runtimeProcessName,
-            GetBoolean(settings, "EdvrControllerInput", false)
-        );
-    }
+    public VrOverlayPreferences Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, "VirtualReality");
+            string runtimeProcessName = UiSettingsJson.GetString(settings, "RuntimeProcessName", "vrserver");
+            return new VrOverlayPreferences(
+                UiSettingsJson.GetBool(settings, "Enabled", false),
+                UiSettingsJson.GetString(
+                    settings,
+                    "RuntimeProfileId",
+                    string.Equals(runtimeProcessName, "vrserver", StringComparison.OrdinalIgnoreCase)
+                        ? DefaultProfileId
+                        : CustomProfileId
+                ),
+                runtimeProcessName,
+                UiSettingsJson.GetBool(settings, "EdvrControllerInput", false)
+            );
+        });
 
     public void Save(VrOverlayPreferences preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            var settings = root["VirtualReality"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["VirtualReality"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "VirtualReality");
             settings["Enabled"] = preferences.Enabled;
             settings["RuntimeProfileId"] = preferences.RuntimeProfileId;
             settings["RuntimeProcessName"] = preferences.RuntimeProcessName;
             settings["EdvrControllerInput"] = preferences.EdvrControllerInput;
         });
-    }
-
-    private static bool GetBoolean(JsonObject? settings, string propertyName, bool fallback)
-    {
-        return settings?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result)
-            ? result
-            : fallback;
-    }
-
-    private static string GetString(JsonObject? settings, string propertyName, string fallback)
-    {
-        return
-            settings?[propertyName] is JsonValue value
-            && value.TryGetValue<string>(out string? result)
-            && !string.IsNullOrWhiteSpace(result)
-            ? result.Trim()
-            : fallback;
     }
 }
 

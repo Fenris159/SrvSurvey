@@ -30,15 +30,8 @@ public sealed record ColonizationManifestCommodity(string Key, string Name, stri
 
     private static Dictionary<string, ColonizationManifestCommodity> Load()
     {
-        using Stream stream =
-            typeof(ColonizationManifestCommodity).Assembly.GetManifestResourceStream(
-                "SrvSurvey.Core.Resources.colonization-commodity-names.json"
-            ) ?? throw new InvalidOperationException("The commodity catalog is unavailable.");
-        Dictionary<string, Metadata> data =
-            JsonSerializer.Deserialize<Dictionary<string, Metadata>>(stream)
-            ?? throw new InvalidDataException("The commodity catalog is empty.");
         var result = new Dictionary<string, ColonizationManifestCommodity>(StringComparer.Ordinal);
-        foreach (KeyValuePair<string, Metadata> pair in data)
+        foreach (KeyValuePair<string, ColonizationCommodityMetadata> pair in ColonizationCommodityNames.Entries)
         {
             string key = ColonizationMarketCommodities.Key(pair.Key);
             result.TryAdd(key, new(key, pair.Value.Name, pair.Value.Category));
@@ -50,10 +43,10 @@ public sealed record ColonizationManifestCommodity(string Key, string Name, stri
                 ) ?? throw new InvalidOperationException("The manifest commodity catalog is unavailable.")
         )
         {
-            Dictionary<string, Metadata> generalData =
-                JsonSerializer.Deserialize<Dictionary<string, Metadata>>(general)
+            Dictionary<string, ColonizationCommodityMetadata> generalData =
+                JsonSerializer.Deserialize<Dictionary<string, ColonizationCommodityMetadata>>(general)
                 ?? throw new InvalidDataException("The manifest commodity catalog is empty.");
-            foreach (KeyValuePair<string, Metadata> pair in generalData)
+            foreach (KeyValuePair<string, ColonizationCommodityMetadata> pair in generalData)
             {
                 string key = ColonizationMarketCommodities.Key(pair.Key);
                 ColonizationManifestCommodity item =
@@ -77,6 +70,21 @@ public sealed record ColonizationManifestCommodity(string Key, string Name, stri
         }
         return result;
     }
+}
 
-    private sealed record Metadata(string Name, string Category);
+internal sealed record ColonizationCommodityMetadata(string Name, string Category);
+
+internal static class ColonizationCommodityNames
+{
+    public static IReadOnlyDictionary<string, ColonizationCommodityMetadata> Entries { get; } = Load();
+
+    private static Dictionary<string, ColonizationCommodityMetadata> Load()
+    {
+        using Stream stream =
+            typeof(ColonizationCommodityNames).Assembly.GetManifestResourceStream(
+                "SrvSurvey.Core.Resources.colonization-commodity-names.json"
+            ) ?? throw new InvalidOperationException("The commodity catalog is unavailable.");
+        return JsonSerializer.Deserialize<Dictionary<string, ColonizationCommodityMetadata>>(stream)
+            ?? throw new InvalidDataException("The commodity catalog is empty.");
+    }
 }

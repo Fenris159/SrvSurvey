@@ -17,6 +17,30 @@ public sealed partial class JourneyServiceTests : IDisposable
     private string JournalDirectory => Path.Combine(temporaryDirectory, "journals");
 
     [Fact]
+    public async Task LiveSavePreservesNotesAddedThroughTheSharedStore()
+    {
+        await WriteJournalAsync(
+            "Journal.2026-07-01T000000.01.log",
+            new DateTime(2026, 7, 1, 0, 0, 0, DateTimeKind.Utc),
+            BasicJournal("2026-07-01T00:05:00Z")
+        );
+        var store = new JourneyStore(DataDirectory);
+        JourneyService service = CreateService(store);
+        JourneyJournalSystemSearchResult start = await service.FindLatestStartAsync("F123", true, 42);
+        JourneyServiceResult begun = await service.BeginAsync(
+            new JourneyBeginRequest("F123", "Drew", true, "Journey", string.Empty, start.Entry!)
+        );
+        string fileName = begun.Journey!.FileName;
+        await service.ApplyLiveAsync([Parse("""{"timestamp":"2026-07-01T00:06:00Z","event":"Screenshot"}""")]);
+        Assert.True(await store.IncrementNoteCountAsync("F123", fileName, 42));
+        await service.ApplyLiveAsync([Parse("""{"timestamp":"2026-07-01T00:07:00Z","event":"Screenshot"}""")]);
+
+        JourneyLoadResult stored = await store.LoadAsync("F123", fileName);
+        Assert.Equal(1, stored.Journey!.CurrentSystem!.Counts.Notes);
+        Assert.Equal(2, stored.Journey.CurrentSystem.Counts.Screenshots);
+    }
+
+    [Fact]
     public async Task BeginCatchesUpPersistsAndActivatesJourney()
     {
         await WriteJournalAsync(
@@ -310,10 +334,10 @@ public sealed partial class JourneyServiceTests : IDisposable
         Assert.Equal([1, 0, 1], stored.VisitedSystems.Select(visit => visit.Counts.Notes));
     }
 
-    private JourneyService CreateService()
+    private JourneyService CreateService(JourneyStore? store = null)
     {
         return new JourneyService(
-            new JourneyStore(DataDirectory),
+            store ?? new JourneyStore(DataDirectory),
             new JourneyJournalHistoryReader(JournalDirectory),
             new CommanderProfileStore(DataDirectory),
             new ExobiologyReferenceCatalog([])

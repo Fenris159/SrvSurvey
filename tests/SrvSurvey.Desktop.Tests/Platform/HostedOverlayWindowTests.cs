@@ -837,7 +837,7 @@ public sealed class HostedOverlayWindowTests
         );
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-            session.HostPassiveWindow(CreateDefinition())
+            session.HostPassiveWindow(CreateDefinition() with { Tick = () => { } })
         );
 
         Assert.Equal("Timer start failed", exception.Message);
@@ -1384,7 +1384,7 @@ public sealed class HostedOverlayWindowTests
         timer.Pulse();
 
         Assert.Equal(2, ticks);
-        Assert.Equal(snapshotsBeforeTicks + 2, tracker.SnapshotCalls);
+        Assert.Equal(snapshotsBeforeTicks + 1, tracker.SnapshotCalls);
     }
 
     [AvaloniaFact]

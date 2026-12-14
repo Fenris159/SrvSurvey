@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using SrvSurvey.Core.Journal;
 
 namespace SrvSurvey.Core.Exploration.History;
 
@@ -32,7 +33,13 @@ public sealed partial class ExplorationHistoryCatalog
 
         """;
 
-    private sealed record SurveySource(string Name, string Path, long Length, bool AllowCachedBoundary = false);
+    private sealed record SurveySource(
+        string Name,
+        string Path,
+        long Length,
+        bool AllowCachedBoundary = false,
+        bool SkipIfValid = false
+    );
 
     private sealed record SurveyIndexedSource(
         string Name,
@@ -78,31 +85,47 @@ public sealed partial class ExplorationHistoryCatalog
     ) =>
         Task.Run(
             () =>
-            {
-                using SqliteConnection connection = Open();
-                using SqliteTransaction transaction = connection.BeginTransaction();
-                ApplySurveyResetPoint(connection, point, cancellationToken);
-                ExplorationHistorySummary result = ReadSummary(connection);
-                transaction.Commit();
-                return result;
-            },
+                ExecuteSurveyReset(
+                    (connection, token) => ApplySurveyResetPoint(connection, point, token),
+                    cancellationToken
+                ),
             cancellationToken
         );
 
     public Task<ExplorationHistorySummary> ResetSurveyValueAsync(CancellationToken cancellationToken = default) =>
         Task.Run(
             () =>
-            {
-                using SqliteConnection connection = Open();
-                using SqliteTransaction transaction = connection.BeginTransaction();
-                ExplorationSurveyResetPoint point = CaptureSurveyResetPoint(connection, null, false, cancellationToken);
-                ApplySurveyResetPoint(connection, point, cancellationToken);
-                ExplorationHistorySummary result = ReadSummary(connection);
-                transaction.Commit();
-                return result;
-            },
+                ExecuteSurveyReset(
+                    (connection, token) =>
+                    {
+                        ExplorationSurveyResetPoint point = CaptureSurveyResetPoint(connection, null, false, token);
+                        ApplySurveyResetPoint(connection, point, token);
+                    },
+                    cancellationToken
+                ),
             cancellationToken
         );
+
+    private ExplorationHistorySummary ExecuteSurveyReset(
+        Action<SqliteConnection, CancellationToken> action,
+        CancellationToken token
+    )
+    {
+        CleanObserveState? previous = cleanObserveState;
+        cleanObserveState = null;
+        using SqliteConnection connection = Open();
+        using SqliteTransaction transaction = connection.BeginTransaction();
+        action(connection, token);
+        ExplorationHistorySummary result = ReadSummary(connection);
+        bool canCacheObserve = HasCompleteSourceIndex(connection);
+        string? latestSourceName = LatestSourceOrder(connection).Name;
+        transaction.Commit();
+        bool preserveSkippedTail =
+            previous is { HasSkippedTail: true }
+            && string.Equals(previous.LatestSourceName, latestSourceName, StringComparison.OrdinalIgnoreCase);
+        UpdateCleanObserveState(canCacheObserve, latestSourceName, result, preserveSkippedTail);
+        return result;
+    }
 
     private ExplorationSurveyResetPoint CaptureSurveyResetPoint(
         SqliteConnection connection,
@@ -388,6 +411,11 @@ public sealed partial class ExplorationHistoryCatalog
         CancellationToken token
     )
     {
+        Dictionary<string, (long Offset, string Hash, bool Valid)> checkpoints = ReadSurveyCheckpoints(connection);
+        if (checkpoints.Count == 0)
+        {
+            return;
+        }
         // Keep untouched markers in the same coordinate system as their cached credits.
         // A reconstructed catalog cannot trust a marker whose indexed source is absent.
         Execute(
@@ -396,32 +424,46 @@ public sealed partial class ExplorationHistoryCatalog
         );
         foreach (SurveySource source in sources)
         {
-            using SqliteCommand command = Command(
-                connection,
-                "SELECT offset,hash FROM survey_value_checkpoints WHERE source_name=@name COLLATE NOCASE;",
-                (NameParameter, source.Name)
-            );
-            long offset;
-            string hash;
-            using (SqliteDataReader reader = command.ExecuteReader())
+            if (
+                !checkpoints.TryGetValue(source.Name, out (long Offset, string Hash, bool Valid) checkpoint)
+                || (checkpoint.Valid && source.SkipIfValid)
+            )
             {
-                if (!reader.Read())
-                {
-                    continue;
-                }
-
-                offset = reader.GetInt64(0);
-                hash = reader.GetString(1);
+                continue;
             }
-            long? current = FindSurveyBoundary(source, offset, hash, canReanchor, token);
+            long? current = FindSurveyBoundary(source, checkpoint.Offset, checkpoint.Hash, canReanchor, token);
+            bool valid = current is not null;
+            if (valid == checkpoint.Valid && (!valid || current == checkpoint.Offset))
+            {
+                continue;
+            }
             Execute(
                 connection,
                 "UPDATE survey_value_checkpoints SET offset=COALESCE(@offset,offset),valid=@valid WHERE source_name=@name COLLATE NOCASE;",
                 (OffsetParameter, current),
-                ("@valid", current is not null),
+                ("@valid", valid),
                 (NameParameter, source.Name)
             );
         }
+    }
+
+    private static Dictionary<string, (long Offset, string Hash, bool Valid)> ReadSurveyCheckpoints(
+        SqliteConnection connection
+    )
+    {
+        var checkpoints = new Dictionary<string, (long Offset, string Hash, bool Valid)>(
+            StringComparer.OrdinalIgnoreCase
+        );
+        using SqliteCommand command = Command(
+            connection,
+            "SELECT source_name,offset,hash,valid FROM survey_value_checkpoints;"
+        );
+        using SqliteDataReader reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            checkpoints[reader.GetString(0)] = (reader.GetInt64(1), reader.GetString(2), reader.GetBoolean(3));
+        }
+        return checkpoints;
     }
 
     private static long? FindSurveyBoundary(
@@ -439,32 +481,11 @@ public sealed partial class ExplorationHistoryCatalog
 
         try
         {
-            JournalLine? line = ReadLines(source.Path, offset, token, source.Length).FirstOrDefault();
-            if (line?.Content is { } text && ContentHash(text) == hash)
+            if (TryMatchDirectSurveyBoundary(source, offset, hash, token) is { } direct)
             {
-                return offset;
+                return direct;
             }
-
-            if (!canReanchor)
-            {
-                return null;
-            }
-            long? found = null;
-            foreach (JournalLine candidate in ReadLines(source.Path, 0, token, source.Length))
-            {
-                if (candidate.Content is not { } content || ContentHash(content) != hash)
-                {
-                    continue;
-                }
-
-                if (found is not null)
-                {
-                    return null;
-                }
-
-                found = candidate.Offset;
-            }
-            return found;
+            return canReanchor ? ReanchorSurveyBoundary(source.Path, source.Length, hash, token) : null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -472,6 +493,69 @@ public sealed partial class ExplorationHistoryCatalog
             // An explicit reset may still use a coherent retained catalog after originals are archived.
             return source.AllowCachedBoundary && offset < source.Length ? offset : null;
         }
+    }
+
+    private static long? TryMatchDirectSurveyBoundary(
+        SurveySource source,
+        long offset,
+        string hash,
+        CancellationToken token
+    )
+    {
+        if (offset >= source.Length)
+        {
+            return FindUnindexedNonRelevantBoundary(source, offset, hash, token);
+        }
+        JournalLine? line = ReadLines(source.Path, offset, token, source.Length).FirstOrDefault();
+        return line?.Content is { } text && ContentHash(text) == hash ? offset : null;
+    }
+
+    private static long? ReanchorSurveyBoundary(string path, long length, string hash, CancellationToken token)
+    {
+        long? found = null;
+        foreach (JournalLine candidate in ReadLines(path, 0, token, length))
+        {
+            if (candidate.Content is not { } content || ContentHash(content) != hash)
+            {
+                continue;
+            }
+            if (found is not null)
+            {
+                return null;
+            }
+            found = candidate.Offset;
+        }
+        return found;
+    }
+
+    private static long? FindUnindexedNonRelevantBoundary(
+        SurveySource source,
+        long offset,
+        string hash,
+        CancellationToken token
+    )
+    {
+        foreach (JournalLine line in ReadLines(source.Path, source.Length, token))
+        {
+            if (
+                line.Content is not { } text
+                || !JournalEventEnvelope.TryParse(text, out JournalEventEnvelope? entry, out _)
+                || entry is null
+                || IsRelevantEvent(entry.EventName)
+            )
+            {
+                return null;
+            }
+            if (line.Offset == offset)
+            {
+                return ContentHash(text) == hash ? offset : null;
+            }
+            if (line.Offset > offset)
+            {
+                return null;
+            }
+        }
+        return null;
     }
 
     private static bool IsSurveyValueAvailable(SqliteConnection connection)

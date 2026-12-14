@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Windows.Input;
@@ -11,12 +10,12 @@ using SrvSurvey.Core.Quests;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class JournalInspectorViewModel : INotifyPropertyChanged
+public sealed class JournalInspectorViewModel : WorkspaceObservable
 {
     private const int MaximumEventCount = 120;
-    private readonly AsyncCommand copyCodeCommand;
-    private readonly AsyncCommand copyCoordinatesCommand;
-    private readonly AsyncCommand replayCommand;
+    private readonly WorkspaceAsyncCommand copyCodeCommand;
+    private readonly WorkspaceAsyncCommand copyCoordinatesCommand;
+    private readonly WorkspaceAsyncCommand replayCommand;
     private readonly Func<JournalEventEnvelope, Task<QuestRuntimeUpdateResult>>? replayEvent;
     private Func<string, Task>? clipboardWriter;
     private readonly ObservableCollection<JournalInspectorEventViewModel> events = [];
@@ -30,15 +29,13 @@ public sealed class JournalInspectorViewModel : INotifyPropertyChanged
     public JournalInspectorViewModel(Func<JournalEventEnvelope, Task<QuestRuntimeUpdateResult>>? replayEvent = null)
     {
         this.replayEvent = replayEvent;
-        copyCodeCommand = new AsyncCommand(CopyCodeAsync, CanCopyCode);
-        copyCoordinatesCommand = new AsyncCommand(CopyCoordinatesAsync, CanCopyCoordinates);
-        replayCommand = new AsyncCommand(ReplayAsync, CanReplay);
+        copyCodeCommand = new WorkspaceAsyncCommand(CopyCodeAsync, CanCopyCode);
+        copyCoordinatesCommand = new WorkspaceAsyncCommand(CopyCoordinatesAsync, CanCopyCoordinates);
+        replayCommand = new WorkspaceAsyncCommand(ReplayAsync, CanReplay);
         CopyCodeCommand = copyCodeCommand;
         CopyCoordinatesCommand = copyCoordinatesCommand;
         ReplayCommand = replayCommand;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public ICommand CopyCodeCommand { get; }
 
@@ -60,7 +57,7 @@ public sealed class JournalInspectorViewModel : INotifyPropertyChanged
 
             BuildProperties();
             ReplayConfirmed = false;
-            replayCommand.RaiseCanExecuteChanged();
+            replayCommand.Refresh();
             OnPropertyChanged(nameof(RawJson));
         }
     }
@@ -80,7 +77,7 @@ public sealed class JournalInspectorViewModel : INotifyPropertyChanged
         {
             if (SetField(ref codeText, value))
             {
-                copyCodeCommand.RaiseCanExecuteChanged();
+                copyCodeCommand.Refresh();
             }
         }
     }
@@ -108,7 +105,7 @@ public sealed class JournalInspectorViewModel : INotifyPropertyChanged
         {
             if (SetField(ref replayConfirmed, value))
             {
-                replayCommand.RaiseCanExecuteChanged();
+                replayCommand.Refresh();
             }
         }
     }
@@ -116,8 +113,8 @@ public sealed class JournalInspectorViewModel : INotifyPropertyChanged
     public void SetClipboardWriter(Func<string, Task>? writer)
     {
         clipboardWriter = writer;
-        copyCodeCommand.RaiseCanExecuteChanged();
-        copyCoordinatesCommand.RaiseCanExecuteChanged();
+        copyCodeCommand.Refresh();
+        copyCoordinatesCommand.Refresh();
     }
 
     public void ApplyUpdate(IReadOnlyList<JournalEventEnvelope> journalEvents, EliteStatus? latestStatus)
@@ -146,7 +143,7 @@ public sealed class JournalInspectorViewModel : INotifyPropertyChanged
         {
             status = latestStatus;
             OnPropertyChanged(nameof(StatusText));
-            copyCoordinatesCommand.RaiseCanExecuteChanged();
+            copyCoordinatesCommand.Refresh();
         }
     }
 
@@ -504,57 +501,6 @@ public sealed class JournalInspectorViewModel : INotifyPropertyChanged
         }
 
         return string.Join(Environment.NewLine, lines);
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool running;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => !running && canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            running = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                running = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }
 

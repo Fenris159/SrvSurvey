@@ -6,7 +6,7 @@ namespace SrvSurvey.Desktop.ViewModels;
 public sealed partial class ReleaseUpdateViewModel
 {
     private static readonly Lazy<string> BundledReleaseNotes = new(ReadInstalledReleaseNotes);
-    private readonly AsyncCommand copySupportDetailsCommand;
+    private readonly WorkspaceAsyncCommand copySupportDetailsCommand;
     private Func<string, Task>? clipboardWriter;
     private string supportDetailsStatusMessage = string.Empty;
 
@@ -43,7 +43,7 @@ public sealed partial class ReleaseUpdateViewModel
     public void SetClipboardWriter(Func<string, Task>? writer)
     {
         clipboardWriter = writer;
-        copySupportDetailsCommand.RaiseCanExecuteChanged();
+        copySupportDetailsCommand.Refresh();
     }
 
     /// <summary>

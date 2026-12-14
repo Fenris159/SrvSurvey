@@ -87,12 +87,14 @@ public sealed class RavenQuestClient : IRavenQuestClient
         Converters = { new JsonStringEnumConverter() },
     };
 
+    private static readonly HttpClient SharedHttpClient = new();
+
     private readonly HttpClient httpClient;
     private readonly Uri serviceUri;
 
     public RavenQuestClient(HttpClient? httpClient = null, Uri? serviceUri = null)
     {
-        this.httpClient = httpClient ?? new HttpClient();
+        this.httpClient = httpClient ?? SharedHttpClient;
         this.serviceUri = EnsureTrailingSlash(serviceUri ?? RavenColonialClient.DefaultServiceUri);
     }
 

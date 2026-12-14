@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Windows.Input;
 using SrvSurvey.Core.Journal;
@@ -15,7 +14,7 @@ namespace SrvSurvey.Desktop.ViewModels;
     "CA1001:Types that own disposable fields should be disposable",
     Justification = "The view model is window-scoped and its gate may have in-flight waiters."
 )]
-public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
+public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
 {
     private SrvSurvey.Core.Exploration.ExplorationPoiCatalog poiCatalog = SrvSurvey
         .Core
@@ -42,22 +41,22 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     private readonly Func<DateTimeOffset> utcNow;
     private readonly SemaphoreSlim bioProgressLock = new(1, 1);
     private readonly SemaphoreSlim arrivalLock = new(1, 1);
-    private readonly AsyncCommand openWindowCommand;
-    private readonly AsyncCommand refreshCommand;
-    private readonly AsyncCommand saveCommand;
-    private readonly AsyncCommand discardCommand;
-    private readonly AsyncCommand copyNextHopCommand;
-    private readonly AsyncCommand loadSelectedRouteCommand;
-    private readonly AsyncCommand newCommand;
-    private readonly AsyncCommand confirmNewCommand;
-    private readonly AsyncCommand resetCommand;
-    private readonly AsyncCommand saveAsCommand;
-    private readonly AsyncCommand confirmSaveAsCommand;
-    private readonly AsyncCommand notesCommand;
-    private readonly AsyncCommand saveNotesCommand;
-    private readonly AsyncCommand deleteCommand;
-    private readonly AsyncCommand confirmDeleteCommand;
-    private readonly AsyncCommand cancelDialogCommand;
+    private readonly WorkspaceAsyncCommand openWindowCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand saveCommand;
+    private readonly WorkspaceAsyncCommand discardCommand;
+    private readonly WorkspaceAsyncCommand copyNextHopCommand;
+    private readonly WorkspaceAsyncCommand loadSelectedRouteCommand;
+    private readonly WorkspaceAsyncCommand newCommand;
+    private readonly WorkspaceAsyncCommand confirmNewCommand;
+    private readonly WorkspaceAsyncCommand resetCommand;
+    private readonly WorkspaceAsyncCommand saveAsCommand;
+    private readonly WorkspaceAsyncCommand confirmSaveAsCommand;
+    private readonly WorkspaceAsyncCommand notesCommand;
+    private readonly WorkspaceAsyncCommand saveNotesCommand;
+    private readonly WorkspaceAsyncCommand deleteCommand;
+    private readonly WorkspaceAsyncCommand confirmDeleteCommand;
+    private readonly WorkspaceAsyncCommand cancelDialogCommand;
     private string? frontierId;
     private string? initializedFrontierId;
     private string? currentSystemName;
@@ -142,40 +141,43 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         carrierDestinationLookup = carrierNextJump is null ? null : new CarrierDestinationLookup(carrierNextJump);
         showCarrierNextJumpInformation = carrierNextJump?.SettingsStore.Load() ?? true;
         utcNow = options.UtcNow ?? (() => DateTimeOffset.UtcNow);
-        openWindowCommand = new AsyncCommand(OpenWindowAsync, CanOpenWindow);
-        refreshCommand = new AsyncCommand(RefreshAsync, HasProfileAndNotBusy);
-        saveCommand = new AsyncCommand(SaveAsync, () => CanSaveChanges);
-        discardCommand = new AsyncCommand(
+        openWindowCommand = new WorkspaceAsyncCommand(OpenWindowAsync, CanOpenWindow);
+        refreshCommand = new WorkspaceAsyncCommand(RefreshAsync, HasProfileAndNotBusy);
+        saveCommand = new WorkspaceAsyncCommand(SaveAsync, () => CanSaveChanges);
+        discardCommand = new WorkspaceAsyncCommand(
             DiscardAsync,
             () => !IsBusy && !IsDialogVisible && (IsDirty || (HasSavedRoute && hasUnsavedCarrierSearchForecast))
         );
-        copyNextHopCommand = new AsyncCommand(
+        copyNextHopCommand = new WorkspaceAsyncCommand(
             CopyNextHopAsync,
             () => NextHop is not null && clipboardWriter is not null && !IsBusy
         );
-        loadSelectedRouteCommand = new AsyncCommand(
+        loadSelectedRouteCommand = new WorkspaceAsyncCommand(
             LoadSelectedRouteAsync,
             () => SelectedSavedRoute is not null && !IsDirty && !IsBusy && !IsDialogVisible
         );
-        newCommand = new AsyncCommand(() => ShowDialogAsync(RouteDialog.New), HasProfileAndIdleWorkspace);
-        confirmNewCommand = new AsyncCommand(ConfirmNewAsync, HasProfileAndNotBusy);
-        resetCommand = new AsyncCommand(ResetAsync, () => HasRoute && !IsBusy && !IsDialogVisible);
-        saveAsCommand = new AsyncCommand(
+        newCommand = new WorkspaceAsyncCommand(() => ShowDialogAsync(RouteDialog.New), HasProfileAndIdleWorkspace);
+        confirmNewCommand = new WorkspaceAsyncCommand(ConfirmNewAsync, HasProfileAndNotBusy);
+        resetCommand = new WorkspaceAsyncCommand(ResetAsync, () => HasRoute && !IsBusy && !IsDialogVisible);
+        saveAsCommand = new WorkspaceAsyncCommand(
             () => ShowDialogAsync(RouteDialog.SaveAs),
             () => HasRoute && !IsBusy && !IsDialogVisible
         );
-        confirmSaveAsCommand = new AsyncCommand(ConfirmSaveAsAsync, () => HasRoute && !IsBusy && IsSaveAsVisible);
-        notesCommand = new AsyncCommand(() => ShowDialogAsync(RouteDialog.Notes), HasProfileAndIdleWorkspace);
-        saveNotesCommand = new AsyncCommand(SaveNotesAsync, () => !IsBusy && IsNotesVisible);
-        deleteCommand = new AsyncCommand(
+        confirmSaveAsCommand = new WorkspaceAsyncCommand(
+            ConfirmSaveAsAsync,
+            () => HasRoute && !IsBusy && IsSaveAsVisible
+        );
+        notesCommand = new WorkspaceAsyncCommand(() => ShowDialogAsync(RouteDialog.Notes), HasProfileAndIdleWorkspace);
+        saveNotesCommand = new WorkspaceAsyncCommand(SaveNotesAsync, () => !IsBusy && IsNotesVisible);
+        deleteCommand = new WorkspaceAsyncCommand(
             () => ShowDialogAsync(RouteDialog.Delete),
             () => HasSavedRoute && !IsBusy && !IsDialogVisible
         );
-        confirmDeleteCommand = new AsyncCommand(
+        confirmDeleteCommand = new WorkspaceAsyncCommand(
             ConfirmDeleteAsync,
             () => HasSavedRoute && !IsBusy && IsDeleteConfirmationVisible
         );
-        cancelDialogCommand = new AsyncCommand(CancelDialogAsync, () => IsDialogVisible);
+        cancelDialogCommand = new WorkspaceAsyncCommand(CancelDialogAsync, () => IsDialogVisible);
         if (options.PlannerClient is not null)
         {
             SpanshSearch = new SpanshSearchViewModel(
@@ -185,8 +187,6 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
             );
         }
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public event EventHandler? CatalogChanged;
 
@@ -257,7 +257,7 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         {
             if (SetField(ref selectedSavedRoute, value))
             {
-                loadSelectedRouteCommand.RaiseCanExecuteChanged();
+                loadSelectedRouteCommand.Refresh();
             }
         }
     }
@@ -785,13 +785,13 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
     public void SetWindowOpener(Func<Task<bool>>? opener)
     {
         windowOpener = opener;
-        openWindowCommand.RaiseCanExecuteChanged();
+        openWindowCommand.Refresh();
     }
 
     public void SetClipboardWriter(Func<string, Task>? writer)
     {
         clipboardWriter = writer;
-        copyNextHopCommand.RaiseCanExecuteChanged();
+        copyNextHopCommand.Refresh();
     }
 
     public async Task<bool> OpenWorkspaceAsync()
@@ -3126,18 +3126,6 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
                 or TimeoutException;
     }
 
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
     /// <summary>
     /// Updates a dialog field and refreshes dependent visibility and command state.
     /// </summary>
@@ -3153,67 +3141,25 @@ public sealed partial class RouteWorkspaceViewModel : INotifyPropertyChanged
         RaiseCommands();
     }
 
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
     private void RaiseCommands()
     {
         OnPropertyChanged(nameof(CanEditWaypoints));
-        openWindowCommand.RaiseCanExecuteChanged();
-        refreshCommand.RaiseCanExecuteChanged();
-        saveCommand.RaiseCanExecuteChanged();
-        discardCommand.RaiseCanExecuteChanged();
-        copyNextHopCommand.RaiseCanExecuteChanged();
-        loadSelectedRouteCommand.RaiseCanExecuteChanged();
-        newCommand.RaiseCanExecuteChanged();
-        confirmNewCommand.RaiseCanExecuteChanged();
-        resetCommand.RaiseCanExecuteChanged();
-        saveAsCommand.RaiseCanExecuteChanged();
-        confirmSaveAsCommand.RaiseCanExecuteChanged();
-        notesCommand.RaiseCanExecuteChanged();
-        saveNotesCommand.RaiseCanExecuteChanged();
-        deleteCommand.RaiseCanExecuteChanged();
-        confirmDeleteCommand.RaiseCanExecuteChanged();
-        cancelDialogCommand.RaiseCanExecuteChanged();
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool isExecuting;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return !isExecuting && canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            isExecuting = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                isExecuting = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
+        openWindowCommand.Refresh();
+        refreshCommand.Refresh();
+        saveCommand.Refresh();
+        discardCommand.Refresh();
+        copyNextHopCommand.Refresh();
+        loadSelectedRouteCommand.Refresh();
+        newCommand.Refresh();
+        confirmNewCommand.Refresh();
+        resetCommand.Refresh();
+        saveAsCommand.Refresh();
+        confirmSaveAsCommand.Refresh();
+        notesCommand.Refresh();
+        saveNotesCommand.Refresh();
+        deleteCommand.Refresh();
+        confirmDeleteCommand.Refresh();
+        cancelDialogCommand.Refresh();
     }
 
     private enum RouteDialog

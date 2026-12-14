@@ -31,21 +31,22 @@ public sealed partial class JourneyStore
             {
                 return new(path, true, null, exception.Message);
             }
-            if (
-                GetSchemaVersion(root, path) == CurrentSchemaVersion
-                && GetString(root, "startingJournal") == journey.StartingJournal
-            )
+            if (!journey.RequiresMetadataUpgrade)
             {
+                RecordSavedSnapshot(path, root);
                 return new(path, true, journey, null);
             }
             try
             {
                 await BackUpLegacyJourneyAsync(path, cancellationToken).ConfigureAwait(false);
                 // Both legacy star-reference representations remain supported. Only metadata needs conversion.
+                InvalidateSavedSnapshot(path);
                 root["schemaVersion"] = CurrentSchemaVersion;
                 root["startingJournal"] = journey.StartingJournal;
                 await WriteObjectAsync(path, root, cancellationToken).ConfigureAwait(false);
-                return new(path, true, journey, null);
+                JourneyDocument upgraded = journey with { RequiresMetadataUpgrade = false };
+                RecordSavedSnapshot(path, root);
+                return new(path, true, upgraded, null);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {

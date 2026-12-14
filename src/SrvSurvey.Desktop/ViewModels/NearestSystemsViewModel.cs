@@ -1,12 +1,11 @@
 using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Windows.Input;
 using SrvSurvey.Core.Search;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class NearestSystemsViewModel : INotifyPropertyChanged, IDisposable
+public sealed class NearestSystemsViewModel : WorkspaceObservable, IDisposable
 {
     private readonly CodexSearchCatalog catalog = new();
     private CodexSearchQuery? selectedQuery;
@@ -19,12 +18,12 @@ public sealed class NearestSystemsViewModel : INotifyPropertyChanged, IDisposabl
 
     private readonly INearestSystemsClient nearestSystemsClient;
     private readonly IStarSystemResolver systemResolver;
-    private readonly AsyncCommand searchCommand;
-    private readonly AsyncCommand copySystemCommand;
-    private readonly AsyncCommand copyCoordinatesCommand;
-    private readonly AsyncCommand openCanonnCommand;
-    private readonly AsyncCommand openSpanshCommand;
-    private readonly AsyncCommand openSpanshSearchCommand;
+    private readonly WorkspaceAsyncCommand searchCommand;
+    private readonly WorkspaceAsyncCommand copySystemCommand;
+    private readonly WorkspaceAsyncCommand copyCoordinatesCommand;
+    private readonly WorkspaceAsyncCommand openCanonnCommand;
+    private readonly WorkspaceAsyncCommand openSpanshCommand;
+    private readonly WorkspaceAsyncCommand openSpanshSearchCommand;
     private NearestSystemsSearchModeOptionViewModel selectedMode;
     private string codexName = string.Empty;
     private string landmarkType = string.Empty;
@@ -63,18 +62,21 @@ public sealed class NearestSystemsViewModel : INotifyPropertyChanged, IDisposabl
             ),
         ];
         selectedMode = Modes[0];
-        searchCommand = new AsyncCommand(SearchAsync, CanSearch);
-        copySystemCommand = new AsyncCommand(CopySystemAsync, CanUseSelectedResult);
-        copyCoordinatesCommand = new AsyncCommand(CopyCoordinatesAsync, CanUseSelectedResult);
-        openCanonnCommand = new AsyncCommand(OpenCanonnAsync, CanUseSelectedResult);
-        openSpanshCommand = new AsyncCommand(OpenSpanshAsync, CanUseSelectedResult);
-        openSpanshSearchCommand = new AsyncCommand(
+        searchCommand = new WorkspaceAsyncCommand(SearchAsync, CanSearch, preventReentrancy: false);
+        copySystemCommand = new WorkspaceAsyncCommand(CopySystemAsync, CanUseSelectedResult, preventReentrancy: false);
+        copyCoordinatesCommand = new WorkspaceAsyncCommand(
+            CopyCoordinatesAsync,
+            CanUseSelectedResult,
+            preventReentrancy: false
+        );
+        openCanonnCommand = new WorkspaceAsyncCommand(OpenCanonnAsync, CanUseSelectedResult, preventReentrancy: false);
+        openSpanshCommand = new WorkspaceAsyncCommand(OpenSpanshAsync, CanUseSelectedResult, preventReentrancy: false);
+        openSpanshSearchCommand = new WorkspaceAsyncCommand(
             OpenOriginalSpanshSearchAsync,
-            () => HasSpanshSearchReference && !IsSearching
+            () => HasSpanshSearchReference && !IsSearching,
+            preventReentrancy: false
         );
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public IReadOnlyList<NearestSystemsSearchModeOptionViewModel> Modes { get; }
     public IReadOnlyList<string> CodexOptions { get; }
@@ -119,7 +121,7 @@ public sealed class NearestSystemsViewModel : INotifyPropertyChanged, IDisposabl
             OnPropertyChanged(nameof(IsCodexMode));
             OnPropertyChanged(nameof(IsLandmarkMode));
             OnPropertyChanged(nameof(SearchButtonText));
-            searchCommand.RaiseCanExecuteChanged();
+            searchCommand.Refresh();
         }
     }
 
@@ -137,7 +139,7 @@ public sealed class NearestSystemsViewModel : INotifyPropertyChanged, IDisposabl
                 CancelPendingSearch();
                 selectedQuery = null;
                 OnPropertyChanged(nameof(CriteriaSummary));
-                searchCommand.RaiseCanExecuteChanged();
+                searchCommand.Refresh();
             }
         }
     }
@@ -150,7 +152,7 @@ public sealed class NearestSystemsViewModel : INotifyPropertyChanged, IDisposabl
             if (SetField(ref landmarkType, value ?? string.Empty))
             {
                 CancelPendingSearch();
-                searchCommand.RaiseCanExecuteChanged();
+                searchCommand.Refresh();
             }
         }
     }
@@ -163,7 +165,7 @@ public sealed class NearestSystemsViewModel : INotifyPropertyChanged, IDisposabl
             if (SetField(ref landmarkSubtypes, value ?? string.Empty))
             {
                 CancelPendingSearch();
-                searchCommand.RaiseCanExecuteChanged();
+                searchCommand.Refresh();
             }
         }
     }
@@ -176,7 +178,7 @@ public sealed class NearestSystemsViewModel : INotifyPropertyChanged, IDisposabl
             if (SetField(ref landmarkVariants, value ?? string.Empty))
             {
                 CancelPendingSearch();
-                searchCommand.RaiseCanExecuteChanged();
+                searchCommand.Refresh();
             }
         }
     }
@@ -224,7 +226,7 @@ public sealed class NearestSystemsViewModel : INotifyPropertyChanged, IDisposabl
 
             RaiseSelectedResultCommands();
             OnPropertyChanged(nameof(HasSpanshSearchReference));
-            openSpanshSearchCommand.RaiseCanExecuteChanged();
+            openSpanshSearchCommand.Refresh();
         }
     }
 
@@ -254,9 +256,9 @@ public sealed class NearestSystemsViewModel : INotifyPropertyChanged, IDisposabl
             }
 
             OnPropertyChanged(nameof(SearchButtonText));
-            searchCommand.RaiseCanExecuteChanged();
+            searchCommand.Refresh();
             RaiseSelectedResultCommands();
-            openSpanshSearchCommand.RaiseCanExecuteChanged();
+            openSpanshSearchCommand.Refresh();
         }
     }
 
@@ -304,7 +306,7 @@ public sealed class NearestSystemsViewModel : INotifyPropertyChanged, IDisposabl
         OnPropertyChanged(nameof(ReferenceSystemAddress));
         OnPropertyChanged(nameof(ReferenceSystemAddressText));
         OnPropertyChanged(nameof(ReferenceSummary));
-        searchCommand.RaiseCanExecuteChanged();
+        searchCommand.Refresh();
     }
 
     public void SetPlatformServices(Func<string, Task>? writer, Func<Uri, Task<bool>>? launcher)
@@ -522,7 +524,7 @@ public sealed class NearestSystemsViewModel : INotifyPropertyChanged, IDisposabl
             }
 
             OnPropertyChanged(nameof(HasSpanshSearchReference));
-            openSpanshSearchCommand.RaiseCanExecuteChanged();
+            openSpanshSearchCommand.Refresh();
         }
     }
 
@@ -618,50 +620,10 @@ public sealed class NearestSystemsViewModel : INotifyPropertyChanged, IDisposabl
 
     private void RaiseSelectedResultCommands()
     {
-        copySystemCommand.RaiseCanExecuteChanged();
-        copyCoordinatesCommand.RaiseCanExecuteChanged();
-        openCanonnCommand.RaiseCanExecuteChanged();
-        openSpanshCommand.RaiseCanExecuteChanged();
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
+        copySystemCommand.Refresh();
+        copyCoordinatesCommand.Refresh();
+        openCanonnCommand.Refresh();
+        openSpanshCommand.Refresh();
     }
 }
 

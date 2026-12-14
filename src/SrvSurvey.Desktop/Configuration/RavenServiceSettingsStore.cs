@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace SrvSurvey.Desktop.Configuration;
 
 public sealed class RavenServiceSettingsStore
@@ -11,15 +9,12 @@ public sealed class RavenServiceSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public Uri? LoadServiceUri()
-    {
-        var settings = documentStore.Load()["RavenService"] as JsonObject;
-        string? value =
-            settings?["ServiceUri"] is JsonValue serviceUri && serviceUri.TryGetValue<string>(out string? text)
-                ? text
-                : null;
-        return NormalizeServiceUri(value);
-    }
+    public Uri? LoadServiceUri() =>
+        NormalizeServiceUri(
+            documentStore.Read(root =>
+                UiSettingsJson.GetString(UiSettingsJson.GetSection(root, "RavenService"), "ServiceUri")
+            )
+        );
 
     public static Uri? NormalizeServiceUri(string? value)
     {

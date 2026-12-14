@@ -13,8 +13,7 @@ public sealed class OverlayVehicleSettingsStore(string path)
 
     public void MigrateFiregroupsCategory()
     {
-        JsonObject stored = document.Load();
-        if (IsFiregroupsMigrated(stored))
+        if (document.Read(IsFiregroupsMigrated))
         {
             return;
         }
@@ -34,29 +33,55 @@ public sealed class OverlayVehicleSettingsStore(string path)
         });
     }
 
-    public IReadOnlySet<string>? Load(OverlaySettingsCategory category)
-    {
-        JsonObject root = document.Load();
-        var lists = root[SettingsKey] as JsonObject;
-        if (lists is not null)
+    public IReadOnlySet<string>? Load(OverlaySettingsCategory category) =>
+        document.Read(root => ReadCategory(root, category));
+
+    public IReadOnlyDictionary<OverlaySettingsCategory, IReadOnlySet<string>?> LoadAll() =>
+        document.Read(root =>
         {
-            MigrateCopperhead(lists);
-        }
+            OverlaySettingsCategory[] categories = Enum.GetValues<OverlaySettingsCategory>();
+            var result = new Dictionary<OverlaySettingsCategory, IReadOnlySet<string>?>(categories.Length);
+            foreach (OverlaySettingsCategory category in categories)
+            {
+                result[category] = ReadCategory(root, category);
+            }
+
+            return result;
+        });
+
+    private static HashSet<string>? ReadCategory(JsonObject root, OverlaySettingsCategory category)
+    {
+        JsonObject? lists = UiSettingsJson.GetSection(root, SettingsKey);
         var values = lists?[category.ToString()] as JsonArray;
         if (values is null && category == OverlaySettingsCategory.Firegroups && !IsFiregroupsMigrated(root))
         {
             values = lists?[nameof(OverlaySettingsCategory.Global)] as JsonArray;
         }
 
-        return values
-            ?.OfType<JsonValue>()
-            .Select(v => v.TryGetValue<string>(out string? id) ? id : null)
-            .OfType<string>()
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (values is null)
+        {
+            return null;
+        }
+
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (JsonNode? node in values)
+        {
+            if (node is JsonValue value && value.TryGetValue<string>(out string? id))
+            {
+                result.Add(id);
+            }
+        }
+
+        if (!IsCopperheadMigrated(values) && result.Contains("unknown"))
+        {
+            result.Add(CopperheadId);
+        }
+
+        return result;
     }
 
     private static bool IsFiregroupsMigrated(JsonObject root) =>
-        root[FiregroupsMigration] is JsonValue value && value.TryGetValue<bool>(out bool migrated) && migrated;
+        UiSettingsJson.GetBool(root, FiregroupsMigration, fallback: false);
 
     public void Save(OverlaySettingsCategory category, IEnumerable<string> allowed)
     {
@@ -64,11 +89,7 @@ public sealed class OverlayVehicleSettingsStore(string path)
         MarkCopperheadMigrated(values);
         document.Update(root =>
         {
-            if (root[SettingsKey] is not JsonObject lists)
-            {
-                lists = [];
-                root[SettingsKey] = lists;
-            }
+            JsonObject lists = UiSettingsJson.GetOrCreateSection(root, SettingsKey);
             MigrateCopperhead(lists);
             lists[category.ToString()] = values;
         });

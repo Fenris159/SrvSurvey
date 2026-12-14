@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using SrvSurvey.Core.Discord;
 
 namespace SrvSurvey.Desktop.Configuration;
@@ -11,19 +10,20 @@ public sealed class DiscordCarrierSettingsStore(string path)
 
     internal string DiagnosticScope => DiscordCarrierDiagnostics.Fingerprint(Path.GetFullPath(path));
 
-    public DiscordCarrierPreferences Load()
-    {
-        try
+    public DiscordCarrierPreferences Load() =>
+        document.Read(root =>
         {
-            DiscordCarrierPreferences preferences =
-                document.Load()["DiscordCarrierAnnouncements"]?.Deserialize<DiscordCarrierPreferences>() ?? new();
-            return preferences with { WebhookUrl = preferences.WebhookUrl ?? string.Empty };
-        }
-        catch (JsonException)
-        {
-            return new();
-        }
-    }
+            try
+            {
+                DiscordCarrierPreferences preferences =
+                    root["DiscordCarrierAnnouncements"]?.Deserialize<DiscordCarrierPreferences>() ?? new();
+                return preferences with { WebhookUrl = preferences.WebhookUrl ?? string.Empty };
+            }
+            catch (JsonException)
+            {
+                return new();
+            }
+        });
 
     public void Save(DiscordCarrierPreferences preferences)
     {

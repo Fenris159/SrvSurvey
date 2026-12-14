@@ -8,8 +8,8 @@ public sealed class BiologyCodexWindowCoordinator : IDisposable
 {
     private readonly BiologyCodexViewModel viewModel;
     private readonly CodexImageSettingsViewModel imageSettings;
-    private readonly Window owner;
     private readonly CodexImageCache imageCache;
+    private readonly SingleInstanceWindowCoordinator<BiologyCodexWindow> windowHost;
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "Usage",
@@ -17,7 +17,6 @@ public sealed class BiologyCodexWindowCoordinator : IDisposable
         Justification = "The pre-download worker disposes the captured source in its finally block."
     )]
     private CancellationTokenSource? preDownloadCancellation;
-    private BiologyCodexWindow? window;
     private bool disposed;
 
     public BiologyCodexWindowCoordinator(
@@ -28,7 +27,7 @@ public sealed class BiologyCodexWindowCoordinator : IDisposable
     )
     {
         this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
-        this.owner = owner ?? throw new ArgumentNullException(nameof(owner));
+        windowHost = new SingleInstanceWindowCoordinator<BiologyCodexWindow>(owner);
         this.imageSettings = imageSettings ?? throw new ArgumentNullException(nameof(imageSettings));
         this.imageCache =
             imageCache
@@ -43,27 +42,12 @@ public sealed class BiologyCodexWindowCoordinator : IDisposable
         RestartPreDownload();
     }
 
-    public bool IsVisible => window is not null;
+    public bool IsVisible => windowHost.IsVisible;
 
-    public Task<bool> ShowOrActivateAsync()
-    {
-        if (disposed || !viewModel.HasSystem)
-        {
-            return Task.FromResult(false);
-        }
-
-        if (window is not null)
-        {
-            window.Activate();
-            return Task.FromResult(true);
-        }
-
-        var codexWindow = new BiologyCodexWindow(viewModel, imageCache);
-        codexWindow.Closed += OnWindowClosed;
-        window = codexWindow;
-        codexWindow.Show(owner);
-        return Task.FromResult(true);
-    }
+    public Task<bool> ShowOrActivateAsync() =>
+        Task.FromResult(
+            windowHost.ShowOrActivate(() => new BiologyCodexWindow(viewModel, imageCache), () => viewModel.HasSystem)
+        );
 
     public void Dispose()
     {
@@ -76,14 +60,7 @@ public sealed class BiologyCodexWindowCoordinator : IDisposable
         viewModel.SetWindowOpener(null);
         imageSettings.PropertyChanged -= OnImageSettingsPropertyChanged;
         preDownloadCancellation?.Cancel();
-        BiologyCodexWindow? codexWindow = window;
-        window = null;
-        if (codexWindow is not null)
-        {
-            codexWindow.Closed -= OnWindowClosed;
-            codexWindow.Close();
-        }
-
+        windowHost.Dispose();
         imageCache.Dispose();
     }
 
@@ -176,18 +153,6 @@ public sealed class BiologyCodexWindowCoordinator : IDisposable
             }
 
             cancellation.Dispose();
-        }
-    }
-
-    private void OnWindowClosed(object? sender, EventArgs eventArgs)
-    {
-        if (sender is BiologyCodexWindow codexWindow)
-        {
-            codexWindow.Closed -= OnWindowClosed;
-            if (ReferenceEquals(window, codexWindow))
-            {
-                window = null;
-            }
         }
     }
 }

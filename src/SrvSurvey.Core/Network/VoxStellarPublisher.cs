@@ -67,16 +67,16 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
     private readonly byte[] signingKey;
     private readonly ProductInfoHeaderValue userAgent;
     private readonly Action<string> log;
-    private readonly Channel<QueuedUpload>? uploads;
     private readonly CancellationTokenSource lifetimeCancellation = new();
     private readonly CancellationTokenSource batchingCancellation = new();
     private readonly TimeProvider timeProvider;
     private readonly TimeSpan batchInterval;
-    private readonly Task? workerTask;
     private readonly string? outboxDirectory;
     private readonly Dictionary<string, JournalUploadOutbox<StoredUpload>> outboxes = new(
         StringComparer.OrdinalIgnoreCase
     );
+    private Channel<QueuedUpload>? uploads;
+    private Task? workerTask;
     private bool enabled;
     private bool consentInitialized;
     private long consentGeneration;
@@ -122,20 +122,6 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
         userAgent = new ProductInfoHeaderValue("SrvSurvey-XP", NormalizeProductVersion(softwareVersion));
         this.log = options.Log ?? (_ => { });
         outboxDirectory = options.OutboxDirectory;
-
-        if (IsConfigured)
-        {
-            uploads = Channel.CreateBounded<QueuedUpload>(
-                new BoundedChannelOptions(4096)
-                {
-                    SingleReader = false,
-                    SingleWriter = false,
-                    FullMode = BoundedChannelFullMode.Wait,
-                    AllowSynchronousContinuations = false,
-                }
-            );
-            workerTask = Task.Run(RunWorkerAsync, lifetimeCancellation.Token);
-        }
     }
 
     public bool IsConfigured => signingKey.Length > 0;
@@ -150,6 +136,7 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
                 return;
             }
 
+            bool wasEnabled = this.enabled;
             consentInitialized = true;
             this.enabled = enabled;
             if (enabled)
@@ -158,31 +145,39 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
                 {
                     outbox.AcceptConsent();
                 }
+                return;
             }
-            if (!enabled)
-            {
-                consentGeneration++;
-                foreach (JournalUploadOutbox<StoredUpload> outbox in outboxes.Values)
-                {
-                    outbox.ClearAll();
-                }
-                if (outboxes.Count == 0 && outboxDirectory is not null)
-                {
-                    using var unbound = new JournalUploadOutbox<StoredUpload>(
-                        outboxDirectory,
-                        "voxstellar",
-                        item => item.Identity,
-                        ValidateStoredUpload,
-                        WriteLog
-                    );
-                    unbound.ClearAll();
-                }
-                // Consent revocation also frees bounded queue capacity for a later opt-in.
-                while (uploads?.Reader.TryRead(out _) == true)
-                {
-                    // Discard revoked uploads; the worker rechecks any event it already took.
-                }
-            }
+
+            RevokeConsentLocked(wasEnabled);
+        }
+    }
+
+    private void RevokeConsentLocked(bool wasEnabled)
+    {
+        consentGeneration++;
+        foreach (JournalUploadOutbox<StoredUpload> outbox in outboxes.Values)
+        {
+            outbox.ClearAll();
+        }
+        if (
+            outboxes.Count == 0
+            && outboxDirectory is not null
+            && (wasEnabled || JournalUploadOutboxStorage.HasProviderDirectory(outboxDirectory, "voxstellar"))
+        )
+        {
+            using var unbound = new JournalUploadOutbox<StoredUpload>(
+                outboxDirectory,
+                "voxstellar",
+                item => item.Identity,
+                ValidateStoredUpload,
+                WriteLog
+            );
+            unbound.ClearAll();
+        }
+        // Consent revocation also frees bounded queue capacity for a later opt-in.
+        while (uploads?.Reader.TryRead(out _) == true)
+        {
+            // Discard revoked uploads; the worker rechecks any event it already took.
         }
     }
 
@@ -211,7 +206,7 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
             return Task.FromResult(VoxStellarPublicationResult.Empty);
         }
 
-        if (!IsConfigured || uploads is null)
+        if (!IsConfigured)
         {
             if (!request.AllowPublishing)
             {
@@ -237,6 +232,7 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
         }
 
         long generation;
+        ChannelWriter<QueuedUpload>? writer = null;
         lock (sync)
         {
             if (disposed || stopping || !enabled)
@@ -254,15 +250,18 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
                     )
                 );
             }
+
+            if (request.AllowPublishing && matchingEvents.Length > 0)
+            {
+                writer = EnsureWorkerLocked().Writer;
+            }
         }
-        if (!request.AllowPublishing)
+        if (writer is null)
         {
             return Task.FromResult(VoxStellarPublicationResult.Empty);
         }
 
-        return Task.FromResult(
-            QueueEvents(uploads.Writer, generation, commanderName, matchingEvents, cancellationToken)
-        );
+        return Task.FromResult(QueueEvents(writer, generation, commanderName, matchingEvents, cancellationToken));
     }
 
     /// <summary>Stops at a foreign commander boundary so subsequent records cannot inherit the requested commander's name.</summary>
@@ -372,16 +371,41 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
         {
             return false;
         }
-        if (
-            recovered is not null
-            && recovered.Any(item =>
-                !uploads!.Writer.TryWrite(new QueuedUpload(consentGeneration, item.Body, commander, item.Identity))
-            )
-        )
+        if (recovered is { Count: > 0 })
         {
-            WriteLog("VoxStellar retained more reports than fit in its active queue; remaining reports stay on disk.");
+            ChannelWriter<QueuedUpload> writer = EnsureWorkerLocked().Writer;
+            if (
+                recovered.Any(item =>
+                    !writer.TryWrite(new QueuedUpload(consentGeneration, item.Body, commander, item.Identity))
+                )
+            )
+            {
+                WriteLog(
+                    "VoxStellar retained more reports than fit in its active queue; remaining reports stay on disk."
+                );
+            }
         }
         return true;
+    }
+
+    private Channel<QueuedUpload> EnsureWorkerLocked()
+    {
+        if (uploads is null)
+        {
+            var channel = Channel.CreateBounded<QueuedUpload>(
+                new BoundedChannelOptions(4096)
+                {
+                    SingleReader = false,
+                    SingleWriter = false,
+                    FullMode = BoundedChannelFullMode.Wait,
+                    AllowSynchronousContinuations = false,
+                }
+            );
+            uploads = channel;
+            workerTask = Task.Run(() => RunWorkerAsync(channel), lifetimeCancellation.Token);
+        }
+
+        return uploads;
     }
 
     /// <summary>Validates retained webhook identity and supported journal content before signing recovered evidence.</summary>
@@ -421,7 +445,7 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
                 return;
             }
             JournalUploadOutbox<StoredUpload>? outbox = outboxes.GetValueOrDefault(upload.Commander);
-            bool transient = status is null or 408 or 429 or >= 500;
+            bool transient = status is null || UploadPublisherHelpers.IsTransientHttpStatus(status.Value);
             if (!transient)
             {
                 outbox?.Complete([upload.Identity], contentAccepted: status is >= 200 and <= 299);
@@ -438,16 +462,11 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
         }
     }
 
-    private async Task RunWorkerAsync()
+    private async Task RunWorkerAsync(Channel<QueuedUpload> channel)
     {
-        if (uploads is null)
-        {
-            return;
-        }
-
         try
         {
-            await foreach (QueuedUpload first in uploads.Reader.ReadAllAsync(lifetimeCancellation.Token))
+            await foreach (QueuedUpload first in channel.Reader.ReadAllAsync(lifetimeCancellation.Token))
             {
                 if (!IsAuthorized(first))
                 {
@@ -462,7 +481,7 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
                     // Closing the queue flushes buffered events without waiting another interval.
                 }
 
-                List<QueuedUpload> batch = TakeAuthorizedBatch(first, uploads.Reader);
+                List<QueuedUpload> batch = TakeAuthorizedBatch(first, channel.Reader);
                 if (batch.Count > 0)
                 {
                     await SendBatchAsync(batch, lifetimeCancellation.Token);
@@ -612,11 +631,10 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
         }
 
         using HttpResponseMessage response = await sendTask;
-        TimeSpan? retryAfter = response.Headers.RetryAfter?.Delta;
-        if (response.Headers.RetryAfter?.Date is { } date)
-        {
-            retryAfter = date - timeProvider.GetUtcNow();
-        }
+        TimeSpan? retryAfter = UploadPublisherHelpers.GetRetryAfter(
+            response.Headers.RetryAfter,
+            timeProvider.GetUtcNow()
+        );
         if (retryAfter <= TimeSpan.Zero)
         {
             retryAfter = null;
@@ -651,17 +669,7 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
     private static HttpClient CreateSharedClient() =>
         new() { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 65536 };
 
-    private void WriteLog(string message)
-    {
-        try
-        {
-            log(message);
-        }
-        catch (Exception)
-        {
-            // Logging is best-effort; reporting this failure through the same sink would recurse.
-        }
-    }
+    private void WriteLog(string message) => UploadPublisherHelpers.SafeLog(log, message);
 
     /// <summary>
     /// Stops accepting events and waits for queued, currently eligible uploads to finish.
@@ -695,6 +703,7 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
     /// <summary>Stops batching and releases queue leases after bounded worker shutdown without discarding pending reports.</summary>
     public void Dispose()
     {
+        Task? activeWorker;
         lock (sync)
         {
             if (disposed || disposing)
@@ -703,10 +712,11 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
             }
             disposing = true;
             StopAcceptingWork();
+            activeWorker = workerTask;
         }
 
         // Consent remains authoritative while a bounded shutdown flush drains queued work.
-        WaitForWorker();
+        WaitForWorker(activeWorker);
         lock (sync)
         {
             disposed = true;
@@ -714,7 +724,7 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
             consentGeneration++;
         }
         lifetimeCancellation.Cancel();
-        WaitForWorker();
+        WaitForWorker(activeWorker);
         batchingCancellation.Dispose();
         lifetimeCancellation.Dispose();
         foreach (JournalUploadOutbox<StoredUpload> outbox in outboxes.Values)
@@ -728,11 +738,11 @@ public sealed class VoxStellarPublisher : IVoxStellarPublisher, IDisposable
         }
     }
 
-    private void WaitForWorker()
+    private static void WaitForWorker(Task? activeWorker)
     {
         try
         {
-            workerTask?.Wait(TimeSpan.FromSeconds(2), CancellationToken.None);
+            activeWorker?.Wait(TimeSpan.FromSeconds(2), CancellationToken.None);
         }
         catch (AggregateException exception)
             when (exception.InnerExceptions.All(inner => inner is OperationCanceledException))

@@ -53,9 +53,10 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
     private readonly Lock sync = new();
     private readonly Lock applySync = new();
     private readonly Lock discardSync = new();
+    private readonly EddnTransport transport;
     private readonly EddnOutbox outbox;
-    private readonly Channel<OutboxWriteCommand> outboxWrites;
-    private readonly Task outboxWriterTask;
+    private Channel<OutboxWriteCommand>? outboxWrites;
+    private Task? outboxWriterTask;
     private readonly Action<string> log;
     private readonly string softwareVersion;
     private readonly Func<DateTimeOffset> utcNow;
@@ -110,18 +111,8 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
         this.softwareVersion = softwareVersion.Trim();
         this.utcNow = utcNow ?? (() => DateTimeOffset.UtcNow);
         this.log = log ?? (_ => { });
-        var transport = new EddnTransport(client, endpoint, $"SrvSurvey/{this.softwareVersion}");
+        transport = new EddnTransport(client, endpoint, $"SrvSurvey/{this.softwareVersion}");
         outbox = new EddnOutbox(storage, transport, WriteLog, utcNow, automaticProcessing);
-        outboxWrites = Channel.CreateBounded<OutboxWriteCommand>(
-            new BoundedChannelOptions(4096)
-            {
-                SingleReader = true,
-                SingleWriter = false,
-                FullMode = BoundedChannelFullMode.Wait,
-                AllowSynchronousContinuations = false,
-            }
-        );
-        outboxWriterTask = RunOutboxWriterAsync();
     }
 
     public void SetUploadPrivacy(JournalUploadPrivacy policy) => outbox.SetUploadPrivacy(policy);
@@ -199,7 +190,9 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
             }
 
             EddnPublicationResult result = currentSession.Apply(request, cancellationToken);
-            return FinishCapturedWritesAsync(result, cancellationToken);
+            return Volatile.Read(ref stagedWriteCount) == 0
+                ? Task.FromResult(result)
+                : FinishCapturedWritesAsync(result, cancellationToken);
         }
     }
 
@@ -341,13 +334,20 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
             item.id = new Guid(digest.AsSpan(0, 16));
             item.replayProtected = true;
         }
+        Channel<OutboxWriteCommand> writes;
         lock (sync)
         {
+            if (!acceptingWrites || disposed)
+            {
+                return false;
+            }
+
+            writes = EnsureOutboxWriterLocked();
             stagedWriteCounts[item.id] = stagedWriteCounts.GetValueOrDefault(item.id) + 1;
+            Interlocked.Increment(ref stagedWriteCount);
         }
 
-        Interlocked.Increment(ref stagedWriteCount);
-        if (outboxWrites.Writer.TryWrite(new PersistOutboxWrite(item, acceptedConsentGeneration, eventName, rejected)))
+        if (writes.Writer.TryWrite(new PersistOutboxWrite(item, acceptedConsentGeneration, eventName, rejected)))
         {
             messageId = item.id;
             return true;
@@ -409,6 +409,8 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
             // while the application-owned sink and immutable header still exist.
             currentSession?.Dispose();
 
+            Channel<OutboxWriteCommand>? writes;
+            Task? writerTask;
             lock (sync)
             {
                 disposed = true;
@@ -416,19 +418,25 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
                 sharingEnabled = false;
                 ingestionGeneration++;
                 consentGeneration++;
+                writes = outboxWrites;
+                writerTask = outboxWriterTask;
             }
 
-            outboxWrites.Writer.TryComplete();
-            try
+            writes?.Writer.TryComplete();
+            if (writerTask is not null)
             {
-                outboxWriterTask.GetAwaiter().GetResult();
-            }
-            catch (Exception exception)
-            {
-                WriteLog("EDDN queue writer stopped during shutdown: " + exception.GetBaseException().Message);
+                try
+                {
+                    writerTask.GetAwaiter().GetResult();
+                }
+                catch (Exception exception)
+                {
+                    WriteLog("EDDN queue writer stopped during shutdown: " + exception.GetBaseException().Message);
+                }
             }
 
             outbox.Dispose();
+            transport.Dispose();
         }
     }
 
@@ -490,12 +498,30 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
         return replacement;
     }
 
-    private async Task RunOutboxWriterAsync()
+    private Channel<OutboxWriteCommand> EnsureOutboxWriterLocked()
+    {
+        if (outboxWrites is null)
+        {
+            var channel = Channel.CreateBounded<OutboxWriteCommand>(
+                new BoundedChannelOptions(4096)
+                {
+                    SingleReader = true,
+                    SingleWriter = false,
+                    FullMode = BoundedChannelFullMode.Wait,
+                    AllowSynchronousContinuations = false,
+                }
+            );
+            outboxWrites = channel;
+            outboxWriterTask = Task.Run(() => RunOutboxWriterAsync(channel), CancellationToken.None);
+        }
+
+        return outboxWrites;
+    }
+
+    private async Task RunOutboxWriterAsync(Channel<OutboxWriteCommand> writes)
     {
         await foreach (
-            OutboxWriteCommand? command in outboxWrites
-                .Reader.ReadAllAsync(CancellationToken.None)
-                .ConfigureAwait(false)
+            OutboxWriteCommand? command in writes.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false)
         )
         {
             if (command is FlushOutboxWrites flush)
@@ -575,18 +601,41 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
         }
     }
 
-    private async Task FlushOutboxWritesAsync(CancellationToken cancellationToken)
+    private Task FlushOutboxWritesAsync(CancellationToken cancellationToken)
+    {
+        Channel<OutboxWriteCommand>? writes;
+        Task? writerTask;
+        lock (sync)
+        {
+            if (outboxWrites is null || Volatile.Read(ref stagedWriteCount) == 0)
+            {
+                return Task.CompletedTask;
+            }
+
+            writes = outboxWrites;
+            writerTask = outboxWriterTask;
+        }
+
+        return FlushOutboxWritesCoreAsync(writes, writerTask, cancellationToken);
+    }
+
+    private static async Task FlushOutboxWritesCoreAsync(
+        Channel<OutboxWriteCommand> writes,
+        Task? writerTask,
+        CancellationToken cancellationToken
+    )
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
-            await outboxWrites
-                .Writer.WriteAsync(new FlushOutboxWrites(completion), cancellationToken)
-                .ConfigureAwait(false);
+            await writes.Writer.WriteAsync(new FlushOutboxWrites(completion), cancellationToken).ConfigureAwait(false);
         }
         catch (ChannelClosedException)
         {
-            await outboxWriterTask.WaitAsync(cancellationToken).ConfigureAwait(false);
+            if (writerTask is not null)
+            {
+                await writerTask.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
             return;
         }
 
@@ -601,22 +650,7 @@ public sealed class EddnPublisher : IEddnPublisher, IEddnSessionSink, IDisposabl
         }
     }
 
-    private void WriteLog(string? message)
-    {
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            return;
-        }
-
-        try
-        {
-            log(message);
-        }
-        catch
-        {
-            // Diagnostics must never interrupt the session or durable sender.
-        }
-    }
+    private void WriteLog(string? message) => UploadPublisherHelpers.SafeLog(log, message);
 
     private abstract record OutboxWriteCommand;
 

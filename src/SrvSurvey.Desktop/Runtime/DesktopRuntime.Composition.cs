@@ -60,6 +60,8 @@ internal sealed record DesktopStartup(string[] Arguments, ApplicationLogService?
 
     internal SrvSurvey.Desktop.ProfileSync.ProfileSyncService? ProfileSyncService { get; init; }
 
+    internal ApplicationInstanceManager? ApplicationInstanceManager { get; init; }
+
     internal SrvSurvey.Desktop.Platform.CommanderClaimLease? CommanderClaimLease { get; init; }
 
     internal IReadOnlyDictionary<string, JournalCheckpoint>? CommanderJournalCheckpoints { get; init; }
@@ -79,52 +81,19 @@ internal sealed record DesktopStartup(string[] Arguments, ApplicationLogService?
 
 internal sealed partial class DesktopRuntime
 {
-    private HttpClient? externalNetworkClientOverride;
-    private bool allowPlatformJournalDiscovery = true;
-    private bool enableGlobalInputServices = true;
-    private Func<IGameWindowTracker>? gameWindowTrackerFactory;
-    private IControllerDeviceProvider? controllerDeviceProvider;
-    private IEliteGameProcessDetector? eliteGameProcessDetector;
-    private Func<string, SrvSurvey.Desktop.Platform.Frontier.IFrontierAccountService>? frontierAccountServiceFactory;
+    private DesktopStartup? startupOptions;
     // Production phases dispose these resources through failure-isolating
     // helpers. CA2213 cannot follow that delegated ownership boundary.
 #pragma warning disable CA2213
-    private GuardianOverlayCoordinator? guardianOverlayCoordinator;
+    private readonly List<IDisposable> dependentDisposables = [];
+    private readonly List<ISuppressibleOverlayCoordinator> suppressibleOverlayCoordinators = [];
     private PosixSignalRegistration? linuxTerminationRegistration;
-    private ColonizationCommodityOverlayCoordinator? colonizationCommodityOverlayCoordinator;
-    private ColonizationWishListOverlayCoordinator? colonizationWishListOverlayCoordinator;
-    private SphericalSearchOverlayCoordinator? sphericalSearchOverlayCoordinator;
-    private JumpInfoOverlayCoordinator? jumpInfoOverlayCoordinator;
-    private RouteBioOverlayCoordinator? routeBioOverlayCoordinator;
-    private FleetCarrierRouteOverlayCoordinator? fleetCarrierRouteOverlayCoordinator;
-    private FleetCarrierRouteOverlayCoordinator? squadronCarrierRouteOverlayCoordinator;
-    private FleetCarrierJumpCountdownCoordinator? fleetCarrierJumpCountdownCoordinator;
-    private FleetCarrierJumpCountdownCoordinator? squadronCarrierJumpCountdownCoordinator;
-    private MiningActivityOverlayCoordinator? miningActivityOverlayCoordinator;
-    private SurfaceMiningOverlayCoordinator? surfaceMiningOverlayCoordinator;
-    private MineMapOverlayCoordinator? mineMapOverlayCoordinator;
-    private MiningDetectionCoordinator? miningDetectionCoordinator;
-    private GroundTargetOverlayCoordinator? groundTargetOverlayCoordinator;
-    private CombatOverlayCoordinator? combatOverlayCoordinator;
-    private StationInfoOverlayCoordinator? stationInfoOverlayCoordinator;
+    private GuardianOverlayCoordinator? guardianOverlayCoordinator;
     private HumanSiteOverlayCoordinator? humanSiteOverlayCoordinator;
     private SystemSurveyOverlayCoordinator? systemSurveyOverlayCoordinator;
-    private QuestIndicatorOverlayCoordinator? questIndicatorOverlayCoordinator;
-    private NotificationOverlayCoordinator? notificationOverlayCoordinator;
-    private PulseOverlayCoordinator? pulseOverlayCoordinator;
     private StreamOverlayCoordinator? streamOverlayCoordinator;
     private VrOverlayCoordinator? vrOverlayCoordinator;
-    private GalaxyMapOverlayCoordinator? galaxyMapOverlayCoordinator;
-    private ExplorationPoiOverlayCoordinator? explorationPoiOverlayCoordinator;
-    private MultiGameCommanderOverlayCoordinator? multiGameCommanderOverlayCoordinator;
     private SystemNotesWindowCoordinator? systemNotesWindowCoordinator;
-    private ColonizationProjectPreviewWindowCoordinator? colonizationProjectPreviewWindowCoordinator;
-    private RouteWindowCoordinator? routeWindowCoordinator;
-    private RouteWindowCoordinator? fleetCarrierRouteWindowCoordinator;
-    private RouteWindowCoordinator? squadronCarrierRouteWindowCoordinator;
-    private BiologyPredictionsWindowCoordinator? biologyPredictionsWindowCoordinator;
-    private BiologyCodexWindowCoordinator? biologyCodexWindowCoordinator;
-    private BiologyCodexBingoWindowCoordinator? biologyCodexBingoWindowCoordinator;
     private ErrorReportWindowCoordinator? errorReportWindowCoordinator;
     private GlobalKeyboardHookService? globalKeyboardHookService;
     private GlobalControllerInputService? globalControllerInputService;
@@ -140,6 +109,7 @@ internal sealed partial class DesktopRuntime
     private DiagnosticReplayContext? diagnosticReplayContext;
     private SrvSurvey.Desktop.ProfileSync.ProfileSyncService? unownedProfileSyncService;
     private CommanderClaimLease? unownedCommanderClaimLease;
+    private OverlayInteractionViewModel? unownedOverlayInteraction;
     private readonly CancellationTokenSource releaseHistoryCleanupCancellation = new();
 #pragma warning restore CA2213
     private readonly ReleaseUpdateHistoryCleanupCoordinator releaseHistoryCleanup = new();
@@ -152,15 +122,26 @@ internal sealed partial class DesktopRuntime
     private Application? hostApplication;
     private IClassicDesktopStyleApplicationLifetime? hostDesktop;
     private AppDataPaths? startupAppDataPaths;
-    private Action<DesktopRuntime>? onRuntimeReplaced;
-    private Func<IGameWindowSwitcher>? gameWindowSwitcherFactory;
     private Dictionary<string, JournalCheckpoint> commanderJournalCheckpoints = new(StringComparer.OrdinalIgnoreCase);
     private JournalBaselineSnapshot? commanderJournalBaseline;
-    private bool isCommanderSwitchStartup;
     private bool releaseUpdateStateRestored;
     private bool referenceDataUpdateStateRestored;
     private bool journalMonitorStarted;
-    private string[] originalStartupArguments = [];
+
+    private T TrackDependent<T>(T resource)
+        where T : IDisposable
+    {
+        dependentDisposables.Add(resource);
+        return resource;
+    }
+
+    private T TrackSuppressibleOverlay<T>(T coordinator)
+        where T : ISuppressibleOverlayCoordinator
+    {
+        dependentDisposables.Add(coordinator);
+        suppressibleOverlayCoordinators.Add(coordinator);
+        return coordinator;
+    }
 
     private static (CommanderProfileViewModel? Profile, string? Status) CreateDiagnosticProfile(
         DiagnosticReplayContext? replay
@@ -189,9 +170,20 @@ internal sealed partial class DesktopRuntime
     {
         hostApplication = application;
         hostDesktop = desktop;
-        onRuntimeReplaced = startup.OnRuntimeReplaced;
-        gameWindowSwitcherFactory = startup.GameWindowSwitcherFactory;
-        isCommanderSwitchStartup = startup.IsCommanderSwitch;
+        startupOptions = startup with
+        {
+            Arguments = startup.Arguments.ToArray(),
+            ProfileSyncService = null,
+            CommanderClaimLease = null,
+            ApplicationInstanceManager = null,
+            Checkpoint = null,
+            CommanderSwitchJournalResume = null,
+            ReleaseUpdateSessionState = null,
+            PendingReleaseUpdateCheck = null,
+            ReferenceDataUpdateSessionState = null,
+            PendingReferenceDataRefresh = null,
+            CommanderSwitchWindowState = null,
+        };
         commanderJournalCheckpoints = startup.CommanderJournalCheckpoints is null
             ? new Dictionary<string, JournalCheckpoint>(StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, JournalCheckpoint>(
@@ -201,19 +193,12 @@ internal sealed partial class DesktopRuntime
         commanderJournalBaseline = startup.CommanderJournalBaseline;
         unownedProfileSyncService = startup.ProfileSyncService;
         unownedCommanderClaimLease = startup.CommanderClaimLease;
+        applicationInstanceManager = startup.ApplicationInstanceManager;
         DiagnosticReplayContext? diagnosticReplay = startup.DiagnosticReplay;
-        originalStartupArguments = startup.Arguments.ToArray();
         diagnosticReplayContext = diagnosticReplay;
         HttpClient? externalNetworkClient = DiagnosticReplayContext.CreateNetworkClient(diagnosticReplay);
         diagnosticNetworkClientOwnership = externalNetworkClient;
-        externalNetworkClientOverride = startup.ExternalNetworkClient;
-        allowPlatformJournalDiscovery = startup.AllowPlatformJournalDiscovery;
-        enableGlobalInputServices = startup.EnableGlobalInputServices;
-        gameWindowTrackerFactory = startup.GameWindowTrackerFactory;
-        controllerDeviceProvider = startup.ControllerDeviceProvider;
-        eliteGameProcessDetector = startup.EliteGameProcessDetector;
-        frontierAccountServiceFactory = startup.FrontierAccountServiceFactory;
-        externalNetworkClient ??= externalNetworkClientOverride;
+        externalNetworkClient ??= startup.ExternalNetworkClient;
         AppDataPaths appDataPaths = startup.AppDataPathsOverride ?? AppDataPaths.ResolveCurrent();
         Func<CancellationToken, Task<bool>> confirmWaylandScreenShare = cancellationToken =>
             ConfirmWaylandScreenShareAsync(desktop, cancellationToken);
@@ -278,11 +263,12 @@ internal sealed partial class DesktopRuntime
         globalInputSettings = new GlobalInputSettingsViewModel(
             new GlobalInputSettingsStore(appDataPaths.UiSettingsPath),
             capabilities,
-            startup.ControllerDeviceProvider
+            startup.ControllerDeviceProvider,
+            deferControllerDiscovery: true
         );
         GlobalInputSettingsViewModel inputSettings = globalInputSettings;
         var overlayPresentation = OverlayPresentationSession.CreateCurrent(
-            gameWindowTracker: CreateRawGameWindowTracker(),
+            gameWindowTracker: null,
             registry: null,
             overlayLayout,
             ShouldKeepOverlaysVisible,
@@ -305,10 +291,7 @@ internal sealed partial class DesktopRuntime
             overlayLayout,
             editorControlsSettingsStore: new OverlayEditorControlsSettingsStore(appDataPaths.UiSettingsPath)
         );
-        using var overlayInteractionOwnership = new MainWindowViewModelStartupResource<OverlayInteractionViewModel>(
-            overlayInteraction,
-            exception => applicationLog.Append("Main window startup cleanup failed: " + exception.Message)
-        );
+        unownedOverlayInteraction = overlayInteraction;
         gameTextInputService = diagnosticReplay is null ? GameTextInputService.CreateCurrent() : null;
         startup.Checkpoint?.Invoke(DesktopStartupCheckpoint.OverlayInfrastructureReady);
         IFirstFootfallInferenceService firstFootfallInferenceService = diagnosticReplay is null
@@ -349,7 +332,7 @@ internal sealed partial class DesktopRuntime
             {
                 OverlayLayoutStore = overlayLayoutStore,
                 OverlayLayout = overlayLayout,
-                OverlayInteraction = overlayInteractionOwnership.Transfer(),
+                OverlayInteraction = overlayInteraction,
                 ScreenshotProcessingService = diagnosticReplay is null
                     ? null
                     : new DiagnosticReplayScreenshotProcessingService(),
@@ -372,6 +355,7 @@ internal sealed partial class DesktopRuntime
                 CanonnHumanSitePublisher = canonnHumanSiteClient,
             }
         );
+        unownedOverlayInteraction = null;
         startup.Checkpoint?.Invoke(DesktopStartupCheckpoint.MainViewModelDependenciesReady);
         mainViewModel = MainWindowViewModelFactory.Create(mainViewModelStartup);
         unownedProfileSyncService = null;
@@ -393,6 +377,9 @@ internal sealed partial class DesktopRuntime
         {
             viewModel.ProfileImportPreparing += StopJournalMonitorForProfileImportAsync;
             viewModel.BoxelClipboard.SetWriter(WriteClipboardAsync);
+            viewModel.Route.SetClipboardWriter(WriteClipboardAsync);
+            viewModel.FleetCarrierRoute.SetClipboardWriter(WriteClipboardAsync);
+            viewModel.SquadronCarrierRoute.SetClipboardWriter(WriteClipboardAsync);
             viewModel.FrontierProfile.AuthorizationCallbackReceived += HandleFrontierAuthorizationCallback;
             viewModel.ReferenceDataUpdates.SetRestartHandler(() =>
                 RestartApplicationAsync("Published reference data refreshed")
@@ -449,165 +436,163 @@ internal sealed partial class DesktopRuntime
         }
         desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
-        var errorReports = new ErrorReportWindowCoordinator(
-            mainWindow,
-            applicationLog,
-            () => viewModel.CurrentJournalPath,
-            () =>
-            {
-                viewModel.ShowDiagnostics();
-                mainWindow.Activate();
-            }
+        errorReportWindowCoordinator = TrackDependent(
+            new ErrorReportWindowCoordinator(
+                mainWindow,
+                applicationLog,
+                () => viewModel.CurrentJournalPath,
+                () =>
+                {
+                    viewModel.ShowDiagnostics();
+                    mainWindow.Activate();
+                }
+            )
         );
-        errorReportWindowCoordinator = errorReports;
         Dispatcher.UIThread.UnhandledException += HandleUiException;
         TaskScheduler.UnobservedTaskException += HandleUnobservedTaskException;
         DesktopOverlayController.PreparePresentation(viewModel, OverlayWindowRegistry.Shared);
         startup.Checkpoint?.Invoke(DesktopStartupCheckpoint.MainWindowReady);
-        systemNotesWindowCoordinator = new SystemNotesWindowCoordinator(viewModel.SystemNotes, mainWindow);
-        colonizationProjectPreviewWindowCoordinator = new ColonizationProjectPreviewWindowCoordinator(
-            viewModel.Colonization,
-            mainWindow
+        systemNotesWindowCoordinator = TrackDependent(
+            new SystemNotesWindowCoordinator(viewModel.SystemNotes, mainWindow)
         );
-        routeWindowCoordinator = new RouteWindowCoordinator(viewModel.Route, mainWindow);
-        fleetCarrierRouteWindowCoordinator = new RouteWindowCoordinator(viewModel.FleetCarrierRoute, mainWindow);
-        fleetCarrierJumpCountdownCoordinator = new FleetCarrierJumpCountdownCoordinator(viewModel.FleetCarrierRoute);
-        squadronCarrierJumpCountdownCoordinator = new FleetCarrierJumpCountdownCoordinator(
-            viewModel.SquadronCarrierRoute
-        );
-        squadronCarrierRouteWindowCoordinator = new RouteWindowCoordinator(viewModel.SquadronCarrierRoute, mainWindow);
-        biologyPredictionsWindowCoordinator = new BiologyPredictionsWindowCoordinator(
-            viewModel.BiologyPredictions,
-            mainWindow
-        );
-        biologyCodexWindowCoordinator = new BiologyCodexWindowCoordinator(
-            viewModel.BiologyCodex,
-            mainWindow,
-            viewModel.CodexImages,
-            externalNetworkClient is null
-                ? null
-                : new CodexImageCache(
-                    () =>
-                        new CodexImageLocations(
-                            viewModel.CodexImages.EffectiveCacheDirectory,
-                            viewModel.CodexImages.EffectiveLocalFloraDirectory
-                        ),
-                    externalNetworkClient
-                )
-        );
-        biologyCodexBingoWindowCoordinator = new BiologyCodexBingoWindowCoordinator(
-            viewModel.CodexBingo,
-            mainWindow,
-            viewModel.OpenCodexBingoNearestSearchAsync
-        );
-        sphericalSearchOverlayCoordinator = new SphericalSearchOverlayCoordinator(
-            viewModel.Search,
-            viewModel.BoxelSearch,
-            viewModel.Route,
-            overlayPresentation,
-            new SphericalSearchOverlayCoordinatorOptions
-            {
-                SystemNicknames = viewModel.SystemNicknames,
-                InputSettings = viewModel.InputSettings,
-            }
-        );
-        guardianOverlayCoordinator = new GuardianOverlayCoordinator(viewModel.Guardian, overlayPresentation);
-        jumpInfoOverlayCoordinator = new JumpInfoOverlayCoordinator(
-            viewModel.JumpInfo,
-            overlayPresentation,
-            viewModel.SystemNicknames
-        );
-        routeBioOverlayCoordinator = new RouteBioOverlayCoordinator(viewModel.Route, overlayPresentation);
-        fleetCarrierRouteOverlayCoordinator = new FleetCarrierRouteOverlayCoordinator(
-            viewModel.FleetCarrierRoute,
-            overlayPresentation
-        );
-        squadronCarrierRouteOverlayCoordinator = new FleetCarrierRouteOverlayCoordinator(
-            viewModel.SquadronCarrierRoute,
-            overlayPresentation
-        );
-        surfaceMiningOverlayCoordinator = new SurfaceMiningOverlayCoordinator(viewModel.Mining, overlayPresentation);
-        mineMapOverlayCoordinator = new MineMapOverlayCoordinator(viewModel.MineMap, overlayPresentation);
-        miningActivityOverlayCoordinator = new MiningActivityOverlayCoordinator(
-            viewModel.MiningWorkspace,
-            viewModel.Firegroups,
-            overlayPresentation
-        );
-        miningDetectionCoordinator = new MiningDetectionCoordinator(
-            viewModel.Mining,
-            CreateRawGameWindowTracker(),
-            GameScreenCapture.CreateCurrent(
-                enableWaylandPortalFallback: true,
-                confirmWaylandScreenShare: confirmWaylandScreenShare,
-                log: message => applicationLog.Append(message),
-                capturePurpose: "Surface Mining rig detection",
-                waylandFeature: WaylandCaptureFeatures.SurfaceMiningRig
+        _ = TrackDependent(new ColonizationProjectPreviewWindowCoordinator(viewModel.Colonization, mainWindow));
+        _ = TrackDependent(new RouteWindowCoordinator(viewModel.Route, mainWindow));
+        _ = TrackDependent(new RouteWindowCoordinator(viewModel.FleetCarrierRoute, mainWindow));
+        _ = TrackDependent(new FleetCarrierJumpCountdownCoordinator(viewModel.FleetCarrierRoute));
+        _ = TrackDependent(new FleetCarrierJumpCountdownCoordinator(viewModel.SquadronCarrierRoute));
+        _ = TrackDependent(new RouteWindowCoordinator(viewModel.SquadronCarrierRoute, mainWindow));
+        _ = TrackDependent(new BiologyPredictionsWindowCoordinator(viewModel.BiologyPredictions, mainWindow));
+        _ = TrackDependent(
+            new BiologyCodexWindowCoordinator(
+                viewModel.BiologyCodex,
+                mainWindow,
+                viewModel.CodexImages,
+                externalNetworkClient is null
+                    ? null
+                    : new CodexImageCache(
+                        () =>
+                            new CodexImageLocations(
+                                viewModel.CodexImages.EffectiveCacheDirectory,
+                                viewModel.CodexImages.EffectiveLocalFloraDirectory
+                            ),
+                        externalNetworkClient
+                    )
             )
         );
-        groundTargetOverlayCoordinator = new GroundTargetOverlayCoordinator(
-            viewModel.GroundTarget,
-            overlayPresentation
+        _ = TrackDependent(
+            new BiologyCodexBingoWindowCoordinator(
+                viewModel.CodexBingo,
+                mainWindow,
+                viewModel.OpenCodexBingoNearestSearchAsync
+            )
         );
-        combatOverlayCoordinator = new CombatOverlayCoordinator(viewModel.Combat, overlayPresentation);
-        stationInfoOverlayCoordinator = new StationInfoOverlayCoordinator(viewModel.StationInfo, overlayPresentation);
-        humanSiteOverlayCoordinator = new HumanSiteOverlayCoordinator(viewModel.HumanSite, overlayPresentation);
-        systemSurveyOverlayCoordinator = new SystemSurveyOverlayCoordinator(
-            viewModel.SystemSurvey,
-            viewModel.SurfaceSurvey,
-            overlayPresentation,
-            new SystemSurveyOverlayCoordinatorOptions
-            {
-                CommanderNameProvider = () => viewModel.CommanderName,
-                ExobiologyCatalog = viewModel.SystemSurvey.BiologyReferenceCatalog,
-                GameScreenCapture = GameScreenCapture.CreateCurrent(
+        _ = TrackSuppressibleOverlay(
+            new SphericalSearchOverlayCoordinator(
+                viewModel.Search,
+                viewModel.BoxelSearch,
+                viewModel.Route,
+                overlayPresentation,
+                new SphericalSearchOverlayCoordinatorOptions
+                {
+                    SystemNicknames = viewModel.SystemNicknames,
+                    InputSettings = viewModel.InputSettings,
+                }
+            )
+        );
+        guardianOverlayCoordinator = TrackSuppressibleOverlay(
+            new GuardianOverlayCoordinator(viewModel.Guardian, overlayPresentation)
+        );
+        _ = TrackSuppressibleOverlay(
+            new JumpInfoOverlayCoordinator(viewModel.JumpInfo, overlayPresentation, viewModel.SystemNicknames)
+        );
+        _ = TrackSuppressibleOverlay(new RouteBioOverlayCoordinator(viewModel.Route, overlayPresentation));
+        _ = TrackSuppressibleOverlay(
+            new FleetCarrierRouteOverlayCoordinator(viewModel.FleetCarrierRoute, overlayPresentation)
+        );
+        _ = TrackSuppressibleOverlay(
+            new FleetCarrierRouteOverlayCoordinator(viewModel.SquadronCarrierRoute, overlayPresentation)
+        );
+        _ = TrackSuppressibleOverlay(new SurfaceMiningOverlayCoordinator(viewModel.Mining, overlayPresentation));
+        _ = TrackSuppressibleOverlay(new MineMapOverlayCoordinator(viewModel.MineMap, overlayPresentation));
+        _ = TrackSuppressibleOverlay(
+            new MiningActivityOverlayCoordinator(viewModel.MiningWorkspace, viewModel.Firegroups, overlayPresentation)
+        );
+        _ = TrackDependent(
+            new MiningDetectionCoordinator(
+                viewModel.Mining,
+                CreateRawGameWindowTracker(),
+                GameScreenCapture.CreateCurrent(
                     enableWaylandPortalFallback: true,
                     confirmWaylandScreenShare: confirmWaylandScreenShare,
                     log: message => applicationLog.Append(message),
-                    capturePurpose: "FSS tuning detection",
-                    waylandFeature: WaylandCaptureFeatures.FssTuning
-                ),
-                FssDiagnosticDirectory = Path.Combine(appDataPaths.CacheDirectory, "fss-diagnostics"),
-            }
+                    capturePurpose: "Surface Mining rig detection",
+                    waylandFeature: WaylandCaptureFeatures.SurfaceMiningRig
+                )
+            )
         );
-        questIndicatorOverlayCoordinator = new QuestIndicatorOverlayCoordinator(
-            viewModel.QuestIndicator,
-            overlayPresentation
+        _ = TrackSuppressibleOverlay(new GroundTargetOverlayCoordinator(viewModel.GroundTarget, overlayPresentation));
+        CombatOverlayCoordinator combatOverlay = TrackDependent(
+            new CombatOverlayCoordinator(viewModel.Combat, overlayPresentation)
         );
-        notificationOverlayCoordinator = new NotificationOverlayCoordinator(
-            viewModel.Notifications,
-            overlayPresentation
+        _ = TrackSuppressibleOverlay(new StationInfoOverlayCoordinator(viewModel.StationInfo, overlayPresentation));
+        humanSiteOverlayCoordinator = TrackSuppressibleOverlay(
+            new HumanSiteOverlayCoordinator(viewModel.HumanSite, overlayPresentation)
         );
-        pulseOverlayCoordinator = new PulseOverlayCoordinator(viewModel.PulseOverlay, overlayPresentation);
-        streamOverlayCoordinator = new StreamOverlayCoordinator(viewModel.StreamOverlay, overlayPresentation);
-        vrOverlayCoordinator = new VrOverlayCoordinator(
-            viewModel.VrOverlay,
-            modeProvider: () => viewModel.CurrentVrOverlayMode
+        systemSurveyOverlayCoordinator = TrackSuppressibleOverlay(
+            new SystemSurveyOverlayCoordinator(
+                viewModel.SystemSurvey,
+                viewModel.SurfaceSurvey,
+                overlayPresentation,
+                new SystemSurveyOverlayCoordinatorOptions
+                {
+                    CommanderNameProvider = () => viewModel.CommanderName,
+                    ExobiologyCatalog = viewModel.SystemSurvey.BiologyReferenceCatalog,
+                    GameScreenCapture = GameScreenCapture.CreateCurrent(
+                        enableWaylandPortalFallback: true,
+                        confirmWaylandScreenShare: confirmWaylandScreenShare,
+                        log: message => applicationLog.Append(message),
+                        capturePurpose: "FSS tuning detection",
+                        waylandFeature: WaylandCaptureFeatures.FssTuning
+                    ),
+                    FssDiagnosticDirectory = Path.Combine(appDataPaths.CacheDirectory, "fss-diagnostics"),
+                }
+            )
         );
-        galaxyMapOverlayCoordinator = new GalaxyMapOverlayCoordinator(viewModel.GalaxyMap, overlayPresentation);
-        explorationPoiOverlayCoordinator = new ExplorationPoiOverlayCoordinator(
-            viewModel.ExplorationPois,
-            overlayPresentation
+        _ = TrackSuppressibleOverlay(
+            new QuestIndicatorOverlayCoordinator(viewModel.QuestIndicator, overlayPresentation)
         );
-        multiGameCommanderOverlayCoordinator = new MultiGameCommanderOverlayCoordinator(
-            viewModel.CommanderInstances,
-            viewModel.OverlayBehavior,
-            overlayPresentation,
-            () => desktop.Windows.Any(window => window.IsActive)
+        _ = TrackSuppressibleOverlay(new NotificationOverlayCoordinator(viewModel.Notifications, overlayPresentation));
+        _ = TrackSuppressibleOverlay(new PulseOverlayCoordinator(viewModel.PulseOverlay, overlayPresentation));
+        streamOverlayCoordinator = TrackDependent(
+            new StreamOverlayCoordinator(viewModel.StreamOverlay, overlayPresentation)
+        );
+        vrOverlayCoordinator = TrackDependent(
+            new VrOverlayCoordinator(viewModel.VrOverlay, modeProvider: () => viewModel.CurrentVrOverlayMode)
+        );
+        _ = TrackSuppressibleOverlay(new GalaxyMapOverlayCoordinator(viewModel.GalaxyMap, overlayPresentation));
+        _ = TrackSuppressibleOverlay(
+            new ExplorationPoiOverlayCoordinator(viewModel.ExplorationPois, overlayPresentation)
+        );
+        _ = TrackSuppressibleOverlay(
+            new MultiGameCommanderOverlayCoordinator(
+                viewModel.CommanderInstances,
+                viewModel.OverlayBehavior,
+                overlayPresentation,
+                () => desktop.Windows.Any(window => window.IsActive)
+            )
         );
 
-        colonizationCommodityOverlayCoordinator = new ColonizationCommodityOverlayCoordinator(
-            viewModel.Colonization.CommodityOverlay,
-            overlayPresentation
+        ColonizationCommodityOverlayCoordinator colonizationCommodity = TrackSuppressibleOverlay(
+            new ColonizationCommodityOverlayCoordinator(viewModel.Colonization.CommodityOverlay, overlayPresentation)
         );
-        colonizationWishListOverlayCoordinator = new ColonizationWishListOverlayCoordinator(
-            viewModel.Colonization.WishList,
-            overlayPresentation
+        _ = TrackSuppressibleOverlay(
+            new ColonizationWishListOverlayCoordinator(viewModel.Colonization.WishList, overlayPresentation)
         );
         overlayController = new DesktopOverlayController(
             viewModel,
             OverlayWindowRegistry.Shared,
-            combatOverlayCoordinator,
-            colonizationCommodityOverlayCoordinator,
+            combatOverlay,
+            colonizationCommodity,
             ApplyNonCombatOverlaySuppression
         );
         startup.Checkpoint?.Invoke(DesktopStartupCheckpoint.OverlayDependentsReady);
@@ -705,9 +690,20 @@ internal sealed partial class DesktopRuntime
             return;
         }
 
-        string language = LocalizationSettingsStore.ResolveCurrent(appDataPaths);
-        SrvSurvey.Desktop.Localization.LocalizationCatalog.Initialize(language);
-        SrvSurvey.Desktop.Localization.LocalizationCatalog.ApplyCulture(language);
+        string language = SrvSurvey.Desktop.Localization.LocalizationCatalog.NormalizeLanguage(
+            LocalizationSettingsStore.ResolveCurrent(appDataPaths)
+        );
+        if (
+            !string.Equals(
+                language,
+                SrvSurvey.Desktop.Localization.LocalizationCatalog.CurrentLanguage,
+                StringComparison.Ordinal
+            )
+        )
+        {
+            SrvSurvey.Desktop.Localization.LocalizationCatalog.Initialize(language);
+            SrvSurvey.Desktop.Localization.LocalizationCatalog.ApplyCulture(language);
+        }
     }
 
     private void PresentMainWindow(
@@ -869,7 +865,7 @@ internal sealed partial class DesktopRuntime
         await viewModel.RefreshAsync();
         if (!cancellationToken.IsCancellationRequested)
         {
-            if (!viewModel.IsDiagnosticReplay && !isCommanderSwitchStartup)
+            if (!viewModel.IsDiagnosticReplay && startupOptions?.IsCommanderSwitch != true)
             {
                 _ = RequestStartupFocusAfterInputAsync(viewModel, cancellationToken);
             }
@@ -948,7 +944,7 @@ internal sealed partial class DesktopRuntime
     )
     {
         string? appImagePath = AppImageRuntimeResolver.ResolveCurrentPath();
-        applicationInstanceManager = new ApplicationInstanceManager(
+        applicationInstanceManager ??= new ApplicationInstanceManager(
             appDataPaths.DataDirectory,
             () => RequestShutdownOnUiThreadAsync(DesktopShutdownReason.RemoteInstanceRequest, CancellationToken.None),
             message => applicationLog.Append(message)
@@ -1278,6 +1274,9 @@ internal sealed partial class DesktopRuntime
             viewModel.InputSettings.KeyboardDetectionResetRequested -= HandleKeyboardDetectionReset;
             viewModel.InputSettings.SetDesktopShortcutSettingsHandler(null);
             viewModel.BoxelClipboard.SetWriter(null);
+            viewModel.Route.SetClipboardWriter(null);
+            viewModel.FleetCarrierRoute.SetClipboardWriter(null);
+            viewModel.SquadronCarrierRoute.SetClipboardWriter(null);
             viewModel.SetJournalCommandPlatformServices(null, null, null);
             viewModel.ProfileImportPreparing -= StopJournalMonitorForProfileImportAsync;
             viewModel.ProfileImportCompleted -= RestartAfterProfileImportAsync;
@@ -1335,42 +1334,20 @@ internal sealed partial class DesktopRuntime
             TryCleanup(window.ReleaseRuntimeDependents);
         }
 
-        DisposeResource(ref multiGameCommanderOverlayCoordinator);
-        DisposeResource(ref errorReportWindowCoordinator);
-        DisposeResource(ref colonizationCommodityOverlayCoordinator);
-        DisposeResource(ref colonizationWishListOverlayCoordinator);
-        DisposeResource(ref systemNotesWindowCoordinator);
-        DisposeResource(ref colonizationProjectPreviewWindowCoordinator);
-        DisposeResource(ref routeWindowCoordinator);
-        DisposeResource(ref fleetCarrierRouteWindowCoordinator);
-        DisposeResource(ref squadronCarrierRouteWindowCoordinator);
-        DisposeResource(ref fleetCarrierJumpCountdownCoordinator);
-        DisposeResource(ref squadronCarrierJumpCountdownCoordinator);
-        DisposeResource(ref biologyPredictionsWindowCoordinator);
-        DisposeResource(ref biologyCodexWindowCoordinator);
-        DisposeResource(ref biologyCodexBingoWindowCoordinator);
-        DisposeResource(ref sphericalSearchOverlayCoordinator);
-        DisposeResource(ref jumpInfoOverlayCoordinator);
-        DisposeResource(ref routeBioOverlayCoordinator);
-        DisposeResource(ref fleetCarrierRouteOverlayCoordinator);
-        DisposeResource(ref squadronCarrierRouteOverlayCoordinator);
-        DisposeResource(ref miningActivityOverlayCoordinator);
-        DisposeResource(ref surfaceMiningOverlayCoordinator);
-        DisposeResource(ref mineMapOverlayCoordinator);
-        DisposeResource(ref miningDetectionCoordinator);
-        DisposeResource(ref groundTargetOverlayCoordinator);
-        DisposeResource(ref combatOverlayCoordinator);
-        DisposeResource(ref stationInfoOverlayCoordinator);
-        DisposeResource(ref humanSiteOverlayCoordinator);
-        DisposeResource(ref questIndicatorOverlayCoordinator);
-        DisposeResource(ref notificationOverlayCoordinator);
-        DisposeResource(ref pulseOverlayCoordinator);
-        DisposeResource(ref streamOverlayCoordinator);
-        DisposeResource(ref vrOverlayCoordinator);
-        DisposeResource(ref galaxyMapOverlayCoordinator);
-        DisposeResource(ref explorationPoiOverlayCoordinator);
-        DisposeResource(ref systemSurveyOverlayCoordinator);
-        DisposeResource(ref guardianOverlayCoordinator);
+        errorReportWindowCoordinator = null;
+        systemNotesWindowCoordinator = null;
+        guardianOverlayCoordinator = null;
+        humanSiteOverlayCoordinator = null;
+        systemSurveyOverlayCoordinator = null;
+        streamOverlayCoordinator = null;
+        vrOverlayCoordinator = null;
+        suppressibleOverlayCoordinators.Clear();
+        for (int index = dependentDisposables.Count - 1; index >= 0; index--)
+        {
+            TryCleanup(dependentDisposables[index].Dispose);
+        }
+
+        dependentDisposables.Clear();
         return Task.CompletedTask;
     }
 
@@ -1386,6 +1363,7 @@ internal sealed partial class DesktopRuntime
 
     private Task DisposeDesktopInfrastructureAsync()
     {
+        DisposeResource(ref unownedOverlayInteraction);
         DisposeResource(ref overlayPresentationSession);
         DisposeResource(ref diagnosticNetworkClientOwnership);
         DisposeResource(ref unownedCommanderClaimLease);
@@ -1685,7 +1663,7 @@ internal sealed partial class DesktopRuntime
     private IGameWindowTracker CreateRawGameWindowTracker()
     {
         return diagnosticReplayContext?.CreateGameWindowTracker()
-            ?? gameWindowTrackerFactory?.Invoke()
+            ?? startupOptions?.GameWindowTrackerFactory?.Invoke()
             ?? GameWindowTracker.CreateCurrent();
     }
 
@@ -1708,7 +1686,7 @@ internal sealed partial class DesktopRuntime
         {
             new ApplicationRestartService(
                 StartupOptions.ForRestart(
-                    originalStartupArguments,
+                    startupOptions?.Arguments ?? [],
                     mainViewModel?.AppDataPaths.SettingsFrontierId,
                     preserveCommander
                 )
@@ -1718,6 +1696,9 @@ internal sealed partial class DesktopRuntime
             );
         });
     }
+
+    internal Task RequestRemoteInstanceShutdownAsync() =>
+        RequestShutdownOnUiThreadAsync(DesktopShutdownReason.RemoteInstanceRequest, CancellationToken.None);
 
     private async Task RequestShutdownOnUiThreadAsync(
         DesktopShutdownReason reason,
@@ -1784,27 +1765,10 @@ internal sealed partial class DesktopRuntime
     /// <summary>Applies the shared non-combat suppression decision to every hosted gameplay panel.</summary>
     private void ApplyNonCombatOverlaySuppression(bool suppress)
     {
-        jumpInfoOverlayCoordinator?.SetSuppressed(suppress);
-        routeBioOverlayCoordinator?.SetSuppressed(suppress);
-        fleetCarrierRouteOverlayCoordinator?.SetSuppressed(suppress);
-        squadronCarrierRouteOverlayCoordinator?.SetSuppressed(suppress);
-        systemSurveyOverlayCoordinator?.SetSuppressed(suppress);
-        miningActivityOverlayCoordinator?.SetSuppressed(suppress);
-        surfaceMiningOverlayCoordinator?.SetSuppressed(suppress);
-        mineMapOverlayCoordinator?.SetSuppressed(suppress);
-        groundTargetOverlayCoordinator?.SetSuppressed(suppress);
-        guardianOverlayCoordinator?.SetSuppressed(suppress);
-        stationInfoOverlayCoordinator?.SetSuppressed(suppress);
-        humanSiteOverlayCoordinator?.SetSuppressed(suppress);
-        sphericalSearchOverlayCoordinator?.SetSuppressed(suppress);
-        colonizationCommodityOverlayCoordinator?.SetSuppressed(suppress);
-        colonizationWishListOverlayCoordinator?.SetSuppressed(suppress);
-        questIndicatorOverlayCoordinator?.SetSuppressed(suppress);
-        notificationOverlayCoordinator?.SetSuppressed(suppress);
-        pulseOverlayCoordinator?.SetSuppressed(suppress);
-        galaxyMapOverlayCoordinator?.SetSuppressed(suppress);
-        explorationPoiOverlayCoordinator?.SetSuppressed(suppress);
-        multiGameCommanderOverlayCoordinator?.SetSuppressed(suppress);
+        foreach (ISuppressibleOverlayCoordinator coordinator in suppressibleOverlayCoordinators)
+        {
+            coordinator.SetSuppressed(suppress);
+        }
     }
 
     private void HandleAction(GlobalInputActionTriggeredEventArgs eventArgs)
@@ -1834,10 +1798,7 @@ internal sealed partial class DesktopRuntime
     {
         MainWindowViewModel viewModel =
             mainViewModel ?? throw new InvalidOperationException("Main view model is not ready.");
-        if (mainWindow is null)
-        {
-            throw new InvalidOperationException("Main window is not ready.");
-        }
+        MainWindow window = mainWindow ?? throw new InvalidOperationException("Main window is not ready.");
 
         if (overlayController?.TryExecute(action) is bool handled)
         {
@@ -1861,63 +1822,51 @@ internal sealed partial class DesktopRuntime
                 || humanSiteOverlayCoordinator?.ResetZoom() == true
                 || systemSurveyOverlayCoordinator?.ResetSurfaceZoom() == true,
             GlobalInputAction.MapBeHuge => humanSiteOverlayCoordinator?.ToggleHuge() == true,
-            GlobalInputAction.ToggleOverlayInteraction => ToggleOverlayInteraction(),
-            GlobalInputAction.ToggleVrOverlayInteraction => ToggleVrOverlayInteraction(),
+            GlobalInputAction.ToggleOverlayInteraction => ToggleOverlayInteraction(viewModel),
+            GlobalInputAction.ToggleVrOverlayInteraction => ToggleVrOverlayInteraction(viewModel),
             GlobalInputAction.ShowJumpInfo => viewModel.JumpInfo.ToggleForcedVisibility(),
             GlobalInputAction.ShowFssInfo => viewModel.SystemSurvey.ToggleFssInfoVisibility(),
             GlobalInputAction.ShowBodyInfo => viewModel.SystemSurvey.ToggleBodyInfoVisibility(),
             GlobalInputAction.ShowStationInfo => viewModel.StationInfo.ToggleForcedVisibility(),
             GlobalInputAction.NextWindow => viewModel.CommanderInstances.SwitchToNextGameWindow(),
-            GlobalInputAction.QuestShow => ShowQuestsWindow(),
+            GlobalInputAction.QuestShow => ShowQuestsWindow(viewModel, window),
             GlobalInputAction.ShowSystemNotes => systemNotesWindowCoordinator is not null
                 && await systemNotesWindowCoordinator.ShowOrActivateAsync(),
-            GlobalInputAction.CopyNextBoxel => await CopyNextBoxelAsync(),
-            GlobalInputAction.PasteGalMap => await PasteGalaxyMapAsync(),
+            GlobalInputAction.CopyNextBoxel => await CopyNextBoxelAsync(viewModel),
+            GlobalInputAction.PasteGalMap => await PasteGalaxyMapAsync(viewModel),
             GlobalInputAction.ToggleFirstFootfall => await viewModel.ToggleCurrentBodyFirstFootfallAsync(),
             GlobalInputAction.StartMiningSession
             or GlobalInputAction.PauseResumeMiningSession
             or GlobalInputAction.EndMiningSession => viewModel.MiningWorkspace.ExecuteSessionControl(action),
             GlobalInputAction.StreamOne => streamOverlayCoordinator?.Toggle() == true,
-            GlobalInputAction.AdjustVr => BeginVrAdjustment(),
+            GlobalInputAction.AdjustVr => BeginVrAdjustment(viewModel, window),
             GlobalInputAction.ResetVr => vrOverlayCoordinator?.ResetOrientation() == true,
-            GlobalInputAction.Track1 => await ToggleQuickTrackerAsync(1),
-            GlobalInputAction.Track2 => await ToggleQuickTrackerAsync(2),
-            GlobalInputAction.Track3 => await ToggleQuickTrackerAsync(3),
-            GlobalInputAction.Track4 => await ToggleQuickTrackerAsync(4),
-            GlobalInputAction.Track5 => await ToggleQuickTrackerAsync(5),
-            GlobalInputAction.Track6 => await ToggleQuickTrackerAsync(6),
-            GlobalInputAction.Track7 => await ToggleQuickTrackerAsync(7),
-            GlobalInputAction.Track8 => await ToggleQuickTrackerAsync(8),
-            GlobalInputAction.RefreshColonyData => RefreshColonyData(),
-            GlobalInputAction.CollapseColonyData => CollapseColonyData(),
-            GlobalInputAction.ToggleImageEmbed => ToggleImageEmbed(),
+            GlobalInputAction.Track1 => await viewModel.ToggleTrackerOrMiningRigAsync(1, CancellationToken.None),
+            GlobalInputAction.Track2 => await viewModel.ToggleTrackerOrMiningRigAsync(2, CancellationToken.None),
+            GlobalInputAction.Track3 => await viewModel.ToggleTrackerOrMiningRigAsync(3, CancellationToken.None),
+            GlobalInputAction.Track4 => await viewModel.ToggleTrackerOrMiningRigAsync(4, CancellationToken.None),
+            GlobalInputAction.Track5 => await viewModel.ToggleTrackerOrMiningRigAsync(5, CancellationToken.None),
+            GlobalInputAction.Track6 => await viewModel.ToggleTrackerOrMiningRigAsync(6, CancellationToken.None),
+            GlobalInputAction.Track7 => await viewModel.ToggleTrackerOrMiningRigAsync(7, CancellationToken.None),
+            GlobalInputAction.Track8 => await viewModel.ToggleTrackerOrMiningRigAsync(8, CancellationToken.None),
+            GlobalInputAction.RefreshColonyData => RefreshColonyData(viewModel),
+            GlobalInputAction.CollapseColonyData => CollapseColonyData(viewModel),
+            GlobalInputAction.ToggleImageEmbed => ToggleImageEmbed(viewModel),
             _ => false,
         };
     }
 
-    private bool ShowQuestsWindow()
+    private static bool ShowQuestsWindow(MainWindowViewModel viewModel, MainWindow window)
     {
-        MainWindowViewModel? viewModel = mainViewModel;
-        MainWindow? window = mainWindow;
-        if (viewModel is null || window is null)
-        {
-            return false;
-        }
-
         viewModel.ShowQuests();
         window.Show();
         window.Activate();
         return true;
     }
 
-    private async Task<bool> CopyNextBoxelAsync()
+    private static async Task<bool> CopyNextBoxelAsync(MainWindowViewModel viewModel)
     {
-        MainWindowViewModel? viewModel = mainViewModel;
-        if (
-            viewModel is null
-            || !viewModel.BoxelSearch.ShouldShowGalaxyMapOverlay
-            || viewModel.BoxelSearch.NextSystemForInput is null
-        )
+        if (!viewModel.BoxelSearch.ShouldShowGalaxyMapOverlay || viewModel.BoxelSearch.NextSystemForInput is null)
         {
             return false;
         }
@@ -1926,10 +1875,9 @@ internal sealed partial class DesktopRuntime
         return true;
     }
 
-    private async Task<bool> PasteGalaxyMapAsync()
+    private async Task<bool> PasteGalaxyMapAsync(MainWindowViewModel viewModel)
     {
-        MainWindowViewModel? viewModel = mainViewModel;
-        if (viewModel is null || gameTextInputService is null)
+        if (gameTextInputService is null)
         {
             return false;
         }
@@ -1957,36 +1905,17 @@ internal sealed partial class DesktopRuntime
         return resolvedText is not null && gameTextInputService.EnterText(resolvedText).Succeeded;
     }
 
-    private bool BeginVrAdjustment()
+    private static bool BeginVrAdjustment(MainWindowViewModel viewModel, MainWindow window)
     {
-        MainWindowViewModel? viewModel = mainViewModel;
-        MainWindow? window = mainWindow;
-        if (viewModel is null || window is null)
-        {
-            return false;
-        }
-
         bool handled = viewModel.BeginVrAdjustment();
         window.Show();
         window.Activate();
         return handled;
     }
 
-    private Task<bool> ToggleQuickTrackerAsync(int trackerNumber)
+    private static bool RefreshColonyData(MainWindowViewModel viewModel)
     {
-        MainWindowViewModel? viewModel = mainViewModel;
-        if (viewModel is null)
-        {
-            return Task.FromResult(false);
-        }
-
-        return viewModel.ToggleTrackerOrMiningRigAsync(trackerNumber, CancellationToken.None);
-    }
-
-    private bool RefreshColonyData()
-    {
-        MainWindowViewModel? viewModel = mainViewModel;
-        if (viewModel is null || !viewModel.Colonization.IsEnabled)
+        if (!viewModel.Colonization.IsEnabled)
         {
             return false;
         }
@@ -1995,20 +1924,14 @@ internal sealed partial class DesktopRuntime
         return true;
     }
 
-    private bool CollapseColonyData()
+    private static bool CollapseColonyData(MainWindowViewModel viewModel)
     {
-        mainViewModel?.Colonization.CommodityOverlay.ToggleSatisfiedGroups();
+        viewModel.Colonization.CommodityOverlay.ToggleSatisfiedGroups();
         return true;
     }
 
-    private bool ToggleImageEmbed()
+    private static bool ToggleImageEmbed(MainWindowViewModel viewModel)
     {
-        MainWindowViewModel? viewModel = mainViewModel;
-        if (viewModel is null)
-        {
-            return false;
-        }
-
         bool handled = viewModel.ScreenshotProcessing.ToggleBanner();
         if (handled)
         {
@@ -2018,10 +1941,9 @@ internal sealed partial class DesktopRuntime
         return handled;
     }
 
-    private bool ToggleOverlayInteraction()
+    private static bool ToggleOverlayInteraction(MainWindowViewModel viewModel)
     {
-        MainWindowViewModel? viewModel = mainViewModel;
-        if (viewModel is null || !viewModel.OverlayInteraction.ToggleLiveOverlayInteraction())
+        if (!viewModel.OverlayInteraction.ToggleLiveOverlayInteraction())
         {
             return false;
         }
@@ -2030,10 +1952,9 @@ internal sealed partial class DesktopRuntime
         return true;
     }
 
-    private bool ToggleVrOverlayInteraction()
+    private bool ToggleVrOverlayInteraction(MainWindowViewModel viewModel)
     {
-        MainWindowViewModel? viewModel = mainViewModel;
-        if (viewModel is null || vrOverlayCoordinator?.ToggleInteraction() != true)
+        if (vrOverlayCoordinator?.ToggleInteraction() != true)
         {
             return false;
         }

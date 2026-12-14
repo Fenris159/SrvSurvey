@@ -7697,10 +7697,6 @@
       "translation": "Der Bau ist gescheitert."
     },
     {
-      "source": "Construction ownership cannot replace an owned resource.",
-      "translation": "Baueigentum kann eine eigene Ressource nicht ersetzen."
-    },
-    {
       "source": "Construction shopping overlay",
       "translation": "Baueinkaufsüberlagerung"
     },
@@ -34561,10 +34557,6 @@
       "translation": "Das Startdatum muss am oder vor dem Enddatum liegen."
     },
     {
-      "source": "The startup resource was already transferred.",
-      "translation": "Die Startressource wurde bereits übertragen."
-    },
-    {
       "source": "The stored system notes changed. Reload them before saving your edits.",
       "translation": "Die gespeicherten Systemnotizen haben sich geändert. Laden Sie sie erneut, bevor Sie Ihre Änderungen speichern."
     },
@@ -51161,10 +51153,6 @@
     {
       "source": "Construction failed.",
       "translation": "La construcción falló."
-    },
-    {
-      "source": "Construction ownership cannot replace an owned resource.",
-      "translation": "La propiedad de la construcción no puede reemplazar un recurso propio."
     },
     {
       "source": "Construction shopping overlay",
@@ -78027,10 +78015,6 @@
       "translation": "La fecha de inicio debe ser igual o anterior a la fecha de finalización."
     },
     {
-      "source": "The startup resource was already transferred.",
-      "translation": "El recurso de inicio ya fue transferido."
-    },
-    {
       "source": "The stored system notes changed. Reload them before saving your edits.",
       "translation": "Las notas almacenadas del sistema cambiaron. Vuelva a cargarlos antes de guardar sus ediciones."
     },
@@ -94627,10 +94611,6 @@
     {
       "source": "Construction failed.",
       "translation": "La construction a échoué."
-    },
-    {
-      "source": "Construction ownership cannot replace an owned resource.",
-      "translation": "La propriété de la construction ne peut pas remplacer une ressource possédée."
     },
     {
       "source": "Construction shopping overlay",
@@ -121493,10 +121473,6 @@
       "translation": "La date de début doit être égale ou antérieure à la date de fin."
     },
     {
-      "source": "The startup resource was already transferred.",
-      "translation": "La ressource de démarrage a déjà été transférée."
-    },
-    {
       "source": "The stored system notes changed. Reload them before saving your edits.",
       "translation": "Les notes système stockées ont changé. Rechargez-les avant d'enregistrer vos modifications."
     },
@@ -138093,10 +138069,6 @@
     {
       "source": "Construction failed.",
       "translation": "A construção falhou."
-    },
-    {
-      "source": "Construction ownership cannot replace an owned resource.",
-      "translation": "A propriedade da construção não pode substituir um recurso próprio."
     },
     {
       "source": "Construction shopping overlay",
@@ -164959,10 +164931,6 @@
       "translation": "A data de início deve ser igual ou anterior à data de término."
     },
     {
-      "source": "The startup resource was already transferred.",
-      "translation": "O recurso de inicialização já foi transferido."
-    },
-    {
       "source": "The stored system notes changed. Reload them before saving your edits.",
       "translation": "As notas do sistema armazenadas foram alteradas. Recarregue-os antes de salvar suas edições."
     },
@@ -181559,10 +181527,6 @@
     {
       "source": "Construction failed.",
       "translation": "Строительство провалилось."
-    },
-    {
-      "source": "Construction ownership cannot replace an owned resource.",
-      "translation": "Право собственности на строительство не может заменить принадлежащий ему ресурс."
     },
     {
       "source": "Construction shopping overlay",
@@ -208425,10 +208389,6 @@
       "translation": "Дата начала должна быть не позднее даты окончания."
     },
     {
-      "source": "The startup resource was already transferred.",
-      "translation": "Ресурс запуска уже перенесен."
-    },
-    {
       "source": "The stored system notes changed. Reload them before saving your edits.",
       "translation": "Сохраненные системные примечания изменились. Перезагрузите их, прежде чем сохранять изменения."
     },
@@ -225025,10 +224985,6 @@
     {
       "source": "Construction failed.",
       "translation": "施工失败。"
-    },
-    {
-      "source": "Construction ownership cannot replace an owned resource.",
-      "translation": "建筑所有权不能取代拥有的资源。"
     },
     {
       "source": "Construction shopping overlay",
@@ -251891,10 +251847,6 @@
       "translation": "开始日期必须等于或早于结束日期。"
     },
     {
-      "source": "The startup resource was already transferred.",
-      "translation": "启动资源已经转移。"
-    },
-    {
       "source": "The stored system notes changed. Reload them before saving your edits.",
       "translation": "存储的系统注释已更改。在保存编辑之前重新加载它们。"
     },
@@ -268491,10 +268443,6 @@
     {
       "source": "Construction failed.",
       "translation": "* CONSTRUCTION FAILED. >>>!"
-    },
-    {
-      "source": "Construction ownership cannot replace an owned resource.",
-      "translation": "* CONSTRUCTION OWNERSHIP CANNOT REPLACE AN OWNED RESOURCE. >>>!"
     },
     {
       "source": "Construction shopping overlay",
@@ -295355,10 +295303,6 @@
     {
       "source": "The start date must be on or before the end date.",
       "translation": "* THE START DATE MUST BE ON OR BEFORE THE END DATE. >>>!"
-    },
-    {
-      "source": "The startup resource was already transferred.",
-      "translation": "* THE STARTUP RESOURCE WAS ALREADY TRANSFERRED. >>>!"
     },
     {
       "source": "The stored system notes changed. Reload them before saving your edits.",

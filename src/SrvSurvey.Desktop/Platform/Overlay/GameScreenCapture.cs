@@ -1058,105 +1058,99 @@ internal sealed class X11GameScreenCapture : IGameScreenCapture
 {
     private const int MaximumCaptureBytes = 256 * 1024 * 1024;
     private const int LsbFirst = 0;
+    private const string ConnectionUnavailableReason = "X11 screen capture could not connect to the display.";
+    private readonly Lock gate = new();
     private nint display;
-    private readonly nuint rootWindow;
+    private nuint rootWindow;
+    private bool disposed;
+    private string? unavailableReason;
 
-    private X11GameScreenCapture(nint display)
-    {
-        this.display = display;
-        rootWindow = X11Native.XDefaultRootWindow(display);
-    }
+    private X11GameScreenCapture() { }
 
-    public bool IsAvailable => display != nint.Zero;
+    public bool IsAvailable => !Volatile.Read(ref disposed) && Volatile.Read(ref unavailableReason) is null;
 
-    public string? UnavailableReason => IsAvailable ? null : "The X11 display connection is closed.";
+    public string? UnavailableReason =>
+        Volatile.Read(ref disposed) ? "The X11 display connection is closed." : Volatile.Read(ref unavailableReason);
 
     public static IGameScreenCapture? TryCreate()
     {
-        if (!OperatingSystem.IsLinux())
+        if (!OperatingSystem.IsLinux() || string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DISPLAY")))
         {
             return null;
         }
 
-        nint display = nint.Zero;
-        try
-        {
-            X11OverlayPlatformService.EnsureErrorHandlerInstalled();
-            display = X11Native.XOpenDisplay(nint.Zero);
-            if (display == nint.Zero)
-            {
-                return null;
-            }
-
-            X11OverlayPlatformService.RegisterErrorHandledDisplay(display);
-            return new X11GameScreenCapture(display);
-        }
-        catch (Exception exception)
-            when (exception is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
-        {
-            if (display != nint.Zero)
-            {
-                try
-                {
-                    _ = X11Native.XCloseDisplay(display);
-                }
-                finally
-                {
-                    X11OverlayPlatformService.UnregisterErrorHandledDisplay(display);
-                }
-            }
-
-            return null;
-        }
+        return new X11GameScreenCapture();
     }
 
     public CapturedPixelBuffer Capture(PixelRect bounds)
     {
-        ObjectDisposedException.ThrowIf(display == nint.Zero, this);
+        lock (gate)
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+            EnsureDisplayOpenLocked();
 
-        ValidateBounds(bounds);
-        PixelRect captureBounds = ClipToRootWindow(bounds);
-        nint image = X11Native.XGetImage(
-            display,
-            rootWindow,
-            captureBounds.X,
-            captureBounds.Y,
-            (uint)captureBounds.Width,
-            (uint)captureBounds.Height,
-            nuint.MaxValue,
-            X11Native.ZPixmap
-        );
-        if (image == nint.Zero)
-        {
-            throw new InvalidOperationException("X11 could not capture the Elite Dangerous window.");
-        }
+            ValidateBounds(bounds);
+            PixelRect captureBounds = ClipToRootWindow(bounds);
+            nint image = X11Native.XGetImage(
+                display,
+                rootWindow,
+                captureBounds.X,
+                captureBounds.Y,
+                (uint)captureBounds.Width,
+                (uint)captureBounds.Height,
+                nuint.MaxValue,
+                X11Native.ZPixmap
+            );
+            if (image == nint.Zero)
+            {
+                throw new InvalidOperationException("X11 could not capture the Elite Dangerous window.");
+            }
 
-        try
-        {
-            X11ImageMetadata metadata = Marshal.PtrToStructure<X11ImageMetadata>(image);
-            return Decode(metadata);
-        }
-        finally
-        {
-            _ = X11Native.XDestroyImage(image);
+            try
+            {
+                X11ImageMetadata metadata = Marshal.PtrToStructure<X11ImageMetadata>(image);
+                return Decode(metadata);
+            }
+            finally
+            {
+                _ = X11Native.XDestroyImage(image);
+            }
         }
     }
 
     public void Dispose()
     {
-        nint currentDisplay = display;
-        display = nint.Zero;
-        if (currentDisplay != nint.Zero)
+        lock (gate)
         {
-            try
-            {
-                _ = X11Native.XCloseDisplay(currentDisplay);
-            }
-            finally
-            {
-                X11OverlayPlatformService.UnregisterErrorHandledDisplay(currentDisplay);
-            }
+            disposed = true;
+            nint currentDisplay = display;
+            display = nint.Zero;
+            rootWindow = 0;
+            X11WindowQuery.CloseDisplay(currentDisplay, recoverTransientDisplay: false);
         }
+    }
+
+    private void EnsureDisplayOpenLocked()
+    {
+        if (display != nint.Zero)
+        {
+            return;
+        }
+
+        if (unavailableReason is not null)
+        {
+            throw new InvalidOperationException(unavailableReason);
+        }
+
+        nint opened = X11WindowQuery.TryOpenDisplay(displayName: null, out _);
+        if (opened == nint.Zero)
+        {
+            unavailableReason = ConnectionUnavailableReason;
+            throw new InvalidOperationException(ConnectionUnavailableReason);
+        }
+
+        display = opened;
+        rootWindow = X11Native.XDefaultRootWindow(opened);
     }
 
     internal static CapturedPixelBuffer Decode(X11ImageMetadata image)

@@ -6,11 +6,22 @@ namespace SrvSurvey.Desktop.ViewModels;
 
 public sealed partial class ScreenshotProcessingViewModel
 {
+    private static readonly TimeSpan SteamScanInterval = TimeSpan.FromSeconds(5);
+
     private readonly SteamScreenshotSource steamSource;
     private readonly TimeProvider steamClock;
     private string? detectedSteamFolder;
     private DateTimeOffset? lastSteamScan;
     private string? lastSteamWarning;
+
+    internal bool IsSteamScanDue =>
+        preferences.Enabled
+        && preferences.ProcessSteamScreenshots
+        && !string.IsNullOrWhiteSpace(journalDirectory)
+        && (lastSteamScan is not { } previous || steamClock.GetUtcNow() - previous >= SteamScanInterval);
+
+    internal bool HasPendingIdleWork =>
+        outputPinPending || processingService.HasPendingWorkFor(preferences.ProcessSteamScreenshots) || IsSteamScanDue;
 
     internal SteamScreenshotLiveSession CreateLiveSession(string journalPath, string frontierId) =>
         new(journalPath, frontierId, steamClock.GetUtcNow());
@@ -100,7 +111,7 @@ public sealed partial class ScreenshotProcessingViewModel
             return ScreenshotProcessingResult.Empty;
         }
         DateTimeOffset now = steamClock.GetUtcNow();
-        if (lastSteamScan is { } previous && now - previous < TimeSpan.FromSeconds(5))
+        if (lastSteamScan is { } previous && now - previous < SteamScanInterval)
         {
             return ScreenshotProcessingResult.Empty;
         }

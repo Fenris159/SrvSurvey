@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using SrvSurvey.Core.Navigation;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Exobiology;
 
@@ -9,8 +10,6 @@ public sealed record RegionalCodexCandidate(int RegionId, string RegionName, lon
 
 public sealed class RegionalCodexCandidateCatalog
 {
-    private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
-
     public const string LegacyFileName = "codexNotFound.json";
 
     private const long MaximumFileBytes = 16L * 1024 * 1024;
@@ -184,7 +183,7 @@ public sealed class RegionalCodexCandidateCatalog
                         .ToArray(),
                 StringComparer.Ordinal
             );
-        return JsonSerializer.Serialize(payload, IndentedJson);
+        return JsonSerializer.Serialize(payload, StorageJsonOptions.Indented);
     }
 
     internal static RegionalCodexCandidateCatalog ParsePublishedCsv(byte[] bytes, ExobiologyReferenceCatalog references)

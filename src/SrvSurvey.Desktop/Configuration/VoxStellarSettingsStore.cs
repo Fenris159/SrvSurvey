@@ -11,34 +11,23 @@ public sealed class VoxStellarSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public VoxStellarPreferences Load()
-    {
-        var settings = documentStore.Load()["VoxStellar"] as JsonObject;
-        return new VoxStellarPreferences(
-            JournalUploadEnabled: GetBoolean(settings, "JournalUploadEnabled", fallback: false)
-        );
-    }
+    public VoxStellarPreferences Load() =>
+        documentStore.Read(root => new VoxStellarPreferences(
+            JournalUploadEnabled: UiSettingsJson.GetBool(
+                UiSettingsJson.GetSection(root, "VoxStellar"),
+                "JournalUploadEnabled",
+                fallback: false
+            )
+        ));
 
     public void Save(VoxStellarPreferences preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            var settings = root["VoxStellar"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["VoxStellar"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "VoxStellar");
             settings["JournalUploadEnabled"] = preferences.JournalUploadEnabled;
         });
-    }
-
-    private static bool GetBoolean(JsonObject? source, string propertyName, bool fallback)
-    {
-        return source?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result) ? result : fallback;
     }
 }
 

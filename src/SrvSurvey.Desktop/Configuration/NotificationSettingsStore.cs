@@ -12,22 +12,29 @@ public sealed class NotificationSettingsStore
     }
 
     /// <summary>Loads notification preferences with backward-compatible defaults and a bounded visible-message limit.</summary>
-    public NotificationPreferences Load()
-    {
-        NotificationPreferences defaults = NotificationPreferences.Default;
-        var settings = documentStore.Load()["Notifications"] as JsonObject;
-        return new NotificationPreferences(
-            GetBoolean(settings, "Enabled", defaults.Enabled),
-            GetBoolean(settings, "MaterialCountAfterPickup", defaults.MaterialCountAfterPickup),
-            GetBoolean(settings, "CargoMissionRemaining", defaults.CargoMissionRemaining),
-            GetBoolean(settings, "CurrentBoxelSearchStatus", defaults.CurrentBoxelSearchStatus),
-            GetBoolean(settings, "ShowNextBoxelToSearch", defaults.ShowNextBoxelToSearch),
-            GetBoolean(settings, "ShowScreenshot", defaults.ShowScreenshot)
-        )
+    public NotificationPreferences Load() =>
+        documentStore.Read(root =>
         {
-            VisibleMessageLimit = GetVisibleMessageLimit(settings),
-        };
-    }
+            NotificationPreferences defaults = NotificationPreferences.Default;
+            JsonObject? settings = UiSettingsJson.GetSection(root, "Notifications");
+            return new NotificationPreferences(
+                UiSettingsJson.GetBool(settings, "Enabled", defaults.Enabled),
+                UiSettingsJson.GetBool(settings, "MaterialCountAfterPickup", defaults.MaterialCountAfterPickup),
+                UiSettingsJson.GetBool(settings, "CargoMissionRemaining", defaults.CargoMissionRemaining),
+                UiSettingsJson.GetBool(settings, "CurrentBoxelSearchStatus", defaults.CurrentBoxelSearchStatus),
+                UiSettingsJson.GetBool(settings, "ShowNextBoxelToSearch", defaults.ShowNextBoxelToSearch),
+                UiSettingsJson.GetBool(settings, "ShowScreenshot", defaults.ShowScreenshot)
+            )
+            {
+                VisibleMessageLimit = UiSettingsJson.GetInt(
+                    settings,
+                    "VisibleMessageLimit",
+                    defaults.VisibleMessageLimit,
+                    NotificationPreferences.MinimumVisibleMessageLimit,
+                    NotificationPreferences.MaximumVisibleMessageLimit
+                ),
+            };
+        });
 
     /// <summary>Persists notification preferences without replacing unrelated or unknown settings.</summary>
     public void Save(NotificationPreferences preferences)
@@ -35,14 +42,7 @@ public sealed class NotificationSettingsStore
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            var settings = root["Notifications"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["Notifications"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "Notifications");
             settings["Enabled"] = preferences.Enabled;
             settings["MaterialCountAfterPickup"] = preferences.MaterialCountAfterPickup;
             settings["CargoMissionRemaining"] = preferences.CargoMissionRemaining;
@@ -55,25 +55,6 @@ public sealed class NotificationSettingsStore
                 NotificationPreferences.MaximumVisibleMessageLimit
             );
         });
-    }
-
-    /// <summary>Reads the persisted row limit, using three for older settings and bounding malformed numeric values.</summary>
-    private static int GetVisibleMessageLimit(JsonObject? settings)
-    {
-        return settings?["VisibleMessageLimit"] is JsonValue value && value.TryGetValue<int>(out int result)
-            ? Math.Clamp(
-                result,
-                NotificationPreferences.MinimumVisibleMessageLimit,
-                NotificationPreferences.MaximumVisibleMessageLimit
-            )
-            : NotificationPreferences.Default.VisibleMessageLimit;
-    }
-
-    private static bool GetBoolean(JsonObject? settings, string propertyName, bool fallback)
-    {
-        return settings?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result)
-            ? result
-            : fallback;
     }
 }
 

@@ -1,18 +1,16 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Inara;
 using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class InaraSettingsViewModel : INotifyPropertyChanged
+public sealed class InaraSettingsViewModel : WorkspaceObservable
 {
     private readonly Func<string, string?, bool, string?, CancellationToken, Task> saveInaraApiKeyAsync;
-    private readonly AsyncCommand saveApiKeyCommand;
-    private readonly AsyncCommand confirmClearApiKeyCommand;
-    private readonly DelegateCommand requestClearApiKeyCommand;
-    private readonly DelegateCommand cancelClearApiKeyCommand;
+    private readonly WorkspaceAsyncCommand saveApiKeyCommand;
+    private readonly WorkspaceAsyncCommand confirmClearApiKeyCommand;
+    private readonly WorkspaceCommand requestClearApiKeyCommand;
+    private readonly WorkspaceCommand cancelClearApiKeyCommand;
     private string apiKey = string.Empty;
     private string? storedApiKey;
     private string? profileFrontierId;
@@ -33,23 +31,21 @@ public sealed class InaraSettingsViewModel : INotifyPropertyChanged
     {
         ArgumentNullException.ThrowIfNull(commanderProfileStore);
         this.saveInaraApiKeyAsync = saveInaraApiKeyAsync ?? commanderProfileStore.SaveInaraApiKeyAsync;
-        saveApiKeyCommand = new AsyncCommand(() => SaveApiKeyAsync(ApiKey.Trim()), CanSaveApiKey);
-        confirmClearApiKeyCommand = new AsyncCommand(
+        saveApiKeyCommand = new WorkspaceAsyncCommand(() => SaveApiKeyAsync(ApiKey.Trim()), CanSaveApiKey);
+        confirmClearApiKeyCommand = new WorkspaceAsyncCommand(
             () => SaveApiKeyAsync(apiKey: null),
             () => HasStoredApiKey && IsClearKeyConfirmationVisible
         );
-        requestClearApiKeyCommand = new DelegateCommand(
+        requestClearApiKeyCommand = new WorkspaceCommand(
             RequestClearApiKey,
             () => HasStoredApiKey && !IsClearKeyConfirmationVisible
         );
-        cancelClearApiKeyCommand = new DelegateCommand(CancelClearApiKey, () => IsClearKeyConfirmationVisible);
+        cancelClearApiKeyCommand = new WorkspaceCommand(CancelClearApiKey, () => IsClearKeyConfirmationVisible);
         SaveApiKeyCommand = saveApiKeyCommand;
         ConfirmClearApiKeyCommand = confirmClearApiKeyCommand;
         RequestClearApiKeyCommand = requestClearApiKeyCommand;
         CancelClearApiKeyCommand = cancelClearApiKeyCommand;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public event EventHandler? ApiKeyChanged;
 
@@ -71,7 +67,7 @@ public sealed class InaraSettingsViewModel : INotifyPropertyChanged
                 return;
             }
 
-            saveApiKeyCommand.RaiseCanExecuteChanged();
+            saveApiKeyCommand.Refresh();
         }
     }
 
@@ -89,9 +85,9 @@ public sealed class InaraSettingsViewModel : INotifyPropertyChanged
                 return;
             }
 
-            confirmClearApiKeyCommand.RaiseCanExecuteChanged();
-            requestClearApiKeyCommand.RaiseCanExecuteChanged();
-            cancelClearApiKeyCommand.RaiseCanExecuteChanged();
+            confirmClearApiKeyCommand.Refresh();
+            requestClearApiKeyCommand.Refresh();
+            cancelClearApiKeyCommand.Refresh();
         }
     }
 
@@ -151,9 +147,9 @@ public sealed class InaraSettingsViewModel : INotifyPropertyChanged
                 ? $"No Inara API key is saved for {CommanderDisplayName}."
                 : $"An Inara API key is saved for {CommanderDisplayName}.";
         }
-        saveApiKeyCommand.RaiseCanExecuteChanged();
-        confirmClearApiKeyCommand.RaiseCanExecuteChanged();
-        requestClearApiKeyCommand.RaiseCanExecuteChanged();
+        saveApiKeyCommand.Refresh();
+        confirmClearApiKeyCommand.Refresh();
+        requestClearApiKeyCommand.Refresh();
     }
 
     public void ReportPublicationResult(InaraPublicationResult result)
@@ -221,8 +217,8 @@ public sealed class InaraSettingsViewModel : INotifyPropertyChanged
             ApiKey = normalized ?? string.Empty;
             IsClearKeyConfirmationVisible = false;
             OnPropertyChanged(nameof(HasStoredApiKey));
-            confirmClearApiKeyCommand.RaiseCanExecuteChanged();
-            requestClearApiKeyCommand.RaiseCanExecuteChanged();
+            confirmClearApiKeyCommand.Refresh();
+            requestClearApiKeyCommand.Refresh();
             CredentialStatus = normalized is null
                 ? $"The Inara API key was removed from {CommanderDisplayName}."
                 : $"The Inara API key was saved for {CommanderDisplayName}.";
@@ -238,7 +234,7 @@ public sealed class InaraSettingsViewModel : INotifyPropertyChanged
         }
         finally
         {
-            saveApiKeyCommand.RaiseCanExecuteChanged();
+            saveApiKeyCommand.Refresh();
         }
     }
 
@@ -248,79 +244,5 @@ public sealed class InaraSettingsViewModel : INotifyPropertyChanged
         return profileFrontierId is not null
             && normalized is not null
             && !string.Equals(normalized, storedApiKey, StringComparison.Ordinal);
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool isExecuting;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return !isExecuting && canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            isExecuting = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                isExecuting = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private sealed class DelegateCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }

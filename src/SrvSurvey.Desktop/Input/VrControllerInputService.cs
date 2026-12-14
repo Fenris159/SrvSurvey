@@ -17,13 +17,20 @@ public sealed class VrControllerInputService
 
     public event EventHandler<GlobalInputActionTriggeredEventArgs>? ActionTriggered;
 
+    internal event EventHandler? BindingsChanged;
+
     /// <summary>True when at least one VR controller binding exists or a shortcut box is actively capturing.</summary>
     public bool NeedsVrShortcutPolling => router.HasVrControllerBindings || ShortcutCaptureSession.IsActive;
 
     public void Update(GlobalInputSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        bool hadBindings = router.HasVrControllerBindings;
         router.Update(settings);
+        if (hadBindings != router.HasVrControllerBindings)
+        {
+            BindingsChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     public void ProcessButtonEvent(VrControllerButtonEvent buttonEvent)

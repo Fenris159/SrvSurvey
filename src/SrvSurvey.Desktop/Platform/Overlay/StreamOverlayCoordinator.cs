@@ -41,6 +41,7 @@ public sealed class StreamOverlayCoordinator : IDisposable
             )
             {
                 Tick = OnTick,
+                ShouldTick = () => viewModel.Enabled,
                 Placement = PlaceOverGame,
                 ObservePreparation = ObservePreparation,
                 RequiresLayoutCatalog = false,
@@ -90,6 +91,11 @@ public sealed class StreamOverlayCoordinator : IDisposable
 
     private void OnRegistryChanged(object? sender, EventArgs eventArgs)
     {
+        if (disposed || !viewModel.Enabled)
+        {
+            return;
+        }
+
         SynchronizeIntent();
         if (hostedWindow.CurrentWindow is StreamOverlayWindow window)
         {

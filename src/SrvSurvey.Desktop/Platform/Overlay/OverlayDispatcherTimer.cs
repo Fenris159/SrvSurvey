@@ -63,6 +63,7 @@ internal static class OverlayDispatcherTimerScheduler
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
     private static readonly HashSet<OverlayDispatcherTimer> Timers = [];
     private static readonly DispatcherTimer DispatcherTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    private static OverlayDispatcherTimer[]? cachedTimers;
 
     static OverlayDispatcherTimerScheduler()
     {
@@ -76,7 +77,13 @@ internal static class OverlayDispatcherTimerScheduler
         lock (Gate)
         {
             timer.Arm(Clock.Elapsed);
-            if (!Timers.Add(timer) || Timers.Count != 1)
+            if (!Timers.Add(timer))
+            {
+                return;
+            }
+
+            cachedTimers = null;
+            if (Timers.Count != 1)
             {
                 return;
             }
@@ -92,7 +99,13 @@ internal static class OverlayDispatcherTimerScheduler
         lock (Gate)
         {
             timer.Disarm();
-            if (!Timers.Remove(timer) || Timers.Count != 0)
+            if (!Timers.Remove(timer))
+            {
+                return;
+            }
+
+            cachedTimers = null;
+            if (Timers.Count != 0)
             {
                 return;
             }
@@ -107,7 +120,7 @@ internal static class OverlayDispatcherTimerScheduler
         TimeSpan now = Clock.Elapsed;
         lock (Gate)
         {
-            timers = [.. Timers];
+            timers = cachedTimers ??= [.. Timers];
         }
 
         foreach (OverlayDispatcherTimer timer in timers)

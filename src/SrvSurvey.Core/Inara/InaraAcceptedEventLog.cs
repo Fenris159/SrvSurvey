@@ -25,10 +25,30 @@ public sealed class InaraAcceptedEventLog
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(eventName);
         ArgumentException.ThrowIfNullOrWhiteSpace(eventTimestamp);
+        RecordRange([(eventName, eventTimestamp, summary)]);
+    }
+
+    public void RecordRange(IEnumerable<(string EventName, string EventTimestamp, string? Summary)> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
         DateTimeOffset now = timeProvider.GetUtcNow();
-        string line = string.IsNullOrWhiteSpace(summary)
-            ? string.Create(CultureInfo.InvariantCulture, $"{now:O} {eventName} {eventTimestamp}")
-            : string.Create(CultureInfo.InvariantCulture, $"{now:O} {eventName} {eventTimestamp} {summary}");
+        List<string> newLines = [];
+        foreach ((string eventName, string eventTimestamp, string? summary) in entries)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(eventName);
+            ArgumentException.ThrowIfNullOrWhiteSpace(eventTimestamp);
+            newLines.Add(
+                string.IsNullOrWhiteSpace(summary)
+                    ? string.Create(CultureInfo.InvariantCulture, $"{now:O} {eventName} {eventTimestamp}")
+                    : string.Create(CultureInfo.InvariantCulture, $"{now:O} {eventName} {eventTimestamp} {summary}")
+            );
+        }
+
+        if (newLines.Count == 0)
+        {
+            return;
+        }
+
         lock (sync)
         {
             try
@@ -40,7 +60,7 @@ public sealed class InaraAcceptedEventLog
                 }
 
                 List<string> lines = File.Exists(filePath) ? [.. File.ReadAllLines(filePath)] : [];
-                lines.Add(line);
+                lines.AddRange(newLines);
                 DateTimeOffset cutoff = now - Retention;
                 File.WriteAllLines(
                     filePath,

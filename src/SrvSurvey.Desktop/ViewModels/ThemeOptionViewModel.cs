@@ -13,7 +13,7 @@ public sealed class ThemeOptionViewModel
         SurfaceBrush = Brush.Parse(definition.RaisedSurfaceColor);
         AccentBrush = Brush.Parse(definition.AccentColor);
         TextBrush = Brush.Parse(definition.TextColor);
-        SelectCommand = new DelegateCommand(() => select(this));
+        SelectCommand = new WorkspaceCommand(() => select(this));
     }
 
     public RavenThemeDefinition Definition { get; }
@@ -31,21 +31,4 @@ public sealed class ThemeOptionViewModel
     public IBrush TextBrush { get; }
 
     public ICommand SelectCommand { get; }
-
-    private sealed class DelegateCommand(Action execute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged
-        {
-            add
-            { /* This command is always executable. */
-            }
-            remove
-            { /* This command is always executable. */
-            }
-        }
-
-        public bool CanExecute(object? parameter) => true;
-
-        public void Execute(object? parameter) => execute();
-    }
 }

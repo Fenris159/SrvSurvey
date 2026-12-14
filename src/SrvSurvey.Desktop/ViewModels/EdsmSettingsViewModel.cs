@@ -1,18 +1,16 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Edsm;
 using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class EdsmSettingsViewModel : INotifyPropertyChanged
+public sealed class EdsmSettingsViewModel : WorkspaceObservable
 {
     private readonly Func<string, string?, bool, string?, string?, CancellationToken, Task> saveCredentialsAsync;
-    private readonly AsyncCommand saveCredentialsCommand;
-    private readonly AsyncCommand confirmClearCredentialsCommand;
-    private readonly DelegateCommand requestClearCredentialsCommand;
-    private readonly DelegateCommand cancelClearCredentialsCommand;
+    private readonly WorkspaceAsyncCommand saveCredentialsCommand;
+    private readonly WorkspaceAsyncCommand confirmClearCredentialsCommand;
+    private readonly WorkspaceCommand requestClearCredentialsCommand;
+    private readonly WorkspaceCommand cancelClearCredentialsCommand;
     private string apiKey = string.Empty;
     private string? storedApiKey;
     private string? profileFrontierId;
@@ -33,22 +31,20 @@ public sealed class EdsmSettingsViewModel : INotifyPropertyChanged
     {
         ArgumentNullException.ThrowIfNull(commanderProfileStore);
         this.saveCredentialsAsync = saveCredentialsAsync ?? commanderProfileStore.SaveEdsmCredentialsAsync;
-        saveCredentialsCommand = new AsyncCommand(SaveCredentialsAsync, CanSaveCredentials);
-        confirmClearCredentialsCommand = new AsyncCommand(
+        saveCredentialsCommand = new WorkspaceAsyncCommand(SaveCredentialsAsync, CanSaveCredentials);
+        confirmClearCredentialsCommand = new WorkspaceAsyncCommand(
             ClearCredentialsAsync,
             () => HasStoredCredentials && IsClearCredentialsConfirmationVisible
         );
-        requestClearCredentialsCommand = new DelegateCommand(
+        requestClearCredentialsCommand = new WorkspaceCommand(
             RequestClearCredentials,
             () => HasStoredCredentials && !IsClearCredentialsConfirmationVisible
         );
-        cancelClearCredentialsCommand = new DelegateCommand(
+        cancelClearCredentialsCommand = new WorkspaceCommand(
             CancelClearCredentials,
             () => IsClearCredentialsConfirmationVisible
         );
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public event EventHandler? CredentialsChanged;
 
@@ -67,7 +63,7 @@ public sealed class EdsmSettingsViewModel : INotifyPropertyChanged
         {
             if (SetField(ref apiKey, value ?? string.Empty))
             {
-                saveCredentialsCommand.RaiseCanExecuteChanged();
+                saveCredentialsCommand.Refresh();
             }
         }
     }
@@ -88,9 +84,9 @@ public sealed class EdsmSettingsViewModel : INotifyPropertyChanged
                 return;
             }
 
-            confirmClearCredentialsCommand.RaiseCanExecuteChanged();
-            requestClearCredentialsCommand.RaiseCanExecuteChanged();
-            cancelClearCredentialsCommand.RaiseCanExecuteChanged();
+            confirmClearCredentialsCommand.Refresh();
+            requestClearCredentialsCommand.Refresh();
+            cancelClearCredentialsCommand.Refresh();
         }
     }
 
@@ -255,85 +251,14 @@ public sealed class EdsmSettingsViewModel : INotifyPropertyChanged
 
     private void RaiseCommandStates()
     {
-        saveCredentialsCommand.RaiseCanExecuteChanged();
-        confirmClearCredentialsCommand.RaiseCanExecuteChanged();
-        requestClearCredentialsCommand.RaiseCanExecuteChanged();
-        cancelClearCredentialsCommand.RaiseCanExecuteChanged();
+        saveCredentialsCommand.Refresh();
+        confirmClearCredentialsCommand.Refresh();
+        requestClearCredentialsCommand.Refresh();
+        cancelClearCredentialsCommand.Refresh();
     }
 
     private static string? Normalize(string? value)
     {
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool isExecuting;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => !isExecuting && canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            isExecuting = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                isExecuting = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        internal void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private sealed class DelegateCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                execute();
-            }
-        }
-
-        internal void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }

@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Exploration;
 using SrvSurvey.Core.Journal;
@@ -9,18 +8,18 @@ using SrvSurvey.Desktop.Configuration;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class BiologyPredictionsViewModel : INotifyPropertyChanged, IDisposable
+public sealed class BiologyPredictionsViewModel : WorkspaceObservable, IDisposable
 {
     private const string PredictionUnavailable = "Prediction unavailable";
 
     private readonly SystemSurveyViewModel survey;
     private readonly BiologyPredictionsSettingsStore settingsStore;
-    private readonly AsyncCommand openWindowCommand;
-    private readonly AsyncCommand openCanonnCommand;
-    private readonly AsyncCommand openSpanshCommand;
-    private readonly AsyncCommand openEdsmCommand;
-    private readonly DelegateCommand expandAllCommand;
-    private readonly DelegateCommand collapseAllCommand;
+    private readonly WorkspaceAsyncCommand openWindowCommand;
+    private readonly WorkspaceAsyncCommand openCanonnCommand;
+    private readonly WorkspaceAsyncCommand openSpanshCommand;
+    private readonly WorkspaceAsyncCommand openEdsmCommand;
+    private readonly WorkspaceCommand expandAllCommand;
+    private readonly WorkspaceCommand collapseAllCommand;
     private Func<Task<bool>>? windowOpener;
     private Func<Uri, Task<bool>>? uriLauncher;
     private IReadOnlyList<BiologyPredictionBodyViewModel> bodies = [];
@@ -49,17 +48,15 @@ public sealed class BiologyPredictionsViewModel : INotifyPropertyChanged, IDispo
             new BiologyPredictionRowSizeOption(2, "Comfortable"),
             new BiologyPredictionRowSizeOption(3, "Large"),
         ];
-        openWindowCommand = new AsyncCommand(OpenWindowAsync, () => windowOpener is not null && HasSystem);
-        openCanonnCommand = new AsyncCommand(OpenCanonnAsync, CanOpenExternalLink);
-        openSpanshCommand = new AsyncCommand(OpenSpanshAsync, CanOpenExternalLink);
-        openEdsmCommand = new AsyncCommand(OpenEdsmAsync, CanOpenExternalLink);
-        expandAllCommand = new DelegateCommand(ExpandAll, () => Bodies.Count > 0);
-        collapseAllCommand = new DelegateCommand(CollapseAll, () => Bodies.Count > 0);
+        openWindowCommand = new WorkspaceAsyncCommand(OpenWindowAsync, () => windowOpener is not null && HasSystem);
+        openCanonnCommand = new WorkspaceAsyncCommand(OpenCanonnAsync, CanOpenExternalLink);
+        openSpanshCommand = new WorkspaceAsyncCommand(OpenSpanshAsync, CanOpenExternalLink);
+        openEdsmCommand = new WorkspaceAsyncCommand(OpenEdsmAsync, CanOpenExternalLink);
+        expandAllCommand = new WorkspaceCommand(ExpandAll, () => Bodies.Count > 0, guardExecute: false);
+        collapseAllCommand = new WorkspaceCommand(CollapseAll, () => Bodies.Count > 0, guardExecute: false);
         survey.PropertyChanged += OnSurveyPropertyChanged;
         Refresh();
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public IReadOnlyList<BiologyPredictionRowSizeOption> RowSizeOptions { get; }
 
@@ -209,15 +206,15 @@ public sealed class BiologyPredictionsViewModel : INotifyPropertyChanged, IDispo
     public void SetWindowOpener(Func<Task<bool>>? opener)
     {
         windowOpener = opener;
-        openWindowCommand.RaiseCanExecuteChanged();
+        openWindowCommand.Refresh();
     }
 
     public void SetUriLauncher(Func<Uri, Task<bool>>? launcher)
     {
         uriLauncher = launcher;
-        openCanonnCommand.RaiseCanExecuteChanged();
-        openSpanshCommand.RaiseCanExecuteChanged();
-        openEdsmCommand.RaiseCanExecuteChanged();
+        openCanonnCommand.Refresh();
+        openSpanshCommand.Refresh();
+        openEdsmCommand.Refresh();
     }
 
     public Task<bool> OpenCanonnAsync()
@@ -465,12 +462,12 @@ public sealed class BiologyPredictionsViewModel : INotifyPropertyChanged, IDispo
 
     private void RaiseCommands()
     {
-        openWindowCommand.RaiseCanExecuteChanged();
-        openCanonnCommand.RaiseCanExecuteChanged();
-        openSpanshCommand.RaiseCanExecuteChanged();
-        openEdsmCommand.RaiseCanExecuteChanged();
-        expandAllCommand.RaiseCanExecuteChanged();
-        collapseAllCommand.RaiseCanExecuteChanged();
+        openWindowCommand.Refresh();
+        openCanonnCommand.Refresh();
+        openSpanshCommand.Refresh();
+        openEdsmCommand.Refresh();
+        expandAllCommand.Refresh();
+        collapseAllCommand.Refresh();
     }
 
     private static long CalculateConfirmedReward(SystemScanSnapshot snapshot)
@@ -544,80 +541,6 @@ public sealed class BiologyPredictionsViewModel : INotifyPropertyChanged, IDispo
             > 0 => $"{distanceFromArrivalLs:N0} LS",
             _ => "Arrival distance unknown",
         };
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class DelegateCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public void Execute(object? parameter)
-        {
-            execute();
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private sealed class AsyncCommand(Func<Task<bool>> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool isExecuting;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return !isExecuting && canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            isExecuting = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                isExecuting = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }
 

@@ -1,12 +1,11 @@
 using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using Avalonia.Media;
 using SrvSurvey.Desktop.Theming;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class OverlayThemeSettingsViewModel : INotifyPropertyChanged
+public sealed class OverlayThemeSettingsViewModel : WorkspaceObservable
 {
     private const string CategoryGeneral = "General";
     private const string CategoryExobiology = "Exobiology";
@@ -117,11 +116,11 @@ public sealed class OverlayThemeSettingsViewModel : INotifyPropertyChanged
     private readonly LegacyOverlayThemeStore activeStore;
     private readonly OverlayThemeStateStore stateStore;
     private readonly RavenThemeService? themeService;
-    private readonly DelegateCommand applyCommand;
-    private readonly DelegateCommand previewCommand;
-    private readonly DelegateCommand saveStateCommand;
-    private readonly DelegateCommand loadStateCommand;
-    private readonly DelegateCommand deleteStateCommand;
+    private readonly WorkspaceCommand applyCommand;
+    private readonly WorkspaceCommand previewCommand;
+    private readonly WorkspaceCommand saveStateCommand;
+    private readonly WorkspaceCommand loadStateCommand;
+    private readonly WorkspaceCommand deleteStateCommand;
     private IReadOnlyList<OverlayThemeCategoryViewModel> categories = [];
     private IReadOnlyList<OverlayTypographyEditorViewModel> typography = [];
     private IReadOnlyList<string> savedStates = [];
@@ -139,18 +138,18 @@ public sealed class OverlayThemeSettingsViewModel : INotifyPropertyChanged
         this.activeStore = activeStore ?? throw new ArgumentNullException(nameof(activeStore));
         this.stateStore = stateStore ?? throw new ArgumentNullException(nameof(stateStore));
         this.themeService = themeService;
-        applyCommand = new DelegateCommand(Apply, () => CanApply);
-        previewCommand = new DelegateCommand(Preview, () => CanPreview);
-        saveStateCommand = new DelegateCommand(SaveState, () => CanSaveState);
-        loadStateCommand = new DelegateCommand(LoadState, () => SelectedSavedState is not null);
-        deleteStateCommand = new DelegateCommand(DeleteState, () => CanDeleteSelectedState);
+        applyCommand = new WorkspaceCommand(Apply, () => CanApply, guardExecute: false);
+        previewCommand = new WorkspaceCommand(Preview, () => CanPreview, guardExecute: false);
+        saveStateCommand = new WorkspaceCommand(SaveState, () => CanSaveState, guardExecute: false);
+        loadStateCommand = new WorkspaceCommand(LoadState, () => SelectedSavedState is not null, guardExecute: false);
+        deleteStateCommand = new WorkspaceCommand(DeleteState, () => CanDeleteSelectedState, guardExecute: false);
         ApplyCommand = applyCommand;
         PreviewCommand = previewCommand;
         SaveStateCommand = saveStateCommand;
         LoadStateCommand = loadStateCommand;
         DeleteStateCommand = deleteStateCommand;
-        RestoreDefaultsCommand = new DelegateCommand(RestoreDefaults);
-        ReloadActiveCommand = new DelegateCommand(ReloadActive);
+        RestoreDefaultsCommand = new WorkspaceCommand(RestoreDefaults, guardExecute: false);
+        ReloadActiveCommand = new WorkspaceCommand(ReloadActive, guardExecute: false);
 
         LegacyOverlayTheme theme = initialTheme ?? themeService?.CurrentOverlayTheme ?? activeStore.Load();
         ReplaceEditors(theme.Colors, acceptChanges: true);
@@ -161,8 +160,6 @@ public sealed class OverlayThemeSettingsViewModel : INotifyPropertyChanged
             ?? "Overlay colours are independent from the application theme."
                 + " Imported theme.json appearance settings are active until you apply changes here.";
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public IReadOnlyList<OverlayThemeCategoryViewModel> Categories
     {
@@ -217,7 +214,7 @@ public sealed class OverlayThemeSettingsViewModel : INotifyPropertyChanged
             stateName = normalized;
             OnPropertyChanged();
             OnPropertyChanged(nameof(CanSaveState));
-            saveStateCommand.RaiseCanExecuteChanged();
+            saveStateCommand.Refresh();
         }
     }
 
@@ -610,8 +607,8 @@ public sealed class OverlayThemeSettingsViewModel : INotifyPropertyChanged
         selectedSavedState = value;
         OnPropertyChanged(nameof(SelectedSavedState));
         OnPropertyChanged(nameof(CanDeleteSelectedState));
-        loadStateCommand.RaiseCanExecuteChanged();
-        deleteStateCommand.RaiseCanExecuteChanged();
+        loadStateCommand.Refresh();
+        deleteStateCommand.Refresh();
         if (loadBuiltInPreset && OverlayThemePresetCatalog.TryGet(value, out OverlayThemePreset? preset))
         {
             LoadBuiltInPreset(preset, updateSelection: false);
@@ -639,28 +636,9 @@ public sealed class OverlayThemeSettingsViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(CanApply));
         OnPropertyChanged(nameof(CanPreview));
         OnPropertyChanged(nameof(CanSaveState));
-        applyCommand.RaiseCanExecuteChanged();
-        previewCommand.RaiseCanExecuteChanged();
-        saveStateCommand.RaiseCanExecuteChanged();
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class DelegateCommand(Action execute, Func<bool>? canExecute = null) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute?.Invoke() ?? true;
-
-        public void Execute(object? parameter) => execute();
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
+        applyCommand.Refresh();
+        previewCommand.Refresh();
+        saveStateCommand.Refresh();
     }
 }
 
@@ -724,7 +702,7 @@ public sealed class OverlayThemeCategoryViewModel : INotifyPropertyChanged
     }
 }
 
-public sealed class OverlayTypographyEditorViewModel : INotifyPropertyChanged
+public sealed class OverlayTypographyEditorViewModel : WorkspaceObservable
 {
     private const double FontSizeComparisonTolerance = 0.001;
 
@@ -744,8 +722,6 @@ public sealed class OverlayTypographyEditorViewModel : INotifyPropertyChanged
         acceptedFontSize = OverlayTypographySettings.Normalize(initialFontSize);
         fontSize = acceptedFontSize;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public OverlayTypographyDefinition Definition { get; }
 
@@ -789,14 +765,9 @@ public sealed class OverlayTypographyEditorViewModel : INotifyPropertyChanged
 
     private static bool AreFontSizesEqual(double first, double second) =>
         Math.Abs(first - second) < FontSizeComparisonTolerance;
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
 }
 
-public sealed class OverlayThemeColorEditorViewModel : INotifyPropertyChanged
+public sealed class OverlayThemeColorEditorViewModel : WorkspaceObservable
 {
     private readonly Action changed;
     private Color acceptedColor;
@@ -813,8 +784,6 @@ public sealed class OverlayThemeColorEditorViewModel : INotifyPropertyChanged
         color = initialColor;
         hexValue = LegacyOverlayThemeStore.FormatHtmlColor(initialColor);
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public OverlayThemeColorDefinition Definition { get; }
 
@@ -916,11 +885,6 @@ public sealed class OverlayThemeColorEditorViewModel : INotifyPropertyChanged
     {
         forceDirty = true;
         OnPropertyChanged(nameof(IsDirty));
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 }
 

@@ -161,6 +161,8 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
 
     public MiningSearchViewModel Search { get; }
 
+    internal MiningSearchClient SearchClient => miningSearchClient;
+
     public void UseJournalDirectories(IReadOnlyList<string> paths) => journalDirectories = paths.ToArray();
 
     public IReadOnlyList<string> Voices

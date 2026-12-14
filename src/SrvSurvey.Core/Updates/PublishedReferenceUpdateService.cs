@@ -874,35 +874,20 @@ public sealed class PublishedReferenceUpdateService : IPublishedReferenceUpdateS
             .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
-        if (response.Content.Headers.ContentLength is > MaximumDownloadBytes)
-        {
-            throw new InvalidDataException(
-                $"Published reference download exceeded {MaximumDownloadBytes:N0} bytes: {uri}"
-            );
-        }
-
-        await using Stream input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        await using var output = new MemoryStream();
-        byte[] buffer = new byte[64 * 1024];
-        int read;
-        while ((read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
-        {
-            if (output.Length + read > MaximumDownloadBytes)
-            {
-                throw new InvalidDataException(
-                    $"Published reference download exceeded {MaximumDownloadBytes:N0} bytes: {uri}"
-                );
-            }
-
-            await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-        }
-
-        if (output.Length == 0)
+        byte[] bytes = await BoundedHttpContent
+            .ReadBytesAsync(
+                response.Content,
+                MaximumDownloadBytes,
+                $"Published reference download ({uri})",
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        if (bytes.Length == 0)
         {
             throw new InvalidDataException($"Published reference download was empty: {uri}");
         }
 
-        return output.ToArray();
+        return bytes;
     }
 
     private static List<ArchiveEntryPayload> ValidateArchive(byte[] bytes, params string[] allowedExtensions)
@@ -1104,25 +1089,16 @@ public sealed class PublishedReferenceUpdateService : IPublishedReferenceUpdateS
     {
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
         File.Copy(source, destination, overwrite: false);
-        byte[] sourceHash = await ComputeHashAsync(source, cancellationToken).ConfigureAwait(false);
-        byte[] destinationHash = await ComputeHashAsync(destination, cancellationToken).ConfigureAwait(false);
+        byte[] sourceHash = await UpdateFileHelpers
+            .ComputeSha256BytesAsync(source, cancellationToken)
+            .ConfigureAwait(false);
+        byte[] destinationHash = await UpdateFileHelpers
+            .ComputeSha256BytesAsync(destination, cancellationToken)
+            .ConfigureAwait(false);
         if (!CryptographicOperations.FixedTimeEquals(sourceHash, destinationHash))
         {
             throw new InvalidDataException($"Published reference backup verification failed: {source}");
         }
-    }
-
-    private static async Task<byte[]> ComputeHashAsync(string path, CancellationToken cancellationToken)
-    {
-        await using var stream = new FileStream(
-            path,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.Read,
-            64 * 1024,
-            FileOptions.Asynchronous | FileOptions.SequentialScan
-        );
-        return await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false);
     }
 
     private static void RecreateDirectory(string operationRoot, string path)

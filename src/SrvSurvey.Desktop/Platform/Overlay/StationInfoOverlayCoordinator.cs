@@ -1,17 +1,14 @@
-using System.ComponentModel;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
-public sealed class StationInfoOverlayCoordinator : IDisposable
+public sealed class StationInfoOverlayCoordinator : PassiveOverlayCoordinatorBase
 {
     private const string PlotterName = "PlotStationInfo";
 
     private readonly StationInfoViewModel stationInfo;
     private readonly HostedOverlayWindow hostedWindow;
     private StationInfoOverlayViewModel? overlayViewModel;
-    private bool isSuppressed;
-    private bool disposed;
 
     public StationInfoOverlayCoordinator(
         StationInfoViewModel stationInfo,
@@ -20,16 +17,17 @@ public sealed class StationInfoOverlayCoordinator : IDisposable
     {
         this.stationInfo = stationInfo ?? throw new ArgumentNullException(nameof(stationInfo));
         ArgumentNullException.ThrowIfNull(presentationSession);
-        hostedWindow = presentationSession.HostPassiveWindow(
+        hostedWindow = HostWindow(
+            presentationSession,
             new PassiveOverlayWindowDefinition(
                 PlotterName,
                 capabilities => new StationInfoOverlayWindow(GetOrCreateOverlayViewModel(capabilities)),
                 (gameBounds, windowSize) => OverlayWindowPlacement.MiddleLeft(gameBounds, windowSize, margin: 8),
                 preparation => overlayViewModel?.ApplyPreparation(preparation)
-            )
+            ),
+            forwardVisibility: true
         );
-        hostedWindow.VisibilityChanged += OnHostedVisibilityChanged;
-        stationInfo.PropertyChanged += OnStationInfoPropertyChanged;
+        ObserveProperty(stationInfo, nameof(StationInfoViewModel.ShouldShow));
         SynchronizeIntent();
     }
 
@@ -37,57 +35,11 @@ public sealed class StationInfoOverlayCoordinator : IDisposable
 
     public bool IsVisible => hostedWindow.IsVisible;
 
-    public bool IsSuppressed => isSuppressed;
+    protected override void SynchronizeIntentCore() => hostedWindow.Reconcile(!IsSuppressed && stationInfo.ShouldShow);
 
-    public void SetSuppressed(bool value)
-    {
-        if (disposed || value == isSuppressed)
-        {
-            return;
-        }
-
-        isSuppressed = value;
-        SynchronizeIntent();
-    }
-
-    public void Dispose()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        disposed = true;
-        stationInfo.PropertyChanged -= OnStationInfoPropertyChanged;
-        hostedWindow.VisibilityChanged -= OnHostedVisibilityChanged;
-        hostedWindow.Dispose();
-    }
-
-    private void OnStationInfoPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-    {
-        if (eventArgs.PropertyName == nameof(StationInfoViewModel.ShouldShow))
-        {
-            SynchronizeIntent();
-        }
-    }
-
-    private StationInfoOverlayViewModel GetOrCreateOverlayViewModel(OverlayPlatformCapabilities capabilities)
-    {
-        return overlayViewModel ??= new StationInfoOverlayViewModel(stationInfo, capabilities);
-    }
-
-    private void SynchronizeIntent()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        hostedWindow.Reconcile(!isSuppressed && stationInfo.ShouldShow);
-    }
-
-    private void OnHostedVisibilityChanged(object? sender, EventArgs eventArgs)
-    {
+    protected override void OnHostedVisibilityChanged(object? sender, EventArgs eventArgs) =>
         VisibilityChanged?.Invoke(this, EventArgs.Empty);
-    }
+
+    private StationInfoOverlayViewModel GetOrCreateOverlayViewModel(OverlayPlatformCapabilities capabilities) =>
+        overlayViewModel ??= new StationInfoOverlayViewModel(stationInfo, capabilities);
 }

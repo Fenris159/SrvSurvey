@@ -25,9 +25,26 @@ internal static class BoundedHttpContent
         }
 
         await using Stream input = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        using MemoryStream output = content.Headers.ContentLength is > 0 and <= int.MaxValue
-            ? new MemoryStream((int)content.Headers.ContentLength.Value)
-            : new MemoryStream();
+        int initialCapacity = content.Headers.ContentLength is > 0 and <= int.MaxValue
+            ? (int)content.Headers.ContentLength.Value
+            : 0;
+        return await ReadStreamBytesAsync(input, maximumBytes, description, initialCapacity, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public static async Task<byte[]> ReadStreamBytesAsync(
+        Stream input,
+        long maximumBytes,
+        string description,
+        int initialCapacity = 0,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maximumBytes, 1);
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
+
+        using MemoryStream output = initialCapacity > 0 ? new MemoryStream(initialCapacity) : new MemoryStream();
         byte[] buffer = new byte[BufferSize];
         while (true)
         {
@@ -96,9 +113,16 @@ internal static class BoundedHttpContent
         return encoding.GetString(bytes);
     }
 
+    public static Task<string> ReadStringPrefixAsync(
+        HttpContent content,
+        int maximumBytes,
+        CancellationToken cancellationToken = default
+    ) => ReadStringPrefixAsync(content, maximumBytes, appendEllipsis: true, cancellationToken);
+
     public static async Task<string> ReadStringPrefixAsync(
         HttpContent content,
         int maximumBytes,
+        bool appendEllipsis,
         CancellationToken cancellationToken = default
     )
     {
@@ -108,7 +132,7 @@ internal static class BoundedHttpContent
         await using Stream input = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         using var output = new MemoryStream(maximumBytes);
         byte[] buffer = new byte[Math.Min(BufferSize, maximumBytes)];
-        bool truncated = content.Headers.ContentLength > maximumBytes;
+        bool truncated = appendEllipsis && content.Headers.ContentLength > maximumBytes;
         while (output.Length < maximumBytes)
         {
             int remaining = maximumBytes - (int)output.Length;
@@ -123,7 +147,7 @@ internal static class BoundedHttpContent
             await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
         }
 
-        if (!truncated && output.Length == maximumBytes)
+        if (appendEllipsis && !truncated && output.Length == maximumBytes)
         {
             truncated = await input.ReadAsync(buffer.AsMemory(0, 1), cancellationToken).ConfigureAwait(false) > 0;
         }

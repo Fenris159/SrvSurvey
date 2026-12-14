@@ -28,16 +28,14 @@ public sealed partial class ShipLoadout
             return this;
         }
         JsonObject updated = JsonNode.Parse(Payload.GetRawText())!.AsObject();
+        string targetSlot = ShipModuleCatalog.Text(root, "Slot");
+        string targetModule = ShipModuleCatalog.Text(root, "Module");
         JsonObject? module = updated["Modules"]!
             .AsArray()
             .OfType<JsonObject>()
             .FirstOrDefault(candidate =>
-                ShipModuleCatalog
-                    .Text(JsonSerializer.SerializeToElement(candidate), "Slot")
-                    .Equals(ShipModuleCatalog.Text(root, "Slot"), StringComparison.OrdinalIgnoreCase)
-                && ShipModuleCatalog
-                    .Text(JsonSerializer.SerializeToElement(candidate), "Item")
-                    .Equals(ShipModuleCatalog.Text(root, "Module"), StringComparison.OrdinalIgnoreCase)
+                ReadText(candidate, "Slot").Equals(targetSlot, StringComparison.OrdinalIgnoreCase)
+                && ReadText(candidate, "Item").Equals(targetModule, StringComparison.OrdinalIgnoreCase)
             );
         if (
             module is null
@@ -63,6 +61,13 @@ public sealed partial class ShipLoadout
         }
         return Parse(JsonSerializer.SerializeToElement(updated));
     }
+
+    private static string ReadText(JsonObject candidate, string property) =>
+        candidate.TryGetPropertyValue(property, out JsonNode? node)
+        && node is JsonValue value
+        && value.TryGetValue(out string? text)
+            ? text
+            : string.Empty;
 
     /// <summary>
     /// Adjusts unladen mass by the actual module-mass change when it can be established.

@@ -257,6 +257,11 @@ public sealed class NotificationViewModel : INotifyPropertyChanged
 
     public void Refresh()
     {
+        if (Messages.Count == 0)
+        {
+            return;
+        }
+
         DateTimeOffset now = timeProvider.GetUtcNow();
         NotificationMessageViewModel[] active = Messages.Where(message => message.ExpiresAtUtc > now).ToArray();
         if (active.Length != Messages.Count)

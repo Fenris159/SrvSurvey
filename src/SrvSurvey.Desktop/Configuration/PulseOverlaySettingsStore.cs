@@ -11,34 +11,19 @@ public sealed class PulseOverlaySettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public PulseOverlayPreferences Load()
-    {
-        var settings = documentStore.Load()["PulseOverlay"] as JsonObject;
-        return new PulseOverlayPreferences(GetBoolean(settings, "Enabled", true));
-    }
+    public PulseOverlayPreferences Load() =>
+        documentStore.Read(root => new PulseOverlayPreferences(
+            UiSettingsJson.GetBool(UiSettingsJson.GetSection(root, "PulseOverlay"), "Enabled", true)
+        ));
 
     public void Save(PulseOverlayPreferences preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            var settings = root["PulseOverlay"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["PulseOverlay"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "PulseOverlay");
             settings["Enabled"] = preferences.Enabled;
         });
-    }
-
-    private static bool GetBoolean(JsonObject? settings, string propertyName, bool fallback)
-    {
-        return settings?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result)
-            ? result
-            : fallback;
     }
 }
 

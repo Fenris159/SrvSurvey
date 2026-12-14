@@ -95,7 +95,7 @@ public sealed class ReleasePackageStagingService : IReleasePackageStagingService
         }
         finally
         {
-            TryDeleteDirectory(candidateDirectory);
+            UpdateFileHelpers.TryDeleteDirectory(candidateDirectory);
         }
     }
 
@@ -129,7 +129,7 @@ public sealed class ReleasePackageStagingService : IReleasePackageStagingService
 
         byte[] bytes = await File.ReadAllBytesAsync(manifestPath, cancellationToken).ConfigureAwait(false);
         string actualManifestHash = Convert.ToHexString(SHA256.HashData(bytes));
-        if (!HashesMatch(actualManifestHash, manifestSha256))
+        if (!UpdateFileHelpers.HashesMatch(actualManifestHash, manifestSha256))
         {
             throw new InvalidDataException("The ready update manifest no longer matches the verified archive.");
         }
@@ -177,7 +177,7 @@ public sealed class ReleasePackageStagingService : IReleasePackageStagingService
         CancellationToken cancellationToken
     )
     {
-        await using FileStream input = OpenRead(archivePath);
+        await using FileStream input = UpdateFileHelpers.OpenSequentialRead(archivePath);
         using var zip = new ZipArchive(input, ZipArchiveMode.Read, leaveOpen: false);
         if (zip.Entries.Count > MaximumArchiveEntryCount)
         {
@@ -205,7 +205,13 @@ public sealed class ReleasePackageStagingService : IReleasePackageStagingService
             if (path == ManifestName)
             {
                 await using Stream stream = await entry.OpenAsync(cancellationToken);
-                manifestBytes = await ReadBoundedAsync(stream, MaximumManifestBytes, cancellationToken)
+                manifestBytes = await BoundedHttpContent
+                    .ReadStreamBytesAsync(
+                        stream,
+                        MaximumManifestBytes,
+                        "The update package manifest",
+                        cancellationToken: cancellationToken
+                    )
                     .ConfigureAwait(false);
             }
         }
@@ -222,7 +228,7 @@ public sealed class ReleasePackageStagingService : IReleasePackageStagingService
         CancellationToken cancellationToken
     )
     {
-        await using FileStream input = OpenRead(archivePath);
+        await using FileStream input = UpdateFileHelpers.OpenSequentialRead(archivePath);
         await using var gzip = new GZipStream(input, CompressionMode.Decompress, leaveOpen: false);
         using var reader = new TarReader(gzip, leaveOpen: false);
         var entries = new Dictionary<string, ArchiveEntryInfo>(StringComparer.Ordinal);
@@ -299,7 +305,14 @@ public sealed class ReleasePackageStagingService : IReleasePackageStagingService
 
         Stream stream =
             entry.DataStream ?? throw new InvalidDataException("The update package manifest has no data stream.");
-        return await ReadBoundedAsync(stream, MaximumManifestBytes, cancellationToken).ConfigureAwait(false);
+        return await BoundedHttpContent
+            .ReadStreamBytesAsync(
+                stream,
+                MaximumManifestBytes,
+                "The update package manifest",
+                cancellationToken: cancellationToken
+            )
+            .ConfigureAwait(false);
     }
 
     private static ReleasePackageManifest ParseManifest(
@@ -550,7 +563,7 @@ public sealed class ReleasePackageStagingService : IReleasePackageStagingService
         CancellationToken cancellationToken
     )
     {
-        await using FileStream input = OpenRead(archivePath);
+        await using FileStream input = UpdateFileHelpers.OpenSequentialRead(archivePath);
         using var zip = new ZipArchive(input, ZipArchiveMode.Read, leaveOpen: false);
         var entries = zip
             .Entries.Where(entry => !entry.FullName.EndsWith('/'))
@@ -571,7 +584,7 @@ public sealed class ReleasePackageStagingService : IReleasePackageStagingService
         CancellationToken cancellationToken
     )
     {
-        await using FileStream input = OpenRead(archivePath);
+        await using FileStream input = UpdateFileHelpers.OpenSequentialRead(archivePath);
         await using var gzip = new GZipStream(input, CompressionMode.Decompress, leaveOpen: false);
         using var reader = new TarReader(gzip, leaveOpen: false);
         var extracted = new HashSet<string>(StringComparer.Ordinal);
@@ -669,7 +682,7 @@ public sealed class ReleasePackageStagingService : IReleasePackageStagingService
         }
 
         string actualHash = Convert.ToHexString(hash.GetHashAndReset());
-        if (!HashesMatch(actualHash, file.Sha256))
+        if (!UpdateFileHelpers.HashesMatch(actualHash, file.Sha256))
         {
             throw new InvalidDataException($"The update archive entry '{file.Path}' failed SHA-256 verification.");
         }
@@ -812,9 +825,10 @@ public sealed class ReleasePackageStagingService : IReleasePackageStagingService
             return false;
         }
 
-        await using FileStream stream = OpenRead(path);
-        byte[] hash = await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false);
-        return HashesMatch(Convert.ToHexString(hash), expected.Sha256);
+        string actualHash = await UpdateFileHelpers
+            .ComputeSha256HexAsync(path, cancellationToken)
+            .ConfigureAwait(false);
+        return UpdateFileHelpers.HashesMatch(actualHash, expected.Sha256);
     }
 
     private static void ActivateCandidate(string stageRoot, string candidateDirectory, string readyDirectory)
@@ -841,7 +855,7 @@ public sealed class ReleasePackageStagingService : IReleasePackageStagingService
             throw;
         }
 
-        TryDeleteDirectory(priorDirectory);
+        UpdateFileHelpers.TryDeleteDirectory(priorDirectory);
     }
 
     private static ReleasePackageStagingResult CreateResult(
@@ -873,39 +887,13 @@ public sealed class ReleasePackageStagingService : IReleasePackageStagingService
             throw new InvalidDataException("The cached update archive size no longer matches the release index.");
         }
 
-        await using FileStream stream = OpenRead(archivePath);
-        byte[] hash = await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false);
-        if (!HashesMatch(Convert.ToHexString(hash), package.Sha256))
+        string actualHash = await UpdateFileHelpers
+            .ComputeSha256HexAsync(archivePath, cancellationToken)
+            .ConfigureAwait(false);
+        if (!UpdateFileHelpers.HashesMatch(actualHash, package.Sha256))
         {
             throw new InvalidDataException("The cached update archive SHA-256 no longer matches the release index.");
         }
-    }
-
-    private static async Task<byte[]> ReadBoundedAsync(
-        Stream stream,
-        int maximumBytes,
-        CancellationToken cancellationToken
-    )
-    {
-        using var output = new MemoryStream();
-        byte[] buffer = new byte[16 * 1024];
-        while (true)
-        {
-            int read = await stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
-            if (read == 0)
-            {
-                break;
-            }
-
-            if (output.Length + read > maximumBytes)
-            {
-                throw new InvalidDataException("The update package manifest exceeded the supported size.");
-            }
-
-            await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-        }
-
-        return output.ToArray();
     }
 
     private static string NormalizeArchivePath(string value, bool isDirectory)
@@ -1054,30 +1042,6 @@ public sealed class ReleasePackageStagingService : IReleasePackageStagingService
             && stem[3] is >= '1' and <= '9';
     }
 
-    private static FileStream OpenRead(string path)
-    {
-        return new FileStream(
-            path,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.Read,
-            128 * 1024,
-            FileOptions.Asynchronous | FileOptions.SequentialScan
-        );
-    }
-
-    private static bool HashesMatch(string left, string right)
-    {
-        try
-        {
-            return CryptographicOperations.FixedTimeEquals(Convert.FromHexString(left), Convert.FromHexString(right));
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
-    }
-
     private static UnixFileMode SanitizeMode(UnixFileMode mode)
     {
         const UnixFileMode Allowed =
@@ -1156,21 +1120,6 @@ public sealed class ReleasePackageStagingService : IReleasePackageStagingService
         )
         {
             throw new InvalidDataException("The update staging request has incompatible metadata.");
-        }
-    }
-
-    private static void TryDeleteDirectory(string path)
-    {
-        try
-        {
-            if (Directory.Exists(path))
-            {
-                Directory.Delete(path, recursive: true);
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // Cleanup is best effort; the next staging run retries removal.
         }
     }
 

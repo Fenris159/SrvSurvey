@@ -25,6 +25,7 @@ public sealed partial class JourneyService
             pendingJournalEvents.ToArray(),
             pendingHistoryReplay
         );
+        activeStateMatchesStore = false;
     }
 
     private void RestorePendingProgress(JourneyDocument journey)
@@ -34,6 +35,7 @@ public sealed partial class JourneyService
             return;
         }
         activeProcessor = pending.Processor;
+        activeStateMatchesStore = false;
         activeIsOdyssey = pending.IsOdyssey;
         pendingLiveProgress = activeProcessor.Journey;
         pendingJournalEvents.Clear();

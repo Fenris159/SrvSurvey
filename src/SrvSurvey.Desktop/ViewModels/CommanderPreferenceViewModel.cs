@@ -1,16 +1,14 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Configuration;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class CommanderPreferenceViewModel : INotifyPropertyChanged
+public sealed class CommanderPreferenceViewModel : WorkspaceObservable
 {
     private readonly CommanderPreferenceSettingsStore settingsStore;
     private readonly CommanderProfileCatalog profileCatalog;
-    private readonly AsyncCommand saveAndRestartCommand;
+    private readonly WorkspaceAsyncCommand saveAndRestartCommand;
     private IReadOnlyList<CommanderPreferenceOptionViewModel> options;
     private CommanderPreferenceOptionViewModel? selectedOption;
     private string statusMessage;
@@ -38,11 +36,13 @@ public sealed class CommanderPreferenceViewModel : INotifyPropertyChanged
                     ? "A command-line Frontier ID controls this instance. Remove it to use a saved preference."
                     : GetPreferenceStatus(preference)
             );
-        saveAndRestartCommand = new AsyncCommand(SaveAndRestartAsync, CanSaveAndRestart);
+        saveAndRestartCommand = new WorkspaceAsyncCommand(
+            SaveAndRestartAsync,
+            CanSaveAndRestart,
+            preventReentrancy: false
+        );
         SaveAndRestartCommand = saveAndRestartCommand;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public event Func<Task>? RestartRequested;
 
@@ -59,7 +59,7 @@ public sealed class CommanderPreferenceViewModel : INotifyPropertyChanged
         {
             if (SetField(ref selectedOption, value))
             {
-                saveAndRestartCommand.RaiseCanExecuteChanged();
+                saveAndRestartCommand.Refresh();
             }
         }
     }
@@ -73,7 +73,7 @@ public sealed class CommanderPreferenceViewModel : INotifyPropertyChanged
         {
             if (SetField(ref isBusy, value))
             {
-                saveAndRestartCommand.RaiseCanExecuteChanged();
+                saveAndRestartCommand.Refresh();
             }
         }
     }
@@ -86,7 +86,9 @@ public sealed class CommanderPreferenceViewModel : INotifyPropertyChanged
 
     public ICommand SaveAndRestartCommand { get; }
 
-    public async Task RefreshAsync()
+    public Task RefreshAsync() => RefreshAsync(preloadedCatalog: null);
+
+    internal async Task RefreshAsync(Task<CommanderProfileCatalogResult>? preloadedCatalog)
     {
         if (IsBusy)
         {
@@ -97,7 +99,7 @@ public sealed class CommanderPreferenceViewModel : INotifyPropertyChanged
         {
             IsBusy = true;
             CommanderPreferencePreferences preference = settingsStore.Load();
-            CommanderProfileCatalogResult catalog = await profileCatalog.LoadAsync();
+            CommanderProfileCatalogResult catalog = await (preloadedCatalog ?? profileCatalog.LoadAsync());
             var profileOptions = catalog
                 .Profiles.Select(profile => new CommanderPreferenceOptionViewModel(
                     profile.CommanderName,
@@ -264,43 +266,6 @@ public sealed class CommanderPreferenceViewModel : INotifyPropertyChanged
         return preference.PreferredCommanderName is null
             ? "SrvSurvey will follow the newest active journal."
             : $"The imported commander preference '{preference.PreferredCommanderName}' has not resolved to a unique Frontier ID yet.";
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }
 

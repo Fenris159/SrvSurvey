@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using SrvSurvey.Core.Network;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Exploration;
 
@@ -182,20 +183,13 @@ public sealed class EdAstroPoiClient : IExplorationPoiClient, IDisposable
     /// <summary>Atomically replaces the catalogue snapshot with its fetch timestamp and validated payload.</summary>
     private async Task SaveCacheAsync(DateTimeOffset fetchedAt, byte[] bytes, CancellationToken cancellationToken)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(cachePath)!);
-        string temporary = cachePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
+        byte[] envelope;
+        using (var json = JsonDocument.Parse(bytes))
         {
-            using var json = JsonDocument.Parse(bytes);
-            byte[] envelope = JsonSerializer.SerializeToUtf8Bytes(new { fetchedAt, data = json.RootElement });
-            await File.WriteAllBytesAsync(temporary, envelope, cancellationToken).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            File.Move(temporary, cachePath, true);
+            envelope = JsonSerializer.SerializeToUtf8Bytes(new { fetchedAt, data = json.RootElement });
         }
-        finally
-        {
-            File.Delete(temporary);
-        }
+
+        await AtomicFileWriter.WriteAllBytesAsync(cachePath, envelope, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Creates the shared catalogue connection with the application user agent.</summary>

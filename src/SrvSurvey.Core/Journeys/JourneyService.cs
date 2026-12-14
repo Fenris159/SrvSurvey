@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SrvSurvey.Core.Exobiology;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Storage;
@@ -21,6 +22,8 @@ public sealed partial class JourneyService
     private readonly List<JournalEventEnvelope> pendingJournalEvents = [];
     private JourneyJournalReadResult? pendingHistoryReplay;
     private bool activeIsOdyssey;
+    private bool activeStateMatchesStore;
+    private object? liveSaveRevision;
     private readonly Action<string>? log;
 
     public JourneyService(
@@ -62,6 +65,11 @@ public sealed partial class JourneyService
         var errors = new List<string>(catalog.Errors);
         foreach (JourneyDocument journey in catalog.Journeys)
         {
+            if (!journey.RequiresMetadataUpgrade)
+            {
+                journeys.Add(journey);
+                continue;
+            }
             JourneyLoadResult upgraded = await journeyStore
                 .UpgradeAsync(frontierId, journey.FileName, cancellationToken)
                 .ConfigureAwait(false);
@@ -121,6 +129,7 @@ public sealed partial class JourneyService
             ParkPendingProgress();
             // Initialization belongs to the requested profile even when loading or replay fails.
             activeProcessor = null;
+            activeStateMatchesStore = false;
             pendingLiveProgress = null;
             pendingJournalEvents.Clear();
             pendingHistoryReplay = null;
@@ -267,12 +276,7 @@ public sealed partial class JourneyService
             bool hasChanges = HasPendingProgress(activeProcessor.Journey);
             if (hasChanges)
             {
-                await UpdateStoredJourneyLockedAsync(
-                        activeProcessor.Journey,
-                        static latest => latest,
-                        cancellationToken
-                    )
-                    .ConfigureAwait(false);
+                await PersistLiveProgressLockedAsync(cancellationToken).ConfigureAwait(false);
             }
 
             return new JourneyServiceResult(activeProcessor.Journey, [], processed) { HasChanges = hasChanges };
@@ -281,6 +285,39 @@ public sealed partial class JourneyService
         {
             operationLock.Release();
         }
+    }
+
+    private async Task PersistLiveProgressLockedAsync(CancellationToken cancellationToken)
+    {
+        JourneyDocument active = activeProcessor!.Journey;
+        bool canTryFastSave =
+            activeStateMatchesStore
+            && pendingHistoryReplay is null
+            && !retainedProgress.ContainsKey((active.FrontierId, active.FileName));
+        activeStateMatchesStore = false;
+        if (!canTryFastSave)
+        {
+            await UpdateStoredJourneyLockedAsync(active, static latest => latest, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+        (JourneyDocument saved, bool usedFastPath, object? revision) = await journeyStore
+            .SaveLiveFastAsync(active, liveSaveRevision, ReconcilePendingProgress, cancellationToken)
+            .ConfigureAwait(false);
+        liveSaveRevision = revision;
+        if (usedFastPath)
+        {
+            activeProcessor.AcknowledgePersistedState();
+        }
+        else
+        {
+            activeProcessor.UpdateJourney(saved);
+        }
+        pendingLiveProgress = null;
+        pendingJournalEvents.Clear();
+        pendingHistoryReplay = null;
+        retainedProgress.Remove((saved.FrontierId, saved.FileName));
+        activeStateMatchesStore = true;
     }
 
     public async Task<JourneyDocument> SaveAsync(JourneyDocument journey, CancellationToken cancellationToken = default)
@@ -306,6 +343,7 @@ public sealed partial class JourneyService
             )
             {
                 activeProcessor.UpdateJourney(normalized);
+                activeStateMatchesStore = true;
                 pendingLiveProgress = null;
                 pendingJournalEvents.Clear();
                 pendingHistoryReplay = null;
@@ -468,6 +506,13 @@ public sealed partial class JourneyService
         CancellationToken cancellationToken
     )
     {
+        bool updatingActive =
+            activeProcessor?.Journey.FileName == expected.FileName
+            && activeProcessor.Journey.FrontierId == expected.FrontierId;
+        if (updatingActive)
+        {
+            activeStateMatchesStore = false;
+        }
         JourneyDocument saved = await journeyStore
             .UpdateAsync(
                 expected.FrontierId,
@@ -482,6 +527,7 @@ public sealed partial class JourneyService
         )
         {
             activeProcessor.UpdateJourney(saved);
+            activeStateMatchesStore = true;
             pendingLiveProgress = null;
             pendingJournalEvents.Clear();
             pendingHistoryReplay = null;
@@ -601,6 +647,7 @@ public sealed partial class JourneyService
             )
             {
                 activeProcessor = processor;
+                activeStateMatchesStore = true;
                 pendingLiveProgress = null;
                 pendingJournalEvents.Clear();
                 pendingHistoryReplay = null;
@@ -652,6 +699,7 @@ public sealed partial class JourneyService
                 )
                 .ConfigureAwait(false);
             activeProcessor = null;
+            activeStateMatchesStore = false;
             pendingLiveProgress = null;
             pendingJournalEvents.Clear();
             pendingHistoryReplay = null;
@@ -682,17 +730,95 @@ public sealed partial class JourneyService
         );
         activeProcessor = processor;
         activeIsOdyssey = isOdyssey;
-        bool hasChanges = rebuilt || processed > 0 || processor.HasRecordMetadataChanges;
+        bool hasChanges = HasCatchUpChanges(
+            journey,
+            processor.Journey,
+            rebuilt,
+            processed,
+            processor.HasRecordMetadataChanges
+        );
         if (hasChanges)
         {
             // Keep the read and its projection until the leased merge succeeds.
             // A failed catch-up save must not discard learned boundary identities.
+            activeStateMatchesStore = false;
             pendingLiveProgress = processor.Journey;
             pendingHistoryReplay = read;
             await UpdateStoredJourneyLockedAsync(processor.Journey, static latest => latest, cancellationToken)
                 .ConfigureAwait(false);
         }
+        else
+        {
+            activeStateMatchesStore = !journey.RequiresMetadataUpgrade;
+        }
         return new JourneyServiceResult(processor.Journey, read.Errors, processed) { HasChanges = hasChanges };
+    }
+
+    private static bool HasCatchUpChanges(
+        JourneyDocument saved,
+        JourneyDocument current,
+        bool wasRebuilt,
+        int processed,
+        bool hasRecordMetadataChanges
+    )
+    {
+        if (processed > 0 || hasRecordMetadataChanges)
+        {
+            return true;
+        }
+        return wasRebuilt && !MatchesSavedProjection(saved, current);
+    }
+
+    private static bool MatchesSavedProjection(JourneyDocument saved, JourneyDocument current) =>
+        saved.ObservationHistory is not null
+        && current.ObservationHistory is not null
+        && CatchUpFingerprint(saved).AsSpan().SequenceEqual(CatchUpFingerprint(current));
+
+    private static byte[] CatchUpFingerprint(JourneyDocument journey)
+    {
+        JourneyObservationHistory history = journey.ObservationHistory!;
+        return JsonSerializer.SerializeToUtf8Bytes(
+            new
+            {
+                Watermark = journey.Watermark.UtcTicks,
+                journey.WatermarkRecordsComplete,
+                WatermarkRecords = journey.WatermarkRecords?.Order(StringComparer.Ordinal).ToArray(),
+                RecordTrackingStart = journey.RecordTrackingStart?.UtcTicks,
+                journey.RecordTrackingStartComplete,
+                RecordedJournalRecords = journey.RecordedJournalRecords?.Order(StringComparer.Ordinal).ToArray(),
+                Through = history.Through.UtcTicks,
+                history.ProjectionSignature,
+                history.Baseline.IsOriginKnown,
+                BaselineWatermark = history.Baseline.Watermark.UtcTicks,
+                history.Baseline.IsOdyssey,
+                Context = history
+                    .Baseline.Context.Select(record => record.Identity)
+                    .Order(StringComparer.Ordinal)
+                    .ToArray(),
+                Notes = journey.VisitedSystems.Select(visit => visit.Counts.Notes).ToArray(),
+                Records = history
+                    .Records.OrderBy(record => record.Identity, StringComparer.Ordinal)
+                    .Select(record => new
+                    {
+                        record.Identity,
+                        Timestamp = record.Timestamp.UtcTicks,
+                        record.RawJson,
+                        record.SourceRecordIdentity,
+                        record.SourceOccurrenceCount,
+                        Previous = record.PreviousIdentities.Order(StringComparer.Ordinal).ToArray(),
+                        Evidence = record
+                            .OrderEvidence?.OrderBy(e => e.PreviousIdentity, StringComparer.Ordinal)
+                            .ThenBy(e => e.Occurrences)
+                            .ThenBy(e => e.PreviousOccurrences)
+                            .ThenBy(e => e.Witness, StringComparer.Ordinal)
+                            .ToArray(),
+                        Witnesses = record
+                            .SourceWitnessOccurrences?.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                            .ToArray(),
+                    })
+                    .ToArray(),
+            }
+        );
     }
 
     private (JourneyJournalProcessor Processor, bool Rebuilt, int Processed) CreateCatchUpProcessor(

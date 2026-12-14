@@ -1,6 +1,4 @@
-using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Diagnostics;
 using SrvSurvey.Core.Exobiology;
@@ -14,7 +12,7 @@ namespace SrvSurvey.Desktop.ViewModels;
     "CA1001:Types that own disposable fields should be disposable",
     Justification = "The operation owns and disposes each cancellation source when it completes."
 )]
-public sealed class JournalPostProcessorViewModel : INotifyPropertyChanged
+public sealed class JournalPostProcessorViewModel : WorkspaceObservable
 {
     private readonly CommanderProfileCatalog commanderCatalog;
     private readonly JournalHistoryAnalyzer analyzer;
@@ -23,14 +21,14 @@ public sealed class JournalPostProcessorViewModel : INotifyPropertyChanged
     private readonly CommanderCodexJournalImporter codexImporter;
     private readonly IGreenGasGiantClient greenGasGiantClient;
     private readonly Func<bool> isGreenGasGiantPublicationEnabled;
-    private readonly AsyncCommand analyzeCommand;
-    private readonly AsyncCommand analyzeSystemsCommand;
-    private readonly AsyncCommand rebuildSystemsCommand;
-    private readonly AsyncCommand rebuildCodexCommand;
-    private readonly AsyncCommand publishGreenGasGiantsCommand;
-    private readonly AsyncCommand refreshCommandersCommand;
-    private readonly DelegateCommand cancelCommand;
-    private readonly DelegateCommand setBeginningCommand;
+    private readonly WorkspaceAsyncCommand analyzeCommand;
+    private readonly WorkspaceAsyncCommand analyzeSystemsCommand;
+    private readonly WorkspaceAsyncCommand rebuildSystemsCommand;
+    private readonly WorkspaceAsyncCommand rebuildCodexCommand;
+    private readonly WorkspaceAsyncCommand publishGreenGasGiantsCommand;
+    private readonly WorkspaceAsyncCommand refreshCommandersCommand;
+    private readonly WorkspaceCommand cancelCommand;
+    private readonly WorkspaceCommand setBeginningCommand;
     private IReadOnlyList<JournalPostProcessorCommanderViewModel> commanders = [];
     private JournalPostProcessorCommanderViewModel? selectedCommander;
     private IReadOnlyList<JournalPostProcessorStatisticViewModel> statistics = [];
@@ -69,17 +67,17 @@ public sealed class JournalPostProcessorViewModel : INotifyPropertyChanged
         this.isGreenGasGiantPublicationEnabled = isGreenGasGiantPublicationEnabled ?? (() => false);
         DateTimeOffset localNow = DateTimeOffset.Now;
         startDate = new DateTimeOffset(localNow.Date.AddDays(-7), localNow.Offset);
-        analyzeCommand = new AsyncCommand(AnalyzeAsync, CanRun);
-        analyzeSystemsCommand = new AsyncCommand(AnalyzeSystemsAsync, CanRun);
-        rebuildSystemsCommand = new AsyncCommand(RebuildSystemsAsync, CanRebuildSystems);
-        rebuildCodexCommand = new AsyncCommand(RebuildCodexAsync, CanRebuildCodex);
-        publishGreenGasGiantsCommand = new AsyncCommand(
+        analyzeCommand = new WorkspaceAsyncCommand(AnalyzeAsync, CanRun);
+        analyzeSystemsCommand = new WorkspaceAsyncCommand(AnalyzeSystemsAsync, CanRun);
+        rebuildSystemsCommand = new WorkspaceAsyncCommand(RebuildSystemsAsync, CanRebuildSystems);
+        rebuildCodexCommand = new WorkspaceAsyncCommand(RebuildCodexAsync, CanRebuildCodex);
+        publishGreenGasGiantsCommand = new WorkspaceAsyncCommand(
             PublishHistoricalGreenGasGiantsAsync,
             CanPublishHistoricalGreenGasGiants
         );
-        refreshCommandersCommand = new AsyncCommand(RefreshCommandersAsync, () => !IsBusy);
-        cancelCommand = new DelegateCommand(Cancel, () => IsBusy);
-        setBeginningCommand = new DelegateCommand(SetBeginningOfTime, () => !IsBusy);
+        refreshCommandersCommand = new WorkspaceAsyncCommand(RefreshCommandersAsync, () => !IsBusy);
+        cancelCommand = new WorkspaceCommand(Cancel, () => IsBusy, guardExecute: false);
+        setBeginningCommand = new WorkspaceCommand(SetBeginningOfTime, () => !IsBusy, guardExecute: false);
         AnalyzeCommand = analyzeCommand;
         AnalyzeSystemsCommand = analyzeSystemsCommand;
         RebuildSystemsCommand = rebuildSystemsCommand;
@@ -89,8 +87,6 @@ public sealed class JournalPostProcessorViewModel : INotifyPropertyChanged
         CancelCommand = cancelCommand;
         SetBeginningCommand = setBeginningCommand;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public ICommand AnalyzeCommand { get; }
 
@@ -221,7 +217,7 @@ public sealed class JournalPostProcessorViewModel : INotifyPropertyChanged
         {
             if (SetField(ref codexRebuildConfirmed, value))
             {
-                rebuildCodexCommand.RaiseCanExecuteChanged();
+                rebuildCodexCommand.Refresh();
             }
         }
     }
@@ -233,7 +229,7 @@ public sealed class JournalPostProcessorViewModel : INotifyPropertyChanged
         {
             if (SetField(ref systemRebuildConfirmed, value))
             {
-                rebuildSystemsCommand.RaiseCanExecuteChanged();
+                rebuildSystemsCommand.Refresh();
             }
         }
     }
@@ -245,12 +241,14 @@ public sealed class JournalPostProcessorViewModel : INotifyPropertyChanged
         {
             if (SetField(ref historicalGreenGasGiantPublishConfirmed, value))
             {
-                publishGreenGasGiantsCommand.RaiseCanExecuteChanged();
+                publishGreenGasGiantsCommand.Refresh();
             }
         }
     }
 
-    public async Task RefreshCommandersAsync()
+    public Task RefreshCommandersAsync() => RefreshCommandersAsync(preloadedCatalog: null);
+
+    internal async Task RefreshCommandersAsync(Task<CommanderProfileCatalogResult>? preloadedCatalog)
     {
         if (IsBusy)
         {
@@ -261,7 +259,9 @@ public sealed class JournalPostProcessorViewModel : INotifyPropertyChanged
         {
             IsBusy = true;
             string? currentId = SelectedCommander?.FrontierId;
-            CommanderProfileCatalogResult result = await commanderCatalog.LoadAsync(CancellationToken.None);
+            CommanderProfileCatalogResult result = await (
+                preloadedCatalog ?? commanderCatalog.LoadAsync(CancellationToken.None)
+            );
             Commanders = result
                 .Profiles.Select(profile => new JournalPostProcessorCommanderViewModel(
                     profile.FrontierId,
@@ -770,14 +770,14 @@ public sealed class JournalPostProcessorViewModel : INotifyPropertyChanged
 
     private void RaiseCommandStates()
     {
-        analyzeCommand.RaiseCanExecuteChanged();
-        analyzeSystemsCommand.RaiseCanExecuteChanged();
-        rebuildSystemsCommand.RaiseCanExecuteChanged();
-        rebuildCodexCommand.RaiseCanExecuteChanged();
-        publishGreenGasGiantsCommand.RaiseCanExecuteChanged();
-        refreshCommandersCommand.RaiseCanExecuteChanged();
-        cancelCommand.RaiseCanExecuteChanged();
-        setBeginningCommand.RaiseCanExecuteChanged();
+        analyzeCommand.Refresh();
+        analyzeSystemsCommand.Refresh();
+        rebuildSystemsCommand.Refresh();
+        rebuildCodexCommand.Refresh();
+        publishGreenGasGiantsCommand.Refresh();
+        refreshCommandersCommand.Refresh();
+        cancelCommand.Refresh();
+        setBeginningCommand.Refresh();
     }
 
     private void ClearHistoricalGreenGasGiantMatches()
@@ -792,38 +792,7 @@ public sealed class JournalPostProcessorViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(HistoricalGreenGasGiantCandidateCount));
         OnPropertyChanged(nameof(HasHistoricalGreenGasGiantCandidates));
         OnPropertyChanged(nameof(HistoricalGreenGasGiantSummary));
-        publishGreenGasGiantsCommand.RaiseCanExecuteChanged();
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class DelegateCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public void Execute(object? parameter) => execute();
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
+        publishGreenGasGiantsCommand.Refresh();
     }
 
     private sealed class GuardedProgress<T> : IProgress<T>
@@ -869,40 +838,6 @@ public sealed class JournalPostProcessorViewModel : INotifyPropertyChanged
                     report(value);
                 }
             }
-        }
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool running;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => !running && canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            running = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                running = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 }

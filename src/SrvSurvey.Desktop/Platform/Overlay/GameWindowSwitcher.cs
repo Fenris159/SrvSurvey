@@ -208,7 +208,6 @@ internal sealed partial class WindowsGameWindowSwitcher : IGameWindowSwitcher
 internal sealed class X11GameWindowSwitcher : IGameWindowSwitcher
 {
     private const int RevertToParent = 2;
-    private const int PropertyReadLength = 16_384;
     private readonly Lock gate = new();
     private nint display;
     private readonly nuint rootWindow;
@@ -221,48 +220,15 @@ internal sealed class X11GameWindowSwitcher : IGameWindowSwitcher
     {
         this.display = display;
         rootWindow = X11Native.XDefaultRootWindow(display);
-        activeWindowAtom = GetAtom("_NET_ACTIVE_WINDOW");
-        clientListAtom = GetAtom("_NET_CLIENT_LIST");
-        clientListStackingAtom = GetAtom("_NET_CLIENT_LIST_STACKING");
+        activeWindowAtom = X11WindowQuery.GetAtom(display, "_NET_ACTIVE_WINDOW");
+        clientListAtom = X11WindowQuery.GetAtom(display, "_NET_CLIENT_LIST");
+        clientListStackingAtom = X11WindowQuery.GetAtom(display, "_NET_CLIENT_LIST_STACKING");
     }
 
     public static IGameWindowSwitcher? TryCreate()
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return null;
-        }
-
-        nint display = nint.Zero;
-        try
-        {
-            X11OverlayPlatformService.EnsureErrorHandlerInstalled();
-            display = X11Native.XOpenDisplay(nint.Zero);
-            if (display == nint.Zero)
-            {
-                return null;
-            }
-
-            X11OverlayPlatformService.RegisterErrorHandledDisplay(display);
-            return new X11GameWindowSwitcher(display);
-        }
-        catch (Exception exception)
-            when (exception is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
-        {
-            if (display != nint.Zero)
-            {
-                try
-                {
-                    _ = X11Native.XCloseDisplay(display);
-                }
-                finally
-                {
-                    X11OverlayPlatformService.UnregisterErrorHandledDisplay(display);
-                }
-            }
-
-            return null;
-        }
+        nint display = X11WindowQuery.TryOpenDisplay(displayName: null, out _);
+        return display == nint.Zero ? null : new X11GameWindowSwitcher(display);
     }
 
     public bool TryActivateNext()
@@ -289,17 +255,10 @@ internal sealed class X11GameWindowSwitcher : IGameWindowSwitcher
         }
 
         nint[] candidates = GetCandidateWindows();
+        nint active = unchecked((nint)X11WindowQuery.ReadSingleWindow(display, activeWindowAtom, rootWindow));
         nint target = activateNext
-            ? GameWindowCycle.SelectNext(
-                candidates,
-                unchecked((nint)ReadSingleWindow(activeWindowAtom)),
-                unchecked((nint)previousWindow)
-            )
-            : GameWindowCycle.SelectCurrent(
-                candidates,
-                unchecked((nint)ReadSingleWindow(activeWindowAtom)),
-                unchecked((nint)previousWindow)
-            );
+            ? GameWindowCycle.SelectNext(candidates, active, unchecked((nint)previousWindow))
+            : GameWindowCycle.SelectCurrent(candidates, active, unchecked((nint)previousWindow));
         if (target == nint.Zero)
         {
             return false;
@@ -323,13 +282,17 @@ internal sealed class X11GameWindowSwitcher : IGameWindowSwitcher
 
     private nint[] GetCandidateWindows()
     {
-        nuint[] windows = ReadWindowList(clientListStackingAtom);
+        nuint[] windows = X11WindowQuery.ReadProperty(display, clientListStackingAtom, rootWindow);
         if (windows.Length == 0)
         {
-            windows = ReadWindowList(clientListAtom);
+            windows = X11WindowQuery.ReadProperty(display, clientListAtom, rootWindow);
         }
 
-        return windows.Where(IsEliteWindow).Where(IsViewable).Select(window => unchecked((nint)window)).ToArray();
+        return windows
+            .Where(window => X11WindowQuery.IsEliteWindow(display, window))
+            .Where(IsViewable)
+            .Select(window => unchecked((nint)window))
+            .ToArray();
     }
 
     public void Dispose()
@@ -338,126 +301,13 @@ internal sealed class X11GameWindowSwitcher : IGameWindowSwitcher
         {
             nint currentDisplay = display;
             display = nint.Zero;
-            if (currentDisplay != nint.Zero)
-            {
-                try
-                {
-                    _ = X11Native.XCloseDisplay(currentDisplay);
-                }
-                finally
-                {
-                    X11OverlayPlatformService.UnregisterErrorHandledDisplay(currentDisplay);
-                }
-            }
+            X11WindowQuery.CloseDisplay(currentDisplay, recoverTransientDisplay: false);
         }
-    }
-
-    private nuint GetAtom(string name)
-    {
-        return X11Native.XInternAtom(display, name, onlyIfExists: 0);
     }
 
     private bool IsViewable(nuint window)
     {
         return X11Native.XGetWindowAttributes(display, window, out X11Native.XWindowAttributes attributes) != 0
             && attributes.MapState == X11Native.IsViewable;
-    }
-
-    private bool IsEliteWindow(nuint window)
-    {
-        string? resourceName = null;
-        string? resourceClass = null;
-        if (X11Native.XGetClassHint(display, window, out X11Native.XClassHint classHint) != 0)
-        {
-            try
-            {
-                resourceName = ReadNativeString(classHint.ResourceName);
-                resourceClass = ReadNativeString(classHint.ResourceClass);
-            }
-            finally
-            {
-                Free(classHint.ResourceName);
-                Free(classHint.ResourceClass);
-            }
-        }
-
-        string? title = null;
-        if (X11Native.XFetchName(display, window, out nint nativeTitle) != 0)
-        {
-            try
-            {
-                title = ReadNativeString(nativeTitle);
-            }
-            finally
-            {
-                Free(nativeTitle);
-            }
-        }
-
-        return EliteGameWindowIdentity.MatchesX11(resourceName, resourceClass, title);
-    }
-
-    private nuint ReadSingleWindow(nuint atom)
-    {
-        nuint[] values = ReadWindowList(atom, rootWindow);
-        return values.Length == 0 ? 0 : values[0];
-    }
-
-    private nuint[] ReadWindowList(nuint atom, nuint? window = null)
-    {
-        if (
-            atom == 0
-            || X11Native.XGetWindowProperty(
-                display,
-                window ?? rootWindow,
-                atom,
-                nint.Zero,
-                (nint)PropertyReadLength,
-                delete: 0,
-                requestedType: 0,
-                out _,
-                out int actualFormat,
-                out nuint itemCount,
-                out _,
-                out nint propertyData
-            ) != 0
-            || propertyData == nint.Zero
-        )
-        {
-            return [];
-        }
-
-        try
-        {
-            if (actualFormat != 32 || itemCount == 0 || itemCount > int.MaxValue)
-            {
-                return [];
-            }
-
-            nuint[] values = new nuint[(int)itemCount];
-            for (int index = 0; index < values.Length; index++)
-            {
-                values[index] = unchecked((nuint)Marshal.ReadIntPtr(propertyData, index * nint.Size));
-            }
-
-            return values;
-        }
-        finally
-        {
-            Free(propertyData);
-        }
-    }
-
-    private static string? ReadNativeString(nint value)
-    {
-        return value == nint.Zero ? null : Marshal.PtrToStringUTF8(value);
-    }
-
-    private static void Free(nint value)
-    {
-        if (value != nint.Zero)
-        {
-            _ = X11Native.XFree(value);
-        }
     }
 }

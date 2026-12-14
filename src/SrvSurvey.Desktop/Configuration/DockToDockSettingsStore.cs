@@ -11,26 +11,16 @@ public sealed class DockToDockSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public bool LoadEnabled()
-    {
-        var settings = documentStore.Load()["Travel"] as JsonObject;
-        return settings?["LogDockToDockTimes"] is JsonValue value
-            && value.TryGetValue<bool>(out bool enabled)
-            && enabled;
-    }
+    public bool LoadEnabled() =>
+        documentStore.Read(root =>
+            UiSettingsJson.GetBool(UiSettingsJson.GetSection(root, "Travel"), "LogDockToDockTimes", fallback: false)
+        );
 
     public void SaveEnabled(bool enabled)
     {
         documentStore.Update(root =>
         {
-            root["Version"] = 1;
-            var settings = root["Travel"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["Travel"] = settings;
-            }
-
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "Travel");
             settings["LogDockToDockTimes"] = enabled;
         });
     }

@@ -20,12 +20,19 @@ public sealed class PulseOverlayViewModel : INotifyPropertyChanged
     private EliteStatus? status;
     private string? musicTrack;
     private string settingsStatus = string.Empty;
+    private bool lastShouldShow;
+    private double lastPulseHeight;
+    private bool lastIsScoActive;
+    private bool lastIsScoCoolingDown;
+    private bool lastIsScoReady;
+    private double lastScoIndicatorTop;
 
     public PulseOverlayViewModel(PulseOverlaySettingsStore settingsStore, TimeProvider? timeProvider = null)
     {
         this.settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         this.timeProvider = timeProvider ?? TimeProvider.System;
         preferences = settingsStore.Load();
+        lastShouldShow = ShouldShow;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -42,6 +49,7 @@ public sealed class PulseOverlayViewModel : INotifyPropertyChanged
 
             preferences = preferences with { Enabled = value };
             SavePreferences();
+            lastShouldShow = ShouldShow;
             OnPropertyChanged();
             OnPropertyChanged(nameof(HideJournalWriteTimer));
             OnPropertyChanged(nameof(ShouldShow));
@@ -135,12 +143,7 @@ public sealed class PulseOverlayViewModel : INotifyPropertyChanged
         };
         supercruiseOverdrive = isActive;
         scoStoppedAtUtc = stoppedAtUtc;
-        OnPropertyChanged(nameof(PulseHeight));
-        OnPropertyChanged(nameof(IsScoActive));
-        OnPropertyChanged(nameof(IsScoCoolingDown));
-        OnPropertyChanged(nameof(IsScoReady));
-        OnPropertyChanged(nameof(ScoIndicatorTop));
-        OnPropertyChanged(nameof(ShouldShow));
+        RaiseRuntimeProperties();
     }
 
     public void ApplyUpdate(
@@ -206,6 +209,8 @@ public sealed class PulseOverlayViewModel : INotifyPropertyChanged
         RaiseRuntimeProperties();
     }
 
+    internal bool HasActiveCountdown => pulseExpiresAtUtc is not null || scoStoppedAtUtc is not null;
+
     private TimeSpan? GetScoElapsed()
     {
         if (scoStoppedAtUtc is not { } stopped)
@@ -233,12 +238,24 @@ public sealed class PulseOverlayViewModel : INotifyPropertyChanged
 
     private void RaiseRuntimeProperties()
     {
-        OnPropertyChanged(nameof(ShouldShow));
-        OnPropertyChanged(nameof(PulseHeight));
-        OnPropertyChanged(nameof(IsScoActive));
-        OnPropertyChanged(nameof(IsScoCoolingDown));
-        OnPropertyChanged(nameof(IsScoReady));
-        OnPropertyChanged(nameof(ScoIndicatorTop));
+        NotifyIfChanged(ref lastShouldShow, ShouldShow, nameof(ShouldShow));
+        NotifyIfChanged(ref lastPulseHeight, PulseHeight, nameof(PulseHeight));
+        NotifyIfChanged(ref lastIsScoActive, IsScoActive, nameof(IsScoActive));
+        NotifyIfChanged(ref lastIsScoCoolingDown, IsScoCoolingDown, nameof(IsScoCoolingDown));
+        NotifyIfChanged(ref lastIsScoReady, IsScoReady, nameof(IsScoReady));
+        NotifyIfChanged(ref lastScoIndicatorTop, ScoIndicatorTop, nameof(ScoIndicatorTop));
+    }
+
+    private void NotifyIfChanged<T>(ref T lastValue, T currentValue, string propertyName)
+        where T : IEquatable<T>
+    {
+        if (lastValue.Equals(currentValue))
+        {
+            return;
+        }
+
+        lastValue = currentValue;
+        OnPropertyChanged(propertyName);
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)

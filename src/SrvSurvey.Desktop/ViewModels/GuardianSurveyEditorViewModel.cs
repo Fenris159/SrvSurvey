@@ -30,16 +30,16 @@ public sealed record GuardianSurveyEditorLoadContext(
     public double? PlanetRadiusMeters { get; init; }
 }
 
-public sealed class GuardianSurveyEditorViewModel : INotifyPropertyChanged
+public sealed class GuardianSurveyEditorViewModel : WorkspaceObservable
 {
     private readonly GuardianCommanderSurveyStore store;
     private readonly Func<GuardianCommanderSiteSurvey, GuardianCommanderSiteSurvey, Task> surveySaved;
-    private readonly AsyncCommand saveCommand;
-    private readonly AsyncCommand resetCoordinatesCommand;
-    private readonly AsyncCommand addRawPointCommand;
-    private readonly AsyncCommand removeRawPointCommand;
-    private readonly AsyncCommand addActiveObeliskCommand;
-    private readonly AsyncCommand removeActiveObeliskCommand;
+    private readonly WorkspaceAsyncCommand saveCommand;
+    private readonly WorkspaceAsyncCommand resetCoordinatesCommand;
+    private readonly WorkspaceAsyncCommand addRawPointCommand;
+    private readonly WorkspaceAsyncCommand removeRawPointCommand;
+    private readonly WorkspaceAsyncCommand addActiveObeliskCommand;
+    private readonly WorkspaceAsyncCommand removeActiveObeliskCommand;
     private string? frontierId;
     private bool isOdyssey = true;
     private bool showComponentMaterials;
@@ -85,23 +85,31 @@ public sealed class GuardianSurveyEditorViewModel : INotifyPropertyChanged
     {
         this.store = store ?? throw new ArgumentNullException(nameof(store));
         this.surveySaved = surveySaved ?? throw new ArgumentNullException(nameof(surveySaved));
-        saveCommand = new AsyncCommand(SaveAsync, () => IsAvailable && !IsBusy);
-        resetCoordinatesCommand = new AsyncCommand(
+        saveCommand = new WorkspaceAsyncCommand(SaveAsync, () => IsAvailable && !IsBusy, preventReentrancy: false);
+        resetCoordinatesCommand = new WorkspaceAsyncCommand(
             ResetCoordinatesAsync,
-            () => IsAvailable && !IsBusy && CoordinatesDifferFromSaved
+            () => IsAvailable && !IsBusy && CoordinatesDifferFromSaved,
+            preventReentrancy: false
         );
-        addRawPointCommand = new AsyncCommand(
+        addRawPointCommand = new WorkspaceAsyncCommand(
             AddRawPointAsync,
-            () => IsAvailable && !IsBusy && liveMeasurement is not null
+            () => IsAvailable && !IsBusy && liveMeasurement is not null,
+            preventReentrancy: false
         );
-        removeRawPointCommand = new AsyncCommand(
+        removeRawPointCommand = new WorkspaceAsyncCommand(
             RemoveSelectedRawPointAsync,
-            () => IsAvailable && !IsBusy && SelectedPoint is { IsRaw: true, IsReferenceOnly: false }
+            () => IsAvailable && !IsBusy && SelectedPoint is { IsRaw: true, IsReferenceOnly: false },
+            preventReentrancy: false
         );
-        addActiveObeliskCommand = new AsyncCommand(AddActiveObeliskAsync, () => IsAvailable && !IsBusy);
-        removeActiveObeliskCommand = new AsyncCommand(
+        addActiveObeliskCommand = new WorkspaceAsyncCommand(
+            AddActiveObeliskAsync,
+            () => IsAvailable && !IsBusy,
+            preventReentrancy: false
+        );
+        removeActiveObeliskCommand = new WorkspaceAsyncCommand(
             RemoveSelectedActiveObeliskAsync,
-            () => IsAvailable && !IsBusy && SelectedActiveObelisk is not null
+            () => IsAvailable && !IsBusy && SelectedActiveObelisk is not null,
+            preventReentrancy: false
         );
         SaveCommand = saveCommand;
         ResetCoordinatesCommand = resetCoordinatesCommand;
@@ -110,8 +118,6 @@ public sealed class GuardianSurveyEditorViewModel : INotifyPropertyChanged
         AddActiveObeliskCommand = addActiveObeliskCommand;
         RemoveActiveObeliskCommand = removeActiveObeliskCommand;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public ICommand SaveCommand { get; }
 
@@ -137,12 +143,12 @@ public sealed class GuardianSurveyEditorViewModel : INotifyPropertyChanged
         {
             if (SetField(ref isAvailable, value))
             {
-                saveCommand.RaiseCanExecuteChanged();
-                resetCoordinatesCommand.RaiseCanExecuteChanged();
-                addRawPointCommand.RaiseCanExecuteChanged();
-                removeRawPointCommand.RaiseCanExecuteChanged();
-                addActiveObeliskCommand.RaiseCanExecuteChanged();
-                removeActiveObeliskCommand.RaiseCanExecuteChanged();
+                saveCommand.Refresh();
+                resetCoordinatesCommand.Refresh();
+                addRawPointCommand.Refresh();
+                removeRawPointCommand.Refresh();
+                addActiveObeliskCommand.Refresh();
+                removeActiveObeliskCommand.Refresh();
                 OnPropertyChanged(nameof(AvailabilityMessage));
                 OnPropertyChanged(nameof(CanEditSelectedPoint));
                 OnPropertyChanged(nameof(IsSelectedPointReadOnly));
@@ -172,12 +178,12 @@ public sealed class GuardianSurveyEditorViewModel : INotifyPropertyChanged
         {
             if (SetField(ref isBusy, value))
             {
-                saveCommand.RaiseCanExecuteChanged();
-                resetCoordinatesCommand.RaiseCanExecuteChanged();
-                addRawPointCommand.RaiseCanExecuteChanged();
-                removeRawPointCommand.RaiseCanExecuteChanged();
-                addActiveObeliskCommand.RaiseCanExecuteChanged();
-                removeActiveObeliskCommand.RaiseCanExecuteChanged();
+                saveCommand.Refresh();
+                resetCoordinatesCommand.Refresh();
+                addRawPointCommand.Refresh();
+                removeRawPointCommand.Refresh();
+                addActiveObeliskCommand.Refresh();
+                removeActiveObeliskCommand.Refresh();
                 OnPropertyChanged(nameof(SaveButtonText));
             }
         }
@@ -231,7 +237,7 @@ public sealed class GuardianSurveyEditorViewModel : INotifyPropertyChanged
         {
             if (SetField(ref surfaceLatitude, value))
             {
-                resetCoordinatesCommand.RaiseCanExecuteChanged();
+                resetCoordinatesCommand.Refresh();
             }
         }
     }
@@ -243,7 +249,7 @@ public sealed class GuardianSurveyEditorViewModel : INotifyPropertyChanged
         {
             if (SetField(ref surfaceLongitude, value))
             {
-                resetCoordinatesCommand.RaiseCanExecuteChanged();
+                resetCoordinatesCommand.Refresh();
             }
         }
     }
@@ -512,7 +518,7 @@ public sealed class GuardianSurveyEditorViewModel : INotifyPropertyChanged
                     NotifySelectedPointStateChanged(selectionNameChanged: true);
                 }
                 OnPropertyChanged(nameof(HasSelectedActiveObelisk));
-                removeActiveObeliskCommand.RaiseCanExecuteChanged();
+                removeActiveObeliskCommand.Refresh();
             }
         }
     }
@@ -801,7 +807,7 @@ public sealed class GuardianSurveyEditorViewModel : INotifyPropertyChanged
         liveMeasurement = measurement;
         OnPropertyChanged(nameof(HasLiveMeasurement));
         OnPropertyChanged(nameof(LiveMeasurementText));
-        addRawPointCommand.RaiseCanExecuteChanged();
+        addRawPointCommand.Refresh();
     }
 
     private void ReloadPointsForSiteType(bool preserveDraft)
@@ -968,7 +974,7 @@ public sealed class GuardianSurveyEditorViewModel : INotifyPropertyChanged
             GuardianCommanderSiteSurvey previous = originalSurvey!;
             originalSurvey = saved;
             catalogMetadataDirty = false;
-            resetCoordinatesCommand.RaiseCanExecuteChanged();
+            resetCoordinatesCommand.Refresh();
             await surveySaved(previous, saved);
             StatusMessage = $"Saved Guardian survey to {Path.GetFileName(path)}.";
         }
@@ -1421,23 +1427,6 @@ public sealed class GuardianSurveyEditorViewModel : INotifyPropertyChanged
         return "NEW";
     }
 
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
     private void NotifySelectedPointStateChanged(bool selectionNameChanged)
     {
         OnPropertyChanged(nameof(HasSelectedPoint));
@@ -1451,30 +1440,7 @@ public sealed class GuardianSurveyEditorViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(SelectedPointName));
         }
 
-        removeRawPointCommand.RaiseCanExecuteChanged();
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
+        removeRawPointCommand.Refresh();
     }
 }
 

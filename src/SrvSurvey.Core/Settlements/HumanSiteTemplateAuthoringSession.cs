@@ -192,12 +192,6 @@ public sealed class HumanSiteTemplateAuthoringSession
         return building;
     }
 
-    public void DiscardPendingBuilding()
-    {
-        polygonPoints = null;
-        pendingBuildingPaths.Clear();
-    }
-
     public HumanSiteNamedPointOfInterest AddNamedPoint(
         string name,
         HumanSiteMapPoint offset,

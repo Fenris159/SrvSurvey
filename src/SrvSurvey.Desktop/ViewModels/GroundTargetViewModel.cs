@@ -1,6 +1,4 @@
-using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Windows.Input;
 using SrvSurvey.Core.Journal;
@@ -9,13 +7,13 @@ using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class GroundTargetViewModel : INotifyPropertyChanged
+public sealed class GroundTargetViewModel : WorkspaceObservable
 {
     private const string Unavailable = "—";
 
     private readonly GroundTargetSettingsStore settingsStore;
     private readonly GroundTargetState state;
-    private readonly AsyncCommand useCurrentLocationCommand;
+    private readonly WorkspaceAsyncCommand useCurrentLocationCommand;
     private string targetLatitude = "0";
     private string targetLongitude = "0";
     private string statusMessage;
@@ -51,14 +49,20 @@ public sealed class GroundTargetViewModel : INotifyPropertyChanged
                     ? $"Loaded the legacy ground target from " + System.IO.Path.GetFileName(loadResult.Path) + "."
                     : "No saved ground target is active."
             );
-        SetTargetCommand = new AsyncCommand(SetTargetAsync, () => true);
-        ClearTargetCommand = new AsyncCommand(ClearTargetAsync, () => state.IsActive);
-        useCurrentLocationCommand = new AsyncCommand(UseCurrentLocationAsync, () => state.CurrentLocation is not null);
+        SetTargetCommand = new WorkspaceAsyncCommand(SetTargetAsync, () => true, preventReentrancy: false);
+        ClearTargetCommand = new WorkspaceAsyncCommand(
+            ClearTargetAsync,
+            () => state.IsActive,
+            preventReentrancy: false
+        );
+        useCurrentLocationCommand = new WorkspaceAsyncCommand(
+            UseCurrentLocationAsync,
+            () => state.CurrentLocation is not null,
+            preventReentrancy: false
+        );
         UseCurrentLocationCommand = useCurrentLocationCommand;
         UpdateDisplay();
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public string TargetLatitude
     {
@@ -169,7 +173,7 @@ public sealed class GroundTargetViewModel : INotifyPropertyChanged
         this.status = status;
         state.UpdateStatus(status);
         isStatusEligible = IsOverlayStatusEligible(status, musicTrack);
-        useCurrentLocationCommand.RaiseCanExecuteChanged();
+        useCurrentLocationCommand.Refresh();
         UpdateDisplay();
         OnPropertyChanged(nameof(MotionStatus));
     }
@@ -384,7 +388,7 @@ public sealed class GroundTargetViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsTargetActive));
         OnPropertyChanged(nameof(TargetStatusLabel));
         OnPropertyChanged(nameof(ShouldShow));
-        ((AsyncCommand)ClearTargetCommand).RaiseCanExecuteChanged();
+        ((WorkspaceAsyncCommand)ClearTargetCommand).Refresh();
 
         GroundTargetSolution? solution = state.Solution;
         if (solution is null)
@@ -455,46 +459,6 @@ public sealed class GroundTargetViewModel : INotifyPropertyChanged
     private static string FormatDistance(double distance)
     {
         return distance >= 1_000 ? $"{distance / 1_000:N2} km" : $"{distance:N0} m";
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }
 

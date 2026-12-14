@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Mining;
 
@@ -1740,28 +1741,15 @@ public sealed class MineMapService : IDisposable
             return;
         }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(surveyGuidePath)!);
-        string temporary = surveyGuidePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            var progress = new SurveyGuideProgress(
-                guide.Phase,
-                guide.FrontierId,
-                guide.SystemAddress,
-                guide.BodyId,
-                guide.SurveyId,
-                guide.WaypointIndex
-            );
-            File.WriteAllText(temporary, JsonSerializer.Serialize(progress, JsonOptions));
-            File.Move(temporary, surveyGuidePath, true);
-        }
-        finally
-        {
-            if (File.Exists(temporary))
-            {
-                File.Delete(temporary);
-            }
-        }
+        var progress = new SurveyGuideProgress(
+            guide.Phase,
+            guide.FrontierId,
+            guide.SystemAddress,
+            guide.BodyId,
+            guide.SurveyId,
+            guide.WaypointIndex
+        );
+        AtomicFileWriter.WriteAllText(surveyGuidePath, JsonSerializer.Serialize(progress, JsonOptions));
     }
 
     private MineMapSurvey[] ReadSurveys() =>

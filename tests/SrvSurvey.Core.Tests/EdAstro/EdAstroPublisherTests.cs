@@ -35,6 +35,29 @@ public sealed class EdAstroPublisherTests
 
     /// <summary>Verifies wire envelope matches ed discovery with disclosed public fields and no credentials.</summary>
     [Fact]
+    public void OptOutBeforeFirstCaptureRevokesOtherInstancesConsent()
+    {
+        DirectoryInfo root = Directory.CreateTempSubdirectory();
+        try
+        {
+            using var first = new EdAstroPublisher("2.1.3", automaticProcessing: false, outboxDirectory: root.FullName);
+            using var second = new EdAstroPublisher(
+                "2.1.3",
+                automaticProcessing: false,
+                outboxDirectory: root.FullName
+            );
+            first.SetEnabled(true);
+            second.SetEnabled(false);
+            first.Apply(Request([Event()]));
+            Assert.Equal(0, first.PendingCount);
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
+    [Fact]
     public async Task WireEnvelopeMatchesEdDiscoveryWithDisclosedPublicFieldsAndNoCredentials()
     {
         using var fixture = new Fixture();

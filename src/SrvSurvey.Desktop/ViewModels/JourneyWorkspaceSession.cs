@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Journeys;
@@ -8,7 +7,7 @@ using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-internal sealed partial class JourneyWorkspaceSession : INotifyPropertyChanged
+internal sealed partial class JourneyWorkspaceSession : WorkspaceObservable
 {
     private const string Unavailable = "\u2014";
 
@@ -16,21 +15,21 @@ internal sealed partial class JourneyWorkspaceSession : INotifyPropertyChanged
     private readonly ISystemNoteStore noteStore;
     private readonly SystemNotesSettingsStore settingsStore;
     private readonly Func<string, string?> screenshotDirectoryProvider;
-    private readonly AsyncCommand openWorkspaceCommand;
-    private readonly AsyncCommand refreshCommand;
-    private readonly AsyncCommand newJourneyCommand;
-    private readonly AsyncCommand cancelNewJourneyCommand;
-    private readonly AsyncCommand findStartCommand;
-    private readonly AsyncCommand beginJourneyCommand;
-    private readonly AsyncCommand saveCommand;
-    private readonly AsyncCommand discardCommand;
-    private readonly AsyncCommand requestConcludeCommand;
-    private readonly AsyncCommand confirmConcludeCommand;
-    private readonly AsyncCommand cancelConcludeCommand;
-    private readonly AsyncCommand requestReprocessCommand;
-    private readonly AsyncCommand confirmReprocessCommand;
-    private readonly AsyncCommand cancelReprocessCommand;
-    private readonly AsyncCommand openImagesCommand;
+    private readonly WorkspaceAsyncCommand openWorkspaceCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand newJourneyCommand;
+    private readonly WorkspaceAsyncCommand cancelNewJourneyCommand;
+    private readonly WorkspaceAsyncCommand findStartCommand;
+    private readonly WorkspaceAsyncCommand beginJourneyCommand;
+    private readonly WorkspaceAsyncCommand saveCommand;
+    private readonly WorkspaceAsyncCommand discardCommand;
+    private readonly WorkspaceAsyncCommand requestConcludeCommand;
+    private readonly WorkspaceAsyncCommand confirmConcludeCommand;
+    private readonly WorkspaceAsyncCommand cancelConcludeCommand;
+    private readonly WorkspaceAsyncCommand requestReprocessCommand;
+    private readonly WorkspaceAsyncCommand confirmReprocessCommand;
+    private readonly WorkspaceAsyncCommand cancelReprocessCommand;
+    private readonly WorkspaceAsyncCommand openImagesCommand;
     private string? frontierId;
     private string? commanderName;
     private bool isOdyssey = true;
@@ -91,39 +90,70 @@ internal sealed partial class JourneyWorkspaceSession : INotifyPropertyChanged
             statusMessage = settings.Error ?? "The Journey preferences could not be loaded.";
         }
 
-        openWorkspaceCommand = new AsyncCommand(OpenWorkspaceAsync, CanOpenWorkspace);
-        refreshCommand = new AsyncCommand(RefreshAsync, () => HasProfileAndNotBusy() && !IsDirty);
-        newJourneyCommand = new AsyncCommand(
+        openWorkspaceCommand = new WorkspaceAsyncCommand(
+            OpenWorkspaceAsync,
+            CanOpenWorkspace,
+            preventReentrancy: false
+        );
+        refreshCommand = new WorkspaceAsyncCommand(
+            RefreshAsync,
+            () => HasProfileAndNotBusy() && !IsDirty,
+            preventReentrancy: false
+        );
+        newJourneyCommand = new WorkspaceAsyncCommand(
             StartNewJourneyAsync,
-            () => HasProfileAndNotBusy() && !HasListedActiveJourney && !IsDirty
+            () => HasProfileAndNotBusy() && !HasListedActiveJourney && !IsDirty,
+            preventReentrancy: false
         );
-        cancelNewJourneyCommand = new AsyncCommand(CancelNewJourneyAsync, CanCancelNewJourney);
-        findStartCommand = new AsyncCommand(FindStartAsync, CanFindStart);
-        beginJourneyCommand = new AsyncCommand(BeginJourneyAsync, CanBeginJourney);
-        saveCommand = new AsyncCommand(SaveAsync, () => IsDirty && !IsBusy && !notesLoading);
-        discardCommand = new AsyncCommand(
+        cancelNewJourneyCommand = new WorkspaceAsyncCommand(
+            CancelNewJourneyAsync,
+            CanCancelNewJourney,
+            preventReentrancy: false
+        );
+        findStartCommand = new WorkspaceAsyncCommand(FindStartAsync, CanFindStart, preventReentrancy: false);
+        beginJourneyCommand = new WorkspaceAsyncCommand(BeginJourneyAsync, CanBeginJourney, preventReentrancy: false);
+        saveCommand = new WorkspaceAsyncCommand(
+            SaveAsync,
+            () => IsDirty && !IsBusy && !notesLoading,
+            preventReentrancy: false
+        );
+        discardCommand = new WorkspaceAsyncCommand(
             DiscardAsync,
-            () => IsDirty && !IsBusy && systemNotes.CountUpdate?.IsPending != true
+            () => IsDirty && !IsBusy && systemNotes.CountUpdate?.IsPending != true,
+            preventReentrancy: false
         );
-        requestConcludeCommand = new AsyncCommand(RequestConcludeAsync, CanConclude);
-        confirmConcludeCommand = new AsyncCommand(ConfirmConcludeAsync, () => IsConcludePending && CanConclude());
-        cancelConcludeCommand = new AsyncCommand(CancelConcludeAsync, () => IsConcludePending && !IsBusy);
-        requestReprocessCommand = new AsyncCommand(
+        requestConcludeCommand = new WorkspaceAsyncCommand(RequestConcludeAsync, CanConclude, preventReentrancy: false);
+        confirmConcludeCommand = new WorkspaceAsyncCommand(
+            ConfirmConcludeAsync,
+            () => IsConcludePending && CanConclude(),
+            preventReentrancy: false
+        );
+        cancelConcludeCommand = new WorkspaceAsyncCommand(
+            CancelConcludeAsync,
+            () => IsConcludePending && !IsBusy,
+            preventReentrancy: false
+        );
+        requestReprocessCommand = new WorkspaceAsyncCommand(
             RequestReprocessAsync,
-            () => selectedDocument is not null && !IsDirty && !IsBusy
+            () => selectedDocument is not null && !IsDirty && !IsBusy,
+            preventReentrancy: false
         );
-        confirmReprocessCommand = new AsyncCommand(
+        confirmReprocessCommand = new WorkspaceAsyncCommand(
             ConfirmReprocessAsync,
-            () => IsReprocessPending && selectedDocument is not null && !IsBusy
+            () => IsReprocessPending && selectedDocument is not null && !IsBusy,
+            preventReentrancy: false
         );
-        cancelReprocessCommand = new AsyncCommand(CancelReprocessAsync, () => IsReprocessPending && !IsBusy);
-        openImagesCommand = new AsyncCommand(
+        cancelReprocessCommand = new WorkspaceAsyncCommand(
+            CancelReprocessAsync,
+            () => IsReprocessPending && !IsBusy,
+            preventReentrancy: false
+        );
+        openImagesCommand = new WorkspaceAsyncCommand(
             OpenImagesAsync,
-            () => HasImagesDirectory && directoryLauncher is not null
+            () => HasImagesDirectory && directoryLauncher is not null,
+            preventReentrancy: false
         );
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public bool HasProfile => !string.IsNullOrWhiteSpace(frontierId);
 
@@ -381,7 +411,7 @@ internal sealed partial class JourneyWorkspaceSession : INotifyPropertyChanged
         {
             if (SetField(ref newJourneyName, value ?? string.Empty))
             {
-                beginJourneyCommand.RaiseCanExecuteChanged();
+                beginJourneyCommand.Refresh();
             }
         }
     }
@@ -486,13 +516,13 @@ internal sealed partial class JourneyWorkspaceSession : INotifyPropertyChanged
     public void SetWorkspaceOpener(Func<Task<bool>>? opener)
     {
         workspaceOpener = opener;
-        openWorkspaceCommand.RaiseCanExecuteChanged();
+        openWorkspaceCommand.Refresh();
     }
 
     public void SetDirectoryLauncher(Func<DirectoryInfo, Task<bool>>? launcher)
     {
         directoryLauncher = launcher;
-        openImagesCommand.RaiseCanExecuteChanged();
+        openImagesCommand.Refresh();
     }
 
     internal void UpdateLocation(string? name, string? system, long? address)
@@ -1356,41 +1386,41 @@ internal sealed partial class JourneyWorkspaceSession : INotifyPropertyChanged
 
     private void RaiseDirtyState()
     {
-        clearUnavailableJourneyCommand?.RaiseCanExecuteChanged();
-        resumeJourneyCommand?.RaiseCanExecuteChanged();
+        clearUnavailableJourneyCommand?.Refresh();
+        resumeJourneyCommand?.Refresh();
         OnPropertyChanged(nameof(CanResumeJourney));
         OnPropertyChanged(nameof(IsDirty));
-        newJourneyCommand.RaiseCanExecuteChanged();
-        beginJourneyCommand.RaiseCanExecuteChanged();
-        refreshCommand.RaiseCanExecuteChanged();
-        saveCommand.RaiseCanExecuteChanged();
-        discardCommand.RaiseCanExecuteChanged();
-        requestConcludeCommand.RaiseCanExecuteChanged();
-        requestReprocessCommand.RaiseCanExecuteChanged();
+        newJourneyCommand.Refresh();
+        beginJourneyCommand.Refresh();
+        refreshCommand.Refresh();
+        saveCommand.Refresh();
+        discardCommand.Refresh();
+        requestConcludeCommand.Refresh();
+        requestReprocessCommand.Refresh();
         RaiseHistoryCommands();
     }
 
     private void RaiseCommands()
     {
         OnPropertyChanged(nameof(CanEditSystemNotes));
-        clearUnavailableJourneyCommand?.RaiseCanExecuteChanged();
-        resumeJourneyCommand?.RaiseCanExecuteChanged();
+        clearUnavailableJourneyCommand?.Refresh();
+        resumeJourneyCommand?.Refresh();
         OnPropertyChanged(nameof(CanResumeJourney));
-        openWorkspaceCommand.RaiseCanExecuteChanged();
-        refreshCommand.RaiseCanExecuteChanged();
-        newJourneyCommand.RaiseCanExecuteChanged();
-        cancelNewJourneyCommand.RaiseCanExecuteChanged();
-        findStartCommand.RaiseCanExecuteChanged();
-        beginJourneyCommand.RaiseCanExecuteChanged();
-        saveCommand.RaiseCanExecuteChanged();
-        discardCommand.RaiseCanExecuteChanged();
-        requestConcludeCommand.RaiseCanExecuteChanged();
-        confirmConcludeCommand.RaiseCanExecuteChanged();
-        cancelConcludeCommand.RaiseCanExecuteChanged();
-        requestReprocessCommand.RaiseCanExecuteChanged();
-        confirmReprocessCommand.RaiseCanExecuteChanged();
-        cancelReprocessCommand.RaiseCanExecuteChanged();
-        openImagesCommand.RaiseCanExecuteChanged();
+        openWorkspaceCommand.Refresh();
+        refreshCommand.Refresh();
+        newJourneyCommand.Refresh();
+        cancelNewJourneyCommand.Refresh();
+        findStartCommand.Refresh();
+        beginJourneyCommand.Refresh();
+        saveCommand.Refresh();
+        discardCommand.Refresh();
+        requestConcludeCommand.Refresh();
+        confirmConcludeCommand.Refresh();
+        cancelConcludeCommand.Refresh();
+        requestReprocessCommand.Refresh();
+        confirmReprocessCommand.Refresh();
+        cancelReprocessCommand.Refresh();
+        openImagesCommand.Refresh();
         RaiseHistoryCommands();
     }
 
@@ -1529,45 +1559,5 @@ internal sealed partial class JourneyWorkspaceSession : INotifyPropertyChanged
                 or InvalidOperationException
                 or ArgumentException
                 or HttpRequestException;
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }

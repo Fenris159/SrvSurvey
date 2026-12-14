@@ -12,19 +12,20 @@ public sealed class OverlayBehaviorSettingsStore
     }
 
     /// <summary>Loads this commander's overlay preferences, leaving window management enabled by default.</summary>
-    public OverlayBehaviorPreferences Load()
-    {
-        var settings = documentStore.Load()["OverlayBehavior"] as JsonObject;
-        return new OverlayBehaviorPreferences(
-            GetBoolean(settings, "KeepWhenGameLosesFocus", false),
-            GetBoolean(settings, "HideInDominatorSuit", false),
-            GetBoolean(settings, "HideInMaverickSuit", false),
-            GetBoolean(settings, "HideMultiGameCommanderOverlay", false),
-            GetPreferredMonitorId(settings),
-            GetBoolean(settings, "LockToMonitor", false),
-            GetBoolean(settings, "BypassWindowManagement", false)
-        );
-    }
+    public OverlayBehaviorPreferences Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, "OverlayBehavior");
+            return new OverlayBehaviorPreferences(
+                UiSettingsJson.GetBool(settings, "KeepWhenGameLosesFocus", false),
+                UiSettingsJson.GetBool(settings, "HideInDominatorSuit", false),
+                UiSettingsJson.GetBool(settings, "HideInMaverickSuit", false),
+                UiSettingsJson.GetBool(settings, "HideMultiGameCommanderOverlay", false),
+                UiSettingsJson.GetTrimmedString(settings, "PreferredMonitor"),
+                UiSettingsJson.GetBool(settings, "LockToMonitor", false),
+                UiSettingsJson.GetBool(settings, "BypassWindowManagement", false)
+            );
+        });
 
     /// <summary>Persists overlay preferences while preserving other settings in the shared document.</summary>
     public void Save(OverlayBehaviorPreferences preferences)
@@ -32,14 +33,7 @@ public sealed class OverlayBehaviorSettingsStore
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            var settings = root["OverlayBehavior"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["OverlayBehavior"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "OverlayBehavior");
             settings["KeepWhenGameLosesFocus"] = preferences.KeepWhenGameLosesFocus;
             settings["HideInDominatorSuit"] = preferences.HideInDominatorSuit;
             settings["HideInMaverickSuit"] = preferences.HideInMaverickSuit;
@@ -55,23 +49,6 @@ public sealed class OverlayBehaviorSettingsStore
                 settings["PreferredMonitor"] = preferences.PreferredMonitorId.Trim();
             }
         });
-    }
-
-    private static bool GetBoolean(JsonObject? settings, string propertyName, bool fallback)
-    {
-        return settings?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result)
-            ? result
-            : fallback;
-    }
-
-    private static string? GetPreferredMonitorId(JsonObject? settings)
-    {
-        return
-            settings?["PreferredMonitor"] is JsonValue value
-            && value.TryGetValue<string>(out string? result)
-            && !string.IsNullOrWhiteSpace(result)
-            ? result.Trim()
-            : null;
     }
 }
 

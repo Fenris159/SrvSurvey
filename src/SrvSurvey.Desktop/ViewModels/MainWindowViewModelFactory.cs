@@ -123,42 +123,6 @@ internal sealed class MainWindowViewModelStartup : IDisposable
     }
 }
 
-internal sealed class MainWindowViewModelStartupResource<T>(T resource, Action<Exception>? reportFailure = null)
-    : IDisposable
-    where T : class, IDisposable
-{
-    private T? ownedResource = resource ?? throw new ArgumentNullException(nameof(resource));
-
-    public T Transfer()
-    {
-        T result =
-            ownedResource ?? throw new InvalidOperationException("The startup resource was already transferred.");
-        ownedResource = null;
-        return result;
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            ownedResource?.Dispose();
-        }
-        catch (Exception exception)
-        {
-            try
-            {
-                reportFailure?.Invoke(exception);
-            }
-            catch
-            {
-                // Startup cleanup must preserve the original failure.
-            }
-        }
-
-        ownedResource = null;
-    }
-}
-
 internal sealed class MainWindowViewModelConstructionContext
 {
     public MainWindowFoundationInputs Foundation { get; init; } = new();
@@ -296,8 +260,8 @@ internal enum MainWindowViewModelConstructionCheckpoint
 
 internal sealed class MainWindowViewModelConstructionRollback(ApplicationLogService? applicationLogService)
 {
-    // Registration follows construction order so rollback is deterministic and
-    // releases later feature families before their dependencies.
+    // Registration follows construction order so rollback and shutdown are deterministic and
+    // release later feature families before their dependencies.
     private readonly Stack<Func<ValueTask>> cleanup = new();
 
     public void Add(Action action)
@@ -332,17 +296,11 @@ internal sealed class MainWindowViewModelConstructionRollback(ApplicationLogServ
         }
     }
 
-    public void Commit()
-    {
-        cleanup.Clear();
-    }
-
     public void Rollback()
     {
-        IReadOnlyList<Exception> failures = Task.Run(RollbackCoreAsync, CancellationToken.None)
-            .GetAwaiter()
-            .GetResult();
-        foreach (Exception? failure in failures)
+        List<Exception> failures = [];
+        Task.Run(() => DisposeAllAsync(failures), CancellationToken.None).GetAwaiter().GetResult();
+        foreach (Exception failure in failures)
         {
             try
             {
@@ -355,9 +313,8 @@ internal sealed class MainWindowViewModelConstructionRollback(ApplicationLogServ
         }
     }
 
-    private async Task<IReadOnlyList<Exception>> RollbackCoreAsync()
+    public async Task DisposeAllAsync(List<Exception> failures)
     {
-        List<Exception> failures = [];
         while (cleanup.TryPop(out Func<ValueTask>? action))
         {
             try
@@ -369,36 +326,5 @@ internal sealed class MainWindowViewModelConstructionRollback(ApplicationLogServ
                 failures.Add(exception);
             }
         }
-
-        return failures;
-    }
-}
-
-internal sealed class MainWindowViewModelConstructionOwnership<T>(T? initialResource) : IDisposable
-    where T : class, IDisposable
-{
-    private T? ownedResource = initialResource;
-
-    public void Own(T candidateResource)
-    {
-        ArgumentNullException.ThrowIfNull(candidateResource);
-        if (ownedResource is not null && !ReferenceEquals(ownedResource, candidateResource))
-        {
-            throw new InvalidOperationException("Construction ownership cannot replace an owned resource.");
-        }
-
-        ownedResource = candidateResource;
-    }
-
-    public void Transfer()
-    {
-        ownedResource = null;
-    }
-
-    public void Dispose()
-    {
-        T? disposingResource = ownedResource;
-        ownedResource = null;
-        disposingResource?.Dispose();
     }
 }

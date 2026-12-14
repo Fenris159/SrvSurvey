@@ -18,6 +18,9 @@ internal sealed record PassiveOverlayWindowDefinition(
     /// <summary>Runs before each poll; a reconciliation it requests replaces that poll's own pass.</summary>
     public Action? Tick { get; init; }
 
+    /// <summary>When set alongside <see cref="Tick"/>, polls only while this predicate returns true or the panel is active.</summary>
+    public Func<bool>? ShouldTick { get; init; }
+
     /// <summary>Runs before the window is created; returning false abandons this opening.</summary>
     public Func<bool>? BeginPresentation { get; init; }
 
@@ -89,7 +92,8 @@ internal sealed class HostedOverlayPlacement
             definition.PlotterName,
             Screen.Scaling,
             viewport.Height,
-            viewport.Width
+            viewport.Width,
+            applyScale: !definition.ApplyLayoutTheme
         );
     }
 
@@ -201,6 +205,9 @@ internal sealed class HostedOverlayWindow : IDisposable
     private bool isPresenting;
     private bool isVisible;
     private bool preparationFailureReported;
+    private bool timerRunning;
+    private int placementRevision;
+    private PlacementCacheKey? lastPlacementKey;
 
     /// <summary>Initializes one panel host with its tracker, native platform, timer, and layout dependencies.</summary>
     public HostedOverlayWindow(
@@ -259,10 +266,15 @@ internal sealed class HostedOverlayWindow : IDisposable
         try
         {
             timer.Tick += OnTimerTick;
-            timer.Start();
+            if (ShouldRunTimer())
+            {
+                timer.Start();
+                timerRunning = true;
+            }
         }
         catch
         {
+            timerRunning = false;
             try
             {
                 timer.Tick -= OnTimerTick;
@@ -278,6 +290,7 @@ internal sealed class HostedOverlayWindow : IDisposable
             throw;
         }
         windowRegistry.VrPresentationChanged += OnVrPresentationChanged;
+        overlayLayout.Changed += OnOverlayLayoutChanged;
     }
 
     public event EventHandler? VisibilityChanged;
@@ -300,6 +313,10 @@ internal sealed class HostedOverlayWindow : IDisposable
         }
 
         this.wantsWindow = wantsWindow;
+        if (definition.Placement is not null)
+        {
+            Interlocked.Increment(ref placementRevision);
+        }
         if (!wantsWindow)
         {
             Interlocked.Exchange(ref failureResetRequested, 1);
@@ -332,7 +349,10 @@ internal sealed class HostedOverlayWindow : IDisposable
         }
 
         disposed = true;
+        timerRunning = false;
+        lastPlacementKey = null;
         windowRegistry.VrPresentationChanged -= OnVrPresentationChanged;
+        overlayLayout.Changed -= OnOverlayLayoutChanged;
         Exception? disposalFailure = null;
         Release(() => timer.Stop(), ref disposalFailure);
         Release(() => timer.Tick -= OnTimerTick, ref disposalFailure);
@@ -409,6 +429,10 @@ internal sealed class HostedOverlayWindow : IDisposable
         {
             ReconcileOnUiThread();
         }
+        else
+        {
+            UpdateTimerState();
+        }
     }
 
     private void RunPostedReconciliation()
@@ -468,6 +492,54 @@ internal sealed class HostedOverlayWindow : IDisposable
         }
     }
 
+    private bool HasActiveWindow =>
+        offscreenPresentation is not null ? offscreenPresentation.Window is not null : window is not null;
+
+    private bool HasActiveTick => definition.Tick is not null && (definition.ShouldTick?.Invoke() ?? true);
+
+    private bool ShouldRunTimer()
+    {
+        if (disposed || Health == OverlayHostHealth.Faulted)
+        {
+            return false;
+        }
+
+        if (HasActiveTick)
+        {
+            return true;
+        }
+
+        if (
+            Health == OverlayHostHealth.Unsupported
+            || (Health == OverlayHostHealth.PassivePreparationFailed && !definition.RetryPassivePreparationOnPoll)
+        )
+        {
+            return false;
+        }
+
+        return wantsWindow || HasActiveWindow;
+    }
+
+    private void UpdateTimerState()
+    {
+        bool shouldRun = ShouldRunTimer();
+        if (shouldRun == timerRunning)
+        {
+            return;
+        }
+
+        if (shouldRun)
+        {
+            timer.Start();
+            timerRunning = true;
+        }
+        else
+        {
+            timerRunning = false;
+            timer.Stop();
+        }
+    }
+
     private void ReconcileCore()
     {
         if (Interlocked.Exchange(ref failureResetRequested, 0) != 0)
@@ -487,6 +559,15 @@ internal sealed class HostedOverlayWindow : IDisposable
                     or OverlayHostHealth.Faulted
         )
         {
+            UpdateTimerState();
+            return;
+        }
+
+        if (!wantsWindow && !HasActiveWindow)
+        {
+            EndPresentation();
+            SetVisible(false);
+            UpdateTimerState();
             return;
         }
 
@@ -494,6 +575,7 @@ internal sealed class HostedOverlayWindow : IDisposable
         if (offscreenPresentation is not null)
         {
             ReconcileOffscreenPresentation();
+            UpdateTimerState();
             return;
         }
 
@@ -512,12 +594,8 @@ internal sealed class HostedOverlayWindow : IDisposable
                     platform.Capabilities.StatusText
                 )
             );
-            if (definition.Tick is null)
-            {
-                timer.Stop();
-            }
-
             CloseWindow();
+            UpdateTimerState();
             return;
         }
 
@@ -525,6 +603,7 @@ internal sealed class HostedOverlayWindow : IDisposable
         if (!wantsWindow || !IsGameWindowEligible(gameWindow))
         {
             CloseWindow();
+            UpdateTimerState();
             return;
         }
 
@@ -532,10 +611,12 @@ internal sealed class HostedOverlayWindow : IDisposable
         {
             PositionWindow(window, gameWindow.ClientBounds);
             SetVisible(window.IsVisible);
+            UpdateTimerState();
             return;
         }
 
         OpenWindow();
+        UpdateTimerState();
     }
 
     /// <summary>Creates the panel and owns its presentation, measurement and screen-change subscriptions.</summary>
@@ -556,6 +637,7 @@ internal sealed class HostedOverlayWindow : IDisposable
 
         definition.ConfigureWindow?.Invoke(overlay);
         contentPlacementReady = false;
+        lastPlacementKey = null;
         overlay.Opened += OnWindowOpened;
         overlay.Closed += OnWindowClosed;
         overlay.SizeChanged += OnWindowSizeChanged;
@@ -582,6 +664,11 @@ internal sealed class HostedOverlayWindow : IDisposable
     }
 
     private void OnVrPresentationChanged(object? sender, EventArgs eventArgs) => ReconcileOnUiThread();
+
+    private void OnOverlayLayoutChanged(object? sender, EventArgs eventArgs)
+    {
+        Interlocked.Increment(ref placementRevision);
+    }
 
     private void ReconcileOffscreenPresentation()
     {
@@ -650,6 +737,7 @@ internal sealed class HostedOverlayWindow : IDisposable
         if (!disposed && ReferenceEquals(window, opened))
         {
             contentPlacementReady = true;
+            lastPlacementKey = null;
             ReconcileOnUiThread();
         }
     }
@@ -667,8 +755,10 @@ internal sealed class HostedOverlayWindow : IDisposable
         closed.Opened -= OnWindowOpened;
         closed.Closed -= OnWindowClosed;
         window = null;
+        lastPlacementKey = null;
         EndPresentation();
         SetVisible(false);
+        UpdateTimerState();
     }
 
     /// <summary>Repositions measured content immediately, using the existing reconciliation guard.</summary>
@@ -676,6 +766,7 @@ internal sealed class HostedOverlayWindow : IDisposable
     {
         if (isVisible && ReferenceEquals(sender, window))
         {
+            lastPlacementKey = null;
             // Bounds may still describe the previous layout during SizeChanged.
             // Reuse the posted reconciliation path after measurement completes.
             lock (reconciliationGate)
@@ -694,6 +785,7 @@ internal sealed class HostedOverlayWindow : IDisposable
     private void OnScreensChanged(object? sender, EventArgs eventArgs)
     {
         contentPlacement.Reset();
+        lastPlacementKey = null;
         ReconcileOnUiThread();
     }
 
@@ -709,11 +801,8 @@ internal sealed class HostedOverlayWindow : IDisposable
     {
         if (ManagedOverlayWindowDragSession.IsDragging(target) || windowRegistry.IsCombinedDragging(target))
         {
+            lastPlacementKey = null;
             return;
-        }
-        if (definition.ApplyLayoutTheme)
-        {
-            OverlayThemeResources.ApplyOpacity(target, overlayLayout, definition.PlotterName);
         }
         Screen? screen = target.Screens.ScreenFromBounds(gameBounds) ?? target.Screens.Primary;
         if (screen is null)
@@ -721,14 +810,31 @@ internal sealed class HostedOverlayWindow : IDisposable
             return;
         }
 
+        Control? presentationRoot = OverlayThemeResources.GetPresentationRoot(target);
+        RegisteredOverlayWindow? registered = windowRegistry.TryGetRegistration(target);
+        PlacementCacheKey cacheKey = CreatePlacementCacheKey(target, screen, gameBounds, presentationRoot, registered);
+        if (
+            lastPlacementKey == cacheKey
+            && target.IsMeasureValid
+            && target.IsArrangeValid
+            && (presentationRoot is null || (presentationRoot.IsMeasureValid && presentationRoot.IsArrangeValid))
+        )
+        {
+            return;
+        }
+
+        if (definition.ApplyLayoutTheme)
+        {
+            OverlayThemeResources.ApplyOpacity(target, overlayLayout, definition.PlotterName, screen.Scaling);
+        }
+
         var placement = new HostedOverlayPlacement(target, screen, gameBounds, overlayLayout, definition);
         PixelPoint position = definition.Placement?.Invoke(placement) ?? placement.GetPosition(placement.PrepareSize());
         if (definition.RequiresLayoutCatalog && contentPlacementReady)
         {
-            RegisteredOverlayWindow registered =
-                windowRegistry.Snapshot().FirstOrDefault(entry => ReferenceEquals(entry.Window, target))
-                ?? new RegisteredOverlayWindow(target, definition.PlotterName);
-            PixelSize size = OverlayWindowMetrics.GetPixelSize(registered);
+            RegisteredOverlayWindow metricsTarget =
+                registered ?? new RegisteredOverlayWindow(target, definition.PlotterName);
+            PixelSize size = OverlayWindowMetrics.GetPixelSize(metricsTarget);
             PixelRect monitor = OverlayContentPlacement.GetMonitorBounds(target, position, size, gameBounds);
             PixelRect? viewport = constrainToGameBounds ? gameBounds : null;
             if (placement.VisibleBounds is { } safeBounds)
@@ -742,14 +848,37 @@ internal sealed class HostedOverlayWindow : IDisposable
                 gameBounds,
                 overlayLayout.Placements.GetValueOrDefault(definition.PlotterName),
                 viewport,
-                followPlacementAnchors: OverlayThemeResources.GetPresentationRoot(target)
-                    is IOverlayPanelSizePolicy { FollowPlacementAnchors: true }
+                followPlacementAnchors: presentationRoot is IOverlayPanelSizePolicy { FollowPlacementAnchors: true }
             );
         }
         if (target.Position != position)
         {
             target.Position = position;
         }
+
+        lastPlacementKey = CreatePlacementCacheKey(target, screen, gameBounds, presentationRoot, registered);
+    }
+
+    private PlacementCacheKey CreatePlacementCacheKey(
+        Window target,
+        Screen screen,
+        PixelRect gameBounds,
+        Control? presentationRoot,
+        RegisteredOverlayWindow? registered
+    )
+    {
+        return new PlacementCacheKey(
+            gameBounds,
+            screen.Scaling,
+            screen.WorkingArea,
+            target.Bounds,
+            presentationRoot?.Bounds ?? default,
+            registered?.PresentationVisual?.Bounds ?? default,
+            target.Position,
+            OverlayThemeResources.GetPresentationScaling(target, screen.Scaling),
+            Volatile.Read(ref placementRevision),
+            contentPlacementReady
+        );
     }
 
     /// <summary>Closes the current presentation and detaches its native lifecycle subscriptions.</summary>
@@ -770,6 +899,7 @@ internal sealed class HostedOverlayWindow : IDisposable
         }
 
         window = null;
+        lastPlacementKey = null;
         closing.Opened -= OnWindowOpened;
         closing.Closed -= OnWindowClosed;
         closing.SizeChanged -= OnWindowSizeChanged;
@@ -807,6 +937,7 @@ internal sealed class HostedOverlayWindow : IDisposable
         try
         {
             CloseWindow();
+            UpdateTimerState();
         }
         catch
         {
@@ -829,4 +960,17 @@ internal sealed class HostedOverlayWindow : IDisposable
             // Diagnostics must not destabilize the lifecycle being reported.
         }
     }
+
+    private readonly record struct PlacementCacheKey(
+        PixelRect GameBounds,
+        double ScreenScaling,
+        PixelRect WorkingArea,
+        Rect WindowBounds,
+        Rect ContentBounds,
+        Rect PresentationVisualBounds,
+        PixelPoint WindowPosition,
+        double RenderScaling,
+        int LayoutRevision,
+        bool ContentPlacementReady
+    );
 }

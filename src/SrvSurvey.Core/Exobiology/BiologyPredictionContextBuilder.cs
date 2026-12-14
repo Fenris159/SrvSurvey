@@ -19,25 +19,35 @@ public static class BiologyPredictionContextBuilder
     )
     {
         ArgumentNullException.ThrowIfNull(system);
-        SystemScanBodySnapshot? body = system.Bodies.FirstOrDefault(candidate => candidate.BodyId == bodyId);
-        if (body is null || body.Kind != SystemBodyKind.LandablePlanet || body.Parents.Count == 0)
+        var bodiesById = new Dictionary<int, SystemScanBodySnapshot>(system.Bodies.Count);
+        SystemScanBodySnapshot? primaryStar = null;
+        for (int i = 0; i < system.Bodies.Count; i++)
+        {
+            SystemScanBodySnapshot candidate = system.Bodies[i];
+            bodiesById.TryAdd(candidate.BodyId, candidate);
+            if (primaryStar is null && IsMainStar(candidate))
+            {
+                primaryStar = candidate;
+            }
+        }
+
+        if (
+            !bodiesById.TryGetValue(bodyId, out SystemScanBodySnapshot? body)
+            || body.Kind != SystemBodyKind.LandablePlanet
+            || body.Parents.Count == 0
+        )
         {
             return null;
         }
 
-        SystemScanBodySnapshot[] parentStars = GetParentStars(system.Bodies, body);
-        var brightestStar = parentStars
-            .Select(star => new { Star = star, Brightness = GetRelativeBrightness(system.Bodies, body, star) })
-            .Where(candidate => candidate.Brightness > 0)
-            .OrderByDescending(candidate => candidate.Brightness)
-            .ThenBy(candidate => candidate.Star.BodyId)
-            .FirstOrDefault();
-        if (brightestStar is null || FlattenStarType(brightestStar.Star.StarClass) is not { } starType)
+        SystemScanBodySnapshot[] parentStars = GetParentStars(system.Bodies, bodiesById, body);
+        SystemScanBodySnapshot[] bodyParents = GetParentBodies(bodiesById, body);
+        SystemScanBodySnapshot? brightestStar = SelectBrightestStar(parentStars, bodyParents, bodiesById, body);
+        if (brightestStar is null || FlattenStarType(brightestStar.StarClass) is not { } starType)
         {
             return null;
         }
 
-        SystemScanBodySnapshot? primaryStar = system.Bodies.FirstOrDefault(IsMainStar);
         GalacticCoordinate? position = system.StarPosition;
         nebulaCatalog ??= DefaultNebulaCatalog.Value;
         var context = new BiologyPredictionContext
@@ -143,6 +153,7 @@ public static class BiologyPredictionContextBuilder
 
     private static SystemScanBodySnapshot[] GetParentStars(
         IReadOnlyList<SystemScanBodySnapshot> bodies,
+        Dictionary<int, SystemScanBodySnapshot> bodiesById,
         SystemScanBodySnapshot body
     )
     {
@@ -151,29 +162,40 @@ public static class BiologyPredictionContextBuilder
         {
             if (parent.Kind == SystemBodyParentKind.Star)
             {
-                SystemScanBodySnapshot? star = bodies.FirstOrDefault(candidate =>
-                    candidate.BodyId == parent.BodyId && candidate.Kind == SystemBodyKind.Star
-                );
-                if (star is not null)
+                if (
+                    bodiesById.TryGetValue(parent.BodyId, out SystemScanBodySnapshot? star)
+                    && star.Kind == SystemBodyKind.Star
+                )
                 {
                     result.TryAdd(star.BodyId, star);
                 }
             }
             else if (parent.Kind == SystemBodyParentKind.Null)
             {
-                foreach (
-                    SystemScanBodySnapshot? star in bodies.Where(candidate =>
-                        candidate.Kind == SystemBodyKind.Star
-                        && (candidate.BodyId == parent.BodyId || HasBarycentreParent(candidate, parent.BodyId))
-                    )
-                )
-                {
-                    result.TryAdd(star.BodyId, star);
-                }
+                AddBarycentreParentStars(bodies, parent.BodyId, result);
             }
         }
 
         return result.Values.ToArray();
+    }
+
+    private static void AddBarycentreParentStars(
+        IReadOnlyList<SystemScanBodySnapshot> bodies,
+        int parentBodyId,
+        Dictionary<int, SystemScanBodySnapshot> result
+    )
+    {
+        for (int i = 0; i < bodies.Count; i++)
+        {
+            SystemScanBodySnapshot candidate = bodies[i];
+            if (
+                candidate.Kind == SystemBodyKind.Star
+                && (candidate.BodyId == parentBodyId || HasBarycentreParent(candidate, parentBodyId))
+            )
+            {
+                result.TryAdd(candidate.BodyId, candidate);
+            }
+        }
     }
 
     private static bool HasBarycentreParent(SystemScanBodySnapshot body, int targetBodyId)
@@ -194,33 +216,86 @@ public static class BiologyPredictionContextBuilder
         return false;
     }
 
+    private static SystemScanBodySnapshot? SelectBrightestStar(
+        SystemScanBodySnapshot[] parentStars,
+        SystemScanBodySnapshot[] bodyParents,
+        Dictionary<int, SystemScanBodySnapshot> bodiesById,
+        SystemScanBodySnapshot body
+    )
+    {
+        SystemScanBodySnapshot? brightestStar = null;
+        double highestBrightness = 0;
+        for (int i = 0; i < parentStars.Length; i++)
+        {
+            SystemScanBodySnapshot star = parentStars[i];
+            double brightness = GetRelativeBrightness(bodyParents, bodiesById, body, star);
+            if (brightness <= 0)
+            {
+                continue;
+            }
+
+            int comparison = brightness.CompareTo(highestBrightness);
+            if (brightestStar is null || comparison > 0 || (comparison == 0 && star.BodyId < brightestStar.BodyId))
+            {
+                brightestStar = star;
+                highestBrightness = brightness;
+            }
+        }
+
+        return brightestStar;
+    }
+
     private static double GetRelativeBrightness(
-        IReadOnlyList<SystemScanBodySnapshot> bodies,
+        IReadOnlyList<SystemScanBodySnapshot> bodyParents,
+        Dictionary<int, SystemScanBodySnapshot> bodiesById,
         SystemScanBodySnapshot body,
         SystemScanBodySnapshot star
     )
     {
-        SystemScanBodySnapshot? commonParent = GetParentBodies(bodies, body)
-            .FirstOrDefault(parent =>
-                parent.BodyId == star.BodyId
-                || GetParentBodies(bodies, star).Any(starParent => starParent.BodyId == parent.BodyId)
-            );
-        double bodyDistance = GetSquaredPathDistance(bodies, body, commonParent);
-        double starDistance = GetSquaredPathDistance(bodies, star, commonParent);
+        SystemScanBodySnapshot[] starParents = GetParentBodies(bodiesById, star);
+        SystemScanBodySnapshot? commonParent = FindCommonParent(bodyParents, star.BodyId, starParents);
+        double bodyDistance = GetSquaredPathDistance(body, bodyParents, commonParent);
+        double starDistance = GetSquaredPathDistance(star, starParents, commonParent);
         double distance = Math.Sqrt(bodyDistance + starDistance);
         if (distance <= 0 || star.RadiusMeters <= 0 || star.SurfaceTemperature <= 0)
         {
             return 0;
         }
 
-        double temperatureSquared = Math.Pow(star.SurfaceTemperature, 2);
+        double temperatureSquared = star.SurfaceTemperature * star.SurfaceTemperature;
         double relativeRadiance = star.RadiusMeters * temperatureSquared / distance;
-        return Math.Pow(relativeRadiance, 2);
+        return relativeRadiance * relativeRadiance;
+    }
+
+    private static SystemScanBodySnapshot? FindCommonParent(
+        IReadOnlyList<SystemScanBodySnapshot> bodyParents,
+        int starBodyId,
+        SystemScanBodySnapshot[] starParents
+    )
+    {
+        for (int i = 0; i < bodyParents.Count; i++)
+        {
+            SystemScanBodySnapshot parent = bodyParents[i];
+            if (parent.BodyId == starBodyId)
+            {
+                return parent;
+            }
+
+            for (int j = 0; j < starParents.Length; j++)
+            {
+                if (starParents[j].BodyId == parent.BodyId)
+                {
+                    return parent;
+                }
+            }
+        }
+
+        return null;
     }
 
     private static double GetSquaredPathDistance(
-        IReadOnlyList<SystemScanBodySnapshot> bodies,
         SystemScanBodySnapshot body,
+        IReadOnlyList<SystemScanBodySnapshot> parents,
         SystemScanBodySnapshot? target
     )
     {
@@ -229,30 +304,41 @@ public static class BiologyPredictionContextBuilder
             return 0;
         }
 
-        double distance = Math.Pow(body.SemiMajorAxis, 2);
-        foreach (SystemScanBodySnapshot parent in GetParentBodies(bodies, body))
+        double distance = body.SemiMajorAxis * body.SemiMajorAxis;
+        for (int i = 0; i < parents.Count; i++)
         {
+            SystemScanBodySnapshot parent = parents[i];
             if (parent.BodyId == target?.BodyId)
             {
                 return distance;
             }
 
-            distance += Math.Pow(parent.SemiMajorAxis, 2);
+            distance += parent.SemiMajorAxis * parent.SemiMajorAxis;
         }
 
         return distance;
     }
 
     private static SystemScanBodySnapshot[] GetParentBodies(
-        IReadOnlyList<SystemScanBodySnapshot> bodies,
+        Dictionary<int, SystemScanBodySnapshot> bodiesById,
         SystemScanBodySnapshot body
     )
     {
-        return body
-            .Parents.Select(parent => bodies.FirstOrDefault(candidate => candidate.BodyId == parent.BodyId))
-            .Where(parent => parent is not null)
-            .Cast<SystemScanBodySnapshot>()
-            .ToArray();
+        if (body.Parents.Count == 0)
+        {
+            return [];
+        }
+
+        var result = new List<SystemScanBodySnapshot>(body.Parents.Count);
+        for (int i = 0; i < body.Parents.Count; i++)
+        {
+            if (bodiesById.TryGetValue(body.Parents[i].BodyId, out SystemScanBodySnapshot? parent))
+            {
+                result.Add(parent);
+            }
+        }
+
+        return result.ToArray();
     }
 
     private static bool IsMainStar(SystemScanBodySnapshot body)

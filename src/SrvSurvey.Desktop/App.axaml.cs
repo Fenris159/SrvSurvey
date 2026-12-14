@@ -17,11 +17,6 @@ public sealed partial class App : Application
     private static int developerToolsAttached;
 #endif
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "CodeQuality",
-        "S4487:Unread private fields should be removed",
-        Justification = "The Avalonia adapter retains the runtime for the desktop application lifetime."
-    )]
     private DesktopRuntime? desktopRuntime;
 
     public override void Initialize()
@@ -52,9 +47,10 @@ public sealed partial class App : Application
     private async Task StartDesktopAsync(IClassicDesktopStyleApplicationLifetime desktop)
     {
         SrvSurvey.Desktop.ProfileSync.ProfileSyncService? profileSync = null;
+        ApplicationInstanceManager? instanceManager = null;
         try
         {
-            ApplicationStartupInstanceDecision startupDecision = await EvaluateStartupAsync(desktop)
+            (ApplicationStartupInstanceDecision startupDecision, instanceManager) = await EvaluateStartupAsync(desktop)
                 .ConfigureAwait(false);
             if (startupDecision == ApplicationStartupInstanceDecision.Exit)
             {
@@ -81,11 +77,22 @@ public sealed partial class App : Application
             // Instance scanning resumes off the UI thread; Avalonia window construction must not.
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                string language = SrvSurvey.Desktop.Configuration.LocalizationSettingsStore.ResolveCurrent(
-                    Program.StartupContext?.AppDataPaths ?? AppDataPaths.ResolveCurrent()
+                string language = SrvSurvey.Desktop.Localization.LocalizationCatalog.NormalizeLanguage(
+                    SrvSurvey.Desktop.Configuration.LocalizationSettingsStore.ResolveCurrent(
+                        Program.StartupContext?.AppDataPaths ?? AppDataPaths.ResolveCurrent()
+                    )
                 );
-                SrvSurvey.Desktop.Localization.LocalizationCatalog.Initialize(language);
-                SrvSurvey.Desktop.Localization.LocalizationCatalog.ApplyCulture(language);
+                if (
+                    !string.Equals(
+                        language,
+                        SrvSurvey.Desktop.Localization.LocalizationCatalog.CurrentLanguage,
+                        StringComparison.Ordinal
+                    )
+                )
+                {
+                    SrvSurvey.Desktop.Localization.LocalizationCatalog.Initialize(language);
+                    SrvSurvey.Desktop.Localization.LocalizationCatalog.ApplyCulture(language);
+                }
                 desktopRuntime = DesktopRuntime.Start(
                     this,
                     desktop,
@@ -93,6 +100,7 @@ public sealed partial class App : Application
                     {
                         AppDataPathsOverride = Program.StartupContext?.AppDataPaths,
                         ProfileSyncService = profileSync,
+                        ApplicationInstanceManager = instanceManager,
                         DiagnosticReplay = Program.StartupContext?.DiagnosticReplay,
                         BringMainWindowToFront =
                             startupDecision == ApplicationStartupInstanceDecision.ReplacedExisting
@@ -119,6 +127,10 @@ public sealed partial class App : Application
             if (desktopRuntime is null)
             {
                 profileSync?.Dispose();
+                if (instanceManager is not null)
+                {
+                    await instanceManager.DisposeAsync().ConfigureAwait(false);
+                }
             }
         }
     }
@@ -171,9 +183,10 @@ public sealed partial class App : Application
         await Dispatcher.UIThread.InvokeAsync(() => desktop.Shutdown(exitCode));
     }
 
-    private static async Task<ApplicationStartupInstanceDecision> EvaluateStartupAsync(
-        IClassicDesktopStyleApplicationLifetime desktop
-    )
+    private async Task<(
+        ApplicationStartupInstanceDecision Decision,
+        ApplicationInstanceManager? InstanceManager
+    )> EvaluateStartupAsync(IClassicDesktopStyleApplicationLifetime desktop)
     {
         if (
             ApplicationUpdateBootstrap.ShouldBypassStartupInstanceGate(
@@ -182,22 +195,42 @@ public sealed partial class App : Application
             )
         )
         {
-            return ApplicationStartupInstanceDecision.Continue;
+            return (ApplicationStartupInstanceDecision.Continue, null);
         }
 
         AppDataPaths appDataPaths = Program.StartupContext?.AppDataPaths ?? AppDataPaths.ResolveCurrent();
-        await using var manager = new ApplicationInstanceManager(
+        var manager = new ApplicationInstanceManager(
             appDataPaths.DataDirectory,
-            () => RequestStartupShutdownAsync(desktop),
+            () => RequestInstanceShutdownAsync(desktop),
             message => Program.ApplicationLog?.Append(message)
         );
-        var gate = new ApplicationStartupInstanceGate(manager);
-        return await gate.EvaluateAsync(
-            concurrentInstanceAuthorized: false,
-            (scan, closeOtherInstances, cancellationToken) =>
-                ShowExistingInstancePromptAsync(desktop, scan, closeOtherInstances, cancellationToken)
-        );
+        try
+        {
+            var gate = new ApplicationStartupInstanceGate(manager);
+            ApplicationStartupInstanceDecision decision = await gate.EvaluateAsync(
+                concurrentInstanceAuthorized: false,
+                (scan, closeOtherInstances, cancellationToken) =>
+                    ShowExistingInstancePromptAsync(desktop, scan, closeOtherInstances, cancellationToken)
+            );
+            if (decision == ApplicationStartupInstanceDecision.Exit)
+            {
+                await manager.DisposeAsync().ConfigureAwait(false);
+                return (decision, null);
+            }
+
+            return (decision, manager);
+        }
+        catch
+        {
+            await manager.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
     }
+
+    private Task RequestInstanceShutdownAsync(IClassicDesktopStyleApplicationLifetime desktop) =>
+        desktopRuntime is { } runtime
+            ? runtime.RequestRemoteInstanceShutdownAsync()
+            : RequestStartupShutdownAsync(desktop);
 
     private static async Task<bool> ShowExistingInstancePromptAsync(
         IClassicDesktopStyleApplicationLifetime desktop,

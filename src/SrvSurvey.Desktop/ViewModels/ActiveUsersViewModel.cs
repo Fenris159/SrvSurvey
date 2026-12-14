@@ -31,7 +31,7 @@ public sealed class ActiveUsersViewModel : WorkspaceObservable, IAsyncDisposable
     /// <summary>Starts a daily background refresh once a commander is known, including sessions spanning midnight.</summary>
     internal void SessionLoaded(bool hasCommander)
     {
-        if (!hasCommander || !enabled || disposed)
+        if (!hasCommander || !enabled || Volatile.Read(ref disposed))
         {
             return;
         }
@@ -44,26 +44,27 @@ public sealed class ActiveUsersViewModel : WorkspaceObservable, IAsyncDisposable
         PendingRefresh = RefreshAsync();
     }
 
-    /// <summary>Loads the daily count off the UI thread and publishes it through normal property notifications.</summary>
+    /// <summary>Loads the daily count off the UI thread and resumes on the caller's synchronization context to publish it.</summary>
     private async Task RefreshAsync()
     {
-        long? result = await Task.Run(() => client.RefreshAsync(lifetime.Token), CancellationToken.None)
-            .ConfigureAwait(false);
-        if (!disposed)
+        long? result = await Task.Run(() => client.RefreshAsync(lifetime.Token), CancellationToken.None);
+        if (Volatile.Read(ref disposed))
         {
-            count = result;
-            Changed(nameof(CountText));
+            return;
         }
+
+        count = result;
+        Changed(nameof(CountText));
     }
 
     /// <summary>Cancels and observes pending network work before releasing owned resources.</summary>
     public async ValueTask DisposeAsync()
     {
-        if (disposed)
+        if (Volatile.Read(ref disposed))
         {
             return;
         }
-        disposed = true;
+        Volatile.Write(ref disposed, true);
         await lifetime.CancelAsync().ConfigureAwait(false);
         await PendingRefresh.ConfigureAwait(false);
         client.Dispose();

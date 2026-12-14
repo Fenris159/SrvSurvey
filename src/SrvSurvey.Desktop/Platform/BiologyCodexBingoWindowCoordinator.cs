@@ -8,7 +8,7 @@ public sealed class BiologyCodexBingoWindowCoordinator : IDisposable
     private readonly BiologyCodexBingoViewModel viewModel;
     private readonly Window owner;
     private readonly Func<CodexBingoNearestRequest, Task> nearestSearchHandler;
-    private BiologyCodexBingoWindow? window;
+    private readonly SingleInstanceWindowCoordinator<BiologyCodexBingoWindow> windowHost;
     private bool disposed;
 
     public BiologyCodexBingoWindowCoordinator(
@@ -21,37 +21,15 @@ public sealed class BiologyCodexBingoWindowCoordinator : IDisposable
         this.owner = owner ?? throw new ArgumentNullException(nameof(owner));
         this.nearestSearchHandler =
             nearestSearchHandler ?? throw new ArgumentNullException(nameof(nearestSearchHandler));
+        windowHost = new SingleInstanceWindowCoordinator<BiologyCodexBingoWindow>(owner);
         viewModel.SetWindowOpener(ShowOrActivateAsync);
         viewModel.SetNearestSearchHandler(OpenNearestSearchAsync);
     }
 
-    public bool IsVisible => window is not null;
+    public bool IsVisible => windowHost.IsVisible;
 
-    public async Task<bool> ShowOrActivateAsync()
-    {
-        if (disposed)
-        {
-            return false;
-        }
-
-        if (window is not null)
-        {
-            window.Activate();
-            return true;
-        }
-
-        await viewModel.EnsureInitializedAsync();
-        if (disposed)
-        {
-            return false;
-        }
-
-        var bingoWindow = new BiologyCodexBingoWindow(viewModel);
-        bingoWindow.Closed += OnWindowClosed;
-        window = bingoWindow;
-        bingoWindow.Show(owner);
-        return true;
-    }
+    public Task<bool> ShowOrActivateAsync() =>
+        windowHost.ShowOrActivateAsync(() => new BiologyCodexBingoWindow(viewModel), prepareAsync: InitializeAsync);
 
     public void Dispose()
     {
@@ -63,30 +41,18 @@ public sealed class BiologyCodexBingoWindowCoordinator : IDisposable
         disposed = true;
         viewModel.SetWindowOpener(null);
         viewModel.SetNearestSearchHandler(null);
-        BiologyCodexBingoWindow? bingoWindow = window;
-        window = null;
-        if (bingoWindow is not null)
-        {
-            bingoWindow.Closed -= OnWindowClosed;
-            bingoWindow.Close();
-        }
+        windowHost.Dispose();
+    }
+
+    private async Task<bool> InitializeAsync()
+    {
+        await viewModel.EnsureInitializedAsync();
+        return true;
     }
 
     private async Task OpenNearestSearchAsync(CodexBingoNearestRequest request)
     {
         await nearestSearchHandler(request);
         owner.Activate();
-    }
-
-    private void OnWindowClosed(object? sender, EventArgs eventArgs)
-    {
-        if (sender is BiologyCodexBingoWindow bingoWindow)
-        {
-            bingoWindow.Closed -= OnWindowClosed;
-            if (ReferenceEquals(window, bingoWindow))
-            {
-                window = null;
-            }
-        }
     }
 }

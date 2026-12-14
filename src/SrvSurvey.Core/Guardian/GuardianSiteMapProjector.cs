@@ -25,20 +25,20 @@ public sealed class GuardianSiteMapProjector
     )
     {
         ArgumentNullException.ThrowIfNull(template);
+        bool isRuins = IsRuins(template.SiteType);
+        var context = new ProjectionContext(
+            survey,
+            isRuins,
+            IndexActiveObelisks(activeObelisks),
+            IndexRawPointNames(survey?.RawPointsOfInterest),
+            neededRamTahLogCodes,
+            markerOffset
+        );
         GuardianProjectedPoint[] points = template
             .PointsOfInterest.Concat(includeComponentMaterials ? template.DestructiblePanels : [])
             .Concat(survey?.RawPointsOfInterest ?? [])
             .Where(point => IsVisible(point, obeliskGroups))
-            .Select(point =>
-                ProjectPoint(
-                    point,
-                    survey,
-                    IsRuins(template.SiteType),
-                    activeObelisks,
-                    neededRamTahLogCodes,
-                    markerOffset
-                )
-            )
+            .Select(point => ProjectPoint(point, context))
             .ToArray();
         GuardianProjectedGroup[] groups = template
             .ObeliskGroupNameLocations.Where(group => obeliskGroups?.Contains(group.Key[0]) == true)
@@ -59,7 +59,7 @@ public sealed class GuardianSiteMapProjector
             points,
             groups,
             maximumDistance,
-            IsRuins(template.SiteType),
+            isRuins,
             NormalizeHeading(survey?.SiteHeading ?? -1),
             NormalizeHeading(survey?.RelicTowerHeading ?? -1),
             template.BackgroundImage,
@@ -69,28 +69,58 @@ public sealed class GuardianSiteMapProjector
         );
     }
 
-    private static GuardianProjectedPoint ProjectPoint(
-        GuardianPointOfInterest point,
-        GuardianSurveyData? survey,
-        bool isRuins,
-        IReadOnlyList<GuardianObelisk>? activeObelisks,
-        IReadOnlySet<string>? neededRamTahLogCodes,
-        GuardianMapPoint markerOffset
+    private static Dictionary<string, GuardianObelisk>? IndexActiveObelisks(
+        IReadOnlyList<GuardianObelisk>? activeObelisks
     )
     {
-        GuardianObelisk? active = activeObelisks?.FirstOrDefault(obelisk =>
-            string.Equals(obelisk.Name, point.Name, StringComparison.Ordinal)
-        );
+        if (activeObelisks is not { Count: > 0 })
+        {
+            return null;
+        }
+
+        var map = new Dictionary<string, GuardianObelisk>(activeObelisks.Count, StringComparer.Ordinal);
+        for (int i = 0; i < activeObelisks.Count; i++)
+        {
+            GuardianObelisk obelisk = activeObelisks[i];
+            map.TryAdd(obelisk.Name, obelisk);
+        }
+
+        return map;
+    }
+
+    private static HashSet<string>? IndexRawPointNames(IReadOnlyList<GuardianPointOfInterest>? rawPoints)
+    {
+        if (rawPoints is not { Count: > 0 })
+        {
+            return null;
+        }
+
+        var names = new HashSet<string>(rawPoints.Count, StringComparer.Ordinal);
+        for (int i = 0; i < rawPoints.Count; i++)
+        {
+            names.Add(rawPoints[i].Name);
+        }
+
+        return names;
+    }
+
+    private static GuardianProjectedPoint ProjectPoint(GuardianPointOfInterest point, in ProjectionContext context)
+    {
+        GuardianObelisk? active = context.ActiveObelisks?.GetValueOrDefault(point.Name);
         GuardianComponentLoadout? componentLoadout = null;
-        survey?.ComponentMaterials.TryGetValue(point.Name, out componentLoadout);
-        GuardianPoiStatus status = ResolveStatus(point, survey, componentLoadout);
-        (int projectedRelicHeading, bool hasIndividualRelicHeading) = ResolveRelicHeading(point, survey, isRuins);
+        context.Survey?.ComponentMaterials.TryGetValue(point.Name, out componentLoadout);
+        GuardianPoiStatus status = ResolveStatus(point, context.Survey, context.RawPointNames, componentLoadout);
+        (int projectedRelicHeading, bool hasIndividualRelicHeading) = ResolveRelicHeading(
+            point,
+            context.Survey,
+            context.IsRuinsSite
+        );
         GuardianMapPoint location = ProjectPolar(point.Angle, point.Distance);
         return new GuardianProjectedPoint(
             point.Name,
             point.Type,
-            location.X + markerOffset.X,
-            location.Y + markerOffset.Y,
+            location.X + context.MarkerOffset.X,
+            location.Y + context.MarkerOffset.Y,
             point.Angle,
             point.Distance,
             point.Rotation,
@@ -103,13 +133,23 @@ public sealed class GuardianSiteMapProjector
             hasIndividualRelicHeading,
             active is not null
                 && !string.IsNullOrWhiteSpace(active.LogCode)
-                && neededRamTahLogCodes?.Contains(active.LogCode) == true
+                && context.NeededRamTahLogCodes?.Contains(active.LogCode) == true
         );
     }
+
+    private readonly record struct ProjectionContext(
+        GuardianSurveyData? Survey,
+        bool IsRuinsSite,
+        Dictionary<string, GuardianObelisk>? ActiveObelisks,
+        HashSet<string>? RawPointNames,
+        IReadOnlySet<string>? NeededRamTahLogCodes,
+        GuardianMapPoint MarkerOffset
+    );
 
     private static GuardianPoiStatus ResolveStatus(
         GuardianPointOfInterest point,
         GuardianSurveyData? survey,
+        HashSet<string>? rawPointNames,
         GuardianComponentLoadout? componentLoadout
     )
     {
@@ -118,11 +158,7 @@ public sealed class GuardianSiteMapProjector
             return explicitStatus;
         }
 
-        if (
-            survey?.RawPointsOfInterest?.Any(raw =>
-                ReferenceEquals(raw, point) || string.Equals(raw.Name, point.Name, StringComparison.Ordinal)
-            ) == true
-        )
+        if (rawPointNames?.Contains(point.Name) == true)
         {
             return GuardianPoiStatus.Present;
         }

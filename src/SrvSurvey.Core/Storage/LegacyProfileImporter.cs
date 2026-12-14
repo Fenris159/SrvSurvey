@@ -4,8 +4,6 @@ namespace SrvSurvey.Core.Storage;
 
 public sealed class LegacyProfileImporter
 {
-    private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
-
     public const string ManifestFileName = ".srv-survey-import.json";
     public const string RecoveryReportFileName = ".srv-survey-recovery.json";
     public const string RecoveryDirectoryDataKey = "SrvSurvey.ProfileImport.RecoveryDirectory";
@@ -140,7 +138,7 @@ public sealed class LegacyProfileImporter
                             sourceInventory.Entries,
                             Warnings = warnings,
                         },
-                        IndentedJson
+                        StorageJsonOptions.Indented
                     ),
                     cancellationToken
                 )
@@ -216,7 +214,7 @@ public sealed class LegacyProfileImporter
                             sourceInventory.Entries,
                             Warnings = warnings,
                         },
-                        IndentedJson
+                        StorageJsonOptions.Indented
                     ),
                     cancellationToken
                 )
@@ -386,16 +384,9 @@ public sealed class LegacyProfileImporter
         foreach (string directory in new[] { result.DestinationDirectory, result.BackupDirectory })
         {
             string target = Path.Combine(directory, ManifestFileName);
-            string temporary = target + $".{Guid.NewGuid():N}.tmp";
-            try
-            {
-                await WriteManifestAsync(temporary, manifest, CancellationToken.None).ConfigureAwait(false);
-                File.Move(temporary, target, overwrite: true);
-            }
-            finally
-            {
-                File.Delete(temporary);
-            }
+            await AtomicFileWriter
+                .WriteJsonAsync(target, manifest, StorageJsonOptions.Indented, CancellationToken.None)
+                .ConfigureAwait(false);
         }
     }
 
@@ -863,7 +854,9 @@ public sealed class LegacyProfileImporter
             16 * 1024,
             FileOptions.Asynchronous
         );
-        await JsonSerializer.SerializeAsync(stream, manifest, IndentedJson, cancellationToken).ConfigureAwait(false);
+        await JsonSerializer
+            .SerializeAsync(stream, manifest, StorageJsonOptions.Indented, cancellationToken)
+            .ConfigureAwait(false);
         await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
     }
 

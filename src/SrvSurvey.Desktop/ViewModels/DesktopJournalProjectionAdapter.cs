@@ -29,6 +29,9 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
     private (string? FrontierId, string? Name) bodyBatchInitialIdentity;
     private bool? bodyJournalIsLive;
     private bool? bodyBatchInitialIsLive;
+    private bool voxStellarWasActive;
+    private bool inaraWasActive;
+    private bool edsmWasActive;
     private readonly Dictionary<
         JournalProjectionOperation,
         Func<JournalProjectionContext, JournalProjectionTick, Task>
@@ -70,18 +73,25 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         operations[JournalProjectionOperation.MiningIdle] = Sync(
             (context, _) =>
             {
-                PrepareBodyCatalogBatch(context);
+                if (context.JournalEvents.Count > 0 || context.Update.IsAwaitingCommanderIdentity)
+                {
+                    PrepareBodyCatalogBatch(context);
+                }
                 dependencies.MiningWorkspace.Tick();
                 dependencies.GalaxyMap.Tick();
             }
         );
-        operations[JournalProjectionOperation.ColonizationIdle] = (context, tick) =>
-            dependencies.Colonization.SynchronizeLiveProjectsAsync(
-                [],
-                allowPublishing: !dependencies.IsDiagnosticReplay(),
-                cancellationToken: tick.WorkCancellationToken
-            );
-        operations[JournalProjectionOperation.IdleHousekeeping] = (context, tick) =>
+        operations[JournalProjectionOperation.ColonizationIdle] = (_, tick) =>
+            dependencies.Colonization.IsEnabled
+            && !dependencies.IsDiagnosticReplay()
+            && !string.IsNullOrWhiteSpace(dependencies.Colonization.CommanderName)
+                ? dependencies.Colonization.SynchronizeLiveProjectsAsync(
+                    [],
+                    allowPublishing: true,
+                    cancellationToken: tick.WorkCancellationToken
+                )
+                : Task.CompletedTask;
+        operations[JournalProjectionOperation.IdleHousekeeping] = (context, _) =>
             ApplyIdleHousekeepingAsync(context.Update);
     }
 
@@ -1038,16 +1048,15 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
     }
 
     private SteamScreenshotLiveSession? GetLiveScreenshotSession(JournalMonitorUpdate update) =>
-        dependencies.ScreenshotProcessing.Enabled
-        && dependencies.ScreenshotProcessing.ProcessSteamScreenshots
+        dependencies.ScreenshotProcessing.IsSteamScanDue
         && !dependencies.IsDiagnosticReplay()
         && !update.IsAwaitingCommanderIdentity
         && !state.Session.IsShutdown
         && !state.Session.IsAtMainMenu
-        && dependencies.ScreenshotProcessing.IsGameWindowAvailable
-        && dependencies.JournalSources.CanUseSource(dependencies.CommanderInstances.AvailableGameWindowCount)
         && update.JournalPath is { } path
         && state.Session.FrontierId is { } frontierId
+        && dependencies.ScreenshotProcessing.IsGameWindowAvailable
+        && dependencies.JournalSources.CanUseSource(dependencies.CommanderInstances.AvailableGameWindowCount)
             ? dependencies.ScreenshotProcessing.CreateLiveSession(path, frontierId)
             : null;
 
@@ -1581,7 +1590,7 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
 
     private async Task ApplyIdleHousekeepingAsync(JournalMonitorUpdate update)
     {
-        if (!dependencies.IsDiagnosticReplay())
+        if (!dependencies.IsDiagnosticReplay() && dependencies.ScreenshotProcessing.HasPendingIdleWork)
         {
             ScreenshotProcessingResult screenshots = await dependencies.ScreenshotProcessing.ProcessJournalEventsAsync(
                 [],
@@ -1601,7 +1610,8 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         await ApplyExternalPublicationAsync(
             update,
             allowSharedCargo: !dependencies.CommanderInstances.HasMultipleGameWindows
-                && !update.IsCompanionDirectorySuperseded
+                && !update.IsCompanionDirectorySuperseded,
+            isIdleHousekeeping: true
         );
         shell.StartSystemBodyDataRetryIfDue();
     }
@@ -1611,7 +1621,8 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         JournalMonitorUpdate update,
         bool allowSharedCargo,
         bool attributedJournal = false,
-        JournalProjectionTick? tick = null
+        JournalProjectionTick? tick = null,
+        bool isIdleHousekeeping = false
     )
     {
         ResetJournalMetadataIfSeriesChanged(update);
@@ -1627,7 +1638,24 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         CargoSnapshot? providerCargo = GetProviderCargo(allowSharedCargo);
         await ApplyEddnPublicationAsync(update, tick, providerStatus, canDeliver, canPublish, canShareData);
         ApplyEdAstroPublication(update, tick, canDeliver, canPublish);
+        await ApplyVoxStellarPublicationAsync(update, canPublish, isIdleHousekeeping);
+        await ApplyInaraPublicationAsync(update, providerStatus, providerCargo, canShareData, isIdleHousekeeping);
+        await ApplyEdsmPublicationAsync(update, canPublish, isIdleHousekeeping);
+    }
 
+    private async Task ApplyVoxStellarPublicationAsync(
+        JournalMonitorUpdate update,
+        bool canPublish,
+        bool isIdleHousekeeping
+    )
+    {
+        bool enabled = dependencies.VoxStellar.JournalUploadEnabled;
+        if (isIdleHousekeeping && !enabled && !voxStellarWasActive)
+        {
+            return;
+        }
+
+        voxStellarWasActive = enabled;
         try
         {
             VoxStellarPublicationResult voxStellarResult = await dependencies.voxStellarPublisher.ApplyAsync(
@@ -1635,7 +1663,7 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
                 {
                     JournalEvents = update.JournalEvents,
                     CommanderName = state.ProfileCommanderName ?? state.Session.CommanderName,
-                    Enabled = dependencies.VoxStellar.JournalUploadEnabled,
+                    Enabled = enabled,
                     FrontierId = state.ProfileFrontierId ?? state.Session.FrontierId,
                     AllowPublishing = canPublish,
                 },
@@ -1653,7 +1681,23 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
                 "VoxStellar processing was isolated from journal tracking: " + exception.Message
             );
         }
+    }
 
+    private async Task ApplyInaraPublicationAsync(
+        JournalMonitorUpdate update,
+        EliteStatus? providerStatus,
+        CargoSnapshot? providerCargo,
+        bool canShareData,
+        bool isIdleHousekeeping
+    )
+    {
+        bool hasKey = dependencies.Inara.HasStoredApiKey;
+        if (isIdleHousekeeping && !hasKey && !inaraWasActive)
+        {
+            return;
+        }
+
+        inaraWasActive = hasKey;
         try
         {
             InaraPublicationResult inaraResult = await dependencies.inaraPublisher.ApplyAsync(
@@ -1694,7 +1738,17 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
                 "Inara processing was isolated from journal tracking: " + exception.Message
             );
         }
+    }
 
+    private async Task ApplyEdsmPublicationAsync(JournalMonitorUpdate update, bool canPublish, bool isIdleHousekeeping)
+    {
+        bool hasKey = !string.IsNullOrWhiteSpace(dependencies.Edsm.StoredApiKey);
+        if (isIdleHousekeeping && !hasKey && !edsmWasActive)
+        {
+            return;
+        }
+
+        edsmWasActive = hasKey;
         try
         {
             EdsmPublicationResult edsmResult = await dependencies.edsmPublisher.ApplyAsync(

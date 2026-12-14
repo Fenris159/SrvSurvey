@@ -5,20 +5,22 @@ namespace SrvSurvey.Desktop.ViewModels;
 
 public sealed partial class ColonizationViewModel
 {
-    private AsyncCommand? linkCarrierToProjectsCommand;
-    private AsyncCommand? unlinkCarrierFromProjectsCommand;
+    private WorkspaceAsyncCommand? linkCarrierToProjectsCommand;
+    private WorkspaceAsyncCommand? unlinkCarrierFromProjectsCommand;
     private int projectCarrierLifetime;
 
     public ICommand LinkCarrierToSelectedProjectsCommand =>
-        linkCarrierToProjectsCommand ??= new AsyncCommand(
+        linkCarrierToProjectsCommand ??= new WorkspaceAsyncCommand(
             LinkCarrierToSelectedProjectsAsync,
-            CanChangeSelectedProjectCarriers
+            CanChangeSelectedProjectCarriers,
+            preventReentrancy: false
         );
 
     public ICommand UnlinkCarrierFromSelectedProjectsCommand =>
-        unlinkCarrierFromProjectsCommand ??= new AsyncCommand(
+        unlinkCarrierFromProjectsCommand ??= new WorkspaceAsyncCommand(
             UnlinkCarrierFromSelectedProjectsAsync,
-            CanChangeSelectedProjectCarriers
+            CanChangeSelectedProjectCarriers,
+            preventReentrancy: false
         );
 
     public bool ShowProjectCarrierActions =>
@@ -173,7 +175,7 @@ public sealed partial class ColonizationViewModel
     private void RaiseProjectCarrierCommandStates()
     {
         OnPropertyChanged(nameof(ShowProjectCarrierActions));
-        linkCarrierToProjectsCommand?.RaiseCanExecuteChanged();
-        unlinkCarrierFromProjectsCommand?.RaiseCanExecuteChanged();
+        linkCarrierToProjectsCommand?.Refresh();
+        unlinkCarrierFromProjectsCommand?.Refresh();
     }
 }

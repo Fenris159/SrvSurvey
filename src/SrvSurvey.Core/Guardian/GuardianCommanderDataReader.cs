@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Guardian;
 
@@ -21,7 +22,7 @@ public sealed class GuardianCommanderDataReader
         CancellationToken cancellationToken = default
     )
     {
-        ValidateFrontierId(frontierId);
+        StoragePathGuard.ValidateFrontierId(frontierId);
         string folder = Path.Combine(dataDirectory, "guardian", frontierId);
         if (!isOdyssey)
         {
@@ -605,19 +606,6 @@ public sealed class GuardianCommanderDataReader
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         return Path.GetFullPath(path);
-    }
-
-    private static void ValidateFrontierId(string frontierId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(frontierId);
-        if (
-            frontierId is "." or ".."
-            || !string.Equals(Path.GetFileName(frontierId), frontierId, StringComparison.Ordinal)
-            || frontierId.IndexOfAny([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]) >= 0
-        )
-        {
-            throw new ArgumentException("The Frontier ID must be a folder name, not a path.", nameof(frontierId));
-        }
     }
 }
 

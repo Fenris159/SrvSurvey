@@ -11,6 +11,7 @@ public sealed partial class JourneyJournalProcessor
     private int? applyingVisitIndex;
     private DateTimeOffset catchUpBoundary;
     private bool catchUpBoundaryComplete;
+    private bool hasUnaliasedPhysicalReceipt;
     internal bool HasRecordMetadataChanges { get; private set; }
     private JourneySystemVisit? CurrentVisit
     {
@@ -206,7 +207,14 @@ public sealed partial class JourneyJournalProcessor
         {
             var records = (ImmutableHashSet<string>)State.RecordedJournalRecords!;
             ImmutableHashSet<string> updated = records.Add(receipt);
-            HasRecordMetadataChanges |= !ReferenceEquals(records, updated);
+            if (!ReferenceEquals(records, updated))
+            {
+                HasRecordMetadataChanges = true;
+                if (TryReadPhysicalReceipt(receipt) is not null)
+                {
+                    hasUnaliasedPhysicalReceipt = true;
+                }
+            }
             State = State with { RecordedJournalRecords = updated };
         }
     }

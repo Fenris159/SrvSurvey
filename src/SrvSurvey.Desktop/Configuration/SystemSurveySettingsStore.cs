@@ -11,104 +11,118 @@ public sealed class SystemSurveySettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public SystemSurveyPreferences Load()
-    {
-        JsonObject root = documentStore.Load();
-        var settings = root["SystemSurvey"] as JsonObject;
-        SystemSurveyPreferences defaults = SystemSurveyPreferences.Default;
-        return new SystemSurveyPreferences(
-            GetBoolean(settings, "AutoShowBodyInfo", defaults.AutoShowBodyInfo),
-            GetBoolean(settings, "ShowBodyInfoInSystemMap", defaults.ShowBodyInfoInSystemMap),
-            GetInt32(
-                settings,
-                "BodyInformationPreviewExtensionSeconds",
-                defaults.BodyInformationPreviewExtensionSeconds,
-                0,
-                600
-            ),
-            GetInt32(
-                settings,
-                "BodyPredictionPreviewExtensionSeconds",
-                defaults.BodyPredictionPreviewExtensionSeconds,
-                0,
-                600
-            ),
-            GetBoolean(settings, "ShowBodyInfoInOrbit", defaults.ShowBodyInfoInOrbit),
-            GetBoolean(settings, "ShowBodyInfoAtSurface", defaults.ShowBodyInfoAtSurface),
-            GetBoolean(settings, "HideBodyInfoInBubble", defaults.HideBodyInfoInBubble),
-            GetInt32(settings, "BodyInfoBubbleSizeLy", defaults.BodyInfoBubbleSizeLy, 0),
-            GetBoolean(settings, "HideBodyInfoMaterials", defaults.HideBodyInfoMaterials),
-            GetBoolean(settings, "AutoShowFlightWarnings", defaults.AutoShowFlightWarnings),
-            GetDouble(settings, "HighGravityWarningLevel", defaults.HighGravityWarningLevel, 0, 50),
-            GetBoolean(settings, "UseExternalData", defaults.UseExternalData),
-            GetBoolean(settings, "UseExternalBioData", defaults.UseExternalBioData),
-            GetBoolean(settings, "AutoShowBioSystem", defaults.AutoShowBioSystem),
-            GetBoolean(settings, "AutoShowBioStatus", defaults.AutoShowBioStatus),
-            GetBoolean(settings, "AutoHideBioPlotOnRepeat", defaults.AutoHideBioPlotOnRepeat),
-            GetBoolean(settings, "KeepBioPlottersVisibleAfterDss", defaults.KeepBioPlottersVisibleAfterDss),
-            GetInt32(settings, "BioPlotterDssDurationSeconds", defaults.BioPlotterDssDurationSeconds, 0, 600),
-            GetBoolean(settings, "AutoShowPriorScans", defaults.AutoShowPriorScans),
-            GetBoolean(settings, "SkipPriorScansLowValue", defaults.SkipPriorScansLowValue),
-            GetInt32(settings, "PriorScanMinimumValue", defaults.PriorScanMinimumValue, 0),
-            GetBoolean(settings, "HideOwnCanonnSignals", defaults.HideOwnCanonnSignals),
-            GetBoolean(settings, "ShowCanonnSignalsOnRadar", defaults.ShowCanonnSignalsOnRadar),
-            GetBoolean(settings, "UseSmallCanonnRadarCircles", defaults.UseSmallCanonnRadarCircles),
-            GetBoolean(settings, "AutoShowSurfaceRadar", defaults.AutoShowSurfaceRadar),
-            GetBoolean(settings, "AutoShowMiniTrack", defaults.AutoShowMiniTrack),
-            GetInt32(settings, "SurfaceRadarSize", defaults.SurfaceRadarSize, 0, 4),
-            GetBoolean(
-                settings,
-                "AutoHideSurfaceRadarWithoutLandingGear",
-                defaults.AutoHideSurfaceRadarWithoutLandingGear
-            ),
-            GetBoolean(settings, "AutoRemoveTrackerOnSampling", defaults.AutoRemoveTrackerOnSampling),
-            GetBoolean(settings, "AutoRemoveTrackerOnFinalSample", defaults.AutoRemoveTrackerOnFinalSample),
-            GetBoolean(settings, "AutoTrackCompositionScans", defaults.AutoTrackCompositionScans),
-            GetBoolean(settings, "SkipAnalyzedCompositionScans", defaults.SkipAnalyzedCompositionScans),
-            GetBoolean(settings, "DrawBodyBiosOnlyWhenNear", defaults.DrawBodyBiosOnlyWhenNear),
-            GetBoolean(settings, "HighlightRegionalFirsts", defaults.HighlightRegionalFirsts),
-            GetBoolean(settings, "DimAnalyzedOrganisms", defaults.DimAnalyzedOrganisms),
-            GetBoolean(settings, "HideGeoCountInBioSystem", defaults.HideGeoCountInBioSystem),
-            GetBoolean(settings, "DisableBioPredictions", defaults.DisableBioPredictions),
-            GetBoolean(settings, "ShowTemperatureRangeDebug", defaults.ShowTemperatureRangeDebug),
-            GetBoolean(settings, "AutoShowLastFssBody", defaults.AutoShowLastFssBody),
-            GetBoolean(settings, "AutoShowFssInfo", defaults.AutoShowFssInfo),
-            GetBoolean(settings, "ShowFssInfoInSystemMap", defaults.ShowFssInfoInSystemMap),
-            GetInt32(settings, "FssBodiesBeforeScrolling", defaults.FssBodiesBeforeScrolling, 1, 20),
-            GetBoolean(settings, "ShowFssInfoInNavigationPanel", defaults.ShowFssInfoInNavigationPanel),
-            GetBoolean(settings, "AutoShowSystemStatus", defaults.AutoShowSystemStatus),
-            GetBoolean(settings, "HideGeoCount", defaults.HideGeoCount),
-            GetInt32(settings, "FssBodyValueFloor", defaults.FssBodyValueFloor, 0),
-            GetBoolean(settings, "HighlightDssCandidates", defaults.HighlightDssCandidates),
-            GetInt32(settings, "DssValueFloor", defaults.DssValueFloor, 0),
-            GetBoolean(settings, "SkipDistantDssCandidates", defaults.SkipDistantDssCandidates),
-            GetInt32(settings, "DssDistanceLimitLs", defaults.DssDistanceLimitLs, 0),
-            GetBoolean(settings, "SkipGasGiantsForDss", defaults.SkipGasGiantsForDss),
-            GetBoolean(settings, "SkipRingsForDss", defaults.SkipRingsForDss),
-            GetBoolean(settings, "ShowNonBodySignals", defaults.ShowNonBodySignals),
-            GetFssTuningDetectorSettings(settings?["FssTuningDetector"] as JsonObject, defaults.FssTuningDetector),
-            GetBoolean(settings, "SuppressForActiveBuildProjects", defaults.SuppressForActiveBuildProjects),
-            GetBoolean(
-                settings,
-                "ShowSurfaceRadarOnlyWhenGeneticSamplerDrawn",
-                defaults.ShowSurfaceRadarOnlyWhenGeneticSamplerDrawn
-            )
-        );
-    }
+    public SystemSurveyPreferences Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, "SystemSurvey");
+            SystemSurveyPreferences defaults = SystemSurveyPreferences.Default;
+            return new SystemSurveyPreferences(
+                UiSettingsJson.GetBool(settings, "AutoShowBodyInfo", defaults.AutoShowBodyInfo),
+                UiSettingsJson.GetBool(settings, "ShowBodyInfoInSystemMap", defaults.ShowBodyInfoInSystemMap),
+                UiSettingsJson.GetInt(
+                    settings,
+                    "BodyInformationPreviewExtensionSeconds",
+                    defaults.BodyInformationPreviewExtensionSeconds,
+                    0,
+                    600
+                ),
+                UiSettingsJson.GetInt(
+                    settings,
+                    "BodyPredictionPreviewExtensionSeconds",
+                    defaults.BodyPredictionPreviewExtensionSeconds,
+                    0,
+                    600
+                ),
+                UiSettingsJson.GetBool(settings, "ShowBodyInfoInOrbit", defaults.ShowBodyInfoInOrbit),
+                UiSettingsJson.GetBool(settings, "ShowBodyInfoAtSurface", defaults.ShowBodyInfoAtSurface),
+                UiSettingsJson.GetBool(settings, "HideBodyInfoInBubble", defaults.HideBodyInfoInBubble),
+                UiSettingsJson.GetInt(settings, "BodyInfoBubbleSizeLy", defaults.BodyInfoBubbleSizeLy, 0),
+                UiSettingsJson.GetBool(settings, "HideBodyInfoMaterials", defaults.HideBodyInfoMaterials),
+                UiSettingsJson.GetBool(settings, "AutoShowFlightWarnings", defaults.AutoShowFlightWarnings),
+                UiSettingsJson.GetDouble(settings, "HighGravityWarningLevel", defaults.HighGravityWarningLevel, 0, 50),
+                UiSettingsJson.GetBool(settings, "UseExternalData", defaults.UseExternalData),
+                UiSettingsJson.GetBool(settings, "UseExternalBioData", defaults.UseExternalBioData),
+                UiSettingsJson.GetBool(settings, "AutoShowBioSystem", defaults.AutoShowBioSystem),
+                UiSettingsJson.GetBool(settings, "AutoShowBioStatus", defaults.AutoShowBioStatus),
+                UiSettingsJson.GetBool(settings, "AutoHideBioPlotOnRepeat", defaults.AutoHideBioPlotOnRepeat),
+                UiSettingsJson.GetBool(
+                    settings,
+                    "KeepBioPlottersVisibleAfterDss",
+                    defaults.KeepBioPlottersVisibleAfterDss
+                ),
+                UiSettingsJson.GetInt(
+                    settings,
+                    "BioPlotterDssDurationSeconds",
+                    defaults.BioPlotterDssDurationSeconds,
+                    0,
+                    600
+                ),
+                UiSettingsJson.GetBool(settings, "AutoShowPriorScans", defaults.AutoShowPriorScans),
+                UiSettingsJson.GetBool(settings, "SkipPriorScansLowValue", defaults.SkipPriorScansLowValue),
+                UiSettingsJson.GetInt(settings, "PriorScanMinimumValue", defaults.PriorScanMinimumValue, 0),
+                UiSettingsJson.GetBool(settings, "HideOwnCanonnSignals", defaults.HideOwnCanonnSignals),
+                UiSettingsJson.GetBool(settings, "ShowCanonnSignalsOnRadar", defaults.ShowCanonnSignalsOnRadar),
+                UiSettingsJson.GetBool(settings, "UseSmallCanonnRadarCircles", defaults.UseSmallCanonnRadarCircles),
+                UiSettingsJson.GetBool(settings, "AutoShowSurfaceRadar", defaults.AutoShowSurfaceRadar),
+                UiSettingsJson.GetBool(settings, "AutoShowMiniTrack", defaults.AutoShowMiniTrack),
+                UiSettingsJson.GetInt(settings, "SurfaceRadarSize", defaults.SurfaceRadarSize, 0, 4),
+                UiSettingsJson.GetBool(
+                    settings,
+                    "AutoHideSurfaceRadarWithoutLandingGear",
+                    defaults.AutoHideSurfaceRadarWithoutLandingGear
+                ),
+                UiSettingsJson.GetBool(settings, "AutoRemoveTrackerOnSampling", defaults.AutoRemoveTrackerOnSampling),
+                UiSettingsJson.GetBool(
+                    settings,
+                    "AutoRemoveTrackerOnFinalSample",
+                    defaults.AutoRemoveTrackerOnFinalSample
+                ),
+                UiSettingsJson.GetBool(settings, "AutoTrackCompositionScans", defaults.AutoTrackCompositionScans),
+                UiSettingsJson.GetBool(settings, "SkipAnalyzedCompositionScans", defaults.SkipAnalyzedCompositionScans),
+                UiSettingsJson.GetBool(settings, "DrawBodyBiosOnlyWhenNear", defaults.DrawBodyBiosOnlyWhenNear),
+                UiSettingsJson.GetBool(settings, "HighlightRegionalFirsts", defaults.HighlightRegionalFirsts),
+                UiSettingsJson.GetBool(settings, "DimAnalyzedOrganisms", defaults.DimAnalyzedOrganisms),
+                UiSettingsJson.GetBool(settings, "HideGeoCountInBioSystem", defaults.HideGeoCountInBioSystem),
+                UiSettingsJson.GetBool(settings, "DisableBioPredictions", defaults.DisableBioPredictions),
+                UiSettingsJson.GetBool(settings, "ShowTemperatureRangeDebug", defaults.ShowTemperatureRangeDebug),
+                UiSettingsJson.GetBool(settings, "AutoShowLastFssBody", defaults.AutoShowLastFssBody),
+                UiSettingsJson.GetBool(settings, "AutoShowFssInfo", defaults.AutoShowFssInfo),
+                UiSettingsJson.GetBool(settings, "ShowFssInfoInSystemMap", defaults.ShowFssInfoInSystemMap),
+                UiSettingsJson.GetInt(settings, "FssBodiesBeforeScrolling", defaults.FssBodiesBeforeScrolling, 1, 20),
+                UiSettingsJson.GetBool(settings, "ShowFssInfoInNavigationPanel", defaults.ShowFssInfoInNavigationPanel),
+                UiSettingsJson.GetBool(settings, "AutoShowSystemStatus", defaults.AutoShowSystemStatus),
+                UiSettingsJson.GetBool(settings, "HideGeoCount", defaults.HideGeoCount),
+                UiSettingsJson.GetInt(settings, "FssBodyValueFloor", defaults.FssBodyValueFloor, 0),
+                UiSettingsJson.GetBool(settings, "HighlightDssCandidates", defaults.HighlightDssCandidates),
+                UiSettingsJson.GetInt(settings, "DssValueFloor", defaults.DssValueFloor, 0),
+                UiSettingsJson.GetBool(settings, "SkipDistantDssCandidates", defaults.SkipDistantDssCandidates),
+                UiSettingsJson.GetInt(settings, "DssDistanceLimitLs", defaults.DssDistanceLimitLs, 0),
+                UiSettingsJson.GetBool(settings, "SkipGasGiantsForDss", defaults.SkipGasGiantsForDss),
+                UiSettingsJson.GetBool(settings, "SkipRingsForDss", defaults.SkipRingsForDss),
+                UiSettingsJson.GetBool(settings, "ShowNonBodySignals", defaults.ShowNonBodySignals),
+                GetFssTuningDetectorSettings(
+                    UiSettingsJson.GetSection(settings, "FssTuningDetector"),
+                    defaults.FssTuningDetector
+                ),
+                UiSettingsJson.GetBool(
+                    settings,
+                    "SuppressForActiveBuildProjects",
+                    defaults.SuppressForActiveBuildProjects
+                ),
+                UiSettingsJson.GetBool(
+                    settings,
+                    "ShowSurfaceRadarOnlyWhenGeneticSamplerDrawn",
+                    defaults.ShowSurfaceRadarOnlyWhenGeneticSamplerDrawn
+                )
+            );
+        });
 
     public void Save(SystemSurveyPreferences preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            var settings = root["SystemSurvey"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["SystemSurvey"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "SystemSurvey");
             settings["AutoShowBodyInfo"] = preferences.AutoShowBodyInfo;
             settings["ShowBodyInfoInSystemMap"] = preferences.ShowBodyInfoInSystemMap;
             settings["BodyInformationPreviewExtensionSeconds"] = preferences.BodyInformationPreviewExtensionSeconds;
@@ -175,35 +189,29 @@ public sealed class SystemSurveySettingsStore
     )
     {
         return new FssTuningDetectorSettings(
-            GetBoolean(source, "Enabled", fallback.Enabled),
-            GetBoolean(source, "SaveDiagnosticImages", fallback.SaveDiagnosticImages),
-            GetFssPixelColor(source?["YellowBar"] as JsonObject, fallback.YellowBar),
-            GetInt32(source, "YellowHorizontalTolerance", fallback.YellowHorizontalTolerance, 0, 255),
-            GetFssPixelColor(source?["BlackArea"] as JsonObject, fallback.BlackArea),
-            GetFssPixelColor(source?["WhiteText"] as JsonObject, fallback.WhiteText),
-            GetFssPixelColor(source?["YellowText"] as JsonObject, fallback.YellowText)
+            UiSettingsJson.GetBool(source, "Enabled", fallback.Enabled),
+            UiSettingsJson.GetBool(source, "SaveDiagnosticImages", fallback.SaveDiagnosticImages),
+            GetFssPixelColor(UiSettingsJson.GetSection(source, "YellowBar"), fallback.YellowBar),
+            UiSettingsJson.GetInt(source, "YellowHorizontalTolerance", fallback.YellowHorizontalTolerance, 0, 255),
+            GetFssPixelColor(UiSettingsJson.GetSection(source, "BlackArea"), fallback.BlackArea),
+            GetFssPixelColor(UiSettingsJson.GetSection(source, "WhiteText"), fallback.WhiteText),
+            GetFssPixelColor(UiSettingsJson.GetSection(source, "YellowText"), fallback.YellowText)
         );
     }
 
     private static FssPixelColor GetFssPixelColor(JsonObject? source, FssPixelColor fallback)
     {
         return new FssPixelColor(
-            GetInt32(source, "Red", fallback.Red, 0, 255),
-            GetInt32(source, "Green", fallback.Green, 0, 255),
-            GetInt32(source, "Blue", fallback.Blue, 0, 255),
-            GetInt32(source, "Tolerance", fallback.Tolerance, 0, 255)
+            UiSettingsJson.GetInt(source, "Red", fallback.Red, 0, 255),
+            UiSettingsJson.GetInt(source, "Green", fallback.Green, 0, 255),
+            UiSettingsJson.GetInt(source, "Blue", fallback.Blue, 0, 255),
+            UiSettingsJson.GetInt(source, "Tolerance", fallback.Tolerance, 0, 255)
         );
     }
 
     private static void WriteFssTuningDetectorSettings(JsonObject settings, FssTuningDetectorSettings preferences)
     {
-        var detector = settings["FssTuningDetector"] as JsonObject;
-        if (detector is null)
-        {
-            detector = [];
-            settings["FssTuningDetector"] = detector;
-        }
-
+        JsonObject detector = UiSettingsJson.GetOrCreateSection(settings, "FssTuningDetector");
         detector["Enabled"] = preferences.Enabled;
         detector["SaveDiagnosticImages"] = preferences.SaveDiagnosticImages;
         detector["YellowHorizontalTolerance"] = preferences.YellowHorizontalTolerance;
@@ -215,51 +223,11 @@ public sealed class SystemSurveySettingsStore
 
     private static void WriteFssPixelColor(JsonObject detector, string propertyName, FssPixelColor color)
     {
-        var target = detector[propertyName] as JsonObject;
-        if (target is null)
-        {
-            target = [];
-            detector[propertyName] = target;
-        }
-
+        JsonObject target = UiSettingsJson.GetOrCreateSection(detector, propertyName);
         target["Red"] = color.Red;
         target["Green"] = color.Green;
         target["Blue"] = color.Blue;
         target["Tolerance"] = color.Tolerance;
-    }
-
-    private static bool GetBoolean(JsonObject? source, string propertyName, bool fallback)
-    {
-        return source?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result) ? result : fallback;
-    }
-
-    private static int GetInt32(
-        JsonObject? source,
-        string propertyName,
-        int fallback,
-        int minimum,
-        int maximum = int.MaxValue
-    )
-    {
-        return source?[propertyName] is JsonValue value && value.TryGetValue<int>(out int result)
-            ? Math.Clamp(result, minimum, maximum)
-            : fallback;
-    }
-
-    private static double GetDouble(
-        JsonObject? source,
-        string propertyName,
-        double fallback,
-        double minimum,
-        double maximum
-    )
-    {
-        return
-            source?[propertyName] is JsonValue value
-            && value.TryGetValue<double>(out double result)
-            && double.IsFinite(result)
-            ? Math.Clamp(result, minimum, maximum)
-            : fallback;
     }
 }
 

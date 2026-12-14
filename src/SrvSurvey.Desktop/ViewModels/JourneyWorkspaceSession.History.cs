@@ -7,10 +7,10 @@ namespace SrvSurvey.Desktop.ViewModels;
 
 internal sealed partial class JourneyWorkspaceSession
 {
-    private AsyncCommand? archiveCommand;
-    private AsyncCommand? requestDeleteCommand;
-    private AsyncCommand? confirmDeleteCommand;
-    private AsyncCommand? cancelDeleteCommand;
+    private WorkspaceAsyncCommand? archiveCommand;
+    private WorkspaceAsyncCommand? requestDeleteCommand;
+    private WorkspaceAsyncCommand? confirmDeleteCommand;
+    private WorkspaceAsyncCommand? cancelDeleteCommand;
     private bool showArchived;
     private bool isDeletePending;
     private IReadOnlyList<JourneyListItemViewModel> visibleJourneys = [];
@@ -74,26 +74,33 @@ internal sealed partial class JourneyWorkspaceSession
         }
     }
 
-    public ICommand ArchiveCommand => archiveCommand ??= new AsyncCommand(ArchiveSelectedAsync, CanManageHistory);
+    public ICommand ArchiveCommand =>
+        archiveCommand ??= new WorkspaceAsyncCommand(ArchiveSelectedAsync, CanManageHistory, preventReentrancy: false);
     public ICommand RequestDeleteCommand =>
-        requestDeleteCommand ??= new AsyncCommand(
+        requestDeleteCommand ??= new WorkspaceAsyncCommand(
             () =>
             {
                 IsDeletePending = true;
                 return Task.CompletedTask;
             },
-            CanManageHistory
+            CanManageHistory,
+            preventReentrancy: false
         );
     public ICommand ConfirmDeleteCommand =>
-        confirmDeleteCommand ??= new AsyncCommand(DeleteSelectedAsync, () => IsDeletePending && CanManageHistory());
+        confirmDeleteCommand ??= new WorkspaceAsyncCommand(
+            DeleteSelectedAsync,
+            () => IsDeletePending && CanManageHistory(),
+            preventReentrancy: false
+        );
     public ICommand CancelDeleteCommand =>
-        cancelDeleteCommand ??= new AsyncCommand(
+        cancelDeleteCommand ??= new WorkspaceAsyncCommand(
             () =>
             {
                 IsDeletePending = false;
                 return Task.CompletedTask;
             },
-            () => IsDeletePending && !IsBusy
+            () => IsDeletePending && !IsBusy,
+            preventReentrancy: false
         );
 
     private bool CanManageHistory() => IsCompletedJourney && !IsDirty && !IsBusy;
@@ -217,16 +224,16 @@ internal sealed partial class JourneyWorkspaceSession
         {
             isUpdatingLibrary = false;
         }
-        newJourneyCommand.RaiseCanExecuteChanged();
-        beginJourneyCommand.RaiseCanExecuteChanged();
+        newJourneyCommand.Refresh();
+        beginJourneyCommand.Refresh();
     }
 
     private void RaiseHistoryCommands()
     {
-        archiveCommand?.RaiseCanExecuteChanged();
-        requestDeleteCommand?.RaiseCanExecuteChanged();
-        confirmDeleteCommand?.RaiseCanExecuteChanged();
-        cancelDeleteCommand?.RaiseCanExecuteChanged();
+        archiveCommand?.Refresh();
+        requestDeleteCommand?.Refresh();
+        confirmDeleteCommand?.Refresh();
+        cancelDeleteCommand?.Refresh();
         OnPropertyChanged(nameof(CanExportReport));
     }
 }

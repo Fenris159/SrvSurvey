@@ -59,6 +59,52 @@ public sealed class EddnPublisherTests
     }
 
     [Fact]
+    public async Task EnablingSharingDuringMulticrewKeepsCrewEventsPrivate()
+    {
+        DirectoryInfo root = Directory.CreateTempSubdirectory();
+        try
+        {
+            using var publisher = new EddnCommanderPublisher(
+                "2.1.3",
+                root.FullName,
+                Path.Combine(root.FullName, "legacy.json"),
+                automaticProcessing: false
+            );
+            await publisher.ApplyAsync(
+                new EddnApplyRequest
+                {
+                    CommanderName = "Test Cmdr",
+                    FrontierId = "F123",
+                    Enabled = false,
+                    JournalEvents = [Event("""{"timestamp":"2026-07-25T12:00:00Z","event":"JoinACrew"}""")],
+                }
+            );
+            EddnPublicationResult result = await publisher.ApplyAsync(
+                new EddnApplyRequest
+                {
+                    CommanderName = "Test Cmdr",
+                    FrontierId = "F123",
+                    Enabled = true,
+                    AllowPublishing = true,
+                    GameVersion = "4.1.2.3",
+                    GameBuild = "r123/r0 ",
+                    JournalEvents =
+                    [
+                        Event(
+                            """{"timestamp":"2026-07-25T12:01:00Z","event":"FSDJump","StarSystem":"Sol","SystemAddress":42,"StarPos":[0,0,0]}"""
+                        ),
+                    ],
+                }
+            );
+            Assert.Empty(result.Published);
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
+    [Fact]
     public async Task BootstrapBuildsContextAndLiveSchemasPublishThroughLiveGateway()
     {
         var requests = new List<RecordedRequest>();

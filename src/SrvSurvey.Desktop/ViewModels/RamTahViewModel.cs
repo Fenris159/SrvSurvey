@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Guardian;
 using SrvSurvey.Core.Journal;
@@ -12,17 +11,17 @@ namespace SrvSurvey.Desktop.ViewModels;
     "CA1001:Types that own disposable fields should be disposable",
     Justification = "The view model is application-scoped and its gate may have in-flight waiters."
 )]
-public sealed class RamTahViewModel : INotifyPropertyChanged
+public sealed class RamTahViewModel : WorkspaceObservable
 {
     private readonly CommanderProfileStore profileStore;
     private readonly RamTahState state = new();
     private readonly SemaphoreSlim operationLock = new(1, 1);
-    private readonly RelayCommand requestAncientRuinsResetCommand;
-    private readonly RelayCommand cancelAncientRuinsResetCommand;
-    private readonly AsyncCommand confirmAncientRuinsResetCommand;
-    private readonly RelayCommand requestGuardianLogsResetCommand;
-    private readonly RelayCommand cancelGuardianLogsResetCommand;
-    private readonly AsyncCommand confirmGuardianLogsResetCommand;
+    private readonly WorkspaceCommand requestAncientRuinsResetCommand;
+    private readonly WorkspaceCommand cancelAncientRuinsResetCommand;
+    private readonly WorkspaceAsyncCommand confirmAncientRuinsResetCommand;
+    private readonly WorkspaceCommand requestGuardianLogsResetCommand;
+    private readonly WorkspaceCommand cancelGuardianLogsResetCommand;
+    private readonly WorkspaceAsyncCommand confirmGuardianLogsResetCommand;
     private string? frontierId;
     private string? commanderName;
     private bool isOdyssey = true;
@@ -49,23 +48,31 @@ public sealed class RamTahViewModel : INotifyPropertyChanged
             CreateGroup("Language", RamTahMission.GuardianLogs, 24, 24),
             CreateGroup("Body Protectorate", RamTahMission.GuardianLogs, 25, 28),
         ];
-        requestAncientRuinsResetCommand = new RelayCommand(
+        requestAncientRuinsResetCommand = new WorkspaceCommand(
             RequestAncientRuinsReset,
             () => state.AncientRuinsLogs.Count > 0 && !IsAncientRuinsResetPending
         );
-        cancelAncientRuinsResetCommand = new RelayCommand(CancelAncientRuinsReset, () => IsAncientRuinsResetPending);
-        confirmAncientRuinsResetCommand = new AsyncCommand(
-            ConfirmAncientRuinsResetAsync,
+        cancelAncientRuinsResetCommand = new WorkspaceCommand(
+            CancelAncientRuinsReset,
             () => IsAncientRuinsResetPending
         );
-        requestGuardianLogsResetCommand = new RelayCommand(
+        confirmAncientRuinsResetCommand = new WorkspaceAsyncCommand(
+            ConfirmAncientRuinsResetAsync,
+            () => IsAncientRuinsResetPending,
+            preventReentrancy: false
+        );
+        requestGuardianLogsResetCommand = new WorkspaceCommand(
             RequestGuardianLogsReset,
             () => state.GuardianLogs.Count > 0 && !IsGuardianLogsResetPending
         );
-        cancelGuardianLogsResetCommand = new RelayCommand(CancelGuardianLogsReset, () => IsGuardianLogsResetPending);
-        confirmGuardianLogsResetCommand = new AsyncCommand(
-            ConfirmGuardianLogsResetAsync,
+        cancelGuardianLogsResetCommand = new WorkspaceCommand(
+            CancelGuardianLogsReset,
             () => IsGuardianLogsResetPending
+        );
+        confirmGuardianLogsResetCommand = new WorkspaceAsyncCommand(
+            ConfirmGuardianLogsResetAsync,
+            () => IsGuardianLogsResetPending,
+            preventReentrancy: false
         );
         RequestAncientRuinsResetCommand = requestAncientRuinsResetCommand;
         CancelAncientRuinsResetCommand = cancelAncientRuinsResetCommand;
@@ -75,8 +82,6 @@ public sealed class RamTahViewModel : INotifyPropertyChanged
         ConfirmGuardianLogsResetCommand = confirmGuardianLogsResetCommand;
         UpdateDisplay();
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public IReadOnlyList<RamTahLogGroupViewModel> AncientRuinsGroups { get; }
 
@@ -385,75 +390,12 @@ public sealed class RamTahViewModel : INotifyPropertyChanged
 
     private void RaiseCommandStates()
     {
-        requestAncientRuinsResetCommand.RaiseCanExecuteChanged();
-        cancelAncientRuinsResetCommand.RaiseCanExecuteChanged();
-        confirmAncientRuinsResetCommand.RaiseCanExecuteChanged();
-        requestGuardianLogsResetCommand.RaiseCanExecuteChanged();
-        cancelGuardianLogsResetCommand.RaiseCanExecuteChanged();
-        confirmGuardianLogsResetCommand.RaiseCanExecuteChanged();
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class RelayCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
+        requestAncientRuinsResetCommand.Refresh();
+        cancelAncientRuinsResetCommand.Refresh();
+        confirmAncientRuinsResetCommand.Refresh();
+        requestGuardianLogsResetCommand.Refresh();
+        cancelGuardianLogsResetCommand.Refresh();
+        confirmGuardianLogsResetCommand.Refresh();
     }
 }
 
@@ -466,7 +408,7 @@ public sealed class RamTahLogViewModel : INotifyPropertyChanged
     public RamTahLogViewModel(string code, Func<Task> toggle)
     {
         Code = code;
-        ToggleCommand = new AsyncCommand(toggle);
+        ToggleCommand = new WorkspaceAsyncCommand(toggle, preventReentrancy: false);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -493,28 +435,5 @@ public sealed class RamTahLogViewModel : INotifyPropertyChanged
     internal void Update(bool completed)
     {
         IsCompleted = completed;
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged
-        {
-            add
-            { /* This command is always executable. */
-            }
-            remove
-            { /* This command is always executable. */
-            }
-        }
-
-        public bool CanExecute(object? parameter)
-        {
-            return true;
-        }
-
-        public async void Execute(object? parameter)
-        {
-            await execute();
-        }
     }
 }

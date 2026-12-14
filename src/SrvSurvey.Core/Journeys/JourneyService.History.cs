@@ -47,6 +47,7 @@ public sealed partial class JourneyService
             )
             {
                 activeProcessor = null;
+                activeStateMatchesStore = false;
                 pendingLiveProgress = null;
                 pendingJournalEvents.Clear();
                 pendingHistoryReplay = null;

@@ -63,12 +63,18 @@ internal sealed class GoogleDriveBackupClient : IGoogleDriveBackupClient
     private static readonly string TokenEndpoint = WellKnownUris.GoogleOAuthToken.AbsoluteUri;
     private static readonly string FilesEndpoint = WellKnownUris.GoogleDriveFiles.AbsoluteUri;
     private static readonly string[] AppDataParents = ["appDataFolder"];
+    private static readonly long RacyMtimeGuardTicks = TimeSpan.FromMilliseconds(50).Ticks;
+    private static readonly (string ClientId, string ClientSecret) PublisherClient = ReadPublisherClient();
     private readonly ProfileSyncStore store;
-    private readonly HttpClient client;
+    private readonly Lazy<HttpClient> client;
     private readonly Action<Uri> openBrowser;
     private readonly Func<TimeSpan, CancellationToken, Task> delayAsync;
     private GoogleDriveToken? token;
     private readonly string tokenPath;
+    private readonly string preferencesPath;
+    private readonly Lock settingsGate = new();
+    private ProfileSyncPreferences? cachedSettings;
+    private PreferencesStamp cachedSettingsStamp;
     private readonly SemaphoreSlim tokenGate = new(1, 1);
 
     /// <summary>Creates the Drive client using local configuration or publisher assembly metadata.</summary>
@@ -80,11 +86,14 @@ internal sealed class GoogleDriveBackupClient : IGoogleDriveBackupClient
     )
     {
         this.store = store;
-        this.client = client ?? new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
+        this.client = client is not null
+            ? new Lazy<HttpClient>(client)
+            : new Lazy<HttpClient>(() => new HttpClient { Timeout = TimeSpan.FromMinutes(2) });
         this.openBrowser =
             openBrowser ?? (uri => Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }));
         this.delayAsync = delayAsync ?? Task.Delay;
         tokenPath = Path.Combine(store.StateDirectory, "google-authorization.dat");
+        preferencesPath = Path.Combine(store.StateDirectory, "preferences.json");
         token = ReadToken();
     }
 
@@ -490,7 +499,7 @@ internal sealed class GoogleDriveBackupClient : IGoogleDriveBackupClient
         using var request = new HttpRequestMessage(method, url) { Content = content };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
         HttpResponseMessage response = await client
-            .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+            .Value.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
         if (response.IsSuccessStatusCode || (method == HttpMethod.Put && (int)response.StatusCode == 308))
         {
@@ -511,7 +520,7 @@ internal sealed class GoogleDriveBackupClient : IGoogleDriveBackupClient
         using var form = new FormUrlEncodedContent(values.Where(pair => !string.IsNullOrWhiteSpace(pair.Value)));
         using var request = new HttpRequestMessage(HttpMethod.Post, TokenEndpoint) { Content = form };
         using HttpResponseMessage response = await client
-            .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+            .Value.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
@@ -640,21 +649,53 @@ internal sealed class GoogleDriveBackupClient : IGoogleDriveBackupClient
     /// <summary>Uses imported local setup or the publisher's configured OAuth Desktop client.</summary>
     private ProfileSyncPreferences ClientSettings()
     {
+        lock (settingsGate)
+        {
+            var info = new FileInfo(preferencesPath);
+            PreferencesStamp stamp = info.Exists
+                ? new PreferencesStamp(true, info.Length, info.LastWriteTimeUtc.Ticks, info.CreationTimeUtc.Ticks)
+                : default;
+            if (
+                cachedSettings is not null
+                && cachedSettingsStamp == stamp
+                && (!stamp.Exists || DateTime.UtcNow.Ticks - stamp.LastWriteTimeUtcTicks >= RacyMtimeGuardTicks)
+            )
+            {
+                return cachedSettings;
+            }
+
+            ProfileSyncPreferences resolved = ResolveClientSettings();
+            cachedSettings = resolved;
+            cachedSettingsStamp = stamp;
+            return resolved;
+        }
+    }
+
+    private ProfileSyncPreferences ResolveClientSettings()
+    {
         ProfileSyncPreferences preferences = store.LoadPreferences();
         if (!string.IsNullOrWhiteSpace(preferences.ClientId))
         {
             return preferences;
         }
 
-        var metadata = typeof(GoogleDriveBackupClient)
-            .Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
-            .Cast<System.Reflection.AssemblyMetadataAttribute>()
-            .ToDictionary(item => item.Key, item => item.Value);
         return preferences with
         {
-            ClientId = metadata.GetValueOrDefault("SrvSurvey.GoogleDrive.ClientId") ?? "",
-            ClientSecret = metadata.GetValueOrDefault("SrvSurvey.GoogleDrive.ClientSecret") ?? "",
+            ClientId = PublisherClient.ClientId,
+            ClientSecret = PublisherClient.ClientSecret,
         };
+    }
+
+    private static (string ClientId, string ClientSecret) ReadPublisherClient()
+    {
+        System.Reflection.AssemblyMetadataAttribute[] metadata = typeof(GoogleDriveBackupClient)
+            .Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+            .Cast<System.Reflection.AssemblyMetadataAttribute>()
+            .ToArray();
+        string clientId = metadata.FirstOrDefault(item => item.Key == "SrvSurvey.GoogleDrive.ClientId")?.Value ?? "";
+        string clientSecret =
+            metadata.FirstOrDefault(item => item.Key == "SrvSurvey.GoogleDrive.ClientSecret")?.Value ?? "";
+        return (clientId, clientSecret);
     }
 
     /// <summary>Encodes OAuth and Drive query arguments without shell interpolation.</summary>
@@ -673,9 +714,20 @@ internal sealed class GoogleDriveBackupClient : IGoogleDriveBackupClient
     /// <summary>Releases network and token synchronization resources.</summary>
     public void Dispose()
     {
-        client.Dispose();
+        if (client.IsValueCreated)
+        {
+            client.Value.Dispose();
+        }
+
         tokenGate.Dispose();
     }
+
+    private readonly record struct PreferencesStamp(
+        bool Exists,
+        long Length,
+        long LastWriteTimeUtcTicks,
+        long CreationTimeUtcTicks
+    );
 }
 
 /// <summary>Google authorization is local to this installation and excluded from all backups.</summary>

@@ -31,14 +31,14 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
     private readonly Func<ExplorationHistoryCatalog, CancellationToken, Task<ExplorationHistorySummary>> summaryReader;
     private readonly Action<string>? logDiagnostic;
     private string? loggedRecoveryPauseKey;
-    private readonly HistoryCommand refreshCommand;
-    private readonly HistoryCommand confirmRecoveryCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand confirmRecoveryCommand;
     private bool recoverySourcesConfirmed;
     private string? recoveryIdentity;
-    private readonly HistoryCommand previousCommand;
-    private readonly HistoryCommand nextCommand;
-    private readonly HistoryCommand clearFiltersCommand;
-    private readonly HistoryCommand closeDetailsCommand;
+    private readonly WorkspaceAsyncCommand previousCommand;
+    private readonly WorkspaceAsyncCommand nextCommand;
+    private readonly WorkspaceAsyncCommand clearFiltersCommand;
+    private readonly WorkspaceAsyncCommand closeDetailsCommand;
     private readonly HashSet<Task> activeIo = [];
     private CancellationTokenSource contextCancellation = new();
     private ExplorationHistoryCatalog? catalog;
@@ -92,15 +92,15 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
         this.detailReader = detailReader ?? (static (catalog, row, token) => catalog.ReadDetailsAsync(row, token));
         this.summaryReader = summaryReader ?? (static (catalog, token) => catalog.ReadSummaryAsync(token));
         this.logDiagnostic = logDiagnostic;
-        refreshCommand = new HistoryCommand(RefreshAsync, () => HasCommander && !IsBusy);
-        confirmRecoveryCommand = new HistoryCommand(ConfirmRecoveryAsync, CanConfirmRecovery);
-        previousCommand = new HistoryCommand(() => MovePageAsync(-1), () => pageOffset > 0 && !IsQueryBusy);
-        nextCommand = new HistoryCommand(
+        refreshCommand = new WorkspaceAsyncCommand(RefreshAsync, () => HasCommander && !IsBusy);
+        confirmRecoveryCommand = new WorkspaceAsyncCommand(ConfirmRecoveryAsync, CanConfirmRecovery);
+        previousCommand = new WorkspaceAsyncCommand(() => MovePageAsync(-1), () => pageOffset > 0 && !IsQueryBusy);
+        nextCommand = new WorkspaceAsyncCommand(
             () => MovePageAsync(1),
             () => pageOffset + PageSize < totalRows && !IsQueryBusy
         );
-        clearFiltersCommand = new HistoryCommand(ClearFiltersAsync, () => HasCommander);
-        closeDetailsCommand = new HistoryCommand(
+        clearFiltersCommand = new WorkspaceAsyncCommand(ClearFiltersAsync, () => HasCommander);
+        closeDetailsCommand = new WorkspaceAsyncCommand(
             () =>
             {
                 SelectedRow = null;
@@ -131,7 +131,7 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
         {
             if (Set(ref recoverySourcesConfirmed, value))
             {
-                confirmRecoveryCommand.RaiseCanExecuteChanged();
+                confirmRecoveryCommand.Refresh();
             }
         }
     }
@@ -298,7 +298,7 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
             if (Set(ref selectedRow, value))
             {
                 PendingDetails = LoadDetailsAsync(value);
-                closeDetailsCommand.RaiseCanExecuteChanged();
+                closeDetailsCommand.Refresh();
             }
         }
     }
@@ -686,7 +686,7 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
         Rows = page
             .Rows.Select(row => new ExplorationHistoryRowViewModel(
                 row,
-                new HistoryCommand(
+                new WorkspaceAsyncCommand(
                     () => CopyNameAsync(row.SystemName),
                     () => row.Status != ExplorationDataStatus.Paid && clipboardWriter is not null && !disposed
                 )
@@ -699,7 +699,7 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
         {
             restored = new ExplorationHistoryRowViewModel(
                 selected,
-                new HistoryCommand(
+                new WorkspaceAsyncCommand(
                     () => CopyNameAsync(selected.SystemName),
                     () => selected.Status != ExplorationDataStatus.Paid && clipboardWriter is not null && !disposed
                 )
@@ -768,9 +768,9 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
         clipboardWriter = writer;
         foreach (ExplorationHistoryRowViewModel row in Rows)
         {
-            if (row.CopySystemNameCommand is HistoryCommand command)
+            if (row.CopySystemNameCommand is WorkspaceAsyncCommand command)
             {
-                command.RaiseCanExecuteChanged();
+                command.Refresh();
             }
         }
     }
@@ -807,7 +807,7 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
             RecoverySourcesConfirmed = false;
         }
         Changed(nameof(RecoveryConfirmationRequired));
-        confirmRecoveryCommand.RaiseCanExecuteChanged();
+        confirmRecoveryCommand.Refresh();
         foreach (
             string property in new[]
             {
@@ -830,12 +830,12 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
 
     private void RaiseCommands()
     {
-        refreshCommand.RaiseCanExecuteChanged();
-        confirmRecoveryCommand.RaiseCanExecuteChanged();
-        previousCommand.RaiseCanExecuteChanged();
-        nextCommand.RaiseCanExecuteChanged();
-        clearFiltersCommand.RaiseCanExecuteChanged();
-        closeDetailsCommand.RaiseCanExecuteChanged();
+        refreshCommand.Refresh();
+        confirmRecoveryCommand.Refresh();
+        previousCommand.Refresh();
+        nextCommand.Refresh();
+        clearFiltersCommand.Refresh();
+        closeDetailsCommand.Refresh();
     }
 
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
@@ -913,35 +913,6 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
             TaskScheduler.Default
         );
         return operation;
-    }
-
-    private sealed class HistoryCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool running;
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => !running && canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-            running = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                running = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
     }
 }
 

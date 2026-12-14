@@ -1,12 +1,12 @@
 using System.Globalization;
 using System.Text.Json;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Ships;
 
 /// <summary>Offline EDSY module identities and ship/slot fitting restrictions.</summary>
 public sealed class ShipModuleCatalog
 {
-    private static readonly JsonSerializerOptions CatalogOptions = new() { PropertyNameCaseInsensitive = true };
     private readonly Dictionary<string, ShipDefinition> ships;
     private readonly Dictionary<string, ModuleDefinition> modules;
     private readonly CatalogDocument document;
@@ -21,7 +21,7 @@ public sealed class ShipModuleCatalog
         using Stream stream = typeof(ShipModuleCatalog).Assembly.GetManifestResourceStream(
             "SrvSurvey.Core.Resources.edsy-modules.json"
         )!;
-        document = JsonSerializer.Deserialize<CatalogDocument>(stream, CatalogOptions)!;
+        document = JsonSerializer.Deserialize<CatalogDocument>(stream, StorageJsonOptions.CaseInsensitive)!;
         ships = document.Ships.ToDictionary(ship => ship.Symbol, StringComparer.OrdinalIgnoreCase);
         modules = document.Modules.ToDictionary(module => module.Symbol, StringComparer.OrdinalIgnoreCase);
     }

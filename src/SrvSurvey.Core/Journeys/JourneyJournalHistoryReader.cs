@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using SrvSurvey.Core.Diagnostics;
@@ -204,15 +205,14 @@ public sealed partial class JourneyJournalHistoryReader
             FileMode.Open,
             FileAccess.Read,
             FileShare.ReadWrite | FileShare.Delete,
-            16 * 1024,
+            64 * 1024,
             FileOptions.Asynchronous | FileOptions.SequentialScan
         );
         using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
         while (await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false) is { } line)
         {
             if (
-                JournalEventEnvelope.TryParse(line, out JournalEventEnvelope? entry, out _)
-                && entry?.Timestamp is { } timestamp
+                TryReadLineTimestamp(line, out DateTimeOffset timestamp)
                 && DateOnly.FromDateTime(timestamp.UtcDateTime) >= minimum
             )
             {
@@ -220,6 +220,48 @@ public sealed partial class JourneyJournalHistoryReader
             }
         }
         return true;
+    }
+
+    private static bool TryReadLineTimestamp(string line, out DateTimeOffset timestamp)
+    {
+        timestamp = default;
+        ReadOnlySpan<char> span = line.AsSpan();
+        int keyIndex = span.IndexOf("\"timestamp\"", StringComparison.Ordinal);
+        if (keyIndex >= 0)
+        {
+            int pos = keyIndex + "\"timestamp\"".Length;
+            while (pos < span.Length && (span[pos] == ' ' || span[pos] == '\t' || span[pos] == ':'))
+            {
+                pos++;
+            }
+            if (pos < span.Length && span[pos] == '"')
+            {
+                ReadOnlySpan<char> rest = span[(pos + 1)..];
+                int closeQuote = rest.IndexOf('"');
+                if (
+                    closeQuote > 0
+                    && DateTimeOffset.TryParse(
+                        rest[..closeQuote],
+                        CultureInfo.InvariantCulture,
+                        DateTimeStyles.RoundtripKind,
+                        out timestamp
+                    )
+                )
+                {
+                    return true;
+                }
+            }
+        }
+        if (
+            span.IndexOf('\\') >= 0
+            && JournalEventEnvelope.TryParse(line, out JournalEventEnvelope? entry, out _)
+            && entry?.Timestamp is { } parsed
+        )
+        {
+            timestamp = parsed;
+            return true;
+        }
+        return false;
     }
 
     private static IEnumerable<JournalEventEnvelope> CommanderEvents(

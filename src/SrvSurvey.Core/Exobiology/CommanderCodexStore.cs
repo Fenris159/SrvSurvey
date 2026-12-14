@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Exobiology;
 
 public sealed class CommanderCodexStore(string dataDirectory)
 {
     private const string CodexFirstsProperty = "codexFirsts";
-    private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
 
     private readonly string dataDirectory = Path.GetFullPath(
         string.IsNullOrWhiteSpace(dataDirectory)
@@ -399,41 +399,9 @@ public sealed class CommanderCodexStore(string dataDirectory)
             as JsonObject;
     }
 
-    private static async Task WriteAtomicAsync(string path, JsonObject root, CancellationToken cancellationToken)
+    private static Task WriteAtomicAsync(string path, JsonObject root, CancellationToken cancellationToken)
     {
-        string directory =
-            Path.GetDirectoryName(path)
-            ?? throw new InvalidDataException("The Commander Codex path has no parent directory.");
-        Directory.CreateDirectory(directory);
-        string temporaryPath = path + ".tmp-" + Guid.NewGuid().ToString("N");
-        try
-        {
-            await using (
-                var stream = new FileStream(
-                    temporaryPath,
-                    FileMode.CreateNew,
-                    FileAccess.Write,
-                    FileShare.None,
-                    16 * 1024,
-                    FileOptions.Asynchronous
-                )
-            )
-            {
-                await JsonSerializer
-                    .SerializeAsync(stream, root, IndentedJson, cancellationToken)
-                    .ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            File.Move(temporaryPath, path, true);
-        }
-        finally
-        {
-            if (File.Exists(temporaryPath))
-            {
-                File.Delete(temporaryPath);
-            }
-        }
+        return AtomicFileWriter.WriteJsonAsync(path, root, StorageJsonOptions.Indented, cancellationToken);
     }
 
     internal static bool TryParseFirst(JsonNode? value, out CommanderCodexFirst first)

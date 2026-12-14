@@ -1,21 +1,19 @@
-using System.ComponentModel;
 using System.Net;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class VisitedStarsCacheViewModel : INotifyPropertyChanged
+public sealed class VisitedStarsCacheViewModel : WorkspaceObservable
 {
     private readonly CommanderProfileCatalog commanderCatalog;
     private readonly IVisitedStarsCacheService cacheService;
     private readonly Func<string, string?> targetResolver;
     private readonly Func<bool> isGameRunning;
     private readonly bool externalEffectsAllowed;
-    private readonly AsyncCommand swapCommand;
-    private readonly AsyncCommand restoreCommand;
-    private readonly AsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand swapCommand;
+    private readonly WorkspaceAsyncCommand restoreCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
     private IReadOnlyList<VisitedStarsCommanderOptionViewModel> commanders = [];
     private VisitedStarsCommanderOptionViewModel? selectedCommander;
     private string? currentFrontierId;
@@ -45,15 +43,13 @@ public sealed class VisitedStarsCacheViewModel : INotifyPropertyChanged
         {
             statusMessage = "Visited-stars cache replacement is unavailable during diagnostic replay.";
         }
-        swapCommand = new AsyncCommand(SwapAsync, CanSwap);
-        restoreCommand = new AsyncCommand(RestoreAsync, CanRestore);
-        refreshCommand = new AsyncCommand(RefreshAsync, () => !IsBusy);
+        swapCommand = new WorkspaceAsyncCommand(SwapAsync, CanSwap, preventReentrancy: false);
+        restoreCommand = new WorkspaceAsyncCommand(RestoreAsync, CanRestore, preventReentrancy: false);
+        refreshCommand = new WorkspaceAsyncCommand(RefreshAsync, () => !IsBusy, preventReentrancy: false);
         SwapCommand = swapCommand;
         RestoreCommand = restoreCommand;
         RefreshCommand = refreshCommand;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public IReadOnlyList<VisitedStarsCommanderOptionViewModel> Commanders
     {
@@ -160,7 +156,7 @@ public sealed class VisitedStarsCacheViewModel : INotifyPropertyChanged
             if (SetField(ref isBusy, value))
             {
                 RaiseCommandStates();
-                refreshCommand.RaiseCanExecuteChanged();
+                refreshCommand.Refresh();
             }
         }
     }
@@ -196,7 +192,9 @@ public sealed class VisitedStarsCacheViewModel : INotifyPropertyChanged
         SelectCurrentCommander();
     }
 
-    public async Task RefreshAsync()
+    public Task RefreshAsync() => RefreshAsync(preloadedCatalog: null);
+
+    internal async Task RefreshAsync(Task<CommanderProfileCatalogResult>? preloadedCatalog)
     {
         if (IsBusy)
         {
@@ -207,7 +205,7 @@ public sealed class VisitedStarsCacheViewModel : INotifyPropertyChanged
         {
             IsBusy = true;
             GameIsRunning = externalEffectsAllowed && isGameRunning();
-            CommanderProfileCatalogResult result = await commanderCatalog.LoadAsync();
+            CommanderProfileCatalogResult result = await (preloadedCatalog ?? commanderCatalog.LoadAsync());
             string? previous = SelectedCommander?.FrontierId;
             Commanders = result.Profiles.Select(profile => new VisitedStarsCommanderOptionViewModel(profile)).ToArray();
             SelectedCommander =
@@ -383,8 +381,8 @@ public sealed class VisitedStarsCacheViewModel : INotifyPropertyChanged
 
     private void RaiseCommandStates()
     {
-        swapCommand.RaiseCanExecuteChanged();
-        restoreCommand.RaiseCanExecuteChanged();
+        swapCommand.Refresh();
+        restoreCommand.Refresh();
     }
 
     private static bool IsValidCachePath(string path)
@@ -411,43 +409,6 @@ public sealed class VisitedStarsCacheViewModel : INotifyPropertyChanged
 
     private static StringComparison PathComparison =>
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
 }
 
 public sealed class VisitedStarsCommanderOptionViewModel(CommanderProfileIdentity identity)
