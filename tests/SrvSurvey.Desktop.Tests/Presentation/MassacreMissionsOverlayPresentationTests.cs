@@ -63,10 +63,6 @@ public sealed class MassacreMissionsOverlayPresentationTests
                 Assert.IsAssignableFrom<ISolidColorBrush>(expected).Color,
                 Assert.IsAssignableFrom<ISolidColorBrush>(check.Foreground).Color
             );
-            frame.Save(
-                Path.Combine(Path.GetTempPath(), $"srvsurvey-massacre-{6 - remaining}-of-6.png"),
-                PngBitmapEncoderOptions.Default
-            );
         }
         finally
         {

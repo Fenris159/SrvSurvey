@@ -70,7 +70,11 @@ public sealed class GuardianSiteCatalog
         return matches.ToArray();
     }
 
-    public static GuardianSiteCatalog LoadEmbedded()
+    private static readonly Lazy<GuardianSiteCatalog> EmbeddedCatalog = new(LoadEmbeddedUncached);
+
+    public static GuardianSiteCatalog LoadEmbedded() => EmbeddedCatalog.Value;
+
+    private static GuardianSiteCatalog LoadEmbeddedUncached()
     {
         Assembly assembly = typeof(GuardianSiteCatalog).Assembly;
         using Stream ruins =

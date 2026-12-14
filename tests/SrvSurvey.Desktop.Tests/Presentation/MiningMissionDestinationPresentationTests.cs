@@ -133,7 +133,6 @@ public sealed class MiningMissionDestinationPresentationTests
             Assert.All(positions.Take(4), point => Assert.Equal(positions[0].Y, point.Y));
             Assert.True(positions[4].Y > positions[0].Y + 100);
             Assert.All(cards, card => Assert.InRange(card.Bounds.Width, 220, 260));
-            Save(window, "mining-missions-workspace-eight-tracked-" + theme + ".png");
         }
         finally
         {
@@ -403,7 +402,7 @@ public sealed class MiningMissionDestinationPresentationTests
             Assert.Equal("BRT", reference.Code);
             Assert.Equal("#B98966", reference.ColorHex);
             Assert.Equal("#111111", reference.ContrastForeground);
-            Save(window, "mining-destinations-overlay-tags.png");
+            Settle(window);
             MiningMissionsOverlayPresentation presentation = Assert.Single(
                 window.GetVisualDescendants().OfType<MiningMissionsOverlayPresentation>()
             );
@@ -454,7 +453,7 @@ public sealed class MiningMissionDestinationPresentationTests
                 window.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.Text == "20/100" && text.IsEffectivelyVisible
             );
-            Save(window, "mining-destinations-overlay-full-names.png");
+            Settle(window);
         }
         finally
         {
@@ -615,8 +614,8 @@ public sealed class MiningMissionDestinationPresentationTests
                 overlay.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.Text == "6" && text.IsEffectivelyVisible
             );
-            Save(overlay, "mining-missions-overlay-default-final-rc77-7.png");
-            Save(workspace, "mining-destinations-workspace-aggregate.png");
+            Settle(overlay);
+            Settle(workspace);
             Border[] missionCards = view.GetVisualDescendants()
                 .OfType<Border>()
                 .Where(border => border.Classes.Contains("mining-mission-card"))
@@ -716,7 +715,7 @@ public sealed class MiningMissionDestinationPresentationTests
                         Assert.IsType<ISolidColorBrush>(value.Foreground, exactMatch: false).Color
                     );
                 }
-                Save(window, "mining-destinations-custom-overlay-" + appTheme + ".png");
+                Settle(window);
             }
         }
         finally
@@ -878,10 +877,6 @@ public sealed class MiningMissionDestinationPresentationTests
                     Color.Parse(success),
                     Assert.IsType<ISolidColorBrush>(bars[1].Foreground, exactMatch: false).Color
                 );
-                Save(
-                    window,
-                    "mining-missions-overlay-all-presets-" + preset.Replace(' ', '-').ToLowerInvariant() + ".png"
-                );
                 fixture.Workspace.UseCommodityShortTags = false;
                 Settle(window);
                 TextBlock fullName = Assert.Single(
@@ -935,16 +930,8 @@ public sealed class MiningMissionDestinationPresentationTests
 
     private static void Settle(Window window)
     {
-        for (int pass = 0; pass < 4; pass++)
-        {
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Dispatcher.UIThread.RunJobs(DispatcherPriority.Background);
-        }
-    }
-
-    private static void Save(Window window, string name)
-    {
-        using WriteableBitmap? frame = window.CaptureRenderedFrame();
-        frame!.Save(Path.Combine(Path.GetTempPath(), name), PngBitmapEncoderOptions.Default);
+        SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
+        Dispatcher.UIThread.RunJobs(DispatcherPriority.Background);
+        SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
     }
 }

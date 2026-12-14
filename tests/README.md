@@ -6,7 +6,7 @@ Keep fixture values independent of production calculations.
 
 | Behavior worth protecting | Existing test surface and important cases |
 | --- | --- |
-| Captured uploads survive restart and failures | Core `JournalUploadScenarioTests`, `JournalUploadOutboxTests`, `JournalUploadStealthTests`: owner isolation, bootstrap versus live records, consent, successful acknowledgement, cooldown, crash/restart, corrupt/torn records, checkpoints, docking release. The mandatory scenario matrix remains a separate gate. |
+| Captured uploads survive restart and failures | Core `JournalUploadScenarioTests`, `JournalUploadOutboxTests`: owner isolation, stealth capture, bootstrap versus live records, consent, successful acknowledgement, cooldown, crash/restart, corrupt/torn records, checkpoints, docking release. The mandatory scenario matrix remains a separate gate. |
 | Upload completion and bounded shutdown | Core `VoxStellarPublisherTests`: in-flight and buffered uploads finish before completion returns, no new events after completion, canceling a completion wait leaves accepted transport alive, revoked queued work cannot send, failed work stays retained, synchronous application shutdown remains bounded. Observe transport completion rather than diagnostic prose or a short negative sleep. |
 | Mining session totals match cargo | Core `MiningCargoJournalRegressionTests`: supplied real journal, six independent session totals, refinery carryover, cargo reconciliation, duplicate physical records, closing/reopening. Preserve the fixture and literal expected totals. |
 | Mining search results survive travel and failures | Desktop `MiningSearchViewModelTests`, `SurfaceMiningSearchViewModelTests`, Core `MiningSearchSessionTests`: jump during/after search, force-include, edited filters during requests, offline cache restore makes zero HTTP requests, failed refresh preserves both the current readout and last successful saved results. |
@@ -44,10 +44,11 @@ Keep fixture values independent of production calculations.
   Chromium offline.
 - Set `SRVSURVEY_RUN_PLATFORM_SMOKE=1` to opt into the installed DBus portal probe.
   This requires a suitable Linux desktop session; it is not a hermetic unit test.
-- `Category=SourceContract` identifies the audited overlay inventory and route
-  markup lint. File existence and markup shape must not be reported as behavioral
-  coverage. Shared pipeline source-token checks and exact gutter-value checks
-  were removed; runtime presentation and interaction tests protect the outcomes.
+- `Category=SourceContract` identifies the audited overlay inventory and structural
+  markup-safety invariants (`OverlayCoverageInventoryTests`, `MarkupSafetyContractTests`).
+  File existence and markup shape must not be reported as behavioral coverage.
+  Brittle prose/layout-literal XAML greps were removed; runtime presentation and
+  interaction tests protect the outcomes.
 
 ## Mutation checks
 

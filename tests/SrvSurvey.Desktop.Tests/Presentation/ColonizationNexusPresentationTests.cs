@@ -9,7 +9,6 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Colonization;
 using SrvSurvey.Desktop.Behaviors;
@@ -51,7 +50,7 @@ public sealed class ColonizationNexusPresentationTests
         try
         {
             window.Show();
-            Assert.NotNull(window.CaptureRenderedFrame());
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             ListBox route = view.GetVisualDescendants().OfType<ListBox>().Single(list => list.Name == "NexusRoute");
             ListBoxItem item = Assert.IsType<ListBoxItem>(route.ContainerFromIndex(0));
             Assert.InRange(item.Bounds.Width, route.Bounds.Width * .4, route.Bounds.Width * .51);
@@ -88,12 +87,7 @@ public sealed class ColonizationNexusPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
-            frame.Save(
-                Path.Combine(Path.GetTempPath(), $"srvsurvey-nexus-{width}.png"),
-                PngBitmapEncoderOptions.Default
-            );
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             ComboBox picker = view.FindControl<ComboBox>("NexusPicker")!;
             Assert.Equal(2, picker.Items.Count);
             Assert.Same(model.SelectedNexus, picker.SelectedItem);
@@ -167,19 +161,9 @@ public sealed class ColonizationNexusPresentationTests
             Assert.All(systems, button => Assert.IsType<HyperlinkButton>(button));
             Assert.Equal("Test System", Assert.IsType<TextBlock>(systems[0].Content).Text);
             route.BringIntoView();
-            using WriteableBitmap? systemFrame = window.CaptureRenderedFrame();
-            Assert.NotNull(systemFrame);
-            systemFrame.Save(
-                Path.Combine(Path.GetTempPath(), $"srvsurvey-nexus-systems-{width}.png"),
-                PngBitmapEncoderOptions.Default
-            );
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             hubDetails.BringIntoView();
-            using WriteableBitmap? hubFrame = window.CaptureRenderedFrame();
-            Assert.NotNull(hubFrame);
-            hubFrame.Save(
-                Path.Combine(Path.GetTempPath(), $"srvsurvey-nexus-hub-details-{width}.png"),
-                PngBitmapEncoderOptions.Default
-            );
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             Button copy = route
                 .GetVisualDescendants()
                 .OfType<Button>()
@@ -196,12 +180,7 @@ public sealed class ColonizationNexusPresentationTests
             scope.SelectedIndex = 0;
             ScrollViewer scroll = view.FindControl<ScrollViewer>("NexusPageScroll")!;
             scroll.ScrollToEnd();
-            using WriteableBitmap? details = window.CaptureRenderedFrame();
-            Assert.NotNull(details);
-            details.Save(
-                Path.Combine(Path.GetTempPath(), $"srvsurvey-nexus-details-{width}.png"),
-                PngBitmapEncoderOptions.Default
-            );
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             ItemsControl needs = view.GetVisualDescendants()
                 .OfType<ItemsControl>()
                 .Single(control => control.Name == "NexusNeeds");
@@ -232,8 +211,7 @@ public sealed class ColonizationNexusPresentationTests
             );
             AssertHubCardSelection(window, view, model);
             window.Width = width > 1000 ? 480 : 2200;
-            using WriteableBitmap? resized = window.CaptureRenderedFrame();
-            Assert.NotNull(resized);
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             AssertSystemStrips(route, width > 1000 ? 1 : 2);
         }
         finally
@@ -253,8 +231,7 @@ public sealed class ColonizationNexusPresentationTests
         ListBoxItem second = Assert.IsType<ListBoxItem>(route.ContainerFromIndex(1));
         Assert.True(first.IsSelected);
         view.FindControl<ScrollViewer>("NexusPageScroll")!.ScrollToHome();
-        using WriteableBitmap? before = window.CaptureRenderedFrame();
-        Assert.NotNull(before);
+        SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.FlushWithInput(window);
         Point point = second
             .TranslatePoint(new Point(second.Bounds.Width - 12, second.Bounds.Height - 8), window)!
             .Value;
@@ -265,8 +242,7 @@ public sealed class ColonizationNexusPresentationTests
         );
         window.MouseDown(point, MouseButton.Left, RawInputModifiers.LeftMouseButton);
         window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
-        using WriteableBitmap? after = window.CaptureRenderedFrame();
-        Assert.NotNull(after);
+        SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
         Assert.Same(model.Detail!.Systems[1], model.Detail.SelectedSystem);
         Assert.True(second.IsSelected);
         Assert.False(first.IsSelected);

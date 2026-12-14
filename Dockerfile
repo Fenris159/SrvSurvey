@@ -3,11 +3,14 @@
 FROM --platform=linux/amd64 mcr.microsoft.com/dotnet/sdk:10.0 AS restore
 WORKDIR /source
 
-COPY global.json SrvSurvey.slnx ./
+COPY global.json Directory.Build.props SrvSurvey.slnx ./
 COPY src/SrvSurvey.Core/SrvSurvey.Core.csproj src/SrvSurvey.Core/
 COPY src/SrvSurvey.Desktop/SrvSurvey.Desktop.csproj src/SrvSurvey.Desktop/
+COPY src/SrvSurvey.ReplayController/SrvSurvey.ReplayController.csproj src/SrvSurvey.ReplayController/
+COPY src/ThirdParty/PipeWire.NET/PipeWire.NET.csproj src/ThirdParty/PipeWire.NET/
 COPY tests/SrvSurvey.Core.Tests/SrvSurvey.Core.Tests.csproj tests/SrvSurvey.Core.Tests/
 COPY tests/SrvSurvey.Desktop.Tests/SrvSurvey.Desktop.Tests.csproj tests/SrvSurvey.Desktop.Tests/
+COPY tests/SrvSurvey.ReplayController.Tests/SrvSurvey.ReplayController.Tests.csproj tests/SrvSurvey.ReplayController.Tests/
 COPY tools/SrvSurvey.LocalizationTool/SrvSurvey.LocalizationTool.csproj tools/SrvSurvey.LocalizationTool/
 
 RUN dotnet restore SrvSurvey.slnx \
@@ -25,7 +28,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends cmake g++ make \
     && rm -rf /var/lib/apt/lists/* \
     && cmake -S src/SrvSurvey.OpenXrLayer -B artifacts/openxr-build -DCMAKE_BUILD_TYPE=Release \
-    && cmake --build artifacts/openxr-build \
+    && cmake --build artifacts/openxr-build --parallel \
     && ctest --test-dir artifacts/openxr-build --output-on-failure \
     && cmake --install artifacts/openxr-build --prefix artifacts/openxr-linux
 

@@ -56,7 +56,8 @@ public sealed class SphericalSearchOverlayViewModelTests : IAsyncLifetime
         var capabilities = OverlayPlatformCapabilities.ForHost(OverlayHostKind.Windows);
         var inputSettings = new GlobalInputSettingsViewModel(
             new GlobalInputSettingsStore(Path.Combine(temporaryDirectory, "ui-settings.json")),
-            capabilities
+            capabilities,
+            MainWindowViewModelTestBuilder.OfflineControllerDeviceProvider.Instance
         );
         InputBindingViewModel copyBinding = inputSettings.Bindings.Single(binding =>
             binding.Definition.Action == GlobalInputAction.CopyNextBoxel

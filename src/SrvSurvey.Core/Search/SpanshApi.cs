@@ -39,12 +39,19 @@ public sealed class SpanshApi
     private readonly HttpClient client;
     private readonly Uri origin;
     private readonly Action<string, Exception>? onFailure;
+    private readonly Func<TimeSpan, CancellationToken, Task> delayAsync;
 
-    public SpanshApi(HttpClient client, Uri? origin = null, Action<string, Exception>? onFailure = null)
+    public SpanshApi(
+        HttpClient client,
+        Uri? origin = null,
+        Action<string, Exception>? onFailure = null,
+        Func<TimeSpan, CancellationToken, Task>? delayAsync = null
+    )
     {
         this.client = client;
         this.origin = origin ?? Origin;
         this.onFailure = onFailure;
+        this.delayAsync = delayAsync ?? Task.Delay;
     }
 
     public Task<JsonDocument> SearchAsync(
@@ -132,7 +139,7 @@ public sealed class SpanshApi
                     .ConfigureAwait(false);
                 if (attempt < MaximumAttempts && IsTransient(response.StatusCode))
                 {
-                    await Task.Delay(RetryDelay(response, attempt), cancellationToken).ConfigureAwait(false);
+                    await delayAsync(RetryDelay(response, attempt), cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 

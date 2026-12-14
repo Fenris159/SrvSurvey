@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Avalonia.Headless.XUnit;
 using SrvSurvey.Core.Exploration;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Navigation;
@@ -10,7 +9,6 @@ using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Tests.ViewModels;
 
-[Collection(AvaloniaHeadlessTestCollection.Name)]
 public sealed class ExplorationPoiViewModelTests : IDisposable
 {
     private readonly string directory = Path.Combine(
@@ -464,7 +462,7 @@ public sealed class ExplorationPoiViewModelTests : IDisposable
     }
 
     /// <summary>Verifies main window shares one catalogue with existing travel surfaces.</summary>
-    [AvaloniaFact]
+    [Fact]
     public async Task MainWindowSharesOneCatalogueWithExistingTravelSurfaces()
     {
         var client = new FakeClient([Poi(1)]);

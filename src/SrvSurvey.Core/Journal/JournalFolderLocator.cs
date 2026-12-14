@@ -81,7 +81,7 @@ public static class JournalFolderLocator
             userProfile,
             platform,
             Directory.Exists,
-            string.IsNullOrWhiteSpace(userProfile) ? null : GetPlatformCandidates(userProfile, platform),
+            hasOverride || string.IsNullOrWhiteSpace(userProfile) ? null : GetPlatformCandidates(userProfile, platform),
             exclusiveConfiguredPath: hasOverride
         );
     }

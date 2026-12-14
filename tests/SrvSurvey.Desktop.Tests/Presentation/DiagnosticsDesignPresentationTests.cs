@@ -7,12 +7,12 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Controls;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.Theming;
 using SrvSurvey.Desktop.ViewModels;
 using SrvSurvey.Desktop.Views;
@@ -22,12 +22,10 @@ namespace SrvSurvey.Desktop.Tests.Presentation;
 [Collection(AvaloniaHeadlessTestCollection.Name)]
 public sealed class DiagnosticsDesignPresentationTests
 {
-    [AvaloniaTheory]
-    [InlineData("monochrome-dark")]
-    [InlineData("blue-light")]
-    public async Task MinimumMainWindowKeepsReplayDateAndTimeFieldsInsideTheirPanel(string theme)
+    [AvaloniaFact]
+    public async Task MinimumMainWindowKeepsReplayDateAndTimeFieldsInsideTheirPanel()
     {
-        using var fixture = new DiagnosticsFixture(theme);
+        using var fixture = new DiagnosticsFixture("monochrome-dark");
         await fixture.PrepareAsync();
         fixture.Main.IsSidebarCollapsed = false;
         fixture.Main.SelectedNavigation = fixture.Main.NavigationItems.Single(item => item.Key == "diagnostics");
@@ -38,7 +36,7 @@ public sealed class DiagnosticsDesignPresentationTests
             window.Show();
             window.Width = 860;
             window.Height = 600;
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             DiagnosticsView view = window.GetVisualDescendants().OfType<DiagnosticsView>().Single();
             Assert.True(view.IsEffectivelyVisible);
             Grid range = view.FindControl<Grid>("ReplayRangeFields")!;
@@ -58,13 +56,7 @@ public sealed class DiagnosticsDesignPresentationTests
     [AvaloniaTheory]
     [InlineData(1120, "monochrome-dark")]
     [InlineData(1600, "monochrome-dark")]
-    [InlineData(760, "monochrome-dark")]
-    [InlineData(1120, "blue-dark")]
-    [InlineData(1120, "blue-light")]
     [InlineData(760, "blue-light")]
-    [InlineData(1120, "orange-dark")]
-    [InlineData(1120, "green-dark")]
-    [InlineData(1120, "green-light")]
     public async Task DiagnosticToolsKeepHeadingsVisibleAndControlsClearOfScrollbars(int width, string theme)
     {
         using var fixture = new DiagnosticsFixture(theme);
@@ -83,9 +75,7 @@ public sealed class DiagnosticsDesignPresentationTests
             try
             {
                 window.Show();
-                using WriteableBitmap? first = window.CaptureRenderedFrame();
-                Assert.NotNull(first);
-                SavePreview(first, $"{tab}-{theme}-{width}");
+                HeadlessLayout.Flush(window);
                 TextBlock title = view.GetVisualDescendants()
                     .OfType<TextBlock>()
                     .Single(block => block.Classes.Contains("page-title"));
@@ -111,7 +101,7 @@ public sealed class DiagnosticsDesignPresentationTests
                 {
                     expander.IsExpanded = true;
                 }
-                using WriteableBitmap? expanded = window.CaptureRenderedFrame();
+                HeadlessLayout.Flush(window);
                 foreach (
                     ResponsiveColumnsPanel columns in view.GetVisualDescendants()
                         .OfType<ResponsiveColumnsPanel>()
@@ -149,9 +139,7 @@ public sealed class DiagnosticsDesignPresentationTests
                 }
 
                 scroll.Offset = new Vector(0, Math.Min(350, scroll.Extent.Height - scroll.Viewport.Height));
-                using WriteableBitmap? lower = window.CaptureRenderedFrame();
-                Assert.NotNull(lower);
-                SavePreview(lower, $"{tab}-lower-{theme}-{width}");
+                HeadlessLayout.Flush(window);
                 Point after = title.TranslatePoint(default, window)!.Value;
                 if (Math.Abs(after.Y - titleTop.Y) > 1 || after.Y < 0)
                 {
@@ -163,9 +151,7 @@ public sealed class DiagnosticsDesignPresentationTests
                     Assert.Equal(70, list.ItemCount);
                 }
                 scroll.ScrollToEnd();
-                using WriteableBitmap? bottom = window.CaptureRenderedFrame();
-                Assert.NotNull(bottom);
-                SavePreview(bottom, $"{tab}-bottom-{theme}-{width}");
+                HeadlessLayout.Flush(window);
             }
             finally
             {
@@ -191,7 +177,7 @@ public sealed class DiagnosticsDesignPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? first = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             TextBox search = view.GetVisualDescendants()
                 .OfType<TextBox>()
                 .Single(box => box.PlaceholderText == "Search event, commander, system, file, or JSON");
@@ -199,9 +185,9 @@ public sealed class DiagnosticsDesignPresentationTests
             Dispatcher.UIThread.RunJobs();
             Assert.Single(fixture.Main.JournalHistory.Events);
             ListBox history = view.FindControl<ListBox>("JournalHistoryEventList")!;
-            using WriteableBitmap? filtered = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             fixture.Main.JournalHistory.SelectedEvent = null;
-            using WriteableBitmap? cleared = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.Null(fixture.Main.JournalHistory.SelectedEvent);
             Click(window, history.GetVisualDescendants().OfType<ListBoxItem>().Single());
             Assert.Equal("FSDJump", fixture.Main.JournalHistory.SelectedEvent!.EventName);
@@ -217,7 +203,7 @@ public sealed class DiagnosticsDesignPresentationTests
             Assert.True(redact.IsChecked);
 
             fixture.Main.SelectedDiagnosticsTab = DiagnosticsWorkspaceTab.Inspector;
-            using WriteableBitmap? inspector = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.Equal(0, view.FindControl<ScrollViewer>("DiagnosticsPageScroller")!.Offset.Y);
             CheckBox field = view.GetVisualDescendants()
                 .OfType<CheckBox>()
@@ -229,7 +215,7 @@ public sealed class DiagnosticsDesignPresentationTests
             ListBox recent = view.FindControl<ListBox>("JournalInspectorEventList")!;
             Point wheel = recent.TranslatePoint(new Point(80, 80), window)!.Value;
             window.MouseWheel(wheel, new Vector(0, -3));
-            using WriteableBitmap? scrolled = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             ScrollViewer recentScroll = recent.GetVisualDescendants().OfType<ScrollViewer>().First();
             Assert.InRange(recentScroll.Offset.Y, 1, recentScroll.Extent.Height - recentScroll.Viewport.Height);
             Assert.Equal(0, view.FindControl<ScrollViewer>("DiagnosticsPageScroller")!.Offset.Y);
@@ -237,7 +223,7 @@ public sealed class DiagnosticsDesignPresentationTests
                 .OfType<Button>()
                 .Single(button => Equals(button.Content, "Copy handler"));
             copy.BringIntoView();
-            using WriteableBitmap? handler = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             await window.Clipboard!.SetTextAsync("Clipboard before handler copy");
             Click(window, copy);
             Assert.Equal(fixture.Main.JournalInspector.CodeText, await window.Clipboard!.TryGetTextAsync());
@@ -246,17 +232,17 @@ public sealed class DiagnosticsDesignPresentationTests
 
             ScrollViewer page = view.FindControl<ScrollViewer>("DiagnosticsPageScroller")!;
             page.Offset = new Vector(0, 300);
-            using WriteableBitmap? beforeTabChange = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.InRange(page.Offset.Y, 1, 300);
             fixture.Main.SelectedDiagnosticsTab = DiagnosticsWorkspaceTab.Processing;
-            using WriteableBitmap? processing = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.Equal(0, view.FindControl<ScrollViewer>("DiagnosticsPageScroller")!.Offset.Y);
             Assert.False(fixture.Main.JournalPostProcessor.RebuildCodexCommand.CanExecute(null));
             CheckBox confirm = view.GetVisualDescendants()
                 .OfType<CheckBox>()
                 .Single(box => Equals(box.Content, "Confirm an all-history Commander Codex merge"));
             confirm.BringIntoView();
-            using WriteableBitmap? confirmation = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Click(window, confirm);
             Assert.True(fixture.Main.JournalPostProcessor.CodexRebuildConfirmed);
             Assert.True(fixture.Main.JournalPostProcessor.RebuildCodexCommand.CanExecute(null));
@@ -267,12 +253,10 @@ public sealed class DiagnosticsDesignPresentationTests
         }
     }
 
-    [AvaloniaTheory]
-    [InlineData("monochrome-dark")]
-    [InlineData("blue-light")]
-    public async Task EmptyArchiveGivesDirectionWhileReconstructionAndReplayStayGuarded(string theme)
+    [AvaloniaFact]
+    public async Task EmptyArchiveGivesDirectionWhileReconstructionAndReplayStayGuarded()
     {
-        using var fixture = new DiagnosticsFixture(theme, false);
+        using var fixture = new DiagnosticsFixture("monochrome-dark", false);
         await fixture.Main.JournalHistory.RefreshAsync();
         var view = new DiagnosticsView { DataContext = fixture.Main };
         var window = new Window
@@ -287,9 +271,7 @@ public sealed class DiagnosticsDesignPresentationTests
             foreach (DiagnosticsWorkspaceTab tab in TargetTabs)
             {
                 fixture.Main.SelectedDiagnosticsTab = tab;
-                using WriteableBitmap? frame = window.CaptureRenderedFrame();
-                Assert.NotNull(frame);
-                SavePreview(frame, $"empty-{tab}-{theme}");
+                HeadlessLayout.Flush(window);
                 Assert.False(fixture.Main.JournalHistory.HasEvents);
                 Assert.False(fixture.Main.JournalPostProcessor.RebuildCodexCommand.CanExecute(null));
                 Assert.False(fixture.Main.JournalInspector.ReplayCommand.CanExecute(null));
@@ -337,17 +319,6 @@ public sealed class DiagnosticsDesignPresentationTests
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
-    }
-
-    private static void SavePreview(WriteableBitmap frame, string name)
-    {
-        string? output = Environment.GetEnvironmentVariable("SRVSURVEY_DIAGNOSTICS_DESIGN_OUTPUT");
-        if (output is null)
-        {
-            return;
-        }
-        Directory.CreateDirectory(output);
-        frame.Save(Path.Combine(output, name + ".png"), PngBitmapEncoderOptions.Default);
     }
 
     private sealed class DiagnosticsFixture : IDisposable

@@ -14,6 +14,7 @@ internal sealed class ProfileSyncService : IDisposable
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly IGoogleDriveBackupClient drive;
     private readonly Action<string> log;
+    private readonly TimeProvider timeProvider;
     private FileStream? liveLease;
     private SyncMergeResult? pendingMerge;
     private ProfileSnapshot? pendingSnapshot;
@@ -23,12 +24,14 @@ internal sealed class ProfileSyncService : IDisposable
     internal ProfileSyncService(
         ProfileSyncStore store,
         IGoogleDriveBackupClient? drive = null,
-        Action<string>? log = null
+        Action<string>? log = null,
+        TimeProvider? timeProvider = null
     )
     {
         Store = store;
         this.drive = drive ?? new GoogleDriveBackupClient(store);
         this.log = log ?? (_ => { });
+        this.timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     internal ProfileSyncStore Store { get; }
@@ -109,8 +112,8 @@ internal sealed class ProfileSyncService : IDisposable
         ProfileSnapshot? Snapshot
     )> InitializeReaderAsync(CancellationToken cancellationToken)
     {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(TimeSpan.FromSeconds(45));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45), timeProvider);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
         try
         {
             return await RegisterReaderAsync(deadline.Token).ConfigureAwait(false);
@@ -531,8 +534,8 @@ internal sealed class ProfileSyncService : IDisposable
         CancellationToken cancellationToken
     )
     {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(operationTimeout);
+        using var timeout = new CancellationTokenSource(operationTimeout, timeProvider);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
         bool acquired = false;
         try
         {

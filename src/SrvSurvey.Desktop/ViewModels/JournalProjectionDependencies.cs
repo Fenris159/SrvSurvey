@@ -82,6 +82,7 @@ internal sealed class JournalProjectionDependencies
     internal required QuestSettingsStore questSettingsStore { get; init; }
     internal required QuestRuntimeCoordinator questRuntimeCoordinator { get; init; }
     internal required JournalFolderResolution folderResolution { get; init; }
+    internal TimeSpan IdleHousekeepingInterval { get; init; } = TimeSpan.FromSeconds(5);
 }
 
 /// <summary>Existing shell profile, survey-storage and presentation workflows; no journal stage order lives here.</summary>

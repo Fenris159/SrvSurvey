@@ -7,9 +7,9 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Colonization;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.Tests.ViewModels;
 using SrvSurvey.Desktop.ViewModels;
 using SrvSurvey.Desktop.Views;
@@ -77,7 +77,7 @@ public sealed class ColonizationNexusSystemsPresentationTests
         try
         {
             window.Show();
-            Assert.NotNull(window.CaptureRenderedFrame());
+            HeadlessLayout.Flush(window);
             ItemsControl assignments = view.GetVisualDescendants()
                 .OfType<ItemsControl>()
                 .Single(control => control.Name == "NexusCarrierAssignments");
@@ -104,12 +104,7 @@ public sealed class ColonizationNexusSystemsPresentationTests
             tags[1].Command!.Execute(null);
             Assert.Equal("second", opened!.BuildId);
             assignments.BringIntoView();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
-            frame.Save(
-                Path.Combine(Path.GetTempPath(), $"srvsurvey-nexus-assigned-builds-{width}.png"),
-                PngBitmapEncoderOptions.Default
-            );
+            HeadlessLayout.Flush(window);
         }
         finally
         {
@@ -138,13 +133,13 @@ public sealed class ColonizationNexusSystemsPresentationTests
         try
         {
             window.Show();
-            Assert.NotNull(window.CaptureRenderedFrame());
+            HeadlessLayout.Flush(window);
             Button trash = view.GetVisualDescendants()
                 .OfType<Button>()
                 .First(button => button.Classes.Contains("nexus-remove-system"));
             Assert.True(trash.IsEnabled);
             trash.Command!.Execute(trash.CommandParameter);
-            Assert.NotNull(window.CaptureRenderedFrame());
+            HeadlessLayout.Flush(window);
             Border prompt = view.FindControl<Border>("RemoveNexusSystemPrompt")!;
             Assert.True(prompt.IsVisible);
             Assert.False(view.FindControl<ScrollViewer>("NexusPageScroll")!.IsEnabled);
@@ -159,7 +154,7 @@ public sealed class ColonizationNexusSystemsPresentationTests
             trash.Command.Execute(trash.CommandParameter);
             view.FindControl<Button>("ConfirmNexusSystemRemoval")!.Command!.Execute(null);
             await model.ActiveTask;
-            Assert.NotNull(window.CaptureRenderedFrame());
+            HeadlessLayout.Flush(window);
             Assert.Single(model.Detail!.Systems);
             Assert.Equal(1, api.SystemChanges);
             Assert.False(prompt.IsVisible);
@@ -201,7 +196,7 @@ public sealed class ColonizationNexusSystemsPresentationTests
         try
         {
             window.Show();
-            Assert.NotNull(window.CaptureRenderedFrame());
+            HeadlessLayout.Flush(window);
             ComboBox scope = view.GetVisualDescendants()
                 .OfType<ComboBox>()
                 .Single(combo => combo.Name == "NexusScopePicker");
@@ -213,7 +208,7 @@ public sealed class ColonizationNexusSystemsPresentationTests
             );
             scope.SelectedIndex = selection;
             scope.BringIntoView();
-            Assert.NotNull(window.CaptureRenderedFrame());
+            HeadlessLayout.Flush(window);
             ScrollViewer scroll = view.FindControl<ScrollViewer>("NexusPageScroll")!;
             Vector before = scroll.Offset;
             Point click = scope
@@ -221,8 +216,7 @@ public sealed class ColonizationNexusSystemsPresentationTests
                 .Value;
             window.MouseDown(click, MouseButton.Left, RawInputModifiers.LeftMouseButton);
             window.MouseUp(click, MouseButton.Left, RawInputModifiers.None);
-            Assert.NotNull(window.CaptureRenderedFrame());
-            Assert.NotNull(window.CaptureRenderedFrame());
+            HeadlessLayout.Flush(window);
             Assert.True(
                 scope.IsDropDownOpen,
                 $"Dropdown closed after click; page offset={scroll.Offset} (was {before})."
@@ -258,12 +252,12 @@ public sealed class ColonizationNexusSystemsPresentationTests
         try
         {
             window.Show();
-            Assert.NotNull(window.CaptureRenderedFrame());
+            HeadlessLayout.Flush(window);
             ComboBox picker = view.FindControl<ComboBox>("NexusPicker")!;
             Popup popup = Assert.Single(picker.GetTemplateDescendants().OfType<Popup>());
             popup.ShouldUseOverlayLayer = true;
             picker.IsDropDownOpen = true;
-            Assert.NotNull(window.CaptureRenderedFrame());
+            HeadlessLayout.Flush(window);
             ComboBoxItem selected = Assert.Single(
                 popup.Child!.GetVisualDescendants().OfType<ComboBoxItem>(),
                 item => item.IsSelected
@@ -281,16 +275,11 @@ public sealed class ColonizationNexusSystemsPresentationTests
                 .TranslatePoint(new Point(selected.Bounds.Width / 2, selected.Bounds.Height / 2), window)!
                 .Value;
             window.MouseMove(point);
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
+            HeadlessLayout.Flush(window);
             Assert.True(selected.IsPointerOver);
             Assert.Equal(
                 Color.Parse("#252525"),
                 Assert.IsType<ISolidColorBrush>(presenter.Background, exactMatch: false).Color
-            );
-            frame.Save(
-                Path.Combine(Path.GetTempPath(), "srvsurvey-nexus-picker-soft-highlight.png"),
-                PngBitmapEncoderOptions.Default
             );
         }
         finally
@@ -335,14 +324,14 @@ public sealed class ColonizationNexusSystemsPresentationTests
         {
             window.Show();
             window.SetRenderScaling(scale);
-            Assert.NotNull(window.CaptureRenderedFrame());
+            HeadlessLayout.Flush(window);
             ComboBox scope = view.GetVisualDescendants()
                 .OfType<ComboBox>()
                 .Single(combo => combo.Name == "NexusScopePicker");
             Popup popup = Assert.Single(scope.GetTemplateDescendants().OfType<Popup>());
             popup.ShouldUseOverlayLayer = true;
             scope.BringIntoView();
-            Assert.NotNull(window.CaptureRenderedFrame());
+            HeadlessLayout.Flush(window);
             ScrollViewer scroll = view.FindControl<ScrollViewer>("NexusPageScroll")!;
             Vector before = scroll.Offset;
             Visual root = Assert.IsType<Visual>(window.GetPresentationSource()?.RootVisual, exactMatch: false);
@@ -355,15 +344,14 @@ public sealed class ColonizationNexusSystemsPresentationTests
                 Assert.True(scope.IsPointerOver, $"Click {click} missed Cargo needs on opening {attempt + 1}.");
                 window.MouseDown(click, MouseButton.Left, RawInputModifiers.LeftMouseButton);
                 window.MouseUp(click, MouseButton.Left, RawInputModifiers.None);
-                Assert.NotNull(window.CaptureRenderedFrame());
-                Assert.NotNull(window.CaptureRenderedFrame());
+                HeadlessLayout.Flush(window);
                 Assert.True(scope.IsDropDownOpen);
                 Assert.True(
                     scroll.Offset == before,
                     $"Opening {attempt + 1} moved page from {before} to {scroll.Offset}, chrome={chromeOffset}, scale={scale}."
                 );
                 window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-                Assert.NotNull(window.CaptureRenderedFrame());
+                HeadlessLayout.Flush(window);
                 Assert.False(scope.IsDropDownOpen);
                 Assert.Equal(before, scroll.Offset);
             }

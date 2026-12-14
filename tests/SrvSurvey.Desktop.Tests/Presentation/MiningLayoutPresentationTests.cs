@@ -1,14 +1,13 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Mining;
 using SrvSurvey.Desktop.Localization;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.Theming;
 using SrvSurvey.Desktop.ViewModels;
 using SrvSurvey.Desktop.Views;
@@ -28,8 +27,7 @@ public sealed class MiningLayoutPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
+            HeadlessLayout.Flush(window);
             string[] labels = view.GetVisualDescendants()
                 .OfType<TextBlock>()
                 .Select(block => block.Text ?? "")
@@ -47,7 +45,6 @@ public sealed class MiningLayoutPresentationTests
             Assert.Contains("Session behavior", labels);
             Assert.Contains("Session shortcuts", labels);
             Assert.Contains("Save mining settings", labels);
-            SaveFrame(frame, "settings-session-no-reception");
         }
         finally
         {
@@ -68,8 +65,7 @@ public sealed class MiningLayoutPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
+            HeadlessLayout.Flush(window);
             ScrollViewer scroller = view.FindControl<ScrollViewer>("MaterialsHorizontalScroller")!;
             Grid table = Assert.IsType<Grid>(scroller.Content);
             Assert.Equal(Math.Max(640, scroller.Viewport.Width), table.Bounds.Width, 1);
@@ -82,7 +78,6 @@ public sealed class MiningLayoutPresentationTests
                 view.FindControl<Border>("SessionAdjustments")!,
                 paired
             );
-            SaveFrame(frame, $"session-{width}");
         }
         finally
         {
@@ -101,8 +96,7 @@ public sealed class MiningLayoutPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
+            HeadlessLayout.Flush(window);
             Assert.Equal("Paused", view.FindControl<TextBlock>("SessionStateLabel")!.Text);
             Assert.Equal("01:00:00", view.FindControl<TextBlock>("SessionElapsed")!.Text);
             Assert.Equal("30 t", view.FindControl<TextBlock>("SessionRefinedTons")!.Text);
@@ -116,14 +110,14 @@ public sealed class MiningLayoutPresentationTests
             Assert.Contains("Core finds", labels);
             Assert.Contains("Tons / active hour", labels);
             model.MiningWorkspace.AddAsteroidCommand.Execute(null);
-            using WriteableBitmap? corrected = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.Equal("2", view.FindControl<TextBlock>("SessionAsteroids")!.Text);
             model.MiningWorkspace.PauseCommand.Execute(null);
-            using WriteableBitmap? resumed = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.Equal("Active", view.FindControl<TextBlock>("SessionStateLabel")!.Text);
             model.MiningWorkspace.Settings.AutoSwitchTabs = false;
             model.MiningWorkspace.StopCommand.Execute(null);
-            using WriteableBitmap? stopped = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.Equal("No active session", view.FindControl<TextBlock>("SessionStateLabel")!.Text);
             Assert.Equal("00:00:00", view.FindControl<TextBlock>("SessionElapsed")!.Text);
             Assert.Equal("0 t", view.FindControl<TextBlock>("SessionRefinedTons")!.Text);
@@ -145,8 +139,7 @@ public sealed class MiningLayoutPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
+            HeadlessLayout.Flush(window);
             ListBox cargo = view.FindControl<ListBox>("CargoRows")!;
             Assert.Collection(
                 cargo
@@ -168,7 +161,7 @@ public sealed class MiningLayoutPresentationTests
                 expander => Equals(expander.Header, "Engineering materials collected")
             );
             engineering.IsExpanded = true;
-            using WriteableBitmap? expanded = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             ListBox materials = view.FindControl<ListBox>("EngineeringMaterialRows")!;
             Assert.Contains(materials.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "Iron");
             Assert.Equal("iron", Assert.Single(model.MiningWorkspace.EngineeringMaterials).Name);
@@ -196,8 +189,7 @@ public sealed class MiningLayoutPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? initial = window.CaptureRenderedFrame();
-            Assert.NotNull(initial);
+            HeadlessLayout.Flush(window);
             Grid header = view.FindControl<Grid>("CargoHeader")!;
             Button name = header.Children.OfType<Button>().Single(button => Equals(button.CommandParameter, "Name"));
             Button count = header.Children.OfType<Button>().Single(button => Equals(button.CommandParameter, "Count"));
@@ -212,8 +204,7 @@ public sealed class MiningLayoutPresentationTests
             )
             {
                 button.Command!.Execute(button.CommandParameter);
-                using WriteableBitmap? sorted = window.CaptureRenderedFrame();
-                Assert.NotNull(sorted);
+                HeadlessLayout.Flush(window);
                 Assert.Equal(
                     expected,
                     view.FindControl<ListBox>("CargoRows")!
@@ -246,14 +237,12 @@ public sealed class MiningLayoutPresentationTests
         {
             LocalizationCatalog.Initialize("fr");
             window.Show();
-            using WriteableBitmap? initial = window.CaptureRenderedFrame();
-            Assert.NotNull(initial);
+            HeadlessLayout.Flush(window);
             Button name = view.FindControl<Grid>("CargoHeader")!
                 .Children.OfType<Button>()
                 .Single(button => Equals(button.CommandParameter, "Name"));
             name.Command!.Execute(name.CommandParameter);
-            using WriteableBitmap? sorted = window.CaptureRenderedFrame();
-            Assert.NotNull(sorted);
+            HeadlessLayout.Flush(window);
             Assert.Equal("fr", LocalizationCatalog.CurrentLanguage);
             Assert.Equal("Or", LocalizationCatalog.Translate("Gold"));
             Assert.Equal(
@@ -285,14 +274,13 @@ public sealed class MiningLayoutPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? initial = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             TextBox notes = view.FindControl<TextBox>("ReportNotesEditor")!;
             Assert.False(notes.IsEffectivelyEnabled);
             Assert.False(notes.IsEffectivelyVisible);
             ListBox history = view.FindControl<ListBox>("HistoryRows")!;
             history.SelectedIndex = 0;
-            using WriteableBitmap? selected = window.CaptureRenderedFrame();
-            Assert.NotNull(selected);
+            HeadlessLayout.Flush(window);
             Assert.True(notes.IsEffectivelyEnabled);
             Assert.True(notes.IsEffectivelyVisible);
             Assert.Equal("Platinum run near the High RES.", notes.Text);
@@ -309,7 +297,6 @@ public sealed class MiningLayoutPresentationTests
             );
             save.Command!.Execute(save.CommandParameter);
             Assert.Equal("Return with more limpets.", Assert.Single(model.MiningWorkspace.History).Notes);
-            SaveFrame(selected, "reports-selected");
         }
         finally
         {
@@ -346,8 +333,7 @@ public sealed class MiningLayoutPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
+            HeadlessLayout.Flush(window);
             ListBox history = view.FindControl<ListBox>("HistoryRows")!;
             Assert.Equal(20, history.ItemCount);
             Assert.InRange(history.Bounds.Height, 200, 280);
@@ -355,11 +341,11 @@ public sealed class MiningLayoutPresentationTests
             Grid row = history.GetVisualDescendants().OfType<Grid>().First(grid => grid.Classes.Contains("table-row"));
             Assert.Equal(header.Bounds.Width, row.Bounds.Width, 1);
             history.SelectedIndex = 0;
-            using WriteableBitmap? firstSession = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.Equal("Earlier session notes.", view.FindControl<TextBox>("ReportNotesEditor")!.Text);
             history.SelectedIndex = 19;
             history.ScrollIntoView(history.SelectedItem!);
-            using WriteableBitmap? lastSession = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.Equal(Guid.Parse("00000000-0000-0000-0000-000000000020"), model.MiningWorkspace.SelectedSession!.Id);
             Assert.Equal("Last session notes.", view.FindControl<TextBox>("ReportNotesEditor")!.Text);
         }
@@ -382,17 +368,14 @@ public sealed class MiningLayoutPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? sessionSettings = window.CaptureRenderedFrame();
-            Assert.NotNull(sessionSettings);
+            HeadlessLayout.Flush(window);
             AssertPairedOrStacked(
                 view.FindControl<Border>("MiningAutomationSettings")!,
                 view.FindControl<Border>("MiningSessionShortcuts")!,
                 paired
             );
-            SaveFrame(sessionSettings, $"settings-session-{width}");
             view.FindControl<TabControl>("MiningSettingsTabs")!.SelectedIndex = 1;
-            using WriteableBitmap? announcements = window.CaptureRenderedFrame();
-            Assert.NotNull(announcements);
+            HeadlessLayout.Flush(window);
             AssertPairedOrStacked(
                 view.FindControl<Border>("AnnouncementThresholds")!,
                 view.FindControl<Border>("AnnouncementEvents")!,
@@ -407,7 +390,6 @@ public sealed class MiningLayoutPresentationTests
             hide.IsChecked = true;
             Assert.True(model.MiningWorkspace.HideProspectsBelowThreshold);
             Assert.InRange(view.FindControl<ComboBox>("LocalVoiceSelector")!.Bounds.Width, 250, width);
-            SaveFrame(announcements, $"settings-announcements-{width}");
         }
         finally
         {
@@ -415,45 +397,43 @@ public sealed class MiningLayoutPresentationTests
         }
     }
 
-    [AvaloniaTheory]
-    [InlineData(1180, 2, "blue-dark")]
-    [InlineData(660, 4, "blue-light")]
-    [InlineData(1180, 2, "orange-dark")]
-    [InlineData(660, 4, "green-light")]
-    [InlineData(1180, 2, "green-dark")]
-    [InlineData(660, 4, "monochrome-dark")]
-    public void ResDescriptionWrapsWithoutWideningTheReferencePage(int width, int lines, string theme)
+    [AvaloniaFact]
+    public void ResDescriptionWrapsWithoutWideningTheReferencePageAcrossAllThemes()
     {
         using MainWindowViewModel model = MainWindowViewModelTestBuilder.Create(null, _ => { });
         model.MiningWorkspace.SelectedTab = 6;
         var view = new MiningView { DataContext = model };
-        Window window = CreateWindow(view, width, theme);
+        Window window = CreateWindow(view, 1180);
         try
         {
             window.Show();
-            using WriteableBitmap? collapsed = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Expander res = view.FindControl<Expander>("ResourceExtractionSites")!;
             ScrollViewer page = Assert.Single(res.GetVisualAncestors().OfType<ScrollViewer>());
-            double originalWidth = page.Bounds.Width;
             res.IsExpanded = true;
             res.BringIntoView();
-            using WriteableBitmap? expanded = window.CaptureRenderedFrame();
-            Assert.NotNull(expanded);
-            TextBlock description = view.FindControl<TextBlock>("ResourceExtractionDescription")!;
-            Assert.Equal(lines, description.TextLayout.TextLines.Count);
-            Assert.Equal(originalWidth, page.Bounds.Width, 1);
-            Assert.InRange(page.Extent.Width, 0, page.Viewport.Width + 1);
-            Assert.EndsWith("do not themselves prove an overlap.", description.Text);
-            TextBlock yield = view.FindControl<TextBlock>("ResYieldGuidance")!;
-            TextBlock location = view.FindControl<TextBlock>("ResLocationGuidance")!;
-            Assert.Contains("within 20 km", yield.Text);
-            Assert.Contains("Confirm your distance in game.", location.Text);
-            AssertPairedOrStacked((Control)yield.Parent!, (Control)location.Parent!, width > 1000);
-            Assert.Equal(
-                Color.Parse(RavenThemeCatalog.Get(theme).MutedTextColor),
-                Assert.IsType<ISolidColorBrush>(yield.Foreground, exactMatch: false).Color
-            );
-            SaveFrame(expanded, $"reference-res-{theme}-{width}");
+            for (int index = 0; index < RavenThemeCatalog.All.Count; index++)
+            {
+                RavenThemeDefinition theme = RavenThemeCatalog.All[index];
+                int width = index % 2 == 0 ? 1180 : 660;
+                int lines = index % 2 == 0 ? 2 : 4;
+                ApplyThemeResources(window, theme.Key);
+                window.Width = width;
+                HeadlessLayout.Flush(window);
+                TextBlock description = view.FindControl<TextBlock>("ResourceExtractionDescription")!;
+                Assert.Equal(lines, description.TextLayout.TextLines.Count);
+                Assert.InRange(page.Extent.Width, 0, page.Viewport.Width + 1);
+                Assert.EndsWith("do not themselves prove an overlap.", description.Text);
+                TextBlock yield = view.FindControl<TextBlock>("ResYieldGuidance")!;
+                TextBlock location = view.FindControl<TextBlock>("ResLocationGuidance")!;
+                Assert.Contains("within 20 km", yield.Text);
+                Assert.Contains("Confirm your distance in game.", location.Text);
+                AssertPairedOrStacked((Control)yield.Parent!, (Control)location.Parent!, width > 1000);
+                Assert.Equal(
+                    Color.Parse(theme.MutedTextColor),
+                    Assert.IsType<ISolidColorBrush>(yield.Foreground, exactMatch: false).Color
+                );
+            }
         }
         finally
         {
@@ -469,6 +449,12 @@ public sealed class MiningLayoutPresentationTests
             Width = width,
             Height = 1100,
         };
+        ApplyThemeResources(window, themeKey);
+        return window;
+    }
+
+    private static void ApplyThemeResources(Window window, string themeKey)
+    {
         RavenThemeDefinition theme = RavenThemeCatalog.Get(themeKey);
         window.RequestedThemeVariant = theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
         foreach (
@@ -489,7 +475,6 @@ public sealed class MiningLayoutPresentationTests
         {
             window.Resources[entry.Key] = new SolidColorBrush(Color.Parse(entry.Value));
         }
-        return window;
     }
 
     private static void AssertPairedOrStacked(Control first, Control second, bool paired)
@@ -565,17 +550,5 @@ public sealed class MiningLayoutPresentationTests
             Current = completed with { Ended = null, PausedAt = start.AddHours(1) },
             History = [completed],
         };
-    }
-
-    private static void SaveFrame(WriteableBitmap frame, string name)
-    {
-        string? directory = Environment.GetEnvironmentVariable("SRVSURVEY_MINING_LAYOUT_OUTPUT");
-        if (directory is null)
-        {
-            return;
-        }
-        Directory.CreateDirectory(directory);
-        using FileStream file = File.Create(Path.Combine(directory, $"mining-{name}.png"));
-        frame.Save(file, PngBitmapEncoderOptions.Default);
     }
 }

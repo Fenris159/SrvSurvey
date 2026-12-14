@@ -399,9 +399,11 @@ public sealed class ProfileSyncStoreTests
     [Fact]
     public void HighVolumeCaptureReportsThePortableKeyLimitBeforeSaving()
     {
-        using var root = new ProfileSyncTestRoot();
+        const int limit = 50;
+        Assert.Equal(100_000, ProfileSnapshot.MaximumValues);
+        using var root = new ProfileSyncTestRoot(maximumValues: limit);
         var content = new JsonObject();
-        for (int index = 0; index <= 100_000; index++)
+        for (int index = 0; index <= limit; index++)
         {
             content[index.ToString(System.Globalization.CultureInfo.InvariantCulture)] = index;
         }
@@ -409,7 +411,7 @@ public sealed class ProfileSyncStoreTests
 
         InvalidDataException failure = Assert.Throws<InvalidDataException>(() => root.Store.Capture());
 
-        Assert.Contains("100000", failure.Message);
+        Assert.Contains(limit.ToString(System.Globalization.CultureInfo.InvariantCulture), failure.Message);
         Assert.Contains("portable", failure.Message);
         Assert.Contains(root.Path("data", "systems/large.json"), failure.Message);
         Assert.False(Directory.Exists(System.IO.Path.Combine(root.Store.StateDirectory, "backups")));
@@ -419,22 +421,23 @@ public sealed class ProfileSyncStoreTests
     [Fact]
     public void DeletedHistoryCountsTowardThePortableLimitAndTheLimitItselfIsAllowed()
     {
-        using var root = new ProfileSyncTestRoot();
+        const int limit = 50;
+        using var root = new ProfileSyncTestRoot(maximumValues: limit);
         var content = new JsonObject();
-        for (int index = 0; index < ProfileSnapshot.MaximumValues; index++)
+        for (int index = 0; index < limit; index++)
         {
             content[index.ToString(System.Globalization.CultureInfo.InvariantCulture)] = index;
         }
         root.Write("data", "systems/large.json", content.ToJsonString());
         ProfileSnapshot baseline = root.Store.Capture();
-        Assert.Equal(ProfileSnapshot.MaximumValues, baseline.Portable.Count);
+        Assert.Equal(limit, baseline.Portable.Count);
         root.Store.SaveBaseline(baseline);
         File.Delete(root.Path("data", "systems/large.json"));
         root.Write("data", "theme.json", "{\"orange\":\"#abc\"}");
 
         InvalidDataException failure = Assert.Throws<InvalidDataException>(() => root.Store.Capture());
 
-        Assert.Contains("100000", failure.Message);
+        Assert.Contains(limit.ToString(System.Globalization.CultureInfo.InvariantCulture), failure.Message);
         Assert.Contains("deletion history", failure.Message);
     }
 
@@ -442,9 +445,10 @@ public sealed class ProfileSyncStoreTests
     [Fact]
     public void ExcessiveMachineValuesHaveAClearCaptureLimit()
     {
-        using var root = new ProfileSyncTestRoot();
+        const int limit = 50;
+        using var root = new ProfileSyncTestRoot(maximumValues: limit);
         var content = new JsonObject();
-        for (int index = 0; index <= ProfileSnapshot.MaximumValues; index++)
+        for (int index = 0; index <= limit; index++)
         {
             content[index.ToString(System.Globalization.CultureInfo.InvariantCulture)] = index;
         }
@@ -989,7 +993,11 @@ internal sealed class ProfileSyncTestRoot : IDisposable
     );
 
     /// <summary>Creates isolated configuration, data, and cache roots with a stable test machine identity.</summary>
-    internal ProfileSyncTestRoot(Action<string>? log = null)
+    internal ProfileSyncTestRoot(
+        Action<string>? log = null,
+        int maximumValues = ProfileSnapshot.MaximumValues,
+        int maximumBytes = ProfileSnapshot.MaximumBytes
+    )
     {
         Paths = new(
             System.IO.Path.Combine(root, "config"),
@@ -998,7 +1006,7 @@ internal sealed class ProfileSyncTestRoot : IDisposable
             []
         );
         Directory.CreateDirectory(Paths.DataDirectory);
-        Store = new(Paths, () => MachineIdentity, log);
+        Store = new(Paths, () => MachineIdentity, log, maximumValues, maximumBytes);
     }
 
     internal AppDataPaths Paths { get; }

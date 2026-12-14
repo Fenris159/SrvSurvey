@@ -7,3 +7,11 @@ public sealed class AvaloniaHeadlessTestCollection
 
     public const string Name = "Avalonia headless interaction";
 }
+
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class WaylandCaptureTestGroup
+{
+    private WaylandCaptureTestGroup() { }
+
+    public const string Name = "Wayland capture static state";
+}

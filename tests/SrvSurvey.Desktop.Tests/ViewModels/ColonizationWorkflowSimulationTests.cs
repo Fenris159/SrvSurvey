@@ -1,9 +1,3 @@
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Headless;
-using Avalonia.Headless.XUnit;
-using Avalonia.Input;
-using Avalonia.Layout;
 using SrvSurvey.Core.Colonization;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Search;
@@ -19,7 +13,6 @@ namespace SrvSurvey.Desktop.Tests.ViewModels;
 /// dock-time project linking. Intended outcomes follow XP gates (architect vs helper)
 /// while payload shape stays aligned with legacy FormNewProject.
 /// </summary>
-[Collection(AvaloniaHeadlessTestCollection.Name)]
 public sealed partial class ColonizationWorkflowSimulationTests : IDisposable
 {
     private readonly string directory = Path.Combine(
@@ -295,70 +288,6 @@ public sealed partial class ColonizationWorkflowSimulationTests : IDisposable
         Assert.Contains("Linked Raven project", architect.StatusMessage);
     }
 
-    [AvaloniaFact]
-    public async Task ConfirmingADockedProjectLeavesTheWindowAbleToAcceptAnotherClick()
-    {
-        var client = new WorkflowClient { Architect = "Test Cmdr" };
-        ColonizationViewModel viewModel = await ReadyAsync(client);
-        ColonizationProjectEditorViewModel editor = viewModel.ProjectEditor;
-        await editor.PrepareAsync();
-        editor.SelectedBuild = editor.BuildOptions.Single(option => option.Build.BuildType == "no_truss");
-        editor.SelectedLayout = "no_truss";
-        if (string.IsNullOrWhiteSpace(editor.BodyName))
-        {
-            editor.BodyName = "Peralta 4 a";
-        }
-
-        await editor.ReviewAsync();
-
-        int otherClicks = 0;
-        var confirm = new Button
-        {
-            Content = "Confirm publish",
-            Command = editor.ConfirmCommand,
-            Width = 160,
-            Height = 36,
-        };
-        var other = new Button
-        {
-            Content = "Still here",
-            Width = 160,
-            Height = 36,
-        };
-        other.Click += (_, _) => otherClicks++;
-        var window = new Window
-        {
-            Width = 400,
-            Height = 220,
-            Content = new StackPanel
-            {
-                Spacing = 12,
-                Margin = new Thickness(20),
-                Children = { confirm, other },
-            },
-        };
-        try
-        {
-            window.Show();
-            Assert.NotNull(window.CaptureRenderedFrame());
-            Point confirmClick = confirm.TranslatePoint(new Point(20, 12), window)!.Value;
-            window.MouseDown(confirmClick, MouseButton.Left, RawInputModifiers.None);
-            window.MouseUp(confirmClick, MouseButton.Left, RawInputModifiers.None);
-            Assert.NotNull(window.CaptureRenderedFrame());
-
-            Point otherClick = other.TranslatePoint(new Point(20, 12), window)!.Value;
-            window.MouseDown(otherClick, MouseButton.Left, RawInputModifiers.None);
-            window.MouseUp(otherClick, MouseButton.Left, RawInputModifiers.None);
-
-            Assert.Equal(1, otherClicks);
-            Assert.True(editor.HasCreatedProject);
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
     [Fact]
     public async Task PrepareStaysDisabledUntilALiveConstructionDepotMatchesTheDock()
     {
@@ -384,7 +313,7 @@ public sealed partial class ColonizationWorkflowSimulationTests : IDisposable
         }
     }
 
-    private async Task<ColonizationViewModel> ReadyAsync(WorkflowClient client, bool dockAndDepot = true)
+    internal async Task<ColonizationViewModel> ReadyAsync(WorkflowClient client, bool dockAndDepot = true)
     {
         ColonizationViewModel viewModel = Create(client);
         viewModel.IsEnabled = true;
@@ -469,7 +398,7 @@ public sealed partial class ColonizationWorkflowSimulationTests : IDisposable
         return result!;
     }
 
-    private sealed partial class WorkflowClient : IRavenColonialClient
+    internal sealed partial class WorkflowClient : IRavenColonialClient
     {
         public string? Architect { get; set; }
 
@@ -773,5 +702,5 @@ public sealed partial class ColonizationWorkflowSimulationTests : IDisposable
         ) => throw new NotSupportedException();
     }
 
-    private sealed record LinkCall(string BuildId, string CommanderName);
+    internal sealed record LinkCall(string BuildId, string CommanderName);
 }

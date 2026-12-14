@@ -9,6 +9,7 @@ using SrvSurvey.Core.Settlements;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Platform;
+using SrvSurvey.Desktop.Platform.Frontier;
 using SrvSurvey.Desktop.Platform.Overlay;
 using SrvSurvey.Desktop.Theming;
 
@@ -183,6 +184,8 @@ internal sealed class MainWindowFoundationInputs
 
     public GlobalInputSettingsViewModel? InputSettings { get; init; }
 
+    public SrvSurvey.Desktop.Input.IControllerDeviceProvider? ControllerDeviceProvider { get; init; }
+
     public ApplicationLogService? ApplicationLogService { get; init; }
 
     public string? TargetFrontierId { get; init; }
@@ -205,7 +208,13 @@ internal sealed class MainWindowFoundationInputs
 
     public CommanderProfileViewModel? FrontierProfile { get; init; }
 
+    public Func<string, IFrontierAccountService>? FrontierAccountServiceFactory { get; init; }
+
+    public TimeSpan? IdleHousekeepingInterval { get; init; }
+
     public bool IsDiagnosticReplay { get; init; }
+
+    public bool AllowPlatformJournalDiscovery { get; init; } = true;
 
     public string? DiagnosticReplayStatus { get; init; }
 

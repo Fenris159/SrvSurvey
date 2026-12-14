@@ -32,12 +32,15 @@ public sealed record ProfileSnapshot(
     public byte[] Serialize() => JsonSerializer.SerializeToUtf8Bytes(this);
 
     /// <summary>Validates a downloaded snapshot before it can change local files.</summary>
-    public static ProfileSnapshot Parse(byte[] bytes)
+    public static ProfileSnapshot Parse(byte[] bytes) => Parse(bytes, MaximumBytes, MaximumValues);
+
+    /// <summary>Validates a downloaded snapshot against explicit byte and value bounds.</summary>
+    public static ProfileSnapshot Parse(byte[] bytes, int maximumBytes, int maximumValues = MaximumValues)
     {
         ArgumentNullException.ThrowIfNull(bytes);
-        if (bytes.Length > MaximumBytes)
+        if (bytes.Length > maximumBytes)
         {
-            throw new InvalidDataException($"The backup exceeds the supported size of {MaximumBytes / 1048576} MiB.");
+            throw new InvalidDataException($"The backup exceeds the supported size of {maximumBytes / 1048576} MiB.");
         }
 
         ProfileSnapshot snapshot;
@@ -60,8 +63,8 @@ public sealed record ProfileSnapshot(
             || !IsValidFingerprint(snapshot.MachineFingerprint)
             || snapshot.Portable is null
             || snapshot.Machine is null
-            || snapshot.Portable.Count > MaximumValues
-            || snapshot.Machine.Count > MaximumValues
+            || snapshot.Portable.Count > maximumValues
+            || snapshot.Machine.Count > maximumValues
             || snapshot.Portable.Any(pair =>
                 pair.Value is null
                 || pair.Value.Clock is null

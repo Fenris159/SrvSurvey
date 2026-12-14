@@ -30,12 +30,7 @@ public sealed class RavenBodyRecoveryPresentationTests
         try
         {
             Task<bool> response = dialog.ShowDialog<bool>(owner);
-            using WriteableBitmap? frame = dialog.CaptureRenderedFrame();
-            Assert.NotNull(frame);
-            frame.Save(
-                Path.Combine(Path.GetTempPath(), "raven-body-removal-warning.png"),
-                PngBitmapEncoderOptions.Default
-            );
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(dialog);
             Assert.Equal("Synuefai CX-V c18-6 (1732784263842)", dialog.FindControl<TextBlock>("SystemText")!.Text);
             Assert.Equal(2, dialog.FindControl<ItemsControl>("RemovedBodies")!.ItemCount);
             Button choice = dialog
@@ -71,12 +66,7 @@ public sealed class RavenBodyRecoveryPresentationTests
         try
         {
             owner.Show();
-            using WriteableBitmap? frame = owner.CaptureRenderedFrame();
-            Assert.NotNull(frame);
-            frame.Save(
-                Path.Combine(Path.GetTempPath(), "raven-body-editor-button.png"),
-                PngBitmapEncoderOptions.Default
-            );
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(owner);
             Button rediscover = view.FindControl<Button>("RediscoverAbsentBodies")!;
             Button guide = view.GetVisualDescendants()
                 .OfType<Button>()
@@ -90,12 +80,7 @@ public sealed class RavenBodyRecoveryPresentationTests
             main.Colonization.SystemEditor.UpdateContext(new(true, "Test Cmdr", "Example", 42, "test-key"));
             await main.Colonization.SystemEditor.LoadAsync();
             Assert.True(rediscover.IsEffectivelyEnabled);
-            using WriteableBitmap? loadedFrame = owner.CaptureRenderedFrame();
-            Assert.NotNull(loadedFrame);
-            loadedFrame.Save(
-                Path.Combine(Path.GetTempPath(), "raven-body-editor-button-loaded.png"),
-                PngBitmapEncoderOptions.Default
-            );
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(owner);
         }
         finally
         {

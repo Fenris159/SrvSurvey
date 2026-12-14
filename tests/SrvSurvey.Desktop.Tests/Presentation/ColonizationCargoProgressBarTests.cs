@@ -36,7 +36,7 @@ public sealed class ColonizationCargoProgressBarTests
         try
         {
             window.Show();
-            Assert.NotNull(window.CaptureRenderedFrame());
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             Assert.Same(Brushes.Gold, bar.DeliveredBrush);
             Assert.Same(Brushes.Green, bar.ReadyBrush);
             Assert.Same(Brushes.Gold, Assert.IsType<Border>(bar.Children[0]).Background);
@@ -52,7 +52,7 @@ public sealed class ColonizationCargoProgressBarTests
             bar.ReadyBrush = Brushes.Cyan;
             Assert.Same(Brushes.Cyan, Assert.IsType<Border>(bar.Children[1]).Background);
             bar.Cargo = null;
-            Assert.NotNull(window.CaptureRenderedFrame());
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             Assert.Null(bar.Cargo);
             Assert.Equal(0, bar.ColumnDefinitions[0].ActualWidth);
             Assert.Equal(0, bar.ColumnDefinitions[1].ActualWidth);

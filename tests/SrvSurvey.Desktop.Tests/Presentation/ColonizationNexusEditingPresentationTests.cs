@@ -4,7 +4,6 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Colonization;
 using SrvSurvey.Desktop.Controls;
@@ -57,7 +56,7 @@ public sealed class ColonizationNexusEditingPresentationTests
         try
         {
             window.Show();
-            Assert.NotNull(window.CaptureRenderedFrame());
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             ColonizationCargoProgressBar total = view.GetVisualDescendants()
                 .OfType<ColonizationCargoProgressBar>()
                 .Single(bar => bar.Name == "NexusTotalHaul");
@@ -72,12 +71,7 @@ public sealed class ColonizationNexusEditingPresentationTests
                 .OfType<Border>()
                 .Single(border => border.Name == "NexusHubDetails");
             hub.BringIntoView();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
-            frame.Save(
-                Path.Combine(Path.GetTempPath(), "srvsurvey-nexus-ready-48.png"),
-                PngBitmapEncoderOptions.Default
-            );
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             Button[] buttons = view.GetVisualDescendants()
                 .OfType<Button>()
                 .Where(button => button.Classes.Contains("nexus-privacy"))
@@ -90,14 +84,14 @@ public sealed class ColonizationNexusEditingPresentationTests
                 button => Assert.True(button.GetVisualDescendants().OfType<PathIcon>().First().IsVisible)
             );
             view.FindControl<ScrollViewer>("NexusPageScroll")!.ScrollToHome();
-            Assert.NotNull(window.CaptureRenderedFrame());
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.FlushWithInput(window);
             Point click = buttons[0]
                 .TranslatePoint(new Point(buttons[0].Bounds.Width / 2, buttons[0].Bounds.Height / 2), window)!
                 .Value;
             window.MouseDown(click, MouseButton.Left, RawInputModifiers.LeftMouseButton);
             window.MouseUp(click, MouseButton.Left, RawInputModifiers.None);
             await model.ActiveTask;
-            Assert.NotNull(window.CaptureRenderedFrame());
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             Assert.False(model.IsPublic);
             Assert.Equal(1, api.PrivacyChanges);
             buttons = view.GetVisualDescendants()
@@ -144,12 +138,7 @@ public sealed class ColonizationNexusEditingPresentationTests
             delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.True(window.FindControl<Border>("DeleteNexusPrompt")!.IsVisible);
             Assert.False(window.FindControl<Button>("SubmitNexus")!.IsEnabled);
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
-            frame.Save(
-                Path.Combine(Path.GetTempPath(), "srvsurvey-nexus-delete-warning.png"),
-                PngBitmapEncoderOptions.Default
-            );
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             window.FindControl<Button>("CancelNexusDeletion")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.False(model.IsDeleteConfirmationVisible);
             Assert.Equal(0, api.Deletes);

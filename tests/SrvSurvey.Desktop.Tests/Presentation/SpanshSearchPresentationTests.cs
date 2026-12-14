@@ -4,12 +4,12 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Routes;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Desktop.Controls;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Tests.Presentation;
@@ -60,7 +60,7 @@ public sealed class SpanshSearchPresentationTests
         {
             await route.UpdateContextAsync("F1", "Stop 0", 1, null);
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             CheckBox checkbox = window.FindControl<CheckBox>("CarrierRestockOnlyWhenLowCheckBox")!;
             Assert.Equal(carrier, checkbox.IsEffectivelyVisible);
             Assert.False(checkbox.IsChecked);
@@ -79,7 +79,6 @@ public sealed class SpanshSearchPresentationTests
             Assert.False(route.HasCarrierFuelPlanMessage);
             Assert.False(route.HasDefinitionChanges);
             Assert.True(route.CanSaveChanges);
-            SaveFrame(window, "carrier-restock-only-when-low.png");
 
             await route.SaveAsync();
             Assert.False(route.IsDirty);
@@ -138,7 +137,7 @@ public sealed class SpanshSearchPresentationTests
         {
             await route.UpdateContextAsync("F1", "Sol", 100, new(0, 0, 0));
             window.Show();
-            using WriteableBitmap? routeFrame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Button launcher = window
                 .GetVisualDescendants()
                 .OfType<Button>()
@@ -149,8 +148,7 @@ public sealed class SpanshSearchPresentationTests
             SpanshSearchWindow dialog = Assert.Single(window.OwnedWindows.OfType<SpanshSearchWindow>());
             launcher.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Single(window.OwnedWindows);
-            using WriteableBitmap? frame = dialog.CaptureRenderedFrame();
-            Assert.NotNull(frame);
+            HeadlessLayout.Flush(dialog);
             SpanshSearchViewModel search = route.SpanshSearch!;
             Assert.Equal(carrier ? 1 : 6, dialog.FindControl<ComboBox>("PlannerSelector")!.ItemCount);
             search.Fields.Single(field => field.Definition.Key == (carrier ? "destinations" : "to")).Value = "Achenar";
@@ -160,14 +158,11 @@ public sealed class SpanshSearchPresentationTests
                 foreach (SpanshPlannerDefinition planner in search.Planners)
                 {
                     search.SelectedPlanner = planner;
-                    using WriteableBitmap? plannerFrame = dialog.CaptureRenderedFrame();
-                    Assert.NotNull(plannerFrame);
+                    HeadlessLayout.Flush(dialog);
                     Assert.Equal(planner.Fields.Count, dialog.FindControl<ItemsControl>("PlannerFields")!.ItemCount);
                 }
                 search.SelectedPlanner = search.Planners[0];
             }
-            SaveFrame(window, carrier ? "carrier-workspace.png" : "route-workspace.png");
-            SaveFrame(dialog, carrier ? "carrier-search.png" : "neutron-search.png");
             var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             dialog.Closed += (_, _) => closed.TrySetResult();
             dialog.FindControl<Button>("SearchButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -219,7 +214,7 @@ public sealed class SpanshSearchPresentationTests
             ship.Update(ShipSession("sidewinder", 1, reportedRange), null, false);
             await route.UpdateContextAsync("F1", "Sol", 100, new(0, 0, 0));
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Button launcher = window
                 .GetVisualDescendants()
                 .OfType<Button>()
@@ -234,7 +229,7 @@ public sealed class SpanshSearchPresentationTests
             )
             {
                 search.SelectedPlanner = planner;
-                using WriteableBitmap? plannerFrame = dialog.CaptureRenderedFrame();
+                HeadlessLayout.Flush(dialog);
                 NumericUpDown range = dialog
                     .GetVisualDescendants()
                     .OfType<NumericUpDown>()
@@ -264,7 +259,7 @@ public sealed class SpanshSearchPresentationTests
             ship.Update(ShipSession("python", 2, "48.125"), null, false);
             launcher.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             dialog = Assert.Single(window.OwnedWindows.OfType<SpanshSearchWindow>());
-            using WriteableBitmap? reopenedFrame = dialog.CaptureRenderedFrame();
+            HeadlessLayout.Flush(dialog);
             Assert.Equal(48.125m, search.Fields.Single(field => field.Definition.Key == "range").Number);
             Assert.Equal(
                 48.125m,
@@ -315,7 +310,7 @@ public sealed class SpanshSearchPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.False(window.FindControl<Button>("SearchButton")!.IsEnabled);
             window
                 .GetVisualDescendants()
@@ -333,22 +328,6 @@ public sealed class SpanshSearchPresentationTests
         {
             window.Close();
         }
-    }
-
-    /// <summary>
-    /// Optionally captures the planner layout for visual verification.
-    /// </summary>
-    private static void SaveFrame(Window window, string name)
-    {
-        string? output = Environment.GetEnvironmentVariable("SRVSURVEY_SPANSH_RENDER_OUTPUT");
-        if (output is null)
-        {
-            return;
-        }
-        Directory.CreateDirectory(output);
-        using WriteableBitmap frame = window.CaptureRenderedFrame()!;
-        using FileStream stream = File.Create(Path.Combine(output, name));
-        frame.Save(stream, PngBitmapEncoderOptions.Default);
     }
 
     /// <summary>
@@ -374,7 +353,7 @@ public sealed class SpanshSearchPresentationTests
             var search = (SpanshSearchViewModel)window.DataContext!;
             search.SelectedPlanner = search.Planners.Single(planner => planner.Kind == kind);
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.FlushWithInput(window);
             SpanshSystemListViewModel list = search
                 .Fields.Single(field => field.IsSystems && field.IsVisible)
                 .SystemList!;
@@ -392,7 +371,7 @@ public sealed class SpanshSearchPresentationTests
             Assert.Empty(input.Text);
             input.Text = "Vega";
             Click(window, add);
-            using WriteableBitmap? populated = window.CaptureRenderedFrame();
+            HeadlessLayout.FlushWithInput(window);
             Assert.Equal(2, editor.FindControl<ItemsControl>("DestinationRows")!.ItemCount);
             SpanshDestinationViewModel first = list.Rows[0];
             Button edit = editor
@@ -407,7 +386,6 @@ public sealed class SpanshSearchPresentationTests
             Assert.Equal("Sirius", first.Name);
             Assert.Empty(input.Text);
             Assert.False(list.IsEditing);
-            SaveFrame(window, kind + "-destinations.png");
         }
         finally
         {
@@ -421,7 +399,7 @@ public sealed class SpanshSearchPresentationTests
     /// </summary>
     private static void Click(Window window, Control control)
     {
-        using WriteableBitmap? frame = window.CaptureRenderedFrame();
+        HeadlessLayout.FlushWithInput(window);
         Point point =
             control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)
             ?? throw new InvalidOperationException("The test control is not attached to its window.");
@@ -459,8 +437,7 @@ public sealed class SpanshSearchPresentationTests
             foreach (SpanshPlannerDefinition planner in search.Planners)
             {
                 search.SelectedPlanner = planner;
-                using WriteableBitmap? frame = window.CaptureRenderedFrame();
-                Assert.NotNull(frame);
+                HeadlessLayout.Flush(window);
                 foreach (
                     SpanshPlannerFieldViewModel field in search.Fields.Where(field =>
                         field.IsRadioChoice && field.IsVisible
@@ -517,10 +494,6 @@ public sealed class SpanshSearchPresentationTests
                     toggle.IsChecked = initial;
                 }
                 Assert.True(window.FindControl<Button>("SearchButton")!.IsEffectivelyVisible);
-                if (carrier)
-                {
-                    SaveFrame(window, "carrier-minimum-" + width + ".png");
-                }
             }
         }
         finally

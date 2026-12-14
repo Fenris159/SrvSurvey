@@ -12,7 +12,6 @@ using Avalonia.Input.Platform;
 using Avalonia.Input.TextInput;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Colonization;
@@ -66,13 +65,12 @@ public sealed class ColonizationCarrierManifestPresentationTests
         {
             window.Show();
             await model.InitializeAsync();
-            using WriteableBitmap? initial = window.CaptureRenderedFrame();
-            Assert.NotNull(initial);
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             ToggleButton filter = window.FindControl<ToggleButton>("HideNonColonyCommodities")!;
             Assert.False(filter.IsChecked);
             Click(window, filter);
             Assert.True(filter.IsChecked);
-            using WriteableBitmap? filtered = window.CaptureRenderedFrame();
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             ContentPresenter presenter = filter
                 .GetVisualDescendants()
                 .OfType<ContentPresenter>()
@@ -84,12 +82,7 @@ public sealed class ColonizationCarrierManifestPresentationTests
                 model.Groups,
                 group => group.Name == "Metals" && group.Rows.Any(row => row.Key == "platinum")
             );
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
-            frame.Save(
-                Path.Combine(Path.GetTempPath(), "srvsurvey-carrier-manifest-filter-preview.png"),
-                PngBitmapEncoderOptions.Default
-            );
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             Click(window, filter);
             Assert.Single(model.Groups.SelectMany(group => group.Rows));
             Button refresh = window.FindControl<Button>("RefreshCarrier")!;
@@ -231,10 +224,7 @@ public sealed class ColonizationCarrierManifestPresentationTests
         {
             window.Show();
             await model.InitializeAsync();
-            using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-            }
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             TextBox amount = window
                 .GetVisualDescendants()
                 .OfType<TextBox>()
@@ -263,10 +253,7 @@ public sealed class ColonizationCarrierManifestPresentationTests
                 {
                     continue;
                 }
-                using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-                {
-                    Assert.NotNull(frame);
-                }
+                SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
                 Assert.Equal(amount.Text!.Length, amount.CaretIndex);
                 TextPresenter typedPresenter = amount.GetVisualDescendants().OfType<TextPresenter>().Single();
                 Rect textEnd = typedPresenter.TextLayout.HitTestTextPosition(amount.Text.Length);
@@ -276,10 +263,7 @@ public sealed class ColonizationCarrierManifestPresentationTests
                     1
                 );
             }
-            using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-            }
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             Assert.Equal("500", amount.Text);
             TextPresenter presenter = amount.GetVisualDescendants().OfType<TextPresenter>().Single();
             Rect finalEnd = presenter.TextLayout.HitTestTextPosition(amount.Text!.Length);
@@ -319,10 +303,7 @@ public sealed class ColonizationCarrierManifestPresentationTests
         {
             window.Show();
             await model.InitializeAsync();
-            using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-            }
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             TextBox amount = window
                 .GetVisualDescendants()
                 .OfType<TextBox>()
@@ -392,14 +373,7 @@ public sealed class ColonizationCarrierManifestPresentationTests
         {
             window.Show();
             await model.InitializeAsync();
-            using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-                frame.Save(
-                    Path.Combine(Path.GetTempPath(), "srvsurvey-carrier-manifest-preview.png"),
-                    PngBitmapEncoderOptions.Default
-                );
-            }
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             ComboBox selector = window.FindControl<ComboBox>("CarrierSelector")!;
             Assert.Equal(2, selector.ItemCount);
             Assert.Equal("N4W-T0Z", model.RawName);

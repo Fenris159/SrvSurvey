@@ -13,7 +13,7 @@ public sealed class ColonizationShoppingProviderFailureTests
     {
         var handler = new MarketHandler();
         using var http = new HttpClient(handler);
-        using var client = new ColonizationMarketSearchClient(http);
+        using var client = new ColonizationMarketSearchClient(http, retryDelay: (_, _) => Task.CompletedTask);
         using var model = new ColonizationShoppingViewModel(
             ColonizationShoppingViewModelTests.Projects(),
             () => "Sol",

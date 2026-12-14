@@ -102,17 +102,7 @@ public sealed class ColonizationWishListOverlayTests
                     surface.GetVisualDescendants().OfType<TextBlock>(),
                     text => text.Text == model.TotalTripsText
                 );
-                using WriteableBitmap? frame = surface.CaptureRenderedFrame();
-                Assert.NotNull(frame);
-                frame.Save(
-                    Path.Combine(
-                        Path.GetTempPath(),
-                        surface == window
-                            ? "srvsurvey-shopping-list-trips.png"
-                            : "srvsurvey-shopping-list-overlay-trips.png"
-                    ),
-                    PngBitmapEncoderOptions.Default
-                );
+                SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(surface);
             }
             ApplyStops(model, 1);
             Assert.Equal(2, model.TotalTripsInCurrentShip);
@@ -147,10 +137,7 @@ public sealed class ColonizationWishListOverlayTests
         Assert.Equal(0, window.Position.X);
         Assert.InRange(window.Position.Y, 400, 540);
         ApplyStops(model, 2);
-        using (WriteableBitmap? frame = window.CaptureRenderedFrame())
-        {
-            Assert.NotNull(frame);
-        }
+        SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
         Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Port 2");
         coordinator.SetSuppressed(true);
         coordinator.SetSuppressed(true);
@@ -307,40 +294,21 @@ public sealed class ColonizationWishListOverlayTests
                 editor.CycleOverlayGrowthCommand.Execute(null);
                 Assert.Equal(direction, editor.SelectedOverlayGrowthDirection);
             }
-            using (WriteableBitmap? frame = preview.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-                frame.Save(
-                    Path.Combine(Path.GetTempPath(), "srvsurvey-wishlist-overlay-editor.png"),
-                    PngBitmapEncoderOptions.Default
-                );
-            }
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(preview);
             var live = new ColonizationWishListOverlayWindow(model);
             try
             {
                 OverlayThemeResources.Apply(live, LegacyOverlayLayout.Empty, Plotter, new OverlayWindowRegistry());
                 live.Show();
                 Render(live);
-                using WriteableBitmap? frame = live.CaptureRenderedFrame();
-                Assert.NotNull(frame);
-                frame.Save(
-                    Path.Combine(Path.GetTempPath(), "srvsurvey-wishlist-sol-live.png"),
-                    PngBitmapEncoderOptions.Default
-                );
+                SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(live);
             }
             finally
             {
                 live.Close();
             }
             OverlayPositionEditorWindow toolbar = Assert.IsType<OverlayPositionEditorWindow>(host.EditorToolbar);
-            using (WriteableBitmap? frame = toolbar.CaptureRenderedFrame())
-            {
-                Assert.NotNull(frame);
-                frame.Save(
-                    Path.Combine(Path.GetTempPath(), "srvsurvey-wishlist-overlay-editor-toolbar.png"),
-                    PngBitmapEncoderOptions.Default
-                );
-            }
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(toolbar);
             editor.CycleOverlayGrowthCommand.Execute(null);
             editor.Save();
             Assert.Equal(OverlayGrowthDirection.Left, store.Load().Placements[Plotter].GrowthDirection);
@@ -468,8 +436,7 @@ public sealed class ColonizationWishListOverlayTests
     private static void Render(Window window)
     {
         Dispatcher.UIThread.RunJobs();
-        using WriteableBitmap? frame = window.CaptureRenderedFrame();
-        Assert.NotNull(frame);
+        SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
     }

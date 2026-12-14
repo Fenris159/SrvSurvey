@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
-using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Colonization;
 using SrvSurvey.Desktop.Configuration;
@@ -63,20 +62,10 @@ public sealed class ColonizationNexusCreationPresentationTests
             Assert.Equal("Other", Assert.Single(model.Commanders.Rows).Name);
             window.FindControl<Button>("AddNexusCarrier")!.Command!.Execute(null);
             Assert.Equal(42, Assert.Single(model.Carriers).MarketId);
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
-            frame.Save(
-                Path.Combine(Path.GetTempPath(), $"srvsurvey-nexus-create-{width}.png"),
-                PngBitmapEncoderOptions.Default
-            );
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             ScrollViewer scroll = window.FindControl<ScrollViewer>("NexusEditorScroll")!;
             scroll.ScrollToEnd();
-            using WriteableBitmap? bottom = window.CaptureRenderedFrame();
-            Assert.NotNull(bottom);
-            bottom.Save(
-                Path.Combine(Path.GetTempPath(), $"srvsurvey-nexus-create-lists-{width}.png"),
-                PngBitmapEncoderOptions.Default
-            );
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 1);
             Assert.True(window.FindControl<Button>("SubmitNexus")!.IsEnabled);
             Button removeCarrier = window

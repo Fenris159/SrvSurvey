@@ -968,7 +968,8 @@ public sealed partial class FrontierAccountServiceTests
                 new FrontierAccountServiceOptions(
                     UtcNow: () => now,
                     OpenBrowser: (_, _) => Task.CompletedTask,
-                    RegisterProtocol: _ => Task.CompletedTask
+                    RegisterProtocol: _ => Task.CompletedTask,
+                    DelayAsync: (_, _) => Task.CompletedTask
                 )
             );
             service.SetActiveCommander("F123", "Fenris");
@@ -1113,7 +1114,8 @@ public sealed partial class FrontierAccountServiceTests
                 new FrontierAccountServiceOptions(
                     UtcNow: () => now,
                     OpenBrowser: (_, _) => Task.CompletedTask,
-                    RegisterProtocol: _ => Task.CompletedTask
+                    RegisterProtocol: _ => Task.CompletedTask,
+                    DelayAsync: (_, _) => Task.CompletedTask
                 )
             );
 
@@ -1196,7 +1198,8 @@ public sealed partial class FrontierAccountServiceTests
                 new FrontierAccountServiceOptions(
                     UtcNow: () => now,
                     OpenBrowser: (_, _) => Task.CompletedTask,
-                    RegisterProtocol: _ => Task.CompletedTask
+                    RegisterProtocol: _ => Task.CompletedTask,
+                    DelayAsync: (_, _) => Task.CompletedTask
                 )
             );
             service.SetActiveCommander("F472567", "Fenris Nihilus");
@@ -1268,7 +1271,8 @@ public sealed partial class FrontierAccountServiceTests
                 new FrontierAccountServiceOptions(
                     UtcNow: () => now,
                     OpenBrowser: (_, _) => Task.CompletedTask,
-                    RegisterProtocol: _ => Task.CompletedTask
+                    RegisterProtocol: _ => Task.CompletedTask,
+                    DelayAsync: (_, _) => Task.CompletedTask
                 )
             );
             service.SetActiveCommander("F472567", "Fenris Nihilus");
@@ -1337,7 +1341,8 @@ public sealed partial class FrontierAccountServiceTests
                 new FrontierAccountServiceOptions(
                     UtcNow: () => now,
                     OpenBrowser: (_, _) => Task.CompletedTask,
-                    RegisterProtocol: _ => Task.CompletedTask
+                    RegisterProtocol: _ => Task.CompletedTask,
+                    DelayAsync: (_, _) => Task.CompletedTask
                 )
             );
             service.SetActiveCommander("F472567", null);
@@ -1392,7 +1397,8 @@ public sealed partial class FrontierAccountServiceTests
                 new FrontierAccountServiceOptions(
                     UtcNow: () => now,
                     OpenBrowser: (_, _) => Task.CompletedTask,
-                    RegisterProtocol: _ => Task.CompletedTask
+                    RegisterProtocol: _ => Task.CompletedTask,
+                    DelayAsync: (_, _) => Task.CompletedTask
                 )
             );
             service.SetActiveCommander("F472567", null);
@@ -1444,7 +1450,8 @@ public sealed partial class FrontierAccountServiceTests
                 new FrontierAccountServiceOptions(
                     UtcNow: () => now,
                     OpenBrowser: (_, _) => Task.CompletedTask,
-                    RegisterProtocol: _ => Task.CompletedTask
+                    RegisterProtocol: _ => Task.CompletedTask,
+                    DelayAsync: (_, _) => Task.CompletedTask
                 )
             );
             service.SetActiveCommander("F472567", "Fenris Nihilus");
@@ -1563,7 +1570,8 @@ public sealed partial class FrontierAccountServiceTests
                     LegacyCache: legacyCache,
                     UtcNow: () => now,
                     OpenBrowser: (_, _) => Task.CompletedTask,
-                    RegisterProtocol: _ => Task.CompletedTask
+                    RegisterProtocol: _ => Task.CompletedTask,
+                    DelayAsync: (_, _) => Task.CompletedTask
                 )
             );
             service.SetActiveCommander("F123", "Fenris");
@@ -1783,13 +1791,43 @@ public sealed partial class FrontierAccountServiceTests
             """.Replace("__ROOT__", root, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task CapiRequestsEnforceMinimumRequestSpacingDelay()
+    {
+        DateTimeOffset now = DateTimeOffset.UnixEpoch;
+        var store = new MemoryCredentialStore { Document = LinkedCredential(now) };
+        var delays = new List<TimeSpan>();
+        using FrontierAccountService service = CreateService(
+            store,
+            request =>
+                request.RequestUri!.AbsolutePath == "/profile"
+                    ? Json(
+                        HttpStatusCode.OK,
+                        "{\"commander\":{\"id\":123,\"name\":\"Fenris\",\"credits\":42,\"rank\":{}},\"ships\":[]}"
+                    )
+                    : Json(HttpStatusCode.NoContent, string.Empty),
+            now: () => now,
+            delayAsync: (delay, _) =>
+            {
+                delays.Add(delay);
+                return Task.CompletedTask;
+            }
+        );
+
+        _ = await service.RefreshAsync();
+
+        Assert.NotEmpty(delays);
+        Assert.All(delays, delay => Assert.Equal(TimeSpan.FromMilliseconds(650), delay));
+    }
+
     private static FrontierAccountService CreateService(
         IFrontierCredentialStore store,
         Func<HttpRequestMessage, HttpResponseMessage> response,
         string? root = null,
         Func<DateTimeOffset>? now = null,
         IInaraCommunityGoalClient? inaraCommunityGoals = null,
-        Func<Uri, CancellationToken, Task>? openBrowser = null
+        Func<Uri, CancellationToken, Task>? openBrowser = null,
+        Func<TimeSpan, CancellationToken, Task>? delayAsync = null
     )
     {
         string cachePath = root is null
@@ -1808,7 +1846,8 @@ public sealed partial class FrontierAccountServiceTests
                 UtcNow: now,
                 OpenBrowser: openBrowser ?? ((_, _) => Task.CompletedTask),
                 RegisterProtocol: _ => Task.CompletedTask,
-                InaraCommunityGoals: inaraCommunityGoals
+                InaraCommunityGoals: inaraCommunityGoals,
+                DelayAsync: delayAsync ?? ((_, _) => Task.CompletedTask)
             )
         );
         service.SetActiveCommander("F123", "Fenris");
@@ -1908,6 +1947,53 @@ public sealed partial class FrontierAccountServiceTests
                 gate.Release();
                 return ValueTask.CompletedTask;
             }
+        }
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.UnprocessableEntity)]
+    public async Task ProfileAuthorizationRetryUsesTheSuccessfulRequestsStartTime(HttpStatusCode challenge)
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-profile-retry-{Guid.NewGuid():N}");
+        DateTimeOffset at = DateTimeOffset.UnixEpoch;
+        var store = new MemoryCredentialStore { Document = LinkedCredential(at) };
+        var attempts = new List<DateTimeOffset>();
+        try
+        {
+            using FrontierAccountService service = CreateService(
+                store,
+                request =>
+                {
+                    string path = request.RequestUri!.AbsolutePath;
+                    DateTimeOffset started = at;
+                    at = at.AddSeconds(1);
+                    if (path == "/profile")
+                    {
+                        attempts.Add(started);
+                        return attempts.Count == 1
+                            ? Json(challenge, "")
+                            : Json(HttpStatusCode.OK, """{"commander":{"name":"Fenris"}}""");
+                    }
+                    return path == "/token"
+                        ? Json(
+                            HttpStatusCode.OK,
+                            """{"access_token":"retry-access","refresh_token":"retry-refresh","token_type":"Bearer","expires_in":14400}"""
+                        )
+                        : Json(HttpStatusCode.NoContent, "");
+                },
+                root,
+                () => at
+            );
+            FrontierAccountSnapshot snapshot = await service.RefreshAsync();
+            Assert.Equal(2, attempts.Count);
+            Assert.True(attempts[1] > attempts[0]);
+            Assert.Equal(attempts[1], snapshot.FetchedAt);
+            Assert.Equal("retry-access", store.Document.Accounts["F123"].AccessToken);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
         }
     }
 }

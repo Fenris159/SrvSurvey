@@ -6445,7 +6445,12 @@ public sealed class MainWindowViewModelTests
             );
             using MainWindowViewModel model = MainWindowViewModelTestBuilder.Create(
                 journals,
-                builder => builder.WithAppDataPaths(paths).WithEddnPublisher(eddn).WithEdAstroPublisher(astro)
+                builder =>
+                    builder
+                        .WithAppDataPaths(paths)
+                        .WithEddnPublisher(eddn)
+                        .WithEdAstroPublisher(astro)
+                        .WithIdleHousekeepingInterval(TimeSpan.Zero)
             );
             await model.RefreshAsync();
             await File.AppendAllTextAsync(
@@ -6453,7 +6458,6 @@ public sealed class MainWindowViewModelTests
                 (shutdown ? """{"event":"Shutdown"}""" : """{"event":"Music","MusicTrack":"MainMenu"}""") + "\n"
             );
             await model.RefreshAsync();
-            await Task.Delay(TimeSpan.FromSeconds(5.1), stop.Token);
             stopOnIdle = true;
 
             await model.MonitorAsync(TimeSpan.FromMilliseconds(5), stop.Token);

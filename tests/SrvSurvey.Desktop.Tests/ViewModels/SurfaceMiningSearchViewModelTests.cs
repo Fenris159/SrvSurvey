@@ -875,7 +875,12 @@ public sealed class SurfaceMiningSearchViewModelTests
     }
 
     private static SurfaceMiningSearchViewModel Create(SurfaceHandler handler) =>
-        new(new SrvSurvey.Core.Search.MiningSearchClient(new HttpClient(handler)));
+        new(
+            new SrvSurvey.Core.Search.MiningSearchClient(
+                new HttpClient(handler),
+                retryDelay: (_, _) => Task.CompletedTask
+            )
+        );
 
     private sealed class SurfaceHandler : HttpMessageHandler
     {

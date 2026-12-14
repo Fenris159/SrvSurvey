@@ -201,6 +201,10 @@ public sealed class GoogleDriveBackupClientTests
             );
         }
         Assert.Equal(expectedRequests, sends);
+        Assert.Equal(
+            cancel ? [] : [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4)],
+            harness.Delays
+        );
     }
 
     [Theory]
@@ -305,6 +309,7 @@ public sealed class GoogleDriveBackupClientTests
         Assert.Equal(expected, received.ToArray());
         Assert.Equal(1, sessions);
         Assert.Equal(1, probes);
+        Assert.Equal([TimeSpan.FromSeconds(1)], harness.Delays);
     }
 
     /// <summary>Verifies that browser link validates PKCE and state persists authorization and disconnects.</summary>
@@ -693,6 +698,8 @@ public sealed class GoogleDriveBackupClientTests
     {
         private Task? callback;
 
+        internal List<TimeSpan> Delays { get; } = [];
+
         /// <summary>Creates isolated profile storage and a Google client using simulated HTTP and browser callbacks.</summary>
         internal DriveHarness(
             ProfileSyncTestRoot root,
@@ -721,6 +728,12 @@ public sealed class GoogleDriveBackupClientTests
                             response.StatusCode
                         );
                     });
+                },
+                (delay, cancellationToken) =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    Delays.Add(delay);
+                    return Task.CompletedTask;
                 }
             );
         }

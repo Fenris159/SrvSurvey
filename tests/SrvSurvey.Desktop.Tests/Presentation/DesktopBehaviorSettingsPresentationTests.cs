@@ -66,10 +66,6 @@ public sealed class DesktopBehaviorSettingsPresentationTests : IDisposable
             Point origin = options.TranslatePoint(default, window)!.Value;
             Assert.True(origin.X < window.Bounds.Width / 2);
             Assert.True(options.Bounds.Width < window.Bounds.Width / 2);
-            frame.Save(
-                Path.Combine(Path.GetTempPath(), "srvsurvey-suit-overlay-settings-preview.png"),
-                Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default
-            );
         }
         finally
         {

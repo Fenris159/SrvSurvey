@@ -451,7 +451,10 @@ internal sealed class EddnOutbox : IDisposable
         {
             while (await ProcessNextDueAsync(cancellationToken).ConfigureAwait(false))
             {
-                await Task.Delay(sendSpacing, cancellationToken).ConfigureAwait(false);
+                if (automaticProcessing)
+                {
+                    await Task.Delay(sendSpacing, cancellationToken).ConfigureAwait(false);
+                }
             }
         }
         finally

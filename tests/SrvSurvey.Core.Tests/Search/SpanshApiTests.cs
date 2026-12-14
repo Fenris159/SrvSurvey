@@ -23,11 +23,21 @@ public sealed class SpanshApiTests
     {
         using var handler = new OneBadGatewayHandler();
         using var http = new HttpClient(handler);
-        var api = new SpanshApi(http);
+        var delays = new List<TimeSpan>();
+        var api = new SpanshApi(
+            http,
+            delayAsync: (delay, _) =>
+            {
+                delays.Add(delay);
+                return Task.CompletedTask;
+            }
+        );
 
         using System.Text.Json.JsonDocument result = await api.SearchAsync(SpanshRoutes.Bodies, "Timbalderis", [], 0);
 
         Assert.Equal(2, handler.RequestCount);
+        TimeSpan retryDelay = Assert.Single(delays);
+        Assert.InRange(retryDelay, TimeSpan.FromSeconds(1.6), TimeSpan.FromSeconds(2.4));
         Assert.Single(result.RootElement.GetProperty("results").EnumerateArray());
     }
 

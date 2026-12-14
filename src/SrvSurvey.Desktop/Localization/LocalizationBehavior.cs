@@ -55,6 +55,11 @@ public static class LocalizationBehavior
 
     private static void EnableTranslation(AvaloniaObject target)
     {
+        if (!LocalizationCatalog.IsTranslationActive)
+        {
+            return;
+        }
+
         TranslationState state = States.GetValue(target, _ => new TranslationState());
         WatchObjectProperty(target, ToolTip.TipProperty, state);
         WatchStringProperty(target, AutomationProperties.NameProperty, state);

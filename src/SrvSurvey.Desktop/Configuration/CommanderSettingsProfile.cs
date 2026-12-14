@@ -19,13 +19,30 @@ internal static class CommanderSettingsProfile
         "overlay-theme-states.json",
     ];
 
-    public static string? FindLatestJournalFrontierId(string sharedUiSettingsPath, string? configuredJournalDirectory)
+    public static string? FindLatestJournalFrontierId(
+        string sharedUiSettingsPath,
+        string? configuredJournalDirectory,
+        bool allowPlatformDiscovery = true
+    )
     {
         IReadOnlyList<string> configuredPaths = new JournalSettingsStore(sharedUiSettingsPath).Load().Directories;
-        JournalFolderResolution folders = JournalFolderLocator.ResolveCurrentWithSettings(
-            configuredPaths,
-            configuredJournalDirectory
-        );
+        JournalFolderResolution folders;
+        if (allowPlatformDiscovery)
+        {
+            folders = JournalFolderLocator.ResolveCurrentWithSettings(configuredPaths, configuredJournalDirectory);
+        }
+        else
+        {
+            bool hasOverride = !string.IsNullOrWhiteSpace(configuredJournalDirectory);
+            folders = JournalFolderLocator.ResolveWithSettings(
+                hasOverride ? [configuredJournalDirectory!] : configuredPaths,
+                environmentPath: null,
+                userProfile: null,
+                DesktopPlatform.Other,
+                Directory.Exists,
+                exclusiveConfiguredPath: hasOverride
+            );
+        }
         foreach (string directory in folders.AvailablePaths.OrderByDescending(LatestJournalWriteTime))
         {
             try

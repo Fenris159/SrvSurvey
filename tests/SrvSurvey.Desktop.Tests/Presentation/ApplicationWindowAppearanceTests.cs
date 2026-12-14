@@ -1,12 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.Theming;
 using SrvSurvey.Desktop.ViewModels;
 
@@ -15,15 +14,9 @@ namespace SrvSurvey.Desktop.Tests.Presentation;
 [Collection(AvaloniaHeadlessTestCollection.Name)]
 public sealed class ApplicationWindowAppearanceTests
 {
-    /// <summary>Exercises the real shell, navigation and custom editor in every palette, including at minimum size.</summary>
-    [AvaloniaTheory]
-    [InlineData("blue-dark")]
-    [InlineData("blue-light")]
-    [InlineData("orange-dark")]
-    [InlineData("green-light")]
-    [InlineData("green-dark")]
-    [InlineData("monochrome-dark")]
-    public void PalettesPreserveNavigationAndCustomForms(string palette)
+    /// <summary>Exercises the real shell, navigation and custom editor across every palette, including at minimum size.</summary>
+    [AvaloniaFact]
+    public void PalettesPreserveNavigationAndCustomForms()
     {
         string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-appearance-{Guid.NewGuid():N}");
         var theme = new RavenThemeService(
@@ -37,17 +30,13 @@ public sealed class ApplicationWindowAppearanceTests
         var editor = new SystemNotesWindow(notes);
         try
         {
-            theme.Select(palette);
-            theme.ApplyCurrent();
-            main.ThemeOptions.Single(option => option.Definition.Key == palette).SelectCommand.Execute(null);
-            Assert.Equal(theme.Current.DisplayName, main.SelectedThemeName);
             window.Show();
             // Monitor restoration may choose a compact starting size on Windows runners.
             // Exercise the wide layout at a known size, then test the real minimum below.
             window.Width = 1400;
             window.Height = 900;
             main.ToggleNavigationGroup("survey");
-            Capture(window, palette, "overview");
+            HeadlessLayout.Flush(window);
             Assert.True(window.FindControl<Border>("MainSidebar")!.Bounds.Width > 200);
             Button settings = window
                 .GetVisualDescendants()
@@ -57,7 +46,7 @@ public sealed class ApplicationWindowAppearanceTests
                     && button.DataContext is NavigationItemViewModel { Key: "settings" }
                 );
             settings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Capture(window, palette, "settings");
+            HeadlessLayout.Flush(window);
             Assert.True(main.IsSettingsSelected);
             ScrollViewer form = window
                 .GetVisualDescendants()
@@ -68,12 +57,12 @@ public sealed class ApplicationWindowAppearanceTests
                 $"Wide settings layout: window={window.Bounds}, extent={form.Extent}, viewport={form.Viewport}."
             );
             main.SelectedNavigation = main.NavigationItems.Single(item => item.Key == "theme");
-            Capture(window, palette, "theme");
+            HeadlessLayout.Flush(window);
             Assert.True(main.IsThemeSelected);
             main.SelectedNavigation = main.NavigationItems.Single(item => item.Key == "settings");
             window.Width = window.MinWidth;
             window.Height = window.MinHeight;
-            Capture(window, palette, "minimum");
+            HeadlessLayout.Flush(window);
             Assert.True(window.FindControl<Grid>("MainWorkspace")!.Bounds.Width >= 600);
             Assert.True(form.Extent.Width >= 540);
             Assert.True(form.Extent.Width > form.Viewport.Width);
@@ -83,14 +72,22 @@ public sealed class ApplicationWindowAppearanceTests
             TextBox input = editor.GetVisualDescendants().OfType<TextBox>().Single();
             input.Focus();
             input.Text = "Survey notes remain editable.";
-            Capture(editor, palette, "notes");
             Assert.True(input.IsFocused);
             Assert.Equal(input.Text, notes.Notes);
             Assert.True(notes.IsDirty);
-            Assert.Equal(
-                Color.Parse(theme.Current.WindowColor),
-                Assert.IsAssignableFrom<ISolidColorBrush>(input.Background).Color
-            );
+
+            foreach (RavenThemeDefinition definition in RavenThemeCatalog.All)
+            {
+                theme.Select(definition.Key);
+                theme.ApplyCurrent();
+                main.ThemeOptions.Single(option => option.Definition.Key == definition.Key).SelectCommand.Execute(null);
+                HeadlessLayout.Flush(editor);
+                Assert.Equal(theme.Current.DisplayName, main.SelectedThemeName);
+                Assert.Equal(
+                    Color.Parse(theme.Current.WindowColor),
+                    Assert.IsAssignableFrom<ISolidColorBrush>(input.Background).Color
+                );
+            }
         }
         finally
         {
@@ -162,20 +159,6 @@ public sealed class ApplicationWindowAppearanceTests
         {
             overlay.Close();
             application.Close();
-        }
-    }
-
-    /// <summary>Saves actual Avalonia renders when visual evidence is requested.</summary>
-    private static void Capture(Window window, string palette, string stage)
-    {
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
-        using WriteableBitmap? frame = window.CaptureRenderedFrame();
-        Assert.NotNull(frame);
-        string? output = Environment.GetEnvironmentVariable("SRVSURVEY_APPEARANCE_RENDER_OUTPUT");
-        if (!string.IsNullOrWhiteSpace(output))
-        {
-            Directory.CreateDirectory(output);
-            frame.Save(Path.Combine(output, $"{palette}-{stage}.png"), PngBitmapEncoderOptions.Default);
         }
     }
 }

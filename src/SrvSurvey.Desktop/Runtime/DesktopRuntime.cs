@@ -467,6 +467,12 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
                 {
                     AppDataPathsOverride = nextPaths,
                     ExternalNetworkClient = externalNetworkClientOverride,
+                    AllowPlatformJournalDiscovery = allowPlatformJournalDiscovery,
+                    EnableGlobalInputServices = enableGlobalInputServices,
+                    GameWindowTrackerFactory = gameWindowTrackerFactory,
+                    ControllerDeviceProvider = controllerDeviceProvider,
+                    EliteGameProcessDetector = eliteGameProcessDetector,
+                    FrontierAccountServiceFactory = frontierAccountServiceFactory,
                     ProfileSyncService = handoff.ProfileSync,
                     CommanderClaimLease = handoff.CommanderClaim,
                     CommanderJournalCheckpoints = handoff.CommanderJournalCheckpoints,

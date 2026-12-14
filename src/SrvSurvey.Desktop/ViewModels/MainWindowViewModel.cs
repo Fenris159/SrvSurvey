@@ -93,6 +93,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
     private readonly ISystemBodyDataClient? systemBodyDataClient;
     private readonly IEliteGameProcessDetector eliteGameProcessDetector;
     private readonly TimeSpan systemBodyDataRetryDelay;
+    private readonly TimeSpan idleHousekeepingInterval;
     private CargoInventoryState cargoInventoryState => projectionState.CargoInventory;
     private readonly FirstFootfallInferenceSettingsStore firstFootfallInferenceSettingsStore;
     private readonly IFirstFootfallInferenceService firstFootfallInferenceService;
@@ -344,21 +345,26 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             );
             var sharedJournalSettingsStore = new JournalSettingsStore(AppDataPaths.SharedUiSettingsPath);
             IReadOnlyList<string> savedJournalDirectories = sharedJournalSettingsStore.Load().Directories;
+            bool allowPlatformJournalDiscovery = foundation.AllowPlatformJournalDiscovery;
             folderResolution = ResolveJournalFolder(
                 savedJournalDirectories,
                 configuredJournalDirectory,
-                IsDiagnosticReplay
+                IsDiagnosticReplay,
+                allowPlatformJournalDiscovery
             );
             Func<IReadOnlyList<string>> profileJournalDirectories = () =>
                 ResolveProfileJournalDirectories(
                     sharedJournalSettingsStore,
                     configuredJournalDirectory,
-                    IsDiagnosticReplay
+                    IsDiagnosticReplay,
+                    allowPlatformJournalDiscovery
                 );
+            idleHousekeepingInterval = foundation.IdleHousekeepingInterval ?? TimeSpan.FromSeconds(5);
             FrontierProfile =
                 frontierProfile
                 ?? new CommanderProfileViewModel(
-                    FrontierAccountService.CreateCurrent(AppDataPaths.DataDirectory),
+                    foundation.FrontierAccountServiceFactory?.Invoke(AppDataPaths.DataDirectory)
+                        ?? FrontierAccountService.CreateCurrent(AppDataPaths.DataDirectory),
                     communityGoalHistoryReader: CreateCommunityGoalHistoryReader(folderResolution),
                     profileCatalog: new CommanderProfileCatalog(AppDataPaths.DataDirectory, profileJournalDirectories)
                 );
@@ -472,7 +478,8 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 inputSettings
                 ?? new GlobalInputSettingsViewModel(
                     new GlobalInputSettingsStore(AppDataPaths.UiSettingsPath),
-                    OverlayPlatformCapabilities.DetectCurrent()
+                    OverlayPlatformCapabilities.DetectCurrent(),
+                    foundation.ControllerDeviceProvider
                 );
             OverlayPanelVisibility = new OverlayPanelVisibilityViewModel(
                 new OverlayPanelVisibilitySettingsStore(AppDataPaths.UiSettingsPath),
@@ -2691,12 +2698,29 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
     private static JournalFolderResolution ResolveJournalFolder(
         IReadOnlyList<string> savedJournalDirectories,
         string? configuredJournalDirectory,
-        bool isDiagnosticReplay
+        bool isDiagnosticReplay,
+        bool allowPlatformJournalDiscovery = true
     )
     {
         if (!isDiagnosticReplay)
         {
-            return JournalFolderLocator.ResolveCurrentWithSettings(savedJournalDirectories, configuredJournalDirectory);
+            if (allowPlatformJournalDiscovery)
+            {
+                return JournalFolderLocator.ResolveCurrentWithSettings(
+                    savedJournalDirectories,
+                    configuredJournalDirectory
+                );
+            }
+
+            bool hasOverride = !string.IsNullOrWhiteSpace(configuredJournalDirectory);
+            return JournalFolderLocator.ResolveWithSettings(
+                hasOverride ? [configuredJournalDirectory!] : savedJournalDirectories,
+                environmentPath: null,
+                userProfile: null,
+                DesktopPlatform.Other,
+                Directory.Exists,
+                exclusiveConfiguredPath: hasOverride
+            );
         }
 
         string? replayDirectory = configuredJournalDirectory?.Trim().Trim('"');
@@ -2714,7 +2738,8 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
     private static IReadOnlyList<string> ResolveProfileJournalDirectories(
         JournalSettingsStore settingsStore,
         string? configuredJournalDirectory,
-        bool isDiagnosticReplay
+        bool isDiagnosticReplay,
+        bool allowPlatformJournalDiscovery = true
     )
     {
         if (isDiagnosticReplay)
@@ -2722,9 +2747,20 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             return [];
         }
 
-        IReadOnlyList<string> discovered = JournalFolderLocator
-            .ResolveCurrentWithSettings(settingsStore.Load().Directories, commandLineOverride: null)
-            .AvailablePaths;
+        IReadOnlyList<string> savedDirectories = settingsStore.Load().Directories;
+        IReadOnlyList<string> discovered = allowPlatformJournalDiscovery
+            ? JournalFolderLocator
+                .ResolveCurrentWithSettings(savedDirectories, commandLineOverride: null)
+                .AvailablePaths
+            : JournalFolderLocator
+                .ResolveWithSettings(
+                    savedDirectories,
+                    environmentPath: null,
+                    userProfile: null,
+                    DesktopPlatform.Other,
+                    Directory.Exists
+                )
+                .AvailablePaths;
         if (string.IsNullOrWhiteSpace(configuredJournalDirectory) || !Directory.Exists(configuredJournalDirectory))
         {
             return discovered;

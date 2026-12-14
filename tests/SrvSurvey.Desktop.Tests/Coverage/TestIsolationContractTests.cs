@@ -18,21 +18,7 @@ public sealed partial class TestIsolationContractTests
         Assert.Empty(offenders);
     }
 
-    private static string FindRepositoryRoot()
-    {
-        var current = new DirectoryInfo(AppContext.BaseDirectory);
-        while (current is not null)
-        {
-            if (File.Exists(Path.Combine(current.FullName, "SrvSurvey.slnx")))
-            {
-                return current.FullName;
-            }
-
-            current = current.Parent;
-        }
-
-        throw new DirectoryNotFoundException("Could not locate the repository root.");
-    }
+    private static string FindRepositoryRoot() => SrvSurvey.Desktop.Tests.Infrastructure.TestRepositoryRoot.Find();
 
     [GeneratedRegex(@"new\s+MainWindowViewModel\s*\(")]
     private static partial Regex ProductionConstructorPattern();

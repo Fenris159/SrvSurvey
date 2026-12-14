@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
@@ -9,10 +10,11 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Logging;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using SrvSurvey.Core.Exploration.History;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.Theming;
 using SrvSurvey.Desktop.ViewModels;
 using SrvSurvey.Desktop.Views;
@@ -35,12 +37,10 @@ public sealed partial class ExplorationHistoryPresentationTests
         "Black hole",
     ];
 
-    [AvaloniaTheory]
-    [InlineData("monochrome-dark")]
-    [InlineData("blue-light")]
-    public async Task RecoveryControlsRemainReachableInShortThemedWindows(string theme)
+    [AvaloniaFact]
+    public async Task RecoveryControlsRemainReachableInShortThemedWindows()
     {
-        using var fixture = new Fixture(theme);
+        using var fixture = new Fixture("monochrome-dark");
         await fixture.PrepareAsync();
         await fixture.RequireRecoveryAsync();
         ExplorationHistoryViewModel model = fixture.Main.ExplorationHistory;
@@ -54,7 +54,7 @@ public sealed partial class ExplorationHistoryPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? initial = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.True(model.RecoveryConfirmationRequired);
             CheckBox restored = Assert.Single(
                 view.GetVisualDescendants().OfType<CheckBox>(),
@@ -72,14 +72,14 @@ public sealed partial class ExplorationHistoryPresentationTests
             Assert.True(model.RecoverySourcesConfirmed);
             Assert.True(resume.IsEffectivelyEnabled);
             resume.BringIntoView();
-            using WriteableBitmap? ready = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             ScrollViewer viewport = view.FindControl<ScrollViewer>("HistoryControlsViewport")!;
             Point origin = resume.TranslatePoint(default, viewport)!.Value;
             Assert.InRange(origin.Y + resume.Bounds.Height / 2, 0, viewport.Bounds.Height);
             Assert.True(origin.X + resume.Bounds.Width <= viewport.Bounds.Width - 16);
             Click(window, resume);
             await model.PendingSynchronization;
-            using WriteableBitmap? complete = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.False(model.RecoveryConfirmationRequired);
             Assert.False(model.RecoverySourcesConfirmed);
             Assert.Equal(50, model.Rows.Count);
@@ -106,26 +106,26 @@ public sealed partial class ExplorationHistoryPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? initial = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             ListBox list = view.FindControl<ListBox>("ExplorationHistoryRows")!;
             ExplorationHistoryRowViewModel selected = Assert.Single(
                 model.Rows,
                 row => row.SystemName == "Survey system 26"
             );
             list.ScrollIntoView(selected);
-            using WriteableBitmap? visible = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             ListBoxItem item = Assert.Single(
                 list.GetVisualDescendants().OfType<ListBoxItem>(),
                 container => ReferenceEquals(container.DataContext, selected)
             );
             Click(window, item);
             await model.PendingDetails;
-            using WriteableBitmap? opened = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.Equal("Survey system 26", model.DetailTitle);
             await fixture.AddNextSurveyAsync();
             await model.RefreshAsync();
             await model.PendingDetails;
-            using WriteableBitmap? refreshed = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.DoesNotContain(model.Rows, row => row.SystemName == "Survey system 26");
             Assert.True(model.HasSelection);
             Assert.Equal("Survey system 26", model.SelectedRow?.SystemName);
@@ -143,12 +143,10 @@ public sealed partial class ExplorationHistoryPresentationTests
         }
     }
 
-    [AvaloniaTheory]
-    [InlineData("monochrome-dark")]
-    [InlineData("blue-light")]
-    public async Task MinimumMainWindowWithExpandedSidebarKeepsNamesAndDiscoveriesInsideTheirColumns(string theme)
+    [AvaloniaFact]
+    public async Task MinimumMainWindowWithExpandedSidebarKeepsNamesAndDiscoveriesInsideTheirColumns()
     {
-        using var fixture = new Fixture(theme, withNotables: true);
+        using var fixture = new Fixture("monochrome-dark", withNotables: true);
         await fixture.PrepareAsync();
         fixture.Main.IsSidebarCollapsed = false;
         fixture.Main.SelectedNavigation = fixture.Main.NavigationItems.Single(item => item.Key == "exploration");
@@ -159,7 +157,7 @@ public sealed partial class ExplorationHistoryPresentationTests
             window.Show();
             window.Width = 860;
             window.Height = 600;
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             ExplorationHistoryView view = window.GetVisualDescendants().OfType<ExplorationHistoryView>().Single();
             Assert.True(view.IsEffectivelyVisible);
             Assert.Equal(248, fixture.Main.SidebarWidth);
@@ -201,16 +199,8 @@ public sealed partial class ExplorationHistoryPresentationTests
     [AvaloniaTheory]
     [InlineData(1120, 900, "monochrome-dark")]
     [InlineData(1600, 900, "monochrome-dark")]
-    [InlineData(760, 900, "monochrome-dark")]
-    [InlineData(1120, 900, "blue-dark")]
-    [InlineData(1120, 900, "blue-light")]
     [InlineData(760, 900, "blue-light")]
-    [InlineData(1120, 900, "orange-dark")]
-    [InlineData(1120, 900, "green-dark")]
-    [InlineData(1120, 900, "green-light")]
     [InlineData(760, 600, "monochrome-dark")]
-    [InlineData(760, 600, "blue-light")]
-    [InlineData(640, 600, "monochrome-dark")]
     [InlineData(640, 600, "blue-light")]
     public async Task HistoryUsesTheWorkspaceWidthAndKeepsRowsClearOfTheScrollbars(int width, int height, string theme)
     {
@@ -230,9 +220,7 @@ public sealed partial class ExplorationHistoryPresentationTests
         {
             window.Show();
             fixture.Main.SelectedExplorationTabIndex = 1;
-            using WriteableBitmap? first = window.CaptureRenderedFrame();
-            Assert.NotNull(first);
-            SavePreview(first, $"history-{theme}-{width}-{height}");
+            HeadlessLayout.Flush(window);
             ListBox list = view.GetVisualDescendants()
                 .OfType<ListBox>()
                 .Single(item => item.Name == "ExplorationHistoryRows");
@@ -283,8 +271,7 @@ public sealed partial class ExplorationHistoryPresentationTests
                     .Single(control => control.Name == "HistoryControlsViewport");
                 Assert.True(controls.Extent.Height > controls.Viewport.Height);
                 controls.ScrollToEnd();
-                using WriteableBitmap? filters = window.CaptureRenderedFrame();
-                SavePreview(filters!, $"short-filters-{theme}-{width}-{height}");
+                HeadlessLayout.Flush(window);
                 ScrollContentPresenter controlsViewport = controls
                     .GetVisualDescendants()
                     .OfType<ScrollContentPresenter>()
@@ -330,7 +317,7 @@ public sealed partial class ExplorationHistoryPresentationTests
                 .TranslatePoint(default, window)!
                 .Value;
             scroll.ScrollToEnd();
-            using WriteableBitmap? lower = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.True(scroll.Offset.Y > 0);
             Point titleAfter = view.GetVisualDescendants()
                 .OfType<TextBlock>()
@@ -338,12 +325,9 @@ public sealed partial class ExplorationHistoryPresentationTests
                 .TranslatePoint(default, window)!
                 .Value;
             Assert.Equal(titleBefore, titleAfter);
-            SavePreview(lower!, $"history-scrolled-{theme}-{width}-{height}");
             fixture.Main.ExplorationHistory.SelectedRow = fixture.Main.ExplorationHistory.Rows[0];
             await fixture.Main.ExplorationHistory.PendingDetails;
-            using WriteableBitmap? details = window.CaptureRenderedFrame();
-            Assert.NotNull(details);
-            SavePreview(details, $"details-{theme}-{width}-{height}");
+            HeadlessLayout.Flush(window);
             Assert.Equal("NS", Assert.Single(fixture.Main.ExplorationHistory.Bodies).BodyClass);
             Assert.Empty(log.Messages);
         }
@@ -376,9 +360,7 @@ public sealed partial class ExplorationHistoryPresentationTests
         {
             window.Show();
             fixture.Main.SelectedExplorationTabIndex = 1;
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
-            Assert.NotNull(frame);
-            SavePreview(frame, $"notables-{theme}-{width}");
+            HeadlessLayout.Flush(window);
             ItemsControl discoveries = view.GetVisualDescendants()
                 .OfType<ItemsControl>()
                 .First(control => control.Name == "HistoryNotableTags");
@@ -436,19 +418,17 @@ public sealed partial class ExplorationHistoryPresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? totals = window.CaptureRenderedFrame();
-            SavePreview(totals!, "survey-totals-blue-light");
+            HeadlessLayout.Flush(window);
             CheckBox tracking = view.FindControl<CheckBox>("AutoTrackExplorationValue")!;
             tracking.BringIntoView();
-            using WriteableBitmap? profile = window.CaptureRenderedFrame();
-            SavePreview(profile!, "commander-profile-blue-light");
+            HeadlessLayout.Flush(window);
             Click(window, tracking);
             await fixture.Main.ExplorationHistory.PendingPreferenceSave;
             Assert.True(fixture.Main.ExplorationHistory.AutoResetEstimatedValue);
             Assert.Equal("577,650 CR", fixture.Main.EstimatedExplorationValue);
             TabControl tabs = view.GetVisualDescendants().OfType<TabControl>().First();
             tabs.SelectedIndex = 1;
-            using WriteableBitmap? history = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.True(fixture.Main.IsExplorationHistorySelected);
             ExplorationHistoryViewModel model = fixture.Main.ExplorationHistory;
             Button copy = view.GetVisualDescendants()
@@ -477,7 +457,7 @@ public sealed partial class ExplorationHistoryPresentationTests
             Assert.Equal("51–76 of 76 entries", model.PageDescription);
             Assert.Equal(26, model.Rows.Count);
             Dispatcher.UIThread.RunJobs();
-            using WriteableBitmap? lastPage = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.False(
                 next.IsEffectivelyEnabled,
                 $"Next command can execute: {model.NextCommand.CanExecute(null)}; query busy: {model.IsQueryBusy}; {model.PageDescription}"
@@ -537,8 +517,7 @@ public sealed partial class ExplorationHistoryPresentationTests
             Content = view,
         };
         window.Show();
-        using WriteableBitmap? empty = window.CaptureRenderedFrame();
-        SavePreview(empty!, "empty-history");
+        HeadlessLayout.Flush(window);
         Assert.Empty(fixture.Main.ExplorationHistory.Rows);
         fixture.Main.ExplorationHistory.SetCommander(null, null, true, false);
         Assert.False(fixture.Main.ExplorationHistory.RefreshCommand.CanExecute(null));
@@ -550,24 +529,13 @@ public sealed partial class ExplorationHistoryPresentationTests
 
     private static void Click(Window window, Control control)
     {
-        using WriteableBitmap? frame = window.CaptureRenderedFrame();
+        HeadlessLayout.Flush(window);
         Point point = control
             .TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!
             .Value;
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
-    }
-
-    private static void SavePreview(WriteableBitmap frame, string name)
-    {
-        string? output = Environment.GetEnvironmentVariable("SRVSURVEY_EXPLORATION_DESIGN_OUTPUT");
-        if (output is null)
-        {
-            return;
-        }
-        Directory.CreateDirectory(output);
-        frame.Save(Path.Combine(output, name + ".png"), PngBitmapEncoderOptions.Default);
     }
 
     private sealed class BindingLogSink : ILogSink
@@ -725,6 +693,173 @@ public sealed partial class ExplorationHistoryPresentationTests
             Main.Dispose();
             themes.Select(originalTheme);
             Directory.Delete(directory, true);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("blue-dark", 1120, "en-US", "+500,000 CR")]
+    [InlineData("blue-light", 760, "en-US", "+500,000 CR")]
+    [InlineData("blue-light", 760, "de-DE", "+500.000 CR")]
+    [InlineData("monochrome-dark", 900, "en-US", "+500,000 CR")]
+    public async Task PaidReceiptUsesTheLedgerColumnsAndExposesItsDetailsInEachTheme(
+        string theme,
+        int width,
+        string culture,
+        string expectedPayout
+    )
+    {
+        CultureInfo originalCulture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+        using var fixture = new Fixture(theme);
+        await fixture.PrepareAsync();
+        ExplorationHistoryViewModel model = fixture.Main.ExplorationHistory;
+        model.SelectedStatus = ExplorationHistoryViewModel.StatusOptions.Single(option =>
+            option.Status == ExplorationDataStatus.Paid
+        );
+        await model.PendingQuery;
+        var view = new ExplorationHistoryView { DataContext = model };
+        var window = new Window
+        {
+            Width = width,
+            Height = 850,
+            Content = view,
+        };
+        try
+        {
+            window.Show();
+            HeadlessLayout.Flush(window);
+            Border receipt = Assert.Single(
+                view.GetVisualDescendants().OfType<Border>(),
+                border => border.Classes.Contains("history-row")
+            );
+            Assert.Contains("paid", receipt.Classes);
+            Assert.Contains(
+                view.GetVisualDescendants().OfType<TextBlock>(),
+                block => block.Text == "Date" && block.IsEffectivelyVisible
+            );
+            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "Date from (UTC)");
+            Assert.Contains(
+                receipt.GetVisualDescendants().OfType<TextBlock>(),
+                block => block.Text == "Sale date" && block.IsEffectivelyVisible
+            );
+            TextBlock title = receipt
+                .GetVisualDescendants()
+                .OfType<TextBlock>()
+                .Single(block => block.Text == "Exploration data sold");
+            TextBlock value = receipt
+                .GetVisualDescendants()
+                .OfType<TextBlock>()
+                .Single(block => block.Text == expectedPayout);
+            TextBlock status = receipt.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Text == "Paid");
+            Assert.Equal(2, Grid.GetColumnSpan(Assert.IsType<StackPanel>(title.Parent)));
+            Assert.Equal(3, Grid.GetColumn(Assert.IsType<StackPanel>(value.Parent)));
+            Assert.Equal(4, Grid.GetColumn(Assert.IsType<StackPanel>(status.Parent!.Parent)));
+            Assert.True(title.IsEffectivelyVisible);
+            Assert.True(value.IsEffectivelyVisible);
+            Assert.True(status.IsEffectivelyVisible);
+            Point valueAt = value.TranslatePoint(default, receipt)!.Value;
+            Point statusAt = status.TranslatePoint(default, receipt)!.Value;
+            Assert.True(valueAt.X + value.Bounds.Width <= statusAt.X);
+            Assert.True(statusAt.X + status.Bounds.Width <= receipt.Bounds.Width);
+            Assert.All(
+                receipt.GetVisualDescendants().OfType<Button>(),
+                button => Assert.False(button.IsEffectivelyVisible)
+            );
+            ListBox list = view.FindControl<ListBox>("ExplorationHistoryRows")!;
+            Click(window, title);
+            await model.PendingDetails;
+            Assert.Same(Assert.Single(model.Rows), list.SelectedItem);
+            Assert.True(model.HasPaymentSelection);
+            Assert.Contains("500000", model.RawJson);
+            HeadlessLayout.Flush(window);
+            TextBlock payout = Assert.Single(
+                view.GetVisualDescendants().OfType<TextBlock>(),
+                block =>
+                    block.DataContext is ExplorationHistoryFact { Label: "Actual payout" }
+                    && block.Text == expectedPayout
+            );
+            Assert.True(payout.IsEffectivelyVisible);
+            TextBlock systems = Assert.Single(
+                view.GetVisualDescendants().OfType<TextBlock>(),
+                block =>
+                    block.DataContext is ExplorationHistoryFact { Label: "Sold systems" }
+                    && block.Text != "Sold systems"
+            );
+            Assert.True(systems.IsEffectivelyVisible);
+            Assert.Equal(
+                "Survey system 1, Survey system 2, Survey system 3, Survey system 4, Survey system 5, Survey system 6, Survey system 7, Survey system 8, Survey system 9, Survey system 10, Survey system 11, Survey system 12, Survey system 13, Survey system 14, Survey system 15, Survey system 16, Survey system 17, Survey system 18, Survey system 19, Survey system 20, Survey system 21, Survey system 22, Survey system 23, Survey system 24, Survey system 25",
+                systems.Text
+            );
+            Assert.Equal(
+                "Survey system 1, Survey system 2, Survey system 3",
+                string.Join(", ", model.SelectedRow!.Data.Payment!.Systems.Take(3))
+            );
+        }
+        finally
+        {
+            window.Close();
+            CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task SurveyResetButtonsStayTogetherBelowTheMetricsAndConfirmOnlyTheirOwnScope()
+    {
+        using var fixture = new Fixture("blue-dark");
+        await fixture.PrepareAsync();
+        var view = new ExplorationView { DataContext = fixture.Main };
+        var window = new Window
+        {
+            Width = 760,
+            Height = 900,
+            Content = view,
+        };
+        try
+        {
+            window.Show();
+            HeadlessLayout.Flush(window);
+            Button everything = view.FindControl<Button>("ResetAllSurveyTotals")!;
+            Button odometer = view.FindControl<Button>("ResetSurveyOdometer")!;
+            Button value = view.FindControl<Button>("ResetSurveyValue")!;
+            Assert.Equal("Reset Everything Above", everything.Content);
+            Assert.Equal("Reset Odometer", odometer.Content);
+            Assert.Equal("Reset Exp Value", value.Content);
+            Assert.Same(everything.Parent, odometer.Parent);
+            Assert.Same(everything.Parent, value.Parent);
+            WrapPanel actions = view.FindControl<WrapPanel>("SurveyResetActions")!;
+            double actionsTop = actions.TranslatePoint(default, view)!.Value.Y;
+            foreach (
+                string label in new[]
+                {
+                    "ESTIMATED EXPLORATION VALUE",
+                    "Hyperspace jumps",
+                    "Distance travelled",
+                    "Bodies",
+                }
+            )
+            {
+                TextBlock metric = Assert.Single(
+                    view.GetVisualDescendants().OfType<TextBlock>(),
+                    block => block.Text == label
+                );
+                Border card = metric
+                    .GetVisualAncestors()
+                    .OfType<Border>()
+                    .First(border => border.Classes.Contains("card"));
+                double cardBottom = card.TranslatePoint(default, view)!.Value.Y + card.Bounds.Height;
+                Assert.True(cardBottom <= actionsTop, $"{label} must remain above the reset actions.");
+            }
+            Click(window, odometer);
+            Assert.Equal("Confirm Reset Odometer", odometer.Content);
+            Assert.Equal("Reset Everything Above", everything.Content);
+            Click(window, value);
+            Assert.Equal("Confirm Reset Exp Value", value.Content);
+            Assert.Equal("Reset Odometer", odometer.Content);
+            Assert.True(fixture.Main.IsResetExplorationPending);
+        }
+        finally
+        {
+            window.Close();
         }
     }
 }

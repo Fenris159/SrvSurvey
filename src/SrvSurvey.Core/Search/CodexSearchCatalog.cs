@@ -22,10 +22,23 @@ public sealed record CodexSearchPlan(
 /// <summary>Maps Codex names using first-party Spansh values without inventing genus or color relationships.</summary>
 public sealed class CodexSearchCatalog
 {
+    private static readonly Lazy<EmbeddedCatalog> Cached = new(LoadEmbedded);
+
     private readonly HashSet<string> subtypes;
     private readonly HashSet<string> variants;
 
     public CodexSearchCatalog()
+    {
+        EmbeddedCatalog data = Cached.Value;
+        Types = data.Types;
+        Subtypes = data.Subtypes;
+        Variants = data.Variants;
+        subtypes = data.SubtypeSet;
+        variants = data.VariantSet;
+        Options = data.Options;
+    }
+
+    private static EmbeddedCatalog LoadEmbedded()
     {
         using Stream stream =
             typeof(CodexSearchCatalog).Assembly.GetManifestResourceStream(
@@ -33,20 +46,30 @@ public sealed class CodexSearchCatalog
             ) ?? throw new InvalidOperationException("The Spansh Codex landmark catalog is missing.");
         using var document = JsonDocument.Parse(stream);
         JsonElement values = document.RootElement.GetProperty("values");
-        Types = ReadValues(values, "type");
-        Subtypes = ReadValues(values, "subtype");
-        Variants = ReadValues(values, "variant");
-        subtypes = new(Subtypes, StringComparer.OrdinalIgnoreCase);
-        variants = new(Variants, StringComparer.OrdinalIgnoreCase);
+        string[] types = ReadValues(values, "type");
+        string[] subtypeList = ReadValues(values, "subtype");
+        string[] variantList = ReadValues(values, "variant");
+        var subtypeSet = new HashSet<string>(subtypeList, StringComparer.OrdinalIgnoreCase);
+        var variantSet = new HashSet<string>(variantList, StringComparer.OrdinalIgnoreCase);
         CodexBingoNode root = CodexBingoCatalog.Build(ExobiologyReferenceCatalog.LoadEmbedded().Entries);
-        Options = Nodes(root)
+        CodexSearchOption[] options = Nodes(root)
             // An unqualified category name takes precedence over a subgroup under another category.
             .OrderBy(node => node.Kind == CodexBingoNodeKind.HudCategory ? 0 : 1)
             .SelectMany(node => OptionsForNode(node))
             .DistinctBy(option => option.Label, StringComparer.OrdinalIgnoreCase)
             .OrderBy(option => option.Label, StringComparer.OrdinalIgnoreCase)
             .ToArray();
+        return new EmbeddedCatalog(types, subtypeList, variantList, subtypeSet, variantSet, options);
     }
+
+    private sealed record EmbeddedCatalog(
+        IReadOnlyList<string> Types,
+        IReadOnlyList<string> Subtypes,
+        IReadOnlyList<string> Variants,
+        HashSet<string> SubtypeSet,
+        HashSet<string> VariantSet,
+        IReadOnlyList<CodexSearchOption> Options
+    );
 
     public IReadOnlyList<string> Types { get; }
     public IReadOnlyList<string> Subtypes { get; }

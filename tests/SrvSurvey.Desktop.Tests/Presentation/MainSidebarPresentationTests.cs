@@ -12,6 +12,7 @@ using Avalonia.VisualTree;
 using SkiaSharp;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Presentation;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.Theming;
 using SrvSurvey.Desktop.ViewModels;
 
@@ -45,7 +46,7 @@ public sealed class MainSidebarPresentationTests
             ItemsControl utilities = Assert.IsType<ItemsControl>(
                 window.FindControl<ItemsControl>("UtilityNavigationShortcuts")
             );
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
 
             Assert.False(viewModel.IsSurveyNavigationExpanded);
             Assert.False(viewModel.IsNavigationNavigationExpanded);
@@ -88,7 +89,7 @@ public sealed class MainSidebarPresentationTests
         try
         {
             window.Show();
-            Capture(window, themeKey, "expanded");
+            Layout(window);
             Border sidebar = Assert.IsType<Border>(window.FindControl<Border>("MainSidebar"));
             Grid content = Assert.IsType<Grid>(window.FindControl<Grid>("SidebarContent"));
             Grid workspace = Assert.IsType<Grid>(window.FindControl<Grid>("MainWorkspace"));
@@ -100,7 +101,7 @@ public sealed class MainSidebarPresentationTests
             AssertExpandedNavigationUsesLabelsOnly(sidebar);
             Assert.True(toggle.Focus());
             toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Capture(window, themeKey, "collapsed");
+            Layout(window);
             Assert.True(content.IsVisible);
             Assert.True(toggle.IsEffectivelyVisible);
             Assert.True(toggle.IsFocused);
@@ -136,7 +137,7 @@ public sealed class MainSidebarPresentationTests
             Assert.Same(chapter, viewModel.Guides.SelectedCategory);
 
             toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Capture(window, themeKey, "restored");
+            Layout(window);
             Assert.True(content.IsVisible);
             AssertExpandedNavigationUsesLabelsOnly(sidebar);
             Assert.Equal(expandedSidebarWidth, sidebar.Bounds.Width);
@@ -459,8 +460,8 @@ public sealed class MainSidebarPresentationTests
 
     private static void Layout(Window window)
     {
-        using WriteableBitmap? frame = window.CaptureRenderedFrame();
-        Assert.NotNull(frame);
+        HeadlessLayout.Flush(window);
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
     }
 
     private static void AssertExpandedNavigationUsesLabelsOnly(Border sidebar)
@@ -497,19 +498,6 @@ public sealed class MainSidebarPresentationTests
             .Value;
         window.MouseDown(point, MouseButton.Left, RawInputModifiers.LeftMouseButton);
         window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
-    }
-
-    private static void Capture(Window window, string theme, string state)
-    {
-        using WriteableBitmap? frame = window.CaptureRenderedFrame();
-        Assert.NotNull(frame);
-        string? directory = Environment.GetEnvironmentVariable("SRVSURVEY_SHELL_RENDER_OUTPUT");
-        if (!string.IsNullOrWhiteSpace(directory))
-        {
-            Directory.CreateDirectory(directory);
-            using FileStream stream = File.Create(Path.Combine(directory, $"sidebar-{theme}-{state}.png"));
-            frame.Save(stream, PngBitmapEncoderOptions.Default);
-        }
     }
 
     private static double TopOf(Control control, Visual relativeTo) =>

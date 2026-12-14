@@ -977,6 +977,32 @@ public sealed class EddnOutboxTests
         Assert.Equal(firstLength + 16, new FileInfo(path + ".receipts").Length);
     }
 
+    [Fact]
+    public async Task AutomaticProcessingAppliesSendSpacingBetweenDeliveries()
+    {
+        using var folder = new TemporaryFolder();
+        string path = Path.Combine(folder.path, "eddn-outbox-v1.json");
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        using var cancellation = new CancellationTokenSource();
+        int sent = 0;
+        using var queue = new EddnOutbox(
+            path,
+            EddnTransportTests.createTransport(_ =>
+            {
+                sent++;
+                cancellation.Cancel();
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+            }),
+            utcNow: () => now,
+            automaticProcessing: true
+        );
+        queue.setEnabled(true, discardPendingWhenDisabled: false);
+        Assert.True(queue.enqueue(queued(now, "Spacing Port")));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => queue.processDue(cancellation.Token));
+        Assert.Equal(1, sent);
+        Assert.Equal(0, queue.pendingCount);
+    }
+
     private static EddnOutbox outbox(string path, EddnTransport transport, Func<DateTimeOffset> clock)
     {
         return new EddnOutbox(path, transport, utcNow: clock, automaticProcessing: false);

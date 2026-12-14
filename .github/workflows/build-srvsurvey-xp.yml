@@ -181,6 +181,8 @@ jobs:
           profile: build
 
       - name: Verify C# formatting
+        # Linux PR validation runs CSharpier inside Test-ChangedCodeQuality.ps1.
+        if: matrix.rid != 'linux-x64' || github.event_name != 'pull_request'
         run: dotnet csharpier check .
 
       - name: Verify changed code against SonarCloud rules
@@ -189,10 +191,14 @@ jobs:
         run: ./tools/Test-ChangedCodeQuality.ps1 -BaseRef "origin/${{ github.base_ref }}" -FullTestSuite -ResultsDirectory "artifacts/TestResults/quality"
 
       - name: Verify localization catalogs
+        # Linux PR validation runs localization verification inside Test-ChangedCodeQuality.ps1.
+        if: matrix.rid != 'linux-x64' || github.event_name != 'pull_request'
         shell: pwsh
         run: ./tools/Generate-AvaloniaLocalization.ps1 -Verify
 
       - name: Build
+        # Linux PR validation already built the Release solution inside Test-ChangedCodeQuality.ps1.
+        if: matrix.rid != 'linux-x64' || github.event_name != 'pull_request'
         run: dotnet build SrvSurvey.slnx --configuration Release --no-restore
 
       - name: Build and test Windows OpenXR layer
@@ -201,7 +207,7 @@ jobs:
         run: |
           cmake -S src/SrvSurvey.OpenXrLayer -B artifacts/openxr-build -A x64
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build artifacts/openxr-build --config Release
+          cmake --build artifacts/openxr-build --config Release --parallel
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ctest --test-dir artifacts/openxr-build -C Release --output-on-failure
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -212,7 +218,7 @@ jobs:
         shell: bash
         run: |
           cmake -S src/SrvSurvey.OpenXrLayer -B artifacts/openxr-build -DCMAKE_BUILD_TYPE=Release
-          cmake --build artifacts/openxr-build
+          cmake --build artifacts/openxr-build --parallel
           ctest --test-dir artifacts/openxr-build --output-on-failure
           cmake --install artifacts/openxr-build --prefix artifacts/openxr-linux
 
@@ -229,6 +235,14 @@ jobs:
           --blame-hang-timeout 2m
           --blame-hang-dump-type mini
 
+      - name: Cache Playwright browser runtime
+        if: matrix.rid == 'linux-x64'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-v1-${{ hashFiles('tests/SrvSurvey.Desktop.Tests/SrvSurvey.Desktop.Tests.csproj') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-playwright-v1-
+
       - name: Install journey report browser runtime
         if: matrix.rid == 'linux-x64'
         shell: pwsh
@@ -243,6 +257,8 @@ jobs:
           --filter Category=Browser --logger trx --results-directory artifacts/TestResults/browser
 
       - name: Enforce journal upload scenario matrix
+        # Linux PR validation already enforced the upload matrix inside Test-ChangedCodeQuality.ps1.
+        if: matrix.rid != 'linux-x64' || github.event_name != 'pull_request'
         shell: pwsh
         run: ./tools/Test-JournalUploadScenarios.ps1 -ResultsDirectory .
 

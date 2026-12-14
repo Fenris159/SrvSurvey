@@ -805,7 +805,7 @@ public sealed class ColonizationMarketSearchClientTests
                 }
             )
         );
-        using var client = new ColonizationMarketSearchClient(http);
+        using var client = new ColonizationMarketSearchClient(http, retryDelay: (_, _) => Task.CompletedTask);
         ColonizationMarketSearchResult result = await client.SearchAsync(Query());
         Assert.NotEmpty(result.Quotes);
         Assert.All(result.Quotes, quote => Assert.Equal(partialSource, quote.Source));

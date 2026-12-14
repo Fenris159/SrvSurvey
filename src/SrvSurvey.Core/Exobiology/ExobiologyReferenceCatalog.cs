@@ -69,7 +69,11 @@ public sealed class ExobiologyReferenceCatalog
             : null;
     }
 
-    public static ExobiologyReferenceCatalog LoadEmbedded()
+    private static readonly Lazy<ExobiologyReferenceCatalog> EmbeddedCatalog = new(LoadEmbeddedUncached);
+
+    public static ExobiologyReferenceCatalog LoadEmbedded() => EmbeddedCatalog.Value;
+
+    private static ExobiologyReferenceCatalog LoadEmbeddedUncached()
     {
         Assembly assembly = typeof(ExobiologyReferenceCatalog).Assembly;
         using Stream stream =

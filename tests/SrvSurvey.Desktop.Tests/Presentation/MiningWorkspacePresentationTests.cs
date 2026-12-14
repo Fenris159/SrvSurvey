@@ -7,13 +7,13 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Desktop.Controls;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.Theming;
 using SrvSurvey.Desktop.ViewModels;
 using SrvSurvey.Desktop.Views;
@@ -27,30 +27,18 @@ public sealed class MiningWorkspacePresentationTests
     public void SurfaceMiningMapPaletteStaysReadableAcrossAllApplicationThemes()
     {
         string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        using MainWindowViewModel model = MainWindowViewModelTestBuilder.Create(null, _ => { });
-        model.MineMap.SelectedTab = 1;
+        Application application = Application.Current!;
         var themes = new RavenThemeService(
-            Application.Current!,
+            application,
             new ThemePreferenceStore(Path.Combine(directory, "theme.json"))
         );
         string original = themes.Current.Key;
-        var view = new Views.MineMapView { DataContext = model };
-        var window = new Window
-        {
-            Content = view,
-            Width = 900,
-            Height = 900,
-        };
         try
         {
-            window.Show();
-            Application application = Application.Current!;
-
             foreach (RavenThemeDefinition theme in RavenThemeCatalog.All)
             {
                 themes.Select(theme.Key);
                 themes.ApplyCurrent();
-                using WriteableBitmap? frame = window.CaptureRenderedFrame();
                 Color text = ColorOf(application.Resources["RavenTextBrush"] as IBrush);
                 Color grid = ColorOf(application.Resources["RavenMapGridBrush"] as IBrush);
                 foreach (
@@ -60,19 +48,12 @@ public sealed class MiningWorkspacePresentationTests
                     Assert.True(Contrast(background, text) >= 4.5, $"{theme.Key} map text contrast is too low.");
                     Assert.True(Contrast(background, grid) >= 3, $"{theme.Key} map grid contrast is too low.");
                 }
-                string? output = Environment.GetEnvironmentVariable("SRVSURVEY_MINE_MAP_THEME_RENDER_OUTPUT");
-                if (!string.IsNullOrWhiteSpace(output))
-                {
-                    Directory.CreateDirectory(output);
-                    using FileStream stream = File.Create(Path.Combine(output, $"surface-map-{theme.Key}.png"));
-                    frame!.Save(stream, PngBitmapEncoderOptions.Default);
-                }
             }
         }
         finally
         {
-            window.Close();
             themes.Select(original);
+            themes.ApplyCurrent();
             if (Directory.Exists(directory))
             {
                 Directory.Delete(directory, true);
@@ -95,7 +76,7 @@ public sealed class MiningWorkspacePresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Grid? header = view.FindControl<Grid>("SurfaceHuntHeader");
             ScrollViewer? results = view.FindControl<ScrollViewer>("SurfaceHuntResults");
 
@@ -104,13 +85,6 @@ public sealed class MiningWorkspacePresentationTests
             Assert.Equal(8, header.Children.OfType<Button>().Count());
             Assert.True(results.Extent.Width <= results.Viewport.Width + 1);
             Assert.Equal(37, model.MineMap.SurfaceHuntRows.Count);
-
-            string? output = Environment.GetEnvironmentVariable("SRVSURVEY_SURFACE_HUNT_RENDER_OUTPUT");
-            if (!string.IsNullOrWhiteSpace(output))
-            {
-                using FileStream stream = File.Create(output);
-                frame!.Save(stream, PngBitmapEncoderOptions.Default);
-            }
         }
         finally
         {
@@ -139,7 +113,7 @@ public sealed class MiningWorkspacePresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             ScrollViewer? horizontalScroller = view.FindControl<ScrollViewer>(horizontalScrollerName);
             ScrollViewer? results = view.FindControl<ScrollViewer>(resultsName);
 
@@ -155,7 +129,7 @@ public sealed class MiningWorkspacePresentationTests
             resultsContent.RaiseEvent(
                 new ScrollGestureEventArgs(id: 1, new Vector(12.5, 0)) { RoutedEvent = InputElement.ScrollGestureEvent }
             );
-            using WriteableBitmap? scrolledFrame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
 
             Assert.Equal(12.5, horizontalScroller.Offset.X);
         }
@@ -180,7 +154,7 @@ public sealed class MiningWorkspacePresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Viewbox? viewport = view.FindControl<Viewbox>("MineSurveyMapViewport");
 
             Assert.NotNull(viewport);
@@ -221,7 +195,7 @@ public sealed class MiningWorkspacePresentationTests
             foreach (int destination in Enumerable.Range(0, 4))
             {
                 model.MiningWorkspace.Search.Destination = destination;
-                using WriteableBitmap? frame = window.CaptureRenderedFrame();
+                HeadlessLayout.Flush(window);
                 MiningSearchView search = view.FindControl<Views.MiningSearchView>("SearchPane")!;
                 string prefix = new[] { "Ring", "Market", "Trader", "Platinum" }[destination];
                 string[] expectedHeaders = new[]
@@ -280,7 +254,7 @@ public sealed class MiningWorkspacePresentationTests
                 Assert.All(header.Children.OfType<Button>(), button => Assert.NotNull(button.CommandParameter));
                 Button firstSort = header.Children.OfType<Button>().First();
                 model.MiningWorkspace.Search.SortCommand.Execute(firstSort.CommandParameter);
-                using WriteableBitmap? sortedFrame = window.CaptureRenderedFrame();
+                HeadlessLayout.Flush(window);
                 Assert.Contains(firstSort.GetLogicalDescendants().OfType<TextBlock>(), text => text.Text is "↑" or "↓");
                 ScrollViewer page = Assert.Single(search.GetVisualAncestors().OfType<ScrollViewer>());
                 ListBox results = Assert.Single(
@@ -324,7 +298,7 @@ public sealed class MiningWorkspacePresentationTests
                 {
                     bool initiallyExpanded = filters.IsExpanded;
                     filters.IsExpanded = !initiallyExpanded;
-                    using WriteableBitmap? expanded = window.CaptureRenderedFrame();
+                    HeadlessLayout.Flush(window);
                     Assert.True(
                         initiallyExpanded
                             ? search.Bounds.Height < collapsedHeight
@@ -334,19 +308,12 @@ public sealed class MiningWorkspacePresentationTests
                 }
                 double top = results.TranslatePoint(default, page)!.Value.Y;
                 page.Offset = new Vector(0, page.Offset.Y + top);
-                using WriteableBitmap? positioned = window.CaptureRenderedFrame();
+                HeadlessLayout.Flush(window);
                 Point wheelPoint = results.TranslatePoint(new Point(30, 30), window)!.Value;
                 double oldOffset = page.Offset.Y;
                 window.MouseWheel(wheelPoint, new Vector(0, -1));
-                using WriteableBitmap? wheeled = window.CaptureRenderedFrame();
+                HeadlessLayout.Flush(window);
                 Assert.True(page.Offset.Y > oldOffset, $"{destination}: wheel over results must scroll the workspace");
-                string? output = Environment.GetEnvironmentVariable("SRVSURVEY_MINING_RENDER_OUTPUT");
-                if (output is not null)
-                {
-                    Directory.CreateDirectory(output);
-                    using FileStream stream = File.Create(Path.Combine(output, $"mining-search-{destination}.png"));
-                    wheeled!.Save(stream, PngBitmapEncoderOptions.Default);
-                }
             }
         }
         finally
@@ -395,7 +362,7 @@ public sealed class MiningWorkspacePresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Button useCurrent = mining
                 .GetVisualDescendants()
                 .OfType<Button>()
@@ -428,7 +395,7 @@ public sealed class MiningWorkspacePresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             MiningPowerplayView powerplay = Assert.Single(
                 view.GetVisualDescendants().OfType<MiningPowerplayView>(),
                 candidate => candidate.IsEffectivelyVisible
@@ -437,14 +404,14 @@ public sealed class MiningWorkspacePresentationTests
             Assert.Equal("Archon Delaine", powerplay.FindControl<ComboBox>("PowerplayPledgedPower")!.SelectedItem);
             Assert.NotNull(powerplay.FindControl<ItemsControl>("PowerplayResults"));
             model.MiningWorkspace.Search.MiningTypeChips.Add(PlanetaryMiningPlan.MiningType);
-            using WriteableBitmap? planetaryFrame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             PowerplayPlanetaryCombinedResults planetaryResults = Assert.Single(
                 powerplay.GetVisualDescendants().OfType<PowerplayPlanetaryCombinedResults>(),
                 candidate => candidate.IsEffectivelyVisible
             );
             Assert.Same(model.MiningWorkspace.Search.PlanetarySearch, planetaryResults.DataContext);
             model.MiningWorkspace.Search.Objective = "Acquire";
-            using WriteableBitmap? acquireFrame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             PowerplayPlanetaryAcquireResults acquireResults = Assert.Single(
                 powerplay.GetVisualDescendants().OfType<PowerplayPlanetaryAcquireResults>(),
                 candidate => candidate.IsEffectivelyVisible
@@ -457,7 +424,7 @@ public sealed class MiningWorkspacePresentationTests
                 text => text.IsEffectivelyVisible && text.Text == "Reserve level"
             );
             model.MiningWorkspace.SelectedTab = 4;
-            using WriteableBitmap? findFrame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             MiningSearchView search = view.FindControl<MiningSearchView>("SearchPane")!;
             TabControl destinations = search.FindControl<TabControl>("SearchDestinations")!;
             Assert.Equal(
@@ -554,7 +521,7 @@ public sealed class MiningWorkspacePresentationTests
         try
         {
             window.Show();
-            using WriteableBitmap? initial = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             TabControl tabs = mining.FindControl<TabControl>("MiningTabs")!;
             TabItem[] items = tabs.Items.OfType<TabItem>().ToArray();
             Assert.Equal(
@@ -563,29 +530,29 @@ public sealed class MiningWorkspacePresentationTests
             );
             Assert.All(items, t => Assert.Equal(22, ((TextBlock)t.Header!).FontSize));
             window.Width = 700;
-            using WriteableBitmap? smaller = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.All(items, t => Assert.InRange(((TextBlock)t.Header!).FontSize, 14, 21));
             Assert.True(items.Max(t => t.Bounds.Y) - items.Min(t => t.Bounds.Y) < 2);
             window.Width = 360;
-            using WriteableBitmap? narrow = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.All(items, t => Assert.Equal(14, ((TextBlock)t.Header!).FontSize));
             Assert.True(items.Max(t => t.Bounds.Y) > items.Min(t => t.Bounds.Y));
             window.Width = 1200;
-            using WriteableBitmap? expanded = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.All(items, t => Assert.Equal(22, ((TextBlock)t.Header!).FontSize));
             window.Content = new Views.TravelView { DataContext = model };
-            using WriteableBitmap? travelFrame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             TabControl travel = ((Views.TravelView)window.Content).FindControl<TabControl>("TravelModeTabs")!;
             Assert.Equal("Distance", travel.Items.OfType<TabItem>().Last().Header);
             model.MiningWorkspace.Status = "Save failed: test status";
             travel.SelectedItem = travel.Items.OfType<TabItem>().Single(item => Equals(item.Header, "Distance"));
-            using WriteableBitmap? distanceFrame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.Contains(
                 ((Control)window.Content).GetVisualDescendants().OfType<TextBlock>(),
                 t => t.Text == model.MiningWorkspace.Status && t.IsEffectivelyVisible
             );
             window.Content = new Views.FiregroupsView { DataContext = model };
-            using WriteableBitmap? fireFrame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.Contains(
                 ((Control)window.Content).GetVisualDescendants().OfType<Button>(),
                 b => Equals(b.Content, "Save")
@@ -595,7 +562,7 @@ public sealed class MiningWorkspacePresentationTests
                 t => t.Text == model.Firegroups.Status && t.IsEffectivelyVisible
             );
             window.Content = new Views.FleetCarrierWorkspaceView { DataContext = model };
-            using WriteableBitmap? fleetFrame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             var fleetRoot = (Control)window.Content;
             Views.FrontierCarrierTabView[] carrierTabs = fleetRoot
                 .GetVisualDescendants()
@@ -641,7 +608,7 @@ public sealed class MiningWorkspacePresentationTests
             window.Show();
             TabControl settings = mining.FindControl<TabControl>("MiningSettingsTabs")!;
             settings.SelectedIndex = 1;
-            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
 
             NumericUpDown slots = mining.FindControl<NumericUpDown>("PersistentProspectSlotsInput")!;
             CheckBox hideBelowThreshold = mining.FindControl<CheckBox>("HideBelowThresholdInput")!;
@@ -668,7 +635,7 @@ public sealed class MiningWorkspacePresentationTests
             );
 
             voices.IsDropDownOpen = true;
-            using WriteableBitmap? openPopup = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             Assert.True(voices.IsDropDownOpen);
         }
         finally
@@ -776,74 +743,64 @@ public sealed class MiningWorkspacePresentationTests
                 }
             );
             window.Show();
-            using (WriteableBitmap? initialMiningFrame = window.CaptureRenderedFrame())
-            {
-                MiningView miningView = Assert.Single(
-                    window.GetVisualDescendants().OfType<Views.MiningView>(),
-                    view => view.IsEffectivelyVisible
-                );
-                AssertMiningTable(miningView, "CargoHeader", "CargoRows", ["CARGO", "TONS"]);
-                AssertMiningTable(
-                    miningView,
-                    "MaterialsHeader",
-                    "MaterialsRows",
-                    ["MINERAL", "FINDS", "QUALITY HITS", "AVERAGE", "BEST", "TONS"]
-                );
-                AssertTableHeader(miningView, "ProspectsHeader", ["TIME", "MINERALS", "CORE"]);
-                AssertTableHeader(miningView, "EngineeringMaterialsHeader", ["MATERIAL", "GRADE", "COUNT"]);
-                AssertTableHeader(miningView, "NoticesHeader", ["TIME", "KIND", "NOTIFICATION"]);
+            HeadlessLayout.Flush(window);
+            MiningView miningView = Assert.Single(
+                window.GetVisualDescendants().OfType<Views.MiningView>(),
+                view => view.IsEffectivelyVisible
+            );
+            AssertMiningTable(miningView, "CargoHeader", "CargoRows", ["CARGO", "TONS"]);
+            AssertMiningTable(
+                miningView,
+                "MaterialsHeader",
+                "MaterialsRows",
+                ["MINERAL", "FINDS", "QUALITY HITS", "AVERAGE", "BEST", "TONS"]
+            );
+            AssertTableHeader(miningView, "ProspectsHeader", ["TIME", "MINERALS", "CORE"]);
+            AssertTableHeader(miningView, "EngineeringMaterialsHeader", ["MATERIAL", "GRADE", "COUNT"]);
+            AssertTableHeader(miningView, "NoticesHeader", ["TIME", "KIND", "NOTIFICATION"]);
 
-                model.MiningWorkspace.SelectedTab = 1;
-                using WriteableBitmap? reportsFrame = window.CaptureRenderedFrame();
-                AssertMiningTable(
-                    miningView,
-                    "HistoryHeader",
-                    "HistoryRows",
-                    ["STARTED", "SYSTEM", "RING", "TONS", "TONS / HOUR"]
-                );
+            model.MiningWorkspace.SelectedTab = 1;
+            HeadlessLayout.Flush(window);
+            AssertMiningTable(
+                miningView,
+                "HistoryHeader",
+                "HistoryRows",
+                ["STARTED", "SYSTEM", "RING", "TONS", "TONS / HOUR"]
+            );
 
-                model.MiningWorkspace.SelectedTab = 2;
-                using WriteableBitmap? missionsFrame = window.CaptureRenderedFrame();
-                Assert.Contains(
-                    miningView.GetVisualDescendants().OfType<Views.MiningMissionCardsView>(),
-                    cards => cards.IsEffectivelyVisible
-                );
-                Assert.Contains(
-                    miningView.GetVisualDescendants().OfType<CheckBox>(),
-                    check => Equals(check.Content, "Track")
-                );
+            model.MiningWorkspace.SelectedTab = 2;
+            HeadlessLayout.Flush(window);
+            Assert.Contains(
+                miningView.GetVisualDescendants().OfType<Views.MiningMissionCardsView>(),
+                cards => cards.IsEffectivelyVisible
+            );
+            Assert.Contains(
+                miningView.GetVisualDescendants().OfType<CheckBox>(),
+                check => Equals(check.Content, "Track")
+            );
 
-                model.MiningWorkspace.SelectedTab = 4;
-                miningView.FindControl<ScrollViewer>("SearchPage")!.IsVisible = false;
-                miningView.FindControl<Border>("LocalPane")!.IsVisible = true;
-                using WriteableBitmap? localFrame = window.CaptureRenderedFrame();
-                AssertMiningTable(
-                    miningView,
-                    "LocalRingsHeader",
-                    "LocalRingRows",
-                    ["SYSTEM", "RING", "TYPE", "RESERVE", "HOTSPOTS", "ARRIVAL"]
-                );
-            }
+            model.MiningWorkspace.SelectedTab = 4;
+            miningView.FindControl<ScrollViewer>("SearchPage")!.IsVisible = false;
+            miningView.FindControl<Border>("LocalPane")!.IsVisible = true;
+            HeadlessLayout.Flush(window);
+            AssertMiningTable(
+                miningView,
+                "LocalRingsHeader",
+                "LocalRingRows",
+                ["SYSTEM", "RING", "TYPE", "RESERVE", "HOTSPOTS", "ARRIVAL"]
+            );
             foreach (RavenThemeDefinition theme in RavenThemeCatalog.All)
             {
                 themes.Select(theme.Key);
                 foreach (int tab in new[] { 0, 1, 2, 3, 4, 5, 6, 7 })
                 {
                     model.MiningWorkspace.SelectedTab = tab;
-                    using WriteableBitmap? frame = window.CaptureRenderedFrame();
-                    Assert.NotNull(frame);
+                    HeadlessLayout.Flush(window);
                     Assert.Contains(window.GetVisualDescendants().OfType<TabControl>(), t => t.IsEffectivelyVisible);
-                    string? output = Environment.GetEnvironmentVariable("SRVSURVEY_MINING_RENDER_OUTPUT");
-                    if (output is not null && theme.Key is "monochrome-dark" or "blue-light")
-                    {
-                        Directory.CreateDirectory(output);
-                        using FileStream stream = File.Create(Path.Combine(output, $"mining-{theme.Key}-{tab}.png"));
-                        frame.Save(stream, PngBitmapEncoderOptions.Default);
-                    }
                 }
             }
             model.SelectedNavigation = model.NavigationItems.Single(n => n.Key == "bookmarks");
-            using WriteableBitmap? bookmarksFrame = window.CaptureRenderedFrame();
+            HeadlessLayout.Flush(window);
             BookmarksView bookmarkView = Assert.Single(
                 window.GetVisualDescendants().OfType<Views.BookmarksView>(),
                 view => view.IsEffectivelyVisible

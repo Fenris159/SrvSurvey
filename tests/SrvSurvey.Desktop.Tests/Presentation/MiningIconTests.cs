@@ -10,56 +10,59 @@ public sealed class MiningIconTests
     [AvaloniaFact]
     public void PowerStateAndStationArtworkLoads()
     {
-        foreach (
-            string kind in new[]
-            {
-                "Stronghold",
-                "Fortified",
-                "Exploited",
-                "Unoccupied",
-                "Expansion",
-                "Contested",
-                "Planet",
-                "RingIcy",
-                "RingRocky",
-                "RingMetallic",
-                "RingMetalRich",
-                "Hotspot",
-                "ReservePristine",
-                "ReserveMajor",
-                "ReserveUnknown",
-                "Coriolis",
-                "Orbis",
-                "Ocellus",
-                "Asteroid",
-                "SurfacePort",
-                "Settlement",
-                "Outpost",
-            }
-        )
-        {
-            var icon = new MiningIcon
+        string[] kinds =
+        [
+            "Stronghold",
+            "Fortified",
+            "Exploited",
+            "Unoccupied",
+            "Expansion",
+            "Contested",
+            "Planet",
+            "RingIcy",
+            "RingRocky",
+            "RingMetallic",
+            "RingMetalRich",
+            "Hotspot",
+            "ReservePristine",
+            "ReserveMajor",
+            "ReserveUnknown",
+            "Coriolis",
+            "Orbis",
+            "Ocellus",
+            "Asteroid",
+            "SurfacePort",
+            "Settlement",
+            "Outpost",
+        ];
+        MiningIcon[] icons = kinds
+            .Select(kind => new MiningIcon
             {
                 Kind = kind,
                 Accent = "Archon Delaine",
                 Width = 16,
                 Height = 16,
-            };
-            var window = new Window
-            {
-                Content = icon,
-                Width = 40,
-                Height = 40,
-            };
-            try
-            {
-                window.Show();
-                Assert.True(icon.Bounds.Width > 0);
-            }
-            finally
-            {
-                window.Close();
-            }
+            })
+            .ToArray();
+        var panel = new WrapPanel();
+        foreach (MiningIcon icon in icons)
+        {
+            panel.Children.Add(icon);
+        }
+        var window = new Window
+        {
+            Content = panel,
+            Width = 400,
+            Height = 200,
+        };
+        try
+        {
+            window.Show();
+            Assert.All(icons, icon => Assert.True(icon.Bounds.Width > 0));
+        }
+        finally
+        {
+            window.Close();
         }
     }
 }

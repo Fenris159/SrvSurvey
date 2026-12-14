@@ -28,12 +28,22 @@ internal sealed class ProfileSyncStore
     };
     private readonly AppDataPaths paths;
     private readonly Action<string> log;
+    private readonly int maximumValues;
+    private readonly int maximumBytes;
 
     /// <summary>Opens the machine-local sync directory and verifies its installation identity.</summary>
-    internal ProfileSyncStore(AppDataPaths paths, Func<string>? machineIdentity = null, Action<string>? log = null)
+    internal ProfileSyncStore(
+        AppDataPaths paths,
+        Func<string>? machineIdentity = null,
+        Action<string>? log = null,
+        int maximumValues = ProfileSnapshot.MaximumValues,
+        int maximumBytes = ProfileSnapshot.MaximumBytes
+    )
     {
         this.paths = paths;
         this.log = log ?? (message => System.Diagnostics.Trace.TraceWarning(message));
+        this.maximumValues = maximumValues;
+        this.maximumBytes = maximumBytes;
         Directory.CreateDirectory(StateDirectory);
         Device = LoadDevice(machineIdentity ?? ReadMachineIdentity);
     }
@@ -75,12 +85,23 @@ internal sealed class ProfileSyncStore
     /// <summary>Returns the last local change counters, including deletions.</summary>
     internal ProfileSnapshot? LoadBaseline() =>
         File.Exists(Path.Combine(StateDirectory, BaselineFileName))
-            ? ValidateScope(ProfileSnapshot.Parse(File.ReadAllBytes(Path.Combine(StateDirectory, BaselineFileName))))
+            ? ValidateScope(
+                ProfileSnapshot.Parse(
+                    File.ReadAllBytes(Path.Combine(StateDirectory, BaselineFileName)),
+                    maximumBytes,
+                    maximumValues
+                ),
+                maximumValues,
+                maximumBytes
+            )
             : null;
 
     /// <summary>Records captured counters only after the snapshot is safely stored locally.</summary>
     internal void SaveBaseline(ProfileSnapshot snapshot) =>
-        WriteAtomic(Path.Combine(StateDirectory, BaselineFileName), ValidateScope(snapshot).Serialize());
+        WriteAtomic(
+            Path.Combine(StateDirectory, BaselineFileName),
+            ValidateScope(snapshot, maximumValues, maximumBytes).Serialize()
+        );
 
     /// <summary>Reads allowed profile data without including credentials, journals, or queued API reports.</summary>
     internal ProfileSnapshot Capture()
@@ -115,7 +136,7 @@ internal sealed class ProfileSyncStore
         }
         RetainSkippedValues(portable, baseline, skippedFiles);
         Dictionary<string, SyncValue> captured = ProfileSyncMerge.Capture(Device.Id, portable, baseline);
-        CheckValueLimit(captured.Count, "portable", "profile files and retained deletion history");
+        CheckValueLimit(captured.Count, "portable", "profile files and retained deletion history", maximumValues);
         return new(
             ProfileSnapshot.CurrentSchema,
             Device.Id,
@@ -242,7 +263,7 @@ internal sealed class ProfileSyncStore
             string key = ProfileSyncPolicy.Key(area, relative, pointer);
             Dictionary<string, JsonNode?> target = local.Value ? machine : portable;
             target[key] = value?.DeepClone();
-            CheckValueLimit(target.Count, local.Value ? "machine" : "portable", file);
+            CheckValueLimit(target.Count, local.Value ? "machine" : "portable", file, maximumValues);
         }
     }
 
@@ -289,12 +310,17 @@ internal sealed class ProfileSyncStore
     }
 
     /// <summary>Reports excessive flattened data at capture time rather than as an invalid saved backup.</summary>
-    private static void CheckValueLimit(int count, string scope, string cause)
+    private static void CheckValueLimit(
+        int count,
+        string scope,
+        string cause,
+        int maximumValues = ProfileSnapshot.MaximumValues
+    )
     {
-        if (count > ProfileSnapshot.MaximumValues)
+        if (count > maximumValues)
         {
             throw new InvalidDataException(
-                $"The {scope} profile value limit of {ProfileSnapshot.MaximumValues} was exceeded by {cause}. Large JSON files in systems or mining-search-cache can exceed this limit."
+                $"The {scope} profile value limit of {maximumValues} was exceeded by {cause}. Large JSON files in systems or mining-search-cache can exceed this limit."
             );
         }
     }
@@ -730,10 +756,14 @@ internal sealed class ProfileSyncStore
             : JsonNode.Parse(bytes, documentOptions: JsonOptions);
 
     /// <summary>Rejects forbidden keys and upgrades legacy screenshot scope and nullable shopping history before use.</summary>
-    internal static ProfileSnapshot ValidateScope(ProfileSnapshot snapshot)
+    internal static ProfileSnapshot ValidateScope(
+        ProfileSnapshot snapshot,
+        int maximumValues = ProfileSnapshot.MaximumValues,
+        int maximumBytes = ProfileSnapshot.MaximumBytes
+    )
     {
         snapshot = ProfileSyncPolicy.MigrateScreenshotSettings(snapshot);
-        CheckValueLimit(snapshot.Machine.Count, "machine", "screenshot settings");
+        CheckValueLimit(snapshot.Machine.Count, "machine", "screenshot settings", maximumValues);
         foreach (string key in snapshot.Portable.Keys)
         {
             _ = ProfileSyncPolicy.ParseKey(key, machine: false);
@@ -743,11 +773,15 @@ internal sealed class ProfileSyncStore
         {
             _ = ProfileSyncPolicy.ParseKey(key, machine: true);
         }
-        return NormalizeShoppingSearchHistory(snapshot);
+        return NormalizeShoppingSearchHistory(snapshot, maximumValues, maximumBytes);
     }
 
     /// <summary>Collapses old leaf records and validates the resulting size before capture, merge, or restore.</summary>
-    private static ProfileSnapshot NormalizeShoppingSearchHistory(ProfileSnapshot snapshot)
+    private static ProfileSnapshot NormalizeShoppingSearchHistory(
+        ProfileSnapshot snapshot,
+        int maximumValues = ProfileSnapshot.MaximumValues,
+        int maximumBytes = ProfileSnapshot.MaximumBytes
+    )
     {
         IGrouping<string, KeyValuePair<string, SyncValue>>[] groups = snapshot
             .Portable.GroupBy(entry => ShoppingSearchRoot(entry.Key) ?? string.Empty, StringComparer.Ordinal)
@@ -768,7 +802,7 @@ internal sealed class ProfileSyncStore
             }
             portable[group.Key] = normalized;
         }
-        return ProfileSnapshot.Parse((snapshot with { Portable = portable }).Serialize());
+        return ProfileSnapshot.Parse((snapshot with { Portable = portable }).Serialize(), maximumBytes, maximumValues);
     }
 
     /// <summary>Recognizes only Search subtrees in already validated shared or Commander shopping sidecars.</summary>

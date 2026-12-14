@@ -90,10 +90,6 @@ public sealed class CarrierRouteFuelPresentationTests
             Assert.Contains(visible, text => text.Text == "[ ICY BODY ]");
             Assert.Contains(visible, text => text.Text == "[ PRISTINE ICY RING ]");
             Assert.DoesNotContain(visible, text => text.Text?.Contains("JUMPS LEFT", StringComparison.Ordinal) == true);
-            frame!.Save(
-                Path.Combine(Path.GetTempPath(), "srvsurvey-carrier-next-jump-preview.png"),
-                PngBitmapEncoderOptions.Default
-            );
         }
         finally
         {
@@ -244,7 +240,7 @@ public sealed class CarrierRouteFuelPresentationTests
         try
         {
             window.Show();
-            Render(window, width, "selector");
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             ComboBox selector = window.FindControl<ComboBox>("RouteCarrierSelector")!;
             Assert.Equal(2, selector.ItemCount);
             Assert.True(selector.IsEffectivelyVisible);
@@ -256,7 +252,7 @@ public sealed class CarrierRouteFuelPresentationTests
             await model.ImportSpanshUrlAsync(
                 "https://spansh.co.uk/fleet-carrier/results/74FA2952-2048-11F1-8302-B948FF6DF5C1"
             );
-            Render(window, width, "shortfall");
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             Assert.True(model.IsFuelWarningVisible);
             TextBlock warning = window.FindControl<TextBlock>("CarrierFuelWarningText")!;
             Assert.True(warning.IsEffectivelyVisible);
@@ -277,7 +273,7 @@ public sealed class CarrierRouteFuelPresentationTests
                 ),
             ]);
             await model.RefreshAsync();
-            Render(window, width, "resupplied");
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             Assert.False(model.IsFuelWarningVisible);
             Assert.Equal(2, model.ReachedCount);
             Assert.Equal("C", model.NextHopName);
@@ -290,19 +286,6 @@ public sealed class CarrierRouteFuelPresentationTests
             window.Close();
             await model.FlushWorkspaceAsync();
             Directory.Delete(directory, true);
-        }
-    }
-
-    private static void Render(Window window, int width, string stage)
-    {
-        using WriteableBitmap? frame = window.CaptureRenderedFrame();
-        Assert.NotNull(frame);
-        string? output = Environment.GetEnvironmentVariable("SRVSURVEY_ROUTE_RENDER_OUTPUT");
-        if (output is not null)
-        {
-            Directory.CreateDirectory(output);
-            using FileStream stream = File.Create(Path.Combine(output, $"carrier-fuel-{width}-{stage}.png"));
-            frame.Save(stream, PngBitmapEncoderOptions.Default);
         }
     }
 

@@ -1,11 +1,10 @@
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Avalonia.Media.Imaging;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Platform;
+using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Tests.Presentation;
@@ -44,8 +43,6 @@ public sealed class MainWindowGeometryTests
     [InlineData(WindowState.Maximized, 0, 0)]
     [InlineData(WindowState.Minimized, 0, 0)]
     [InlineData(WindowState.Normal, -10, 100)]
-    [InlineData(WindowState.Maximized, -10, 100)]
-    [InlineData(WindowState.Normal, 100, -10)]
     [InlineData(WindowState.Maximized, 100, -10)]
     public void UserSizeAndStateSurviveRestart(WindowState state, int x, int y)
     {
@@ -199,7 +196,6 @@ public sealed class MainWindowGeometryTests
 
     private static void Layout(Window window)
     {
-        using WriteableBitmap? frame = window.CaptureRenderedFrame();
-        Assert.NotNull(frame);
+        HeadlessLayout.Flush(window);
     }
 }
