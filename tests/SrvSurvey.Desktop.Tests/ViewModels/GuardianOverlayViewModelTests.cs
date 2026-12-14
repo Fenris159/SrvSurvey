@@ -28,6 +28,7 @@ public sealed class GuardianOverlayViewModelTests : IDisposable
         Assert.True(viewModel.IsClickThrough);
         Assert.Equal("CLICK-THROUGH", viewModel.InputMode);
         Assert.Equal("Click-through enabled.", viewModel.PlatformStatus);
+        Assert.Equal("A01", GuardianOverlayPreviewState.Instance.ActiveMapTargetPointName);
     }
 
     public void Dispose()

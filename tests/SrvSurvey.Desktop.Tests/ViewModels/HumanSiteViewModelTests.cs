@@ -719,6 +719,72 @@ public sealed class HumanSiteViewModelTests
         Assert.Empty(publisher.Submissions);
     }
 
+    [Fact]
+    public async Task GovernmentDisplayAndCriminalFlagsHandleLawAndDisorderRename()
+    {
+        var viewModel = new HumanSiteViewModel();
+        Assert.Equal(string.Empty, viewModel.GovernmentText);
+        Assert.False(viewModel.IsAnarchy);
+        Assert.False(viewModel.IsCriminal);
+
+        var notifications = new List<string?>();
+        viewModel.PropertyChanged += (_, eventArgs) => notifications.Add(eventArgs.PropertyName);
+        EliteStatus status = OnFootStatus(0, 0, 0);
+
+        await viewModel.ApplyUpdateAsync(
+            [Parse(Approach(government: "$government_Anarchy;", governmentLocalized: "Criminal"))],
+            status,
+            "foot"
+        );
+        Assert.Equal(EliteSystemSecurity.CriminalGovernment, viewModel.GovernmentText);
+        Assert.True(viewModel.IsAnarchy);
+        Assert.True(viewModel.IsCriminal);
+        Assert.Contains(nameof(HumanSiteViewModel.GovernmentText), notifications);
+        Assert.Contains(nameof(HumanSiteViewModel.IsAnarchy), notifications);
+        Assert.Contains(nameof(HumanSiteViewModel.IsCriminal), notifications);
+
+        await viewModel.ApplyUpdateAsync(
+            [Parse(Approach(government: "$government_Anarchy;", governmentLocalized: ""))],
+            status,
+            "foot"
+        );
+        Assert.Equal(EliteSystemSecurity.CriminalGovernment, viewModel.GovernmentText);
+        Assert.True(viewModel.IsAnarchy);
+        Assert.True(viewModel.IsCriminal);
+
+        await viewModel.ApplyUpdateAsync(
+            [Parse(Approach(government: "$government_Anarchy;", governmentLocalized: "Anarchy"))],
+            status,
+            "foot"
+        );
+        Assert.Equal("Anarchy", viewModel.GovernmentText);
+        Assert.True(viewModel.IsAnarchy);
+        Assert.True(viewModel.IsCriminal);
+
+        await viewModel.ApplyUpdateAsync(
+            [Parse(Approach(government: "", governmentLocalized: "Criminal"))],
+            status,
+            "foot"
+        );
+        Assert.Equal(EliteSystemSecurity.CriminalGovernment, viewModel.GovernmentText);
+        Assert.True(viewModel.IsAnarchy);
+        Assert.True(viewModel.IsCriminal);
+
+        await viewModel.ApplyUpdateAsync(
+            [Parse(Approach(government: "$government_Democracy;", governmentLocalized: "Democracy"))],
+            status,
+            "foot"
+        );
+        Assert.Equal("Democracy", viewModel.GovernmentText);
+        Assert.False(viewModel.IsAnarchy);
+        Assert.False(viewModel.IsCriminal);
+
+        await viewModel.ApplyUpdateAsync([Parse(Approach(government: "", governmentLocalized: ""))], status, "foot");
+        Assert.Equal(string.Empty, viewModel.GovernmentText);
+        Assert.False(viewModel.IsAnarchy);
+        Assert.False(viewModel.IsCriminal);
+    }
+
     private static EliteStatus OnFootStatus(double latitude, double longitude, int heading)
     {
         return new EliteStatus
@@ -737,11 +803,13 @@ public sealed class HumanSiteViewModelTests
         string economy = "$economy_Agri;",
         string economyLocalized = "Agriculture",
         double latitude = 0,
-        double longitude = 0
+        double longitude = 0,
+        string government = "$government_Democracy;",
+        string governmentLocalized = "Democracy"
     )
     {
         return $$"""
-            {"timestamp":"2026-07-25T03:00:00Z","event":"ApproachSettlement","Name":"Haberlandt Survey","Name_Localised":"Haberlandt Survey","MarketID":12345,"SystemAddress":42,"BodyID":3,"BodyName":"Test 1","Latitude":{{latitude}},"Longitude":{{longitude}},"StationEconomy":"{{economy}}","StationEconomy_Localised":"{{economyLocalized}}","StationFaction":{"Name":"Raven Colonial","FactionState":"War"},"StationGovernment":"$government_Democracy;","StationGovernment_Localised":"Democracy","StationServices":["dock","refuel"]}
+            {"timestamp":"2026-07-25T03:00:00Z","event":"ApproachSettlement","Name":"Haberlandt Survey","Name_Localised":"Haberlandt Survey","MarketID":12345,"SystemAddress":42,"BodyID":3,"BodyName":"Test 1","Latitude":{{latitude}},"Longitude":{{longitude}},"StationEconomy":"{{economy}}","StationEconomy_Localised":"{{economyLocalized}}","StationFaction":{"Name":"Raven Colonial","FactionState":"War"},"StationGovernment":"{{government}}","StationGovernment_Localised":"{{governmentLocalized}}","StationServices":["dock","refuel"]}
             """;
     }
 

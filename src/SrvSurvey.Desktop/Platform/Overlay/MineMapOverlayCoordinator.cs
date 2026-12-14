@@ -68,6 +68,7 @@ public sealed class MineMapOverlayCoordinator : PassiveOverlayCoordinatorBase
                     is null
                         or nameof(MineMapViewModel.ShouldShowOverlay)
                         or nameof(MineMapViewModel.ShouldShowMiningReference)
+                        or nameof(MineMapViewModel.MiningReferenceRows)
                         or nameof(MineMapViewModel.ShouldShowAlignmentHelper)
                         or nameof(MineMapViewModel.ShouldShowSurveyGuideOverlay)
                         or nameof(MineMapViewModel.IsSurveyGuideComplete)

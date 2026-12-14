@@ -1,3 +1,4 @@
+using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Search;
@@ -2305,6 +2306,169 @@ public sealed class MiningSearchViewModelTests
         Assert.Equal(["Coriolis"], model.SaveOptions().MarketStationTypes);
         model.LoadOptions(model.SaveOptions());
         Assert.Equal(["Coriolis"], model.MarketStationTypeChips.Selected);
+    }
+
+    [Fact]
+    public void SecurityLevelsExposeAnyAndAllSevenCanonicalStates()
+    {
+        Assert.Equal(
+            [
+                "Any",
+                EliteSystemSecurity.High,
+                EliteSystemSecurity.Medium,
+                EliteSystemSecurity.Low,
+                EliteSystemSecurity.UnPoliced,
+                EliteSystemSecurity.LowCriminal,
+                EliteSystemSecurity.MediumCriminal,
+                EliteSystemSecurity.HighCriminal,
+            ],
+            MiningSearchViewModel.SecurityLevels
+        );
+    }
+
+    [Fact]
+    public async Task SearchSystemsTreatsAnyFiltersAsUnfilteredAndMatchesLawAndDisorderReferenceAliases()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "srv-security-filter-" + Guid.NewGuid());
+        try
+        {
+            using var handler = new SecurityFilterHandler
+            {
+                ReferenceSecurity = "$GALAXY_MAP_SECURITY_high_criminal;",
+                ReferenceGovernment = "Anarchy",
+            };
+            using var http = new HttpClient(handler);
+            using var model = new MiningSearchViewModel(
+                new MiningSearchClient(http),
+                new BookmarksViewModel(directory),
+                _ => { },
+                () => [],
+                new Resolver()
+            )
+            {
+                Reference = "Sol",
+                ForceIncludeReference = true,
+                Security = "Any",
+                Government = "Any",
+            };
+            model.MineralChips.Add("Platinum");
+
+            await model.SearchSystemsAsync();
+
+            using var anyRequest = System.Text.Json.JsonDocument.Parse(handler.LastSystemSearchBody!);
+            System.Text.Json.JsonElement anyFilters = anyRequest.RootElement.GetProperty("filters");
+            Assert.False(anyFilters.TryGetProperty("security", out _));
+            Assert.False(anyFilters.TryGetProperty("government", out _));
+
+            MiningSystemResult anyMatch = Assert.Single(model.Systems);
+            Assert.Equal("Sol", anyMatch.System);
+            Assert.Equal(EliteSystemSecurity.HighCriminal, anyMatch.Security);
+
+            handler.ReferenceSecurity = "$GAlAXY_MAP_INFO_state_anarchy;";
+            handler.ReferenceGovernment = "Anarchy";
+            model.Security = EliteSystemSecurity.UnPoliced;
+            model.Government = EliteSystemSecurity.CriminalGovernment;
+
+            await model.SearchSystemsAsync();
+
+            using var unpolicedRequest = System.Text.Json.JsonDocument.Parse(handler.LastSystemSearchBody!);
+            System.Text.Json.JsonElement unpolicedFilters = unpolicedRequest.RootElement.GetProperty("filters");
+            Assert.Equal(
+                ["Anarchy", "Un-Policed", "Lawless"],
+                unpolicedFilters
+                    .GetProperty("security")
+                    .GetProperty("value")
+                    .EnumerateArray()
+                    .Select(item => item.GetString() ?? "")
+            );
+            Assert.Equal(
+                ["Anarchy", "Criminal"],
+                unpolicedFilters
+                    .GetProperty("government")
+                    .GetProperty("value")
+                    .EnumerateArray()
+                    .Select(item => item.GetString() ?? "")
+            );
+
+            MiningSystemResult unpolicedMatch = Assert.Single(model.Systems);
+            Assert.Equal(EliteSystemSecurity.UnPoliced, unpolicedMatch.Security);
+
+            handler.ReferenceSecurity = "$GALAXY_MAP_SECURITY_low_criminal;";
+            handler.ReferenceGovernment = "Anarchy";
+            model.Security = EliteSystemSecurity.HighCriminal;
+            model.Government = EliteSystemSecurity.CriminalGovernment;
+
+            await model.SearchSystemsAsync();
+            Assert.Empty(model.Systems);
+
+            handler.ReferenceSecurity = "$GALAXY_MAP_SECURITY_low_criminal;";
+            handler.ReferenceGovernment = "Democracy";
+            model.Security = EliteSystemSecurity.LowCriminal;
+            model.Government = EliteSystemSecurity.CriminalGovernment;
+
+            await model.SearchSystemsAsync();
+            Assert.Empty(model.Systems);
+
+            handler.ReferenceSecurity = EliteSystemSecurity.UnPoliced;
+            handler.ReferenceGovernment = EliteSystemSecurity.CriminalGovernment;
+            model.Security = "Anarchy";
+            model.Government = "$government_Anarchy;";
+
+            await model.SearchSystemsAsync();
+            Assert.Equal("Sol", Assert.Single(model.Systems).System);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, true);
+            }
+        }
+    }
+
+    private sealed class SecurityFilterHandler : HttpMessageHandler
+    {
+        public string ReferenceSecurity { get; set; } = EliteSystemSecurity.High;
+        public string ReferenceGovernment { get; set; } = "Democracy";
+        public string? LastSystemSearchBody { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            string path = request.RequestUri?.AbsolutePath ?? "";
+            if (path == "/api/systems/search")
+            {
+                string bodyText = await request.Content!.ReadAsStringAsync(cancellationToken);
+                using var document = System.Text.Json.JsonDocument.Parse(bodyText);
+                System.Text.Json.JsonElement filters = document.RootElement.GetProperty("filters");
+                if (filters.TryGetProperty("name", out _))
+                {
+                    string response =
+                        $$"""{"results":[{"name":"Sol","security":"{{ReferenceSecurity}}","government":"{{ReferenceGovernment}}","controlling_minor_faction_state":"Boom","power":["Aisling Duval"]}]}""";
+                    return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                    {
+                        Content = new StringContent(response),
+                    };
+                }
+
+                LastSystemSearchBody = bodyText;
+                return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                {
+                    Content = new StringContent("""{"results":[]}"""),
+                };
+            }
+
+            string payload = path switch
+            {
+                "/api/bodies/search" or "/api/stations/search" => """{"results":[]}""",
+                _ when path.EndsWith("/commodities", StringComparison.Ordinal) => "[]",
+                _ when path.Contains("/imports", StringComparison.Ordinal) => "[]",
+                _ => """{"timestamp":"2026-12-09T12:00:00Z"}""",
+            };
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(payload) };
+        }
     }
 
     private sealed class GalaxyMarketHandler : HttpMessageHandler

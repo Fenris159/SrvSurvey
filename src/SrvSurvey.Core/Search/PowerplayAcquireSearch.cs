@@ -1,3 +1,5 @@
+using SrvSurvey.Core.Journal;
+
 namespace SrvSurvey.Core.Search;
 
 /// <summary>The Powerplay goal and system filters a Powerplay mining search was started with.</summary>
@@ -34,9 +36,9 @@ public sealed record PowerplaySearchFilters(
 
     public bool MatchesForcedTarget(MiningSystemResult target) =>
         MatchesSelectedStates(target)
-        && MatchesOptional(Security, target.Security)
+        && (IsAny(Security) || EliteSystemSecurity.Matches(Security, target.Security))
         && MatchesOptional(Allegiance, target.Allegiance)
-        && MatchesOptional(Government, target.Government)
+        && (IsAny(Government) || EliteSystemSecurity.MatchesGovernment(Government, target.Government))
         && MatchesOptional(Economy, target.Economy)
         && target.Population >= MinimumPopulation;
 
@@ -88,9 +90,9 @@ public sealed class PowerplayAcquireSearch(IMiningSearchProvider provider, Power
         new(
             supporter.System,
             PowerplayPlan.AcquisitionReachLy(supporter.PowerState),
-            filters.Security.Trim(),
+            PowerplaySearchFilters.IsAny(filters.Security) ? "" : filters.Security.Trim(),
             filters.Allegiance.Trim(),
-            filters.Government.Trim(),
+            PowerplaySearchFilters.IsAny(filters.Government) ? "" : filters.Government.Trim(),
             PowerplaySearchFilters.IsAny(filters.State) ? "" : filters.State.Trim(),
             filters.Economy.Trim(),
             "",

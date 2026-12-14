@@ -17,6 +17,18 @@ public sealed record SurfaceMiningMapPresentation(
     MineMapSurvey? ActiveSurvey = null
 );
 
+public sealed record SurfaceMiningApplyUpdateRequest
+{
+    public SurfaceSurveySessionContext? Session { get; init; }
+    public required SystemScanSnapshot Snapshot { get; init; }
+    public EliteStatus? CurrentStatus { get; init; }
+    public string? SrvType { get; init; }
+    public SurfaceMiningMapPresentation? MapPresentation { get; init; }
+    public CargoSnapshot? Cargo { get; init; }
+    public string? ParkedSrvType { get; init; }
+    public IReadOnlyList<JournalEventEnvelope>? JournalEvents { get; init; }
+}
+
 public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
 {
     private readonly SystemSurfaceStore store;
@@ -33,6 +45,9 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
     private IReadOnlyList<SurfaceRadarMarkerViewModel> navigation = [];
     private MineMapSurvey? mineMapSurvey;
     private double cargoUsed;
+    private readonly SurfaceMiningShipCargoState shipCargoState = new();
+    private int? previewShipCargoUsed;
+    private int? previewShipCargoCapacity;
     private readonly TimeProvider detectionTime;
     private SurfaceCoordinate? detectionPosition;
     private double detectionHeading;
@@ -117,6 +132,12 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
     public string HistoryText => $"{Rigs.Count(rig => rig.IsSet)} of 6 rigs tracked";
     public double CargoUsed => cargoUsed;
     public string CargoText => $"Cargo capacity: {CargoUsed:N0} of 72";
+    public bool HasShipCargoTracker => ShipCargoCapacity > 0;
+    public int ShipCargoUsed => previewShipCargoUsed ?? (shipCargoState.IsTracking ? shipCargoState.TrackedUsed : 0);
+    public int ShipCargoCapacity => previewShipCargoCapacity ?? shipCargoState.TrackedCapacity ?? 0;
+    public double ShipCargoProgressMaximum => Math.Max(1, ShipCargoCapacity);
+    public double ShipCargoProgressValue => Math.Clamp(ShipCargoUsed, 0, ShipCargoCapacity);
+    public string ShipCargoText => $"Ship cargo: {ShipCargoUsed:N0} of {ShipCargoCapacity:N0}";
     public string StatusText { get; private set; } = "Waiting for a Rhino on a planetary surface.";
     public bool ShouldShow =>
         !disposed
@@ -133,7 +154,7 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
         && !status.FsdChargingJump
         && TryGetPosition(out _);
 
-    public async Task ApplyUpdateAsync(
+    public Task ApplyUpdateAsync(
         SurfaceSurveySessionContext? session,
         SystemScanSnapshot snapshot,
         EliteStatus? currentStatus,
@@ -141,21 +162,41 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
         SurfaceMiningMapPresentation? mapPresentation = null,
         CargoSnapshot? cargo = null,
         string? parkedSrvType = null
-    )
+    ) =>
+        ApplyUpdateAsync(
+            new SurfaceMiningApplyUpdateRequest
+            {
+                Session = session,
+                Snapshot = snapshot,
+                CurrentStatus = currentStatus,
+                SrvType = srvType,
+                MapPresentation = mapPresentation,
+                Cargo = cargo,
+                ParkedSrvType = parkedSrvType,
+            }
+        );
+
+    public async Task ApplyUpdateAsync(SurfaceMiningApplyUpdateRequest request)
     {
+        ArgumentNullException.ThrowIfNull(request);
         await updateLock.WaitAsync().ConfigureAwait(true);
         try
         {
+            SurfaceSurveySessionContext? session = request.Session;
+            SystemScanSnapshot snapshot = request.Snapshot;
+            EliteStatus? currentStatus = request.CurrentStatus;
+            CargoSnapshot? cargo = request.Cargo;
             status = currentStatus;
             double count =
                 cargo is not null && string.Equals(cargo.Vessel, "SRV", StringComparison.OrdinalIgnoreCase)
                     ? cargo.Count
                     : status?.Cargo ?? 0;
             cargoUsed = double.IsFinite(count) ? Math.Max(0, count) : 0;
-            navigation = mapPresentation?.Markers ?? [];
-            mineMapSurvey = mapPresentation?.ActiveSurvey;
-            isRhino = EliteSrvTypes.IsRhino(srvType);
-            isRhinoParked = EliteSrvTypes.IsRhino(parkedSrvType);
+            navigation = request.MapPresentation?.Markers ?? [];
+            mineMapSurvey = request.MapPresentation?.ActiveSurvey;
+            isRhino = EliteSrvTypes.IsRhino(request.SrvType);
+            isRhinoParked = EliteSrvTypes.IsRhino(request.ParkedSrvType);
+            ApplyShipCargoUpdate(request.JournalEvents, cargo, currentStatus);
             SystemScanBodySnapshot? body = snapshot.Bodies.FirstOrDefault(candidate =>
                 string.Equals(candidate.Name, status?.BodyName, StringComparison.OrdinalIgnoreCase)
             );
@@ -198,6 +239,20 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
         {
             updateLock.Release();
         }
+    }
+
+    private void ApplyShipCargoUpdate(
+        IReadOnlyList<JournalEventEnvelope>? journalEvents,
+        CargoSnapshot? cargo,
+        EliteStatus? currentStatus
+    )
+    {
+        previewShipCargoUsed = null;
+        previewShipCargoCapacity = null;
+        shipCargoState.ApplyJournalEvents(journalEvents);
+        shipCargoState.ApplyCompanionCargo(cargo);
+        shipCargoState.ApplyStatus(currentStatus);
+        shipCargoState.ApplyActiveSrvFallback(isRhino || isRhinoParked);
     }
 
     public async Task ApplyMineMapSurveyAsync(MineMapSurvey? survey)
@@ -755,6 +810,8 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
         );
         status = new EliteStatus { Heading = 74 };
         cargoUsed = 36;
+        previewShipCargoUsed = 128;
+        previewShipCargoCapacity = 512;
         ShipMarkers =
         [
             new SurfaceRadarMarkerViewModel

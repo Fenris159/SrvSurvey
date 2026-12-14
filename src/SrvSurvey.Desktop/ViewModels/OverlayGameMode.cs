@@ -119,7 +119,7 @@ internal static class OverlayGameModeResolver
             return OverlayGameMode.OnFootInStation;
         }
 
-        if (status.OnFootOnPlanet)
+        if (IsOnFootOnPlanet(status))
         {
             return OverlayGameMode.OnFoot;
         }
@@ -153,6 +153,9 @@ internal static class OverlayGameModeResolver
             ? OverlayGameMode.Offline
             : OverlayGameMode.Unknown;
     }
+
+    private static bool IsOnFootOnPlanet(EliteStatus status) =>
+        status.OnFootOnPlanet || (status.OnFoot && status.HasLatitudeLongitude);
 
     private static OverlayVehicle ResolveVehicle(EliteStatus status)
     {

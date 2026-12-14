@@ -443,6 +443,214 @@ public sealed class GuardianLiveSiteStateTests
         Assert.Null(state.CurrentSite);
     }
 
+    [Fact]
+    public void SetCurrentSystemSuppliesFallbackAddressAndClearsSiteOnDifferentSystem()
+    {
+        var state = new GuardianLiveSiteState(new GuardianSiteCatalog([]));
+
+        Assert.False(
+            state.Apply(
+                Parse(
+                    """{"event":"ApproachSettlement","Name":"$Ancient:#index=1;","BodyID":7,"BodyName":"Test System A 1"}"""
+                )
+            )
+        );
+        Assert.Null(state.CurrentSite);
+
+        state.SetCurrentSystem("Test System", 42);
+        Assert.True(
+            state.Apply(
+                Parse(
+                    """{"event":"ApproachSettlement","Name":"$Ancient:#index=1;","BodyID":7,"BodyName":"Test System A 1"}"""
+                )
+            )
+        );
+        Assert.Equal(42, state.CurrentSite?.SystemAddress);
+        Assert.Equal("Test System", state.CurrentSite?.SystemName);
+
+        state.SetCurrentSystem("Test System", 42);
+        state.SetCurrentSystem("   ", null);
+        Assert.NotNull(state.CurrentSite);
+
+        state.SetCurrentSystem("Other System", 99);
+        Assert.Null(state.CurrentSite);
+
+        var namedOnlyState = new GuardianLiveSiteState(new GuardianSiteCatalog([]));
+        namedOnlyState.SetCurrentSystem("Named Only", null);
+        Assert.True(
+            namedOnlyState.Apply(
+                Parse(
+                    """{"event":"ApproachSettlement","Name":"$Ancient:#index=2;","SystemAddress":77,"BodyID":3,"BodyName":"Named Only A 1"}"""
+                )
+            )
+        );
+        Assert.Equal("Named Only", namedOnlyState.CurrentSite?.SystemName);
+
+        var mismatchedAddressState = new GuardianLiveSiteState(new GuardianSiteCatalog([]));
+        mismatchedAddressState.SetCurrentSystem("Old System", 10);
+        Assert.True(
+            mismatchedAddressState.Apply(
+                Parse(
+                    """{"event":"ApproachSettlement","Name":"$Ancient:#index=3;","SystemAddress":20,"BodyID":4,"BodyName":"New System A 1"}"""
+                )
+            )
+        );
+        Assert.Equal(string.Empty, mismatchedAddressState.CurrentSite?.SystemName);
+    }
+
+    [Theory]
+    [InlineData("$ancient:#index=1;", GuardianSiteKind.Ruins, 1, "Unknown")]
+    [InlineData("$ANCIENT_TINY_001:#INDEX=2;", GuardianSiteKind.Structure, 2, "Lacrosse")]
+    [InlineData("$ancient_medium_003:#index=3;", GuardianSiteKind.Structure, 3, "Stickyhand")]
+    public void ApproachSettlementMatchesSiteNamesCaseInsensitively(
+        string name,
+        GuardianSiteKind expectedKind,
+        int expectedIndex,
+        string expectedSiteType
+    )
+    {
+        var state = new GuardianLiveSiteState(new GuardianSiteCatalog([]));
+
+        Assert.True(
+            state.Apply(
+                Parse(
+                    $$"""
+                    {"timestamp":"2026-07-24T10:00:00Z","event":"ApproachSettlement","Name":"{{name}}","SystemAddress":42,"BodyID":7,"BodyName":"Test A 1","Latitude":1,"Longitude":2}
+                    """
+                )
+            )
+        );
+
+        GuardianLiveSiteSnapshot site = Assert.IsType<GuardianLiveSiteSnapshot>(state.CurrentSite);
+        Assert.Equal(expectedKind, site.Kind);
+        Assert.Equal(expectedIndex, site.Index);
+        Assert.Equal(expectedSiteType, site.SiteType);
+
+        if (expectedKind == GuardianSiteKind.Ruins)
+        {
+            var existing = new GuardianCommanderSiteSurvey(
+                string.Empty,
+                "$ancient:#index=1;",
+                string.Empty,
+                "Fenris",
+                DateTimeOffset.MinValue,
+                DateTimeOffset.MinValue,
+                "Alpha",
+                1,
+                42,
+                "Test",
+                7,
+                "Test A 1",
+                string.Empty,
+                false,
+                new GuardianSurveyData { SiteType = "Alpha" },
+                [],
+                new HashSet<char>()
+            );
+            GuardianCommanderSiteSurvey updated = state.CreateOrUpdateSurvey("Fenris", legacy: false, existing);
+            Assert.Equal("Alpha", updated.SiteType);
+        }
+    }
+
+    [Fact]
+    public void UncataloguedSiteWithoutLocationIsPreservedAndMatchesBodyAfterLateLocation()
+    {
+        var state = new GuardianLiveSiteState(new GuardianSiteCatalog([]));
+        Assert.True(
+            state.Apply(
+                Parse(
+                    """{"event":"ApproachSettlement","Name":"$Ancient:#index=1;","SystemAddress":42,"BodyID":7,"BodyName":"A 1"}"""
+                )
+            )
+        );
+        GuardianLiveSiteSnapshot approached = Assert.IsType<GuardianLiveSiteSnapshot>(state.CurrentSite);
+        Assert.Null(approached.Location);
+        Assert.Equal(string.Empty, approached.SystemName);
+
+        Assert.False(state.SynchronizeProximity(SurfaceStatus(0) with { BodyName = "A 1" }, retainDuringGlide: false));
+        Assert.Same(approached, state.CurrentSite);
+
+        Assert.True(state.Apply(Parse("""{"event":"Location","StarSystem":"Synuefe Test","SystemAddress":42}""")));
+        Assert.False(
+            state.SynchronizeProximity(
+                SurfaceStatus(0) with
+                {
+                    BodyName = "Synuefe Test A 1",
+                },
+                retainDuringGlide: false
+            )
+        );
+        Assert.Same(approached, state.CurrentSite);
+
+        Assert.True(
+            state.SynchronizeProximity(
+                SurfaceStatus(0) with
+                {
+                    BodyName = "Synuefe Test B 2",
+                },
+                retainDuringGlide: false
+            )
+        );
+        Assert.Null(state.CurrentSite);
+
+        var withoutSystemName = new GuardianLiveSiteState(new GuardianSiteCatalog([]));
+        withoutSystemName.Apply(
+            Parse(
+                """{"event":"ApproachSettlement","Name":"$Ancient:#index=1;","SystemAddress":42,"BodyID":7,"BodyName":"A 1"}"""
+            )
+        );
+        Assert.True(
+            withoutSystemName.SynchronizeProximity(SurfaceStatus(0) with { BodyName = "B 2" }, retainDuringGlide: false)
+        );
+        Assert.Null(withoutSystemName.CurrentSite);
+    }
+
+    [Theory]
+    [InlineData("$GALAXY_MAP_INFO_state_lawless;", "Lawless")]
+    [InlineData("$GAlAXY_MAP_INFO_state_anarchy;", "Anarchy")]
+    [InlineData("$GALAXY_MAP_SECURITY_high_criminal;", "High Criminal")]
+    [InlineData("$GALAXY_MAP_SECURITY_medium_criminal;", "Medium Criminal")]
+    [InlineData("$GALAXY_MAP_SECURITY_low_criminal;", "Low Criminal")]
+    [InlineData("Un-Policed", "Un-Policed")]
+    [InlineData("High Security", "High Security")]
+    public void LawAndDisorderSecurityStatesNeverGateGuardianSiteActivation(
+        string systemSecurity,
+        string systemSecurityLocalised
+    )
+    {
+        GuardianSiteReference reference = CreateReference(1, latitude: 0);
+        var state = new GuardianLiveSiteState(new GuardianSiteCatalog([reference]));
+
+        Assert.True(
+            state.Apply(
+                Parse(
+                    $$"""
+                    {"timestamp":"2026-07-24T10:00:00Z","event":"Location","StarSystem":"Test","SystemAddress":42,"SystemGovernment":"$government_Anarchy;","SystemGovernment_Localised":"Anarchy","SystemSecurity":"{{systemSecurity}}","SystemSecurity_Localised":"{{systemSecurityLocalised}}"}
+                    """
+                )
+            )
+        );
+        Assert.True(state.SynchronizeProximity(SurfaceStatus(0), retainDuringGlide: false));
+        Assert.Equal(1, state.CurrentSite?.Index);
+
+        var approachState = new GuardianLiveSiteState(new GuardianSiteCatalog([reference]));
+        approachState.Apply(
+            Parse(
+                $$"""
+                {"timestamp":"2026-07-24T10:00:00Z","event":"Location","StarSystem":"Test","SystemAddress":42,"SystemGovernment":"$government_Anarchy;","SystemSecurity":"{{systemSecurity}}","SystemSecurity_Localised":"{{systemSecurityLocalised}}"}
+                """
+            )
+        );
+        Assert.True(
+            approachState.Apply(
+                Parse(
+                    """{"timestamp":"2026-07-24T10:05:00Z","event":"ApproachSettlement","Name":"$Ancient:#index=1;","Name_Localised":"Ancient Ruins (1)","SystemAddress":42,"BodyID":7,"BodyName":"Test A 1","Latitude":0,"Longitude":0}"""
+                )
+            )
+        );
+        Assert.Equal(1, approachState.CurrentSite?.Index);
+    }
+
     private static JournalEventEnvelope Parse(string json)
     {
         bool success = JournalEventEnvelope.TryParse(json, out JournalEventEnvelope? journalEvent, out string? error);

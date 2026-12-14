@@ -758,6 +758,182 @@ public sealed class SurfaceMiningViewModelTests : IDisposable
         Assert.Equal(1, mining.RadarScale);
     }
 
+    [Fact]
+    public async Task ShipCargoTrackerFollowsRhinoDeployTransfersOnFootClearAndRefresh()
+    {
+        const string launchRhinoJson = """{"event":"LaunchSRV","SRVType":"mev_rhino"}""";
+        using var mining = new SurfaceMiningViewModel(new SystemSurfaceStore(root));
+        SystemScanSnapshot snapshot = Snapshot();
+        EliteStatus inShip = Status() with { Flags = StatusFlags.InMainShip | StatusFlags.HasLatLong };
+        EliteStatus onFoot = Status() with
+        {
+            Flags = StatusFlags.HasLatLong,
+            Flags2 = StatusFlags2.OnFoot | StatusFlags2.OnFootOnPlanet,
+        };
+
+        Assert.False(mining.HasShipCargoTracker);
+        Assert.Equal(0, mining.ShipCargoUsed);
+        Assert.Equal(0, mining.ShipCargoCapacity);
+        Assert.Equal(1, mining.ShipCargoProgressMaximum);
+        Assert.Equal(0, mining.ShipCargoProgressValue);
+        Assert.Equal("Ship cargo: 0 of 0", mining.ShipCargoText);
+
+        await mining.ApplyUpdateAsync(
+            new SurfaceMiningApplyUpdateRequest
+            {
+                Session = Session,
+                Snapshot = snapshot,
+                CurrentStatus = inShip,
+                JournalEvents =
+                [
+                    ParseEvent("""{"event":"Loadout","CargoCapacity":512}"""),
+                    ParseEvent("""{"event":"Cargo","Vessel":"Ship","Count":20}"""),
+                ],
+            }
+        );
+        Assert.False(mining.HasShipCargoTracker);
+
+        await mining.ApplyUpdateAsync(
+            new SurfaceMiningApplyUpdateRequest
+            {
+                Session = Session,
+                Snapshot = snapshot,
+                CurrentStatus = Status(),
+                SrvType = "mev_rhino",
+                Cargo = new CargoSnapshot(DateTimeOffset.UtcNow, "Cargo", "SRV", 10, []),
+                JournalEvents = [ParseEvent(launchRhinoJson)],
+            }
+        );
+        Assert.True(mining.HasShipCargoTracker);
+        Assert.Equal(20, mining.ShipCargoUsed);
+        Assert.Equal(512, mining.ShipCargoCapacity);
+        Assert.Equal(512, mining.ShipCargoProgressMaximum);
+        Assert.Equal(20, mining.ShipCargoProgressValue);
+        Assert.Equal("Ship cargo: 20 of 512", mining.ShipCargoText);
+        Assert.Equal("Cargo capacity: 10 of 72", mining.CargoText);
+
+        await mining.ApplyUpdateAsync(
+            new SurfaceMiningApplyUpdateRequest
+            {
+                Session = Session,
+                Snapshot = snapshot,
+                CurrentStatus = Status(),
+                SrvType = "mev_rhino",
+                JournalEvents =
+                [
+                    ParseEvent(
+                        """{"event":"CargoTransfer","Transfers":[{"Type":"gold","Count":40,"Direction":"toship"},{"Type":"gold","Count":6,"Direction":"tosrv"}]}"""
+                    ),
+                ],
+            }
+        );
+        Assert.Equal(54, mining.ShipCargoUsed);
+        Assert.Equal(54, mining.ShipCargoProgressValue);
+        Assert.Equal("Ship cargo: 54 of 512", mining.ShipCargoText);
+
+        await mining.ApplyUpdateAsync(
+            new SurfaceMiningApplyUpdateRequest
+            {
+                Session = Session,
+                Snapshot = snapshot,
+                CurrentStatus = onFoot,
+                ParkedSrvType = "mev_rhino",
+                JournalEvents = [ParseEvent("""{"event":"Disembark","SRV":true}""")],
+            }
+        );
+        Assert.True(mining.HasShipCargoTracker);
+        Assert.Equal(54, mining.ShipCargoUsed);
+
+        await mining.ApplyUpdateAsync(
+            new SurfaceMiningApplyUpdateRequest
+            {
+                Session = Session,
+                Snapshot = snapshot,
+                CurrentStatus = Status(),
+                SrvType = "mev_rhino",
+                JournalEvents =
+                [
+                    ParseEvent("""{"event":"Embark","SRV":true}"""),
+                    ParseEvent(
+                        """{"event":"CargoTransfer","Transfers":[{"Type":"gold","Count":500,"Direction":"toship"}]}"""
+                    ),
+                ],
+            }
+        );
+        Assert.Equal(554, mining.ShipCargoUsed);
+        Assert.Equal(512, mining.ShipCargoProgressValue);
+        Assert.Equal("Ship cargo: 554 of 512", mining.ShipCargoText);
+
+        await mining.ApplyUpdateAsync(
+            new SurfaceMiningApplyUpdateRequest
+            {
+                Session = Session,
+                Snapshot = snapshot,
+                CurrentStatus = inShip,
+                JournalEvents = [ParseEvent("""{"event":"DockSRV","SRVType":"mev_rhino"}""")],
+            }
+        );
+        Assert.False(mining.HasShipCargoTracker);
+        Assert.Equal(0, mining.ShipCargoUsed);
+        Assert.Equal(0, mining.ShipCargoCapacity);
+        Assert.Equal(1, mining.ShipCargoProgressMaximum);
+        Assert.Equal(0, mining.ShipCargoProgressValue);
+
+        await mining.ApplyUpdateAsync(
+            new SurfaceMiningApplyUpdateRequest
+            {
+                Session = Session,
+                Snapshot = snapshot,
+                CurrentStatus = inShip,
+                Cargo = new CargoSnapshot(DateTimeOffset.UtcNow, "Cargo", "Ship", 80, []),
+                JournalEvents = [ParseEvent("""{"event":"Loadout","CargoCapacity":720}""")],
+            }
+        );
+        Assert.False(mining.HasShipCargoTracker);
+
+        await mining.ApplyUpdateAsync(
+            new SurfaceMiningApplyUpdateRequest
+            {
+                Session = Session,
+                Snapshot = snapshot,
+                CurrentStatus = Status(),
+                SrvType = "mev_rhino",
+                JournalEvents = [ParseEvent(launchRhinoJson)],
+            }
+        );
+        Assert.True(mining.HasShipCargoTracker);
+        Assert.Equal(80, mining.ShipCargoUsed);
+        Assert.Equal(720, mining.ShipCargoCapacity);
+        Assert.Equal(720, mining.ShipCargoProgressMaximum);
+        Assert.Equal(80, mining.ShipCargoProgressValue);
+        Assert.Equal("Ship cargo: 80 of 720", mining.ShipCargoText);
+
+        mining.InstallEditorPreview([]);
+        Assert.True(mining.HasShipCargoTracker);
+        Assert.Equal(128, mining.ShipCargoUsed);
+        Assert.Equal(512, mining.ShipCargoCapacity);
+        Assert.Equal("Ship cargo: 128 of 512", mining.ShipCargoText);
+
+        await mining.ApplyUpdateAsync(
+            new SurfaceMiningApplyUpdateRequest
+            {
+                Session = Session,
+                Snapshot = snapshot,
+                CurrentStatus = inShip,
+                JournalEvents = [ParseEvent("""{"event":"Embark","SRV":false,"Taxi":false,"Multicrew":false}""")],
+            }
+        );
+        Assert.False(mining.HasShipCargoTracker);
+        Assert.Equal(0, mining.ShipCargoUsed);
+        Assert.Equal(0, mining.ShipCargoCapacity);
+    }
+
+    private static JournalEventEnvelope ParseEvent(string json)
+    {
+        Assert.True(JournalEventEnvelope.TryParse(json, out JournalEventEnvelope? envelope, out _));
+        return envelope!;
+    }
+
     private static EliteStatus Status() =>
         new()
         {

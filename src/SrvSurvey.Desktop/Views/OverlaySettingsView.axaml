@@ -1018,6 +1018,10 @@
                   <CheckBox IsChecked="{Binding Guardian.AutoZoomInSrvTurret, Mode=TwoWay}">
                     <TextBlock Text="Auto zoom map when using SRV turret" TextWrapping="Wrap" />
                   </CheckBox>
+                  <CheckBox x:Name="AutoSelectNearestIncompleteMarkerCheckBox"
+                            IsChecked="{Binding Guardian.AutoSelectNearestIncompleteMarker, Mode=TwoWay}">
+                    <TextBlock Text="Auto select nearest incomplete marker" TextWrapping="Wrap" />
+                  </CheckBox>
                   <CheckBox IsChecked="{Binding Guardian.ShowComponentMaterials, Mode=TwoWay}">
                     <TextBlock Text="Track Guardian component materials" TextWrapping="Wrap" />
                   </CheckBox>

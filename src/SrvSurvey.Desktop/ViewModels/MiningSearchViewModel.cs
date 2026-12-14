@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Windows.Input;
+using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Search;
@@ -832,6 +833,7 @@ public sealed class MiningSearchViewModel(
         }
     }
     public static IReadOnlyList<string> PowerplayMinerals => PowerplayMineralChoices;
+    public static IReadOnlyList<string> SecurityLevels => EliteSystemSecurity.FilterOptions;
     public static IReadOnlyList<string> Reserves { get; } =
     ["All", "Pristine", "Major", "Common", "Low", "Depleted", UnknownState];
     public static IReadOnlyList<string> MiningTypes { get; } =
@@ -2186,9 +2188,9 @@ public sealed class MiningSearchViewModel(
                 var query = new MiningSystemQuery(
                     Reference,
                     Radius,
-                    Security.Trim(),
+                    IsAny(Security) ? "" : Security.Trim(),
                     Allegiance.Trim(),
-                    Government.Trim(),
+                    IsAny(Government) ? "" : Government.Trim(),
                     IsAny(State) ? "" : State.Trim(),
                     Economy.Trim(),
                     powerFilter,
@@ -2254,9 +2256,9 @@ public sealed class MiningSearchViewModel(
 
     private bool MatchesReferenceSystemQuery(MiningSystemResult system, MiningSystemQuery query) =>
         MatchesPowerplaySystem(system)
-        && MatchesOptional(query.Security, system.Security)
+        && (IsAny(query.Security) || EliteSystemSecurity.Matches(query.Security, system.Security))
         && MatchesOptional(query.Allegiance, system.Allegiance)
-        && MatchesOptional(query.Government, system.Government)
+        && (IsAny(query.Government) || EliteSystemSecurity.MatchesGovernment(query.Government, system.Government))
         && MatchesOptional(query.State, system.State)
         && MatchesOptional(query.Economy, system.Economy)
         && (IsAny(query.Power) || PowerplayPlan.SamePower(query.Power, system.Power))
