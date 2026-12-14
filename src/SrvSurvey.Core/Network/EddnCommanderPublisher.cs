@@ -102,16 +102,6 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
 
                 SetEnabledLocked(request.Enabled);
                 string account = AccountKey(request.FrontierId);
-                if (
-                    !request.Enabled
-                    && !publishers.ContainsKey(account)
-                    && !HasPersistedOutbox(AccountOutboxPath(account))
-                )
-                {
-                    activeAccount = null;
-                    return Task.FromResult(EddnPublicationResult.Empty);
-                }
-
                 activeAccount = account;
                 EddnPublisher publisher = GetOrCreatePublisher(account);
                 return publisher.ApplyAsync(request, cancellationToken);

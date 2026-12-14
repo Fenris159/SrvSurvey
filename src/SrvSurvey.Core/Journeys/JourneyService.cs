@@ -23,6 +23,7 @@ public sealed partial class JourneyService
     private JourneyJournalReadResult? pendingHistoryReplay;
     private bool activeIsOdyssey;
     private bool activeStateMatchesStore;
+    private object? liveSaveRevision;
     private readonly Action<string>? log;
 
     public JourneyService(
@@ -300,9 +301,10 @@ public sealed partial class JourneyService
                 .ConfigureAwait(false);
             return;
         }
-        (JourneyDocument saved, bool usedFastPath) = await journeyStore
-            .SaveLiveFastAsync(active, ReconcilePendingProgress, cancellationToken)
+        (JourneyDocument saved, bool usedFastPath, object? revision) = await journeyStore
+            .SaveLiveFastAsync(active, liveSaveRevision, ReconcilePendingProgress, cancellationToken)
             .ConfigureAwait(false);
+        liveSaveRevision = revision;
         if (usedFastPath)
         {
             activeProcessor.AcknowledgePersistedState();

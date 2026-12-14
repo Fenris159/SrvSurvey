@@ -150,7 +150,6 @@ public sealed class EdAstroPublisher : IEdAstroPublisher
             {
                 return;
             }
-            bool wasEnabled = this.enabled;
             consentInitialized = true;
             this.enabled = enabled;
             if (enabled)
@@ -161,10 +160,8 @@ public sealed class EdAstroPublisher : IEdAstroPublisher
             generation++;
             if (!enabled)
             {
-                if (wasEnabled || outbox?.HasStorageDirectory == true)
-                {
-                    outbox?.ClearAll();
-                }
+                // A peer can have accepted the initial consent epoch before either instance creates a queue.
+                outbox?.ClearAll();
                 queue.Clear();
                 seen.Clear();
                 seenOrder.Clear();
