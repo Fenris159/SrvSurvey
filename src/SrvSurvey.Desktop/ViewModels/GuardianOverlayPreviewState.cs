@@ -136,6 +136,8 @@ internal sealed class GuardianOverlayPreviewState : IGuardianOverlayPresentation
 
     public string? TargetObeliskName => "A01";
 
+    public string? ActiveMapTargetPointName => TargetObeliskName;
+
     public string? ActiveMapSelectedPointName => Proximity?.NearestPoint?.Point.Name ?? TargetObeliskName;
 
     public GuardianAlignmentMode? AlignmentMode => null;

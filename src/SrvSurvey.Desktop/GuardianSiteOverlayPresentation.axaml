@@ -16,7 +16,7 @@
           Proximity="{Binding Guardian.Proximity}"
           MapScale="{Binding Guardian.ActiveMapScale}"
           CommanderHeading="{Binding Guardian.ActiveMapRelativeHeading}"
-          TargetPointName="{Binding Guardian.TargetObeliskName}"
+          TargetPointName="{Binding Guardian.ActiveMapTargetPointName}"
           HighlightedPointName="{Binding Guardian.ActiveMapSelectedPointName}"
           ShowLegend="False"
           MapBackground="{DynamicResource RavenGuardianSurfaceBrush}"

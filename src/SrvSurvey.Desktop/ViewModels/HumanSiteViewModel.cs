@@ -201,12 +201,23 @@ public sealed class HumanSiteViewModel : INotifyPropertyChanged
                 : "Controlling faction unavailable"
         );
 
-    public string GovernmentText =>
-        ActiveSite is { } site && !string.IsNullOrWhiteSpace(site.GovernmentLocalized)
-            ? site.GovernmentLocalized
-            : string.Empty;
+    public string GovernmentText => ActiveSite is { } site ? GetGovernmentText(site) : string.Empty;
 
-    public bool IsAnarchy => ActiveSite?.Government == "$government_Anarchy;";
+    private static string GetGovernmentText(HumanSiteLiveSnapshot site)
+    {
+        if (!string.IsNullOrWhiteSpace(site.GovernmentLocalized))
+        {
+            return site.GovernmentLocalized;
+        }
+
+        return EliteSystemSecurity.NormalizeGovernmentDisplay(site.Government);
+    }
+
+    public bool IsAnarchy =>
+        EliteSystemSecurity.IsCriminalGovernment(ActiveSite?.Government)
+        || EliteSystemSecurity.IsCriminalGovernment(ActiveSite?.GovernmentLocalized);
+
+    public bool IsCriminal => IsAnarchy;
 
     public bool HasInterstellarFactors =>
         ActiveSite?.Services.Contains("facilitator", StringComparer.OrdinalIgnoreCase) == true;
@@ -1561,6 +1572,7 @@ public sealed class HumanSiteViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(FactionText));
         OnPropertyChanged(nameof(GovernmentText));
         OnPropertyChanged(nameof(IsAnarchy));
+        OnPropertyChanged(nameof(IsCriminal));
         OnPropertyChanged(nameof(HasInterstellarFactors));
         OnPropertyChanged(nameof(DockingStatus));
         OnPropertyChanged(nameof(DockingStatusText));

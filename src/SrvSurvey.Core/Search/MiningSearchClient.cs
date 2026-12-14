@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Network;
 
@@ -1586,9 +1587,7 @@ public sealed class MiningSearchClient : IMiningSearchProvider, IDisposable
         foreach (
             (string? name, string? value, bool array) in new[]
             {
-                ("security", query.Security, false),
                 ("allegiance", query.Allegiance, false),
-                ("government", query.Government, false),
                 ("primary_economy", query.Economy, false),
                 ("controlling_minor_faction_state", query.State, true),
                 ("controlling_power", PowerplayPlan.SpanshPowerName(query.Power), true),
@@ -1601,6 +1600,13 @@ public sealed class MiningSearchClient : IMiningSearchProvider, IDisposable
                 filters[name] = new { value = array ? (object)new[] { value } : value };
             }
         }
+
+        AddSpanshTextFilter(filters, "security", EliteSystemSecurity.GetSpanshFilterValues(query.Security));
+        AddSpanshTextFilter(
+            filters,
+            "government",
+            EliteSystemSecurity.GetSpanshGovernmentFilterValues(query.Government)
+        );
 
         if (query.MinimumPopulation > 0)
         {
@@ -1647,6 +1653,22 @@ public sealed class MiningSearchClient : IMiningSearchProvider, IDisposable
         return found;
     }
 
+    private static void AddSpanshTextFilter(
+        Dictionary<string, object> filters,
+        string name,
+        IReadOnlyList<string> values
+    )
+    {
+        if (values.Count == 1)
+        {
+            filters[name] = new { value = values[0] };
+        }
+        else if (values.Count > 1)
+        {
+            filters[name] = new { value = values };
+        }
+    }
+
     private static MiningSystemResult ReadSystem(JsonElement system)
     {
         string controllingPower = MiningJson.Text(system, "controlling_power");
@@ -1662,7 +1684,7 @@ public sealed class MiningSearchClient : IMiningSearchProvider, IDisposable
         return new MiningSystemResult(
             MiningJson.Text(system, "name"),
             Number(system, DistanceField),
-            MiningJson.Text(system, "security"),
+            EliteSystemSecurity.NormalizeDisplay(MiningJson.Text(system, "security")),
             MiningJson.Text(system, "allegiance"),
             MiningJson.Text(system, "government"),
             MiningJson.Text(system, "primary_economy"),

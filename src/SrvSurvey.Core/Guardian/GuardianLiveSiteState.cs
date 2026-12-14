@@ -31,6 +31,24 @@ public sealed class GuardianLiveSiteState
         recoveryReferences = GetSurfaceSites(references);
     }
 
+    public void SetCurrentSystem(string? systemName, long? systemAddress)
+    {
+        if (systemAddress is not null && approachedSite is not null && approachedSite.SystemAddress != systemAddress)
+        {
+            ClearSite();
+        }
+
+        if (!string.IsNullOrWhiteSpace(systemName))
+        {
+            this.systemName = systemName;
+        }
+
+        if (systemAddress is not null)
+        {
+            this.systemAddress = systemAddress;
+        }
+    }
+
     public bool Apply(JournalEventEnvelope journalEvent)
     {
         ArgumentNullException.ThrowIfNull(journalEvent);
@@ -84,7 +102,11 @@ public sealed class GuardianLiveSiteState
         double radius = (double)status.PlanetRadius;
         if (!HasUsableCoordinates(status) || !double.IsFinite(radius) || radius <= 0 || status.Altitude > 4_000)
         {
-            CurrentSite = status.Altitude > 4_000 ? null : CurrentSite;
+            if (status.Altitude > 4_000)
+            {
+                CurrentSite = null;
+            }
+
             return !Equals(previous, CurrentSite);
         }
 
@@ -96,6 +118,13 @@ public sealed class GuardianLiveSiteState
         }
 
         var here = new SurfaceCoordinate(status.Latitude, status.Longitude);
+        List<GuardianLiveSiteSnapshot> candidates = BuildProximityCandidates(system.Value, bodyName);
+        CurrentSite = ResolveSynchronizedSite(candidates, system.Value, bodyName, here, radius);
+        return !Equals(previous, CurrentSite);
+    }
+
+    private List<GuardianLiveSiteSnapshot> BuildProximityCandidates(long system, string bodyName)
+    {
         var candidates = recoveryReferences
             .Where(reference =>
                 reference.SystemAddress == system
@@ -122,6 +151,17 @@ public sealed class GuardianLiveSiteState
             }
         }
 
+        return candidates;
+    }
+
+    private GuardianLiveSiteSnapshot? ResolveSynchronizedSite(
+        List<GuardianLiveSiteSnapshot> candidates,
+        long system,
+        string bodyName,
+        SurfaceCoordinate here,
+        double radius
+    )
+    {
         GuardianLiveSiteSnapshot? nearest = candidates
             .Select(candidate => new { Site = candidate, Distance = GetDistance(candidate, here, radius) })
             .Where(candidate => candidate.Distance is not null)
@@ -131,10 +171,19 @@ public sealed class GuardianLiveSiteState
         if (nearest is not null)
         {
             approachedSite = nearest;
+            return nearest;
         }
 
-        CurrentSite = nearest;
-        return !Equals(previous, CurrentSite);
+        if (
+            approachedSite is { Location: null } approached
+            && approached.SystemAddress == system
+            && MatchesBody(approached, bodyName)
+        )
+        {
+            return approached;
+        }
+
+        return null;
     }
 
     private static bool HasUsableCoordinates(EliteStatus status) =>
@@ -229,7 +278,7 @@ public sealed class GuardianLiveSiteState
             return hadSite;
         }
 
-        long? address = GetInt64(root, "SystemAddress");
+        long? address = GetInt64(root, "SystemAddress") ?? systemAddress;
         int? bodyId = GetInt32(root, "BodyID");
         string? bodyName = GetString(root, "BodyName");
         if (address is null || bodyId is null || string.IsNullOrWhiteSpace(bodyName))
@@ -240,6 +289,9 @@ public sealed class GuardianLiveSiteState
         GuardianSiteReference? reference = FindReference(address.Value, bodyId.Value, bodyName, kind, index);
         DateTimeOffset timestamp = journalEvent.Timestamp ?? timeProvider.GetUtcNow();
         GuardianSurfaceLocation? location = GetLocation(root);
+        string resolvedSystemName =
+            reference?.SystemName
+            ?? (systemAddress is null || systemAddress == address ? systemName ?? string.Empty : string.Empty);
         var next = new GuardianLiveSiteSnapshot(
             name!,
             GetString(root, "Name_Localised") ?? string.Empty,
@@ -247,7 +299,7 @@ public sealed class GuardianLiveSiteState
             index,
             reference?.SiteType ?? GetSiteType(name!, kind),
             address.Value,
-            reference?.SystemName ?? (systemAddress == address ? systemName ?? string.Empty : string.Empty),
+            resolvedSystemName,
             bodyId.Value,
             bodyName,
             location,
@@ -314,15 +366,15 @@ public sealed class GuardianLiveSiteState
         }
 
         int start;
-        if (name.StartsWith(RuinsPrefix, StringComparison.Ordinal))
+        if (name.StartsWith(RuinsPrefix, StringComparison.OrdinalIgnoreCase))
         {
             kind = GuardianSiteKind.Ruins;
             start = RuinsPrefix.Length;
         }
-        else if (name.StartsWith(StructurePrefix, StringComparison.Ordinal))
+        else if (name.StartsWith(StructurePrefix, StringComparison.OrdinalIgnoreCase))
         {
             kind = GuardianSiteKind.Structure;
-            int marker = name.IndexOf(IndexMarker, StringComparison.Ordinal);
+            int marker = name.IndexOf(IndexMarker, StringComparison.OrdinalIgnoreCase);
             if (marker < StructurePrefix.Length)
             {
                 return false;
@@ -352,20 +404,20 @@ public sealed class GuardianLiveSiteState
             return "Unknown";
         }
 
-        int marker = name.IndexOf(IndexMarker, StringComparison.Ordinal);
-        string settlement = marker > 0 ? name[..marker] : name;
+        int marker = name.IndexOf(IndexMarker, StringComparison.OrdinalIgnoreCase);
+        string settlement = (marker > 0 ? name[..marker] : name).ToLowerInvariant();
         return settlement switch
         {
-            "$Ancient_Tiny_001" => "Lacrosse",
-            "$Ancient_Tiny_002" => "Crossroads",
-            "$Ancient_Tiny_003" => "Fistbump",
-            "$Ancient_Small_001" => "Hammerbot",
-            "$Ancient_Small_002" => "Bear",
-            "$Ancient_Small_003" => "Bowl",
-            "$Ancient_Small_005" => "Turtle",
-            "$Ancient_Medium_001" => "Robolobster",
-            "$Ancient_Medium_002" => "Squid",
-            "$Ancient_Medium_003" => "Stickyhand",
+            "$ancient_tiny_001" => "Lacrosse",
+            "$ancient_tiny_002" => "Crossroads",
+            "$ancient_tiny_003" => "Fistbump",
+            "$ancient_small_001" => "Hammerbot",
+            "$ancient_small_002" => "Bear",
+            "$ancient_small_003" => "Bowl",
+            "$ancient_small_005" => "Turtle",
+            "$ancient_medium_001" => "Robolobster",
+            "$ancient_medium_002" => "Squid",
+            "$ancient_medium_003" => "Stickyhand",
             _ => "Unknown",
         };
     }
@@ -380,7 +432,7 @@ public sealed class GuardianLiveSiteState
 
     private static bool IsSameSite(GuardianLiveSiteSnapshot site, GuardianCommanderSiteSurvey survey)
     {
-        GuardianSiteKind kind = survey.Name.StartsWith(RuinsPrefix, StringComparison.Ordinal)
+        GuardianSiteKind kind = survey.Name.StartsWith(RuinsPrefix, StringComparison.OrdinalIgnoreCase)
             ? GuardianSiteKind.Ruins
             : GuardianSiteKind.Structure;
         return site.SystemAddress == survey.SystemAddress
@@ -454,14 +506,21 @@ public sealed class GuardianLiveSiteState
             );
     }
 
-    private static bool MatchesBody(GuardianLiveSiteSnapshot site, string bodyName)
+    private bool MatchesBody(GuardianLiveSiteSnapshot site, string bodyName)
     {
-        return string.Equals(site.BodyName, bodyName, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(
-                RemoveSystemPrefix(site.BodyName, site.SystemName),
-                RemoveSystemPrefix(bodyName, site.SystemName),
-                StringComparison.OrdinalIgnoreCase
-            );
+        if (string.Equals(site.BodyName, bodyName, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        string effectiveSystem = !string.IsNullOrWhiteSpace(site.SystemName)
+            ? site.SystemName
+            : systemName ?? string.Empty;
+        return string.Equals(
+            RemoveSystemPrefix(site.BodyName, effectiveSystem),
+            RemoveSystemPrefix(bodyName, effectiveSystem),
+            StringComparison.OrdinalIgnoreCase
+        );
     }
 
     private static GuardianSiteReference[] GetSurfaceSites(IEnumerable<GuardianSiteReference> references)

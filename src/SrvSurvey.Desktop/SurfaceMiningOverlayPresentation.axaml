@@ -143,8 +143,15 @@
       </ScrollViewer>
       <StackPanel Grid.Row="6" Spacing="4">
         <TextBlock FontSize="9" Classes="type-value" Text="{Binding SurfaceMining.CargoText}" />
-        <ProgressBar Minimum="0" Maximum="72" Value="{Binding SurfaceMining.CargoUsed}" Height="5"
+        <ProgressBar x:Name="RhinoCargoProgressBar" Minimum="0" Maximum="72" Value="{Binding SurfaceMining.CargoUsed}" Height="5"
                      Foreground="{DynamicResource RavenAccentBrush}" Background="{DynamicResource RavenBorderBrush}" />
+        <StackPanel x:Name="ShipCargoTracker" Spacing="4" IsVisible="{Binding SurfaceMining.HasShipCargoTracker}">
+          <TextBlock x:Name="ShipCargoTextBlock" FontSize="9" Classes="type-value" Text="{Binding SurfaceMining.ShipCargoText}" />
+          <ProgressBar x:Name="ShipCargoProgressBar" Minimum="0"
+                       Maximum="{Binding SurfaceMining.ShipCargoProgressMaximum}"
+                       Value="{Binding SurfaceMining.ShipCargoProgressValue}" Height="5"
+                       Foreground="{DynamicResource RavenAccentBrush}" Background="{DynamicResource RavenBorderBrush}" />
+        </StackPanel>
         <TextBlock FontSize="8" Classes="muted type-detail" Text="{Binding SurfaceMining.StatusText}"
                    TextTrimming="CharacterEllipsis" />
       </StackPanel>

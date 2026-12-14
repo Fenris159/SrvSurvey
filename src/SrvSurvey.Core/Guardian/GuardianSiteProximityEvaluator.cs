@@ -26,8 +26,6 @@ public sealed class GuardianSiteProximityEvaluator
         GuardianSiteTemplate template = request.Template;
         GuardianSurveyData? survey = request.Survey;
         IReadOnlyList<GuardianObelisk>? activeObelisks = request.ActiveObelisks;
-        IReadOnlySet<char>? obeliskGroups = request.ObeliskGroups;
-        bool includeComponentMaterials = request.IncludeComponentMaterials;
         double radius = (double)status.PlanetRadius;
         if (
             !status.HasLatitudeLongitude
@@ -61,42 +59,25 @@ public sealed class GuardianSiteProximityEvaluator
             .GroupBy(obelisk => obelisk.Name, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
 
-        GuardianNearbyPoint? nearest = null;
-        foreach (
-            GuardianPointOfInterest? point in template
-                .PointsOfInterest.Concat(includeComponentMaterials ? template.DestructiblePanels : [])
-                .Concat(survey?.RawPointsOfInterest ?? [])
-        )
-        {
-            if (!IsSelectable(point, status, activeByName, obeliskGroups))
-            {
-                continue;
-            }
+        (GuardianNearbyPoint? nearestSelectable, GuardianNearbyPoint? nearestIncomplete) = FindNearestPoints(
+            new ProximitySearchContext(
+                request,
+                surfaceMarkerOffset,
+                new GuardianMapPoint(commanderX, commanderY),
+                activeByName,
+                IsRuins(template.SiteType),
+                IndexRawPointNames(survey?.RawPointsOfInterest)
+            )
+        );
+        GuardianNearbyPoint? nearest = ResolveNearestPoint(
+            nearestSelectable,
+            nearestIncomplete,
+            request.PreferIncompleteMarkers
+        );
 
-            double pointAngle = 180 - siteHeading - point.Angle;
-            double pointRadians = DegreesToRadians(pointAngle);
-            double pointX = (Math.Sin(pointRadians) * point.Distance) + surfaceMarkerOffset.X;
-            double pointY = (Math.Cos(pointRadians) * point.Distance) + surfaceMarkerOffset.Y;
-            double deltaX = pointX - commanderX;
-            double deltaY = pointY - commanderY;
-            double distance = Math.Sqrt((deltaX * deltaX) + (deltaY * deltaY));
-            if (nearest is not null && distance >= nearest.Distance)
-            {
-                continue;
-            }
-
-            activeByName.TryGetValue(point.Name, out GuardianObelisk? activeObelisk);
-            nearest = new GuardianNearbyPoint(point, distance, pointX, pointY, activeObelisk);
-        }
-
-        if (nearest?.Distance > NearbyPointDistance)
-        {
-            nearest = null;
-        }
-
-        GuardianObelisk? currentObelisk = nearest
+        GuardianObelisk? currentObelisk = nearestSelectable
             is { Point.Type: GuardianPoiType.Obelisk, ActiveObelisk: not null, Distance: < CurrentObeliskDistance }
-            ? nearest.ActiveObelisk
+            ? nearestSelectable.ActiveObelisk
             : null;
         return new GuardianSiteProximitySnapshot(
             siteDistance,
@@ -105,9 +86,175 @@ public sealed class GuardianSiteProximityEvaluator
             mapX,
             mapY,
             nearest,
-            currentObelisk
+            currentObelisk,
+            nearestIncomplete
         );
     }
+
+    private static (GuardianNearbyPoint? Selectable, GuardianNearbyPoint? Incomplete) FindNearestPoints(
+        ProximitySearchContext context
+    )
+    {
+        GuardianNearbyPoint? nearestSelectable = null;
+        GuardianNearbyPoint? nearestIncomplete = null;
+        foreach (
+            GuardianPointOfInterest point in EnumerateCandidatePoints(context.Request)
+                .Where(candidate =>
+                    IsSelectable(candidate, context.Request.Status, context.ActiveByName, context.Request.ObeliskGroups)
+                )
+        )
+        {
+            UpdateNearestPoints(point, context, ref nearestSelectable, ref nearestIncomplete);
+        }
+
+        return (nearestSelectable, nearestIncomplete);
+    }
+
+    private static void UpdateNearestPoints(
+        GuardianPointOfInterest point,
+        in ProximitySearchContext context,
+        ref GuardianNearbyPoint? nearestSelectable,
+        ref GuardianNearbyPoint? nearestIncomplete
+    )
+    {
+        double pointAngle = 180 - context.Request.SiteHeading - point.Angle;
+        double pointRadians = DegreesToRadians(pointAngle);
+        double pointX = (Math.Sin(pointRadians) * point.Distance) + context.SurfaceMarkerOffset.X;
+        double pointY = (Math.Cos(pointRadians) * point.Distance) + context.SurfaceMarkerOffset.Y;
+        double deltaX = pointX - context.CommanderPosition.X;
+        double deltaY = pointY - context.CommanderPosition.Y;
+        double distance = Math.Sqrt((deltaX * deltaX) + (deltaY * deltaY));
+
+        bool betterSelectable = nearestSelectable is null || distance < nearestSelectable.Distance;
+        bool isIncomplete = IsIncompleteMarker(
+            point,
+            context.RawPointNames?.Contains(point.Name) == true,
+            context.Request.Survey,
+            context.IsRuinsSite,
+            context.Request.IncludeComponentMaterials
+        );
+        bool betterIncomplete = isIncomplete && (nearestIncomplete is null || distance < nearestIncomplete.Distance);
+        if (!betterSelectable && !betterIncomplete)
+        {
+            return;
+        }
+
+        context.ActiveByName.TryGetValue(point.Name, out GuardianObelisk? activeObelisk);
+        var candidate = new GuardianNearbyPoint(point, distance, pointX, pointY, activeObelisk);
+        if (betterSelectable)
+        {
+            nearestSelectable = candidate;
+        }
+
+        if (betterIncomplete)
+        {
+            nearestIncomplete = candidate;
+        }
+    }
+
+    private static IEnumerable<GuardianPointOfInterest> EnumerateCandidatePoints(
+        GuardianSiteProximityEvaluateRequest request
+    )
+    {
+        return request
+            .Template.PointsOfInterest.Concat(
+                request.IncludeComponentMaterials ? request.Template.DestructiblePanels : []
+            )
+            .Concat(request.Survey?.RawPointsOfInterest ?? []);
+    }
+
+    private static GuardianNearbyPoint? ResolveNearestPoint(
+        GuardianNearbyPoint? nearestSelectable,
+        GuardianNearbyPoint? nearestIncomplete,
+        bool preferIncompleteMarkers
+    )
+    {
+        if (preferIncompleteMarkers && nearestIncomplete is not null)
+        {
+            return nearestIncomplete.Distance <= NearbyPointDistance ? nearestIncomplete : null;
+        }
+
+        return nearestSelectable?.Distance <= NearbyPointDistance ? nearestSelectable : null;
+    }
+
+    private static bool IsIncompleteMarker(
+        GuardianPointOfInterest point,
+        bool isRawPoint,
+        GuardianSurveyData? survey,
+        bool isRuins,
+        bool includeComponentMaterials
+    )
+    {
+        if (point.Type is GuardianPoiType.Obelisk or GuardianPoiType.BrokenObelisk or GuardianPoiType.EmptyPuddle)
+        {
+            return false;
+        }
+
+        if (point.Type == GuardianPoiType.DestructiblePanel)
+        {
+            return includeComponentMaterials
+                && (
+                    survey?.ComponentMaterials.GetValueOrDefault(point.Name)?.GetItem(0)
+                    ?? GuardianComponentMaterial.Unknown
+                ) == GuardianComponentMaterial.Unknown;
+        }
+
+        GuardianPoiStatus poiStatus = ResolvePoiStatus(point.Name, isRawPoint, survey);
+        if (point.Type == GuardianPoiType.Relic)
+        {
+            return poiStatus == GuardianPoiStatus.Unknown
+                || (
+                    !isRuins
+                    && poiStatus == GuardianPoiStatus.Present
+                    && !HasValidRelicHeading(point, isRawPoint, survey)
+                );
+        }
+
+        return poiStatus == GuardianPoiStatus.Unknown;
+    }
+
+    private static GuardianPoiStatus ResolvePoiStatus(string pointName, bool isRawPoint, GuardianSurveyData? survey)
+    {
+        if (survey?.PoiStatuses.TryGetValue(pointName, out GuardianPoiStatus status) == true)
+        {
+            return status;
+        }
+
+        return isRawPoint ? GuardianPoiStatus.Present : GuardianPoiStatus.Unknown;
+    }
+
+    private static bool HasValidRelicHeading(GuardianPointOfInterest point, bool isRawPoint, GuardianSurveyData? survey)
+    {
+        if (survey?.RelicHeadings.TryGetValue(point.Name, out int heading) == true)
+        {
+            return heading is >= 0 and <= 359;
+        }
+
+        return isRawPoint && point.Rotation is >= 0 and <= 359;
+    }
+
+    private static HashSet<string>? IndexRawPointNames(IReadOnlyList<GuardianPointOfInterest>? rawPoints)
+    {
+        return rawPoints is { Count: > 0 }
+            ? rawPoints.Select(point => point.Name).ToHashSet(StringComparer.Ordinal)
+            : null;
+    }
+
+    private static bool IsRuins(string siteType)
+    {
+        return siteType.Equals("Alpha", StringComparison.OrdinalIgnoreCase)
+            || siteType.Equals("Beta", StringComparison.OrdinalIgnoreCase)
+            || siteType.Equals("Gamma", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private readonly record struct ProximitySearchContext(
+        GuardianSiteProximityEvaluateRequest Request,
+        GuardianMapPoint SurfaceMarkerOffset,
+        GuardianMapPoint CommanderPosition,
+        Dictionary<string, GuardianObelisk> ActiveByName,
+        bool IsRuinsSite,
+        HashSet<string>? RawPointNames
+    );
 
     private static bool IsSelectable(
         GuardianPointOfInterest point,
@@ -184,6 +331,8 @@ public sealed class GuardianSiteProximityEvaluateRequest
     public bool IncludeComponentMaterials { get; init; }
 
     public GuardianMapPoint MarkerOffset { get; init; }
+
+    public bool PreferIncompleteMarkers { get; init; }
 }
 
 public sealed record GuardianSiteProximitySnapshot(
@@ -193,7 +342,8 @@ public sealed record GuardianSiteProximitySnapshot(
     double MapX,
     double MapY,
     GuardianNearbyPoint? NearestPoint,
-    GuardianObelisk? CurrentObelisk
+    GuardianObelisk? CurrentObelisk,
+    GuardianNearbyPoint? NearestIncompletePoint = null
 );
 
 public sealed record GuardianNearbyPoint(

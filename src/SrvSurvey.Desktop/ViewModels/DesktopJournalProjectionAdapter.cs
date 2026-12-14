@@ -358,7 +358,12 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
                 state.Session.SystemAddress
             );
         operations[JournalProjectionOperation.GuardianContext] = Sync(
-            (_, _) => dependencies.Guardian.UpdateCurrentSystem(state.Session.SystemName, state.Session.StarPosition)
+            (_, _) =>
+                dependencies.Guardian.UpdateCurrentSystem(
+                    state.Session.SystemName,
+                    state.Session.StarPosition,
+                    state.Session.SystemAddress
+                )
         );
         operations[JournalProjectionOperation.HumanSiteContext] = Sync(
             (_, _) =>
@@ -1188,16 +1193,20 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
             allowCommands: tick.AllowLiveEffects
         );
         await dependencies.Mining.ApplyUpdateAsync(
-            surfaceSession,
-            dependencies.SystemSurvey.Snapshot,
-            dependencies.SystemSurvey.CurrentStatus,
-            isSessionActive ? state.Session.ActiveSrvType : null,
-            new SurfaceMiningMapPresentation(
-                dependencies.SurfaceSurvey.RadarMarkers,
-                dependencies.MineMap.ActiveLiveSurvey
-            ),
-            state.LatestCargo,
-            isSessionActive ? state.Session.ParkedSrvType : null
+            new SurfaceMiningApplyUpdateRequest
+            {
+                Session = surfaceSession,
+                Snapshot = dependencies.SystemSurvey.Snapshot,
+                CurrentStatus = dependencies.SystemSurvey.CurrentStatus,
+                SrvType = isSessionActive ? state.Session.ActiveSrvType : null,
+                MapPresentation = new SurfaceMiningMapPresentation(
+                    dependencies.SurfaceSurvey.RadarMarkers,
+                    dependencies.MineMap.ActiveLiveSurvey
+                ),
+                Cargo = state.LatestCargo,
+                ParkedSrvType = isSessionActive ? state.Session.ParkedSrvType : null,
+                JournalEvents = update.JournalEvents,
+            }
         );
         if (tick.AllowLiveEffects && isSessionActive)
         {

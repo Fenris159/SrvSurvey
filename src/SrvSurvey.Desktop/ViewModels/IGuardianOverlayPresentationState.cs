@@ -35,6 +35,8 @@ public interface IGuardianOverlayPresentationState : INotifyPropertyChanged
 
     string? TargetObeliskName { get; }
 
+    string? ActiveMapTargetPointName { get; }
+
     string? ActiveMapSelectedPointName { get; }
 
     GuardianAlignmentMode? AlignmentMode { get; }

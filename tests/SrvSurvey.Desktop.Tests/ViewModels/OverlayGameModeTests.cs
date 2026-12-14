@@ -101,6 +101,31 @@ public sealed class OverlayGameModeTests
     }
 
     [Fact]
+    public void OnFootWithSurfaceCoordinatesResolvesToOnFootWithoutPlanetBit()
+    {
+        Assert.Equal(
+            OverlayGameMode.OnFoot,
+            OverlayGameModeResolver.Resolve(
+                new EliteStatus { Flags = StatusFlags.HasLatLong, Flags2 = StatusFlags2.OnFoot }
+            )
+        );
+        Assert.Equal(
+            OverlayGameMode.OnFootInStation,
+            OverlayGameModeResolver.Resolve(
+                new EliteStatus
+                {
+                    Flags = StatusFlags.HasLatLong,
+                    Flags2 = StatusFlags2.OnFoot | StatusFlags2.OnFootInStation,
+                }
+            )
+        );
+        Assert.Equal(
+            OverlayGameMode.Unknown,
+            OverlayGameModeResolver.Resolve(new EliteStatus { Flags2 = StatusFlags2.OnFoot })
+        );
+    }
+
+    [Fact]
     public void NullStatusIsOfflineAndEmptyFlagsRemainOffline()
     {
         Assert.Equal(OverlayGameMode.Offline, OverlayGameModeResolver.Resolve(null));

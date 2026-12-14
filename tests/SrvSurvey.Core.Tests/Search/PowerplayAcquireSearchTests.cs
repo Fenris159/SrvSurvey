@@ -1,3 +1,4 @@
+using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Search;
 
 namespace SrvSurvey.Core.Tests.Search;
@@ -134,6 +135,138 @@ public sealed class PowerplayAcquireSearchTests
             await new PowerplayAcquireSearch(provider, Filters() with { States = ["War"] }).ForcedReferenceTargetAsync(
                 CancellationToken.None
             )
+        );
+    }
+
+    [Fact]
+    public async Task ForcedReferenceMatchesEquivalentLawAndDisorderSecurityAndGovernmentStates()
+    {
+        MiningSystemResult unpoliced = Target("Sol") with { Security = "Anarchy", Government = "Anarchy" };
+        var unpolicedProvider = new StubMiningSearchProvider { SystemsByName = (_, _) => [unpoliced] };
+
+        Assert.Same(
+            unpoliced,
+            await new PowerplayAcquireSearch(
+                unpolicedProvider,
+                Filters() with
+                {
+                    Security = EliteSystemSecurity.UnPoliced,
+                    Government = EliteSystemSecurity.CriminalGovernment,
+                }
+            ).ForcedReferenceTargetAsync(CancellationToken.None)
+        );
+        Assert.Same(
+            unpoliced,
+            await new PowerplayAcquireSearch(
+                unpolicedProvider,
+                Filters() with
+                {
+                    Security = "$GAlAXY_MAP_INFO_state_anarchy;",
+                    Government = "$government_Anarchy;",
+                }
+            ).ForcedReferenceTargetAsync(CancellationToken.None)
+        );
+        Assert.Same(
+            unpoliced,
+            await new PowerplayAcquireSearch(
+                unpolicedProvider,
+                Filters() with
+                {
+                    Security = "Any",
+                    Government = "Any",
+                }
+            ).ForcedReferenceTargetAsync(CancellationToken.None)
+        );
+        Assert.Null(
+            await new PowerplayAcquireSearch(
+                unpolicedProvider,
+                Filters() with
+                {
+                    Security = EliteSystemSecurity.HighCriminal,
+                }
+            ).ForcedReferenceTargetAsync(CancellationToken.None)
+        );
+        Assert.Null(
+            await new PowerplayAcquireSearch(
+                unpolicedProvider,
+                Filters() with
+                {
+                    Government = "Democracy",
+                }
+            ).ForcedReferenceTargetAsync(CancellationToken.None)
+        );
+
+        MiningSystemResult highCriminal = Target("Sol") with
+        {
+            Security = "$GALAXY_MAP_SECURITY_high_criminal;",
+            Government = "$government_Anarchy;",
+        };
+        var criminalProvider = new StubMiningSearchProvider { SystemsByName = (_, _) => [highCriminal] };
+
+        Assert.Same(
+            highCriminal,
+            await new PowerplayAcquireSearch(
+                criminalProvider,
+                Filters() with
+                {
+                    Security = EliteSystemSecurity.HighCriminal,
+                    Government = EliteSystemSecurity.CriminalGovernment,
+                }
+            ).ForcedReferenceTargetAsync(CancellationToken.None)
+        );
+        Assert.Null(
+            await new PowerplayAcquireSearch(
+                criminalProvider,
+                Filters() with
+                {
+                    Security = EliteSystemSecurity.LowCriminal,
+                }
+            ).ForcedReferenceTargetAsync(CancellationToken.None)
+        );
+
+        MiningSystemResult highSecurity = Target("Sol") with { Security = "High Security", Government = "Democracy" };
+        var highProvider = new StubMiningSearchProvider { SystemsByName = (_, _) => [highSecurity] };
+
+        Assert.Same(
+            highSecurity,
+            await new PowerplayAcquireSearch(
+                highProvider,
+                Filters() with
+                {
+                    Security = EliteSystemSecurity.High,
+                    Government = "Democracy",
+                }
+            ).ForcedReferenceTargetAsync(CancellationToken.None)
+        );
+    }
+
+    [Fact]
+    public void BubbleQueryClearsAnySecurityAndGovernmentFiltersAndTrimsNamedValues()
+    {
+        var provider = new StubMiningSearchProvider();
+        MiningSystemResult supporter = Supporter("Hold", 0, "Stronghold");
+
+        MiningSystemQuery anyQuery = new PowerplayAcquireSearch(
+            provider,
+            Filters() with
+            {
+                Security = "Any",
+                Government = "Any",
+            }
+        ).BubbleQuery(supporter, 0);
+        MiningSystemQuery namedQuery = new PowerplayAcquireSearch(
+            provider,
+            Filters() with
+            {
+                Security = " Un-Policed ",
+                Government = " Criminal ",
+            }
+        ).BubbleQuery(supporter, 1);
+
+        Assert.Equal(("", ""), (anyQuery.Security, anyQuery.Government));
+        Assert.Equal(
+            (EliteSystemSecurity.UnPoliced, EliteSystemSecurity.CriminalGovernment),
+            (namedQuery.Security, namedQuery.Government)
         );
     }
 

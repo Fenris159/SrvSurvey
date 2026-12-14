@@ -2518,6 +2518,292 @@ public sealed class GuardianViewModelTests
         Assert.Equal(string.Empty, completeRow.LegacySurveyLine);
     }
 
+    [Fact]
+    public async Task AutoSelectNearestIncompleteMarkerPersistsTargetsAdvancesAndRespectsManualOverride()
+    {
+        string root = CreateTemporaryDirectory();
+        try
+        {
+            string settingsPath = Path.Combine(root, "ui-settings.json");
+            var store = new GuardianOverlaySettingsStore(settingsPath);
+            Assert.False(store.Load().AutoSelectNearestIncompleteMarker);
+
+            GuardianSiteReference reference = CreateProximityReference() with { SiteType = "Beta", SiteHeading = 90 };
+            var obelisk = new GuardianObelisk("A01", "H1", false, ["ca"]);
+            GuardianPublishedSite published = CreatePublishedSite(reference, [obelisk]) with
+            {
+                SiteType = "Beta",
+                SiteHeading = 90,
+            };
+            var template = new GuardianSiteTemplate(
+                "Beta",
+                "Beta",
+                string.Empty,
+                new GuardianMapPoint(0, 0),
+                1,
+                [
+                    new GuardianPointOfInterest("A01", GuardianPoiType.Obelisk, 180, 5, 0),
+                    new GuardianPointOfInterest("p1", GuardianPoiType.Orb, 180, 10, 0),
+                    new GuardianPointOfInterest("p2", GuardianPoiType.Tablet, 180, 100, 0),
+                    new GuardianPointOfInterest("p3", GuardianPoiType.Casket, 180, 150, 0),
+                ],
+                [],
+                new Dictionary<string, GuardianMapPoint>()
+            );
+            using var viewModel = new GuardianViewModel(
+                root,
+                new GuardianViewModelOptions
+                {
+                    References = new GuardianSiteCatalog([reference]),
+                    PublishedSites = new GuardianPublishedSiteCatalog([published]),
+                    Templates = new GuardianSiteTemplateCatalog([template]),
+                    OverlaySettingsStore = store,
+                }
+            );
+            await viewModel.LoadProfileAsync("F123", isOdyssey: true);
+            await viewModel.ApplyJournalEventsAsync(
+                [
+                    Parse(
+                        """{"event":"ApproachSettlement","Name":"$Ancient:#index=1;","Name_Localised":"Ancient Ruins (1)","SystemAddress":42,"BodyID":7,"BodyName":"Test A 1","Latitude":0,"Longitude":0}"""
+                    ),
+                ],
+                "Fenris"
+            );
+            viewModel.UpdateStatus(StatusNorthOfSite(0) with { BodyName = "Test A 1" });
+
+            Assert.Equal(GuardianLiveMapMode.Map, viewModel.LiveMapMode);
+            Assert.False(viewModel.AutoSelectNearestIncompleteMarker);
+            Assert.Null(viewModel.ActiveMapTargetPointName);
+            Assert.Equal("A01", viewModel.Proximity?.NearestPoint?.Point.Name);
+            Assert.Equal(viewModel.SiteDistanceText, viewModel.TargetObeliskText);
+
+            var changed = new List<string?>();
+            viewModel.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+            viewModel.AutoSelectNearestIncompleteMarker = true;
+
+            Assert.True(store.Load().AutoSelectNearestIncompleteMarker);
+            using var reloaded = new GuardianViewModel(
+                root,
+                new GuardianViewModelOptions { OverlaySettingsStore = store }
+            );
+            Assert.True(reloaded.AutoSelectNearestIncompleteMarker);
+            Assert.Contains(nameof(viewModel.ActiveMapTargetPointName), changed);
+            Assert.Contains(nameof(viewModel.TargetObeliskText), changed);
+            Assert.Contains(nameof(viewModel.SelectedMapTargetPointName), changed);
+            Assert.Contains(nameof(viewModel.SelectedMapPointName), changed);
+            Assert.Contains(nameof(viewModel.ActiveMapSelectedPointName), changed);
+            Assert.Equal("p1", viewModel.ActiveMapTargetPointName);
+            Assert.Equal("p1", viewModel.Proximity?.NearestPoint?.Point.Name);
+            Assert.Equal("p1", viewModel.ActiveMapSelectedPointName);
+            Assert.Equal("p1", viewModel.SelectedMapTargetPointName);
+            Assert.StartsWith("TARGET p1 - ", viewModel.TargetObeliskText, StringComparison.Ordinal);
+
+            await viewModel.ApplyJournalEventsAsync([Parse("""{"event":"SendText","Message":".p"}""")], "Fenris");
+
+            Assert.Equal("p2", viewModel.ActiveMapTargetPointName);
+            Assert.Null(viewModel.Proximity?.NearestPoint);
+            Assert.Equal("p2", viewModel.ActiveMapSelectedPointName);
+            Assert.Equal("p2", viewModel.SelectedMapTargetPointName);
+            Assert.Equal("p2", viewModel.SelectedMapPointName);
+            Assert.StartsWith("TARGET p2 - ", viewModel.TargetObeliskText, StringComparison.Ordinal);
+            Assert.Contains("100", viewModel.TargetObeliskText, StringComparison.Ordinal);
+
+            await viewModel.ApplyJournalEventsAsync([Parse("""{"event":"SendText","Message":".to A01"}""")], "Fenris");
+            Assert.Equal("A01", viewModel.TargetObeliskName);
+            Assert.Equal("A01", viewModel.ActiveMapTargetPointName);
+            Assert.StartsWith("TARGET A01 - ", viewModel.TargetObeliskText, StringComparison.Ordinal);
+
+            await viewModel.ApplyJournalEventsAsync([Parse("""{"event":"SendText","Message":".to"}""")], "Fenris");
+            Assert.Null(viewModel.TargetObeliskName);
+            Assert.Equal("p2", viewModel.ActiveMapTargetPointName);
+
+            await viewModel.ApplyJournalEventsAsync([Parse("""{"event":"SendText","Message":".aerial"}""")], "Fenris");
+            Assert.Equal(GuardianLiveMapMode.Origin, viewModel.LiveMapMode);
+            Assert.Null(viewModel.ActiveMapTargetPointName);
+            Assert.Equal("A01", viewModel.Proximity?.NearestPoint?.Point.Name);
+            await viewModel.ApplyJournalEventsAsync(
+                [Parse("""{"event":"SendText","Message":".note origin mode"}""")],
+                "Fenris"
+            );
+
+            await viewModel.ApplyJournalEventsAsync([Parse("""{"event":"SendText","Message":".map"}""")], "Fenris");
+            Assert.Equal(GuardianLiveMapMode.Map, viewModel.LiveMapMode);
+            Assert.Equal("p2", viewModel.ActiveMapTargetPointName);
+            Assert.Null(viewModel.Proximity?.NearestPoint);
+
+            viewModel.SurveyEditor.SelectedPointName = "p2";
+            Assert.NotNull(viewModel.SurveyEditor.SelectedPoint);
+            viewModel.SurveyEditor.SelectedPoint.Status = GuardianPoiStatus.Present;
+            await viewModel.SurveyEditor.SaveAsync();
+
+            Assert.Null(viewModel.SurveyEditor.SelectedPointName);
+            Assert.Equal("p3", viewModel.ActiveMapTargetPointName);
+            Assert.Equal("p3", viewModel.ActiveMapSelectedPointName);
+            Assert.Equal("p3", viewModel.SelectedMapPointName);
+
+            viewModel.SurveyEditor.SelectedPointName = "p3";
+            viewModel.SurveyEditor.Notes = "still incomplete";
+            await viewModel.SurveyEditor.SaveAsync();
+            Assert.Equal("p3", viewModel.SurveyEditor.SelectedPointName);
+
+            viewModel.SurveyEditor.SelectedPoint.Status = GuardianPoiStatus.Absent;
+            await viewModel.SurveyEditor.SaveAsync();
+
+            Assert.Null(viewModel.Proximity?.NearestIncompletePoint);
+            Assert.Null(viewModel.ActiveMapTargetPointName);
+            Assert.Equal("A01", viewModel.Proximity?.NearestPoint?.Point.Name);
+            Assert.Equal(viewModel.SiteDistanceText, viewModel.TargetObeliskText);
+
+            viewModel.AutoSelectNearestIncompleteMarker = false;
+            Assert.False(store.Load().AutoSelectNearestIncompleteMarker);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public async Task GuardianSiteActivationRecoversAcrossLoadProfileSystemUpdatesAndLocationBatch()
+    {
+        string root = CreateTemporaryDirectory();
+        try
+        {
+            GuardianSiteReference reference = CreateProximityReference() with { SiteType = "Beta", SiteHeading = 90 };
+            GuardianPublishedSite published = CreatePublishedSite(reference, []) with
+            {
+                SiteType = "Beta",
+                SiteHeading = 90,
+            };
+            var template = new GuardianSiteTemplate(
+                "Beta",
+                "Beta",
+                string.Empty,
+                new GuardianMapPoint(0, 0),
+                1,
+                [new GuardianPointOfInterest("p1", GuardianPoiType.Orb, 0, 0, 0)],
+                [],
+                new Dictionary<string, GuardianMapPoint>()
+            );
+            GuardianViewModelOptions CreateOptions() =>
+                new()
+                {
+                    References = new GuardianSiteCatalog([reference]),
+                    PublishedSites = new GuardianPublishedSiteCatalog([published]),
+                    Templates = new GuardianSiteTemplateCatalog([template]),
+                };
+            EliteStatus surfaceStatus = StatusNorthOfSite(0) with { BodyName = "Test A 1" };
+
+            using var profileVm = new GuardianViewModel(root, CreateOptions());
+            await profileVm.ApplyJournalEventsAsync(
+                [
+                    Parse(
+                        """{"event":"Location","StarSystem":"Test","SystemAddress":42,"SystemGovernment":"$government_Anarchy;","SystemSecurity":"$GALAXY_MAP_INFO_state_lawless;"}"""
+                    ),
+                    Parse(
+                        """{"event":"ApproachSettlement","Name":"$Ancient:#index=1;","Name_Localised":"Ancient Ruins (1)","SystemAddress":42,"BodyID":7,"BodyName":"Test A 1","Latitude":0,"Longitude":0}"""
+                    ),
+                ],
+                "Fenris"
+            );
+            Assert.NotNull(profileVm.ActiveSite);
+
+            await profileVm.LoadProfileAsync("F123", isOdyssey: true);
+            Assert.NotNull(profileVm.ActiveSite);
+
+            profileVm.UpdateCurrentSystem("Test", new GalacticCoordinate(0, 0, 0), systemAddress: 42);
+            profileVm.UpdateStatus(surfaceStatus);
+            await profileVm.LoadProfileAsync("F999", isOdyssey: true);
+            Assert.Equal(1, profileVm.ActiveSite?.Index);
+
+            await profileVm.LoadProfileAsync("F999", isOdyssey: false);
+            Assert.Equal(1, profileVm.ActiveSite?.Index);
+
+            using var systemUpdateVm = new GuardianViewModel(root, CreateOptions());
+            systemUpdateVm.UpdateStatus(surfaceStatus);
+            Assert.Null(systemUpdateVm.ActiveSite);
+
+            systemUpdateVm.UpdateCurrentSystem("Test", new GalacticCoordinate(0, 0, 0), systemAddress: 42);
+            Assert.Equal(1, systemUpdateVm.ActiveSite?.Index);
+            Assert.True(systemUpdateVm.ShouldShowLiveSiteOverlay);
+
+            systemUpdateVm.UpdateCurrentSystem("Test", new GalacticCoordinate(0, 0, 0));
+            Assert.Equal(1, systemUpdateVm.ActiveSite?.Index);
+
+            systemUpdateVm.UpdateCurrentSystem("Other", new GalacticCoordinate(1, 2, 3), systemAddress: 99);
+            Assert.Null(systemUpdateVm.ActiveSite);
+
+            using var clearWithoutStatusVm = new GuardianViewModel(root, CreateOptions());
+            await clearWithoutStatusVm.ApplyJournalEventsAsync(
+                [
+                    Parse(
+                        """{"event":"ApproachSettlement","Name":"$Ancient:#index=1;","SystemAddress":42,"BodyID":7,"BodyName":"Test A 1","Latitude":0,"Longitude":0}"""
+                    ),
+                ],
+                "Fenris"
+            );
+            Assert.NotNull(clearWithoutStatusVm.ActiveSite);
+            clearWithoutStatusVm.UpdateCurrentSystem("Other", new GalacticCoordinate(1, 2, 3), systemAddress: 99);
+            Assert.Null(clearWithoutStatusVm.ActiveSite);
+
+            using var batchVm = new GuardianViewModel(root, CreateOptions());
+            await batchVm.ApplyJournalEventsAsync(
+                [
+                    Parse(
+                        """{"event":"Location","StarSystem":"Test","SystemAddress":42,"SystemSecurity":"$GALAXY_MAP_SECURITY_high_criminal;","SystemSecurity_Localised":"High Criminal"}"""
+                    ),
+                ],
+                "Fenris",
+                status: surfaceStatus
+            );
+            Assert.Equal(1, batchVm.ActiveSite?.Index);
+            Assert.True(batchVm.ShouldShowLiveSiteOverlay);
+
+            await batchVm.ApplyJournalEventsAsync([Parse("""{"event":"SupercruiseEntry"}""")], "Fenris");
+            Assert.Null(batchVm.ActiveSite);
+
+            EliteStatus onFootWithoutPlanetBit = surfaceStatus with
+            {
+                Flags = StatusFlags.HasLatLong,
+                Flags2 = StatusFlags2.OnFoot,
+            };
+            await batchVm.ApplyJournalEventsAsync(
+                [Parse("""{"event":"SupercruiseExit","StarSystem":"Test","SystemAddress":42}""")],
+                "Fenris",
+                status: onFootWithoutPlanetBit
+            );
+            Assert.Equal(1, batchVm.ActiveSite?.Index);
+            Assert.True(batchVm.ShouldShowLiveSiteOverlay);
+
+            await batchVm.ApplyJournalEventsAsync([Parse("""{"event":"Music","MusicTrack":"MainMenu"}""")], "Fenris");
+            Assert.Null(batchVm.ActiveSite);
+
+            await batchVm.ApplyJournalEventsAsync(
+                [
+                    Parse(
+                        """{"event":"ApproachSettlement","Name":"$Ancient:#index=1;","SystemAddress":42,"BodyID":7,"BodyName":"Test A 1","Latitude":0,"Longitude":0}"""
+                    ),
+                ],
+                "Fenris",
+                status: surfaceStatus
+            );
+            Assert.NotNull(batchVm.ActiveSite);
+            await batchVm.ApplyJournalEventsAsync(
+                [
+                    Parse(
+                        """{"event":"ApproachSettlement","Name":"Human Settlement","SystemAddress":42,"BodyID":7,"BodyName":"Test A 1"}"""
+                    ),
+                ],
+                "Fenris"
+            );
+            Assert.Null(batchVm.ActiveSite);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
     private static JournalEventEnvelope Parse(string json)
     {
         bool success = JournalEventEnvelope.TryParse(json, out JournalEventEnvelope? journalEvent, out string? error);

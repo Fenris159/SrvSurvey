@@ -74,6 +74,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
     private readonly Dictionary<(long SystemAddress, int BodyId), double> bodyArrivalDistances = [];
     private GalacticCoordinate? currentPosition;
     private string? currentSystemName;
+    private long? currentSystemAddress;
     private string originSystemName = string.Empty;
     private StarSystemReference? customOrigin;
     private bool isOriginLookupBusy;
@@ -93,6 +94,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
     private bool suppressForActiveBuildProjects;
     private bool autoZoomNearObelisks;
     private bool autoZoomInSrvTurret;
+    private bool autoSelectNearestIncompleteMarker;
     private bool showComponentMaterials;
     private bool showRuinsMeasurementGrid;
     private bool showAerialAlignmentGrid;
@@ -159,6 +161,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         suppressForActiveBuildProjects = overlayPreferences.SuppressForActiveBuildProjects;
         autoZoomNearObelisks = overlayPreferences.AutoZoomNearObelisks;
         autoZoomInSrvTurret = overlayPreferences.AutoZoomInSrvTurret;
+        autoSelectNearestIncompleteMarker = overlayPreferences.AutoSelectNearestIncompleteMarker;
         showComponentMaterials = overlayPreferences.ShowComponentMaterials;
         showRuinsMeasurementGrid = !overlayPreferences.DisableRuinsMeasurementGrid;
         showAerialAlignmentGrid = !overlayPreferences.DisableAerialAlignmentGrid;
@@ -435,6 +438,24 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         }
     }
 
+    public bool AutoSelectNearestIncompleteMarker
+    {
+        get => autoSelectNearestIncompleteMarker;
+        set
+        {
+            if (SetField(ref autoSelectNearestIncompleteMarker, value))
+            {
+                SaveOverlayPreferences();
+                UpdateProximity();
+                OnPropertyChanged(nameof(ActiveMapTargetPointName));
+                OnPropertyChanged(nameof(TargetObeliskText));
+                OnPropertyChanged(nameof(SelectedMapTargetPointName));
+                OnPropertyChanged(nameof(SelectedMapPointName));
+                OnPropertyChanged(nameof(ActiveMapSelectedPointName));
+            }
+        }
+    }
+
     public bool ShowRuinsMeasurementGrid
     {
         get => showRuinsMeasurementGrid;
@@ -567,6 +588,16 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
                 OnPropertyChanged(nameof(HasLiveMapPrompt));
                 OnPropertyChanged(nameof(LiveMapPromptTitle));
                 OnPropertyChanged(nameof(LiveMapPromptText));
+                if (AutoSelectNearestIncompleteMarker && ActiveSite is not null)
+                {
+                    UpdateProximity();
+                }
+
+                OnPropertyChanged(nameof(ActiveMapTargetPointName));
+                OnPropertyChanged(nameof(TargetObeliskText));
+                OnPropertyChanged(nameof(SelectedMapTargetPointName));
+                OnPropertyChanged(nameof(SelectedMapPointName));
+                OnPropertyChanged(nameof(ActiveMapSelectedPointName));
                 NotifyGuardianGuidanceChanged();
                 NotifyGuardianStatusPanelChanged();
             }
@@ -754,10 +785,18 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
 
     public string? TargetObeliskName => targetObeliskName;
 
+    public string? ActiveMapTargetPointName =>
+        TargetObeliskName
+        ?? (
+            AutoSelectNearestIncompleteMarker && LiveMapMode == GuardianLiveMapMode.Map
+                ? Proximity?.NearestIncompletePoint?.Point.Name
+                : null
+        );
+
     public bool HasTargetObelisk => TargetObeliskName is not null;
 
     public string TargetObeliskText =>
-        TargetObeliskName is { } name ? $"TARGET {name} - {GetTargetObeliskDistance():N1} m" : SiteDistanceText;
+        ActiveMapTargetPointName is { } name ? $"TARGET {name} - {GetTargetObeliskDistance():N1} m" : SiteDistanceText;
 
     public string ActiveMapScaleText =>
         automaticMapZoom ? $"AUTO - {ActiveMapScale:N2}x" : $"MANUAL - {ActiveMapScale:N2}x";
@@ -931,7 +970,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
                 return nearest.Point.Name;
             }
 
-            return IsSelectedSiteActive() ? TargetObeliskName : null;
+            return IsSelectedSiteActive() ? ActiveMapTargetPointName : null;
         }
     }
 
@@ -951,7 +990,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
                 return nearest.Point.Name;
             }
 
-            return TargetObeliskName;
+            return ActiveMapTargetPointName;
         }
     }
 
@@ -1791,18 +1830,48 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         OnPropertyChanged(nameof(ShouldShowGuardianStatusOverlay));
     }
 
-    public void UpdateCurrentSystem(string? systemName, GalacticCoordinate? position)
+    public void UpdateCurrentSystem(string? systemName, GalacticCoordinate? position, long? systemAddress = null)
     {
-        if (string.Equals(currentSystemName, systemName, StringComparison.Ordinal) && currentPosition == position)
+        long? nextSystemAddress =
+            systemAddress
+            ?? (
+                string.Equals(currentSystemName, systemName, StringComparison.OrdinalIgnoreCase)
+                    ? currentSystemAddress
+                    : null
+            );
+        if (
+            string.Equals(currentSystemName, systemName, StringComparison.Ordinal)
+            && currentPosition == position
+            && currentSystemAddress == nextSystemAddress
+        )
         {
             return;
         }
 
         currentSystemName = systemName;
         currentPosition = position;
+        currentSystemAddress = nextSystemAddress;
+        GuardianLiveSiteSnapshot? previousSite = liveSiteState.CurrentSite;
+        liveSiteState.SetCurrentSystem(currentSystemName, currentSystemAddress);
+        bool siteCleared = liveSiteState.CurrentSite != previousSite;
+        if (siteCleared)
+        {
+            ResetActiveSiteSelectionState();
+        }
+
         OnPropertyChanged(nameof(OriginStatus));
         SelectedSite = null;
         ApplyFilters();
+        if (currentStatus is not null)
+        {
+            SynchronizeActiveSiteFromStatus(currentStatus);
+            UpdateProximity();
+        }
+        else if (siteCleared)
+        {
+            UpdateProximity();
+        }
+
         NotifyAuxiliaryOverlayState();
     }
 
@@ -1873,11 +1942,15 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
     public async Task LoadProfileAsync(string frontierId, bool isOdyssey, CancellationToken cancellationToken = default)
     {
         if (
-            !string.Equals(activeFrontierId, frontierId, StringComparison.OrdinalIgnoreCase)
-            || activeIsOdyssey != isOdyssey
+            activeFrontierId is not null
+            && (
+                !string.Equals(activeFrontierId, frontierId, StringComparison.OrdinalIgnoreCase)
+                || activeIsOdyssey != isOdyssey
+            )
         )
         {
             liveSiteState = new GuardianLiveSiteState(references);
+            liveSiteState.SetCurrentSystem(currentSystemName, currentSystemAddress);
             vehicleTracker = new HumanSiteVehicleTracker();
             guardianEncodedMaterialsFull = false;
             guardianMaterialWarningFrame = -1;
@@ -1895,6 +1968,14 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         ShareStatusMessage = "Prepare a bundle to find commander survey data not present in the published catalog.";
         prepareShareBundleCommand.Refresh();
         await RefreshAsync(cancellationToken);
+        liveSiteState.SetCurrentSystem(currentSystemName, currentSystemAddress);
+        if (currentStatus is not null)
+        {
+            SynchronizeActiveSiteFromStatus(currentStatus);
+            UpdateProximity();
+            RefreshShipNavigation();
+            NotifyAuxiliaryOverlayState();
+        }
     }
 
     public async Task<IReadOnlyDictionary<JournalEventEnvelope, ScreenshotGuardianContext>> ApplyJournalEventsAsync(
@@ -1920,6 +2001,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         bool surveyChanged = false;
         bool inventoryChanged = false;
         bool modeChanged = false;
+        bool siteClearedByJournal = false;
         string? saveStatus = null;
         bool isInSrv = (status ?? currentStatus)?.InSrv == true;
         foreach (JournalEventEnvelope journalEvent in journalEvents)
@@ -1936,6 +2018,12 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
             inventoryChanged |= outcome.InventoryChanged;
             activeSiteChanged |= outcome.ActiveSiteChanged;
             surveyChanged |= outcome.SurveyChanged;
+            siteClearedByJournal = UpdateSiteClearedState(
+                journalEvent,
+                outcome.ActiveSiteChanged,
+                liveSiteState.CurrentSite is null,
+                siteClearedByJournal
+            );
             if (outcome.SaveStatus is not null)
             {
                 saveStatus = outcome.SaveStatus;
@@ -1966,6 +2054,8 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
             UpdateProximity();
         }
 
+        TryRecoverSiteAfterJournalBatch(siteClearedByJournal);
+
         if (inventoryChanged)
         {
             NotifyCurrentObeliskChanged();
@@ -1983,6 +2073,61 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         }
 
         return screenshotContexts;
+    }
+
+    private void TryRecoverSiteAfterJournalBatch(bool siteClearedByJournal)
+    {
+        if (siteClearedByJournal || liveSiteState.CurrentSite is not null || currentStatus is not { } postStatus)
+        {
+            return;
+        }
+
+        SynchronizeActiveSiteFromStatus(postStatus);
+        if (liveSiteState.CurrentSite is not null)
+        {
+            UpdateProximity();
+            RefreshShipNavigation();
+        }
+    }
+
+    private static bool UpdateSiteClearedState(
+        JournalEventEnvelope journalEvent,
+        bool activeSiteChanged,
+        bool currentSiteIsNull,
+        bool previouslyCleared
+    )
+    {
+        if (journalEvent.EventName is "Location" or "SupercruiseExit")
+        {
+            return false;
+        }
+
+        if (IsSiteClearingJournalEvent(journalEvent) || (activeSiteChanged && currentSiteIsNull))
+        {
+            return true;
+        }
+
+        return previouslyCleared;
+    }
+
+    private static bool IsSiteClearingJournalEvent(JournalEventEnvelope journalEvent)
+    {
+        return journalEvent.EventName
+                is "StartJump"
+                    or "SupercruiseEntry"
+                    or "FSDJump"
+                    or "CarrierJump"
+                    or "Died"
+                    or "Resurrect"
+                    or "Shutdown"
+            || (
+                journalEvent.EventName == "Music"
+                && string.Equals(
+                    GetJsonString(journalEvent.Payload, "MusicTrack"),
+                    "MainMenu",
+                    StringComparison.Ordinal
+                )
+            );
     }
 
     private async Task<JournalEventApplyOutcome> ApplySingleJournalEventAsync(
@@ -3657,7 +3802,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
 
     private static bool IsRuins(GuardianCommanderSiteSurvey survey)
     {
-        return survey.Name.StartsWith("$Ancient:#index=", StringComparison.Ordinal)
+        return survey.Name.StartsWith("$Ancient:#index=", StringComparison.OrdinalIgnoreCase)
             || survey.Path.Contains("-ruins-", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -3859,7 +4004,8 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
                     DisableRuinsMeasurementGrid: !ShowRuinsMeasurementGrid,
                     DisableAerialAlignmentGrid: !ShowAerialAlignmentGrid,
                     ShowMapNotes,
-                    ShowMapLegend
+                    ShowMapLegend,
+                    AutoSelectNearestIncompleteMarker
                 )
             );
             OverlaySettingsStatus = string.Empty;
@@ -3953,6 +4099,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         OnPropertyChanged(nameof(ShouldShowLiveSiteOverlay));
         OnPropertyChanged(nameof(ShouldShowGuardianStatusOverlay));
         OnPropertyChanged(nameof(SelectedMapCommanderPosition));
+        OnPropertyChanged(nameof(ActiveMapTargetPointName));
         OnPropertyChanged(nameof(SelectedMapTargetPointName));
         OnPropertyChanged(nameof(SelectedMapPointName));
         OnPropertyChanged(nameof(ActiveMapSelectedPointName));
@@ -3964,6 +4111,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         RefreshAutomaticMapScale();
         OnPropertyChanged(nameof(Proximity));
         OnPropertyChanged(nameof(SelectedMapCommanderPosition));
+        OnPropertyChanged(nameof(ActiveMapTargetPointName));
         OnPropertyChanged(nameof(SelectedMapTargetPointName));
         OnPropertyChanged(nameof(SelectedMapPointName));
         OnPropertyChanged(nameof(ActiveMapSelectedPointName));
@@ -4163,17 +4311,22 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
             OverlayGameModeResolver.Resolve(status, musicTrack: musicTrack) == OverlayGameMode.GlideMode;
         if (liveSiteState.SynchronizeProximity(status, retainDuringGlide))
         {
-            statusBlinkDetector.Reset();
-            IsBlinkGesturePrimed = false;
-            SetTargetObelisk(null);
-            NotifyActiveSiteChanged();
-            SetLiveMapModeFromSurvey();
+            ResetActiveSiteSelectionState();
         }
 
         if (ActiveSite is not null)
         {
             TryFollowActiveSiteSelection();
         }
+    }
+
+    private void ResetActiveSiteSelectionState()
+    {
+        statusBlinkDetector.Reset();
+        IsBlinkGesturePrimed = false;
+        SetTargetObelisk(null);
+        NotifyActiveSiteChanged();
+        SetLiveMapModeFromSurvey();
     }
 
     private void TryFollowActiveSiteSelection()
@@ -4310,6 +4463,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         targetObeliskName = target?.Name;
         currentRamTahLogs = OverlayListRetention.Keep(currentRamTahLogs, BuildCurrentRamTahLogs(), SameRamTahLog);
         OnPropertyChanged(nameof(TargetObeliskName));
+        OnPropertyChanged(nameof(ActiveMapTargetPointName));
         OnPropertyChanged(nameof(SelectedMapTargetPointName));
         OnPropertyChanged(nameof(SelectedMapPointName));
         OnPropertyChanged(nameof(ActiveMapSelectedPointName));
@@ -4324,10 +4478,10 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
     private double GetTargetObeliskDistance()
     {
         if (
-            TargetObeliskName is null
+            ActiveMapTargetPointName is not { } targetName
             || Proximity is not { } current
             || ActiveMapProjection?.Points.FirstOrDefault(point =>
-                string.Equals(point.Name, TargetObeliskName, StringComparison.Ordinal)
+                string.Equals(point.Name, targetName, StringComparison.Ordinal)
             )
                 is not { } target
         )
@@ -4549,6 +4703,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
                 ObeliskGroups = obeliskGroups,
                 IncludeComponentMaterials = ShowComponentMaterials,
                 MarkerOffset = markerOffset,
+                PreferIncompleteMarkers = AutoSelectNearestIncompleteMarker && LiveMapMode == GuardianLiveMapMode.Map,
             }
         );
         if (proximity is { } measurement && isSelectedSiteActive)
@@ -4916,6 +5071,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
 
     private Task OnSurveySavedAsync(GuardianCommanderSiteSurvey previous, GuardianCommanderSiteSurvey saved)
     {
+        string? selectedEditorPoint = SurveyEditor.SelectedPointName;
         GuardianSiteReference? selectedReference = SelectedSite?.Reference;
         ReplaceSurvey(saved, previous);
         RebuildVisits();
@@ -4926,8 +5082,26 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         }
 
         UpdateProximity();
+        ClearCompletedEditorSelection(selectedEditorPoint);
 
         return Task.CompletedTask;
+    }
+
+    private void ClearCompletedEditorSelection(string? selectedEditorPoint)
+    {
+        if (
+            !AutoSelectNearestIncompleteMarker
+            || LiveMapMode != GuardianLiveMapMode.Map
+            || !IsSelectedSiteActive()
+            || string.IsNullOrWhiteSpace(selectedEditorPoint)
+            || Proximity?.NearestIncompletePoint is not { } nextIncomplete
+            || string.Equals(selectedEditorPoint, nextIncomplete.Point.Name, StringComparison.Ordinal)
+        )
+        {
+            return;
+        }
+
+        SurveyEditor.SelectedPointName = null;
     }
 
     private void NotifyMapTextChanged()

@@ -2957,6 +2957,10 @@
       "translation": "Tracker-Standorte beim letzten Scan automatisch entfernen"
     },
     {
+      "source": "Auto select nearest incomplete marker",
+      "translation": "Wählen Sie automatisch die nächstgelegene unvollständige Markierung aus"
+    },
+    {
       "source": "Auto zoom map if within 30 m of obelisks",
       "translation": "Auto-Zoom-Karte, wenn innerhalb von 30 m von Obelisken"
     },
@@ -3019,6 +3023,10 @@
     {
       "source": "AutoRemoveTrackerOnSampling",
       "translation": "AutoRemoveTrackerOnSampling"
+    },
+    {
+      "source": "AutoSelectNearestIncompleteMarker",
+      "translation": "AutoSelectNearestIncompleteMarker"
     },
     {
       "source": "AutoShow",
@@ -29013,6 +29021,10 @@
       "translation": "Die Schiffsfracht wird nach Cargo.json-Änderungen veröffentlicht."
     },
     {
+      "source": "Ship cargo: {0} of {1}",
+      "translation": "Schiffsladung: {0} oder {1}"
+    },
+    {
       "source": "Ship dismissal range nearby · {0} m / {1} m",
       "translation": "Schiffsentlassungsreichweite in der Nähe · {0} m / {1} m"
     },
@@ -46415,6 +46427,10 @@
       "translation": "Eliminación automática de ubicaciones de rastreadores en el análisis final"
     },
     {
+      "source": "Auto select nearest incomplete marker",
+      "translation": "Seleccionar automáticamente el marcador incompleto más cercano"
+    },
+    {
       "source": "Auto zoom map if within 30 m of obelisks",
       "translation": "Mapa con zoom automático si se encuentra a 30 m de los obeliscos"
     },
@@ -46477,6 +46493,10 @@
     {
       "source": "AutoRemoveTrackerOnSampling",
       "translation": "AutoRemoveTrackerOnSampling"
+    },
+    {
+      "source": "AutoSelectNearestIncompleteMarker",
+      "translation": "Selección automática de marcador incompleto más cercano"
     },
     {
       "source": "AutoShow",
@@ -72471,6 +72491,10 @@
       "translation": "La carga del barco se publicará después de los cambios Cargo.json."
     },
     {
+      "source": "Ship cargo: {0} of {1}",
+      "translation": "Carga del barco: {0} de {1}"
+    },
+    {
       "source": "Ship dismissal range nearby · {0} m / {1} m",
       "translation": "Campo de salida de barcos cercano · {0} m / {1} m"
     },
@@ -89873,6 +89897,10 @@
       "translation": "Supprimer automatiquement les emplacements du tracker lors de l'analyse finale"
     },
     {
+      "source": "Auto select nearest incomplete marker",
+      "translation": "Sélection automatique du marqueur incomplet le plus proche"
+    },
+    {
       "source": "Auto zoom map if within 30 m of obelisks",
       "translation": "Carte à zoom automatique si à moins de 30 m des obélisques"
     },
@@ -89935,6 +89963,10 @@
     {
       "source": "AutoRemoveTrackerOnSampling",
       "translation": "AutoRemoveTrackerOnSampling"
+    },
+    {
+      "source": "AutoSelectNearestIncompleteMarker",
+      "translation": "AutoSelectNearestIncompleteMarker"
     },
     {
       "source": "AutoShow",
@@ -115929,6 +115961,10 @@
       "translation": "La cargaison du navire sera publiée après Cargo.json modifications."
     },
     {
+      "source": "Ship cargo: {0} of {1}",
+      "translation": "Cargaison maritime : {0} ou {1}"
+    },
+    {
       "source": "Ship dismissal range nearby · {0} m / {1} m",
       "translation": "Portée de rejet des navires à proximité · {0} m / {1} m"
     },
@@ -133331,6 +133367,10 @@
       "translation": "Remover automaticamente os locais do rastreador na verificação final"
     },
     {
+      "source": "Auto select nearest incomplete marker",
+      "translation": "Seleção automática do marcador incompleto mais próximo"
+    },
+    {
       "source": "Auto zoom map if within 30 m of obelisks",
       "translation": "Mapa com zoom automático se estiver a 30 m dos obeliscos"
     },
@@ -133393,6 +133433,10 @@
     {
       "source": "AutoRemoveTrackerOnSampling",
       "translation": "AutoRemoveTrackerOnSampling"
+    },
+    {
+      "source": "AutoSelectNearestIncompleteMarker",
+      "translation": "AutoSelectNearestIncompleteMarker"
     },
     {
       "source": "AutoShow",
@@ -159387,6 +159431,10 @@
       "translation": "A carga do navio será publicada após Cargo.json alterações."
     },
     {
+      "source": "Ship cargo: {0} of {1}",
+      "translation": "Carga do navio: {0} de {1}"
+    },
+    {
       "source": "Ship dismissal range nearby · {0} m / {1} m",
       "translation": "Alcance de demissão do navio próximo · {0} m / {1} m"
     },
@@ -176789,6 +176837,10 @@
       "translation": "Автоматическое удаление местоположений трекеров после окончательного сканирования"
     },
     {
+      "source": "Auto select nearest incomplete marker",
+      "translation": "Автоматический выбор ближайшего незавершенного маркера"
+    },
+    {
       "source": "Auto zoom map if within 30 m of obelisks",
       "translation": "Автоматическое масштабирование карты, если до обелисков находится в пределах 30 м."
     },
@@ -176851,6 +176903,10 @@
     {
       "source": "AutoRemoveTrackerOnSampling",
       "translation": "AutoRemoveTrackerOnSampling"
+    },
+    {
+      "source": "AutoSelectNearestIncompleteMarker",
+      "translation": "AutoSelectNearestIncompleteMarker"
     },
     {
       "source": "AutoShow",
@@ -202845,6 +202901,10 @@
       "translation": "Груз корабля будет опубликован после Cargo.json изменений."
     },
     {
+      "source": "Ship cargo: {0} of {1}",
+      "translation": "Отгрузить груз: {0} или {1}"
+    },
+    {
       "source": "Ship dismissal range nearby · {0} m / {1} m",
       "translation": "Дальность отклонения корабля поблизости · {0} м / {1} м"
     },
@@ -220247,6 +220307,10 @@
       "translation": "最终扫描时自动删除跟踪器位置"
     },
     {
+      "source": "Auto select nearest incomplete marker",
+      "translation": "自动选择最近的不完整标记"
+    },
+    {
       "source": "Auto zoom map if within 30 m of obelisks",
       "translation": "方尖碑 30 m 范围内自动缩放地图"
     },
@@ -220309,6 +220373,10 @@
     {
       "source": "AutoRemoveTrackerOnSampling",
       "translation": "采样时自动删除跟踪器"
+    },
+    {
+      "source": "AutoSelectNearestIncompleteMarker",
+      "translation": "自动选择最近的不完整标记"
     },
     {
       "source": "AutoShow",
@@ -246303,6 +246371,10 @@
       "translation": "船舶货物将在 Cargo.json 更改后发布。"
     },
     {
+      "source": "Ship cargo: {0} of {1}",
+      "translation": "船舶货物：{0} {1}"
+    },
+    {
       "source": "Ship dismissal range nearby · {0} m / {1} m",
       "translation": "附近船舶解除距离 · {0} 米 / {1} 米"
     },
@@ -263705,6 +263777,10 @@
       "translation": "* AUTO REMOVE TRACKER LOCATIONS UPON FINAL SCAN >>>!"
     },
     {
+      "source": "Auto select nearest incomplete marker",
+      "translation": "* AUTO SELECT NEAREST INCOMPLETE MARKER >>>!"
+    },
+    {
       "source": "Auto zoom map if within 30 m of obelisks",
       "translation": "* AUTO ZOOM MAP IF WITHIN 30 M OF OBELISKS >>>!"
     },
@@ -263767,6 +263843,10 @@
     {
       "source": "AutoRemoveTrackerOnSampling",
       "translation": "* AUTOREMOVETRACKERONSAMPLING >>>!"
+    },
+    {
+      "source": "AutoSelectNearestIncompleteMarker",
+      "translation": "* AUTOSELECTNEARESTINCOMPLETEMARKER >>>!"
     },
     {
       "source": "AutoShow",
@@ -289759,6 +289839,10 @@
     {
       "source": "Ship cargo will publish after Cargo.json changes.",
       "translation": "* SHIP CARGO WILL PUBLISH AFTER CARGO.JSON CHANGES. >>>!"
+    },
+    {
+      "source": "Ship cargo: {0} of {1}",
+      "translation": "* SHIP CARGO: {0} OF {1} >>>!"
     },
     {
       "source": "Ship dismissal range nearby · {0} m / {1} m",

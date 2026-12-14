@@ -32,7 +32,12 @@ public sealed class GuardianOverlaySettingsStore
                 UiSettingsJson.GetBool(settings, "DisableRuinsMeasurementGrid", defaults.DisableRuinsMeasurementGrid),
                 UiSettingsJson.GetBool(settings, "DisableAerialAlignmentGrid", defaults.DisableAerialAlignmentGrid),
                 UiSettingsJson.GetBool(settings, "ShowMapNotes", defaults.ShowMapNotes),
-                UiSettingsJson.GetBool(settings, "ShowMapLegend", defaults.ShowMapLegend)
+                UiSettingsJson.GetBool(settings, "ShowMapLegend", defaults.ShowMapLegend),
+                UiSettingsJson.GetBool(
+                    settings,
+                    "AutoSelectNearestIncompleteMarker",
+                    defaults.AutoSelectNearestIncompleteMarker
+                )
             );
         });
 
@@ -54,6 +59,7 @@ public sealed class GuardianOverlaySettingsStore
             settings["DisableAerialAlignmentGrid"] = preferences.DisableAerialAlignmentGrid;
             settings["ShowMapNotes"] = preferences.ShowMapNotes;
             settings["ShowMapLegend"] = preferences.ShowMapLegend;
+            settings["AutoSelectNearestIncompleteMarker"] = preferences.AutoSelectNearestIncompleteMarker;
         });
     }
 }
@@ -70,7 +76,8 @@ public sealed record GuardianOverlayPreferences(
     bool DisableRuinsMeasurementGrid,
     bool DisableAerialAlignmentGrid,
     bool ShowMapNotes = true,
-    bool ShowMapLegend = true
+    bool ShowMapLegend = true,
+    bool AutoSelectNearestIncompleteMarker = false
 )
 {
     public static GuardianOverlayPreferences Default { get; } =
@@ -86,6 +93,7 @@ public sealed record GuardianOverlayPreferences(
             DisableRuinsMeasurementGrid: false,
             DisableAerialAlignmentGrid: false,
             ShowMapNotes: true,
-            ShowMapLegend: true
+            ShowMapLegend: true,
+            AutoSelectNearestIncompleteMarker: false
         );
 }

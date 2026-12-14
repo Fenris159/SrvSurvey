@@ -6693,6 +6693,137 @@ public sealed class MainWindowViewModelTests
         }
     }
 
+    [Fact]
+    public async Task RhinoSurfaceMiningTracksShipCargoAcrossTransferBoardingAndRedeploy()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-main-rhino-ship-cargo-{Guid.NewGuid():N}");
+        try
+        {
+            string journals = Path.Combine(root, "journals");
+            Directory.CreateDirectory(journals);
+            string journalPath = Path.Combine(journals, "Journal.2026-12-13T120000.01.log");
+            await File.WriteAllTextAsync(
+                journalPath,
+                """
+                {"timestamp":"2026-12-13T12:00:00Z","event":"Fileheader","Odyssey":true,"gameversion":"4.5.0.0","build":"r1"}
+                {"timestamp":"2026-12-13T12:00:01Z","event":"Commander","Name":"Fenris","FID":"F123"}
+                {"timestamp":"2026-12-13T12:00:02Z","event":"LoadGame","Commander":"Fenris","FID":"F123","Odyssey":true,"Ship":"Type9"}
+                {"timestamp":"2026-12-13T12:00:03Z","event":"Loadout","Ship":"Type9","CargoCapacity":512}
+                {"timestamp":"2026-12-13T12:00:04Z","event":"Cargo","Vessel":"Ship","Count":80}
+                {"timestamp":"2026-12-13T12:00:05Z","event":"Location","StarSystem":"Test System","SystemAddress":42,"StarPos":[1,2,3],"Body":"Test System 1","BodyID":7,"BodyType":"Planet"}
+                {"timestamp":"2026-12-13T12:00:06Z","event":"Scan","ScanType":"Detailed","SystemAddress":42,"BodyName":"Test System 1","BodyID":7,"PlanetClass":"Rocky body","Landable":true,"Radius":1000000}
+                {"timestamp":"2026-12-13T12:00:07Z","event":"LaunchSRV","SRVType":"mev_rhino","PlayerControlled":true}
+                """ + "\n"
+            );
+            await File.WriteAllTextAsync(
+                Path.Combine(journals, StatusFileReader.FileName),
+                """{"timestamp":"2026-12-13T12:00:08Z","event":"Status","Flags":69206016,"Flags2":0,"Latitude":1,"Longitude":2,"Heading":0,"Altitude":0,"Cargo":24,"BodyName":"Test System 1","PlanetRadius":1000000}"""
+            );
+            using MainWindowViewModel viewModel = MainWindowViewModelTestBuilder.Create(
+                journals,
+                builder =>
+                    builder.WithAppDataPaths(
+                        new AppDataPaths(
+                            Path.Combine(root, "config"),
+                            Path.Combine(root, "profile"),
+                            Path.Combine(root, "cache"),
+                            []
+                        )
+                    )
+            );
+
+            await viewModel.RefreshAsync();
+            Assert.True(viewModel.Mining.HasShipCargoTracker);
+            Assert.Equal(80, viewModel.Mining.ShipCargoUsed);
+            Assert.Equal(512, viewModel.Mining.ShipCargoCapacity);
+            Assert.Equal("Ship cargo: 80 of 512", viewModel.Mining.ShipCargoText);
+
+            await File.AppendAllTextAsync(
+                journalPath,
+                """{"timestamp":"2026-12-13T12:01:00Z","event":"CargoTransfer","Transfers":[{"Type":"gold","Count":24,"Direction":"toship"}]}"""
+                    + "\n"
+            );
+            await viewModel.RefreshAsync();
+            Assert.Equal(104, viewModel.Mining.ShipCargoUsed);
+            Assert.Equal("Ship cargo: 104 of 512", viewModel.Mining.ShipCargoText);
+
+            await File.AppendAllTextAsync(
+                journalPath,
+                """{"timestamp":"2026-12-13T12:02:00Z","event":"DockSRV","SRVType":"mev_rhino"}""" + "\n"
+            );
+            await viewModel.RefreshAsync();
+            Assert.False(viewModel.Mining.HasShipCargoTracker);
+
+            await File.AppendAllTextAsync(
+                journalPath,
+                """
+                {"timestamp":"2026-12-13T12:03:00Z","event":"Cargo","Vessel":"Ship","Count":12}
+                {"timestamp":"2026-12-13T12:03:05Z","event":"LaunchSRV","SRVType":"mev_rhino","PlayerControlled":true}
+                """ + "\n"
+            );
+            await viewModel.RefreshAsync();
+            Assert.True(viewModel.Mining.HasShipCargoTracker);
+            Assert.Equal(12, viewModel.Mining.ShipCargoUsed);
+            Assert.Equal(512, viewModel.Mining.ShipCargoCapacity);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task GuardianSiteRecoversThroughJournalProjectionInUnPolicedSystemWithoutApproachEvent()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-main-guardian-unpoliced-{Guid.NewGuid():N}");
+        try
+        {
+            string journals = Path.Combine(root, "journals");
+            Directory.CreateDirectory(journals);
+            await File.WriteAllTextAsync(
+                Path.Combine(journals, "Journal.2026-12-13T120000.01.log"),
+                """
+                {"timestamp":"2026-12-13T12:00:00Z","event":"Fileheader","Odyssey":true,"gameversion":"4.5.0.0","build":"r1"}
+                {"timestamp":"2026-12-13T12:00:01Z","event":"Commander","Name":"Fenris","FID":"F123"}
+                {"timestamp":"2026-12-13T12:00:02Z","event":"LoadGame","Commander":"Fenris","FID":"F123","Odyssey":true}
+                {"timestamp":"2026-12-13T12:00:03Z","event":"Location","StarSystem":"Synuefe XR-H d11-102","SystemAddress":3515254557027,"StarPos":[1,2,3],"SystemSecurity":"$GALAXY_MAP_INFO_state_lawless;","SystemSecurity_Localised":"Un-Policed","SystemGovernment":"$government_Anarchy;","SystemGovernment_Localised":"Criminal","Body":"Synuefe XR-H d11-102 1 b","BodyID":13,"BodyType":"Planet"}
+                """ + "\n"
+            );
+            await File.WriteAllTextAsync(
+                Path.Combine(journals, StatusFileReader.FileName),
+                """{"timestamp":"2026-12-13T12:00:04Z","event":"Status","Flags":69206016,"Flags2":0,"Latitude":-46.576923,"Longitude":133.985107,"Heading":45,"Altitude":0,"BodyName":"Synuefe XR-H d11-102 1 b","PlanetRadius":1200000}"""
+            );
+            using MainWindowViewModel viewModel = MainWindowViewModelTestBuilder.Create(
+                journals,
+                builder =>
+                    builder.WithAppDataPaths(
+                        new AppDataPaths(
+                            Path.Combine(root, "config"),
+                            Path.Combine(root, "profile"),
+                            Path.Combine(root, "cache"),
+                            []
+                        )
+                    )
+            );
+
+            await viewModel.RefreshAsync();
+            Assert.NotNull(viewModel.Guardian.ActiveSite);
+            Assert.Equal("GR 1", viewModel.Guardian.ActiveSite.Reference?.DisplayId);
+            Assert.True(viewModel.Guardian.ShouldShowLiveSiteOverlay);
+            Assert.True(viewModel.Guardian.ShouldShowGuardianStatusOverlay);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
+        }
+    }
+
     [Theory]
     [InlineData(-91, 2)]
     [InlineData(91, 2)]
