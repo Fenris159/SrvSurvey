@@ -336,7 +336,7 @@ public sealed class GuardianCommanderSurveyStore(string dataDirectory)
 
     private static bool IsRuins(GuardianCommanderSiteSurvey survey)
     {
-        return survey.Name.StartsWith("$Ancient:#index=", StringComparison.Ordinal)
+        return survey.Name.StartsWith("$Ancient:#index=", StringComparison.OrdinalIgnoreCase)
             || survey.SiteType is "Alpha" or "Beta" or "Gamma";
     }
 

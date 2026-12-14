@@ -57,9 +57,6 @@ internal sealed class JournalUploadOutbox<T> : IDisposable
         this.contentIdentity = contentIdentity;
     }
 
-    /// <summary>Reports whether this provider has a storage directory on disk.</summary>
-    public bool HasStorageDirectory => Directory.Exists(folder);
-
     internal void EnableExpeditionRetention()
     {
         lock (sync)

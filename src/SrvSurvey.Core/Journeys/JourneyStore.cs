@@ -254,8 +254,9 @@ public sealed partial class JourneyStore(
         }
     }
 
-    internal async Task<(JourneyDocument Saved, bool UsedFastPath)> SaveLiveFastAsync(
+    internal async Task<(JourneyDocument Saved, bool UsedFastPath, object? Revision)> SaveLiveFastAsync(
         JourneyDocument candidate,
+        object? expectedRevision,
         Func<JourneyDocument, JourneyDocument> fallbackMerge,
         CancellationToken cancellationToken
     )
@@ -272,6 +273,8 @@ public sealed partial class JourneyStore(
                 .ConfigureAwait(false);
             if (
                 savedSnapshots.TryGetValue(fullPath, out SavedJourneySnapshot? cached)
+                // A different operation on this store may have refreshed the cache under the live processor.
+                && ReferenceEquals(cached.Revision, expectedRevision)
                 && GetCurrentProcessWriteSequence(fullPath) == cached.WriteSequence
                 && CaptureFileStamp(fullPath) is { } currentStamp
                 && currentStamp == cached.Stamp
@@ -281,8 +284,7 @@ public sealed partial class JourneyStore(
                 JourneyDocument normalizedCandidate = candidate with { RequiresMetadataUpgrade = false };
                 await WriteJourneyAsync(path, cached.Root, normalizedCandidate, cancellationToken)
                     .ConfigureAwait(false);
-                RecordSavedSnapshot(fullPath, cached.Root);
-                return (normalizedCandidate, true);
+                return (normalizedCandidate, true, RecordSavedSnapshot(fullPath, cached.Root));
             }
 
             JsonObjectReadResult read = await ReadObjectAsync(path, cancellationToken).ConfigureAwait(false);
@@ -301,8 +303,7 @@ public sealed partial class JourneyStore(
                 await WriteJourneyAsync(path, root, saved, cancellationToken).ConfigureAwait(false);
                 saved = saved with { RequiresMetadataUpgrade = false };
             }
-            RecordSavedSnapshot(fullPath, root);
-            return (saved, false);
+            return (saved, false, RecordSavedSnapshot(fullPath, root));
         }
         finally
         {
@@ -983,20 +984,26 @@ public sealed partial class JourneyStore(
     private static void RecordProcessWrite(string path) =>
         LatestProcessWriteSequences[Path.GetFullPath(path)] = Interlocked.Increment(ref nextProcessWriteSequence);
 
-    private void RecordSavedSnapshot(string path, JsonObject root)
+    private object? RecordSavedSnapshot(string path, JsonObject root)
     {
         string fullPath = Path.GetFullPath(path);
         if (CaptureFileStamp(fullPath) is { } stamp)
         {
-            savedSnapshots[fullPath] = new(stamp, GetCurrentProcessWriteSequence(fullPath), root);
+            var snapshot = new SavedJourneySnapshot(stamp, GetCurrentProcessWriteSequence(fullPath), root);
+            savedSnapshots[fullPath] = snapshot;
+            return snapshot.Revision;
         }
+        return null;
     }
 
     private void InvalidateSavedSnapshot(string path) => savedSnapshots.Remove(Path.GetFullPath(path));
 
     private readonly record struct JourneyFileStamp(long Length, long LastWriteTimeUtcTicks);
 
-    private sealed record SavedJourneySnapshot(JourneyFileStamp Stamp, long WriteSequence, JsonObject Root);
+    private sealed record SavedJourneySnapshot(JourneyFileStamp Stamp, long WriteSequence, JsonObject Root)
+    {
+        public object Revision { get; } = new();
+    }
 
     private sealed record ExistingVisit(int Index, JsonObject? Root, string? Identity);
 

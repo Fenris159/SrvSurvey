@@ -57,10 +57,15 @@ internal sealed class AuxiliaryZoomOverlayHost : IDisposable
 
         Window overlay = createWindow();
         OverlayThemeResources.Apply(overlay);
-        presentationSession.ConfigureAuxiliaryWindow(overlay, plotterName);
         overlay.Opened += OnWindowOpened;
         overlay.Closed += OnWindowClosed;
         zoomWindow = overlay;
+        // Registration synchronously raises window changes and can reenter Synchronize.
+        presentationSession.ConfigureAuxiliaryWindow(overlay, plotterName);
+        if (!ReferenceEquals(zoomWindow, overlay))
+        {
+            return;
+        }
         if (showOwnedByHost)
         {
             overlay.Show(mapWindow);

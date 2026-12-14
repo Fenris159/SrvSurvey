@@ -75,9 +75,9 @@ public sealed class GuardianSiteProximityEvaluator
             request.PreferIncompleteMarkers
         );
 
-        GuardianObelisk? currentObelisk = nearest
+        GuardianObelisk? currentObelisk = nearestSelectable
             is { Point.Type: GuardianPoiType.Obelisk, ActiveObelisk: not null, Distance: < CurrentObeliskDistance }
-            ? nearest.ActiveObelisk
+            ? nearestSelectable.ActiveObelisk
             : null;
         return new GuardianSiteProximitySnapshot(
             siteDistance,

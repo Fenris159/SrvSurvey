@@ -12,6 +12,32 @@ public sealed class GuardianCommanderSurveyStoreTests : IDisposable
     );
 
     [Fact]
+    public async Task UncataloguedRuinsKeepTheirIdentityAfterSaveAndReload()
+    {
+        var store = new GuardianCommanderSurveyStore(temporaryDirectory);
+        GuardianCommanderSiteSurvey survey = CreateSurvey() with
+        {
+            Name = "$ancient:#index=1;",
+            SiteType = "Unknown",
+            Survey = new GuardianSurveyData { SiteType = "Unknown" },
+        };
+
+        string path = await store.SaveAsync("F123", true, survey);
+        Assert.Equal("Synuefe XR-H d11-102 1 b-ruins-1.json", Path.GetFileName(path));
+        GuardianCommanderDataReadResult loaded = await new GuardianCommanderDataReader(temporaryDirectory).ReadAsync(
+            "F123",
+            true
+        );
+        var visits = GuardianSiteVisitCatalog.Merge(
+            new GuardianSiteCatalog([]),
+            loaded,
+            new GuardianPublishedSiteCatalog([]),
+            new GuardianSurveyCompletionCalculator(GuardianSiteTemplateCatalog.LoadEmbedded())
+        );
+        Assert.Equal(GuardianSiteKind.Ruins, Assert.Single(visits.Visits).Reference.Kind);
+    }
+
+    [Fact]
     public async Task SaveRoundTripsCompactLegacyContractAndUnknownFields()
     {
         var store = new GuardianCommanderSurveyStore(temporaryDirectory);

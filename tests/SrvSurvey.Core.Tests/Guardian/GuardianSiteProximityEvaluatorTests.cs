@@ -344,7 +344,7 @@ public sealed class GuardianSiteProximityEvaluatorTests
             )
         );
         Assert.Null(farIncomplete.NearestPoint);
-        Assert.Null(farIncomplete.CurrentObelisk);
+        Assert.Same(obelisk, farIncomplete.CurrentObelisk);
         Assert.Equal("p2", farIncomplete.NearestIncompletePoint?.Point.Name);
 
         GuardianSiteProximitySnapshot nearIncomplete = Assert.IsType<GuardianSiteProximitySnapshot>(

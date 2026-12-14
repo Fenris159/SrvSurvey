@@ -55,12 +55,9 @@ public sealed class UiSettingsDocumentStore
                 return;
             }
 
-            byte[] written = WriteObject(working);
-            FileStamp updatedStamp = ReadStamp(Path);
-            state.Document = JsonNode.Parse(written) as JsonObject ?? working;
-            state.Stamp = updatedStamp;
-            state.HasCache = updatedStamp.Exists;
-            state.WrittenByProcess = updatedStamp.Exists;
+            WriteObject(working);
+            // Another instance can replace the file as soon as the atomic move completes.
+            state.HasCache = false;
         }
     }
 
@@ -70,7 +67,6 @@ public sealed class UiSettingsDocumentStore
         if (!currentStamp.Exists)
         {
             state.HasCache = false;
-            state.WrittenByProcess = false;
             state.Document = [];
             hasValidDiskDocument = false;
             return state.Document;
@@ -79,10 +75,7 @@ public sealed class UiSettingsDocumentStore
         if (
             state.HasCache
             && state.Stamp == currentStamp
-            && (
-                state.WrittenByProcess
-                || DateTime.UtcNow.Ticks - currentStamp.LastWriteTimeUtcTicks >= RacyMtimeGuardTicks
-            )
+            && DateTime.UtcNow.Ticks - currentStamp.LastWriteTimeUtcTicks >= RacyMtimeGuardTicks
         )
         {
             hasValidDiskDocument = true;
@@ -96,7 +89,6 @@ public sealed class UiSettingsDocumentStore
                 state.Document = parsed;
                 state.Stamp = currentStamp;
                 state.HasCache = true;
-                state.WrittenByProcess = false;
                 hasValidDiskDocument = true;
                 return parsed;
             }
@@ -107,7 +99,6 @@ public sealed class UiSettingsDocumentStore
         }
 
         state.HasCache = false;
-        state.WrittenByProcess = false;
         state.Document = [];
         hasValidDiskDocument = false;
         return state.Document;
@@ -122,7 +113,7 @@ public sealed class UiSettingsDocumentStore
     }
 
     /// <summary>Replaces the settings document atomically and flushes it to disk when durability is requested.</summary>
-    private byte[] WriteObject(JsonObject root)
+    private void WriteObject(JsonObject root)
     {
         string directory =
             System.IO.Path.GetDirectoryName(Path)
@@ -153,7 +144,6 @@ public sealed class UiSettingsDocumentStore
             }
 
             File.Move(temporaryPath, Path, true);
-            return payload;
         }
         finally
         {
@@ -169,7 +159,6 @@ public sealed class UiSettingsDocumentStore
         public Lock Gate { get; } = new();
         public bool HasCache { get; set; }
         public FileStamp Stamp { get; set; }
-        public bool WrittenByProcess { get; set; }
         public JsonObject Document { get; set; } = [];
     }
 

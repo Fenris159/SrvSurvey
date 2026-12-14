@@ -258,7 +258,7 @@ public sealed class GuardianSiteVisitCatalog
 
     private static GuardianSiteKind GetSiteKind(GuardianCommanderSiteSurvey survey)
     {
-        return survey.Name.StartsWith("$Ancient:#index=", StringComparison.Ordinal)
+        return survey.Name.StartsWith("$Ancient:#index=", StringComparison.OrdinalIgnoreCase)
             ? GuardianSiteKind.Ruins
             : GuardianSiteKind.Structure;
     }
