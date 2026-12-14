@@ -21,7 +21,7 @@ public sealed class ExplorationPoiViewModel : WorkspaceObservable, IDisposable
     private CancellationTokenSource? requestCancellation;
     private CancellationTokenSource? referenceCancellation;
     private bool initialized;
-    private readonly AsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
     private bool autoShow;
     private bool externalEnabled;
     private bool loading;
@@ -64,11 +64,14 @@ public sealed class ExplorationPoiViewModel : WorkspaceObservable, IDisposable
         this.systemResolver = systemResolver ?? new SpanshStarSystemResolver();
         DescriptionPreview = new ExplorationPoiDescriptionViewModel(imageCache);
         autoShow = settings.LoadAutoShow();
-        refreshCommand = new AsyncCommand(() => LoadAsync(true), () => externalEnabled && !loading);
+        refreshCommand = new WorkspaceAsyncCommand(() => LoadAsync(true), () => externalEnabled && !loading);
         RefreshCommand = refreshCommand;
-        NewPoiCommand = new AsyncCommand(OpenNewPoiAsync, () => launcher is not null);
-        CopySystemCommand = new AsyncCommand(CopySystemAsync, () => selected is not null && clipboard is not null);
-        OpenSourceCommand = new AsyncCommand(
+        NewPoiCommand = new WorkspaceAsyncCommand(OpenNewPoiAsync, () => launcher is not null);
+        CopySystemCommand = new WorkspaceAsyncCommand(
+            CopySystemAsync,
+            () => selected is not null && clipboard is not null
+        );
+        OpenSourceCommand = new WorkspaceAsyncCommand(
             OpenSourceAsync,
             () => selected?.Poi.SourceUri is not null && launcher is not null
         );
@@ -298,7 +301,7 @@ public sealed class ExplorationPoiViewModel : WorkspaceObservable, IDisposable
             RefreshReference();
         }
 
-        refreshCommand.RaiseCanExecuteChanged();
+        refreshCommand.Refresh();
         if (enabled && !loading && currentSystem.Length > 0)
         {
             PendingLoad = LoadAsync(false);
@@ -360,7 +363,7 @@ public sealed class ExplorationPoiViewModel : WorkspaceObservable, IDisposable
         initialized = true;
         using var request = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         requestCancellation = request;
-        refreshCommand.RaiseCanExecuteChanged();
+        refreshCommand.Refresh();
         try
         {
             ExplorationPoiLoadResult result = await client.GetAsync(forceRefresh, request.Token);
@@ -389,7 +392,7 @@ public sealed class ExplorationPoiViewModel : WorkspaceObservable, IDisposable
         {
             loading = false;
             requestCancellation = null;
-            refreshCommand.RaiseCanExecuteChanged();
+            refreshCommand.Refresh();
         }
     }
 
@@ -621,9 +624,9 @@ public sealed class ExplorationPoiViewModel : WorkspaceObservable, IDisposable
     /// <summary>Updates command availability after selection or desktop action adapters change.</summary>
     private void RefreshCommands()
     {
-        ((AsyncCommand)CopySystemCommand).RaiseCanExecuteChanged();
-        ((AsyncCommand)OpenSourceCommand).RaiseCanExecuteChanged();
-        ((AsyncCommand)NewPoiCommand).RaiseCanExecuteChanged();
+        ((WorkspaceAsyncCommand)CopySystemCommand).Refresh();
+        ((WorkspaceAsyncCommand)OpenSourceCommand).Refresh();
+        ((WorkspaceAsyncCommand)NewPoiCommand).Refresh();
         ((WorkspaceCommand)SavePoiCommand).Refresh();
     }
 
@@ -645,39 +648,6 @@ public sealed class ExplorationPoiViewModel : WorkspaceObservable, IDisposable
         Catalog = OverlayEditorPreviewFactories.CreateExplorationPoiCatalog();
         ExplorationPoi poi = Catalog.Items[0];
         UpdateContext(poi.SystemName, poi.SystemAddress, poi.Position, null, []);
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool executing;
-        public event EventHandler? CanExecuteChanged;
-
-        /// <summary>Checks whether the asynchronous desktop action is available and idle.</summary>
-        public bool CanExecute(object? parameter) => !executing && canExecute();
-
-        /// <summary>Runs one asynchronous action while updating command availability through its completion.</summary>
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            executing = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                executing = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        /// <summary>Notifies command consumers after the action's availability changes.</summary>
-        public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
     }
 }
 

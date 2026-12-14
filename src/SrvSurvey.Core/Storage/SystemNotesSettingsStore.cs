@@ -3,17 +3,8 @@ using System.Text.Json.Nodes;
 
 namespace SrvSurvey.Core.Storage;
 
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Design",
-    "CA1001:Types that own disposable fields should be disposable",
-    Justification = "The store is application-scoped and its semaphore may still have in-flight waiters."
-)]
 public sealed class SystemNotesSettingsStore(string dataDirectory)
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new() { WriteIndented = true };
-
-    private readonly SemaphoreSlim saveLock = new(1, 1);
-
     public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetFullPath(dataDirectory), "settings.json");
 
     public SystemNotesSettingsLoadResult Load()
@@ -54,75 +45,26 @@ public sealed class SystemNotesSettingsStore(string dataDirectory)
         }
     }
 
-    public async Task SaveAlwaysOnTopAsync(bool alwaysOnTop, CancellationToken cancellationToken = default)
+    public Task SaveAlwaysOnTopAsync(bool alwaysOnTop, CancellationToken cancellationToken = default)
     {
-        await SaveSettingsAsync(root => root["systemNotesTopMost"] = alwaysOnTop, cancellationToken)
-            .ConfigureAwait(false);
+        return SettingsJsonFile.UpdateAsync(Path, root => root["systemNotesTopMost"] = alwaysOnTop, cancellationToken);
     }
 
-    public async Task SaveJourneyPreferencesAsync(
+    public Task SaveJourneyPreferencesAsync(
         bool alwaysOnTop,
         bool useGalacticTime,
         CancellationToken cancellationToken = default
     )
     {
-        await SaveSettingsAsync(
-                root =>
-                {
-                    root["viewJourneyTopMost"] = alwaysOnTop;
-                    root["viewJourneyGalacticTime"] = useGalacticTime;
-                },
-                cancellationToken
-            )
-            .ConfigureAwait(false);
-    }
-
-    private async Task SaveSettingsAsync(Action<JsonObject> update, CancellationToken cancellationToken)
-    {
-        await saveLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            JsonObject root;
-            if (File.Exists(Path))
+        return SettingsJsonFile.UpdateAsync(
+            Path,
+            root =>
             {
-                try
-                {
-                    await using var stream = new FileStream(
-                        Path,
-                        FileMode.Open,
-                        FileAccess.Read,
-                        FileShare.ReadWrite | FileShare.Delete,
-                        16 * 1024,
-                        FileOptions.Asynchronous | FileOptions.SequentialScan
-                    );
-                    root =
-                        await JsonNode.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false)
-                            as JsonObject
-                        ?? throw new InvalidDataException(
-                            "The settings file is malformed and was not overwritten: "
-                                + $"{Path} does not contain a JSON object."
-                        );
-                }
-                catch (JsonException exception)
-                {
-                    throw new InvalidDataException(
-                        "The settings file is malformed and was not overwritten: " + exception.Message,
-                        exception
-                    );
-                }
-            }
-            else
-            {
-                root = [];
-            }
-
-            update(root);
-            await WriteObjectAsync(root, cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            saveLock.Release();
-        }
+                root["viewJourneyTopMost"] = alwaysOnTop;
+                root["viewJourneyGalacticTime"] = useGalacticTime;
+            },
+            cancellationToken
+        );
     }
 
     public string? GetImagesDirectory(string systemName)
@@ -138,43 +80,6 @@ public sealed class SystemNotesSettingsStore(string dataDirectory)
             result.Snapshot.ScreenshotTargetFolder,
             SystemNoteStore.MakeSafeFileName(systemName)
         );
-    }
-
-    private async Task WriteObjectAsync(JsonObject root, CancellationToken cancellationToken)
-    {
-        string directory =
-            System.IO.Path.GetDirectoryName(Path)
-            ?? throw new InvalidOperationException($"The settings path has no parent directory: {Path}");
-        Directory.CreateDirectory(directory);
-        string temporaryPath = $"{Path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            await using (
-                var stream = new FileStream(
-                    temporaryPath,
-                    FileMode.CreateNew,
-                    FileAccess.Write,
-                    FileShare.None,
-                    16 * 1024,
-                    FileOptions.Asynchronous
-                )
-            )
-            {
-                await JsonSerializer
-                    .SerializeAsync(stream, root, SerializerOptions, cancellationToken)
-                    .ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            File.Move(temporaryPath, Path, true);
-        }
-        finally
-        {
-            if (File.Exists(temporaryPath))
-            {
-                File.Delete(temporaryPath);
-            }
-        }
     }
 
     private static bool? GetBoolean(JsonObject root, string propertyName)

@@ -48,12 +48,12 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
     private readonly Func<GuardianAerialAltitudes> aerialAltitudeProvider;
     private readonly Func<string?> screenshotTargetFolderProvider;
     private readonly IStarSystemResolver systemResolver;
-    private readonly AsyncCommand refreshCommand;
-    private readonly AsyncCommand toggleCurrentObeliskScannedCommand;
-    private readonly AsyncCommand prepareShareBundleCommand;
-    private readonly AsyncCommand lookupOriginCommand;
-    private readonly AsyncCommand clearOriginCommand;
-    private readonly AsyncCommand openSelectedSurveyCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand toggleCurrentObeliskScannedCommand;
+    private readonly WorkspaceAsyncCommand prepareShareBundleCommand;
+    private readonly WorkspaceAsyncCommand lookupOriginCommand;
+    private readonly WorkspaceAsyncCommand clearOriginCommand;
+    private readonly WorkspaceAsyncCommand openSelectedSurveyCommand;
     private GuardianLiveSiteState liveSiteState;
     private GuardianCommanderDataReadResult commanderData = GuardianCommanderDataReadResult.Empty;
     private GuardianSiteVisitCatalog visits;
@@ -209,25 +209,37 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         ];
         statusMessage =
             "Reference data loaded. Commander visits will appear " + "after a journal profile is available.";
-        refreshCommand = new AsyncCommand(RefreshAsync, () => !IsBusy);
-        toggleCurrentObeliskScannedCommand = new AsyncCommand(
+        refreshCommand = new WorkspaceAsyncCommand(RefreshAsync, () => !IsBusy, preventReentrancy: false);
+        toggleCurrentObeliskScannedCommand = new WorkspaceAsyncCommand(
             ToggleCurrentObeliskScannedAsync,
-            () => CurrentObelisk is not null && activeFrontierId is not null
+            () => CurrentObelisk is not null && activeFrontierId is not null,
+            preventReentrancy: false
         );
-        prepareShareBundleCommand = new AsyncCommand(
+        prepareShareBundleCommand = new WorkspaceAsyncCommand(
             PrepareShareBundleAsync,
-            () => activeFrontierId is not null && !isPreparingShareBundle
+            () => activeFrontierId is not null && !isPreparingShareBundle,
+            preventReentrancy: false
         );
-        lookupOriginCommand = new AsyncCommand(
+        lookupOriginCommand = new WorkspaceAsyncCommand(
             LookupOriginAsync,
-            () => !IsOriginLookupBusy && !string.IsNullOrWhiteSpace(OriginSystemName)
+            () => !IsOriginLookupBusy && !string.IsNullOrWhiteSpace(OriginSystemName),
+            preventReentrancy: false
         );
-        clearOriginCommand = new AsyncCommand(ClearCustomOriginAsync, () => HasCustomOrigin);
-        openSelectedSurveyCommand = new AsyncCommand(
+        clearOriginCommand = new WorkspaceAsyncCommand(
+            ClearCustomOriginAsync,
+            () => HasCustomOrigin,
+            preventReentrancy: false
+        );
+        openSelectedSurveyCommand = new WorkspaceAsyncCommand(
             OpenSelectedSurveyAsync,
-            () => SelectedSite?.Reference.Kind is GuardianSiteKind.Ruins or GuardianSiteKind.Structure
+            () => SelectedSite?.Reference.Kind is GuardianSiteKind.Ruins or GuardianSiteKind.Structure,
+            preventReentrancy: false
         );
-        var openShareWorkspaceCommand = new AsyncCommand(OpenShareWorkspaceAsync, () => true);
+        var openShareWorkspaceCommand = new WorkspaceAsyncCommand(
+            OpenShareWorkspaceAsync,
+            () => true,
+            preventReentrancy: false
+        );
         RefreshCommand = refreshCommand;
         ToggleCurrentObeliskScannedCommand = toggleCurrentObeliskScannedCommand;
         PrepareShareBundleCommand = prepareShareBundleCommand;
@@ -235,7 +247,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         ClearOriginCommand = clearOriginCommand;
         OpenSelectedSurveyCommand = openSelectedSurveyCommand;
         OpenShareWorkspaceCommand = openShareWorkspaceCommand;
-        SortSitesCommand = new ParameterCommand(SortSites);
+        SortSitesCommand = new WorkspaceParameterCommand(SortSites);
         ApplyFilters();
     }
 
@@ -860,7 +872,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
                 OnPropertyChanged(nameof(SelectedCanonnUri));
                 OnPropertyChanged(nameof(SelectedSpanshUri));
                 OnPropertyChanged(nameof(SelectedEdsmUri));
-                openSelectedSurveyCommand.RaiseCanExecuteChanged();
+                openSelectedSurveyCommand.Refresh();
                 UpdateMapProjection();
                 UpdateSurveyEditor();
                 UpdateProximity();
@@ -1564,7 +1576,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         {
             if (SetField(ref originSystemName, value))
             {
-                lookupOriginCommand.RaiseCanExecuteChanged();
+                lookupOriginCommand.Refresh();
             }
         }
     }
@@ -1578,7 +1590,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         {
             if (SetField(ref isOriginLookupBusy, value))
             {
-                lookupOriginCommand.RaiseCanExecuteChanged();
+                lookupOriginCommand.Refresh();
                 OnPropertyChanged(nameof(OriginLookupButtonText));
             }
         }
@@ -1599,7 +1611,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         {
             if (SetField(ref isBusy, value))
             {
-                refreshCommand.RaiseCanExecuteChanged();
+                refreshCommand.Refresh();
                 OnPropertyChanged(nameof(RefreshButtonText));
             }
         }
@@ -1700,7 +1712,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
             OriginSystemName = match.Name;
             OnPropertyChanged(nameof(HasCustomOrigin));
             OnPropertyChanged(nameof(OriginStatus));
-            clearOriginCommand.RaiseCanExecuteChanged();
+            clearOriginCommand.Refresh();
             OriginLookupStatus = $"Using {match.Name} {match.Position} as the distance origin.";
             ApplyFilters();
         }
@@ -1721,7 +1733,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         OriginSystemName = string.Empty;
         OnPropertyChanged(nameof(HasCustomOrigin));
         OnPropertyChanged(nameof(OriginStatus));
-        clearOriginCommand.RaiseCanExecuteChanged();
+        clearOriginCommand.Refresh();
         OriginLookupStatus = "Custom origin cleared. Distances now use Sol.";
         ApplyFilters();
         return Task.CompletedTask;
@@ -1881,7 +1893,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         ShareArchivePath = null;
         ShareSiteNames = [];
         ShareStatusMessage = "Prepare a bundle to find commander survey data not present in the published catalog.";
-        prepareShareBundleCommand.RaiseCanExecuteChanged();
+        prepareShareBundleCommand.Refresh();
         await RefreshAsync(cancellationToken);
     }
 
@@ -2215,7 +2227,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
     {
         activeFrontierId = null;
         StatusMessage = error;
-        toggleCurrentObeliskScannedCommand.RaiseCanExecuteChanged();
+        toggleCurrentObeliskScannedCommand.Refresh();
     }
 
     public Task CopySystemNameAsync()
@@ -3421,7 +3433,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         }
 
         isPreparingShareBundle = true;
-        prepareShareBundleCommand.RaiseCanExecuteChanged();
+        prepareShareBundleCommand.Refresh();
         OnPropertyChanged(nameof(ShareButtonText));
         try
         {
@@ -3456,7 +3468,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         finally
         {
             isPreparingShareBundle = false;
-            prepareShareBundleCommand.RaiseCanExecuteChanged();
+            prepareShareBundleCommand.Refresh();
             OnPropertyChanged(nameof(ShareButtonText));
         }
     }
@@ -3982,7 +3994,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         OnPropertyChanged(nameof(CurrentRamTahLogs));
         OnPropertyChanged(nameof(HasCurrentRamTahLogs));
         OnPropertyChanged(nameof(CurrentRamTahTitle));
-        toggleCurrentObeliskScannedCommand.RaiseCanExecuteChanged();
+        toggleCurrentObeliskScannedCommand.Refresh();
     }
 
     private void NotifyGuardianStatusPanelChanged()
@@ -5226,42 +5238,6 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private sealed class ParameterCommand(Action<object?> execute) : ICommand
-    {
-        // Never raises: CanExecute is always true for sort commands.
-        public event EventHandler? CanExecuteChanged = delegate { };
-
-        public bool CanExecute(object? parameter) => true;
-
-        public void Execute(object? parameter)
-        {
-            execute(parameter);
-        }
     }
 }
 

@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Guardian;
 
@@ -27,7 +28,6 @@ public sealed class GuardianCommanderBeaconStore(string dataDirectory) : IDispos
     private static readonly SearchValues<char> InvalidFileNameCharacters = SearchValues.Create(
         CrossPlatformInvalidFileNameCharacters
     );
-    private static readonly JsonSerializerOptions SerializerOptions = new() { WriteIndented = true };
     private readonly SemaphoreSlim saveLock = new(1, 1);
     private readonly string dataDirectory = Path.GetFullPath(dataDirectory);
     private bool disposed;
@@ -150,41 +150,9 @@ public sealed class GuardianCommanderBeaconStore(string dataDirectory) : IDispos
         }
     }
 
-    private static async Task WriteAtomicAsync(string path, JsonObject root, CancellationToken cancellationToken)
+    private static Task WriteAtomicAsync(string path, JsonObject root, CancellationToken cancellationToken)
     {
-        string folder =
-            Path.GetDirectoryName(path)
-            ?? throw new InvalidOperationException("The Guardian beacon path has no parent folder.");
-        Directory.CreateDirectory(folder);
-        string temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            await using (
-                var stream = new FileStream(
-                    temporaryPath,
-                    FileMode.CreateNew,
-                    FileAccess.Write,
-                    FileShare.None,
-                    16 * 1024,
-                    FileOptions.Asynchronous
-                )
-            )
-            {
-                await JsonSerializer
-                    .SerializeAsync(stream, root, SerializerOptions, cancellationToken)
-                    .ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            File.Move(temporaryPath, path, true);
-        }
-        finally
-        {
-            if (File.Exists(temporaryPath))
-            {
-                File.Delete(temporaryPath);
-            }
-        }
+        return AtomicFileWriter.WriteJsonAsync(path, root, StorageJsonOptions.Indented, cancellationToken);
     }
 
     private static void TryArchiveCorruptFile(string path)

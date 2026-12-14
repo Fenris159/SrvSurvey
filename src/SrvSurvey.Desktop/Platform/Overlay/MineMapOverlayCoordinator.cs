@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
@@ -6,139 +5,142 @@ using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
-public sealed class MineMapOverlayCoordinator : IDisposable
+public sealed class MineMapOverlayCoordinator : PassiveOverlayCoordinatorBase
 {
     private readonly MineMapViewModel mineMap;
     private readonly HostedOverlayWindow hostedWindow;
     private readonly HostedOverlayWindow referenceWindow;
     private readonly HostedOverlayWindow surveyGuideWindow;
-    private readonly IOverlayPlatformService zoomPlatform;
+    private readonly AuxiliaryZoomOverlayHost zoomHost;
     private readonly IOverlayPlatformService alignmentPlatform;
     private readonly IGameWindowTracker alignmentGameWindowTracker;
     private readonly OverlayPresentationSession presentationSession;
     private readonly OverlayDispatcherTimer timer;
-    private MineMapZoomOverlayWindow? zoomWindow;
     private SurfaceMiningAlignmentOverlayWindow? alignmentWindow;
     private DateTimeOffset? surveyGuideCompletionStartedAt;
-    private bool zoomUnavailable;
     private bool alignmentUnavailable;
-    private bool suppressed;
-    private bool disposed;
+    private bool timerRunning;
 
     public MineMapOverlayCoordinator(MineMapViewModel mineMap, OverlayPresentationSession presentationSession)
     {
         this.mineMap = mineMap ?? throw new ArgumentNullException(nameof(mineMap));
         ArgumentNullException.ThrowIfNull(presentationSession);
         this.presentationSession = presentationSession;
-        zoomPlatform = presentationSession.CreatePlatformService();
         alignmentPlatform = presentationSession.CreatePlatformService();
         alignmentGameWindowTracker = presentationSession.CreateGameWindowTracker();
-        hostedWindow = presentationSession.HostPassiveWindow(
+        hostedWindow = HostWindow(
+            presentationSession,
             new PassiveOverlayWindowDefinition(
                 "PlotMineMap",
                 _ => new MineMapOverlayWindow(mineMap),
                 (gameBounds, windowSize) => OverlayWindowPlacement.MiddleLeft(gameBounds, windowSize)
-            )
+            ),
+            forwardVisibility: true
         );
-        referenceWindow = presentationSession.HostPassiveWindow(
+        zoomHost = new AuxiliaryZoomOverlayHost(
+            presentationSession,
+            hostedWindow,
+            "PlotMineMap",
+            () => new MineMapZoomOverlayWindow(mineMap),
+            PositionZoomWindow,
+            showOwnedByHost: true
+        );
+        referenceWindow = HostWindow(
+            presentationSession,
             new PassiveOverlayWindowDefinition(
                 "PlotMiningReference",
                 _ => new MiningReferenceOverlayWindow(mineMap),
                 (gameBounds, windowSize) => OverlayWindowPlacement.TopRight(gameBounds, windowSize)
             )
         );
-        surveyGuideWindow = presentationSession.HostPassiveWindow(
+        surveyGuideWindow = HostWindow(
+            presentationSession,
             new PassiveOverlayWindowDefinition(
                 "PlotSurfaceMiningSurvey",
                 _ => new SurfaceMiningSurveyOverlayWindow(mineMap),
                 (gameBounds, windowSize) => OverlayWindowPlacement.TopCenter(gameBounds, windowSize, margin: 8)
             )
         );
-        hostedWindow.VisibilityChanged += OnHostedWindowVisibilityChanged;
-        mineMap.PropertyChanged += OnMineMapPropertyChanged;
+        ObserveProperties(
+            mineMap,
+            static name =>
+                name
+                    is null
+                        or nameof(MineMapViewModel.ShouldShowOverlay)
+                        or nameof(MineMapViewModel.ShouldShowMiningReference)
+                        or nameof(MineMapViewModel.ShouldShowAlignmentHelper)
+                        or nameof(MineMapViewModel.ShouldShowSurveyGuideOverlay)
+                        or nameof(MineMapViewModel.IsSurveyGuideComplete)
+                        or nameof(MineMapViewModel.SurveyGuideTitle)
+        );
         timer = new OverlayDispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         timer.Tick += OnTimerTick;
-        timer.Start();
-        Synchronize();
+        SynchronizeIntent();
     }
 
     public bool IsVisible => hostedWindow.IsVisible;
 
-    public void SetSuppressed(bool value)
+    protected override void OnDisposing()
     {
-        if (disposed || suppressed == value)
-        {
-            return;
-        }
-
-        suppressed = value;
-        Synchronize();
-    }
-
-    public void Dispose()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        disposed = true;
+        timerRunning = false;
         timer.Stop();
         timer.Tick -= OnTimerTick;
-        mineMap.PropertyChanged -= OnMineMapPropertyChanged;
-        hostedWindow.VisibilityChanged -= OnHostedWindowVisibilityChanged;
-        CloseZoomWindow();
+        zoomHost.Dispose();
         CloseAlignmentWindow();
-        hostedWindow.Dispose();
-        referenceWindow.Dispose();
-        surveyGuideWindow.Dispose();
-        zoomPlatform.Dispose();
         alignmentGameWindowTracker.Dispose();
         alignmentPlatform.Dispose();
     }
 
-    private void OnMineMapPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    protected override void SynchronizeIntentCore()
     {
-        if (
-            eventArgs.PropertyName
-            is null
-                or nameof(MineMapViewModel.ShouldShowOverlay)
-                or nameof(MineMapViewModel.ShouldShowMiningReference)
-                or nameof(MineMapViewModel.ShouldShowAlignmentHelper)
-                or nameof(MineMapViewModel.ShouldShowSurveyGuideOverlay)
-                or nameof(MineMapViewModel.IsSurveyGuideComplete)
-                or nameof(MineMapViewModel.SurveyGuideTitle)
-        )
-        {
-            Synchronize();
-        }
-    }
-
-    private void Synchronize()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        hostedWindow.Reconcile(!suppressed && mineMap.ShouldShowOverlay);
-        referenceWindow.Reconcile(!suppressed && mineMap.ShouldShowMiningReference);
-        SynchronizeZoomWindow();
+        hostedWindow.Reconcile(!IsSuppressed && mineMap.ShouldShowOverlay);
+        referenceWindow.Reconcile(!IsSuppressed && mineMap.ShouldShowMiningReference);
+        zoomHost.Synchronize();
         SynchronizeAlignmentWindow();
         SynchronizeSurveyGuideWindow();
+        UpdateTimerState();
     }
 
-    private void OnHostedWindowVisibilityChanged(object? sender, EventArgs eventArgs)
+    protected override void OnHostedVisibilityChanged(object? sender, EventArgs eventArgs)
     {
-        SynchronizeZoomWindow();
+        zoomHost.Synchronize();
+        UpdateTimerState();
     }
 
     private void OnTimerTick(object? sender, EventArgs eventArgs)
     {
         mineMap.ExpireSurveyGuideFeedback(DateTimeOffset.UtcNow);
-        SynchronizeZoomWindow();
+        zoomHost.Synchronize();
         SynchronizeAlignmentWindow();
         SynchronizeSurveyGuideWindow();
+        UpdateTimerState();
+    }
+
+    private bool ShouldRunTimer() =>
+        !IsDisposed
+        && (
+            hostedWindow.IsVisible
+            || (!IsSuppressed && (mineMap.ShouldShowAlignmentHelper || mineMap.ShouldShowSurveyGuideOverlay))
+            || mineMap.IsSurveyGuideComplete
+        );
+
+    private void UpdateTimerState()
+    {
+        bool shouldRun = ShouldRunTimer();
+        if (shouldRun == timerRunning)
+        {
+            return;
+        }
+
+        timerRunning = shouldRun;
+        if (shouldRun)
+        {
+            timer.Start();
+        }
+        else
+        {
+            timer.Stop();
+        }
     }
 
     private void SynchronizeSurveyGuideWindow()
@@ -158,7 +160,7 @@ public sealed class MineMapOverlayCoordinator : IDisposable
             surveyGuideCompletionStartedAt = null;
         }
 
-        surveyGuideWindow.Reconcile(!disposed && !suppressed && mineMap.ShouldShowSurveyGuideOverlay);
+        surveyGuideWindow.Reconcile(!IsDisposed && !IsSuppressed && mineMap.ShouldShowSurveyGuideOverlay);
     }
 
     internal static bool IsSurveyGuideReminderExpired(DateTimeOffset startedAt, DateTimeOffset now) =>
@@ -167,9 +169,9 @@ public sealed class MineMapOverlayCoordinator : IDisposable
     private void SynchronizeAlignmentWindow()
     {
         if (
-            disposed
+            IsDisposed
             || presentationSession.UsesOffscreenVrPresentation
-            || suppressed
+            || IsSuppressed
             || !mineMap.ShouldShowAlignmentHelper
             || alignmentUnavailable
         )
@@ -265,64 +267,6 @@ public sealed class MineMapOverlayCoordinator : IDisposable
         );
     }
 
-    private void SynchronizeZoomWindow()
-    {
-        if (
-            disposed
-            || presentationSession.UsesOffscreenVrPresentation
-            || !hostedWindow.IsVisible
-            || hostedWindow.CurrentWindow is not { } mapWindow
-            || zoomUnavailable
-        )
-        {
-            CloseZoomWindow();
-            return;
-        }
-
-        if (zoomWindow is not null)
-        {
-            PositionZoomWindow(zoomWindow, mapWindow);
-            return;
-        }
-
-        var overlay = new MineMapZoomOverlayWindow(mineMap);
-        OverlayThemeResources.Apply(overlay);
-        presentationSession.ConfigureAuxiliaryWindow(overlay, "PlotMineMap");
-        overlay.Opened += OnZoomWindowOpened;
-        overlay.Closed += OnZoomWindowClosed;
-        zoomWindow = overlay;
-        overlay.Show(mapWindow);
-    }
-
-    private void OnZoomWindowOpened(object? sender, EventArgs eventArgs)
-    {
-        if (
-            sender is not MineMapZoomOverlayWindow opened
-            || !ReferenceEquals(zoomWindow, opened)
-            || hostedWindow.CurrentWindow is not { } mapWindow
-        )
-        {
-            return;
-        }
-
-        PositionZoomWindow(opened, mapWindow);
-        OverlayPreparationResult preparation = zoomPlatform.PreparePassiveWindow(opened);
-        OverlayInteractionResult interaction = zoomPlatform.SetInteractive(opened, interactive: true);
-        if (!preparation.IsClickThrough || !interaction.IsPrepared || !interaction.IsInteractive)
-        {
-            zoomUnavailable = true;
-            CloseZoomWindow();
-        }
-    }
-
-    private void OnZoomWindowClosed(object? sender, EventArgs eventArgs)
-    {
-        if (sender is MineMapZoomOverlayWindow closed && ReferenceEquals(zoomWindow, closed))
-        {
-            zoomWindow = null;
-        }
-    }
-
     private static void PositionZoomWindow(Window controls, Window mapWindow)
     {
         Screen? screen = mapWindow.Screens.ScreenFromWindow(mapWindow) ?? mapWindow.Screens.Primary;
@@ -345,20 +289,6 @@ public sealed class MineMapOverlayCoordinator : IDisposable
         {
             controls.Position = position;
         }
-    }
-
-    private void CloseZoomWindow()
-    {
-        MineMapZoomOverlayWindow? closing = zoomWindow;
-        if (closing is null)
-        {
-            return;
-        }
-
-        zoomWindow = null;
-        closing.Opened -= OnZoomWindowOpened;
-        closing.Closed -= OnZoomWindowClosed;
-        closing.Close();
     }
 
     private void CloseAlignmentWindow()

@@ -98,7 +98,7 @@ internal sealed partial class JourneyWorkspaceSession
                 {
                     StartStatus = "Choose the visit where your journey began.";
                 }
-                beginJourneyCommand.RaiseCanExecuteChanged();
+                beginJourneyCommand.Refresh();
             }
         }
     }
@@ -189,7 +189,7 @@ internal sealed partial class JourneyWorkspaceSession
             {
                 cancelStartVisitSearch = null;
                 startVisitBusy = null;
-                beginJourneyCommand.RaiseCanExecuteChanged();
+                beginJourneyCommand.Refresh();
             }
         }
     }

@@ -75,12 +75,11 @@ public sealed class InaraPublisher : IInaraPublisher
     private readonly SemaphoreSlim lifecycleGate = new(1, 1);
     private readonly Lock sendStateSync = new();
     private readonly Lock stopSync = new();
+    private readonly ActiveSendCoordinator<InaraPublicationResult> activeSend;
     private readonly CancellationTokenSource lifetimeCancellation = new();
     private JournalSessionState publicationState = new();
     private InaraSession? session;
-    private Task<InaraPublicationResult>? activeSendTask;
     private Task<InaraPublicationResult>? stopTask;
-    private CancellationTokenSource? activeSendCancellation;
     private string? authorizedApiKey;
     private long authorizationGeneration;
     private DateTimeOffset? nextSendAt;
@@ -118,6 +117,11 @@ public sealed class InaraPublisher : IInaraPublisher
                 this.log
             );
         successfulUploads = new UploadSuccessLogAggregator(() => this.timeProvider.GetUtcNow());
+        activeSend = new ActiveSendCoordinator<InaraPublicationResult>(
+            sendStateSync,
+            InaraPublicationResult.Empty,
+            Combine
+        );
         if (httpClient is null)
         {
             this.httpClient = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false })
@@ -148,7 +152,7 @@ public sealed class InaraPublisher : IInaraPublisher
             if (restricting)
             {
                 privacyCancellationRequested = true;
-                activeSendCancellation?.Cancel();
+                activeSend.ActiveCancellationLocked?.Cancel();
             }
             else
             {
@@ -206,7 +210,7 @@ public sealed class InaraPublisher : IInaraPublisher
         bool publicationAuthorized = PreparePublicationAuthorization(options);
         if (outbox is not null && storageGeneration != authorizationGeneration)
         {
-            await WaitForActiveSendAsync(cancellationToken).ConfigureAwait(false);
+            await activeSend.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
         if (publicationAuthorized && !RestoreUploads(options))
         {
@@ -222,7 +226,7 @@ public sealed class InaraPublisher : IInaraPublisher
             )
             .ConfigureAwait(false);
 
-        InaraPublicationResult completed = TakeCompletedSendResult();
+        InaraPublicationResult completed = activeSend.TakeCompleted();
         warnings.AddRange(completed.Warnings);
         MaybeStartBackgroundSend(update);
         var current = new InaraPublicationResult(
@@ -328,7 +332,7 @@ public sealed class InaraPublisher : IInaraPublisher
             update.AllowPublishing && update.JournalEvents.Any(item => item.EventName is "Shutdown" or "Docked");
         if (forceFlush || IsSendDue())
         {
-            _ = TryStartBackgroundSend(force: forceFlush, out _, out _);
+            _ = TryStartBackgroundSend(force: forceFlush, out _);
         }
     }
 
@@ -564,18 +568,17 @@ public sealed class InaraPublisher : IInaraPublisher
 
     private async Task<InaraPublicationResult> FlushCoreAsync(CancellationToken cancellationToken)
     {
-        InaraPublicationResult completed = TakeCompletedSendResult();
-        Task<InaraPublicationResult>? active;
+        InaraPublicationResult completed = activeSend.TakeCompleted();
+        bool hasActive;
         lock (sendStateSync)
         {
-            active = activeSendTask;
+            hasActive = activeSend.HasActiveLocked;
         }
 
-        if (active is null)
+        if (!hasActive)
         {
-            Task<InaraPublicationResult>? started;
             DateTimeOffset? waitUntil;
-            while (!TryStartBackgroundSend(force: true, out started, out waitUntil))
+            while (!TryStartBackgroundSend(force: true, out waitUntil))
             {
                 if (stopping || waitUntil is not { } deadline)
                 {
@@ -584,23 +587,9 @@ public sealed class InaraPublisher : IInaraPublisher
 
                 await WaitUntilAsync(deadline, cancellationToken).ConfigureAwait(false);
             }
-
-            active = started;
         }
 
-        InaraPublicationResult sent = await active.WaitAsync(cancellationToken).ConfigureAwait(false);
-        CancellationTokenSource? completedCancellation = null;
-        lock (sendStateSync)
-        {
-            if (ReferenceEquals(activeSendTask, active))
-            {
-                activeSendTask = null;
-                completedCancellation = activeSendCancellation;
-                activeSendCancellation = null;
-            }
-        }
-        completedCancellation?.Dispose();
-
+        InaraPublicationResult sent = await activeSend.WaitAsync(cancellationToken).ConfigureAwait(false);
         return Combine(completed, sent);
     }
 
@@ -637,27 +626,7 @@ public sealed class InaraPublisher : IInaraPublisher
         queue.TakeAll();
         if (discardRetainedReports)
         {
-            ClearRetainedUploads(account);
-        }
-    }
-
-    /// <summary>Clears one attributable account on explicit removal while preserving other commanders' queues.</summary>
-    private void ClearRetainedUploads(string? account)
-    {
-        if (outbox is null || account is null)
-        {
-            return;
-        }
-        try
-        {
-            if (outbox.TryOpen(account, out _))
-            {
-                outbox.Clear();
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            log("Inara could not clear this account's retained uploads: " + exception.Message);
+            UploadPublisherHelpers.ClearRetainedAccount(outbox, account, log, "Inara");
         }
     }
 
@@ -679,7 +648,7 @@ public sealed class InaraPublisher : IInaraPublisher
                 ClearPublicationAuthorization();
                 queue.TakeAll();
                 await lifetimeCancellation.CancelAsync().ConfigureAwait(false);
-                DisposeActiveSendCancellation();
+                activeSend.Dispose();
                 if (ownsHttpClient)
                 {
                     httpClient.Dispose();
@@ -693,18 +662,6 @@ public sealed class InaraPublisher : IInaraPublisher
                 lifecycleGate.Release();
             }
         }
-    }
-
-    private void DisposeActiveSendCancellation()
-    {
-        CancellationTokenSource? cancellation;
-        lock (sendStateSync)
-        {
-            cancellation = activeSendCancellation;
-            activeSendCancellation = null;
-        }
-
-        cancellation?.Dispose();
     }
 
     public void Dispose()
@@ -731,60 +688,15 @@ public sealed class InaraPublisher : IInaraPublisher
         return CanPrepareUpload(apiKey, isLive, isBeta) && !inMulticrew;
     }
 
-    internal static bool IsBetaVersion(string? gameVersion)
-    {
-        return !string.IsNullOrWhiteSpace(gameVersion)
-            && (
-                gameVersion.Contains("beta", StringComparison.OrdinalIgnoreCase)
-                || gameVersion.Contains("alpha", StringComparison.OrdinalIgnoreCase)
-            );
-    }
+    internal static bool IsBetaVersion(string? gameVersion) => UploadPublisherHelpers.IsBetaVersion(gameVersion);
 
-    internal static bool IsLiveVersion(string? gameVersion, bool isOdyssey)
-    {
-        if (isOdyssey)
-        {
-            return true;
-        }
-
-        if (string.IsNullOrWhiteSpace(gameVersion))
-        {
-            return false;
-        }
-
-        string numeric = new string(
-            gameVersion.TakeWhile(character => char.IsDigit(character) || character == '.').ToArray()
-        );
-        return Version.TryParse(numeric.TrimEnd('.'), out Version? version) && version.Major >= 4;
-    }
+    internal static bool IsLiveVersion(string? gameVersion, bool isOdyssey) =>
+        UploadPublisherHelpers.IsLiveVersion(gameVersion, isOdyssey);
 
     /// <summary>Rejects declared journal identities that do not match the active commander session.</summary>
-    private bool JournalIdentityMatchesSession(JObject entry)
-    {
-        if (session is null)
-        {
-            return false;
-        }
-
-        string? eventName = entry.Value<string>(EventKey);
-        string? commander = eventName switch
-        {
-            "Commander" => entry.Value<string>("Name"),
-            "LoadGame" => entry.Value<string>("Commander"),
-            _ => null,
-        };
-        string? frontierId = eventName is "Commander" or "LoadGame" ? entry.Value<string>("FID") : null;
-        if (
-            !string.IsNullOrWhiteSpace(commander)
-            && !string.Equals(commander.Trim(), session.Commander, StringComparison.OrdinalIgnoreCase)
-        )
-        {
-            return false;
-        }
-
-        return string.IsNullOrWhiteSpace(frontierId)
-            || string.Equals(frontierId.Trim(), session.FrontierId, StringComparison.OrdinalIgnoreCase);
-    }
+    private bool JournalIdentityMatchesSession(JObject entry) =>
+        session is not null
+        && UploadPublisherHelpers.JournalIdentityMatchesSession(entry, session.Commander, session.FrontierId);
 
     private void ApplyPublicationState(JournalEventEnvelope journalEvent, JObject entry)
     {
@@ -822,7 +734,7 @@ public sealed class InaraPublisher : IInaraPublisher
     {
         lock (sendStateSync)
         {
-            return activeSendTask is null && nextSendAt is { } deadline && timeProvider.GetUtcNow() >= deadline;
+            return !activeSend.HasActiveLocked && nextSendAt is { } deadline && timeProvider.GetUtcNow() >= deadline;
         }
     }
 
@@ -842,7 +754,7 @@ public sealed class InaraPublisher : IInaraPublisher
             authorizationChanged = true;
             authorizedApiKey = normalizedApiKey;
             authorizationGeneration++;
-            cancellation = activeSendCancellation;
+            cancellation = activeSend.ActiveCancellationLocked;
             if (!canPrepare)
             {
                 nextSendAt = null;
@@ -861,7 +773,7 @@ public sealed class InaraPublisher : IInaraPublisher
             authorizedApiKey = null;
             authorizationGeneration++;
             nextSendAt = null;
-            cancellation = activeSendCancellation;
+            cancellation = activeSend.ActiveCancellationLocked;
         }
 
         cancellation?.Cancel();
@@ -893,19 +805,14 @@ public sealed class InaraPublisher : IInaraPublisher
             : DateTimeOffset.MaxValue;
 
     /// <summary>Starts one authorized batch within the provider rate limit and current retry deadline.</summary>
-    private bool TryStartBackgroundSend(
-        bool force,
-        out Task<InaraPublicationResult> sendTask,
-        out DateTimeOffset? rateLimitedUntil
-    )
+    private bool TryStartBackgroundSend(bool force, out DateTimeOffset? rateLimitedUntil)
     {
         lock (sendStateSync)
         {
-            sendTask = activeSendTask!;
             rateLimitedUntil = null;
-            if (disposed || activeSendTask is not null)
+            if (disposed || activeSend.HasActiveLocked)
             {
-                return sendTask is not null;
+                return activeSend.HasActiveLocked;
             }
 
             if (!HasReleasableEvents())
@@ -940,13 +847,10 @@ public sealed class InaraPublisher : IInaraPublisher
 
             long generation = authorizationGeneration;
             privacyCancellationRequested = false;
-            activeSendCancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCancellation.Token);
-            CancellationTokenSource sendCancellation = activeSendCancellation;
-            activeSendTask = Task.Run(
-                () => SendPendingAsync(sendSession, apiKey, generation, sendCancellation.Token),
-                CancellationToken.None
+            activeSend.StartLocked(
+                token => SendPendingAsync(sendSession, apiKey, generation, token),
+                lifetimeCancellation.Token
             );
-            sendTask = activeSendTask;
             return true;
         }
     }
@@ -970,67 +874,6 @@ public sealed class InaraPublisher : IInaraPublisher
         return true;
     }
 
-    private InaraPublicationResult TakeCompletedSendResult()
-    {
-        Task<InaraPublicationResult>? completed;
-        CancellationTokenSource? completedCancellation;
-        lock (sendStateSync)
-        {
-            if (activeSendTask?.IsCompleted != true)
-            {
-                return InaraPublicationResult.Empty;
-            }
-
-            completed = activeSendTask;
-            activeSendTask = null;
-            completedCancellation = activeSendCancellation;
-            activeSendCancellation = null;
-        }
-
-        try
-        {
-            return completed.GetAwaiter().GetResult();
-        }
-        catch (OperationCanceledException)
-        {
-            return InaraPublicationResult.Empty;
-        }
-        finally
-        {
-            completedCancellation?.Dispose();
-        }
-    }
-
-    private async Task<InaraPublicationResult> WaitForActiveSendAsync(CancellationToken cancellationToken)
-    {
-        InaraPublicationResult completed = TakeCompletedSendResult();
-        Task<InaraPublicationResult>? active;
-        lock (sendStateSync)
-        {
-            active = activeSendTask;
-        }
-
-        if (active is null)
-        {
-            return completed;
-        }
-
-        InaraPublicationResult sent = await active.WaitAsync(cancellationToken).ConfigureAwait(false);
-        CancellationTokenSource? completedCancellation = null;
-        lock (sendStateSync)
-        {
-            if (ReferenceEquals(activeSendTask, active))
-            {
-                activeSendTask = null;
-                completedCancellation = activeSendCancellation;
-                activeSendCancellation = null;
-            }
-        }
-
-        completedCancellation?.Dispose();
-        return Combine(completed, sent);
-    }
-
     /// <summary>Captures final session updates and flushes authorized work before a session transition or shutdown.</summary>
     private async Task<InaraPublicationResult> FinalizeCurrentSessionAsync(CancellationToken cancellationToken)
     {
@@ -1039,7 +882,7 @@ public sealed class InaraPublisher : IInaraPublisher
             return InaraPublicationResult.Empty;
         }
 
-        InaraPublicationResult completed = await WaitForActiveSendAsync(cancellationToken).ConfigureAwait(false);
+        InaraPublicationResult completed = await activeSend.WaitAsync(cancellationToken).ConfigureAwait(false);
         string? apiKey;
         lock (sendStateSync)
         {
@@ -1230,14 +1073,14 @@ public sealed class InaraPublisher : IInaraPublisher
         CancellationToken cancellationToken
     )
     {
-        string reason = SafeStatusText(attempt.Redact(response.ReasonPhrase ?? string.Empty));
+        string reason = UploadPublisherHelpers.SafeStatusText(attempt.Redact(response.ReasonPhrase ?? string.Empty));
         if (IsTransient((int)response.StatusCode, reason))
         {
             return DeferBatch(
                 batch,
                 warnings,
                 $"Inara upload was deferred after HTTP {(int)response.StatusCode} ({reason}); {batch.Count} event(s) were retained.",
-                GetRetryAfter(response.Headers.RetryAfter)
+                UploadPublisherHelpers.GetRetryAfter(response.Headers.RetryAfter, timeProvider.GetUtcNow())
             );
         }
 
@@ -1249,7 +1092,9 @@ public sealed class InaraPublisher : IInaraPublisher
         }
 
         attempt.Stage = "reading response";
-        string body = await ReadBoundedTextAsync(response.Content, cancellationToken).ConfigureAwait(false);
+        string body = await BoundedHttpContent
+            .ReadStringAsync(response.Content, MaximumResponseBytes, "Inara response", cancellationToken)
+            .ConfigureAwait(false);
         attempt.Stage = "parsing response";
         return ProcessInaraResponseBody(body, batch, warnings, attempt);
     }
@@ -1387,10 +1232,9 @@ public sealed class InaraPublisher : IInaraPublisher
                 return;
             }
 
-            int exponent = Math.Min(Math.Max(consecutiveTransientFailures - 1, 0), 4);
             DateTimeOffset now = timeProvider.GetUtcNow();
             TimeSpan delay = transientFailure
-                ? TimeSpan.FromTicks(SendInterval.Ticks * (1L << exponent))
+                ? UploadPublisherHelpers.ComputeBackoffDelay(SendInterval, consecutiveTransientFailures)
                 : TimeSpan.Zero;
             if (!transientFailure && queue.HasOnlyInventoryReplaceKeys())
             {
@@ -1537,14 +1381,13 @@ public sealed class InaraPublisher : IInaraPublisher
             }
         }
 
-        int accepted = statuses.Count(item => IsSuccess(item.Status));
-        foreach (InaraEventStatus item in statuses.Where(status => IsSuccess(status.Status)))
-        {
-            InaraEvent acceptedEvent = batch[item.Index].Event;
-            RecordAcceptedEvent(acceptedEvent);
-        }
+        InaraEvent[] acceptedEvents = statuses
+            .Where(status => IsSuccess(status.Status))
+            .Select(item => batch[item.Index].Event)
+            .ToArray();
+        RecordAcceptedEvents(acceptedEvents);
 
-        return CreateSendResult(accepted, warnings);
+        return CreateSendResult(acceptedEvents.Length, warnings);
     }
 
     private static InaraEventStatus ReadEventStatus(
@@ -1584,18 +1427,21 @@ public sealed class InaraPublisher : IInaraPublisher
     {
         if (token is null or { Type: JTokenType.Null })
         {
-            return new InaraStatusText(SafeStatusText(null), true);
+            return new InaraStatusText(UploadPublisherHelpers.SafeStatusText(null), true);
         }
 
         if (token is JValue { Type: JTokenType.String, Value: string text })
         {
-            return new InaraStatusText(SafeStatusText(attempt.Redact(text)), string.IsNullOrWhiteSpace(text));
+            return new InaraStatusText(
+                UploadPublisherHelpers.SafeStatusText(attempt.Redact(text)),
+                string.IsNullOrWhiteSpace(text)
+            );
         }
 
         warnings.Add(
             $"Inara response field {field} expected String or Null; received {token.Type}. Optional status text was ignored."
         );
-        return new InaraStatusText(SafeStatusText(null), true);
+        return new InaraStatusText(UploadPublisherHelpers.SafeStatusText(null), true);
     }
 
     private static InvalidDataException InvalidResponseField(string field, string expected, JToken? token)
@@ -1628,16 +1474,18 @@ public sealed class InaraPublisher : IInaraPublisher
             $"stage={Stage}; http={HttpStatusCode?.ToString(CultureInfo.InvariantCulture) ?? "unavailable"}";
     }
 
-    private void RecordAcceptedEvent(InaraEvent acceptedEvent)
+    private void RecordAcceptedEvents(InaraEvent[] acceptedEvents)
     {
-        if (acceptedEventLog is null)
+        if (acceptedEventLog is null || acceptedEvents.Length == 0)
         {
             return;
         }
 
         try
         {
-            acceptedEventLog.Record(acceptedEvent.Name, acceptedEvent.Timestamp, SummarizeAcceptedEvent(acceptedEvent));
+            acceptedEventLog.RecordRange(
+                acceptedEvents.Select(item => (item.Name, item.Timestamp, SummarizeAcceptedEvent(item)))
+            );
         }
         catch
         {
@@ -1648,26 +1496,24 @@ public sealed class InaraPublisher : IInaraPublisher
 
     private InaraPublicationResult CreateSendResult(int accepted, IReadOnlyList<string> warnings)
     {
-        if (accepted > 0 && successfulUploads.Record(accepted) is { } completedCount)
+        if (
+            UploadPublisherHelpers.TryFormatSuccessWindow(
+                successfulUploads,
+                accepted,
+                "Inara",
+                "Inara event",
+                "Inara events"
+            ) is
+            { } summary
+        )
         {
-            string eventLabel = completedCount == 1 ? "Inara event" : "Inara events";
-            WriteLog($"Inara uploaded {completedCount:N0} {eventLabel} in the previous 15-minute activity window.");
+            WriteLog(summary);
         }
 
         return new InaraPublicationResult(0, accepted, queue.Count, [], warnings);
     }
 
-    private void WriteLog(string message)
-    {
-        try
-        {
-            log(message);
-        }
-        catch
-        {
-            // Diagnostics must never interrupt journal publication.
-        }
-    }
+    private void WriteLog(string message) => UploadPublisherHelpers.SafeLog(log, message);
 
     private static string? SummarizeAcceptedEvent(InaraEvent acceptedEvent)
     {
@@ -1685,37 +1531,6 @@ public sealed class InaraPublisher : IInaraPublisher
         {
             return authorizedApiKey is null ? 0 : queue.Count + activeBatchCount;
         }
-    }
-
-    private TimeSpan? GetRetryAfter(RetryConditionHeaderValue? retryAfter)
-    {
-        if (retryAfter?.Delta is { } delta)
-        {
-            return delta > TimeSpan.Zero ? delta : TimeSpan.Zero;
-        }
-
-        if (retryAfter?.Date is not { } date)
-        {
-            return null;
-        }
-
-        TimeSpan delay = date - timeProvider.GetUtcNow();
-        return delay > TimeSpan.Zero ? delay : TimeSpan.Zero;
-    }
-
-    private static string SafeStatusText(string? value)
-    {
-        const int maximumLength = 300;
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return "no status text supplied";
-        }
-
-        string normalized = string.Join(
-            " ",
-            value.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        );
-        return normalized.Length <= maximumLength ? normalized : $"{normalized[..maximumLength]}...";
     }
 
     /// <summary>Adds eligible cargo, materials, and backpack snapshots from the current monitor update.</summary>
@@ -1820,7 +1635,7 @@ public sealed class InaraPublisher : IInaraPublisher
 
     private static bool IsTransient(int statusCode, string? statusText = null)
     {
-        if (statusCode is 408 or 429 or >= 500)
+        if (UploadPublisherHelpers.IsTransientHttpStatus(statusCode))
         {
             return true;
         }
@@ -1838,35 +1653,6 @@ public sealed class InaraPublisher : IInaraPublisher
     private static bool IsSuccess(int statusCode)
     {
         return statusCode is >= 200 and <= 299;
-    }
-
-    private static async Task<string> ReadBoundedTextAsync(HttpContent content, CancellationToken cancellationToken)
-    {
-        if (content.Headers.ContentLength is > MaximumResponseBytes)
-        {
-            throw new InvalidDataException($"Inara response exceeded {MaximumResponseBytes:N0} bytes.");
-        }
-
-        await using Stream input = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        using var output = new MemoryStream();
-        byte[] buffer = new byte[16 * 1024];
-        while (true)
-        {
-            int read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
-            if (read == 0)
-            {
-                break;
-            }
-
-            if (output.Length + read > MaximumResponseBytes)
-            {
-                throw new InvalidDataException($"Inara response exceeded {MaximumResponseBytes:N0} bytes.");
-            }
-
-            await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-        }
-
-        return Encoding.UTF8.GetString(output.ToArray());
     }
 
     /// <summary>

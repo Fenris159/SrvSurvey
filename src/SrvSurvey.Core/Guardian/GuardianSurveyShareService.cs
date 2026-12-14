@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Guardian;
 
@@ -110,7 +111,7 @@ public sealed class GuardianSurveyShareService
         CancellationToken cancellationToken = default
     )
     {
-        ValidateFrontierId(frontierId);
+        StoragePathGuard.ValidateFrontierId(frontierId);
         ArgumentNullException.ThrowIfNull(commanderData);
         string sourceRoot = Path.Combine(dataDirectory, "guardian", frontierId, isOdyssey ? string.Empty : "legacy");
         sourceRoot = Path.GetFullPath(sourceRoot);
@@ -286,19 +287,6 @@ public sealed class GuardianSurveyShareService
         }
 
         return $"{survey.BodyName} #{survey.Index}";
-    }
-
-    private static void ValidateFrontierId(string frontierId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(frontierId);
-        if (
-            frontierId is "." or ".."
-            || !string.Equals(Path.GetFileName(frontierId), frontierId, StringComparison.Ordinal)
-            || frontierId.IndexOfAny([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]) >= 0
-        )
-        {
-            throw new ArgumentException("The Frontier ID must be a folder name, not a path.", nameof(frontierId));
-        }
     }
 }
 

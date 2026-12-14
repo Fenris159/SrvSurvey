@@ -16,15 +16,30 @@ public sealed class DiscordCarrierDiagnostics(Action<string>? log)
 
     public void Write(string stage, string details, Guid? sendId = null)
     {
+        if (log is null)
+        {
+            return;
+        }
+
         try
         {
             string correlation = sendId is { } id ? $" send={id:N}" : "";
-            log?.Invoke($"[Discord carrier]{correlation} {stage}; {details}");
+            log($"[Discord carrier]{correlation} {stage}; {details}");
         }
         catch (Exception)
         {
             // Optional diagnostics must never interrupt announcement delivery.
         }
+    }
+
+    public void Write(string stage, Func<string> details, Guid? sendId = null)
+    {
+        if (log is null)
+        {
+            return;
+        }
+
+        Write(stage, details(), sendId);
     }
 
     public static string Fingerprint(string value) => Fingerprint(Encoding.UTF8.GetBytes(value));

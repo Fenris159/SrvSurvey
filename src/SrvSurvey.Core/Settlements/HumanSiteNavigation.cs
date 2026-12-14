@@ -21,12 +21,16 @@ public sealed class HumanSiteNavigation(HumanSiteTemplateCatalog templates)
         ArgumentNullException.ThrowIfNull(site);
         ValidateRadius(bodyRadius);
         SurfaceCoordinate location = AdjustForVehicle(observedLocation, observerHeading, bodyRadius, vehicle);
+        var siteLocation = new SurfaceCoordinate(site.Location.Latitude, site.Location.Longitude);
+        double observerDistance = SurfaceNavigation.GetDistance(siteLocation, location, bodyRadius);
+        double observerBearing = SurfaceNavigation.GetBearing(siteLocation, location);
+        const double maximumPadDistanceSquared = MaximumPadDistance * MaximumPadDistance;
         IEnumerable<HumanSiteTemplate> candidates = templates
             .ForEconomy(site.Economy)
             .Where(template =>
                 site.AvailablePads.Total == 0 || HumanSiteLandingPads.From(template) == site.AvailablePads
             );
-        foreach (HumanSiteTemplate? template in candidates)
+        foreach (HumanSiteTemplate template in candidates)
         {
             if (targetPad > template.LandingPads.Count)
             {
@@ -43,16 +47,22 @@ public sealed class HumanSiteNavigation(HumanSiteTemplateCatalog templates)
 
                 HumanSiteLandingPad pad = template.LandingPads[index];
                 double siteHeading = SurfaceNavigation.NormalizeDegrees(observerHeading - pad.Rotation);
-                HumanSiteMapPoint offset = GetSiteOffset(
-                    new SurfaceCoordinate(site.Location.Latitude, site.Location.Longitude),
-                    location,
-                    bodyRadius,
-                    siteHeading
+                double relativeBearing = DegreesToRadians(
+                    SurfaceNavigation.NormalizeDegrees(observerBearing - siteHeading)
                 );
-                double distance = GetDistance(offset, pad.Offset);
-                if (distance < MaximumPadDistance)
+                (double sin, double cos) = Math.SinCos(relativeBearing);
+                double dx = (sin * observerDistance) - pad.Offset.X;
+                double dy = (cos * observerDistance) - pad.Offset.Y;
+                double distanceSquared = (dx * dx) + (dy * dy);
+                if (distanceSquared < maximumPadDistanceSquared)
                 {
-                    return new HumanSiteGeometrySolution(template.SubType, template, siteHeading, padNumber, distance);
+                    return new HumanSiteGeometrySolution(
+                        template.SubType,
+                        template,
+                        siteHeading,
+                        padNumber,
+                        Math.Sqrt(distanceSquared)
+                    );
                 }
             }
         }
@@ -71,7 +81,8 @@ public sealed class HumanSiteNavigation(HumanSiteTemplateCatalog templates)
         double distance = SurfaceNavigation.GetDistance(site, current, bodyRadius);
         double bearing = SurfaceNavigation.GetBearing(site, current);
         double relativeBearing = DegreesToRadians(SurfaceNavigation.NormalizeDegrees(bearing - siteHeading));
-        return new HumanSiteMapPoint(Math.Sin(relativeBearing) * distance, Math.Cos(relativeBearing) * distance);
+        (double sin, double cos) = Math.SinCos(relativeBearing);
+        return new HumanSiteMapPoint(sin * distance, cos * distance);
     }
 
     public static SurfaceCoordinate GetSurfaceLocation(
@@ -121,15 +132,15 @@ public sealed class HumanSiteNavigation(HumanSiteTemplateCatalog templates)
         double bearingRadians = DegreesToRadians(bearing);
         double latitude = DegreesToRadians(origin.Latitude);
         double longitude = DegreesToRadians(origin.Longitude);
-        double destinationLatitude = Math.Asin(
-            (Math.Sin(latitude) * Math.Cos(angularDistance))
-                + (Math.Cos(latitude) * Math.Sin(angularDistance) * Math.Cos(bearingRadians))
-        );
+        (double sinLatitude, double cosLatitude) = Math.SinCos(latitude);
+        (double sinAngular, double cosAngular) = Math.SinCos(angularDistance);
+        (double sinBearing, double cosBearing) = Math.SinCos(bearingRadians);
+        double destinationLatitude = Math.Asin((sinLatitude * cosAngular) + (cosLatitude * sinAngular * cosBearing));
         double destinationLongitude =
             longitude
             + Math.Atan2(
-                Math.Sin(bearingRadians) * Math.Sin(angularDistance) * Math.Cos(latitude),
-                Math.Cos(angularDistance) - (Math.Sin(latitude) * Math.Sin(destinationLatitude))
+                sinBearing * sinAngular * cosLatitude,
+                cosAngular - (sinLatitude * Math.Sin(destinationLatitude))
             );
         double normalizedLongitude = ((RadiansToDegrees(destinationLongitude) + 540) % 360) - 180;
         return new SurfaceCoordinate(RadiansToDegrees(destinationLatitude), normalizedLongitude);
@@ -144,15 +155,8 @@ public sealed class HumanSiteNavigation(HumanSiteTemplateCatalog templates)
         }
 
         double angle = RadiansToDegrees(Math.Atan2(point.X, point.Y));
-        double radians = DegreesToRadians(angle + rotation);
-        return new HumanSiteMapPoint(Math.Sin(radians) * distance, Math.Cos(radians) * distance);
-    }
-
-    private static double GetDistance(HumanSiteMapPoint left, HumanSiteMapPoint right)
-    {
-        double x = left.X - right.X;
-        double y = left.Y - right.Y;
-        return Math.Sqrt((x * x) + (y * y));
+        (double sin, double cos) = Math.SinCos(DegreesToRadians(angle + rotation));
+        return new HumanSiteMapPoint(sin * distance, cos * distance);
     }
 
     private static void ValidateRadius(double bodyRadius)

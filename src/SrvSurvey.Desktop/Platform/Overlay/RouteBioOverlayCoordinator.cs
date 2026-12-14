@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
@@ -6,19 +5,18 @@ using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
-public sealed class RouteBioOverlayCoordinator : IDisposable
+public sealed class RouteBioOverlayCoordinator : PassiveOverlayCoordinatorBase
 {
     private readonly RouteWorkspaceViewModel route;
     private readonly RouteBioOverlayViewModel viewModel;
     private readonly HostedOverlayWindow hostedWindow;
-    private bool isSuppressed;
-    private bool disposed;
 
     public RouteBioOverlayCoordinator(RouteWorkspaceViewModel route, OverlayPresentationSession presentationSession)
     {
         this.route = route ?? throw new ArgumentNullException(nameof(route));
         ArgumentNullException.ThrowIfNull(presentationSession);
-        hostedWindow = presentationSession.HostPassiveWindow(
+        hostedWindow = HostWindow(
+            presentationSession,
             new PassiveOverlayWindowDefinition(
                 "PlotRouteBio",
                 _ => CreateWindow(),
@@ -26,69 +24,29 @@ public sealed class RouteBioOverlayCoordinator : IDisposable
                 ApplyPreparation
             )
             {
-                Tick = SynchronizeIntent,
                 Placement = PlaceWithinVisibleBounds,
             }
         );
         viewModel = new RouteBioOverlayViewModel(route, hostedWindow.Capabilities);
-        route.PropertyChanged += OnRoutePropertyChanged;
+        RegisterCleanup(viewModel.Dispose);
+        ObserveProperties(
+            route,
+            static name =>
+                name
+                    is nameof(RouteWorkspaceViewModel.ShouldShowRouteBioOverlay)
+                        or nameof(RouteWorkspaceViewModel.CurrentBioTargets)
+        );
         SynchronizeIntent();
     }
 
     public bool IsVisible => hostedWindow.IsVisible;
 
-    public void SetSuppressed(bool value)
-    {
-        if (disposed || value == isSuppressed)
-        {
-            return;
-        }
-
-        isSuppressed = value;
-        SynchronizeIntent();
-    }
-
-    public void Dispose()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        disposed = true;
-        route.PropertyChanged -= OnRoutePropertyChanged;
-        hostedWindow.Dispose();
-        viewModel.Dispose();
-    }
-
-    private void OnRoutePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-    {
-        if (
-            eventArgs.PropertyName
-            is nameof(RouteWorkspaceViewModel.ShouldShowRouteBioOverlay)
-                or nameof(RouteWorkspaceViewModel.CurrentBioTargets)
-        )
-        {
-            SynchronizeIntent();
-        }
-    }
-
-    private void SynchronizeIntent()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        hostedWindow.Reconcile(!isSuppressed && route.ShouldShowRouteBioOverlay);
-    }
+    protected override void SynchronizeIntentCore() =>
+        hostedWindow.Reconcile(!IsSuppressed && route.ShouldShowRouteBioOverlay);
 
     private RouteBioOverlayWindow CreateWindow() => new(viewModel);
 
-    private void ApplyPreparation(OverlayPreparationResult preparation)
-    {
-        viewModel.ApplyPreparation(preparation);
-    }
+    private void ApplyPreparation(OverlayPreparationResult preparation) => viewModel.ApplyPreparation(preparation);
 
     /// <summary>Measures the route panel and retains safe bottom clearance during content growth.</summary>
     private static PixelPoint PlaceWithinVisibleBounds(HostedOverlayPlacement placement)

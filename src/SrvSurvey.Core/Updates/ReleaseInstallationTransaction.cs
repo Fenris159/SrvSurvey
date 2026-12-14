@@ -161,7 +161,7 @@ public sealed class ReleaseInstallationPreparer : IReleaseInstallationPreparer
         }
         catch (UnauthorizedAccessException) when (OperatingSystem.IsWindows())
         {
-            TryDeleteDirectory(candidateDirectory);
+            UpdateFileHelpers.TryDeleteDirectory(candidateDirectory);
             if (Directory.Exists(candidateDirectory) || File.Exists(candidateDirectory))
             {
                 throw;
@@ -171,7 +171,7 @@ public sealed class ReleaseInstallationPreparer : IReleaseInstallationPreparer
         }
         catch
         {
-            TryDeleteDirectory(candidateDirectory);
+            UpdateFileHelpers.TryDeleteDirectory(candidateDirectory);
             throw;
         }
 
@@ -197,7 +197,7 @@ public sealed class ReleaseInstallationPreparer : IReleaseInstallationPreparer
         }
         catch
         {
-            TryDeleteDirectory(candidateDirectory);
+            UpdateFileHelpers.TryDeleteDirectory(candidateDirectory);
             throw;
         }
     }
@@ -208,7 +208,7 @@ public sealed class ReleaseInstallationPreparer : IReleaseInstallationPreparer
     )
     {
         ArgumentNullException.ThrowIfNull(preparation);
-        await Task.Run(() => TryDeleteDirectory(preparation.CandidateDirectory), cancellationToken)
+        await Task.Run(() => UpdateFileHelpers.TryDeleteDirectory(preparation.CandidateDirectory), cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -241,8 +241,9 @@ public sealed class ReleaseInstallationPreparer : IReleaseInstallationPreparer
                 throw new InvalidDataException("The installation is too large to update safely.");
             }
 
-            await using FileStream stream = OpenRead(file.FullPath);
-            byte[] fileHash = await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false);
+            byte[] fileHash = await UpdateFileHelpers
+                .ComputeSha256BytesAsync(file.FullPath, cancellationToken)
+                .ConfigureAwait(false);
             FileSnapshot after = file.RefreshSnapshot();
             if (before != after)
             {
@@ -275,7 +276,7 @@ public sealed class ReleaseInstallationPreparer : IReleaseInstallationPreparer
             cancellationToken.ThrowIfCancellationRequested();
             string target = ResolveChild(destination, file.RelativePath);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            await using FileStream input = OpenRead(file.FullPath);
+            await using FileStream input = UpdateFileHelpers.OpenSequentialRead(file.FullPath);
             await using var output = new FileStream(
                 target,
                 FileMode.CreateNew,
@@ -379,18 +380,6 @@ public sealed class ReleaseInstallationPreparer : IReleaseInstallationPreparer
         return child;
     }
 
-    private static FileStream OpenRead(string path)
-    {
-        return new FileStream(
-            path,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.Read,
-            128 * 1024,
-            FileOptions.Asynchronous | FileOptions.SequentialScan
-        );
-    }
-
     private static void AppendInt32(IncrementalHash hash, int value)
     {
         Span<byte> bytes = stackalloc byte[sizeof(int)];
@@ -403,21 +392,6 @@ public sealed class ReleaseInstallationPreparer : IReleaseInstallationPreparer
         Span<byte> bytes = stackalloc byte[sizeof(long)];
         BinaryPrimitives.WriteInt64LittleEndian(bytes, value);
         hash.AppendData(bytes);
-    }
-
-    internal static void TryDeleteDirectory(string path)
-    {
-        try
-        {
-            if (Directory.Exists(path))
-            {
-                Directory.Delete(path, recursive: true);
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // Cleanup is best effort; retained files support recovery diagnostics.
-        }
     }
 
     private sealed record FingerprintFile(string FullPath, string RelativePath)
@@ -630,7 +604,7 @@ public sealed class ReleaseInstallationTransaction
             }
             catch
             {
-                ReleaseInstallationPreparer.TryDeleteDirectory(preparation.CandidateDirectory);
+                UpdateFileHelpers.TryDeleteDirectory(preparation.CandidateDirectory);
                 throw;
             }
         }

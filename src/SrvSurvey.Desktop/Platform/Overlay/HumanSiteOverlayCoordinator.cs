@@ -1,22 +1,20 @@
-using System.ComponentModel;
 using Avalonia;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
-public sealed class HumanSiteOverlayCoordinator : IDisposable
+public sealed class HumanSiteOverlayCoordinator : PassiveOverlayCoordinatorBase
 {
     private readonly HumanSiteViewModel humanSite;
     private readonly HumanSiteOverlayViewModel viewModel;
     private readonly HostedOverlayWindow hostedWindow;
-    private bool isSuppressed;
-    private bool disposed;
 
     public HumanSiteOverlayCoordinator(HumanSiteViewModel humanSite, OverlayPresentationSession presentationSession)
     {
         this.humanSite = humanSite ?? throw new ArgumentNullException(nameof(humanSite));
         ArgumentNullException.ThrowIfNull(presentationSession);
-        hostedWindow = presentationSession.HostPassiveWindow(
+        hostedWindow = HostWindow(
+            presentationSession,
             new PassiveOverlayWindowDefinition(
                 "PlotHumanSite",
                 _ => CreateWindow(),
@@ -24,13 +22,20 @@ public sealed class HumanSiteOverlayCoordinator : IDisposable
                 ApplyPreparation
             )
             {
-                Tick = SynchronizeIntent,
                 Placement = SizeAndPlace,
-            }
+            },
+            forwardVisibility: true
         );
         viewModel = new HumanSiteOverlayViewModel(humanSite, hostedWindow.Capabilities);
-        hostedWindow.VisibilityChanged += OnHostedVisibilityChanged;
-        humanSite.PropertyChanged += OnHumanSitePropertyChanged;
+        ObserveProperties(
+            humanSite,
+            static name =>
+                name
+                    is nameof(HumanSiteViewModel.ShouldShow)
+                        or nameof(HumanSiteViewModel.IsHuge)
+                        or nameof(HumanSiteViewModel.PreferredWidth)
+                        or nameof(HumanSiteViewModel.PreferredHeight)
+        );
         SynchronizeIntent();
     }
 
@@ -38,20 +43,9 @@ public sealed class HumanSiteOverlayCoordinator : IDisposable
 
     public bool IsVisible => hostedWindow.IsVisible;
 
-    public void SetSuppressed(bool value)
-    {
-        if (disposed || isSuppressed == value)
-        {
-            return;
-        }
-
-        isSuppressed = value;
-        SynchronizeIntent();
-    }
-
     public bool AdjustZoom(bool zoomIn)
     {
-        if (disposed || !IsVisible)
+        if (IsDisposed || !IsVisible)
         {
             return false;
         }
@@ -62,7 +56,7 @@ public sealed class HumanSiteOverlayCoordinator : IDisposable
 
     public bool ResetZoom()
     {
-        if (disposed || !IsVisible)
+        if (IsDisposed || !IsVisible)
         {
             return false;
         }
@@ -73,7 +67,7 @@ public sealed class HumanSiteOverlayCoordinator : IDisposable
 
     public bool ToggleHuge()
     {
-        if (disposed || !IsVisible)
+        if (IsDisposed || !IsVisible)
         {
             return false;
         }
@@ -83,49 +77,14 @@ public sealed class HumanSiteOverlayCoordinator : IDisposable
         return true;
     }
 
-    public void Dispose()
-    {
-        if (disposed)
-        {
-            return;
-        }
+    protected override void SynchronizeIntentCore() => hostedWindow.Reconcile(!IsSuppressed && humanSite.ShouldShow);
 
-        disposed = true;
-        humanSite.PropertyChanged -= OnHumanSitePropertyChanged;
-        hostedWindow.VisibilityChanged -= OnHostedVisibilityChanged;
-        hostedWindow.Dispose();
-    }
-
-    private void OnHumanSitePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-    {
-        if (
-            eventArgs.PropertyName
-            is nameof(HumanSiteViewModel.ShouldShow)
-                or nameof(HumanSiteViewModel.IsHuge)
-                or nameof(HumanSiteViewModel.PreferredWidth)
-                or nameof(HumanSiteViewModel.PreferredHeight)
-        )
-        {
-            SynchronizeIntent();
-        }
-    }
-
-    private void SynchronizeIntent()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        hostedWindow.Reconcile(!isSuppressed && humanSite.ShouldShow);
-    }
+    protected override void OnHostedVisibilityChanged(object? sender, EventArgs eventArgs) =>
+        VisibilityChanged?.Invoke(this, EventArgs.Empty);
 
     private HumanSiteOverlayWindow CreateWindow() => new(viewModel);
 
-    private void ApplyPreparation(OverlayPreparationResult preparation)
-    {
-        viewModel.ApplyPreparation(preparation);
-    }
+    private void ApplyPreparation(OverlayPreparationResult preparation) => viewModel.ApplyPreparation(preparation);
 
     private PixelPoint SizeAndPlace(HostedOverlayPlacement placement)
     {
@@ -136,10 +95,5 @@ public sealed class HumanSiteOverlayCoordinator : IDisposable
             humanSite.IsHuge ? gameBounds.Height * 0.9 / scaling : humanSite.PreferredHeight
         );
         return placement.GetPosition(placement.PrepareSize());
-    }
-
-    private void OnHostedVisibilityChanged(object? sender, EventArgs eventArgs)
-    {
-        VisibilityChanged?.Invoke(this, EventArgs.Empty);
     }
 }

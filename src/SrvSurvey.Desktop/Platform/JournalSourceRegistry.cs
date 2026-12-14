@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Security.Cryptography;
@@ -9,9 +10,15 @@ namespace SrvSurvey.Desktop.Platform;
 /// <summary>Verifies that concurrent SrvSurvey commanders bind to distinct physical journal folders.</summary>
 internal sealed class JournalSourceRegistry(string dataDirectory) : IDisposable
 {
+    private const int MaxResolvedDirectoryCacheEntries = 64;
+    private static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase
+        : StringComparer.Ordinal;
+    private static readonly ConcurrentDictionary<string, string> ResolvedDirectoryCache = new(PathComparer);
     private readonly string directory = Path.Combine(dataDirectory, nameof(JournalSourceRegistry));
     private readonly string fileName = Guid.NewGuid().ToString("N") + ".json";
     private SourceRecord? current;
+    private string? boundJournalDirectory;
     private FileStream? lease;
 
     /// <summary>Publishes only the current journal binding; no journal contents or credentials leave this local registry.</summary>
@@ -24,9 +31,24 @@ internal sealed class JournalSourceRegistry(string dataDirectory) : IDisposable
         }
         try
         {
-            string source = ResolveDirectory(Path.GetDirectoryName(Path.GetFullPath(journalPath))!);
-            if (current is { } existing && existing.FrontierId == frontierId && existing.Directory == source)
+            string rawDirectory = Path.GetDirectoryName(Path.GetFullPath(journalPath))!;
+            if (
+                current is { } existing
+                && existing.FrontierId == frontierId
+                && boundJournalDirectory is not null
+                && PathComparer.Equals(boundJournalDirectory, rawDirectory)
+            )
             {
+                return true;
+            }
+            string source = ResolveDirectory(rawDirectory);
+            if (
+                current is { } currentRecord
+                && currentRecord.FrontierId == frontierId
+                && currentRecord.Directory == source
+            )
+            {
+                boundJournalDirectory = rawDirectory;
                 return true;
             }
             using var process = Process.GetCurrentProcess();
@@ -38,6 +60,7 @@ internal sealed class JournalSourceRegistry(string dataDirectory) : IDisposable
             JsonSerializer.Serialize(lease, record);
             lease.Flush(flushToDisk: true);
             current = record;
+            boundJournalDirectory = rawDirectory;
             return true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
@@ -61,9 +84,14 @@ internal sealed class JournalSourceRegistry(string dataDirectory) : IDisposable
             {
                 return false;
             }
-            var sources = new List<SourceRecord>();
+            var sources = new List<SourceRecord>(files.Length);
             foreach (string path in files)
             {
+                if (PathComparer.Equals(Path.GetFileName(path), fileName))
+                {
+                    sources.Add(current);
+                    continue;
+                }
                 if (!TryReadSource(path, out SourceRecord? record))
                 {
                     return false;
@@ -73,14 +101,11 @@ internal sealed class JournalSourceRegistry(string dataDirectory) : IDisposable
                     sources.Add(record);
                 }
             }
-            StringComparer paths = OperatingSystem.IsWindows()
-                ? StringComparer.OrdinalIgnoreCase
-                : StringComparer.Ordinal;
             return sources.Contains(current)
                 && (gameWindowCount <= 1 || sources.Count == gameWindowCount)
                 && sources.Select(record => record.FrontierId).Distinct(StringComparer.OrdinalIgnoreCase).Count()
                     == sources.Count
-                && sources.Select(record => record.Directory).Distinct(paths).Count() == sources.Count;
+                && sources.Select(record => record.Directory).Distinct(PathComparer).Count() == sources.Count;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -121,6 +146,7 @@ internal sealed class JournalSourceRegistry(string dataDirectory) : IDisposable
     public void Dispose()
     {
         current = null;
+        boundJournalDirectory = null;
         lease?.Dispose();
         lease = null;
         ProcessLeaseFile.TryDelete(Path.Combine(directory, fileName));
@@ -129,6 +155,11 @@ internal sealed class JournalSourceRegistry(string dataDirectory) : IDisposable
     /// <summary>Resolves links in every directory component so Steam aliases cannot masquerade as independent sources.</summary>
     internal static string ResolveDirectory(string path)
     {
+        if (ResolvedDirectoryCache.TryGetValue(path, out string? cached))
+        {
+            return cached;
+        }
+
         string root = Path.GetPathRoot(path)!;
         string resolved = root;
         foreach (
@@ -142,7 +173,13 @@ internal sealed class JournalSourceRegistry(string dataDirectory) : IDisposable
             var folder = new DirectoryInfo(Path.Combine(resolved, component));
             resolved = folder.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? folder.FullName;
         }
-        return Path.TrimEndingDirectorySeparator(resolved);
+        string trimmed = Path.TrimEndingDirectorySeparator(resolved);
+        if (ResolvedDirectoryCache.Count >= MaxResolvedDirectoryCacheEntries)
+        {
+            ResolvedDirectoryCache.Clear();
+        }
+        ResolvedDirectoryCache[path] = trimmed;
+        return trimmed;
     }
 
     /// <summary>A bounded local binding whose process start time protects against stale PID reuse.</summary>

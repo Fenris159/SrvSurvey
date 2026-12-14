@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Platform;
@@ -7,15 +5,15 @@ using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class CommanderInstancesViewModel : INotifyPropertyChanged, IDisposable
+public sealed class CommanderInstancesViewModel : WorkspaceObservable, IDisposable
 {
     private readonly Func<Task<CommanderProfileCatalogResult>> loadProfilesAsync;
     private readonly ICommanderInstanceLauncher launcher;
     private readonly string journalDirectory;
     private readonly IGameWindowSwitcher gameWindowSwitcher;
     private readonly IEliteGameProcessDetector? gameProcessDetector;
-    private readonly AsyncCommand launchCommand;
-    private readonly AsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand launchCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
     private IReadOnlyList<CommanderProfileIdentity> catalogProfiles = [];
     private IReadOnlyList<string> catalogWarnings = [];
     private IReadOnlyList<CommanderInstanceOptionViewModel> commanders = [];
@@ -42,11 +40,11 @@ public sealed class CommanderInstancesViewModel : INotifyPropertyChanged, IDispo
         this.gameWindowSwitcher = gameWindowSwitcher ?? GameWindowSwitcher.CreateCurrent();
         this.gameProcessDetector = gameProcessDetector;
         this.currentFrontierId = currentFrontierId;
-        launchCommand = new AsyncCommand(LaunchSelectedAsync, CanLaunchSelected);
-        refreshCommand = new AsyncCommand(RefreshAsync, () => !IsBusy);
+        launchCommand = new WorkspaceAsyncCommand(LaunchSelectedAsync, CanLaunchSelected, preventReentrancy: false);
+        refreshCommand = new WorkspaceAsyncCommand(RefreshAsync, () => !IsBusy, preventReentrancy: false);
         LaunchCommand = launchCommand;
         RefreshCommand = refreshCommand;
-        SwitchWindowCommand = new RelayCommand(SwitchToNextGameWindow);
+        SwitchWindowCommand = new WorkspaceCommand(() => _ = SwitchToNextGameWindow());
         RefreshGameWindowCount();
     }
 
@@ -63,8 +61,6 @@ public sealed class CommanderInstancesViewModel : INotifyPropertyChanged, IDispo
     {
         this.loadProfilesAsync = loadProfilesAsync ?? throw new ArgumentNullException(nameof(loadProfilesAsync));
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public IReadOnlyList<CommanderInstanceOptionViewModel> Commanders
     {
@@ -87,7 +83,7 @@ public sealed class CommanderInstancesViewModel : INotifyPropertyChanged, IDispo
         {
             if (SetField(ref selectedCommander, value))
             {
-                launchCommand.RaiseCanExecuteChanged();
+                launchCommand.Refresh();
             }
         }
     }
@@ -141,8 +137,8 @@ public sealed class CommanderInstancesViewModel : INotifyPropertyChanged, IDispo
         {
             if (SetField(ref isBusy, value))
             {
-                launchCommand.RaiseCanExecuteChanged();
-                refreshCommand.RaiseCanExecuteChanged();
+                launchCommand.Refresh();
+                refreshCommand.Refresh();
             }
         }
     }
@@ -188,7 +184,9 @@ public sealed class CommanderInstancesViewModel : INotifyPropertyChanged, IDispo
         OnPropertyChanged(nameof(MultiGameOverlayLabel));
     }
 
-    public async Task RefreshAsync()
+    public Task RefreshAsync() => RefreshAsync(preloadedCatalog: null);
+
+    internal async Task RefreshAsync(Task<CommanderProfileCatalogResult>? preloadedCatalog)
     {
         if (IsBusy)
         {
@@ -199,7 +197,7 @@ public sealed class CommanderInstancesViewModel : INotifyPropertyChanged, IDispo
         {
             IsBusy = true;
             profilesScanned = false;
-            CommanderProfileCatalogResult result = await loadProfilesAsync();
+            CommanderProfileCatalogResult result = await (preloadedCatalog ?? loadProfilesAsync());
             catalogProfiles = result.Profiles;
             catalogWarnings = result.Warnings;
             profilesScanned = true;
@@ -293,57 +291,6 @@ public sealed class CommanderInstancesViewModel : INotifyPropertyChanged, IDispo
             Commanders.FirstOrDefault(option =>
                 string.Equals(option.FrontierId, selectedFrontierId, StringComparison.OrdinalIgnoreCase)
             ) ?? (Commanders.Count > 0 ? Commanders[0] : null);
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private sealed class RelayCommand(Func<bool> execute) : ICommand
-    {
-#pragma warning disable CS0067
-        public event EventHandler? CanExecuteChanged;
-#pragma warning restore CS0067
-
-        public bool CanExecute(object? parameter) => true;
-
-        public void Execute(object? parameter)
-        {
-            _ = execute();
-        }
     }
 }
 

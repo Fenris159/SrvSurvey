@@ -1,53 +1,72 @@
+using System.Globalization;
 using System.Text.Json;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Search;
 
 public sealed class LegacySystemDataReader(string dataDirectory) : IBoxelLocalSystemReader
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new() { PropertyNameCaseInsensitive = true };
-
     private readonly string dataDirectory = GetFullPath(dataDirectory);
 
-    public async Task<LegacySystemDataReadResult> ReadAsync(
+    public Task<LegacySystemDataReadResult> ReadAsync(
         string frontierId,
         BoxelAddress boxel,
         CancellationToken cancellationToken = default
     )
     {
         ArgumentNullException.ThrowIfNull(boxel);
-        LegacySystemDataReadResult result = await ReadAllAsync(frontierId, cancellationToken).ConfigureAwait(false);
-        return new LegacySystemDataReadResult(
-            result
-                .Systems.Where(system => string.Equals(system.Boxel.Prefix, boxel.Prefix, StringComparison.Ordinal))
-                .ToArray(),
-            result.Errors
-        );
+        return ReadDirectoryAsync(frontierId, boxel, cancellationToken);
     }
 
-    public async Task<LegacySystemDataReadResult> ReadAllAsync(
+    public Task<LegacySystemDataReadResult> ReadAllAsync(
         string frontierId,
         CancellationToken cancellationToken = default
     )
     {
-        ValidateFrontierId(frontierId);
+        return ReadDirectoryAsync(frontierId, boxelFilter: null, cancellationToken);
+    }
+
+    private async Task<LegacySystemDataReadResult> ReadDirectoryAsync(
+        string frontierId,
+        BoxelAddress? boxelFilter,
+        CancellationToken cancellationToken
+    )
+    {
+        StoragePathGuard.ValidateFrontierId(frontierId);
         string systemDirectory = Path.Combine(dataDirectory, "systems", frontierId);
         if (!Directory.Exists(systemDirectory))
         {
             return LegacySystemDataReadResult.Empty;
         }
 
+        string? safePrefix = boxelFilter is null
+            ? null
+            : LegacySystemDataFileStore.MakeSafeFileName(boxelFilter.Prefix);
         var systems = new List<BoxelSystemObservation>();
         var errors = new List<string>();
         foreach (string path in Directory.EnumerateFiles(systemDirectory, "*.json", SearchOption.TopDirectoryOnly))
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (boxelFilter is not null && !CouldMatchBoxel(path, safePrefix!, boxelFilter.Prefix))
+            {
+                continue;
+            }
+
             LegacySystemData? data = await ReadSystemAsync(path, errors, cancellationToken).ConfigureAwait(false);
             bool resolved = BoxelAddress.TryResolveSearchSystem(
                 data?.Name,
                 data?.Address ?? 0,
                 out BoxelAddress? systemBoxel
             );
-            if (data is null || !resolved || systemBoxel is null)
+            if (
+                data is null
+                || !resolved
+                || systemBoxel is null
+                || (
+                    boxelFilter is not null
+                    && !string.Equals(systemBoxel.Prefix, boxelFilter.Prefix, StringComparison.Ordinal)
+                )
+            )
             {
                 continue;
             }
@@ -73,17 +92,24 @@ public sealed class LegacySystemDataReader(string dataDirectory) : IBoxelLocalSy
         );
     }
 
-    private static void ValidateFrontierId(string frontierId)
+    private static bool CouldMatchBoxel(string path, string safePrefix, string boxelPrefix)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(frontierId);
-        if (
-            frontierId is "." or ".."
-            || !string.Equals(Path.GetFileName(frontierId), frontierId, StringComparison.Ordinal)
-            || frontierId.IndexOfAny([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]) >= 0
-        )
+        ReadOnlySpan<char> fileName = Path.GetFileNameWithoutExtension(path.AsSpan());
+        if (fileName.StartsWith(safePrefix, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException("The Frontier ID must be a folder name, not a path.", nameof(frontierId));
+            return true;
         }
+
+        int separator = fileName.LastIndexOf('_');
+        return separator >= 0
+            && long.TryParse(
+                fileName[(separator + 1)..],
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out long address
+            )
+            && BoxelAddress.TryFromSystemAddress(address, null, out BoxelAddress? decoded)
+            && string.Equals(decoded!.Prefix, boxelPrefix, StringComparison.Ordinal);
     }
 
     private static async Task<LegacySystemData?> ReadSystemAsync(
@@ -103,7 +129,7 @@ public sealed class LegacySystemDataReader(string dataDirectory) : IBoxelLocalSy
                 FileOptions.Asynchronous | FileOptions.SequentialScan
             );
             return await JsonSerializer
-                .DeserializeAsync<LegacySystemData>(stream, SerializerOptions, cancellationToken)
+                .DeserializeAsync<LegacySystemData>(stream, StorageJsonOptions.CaseInsensitive, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)

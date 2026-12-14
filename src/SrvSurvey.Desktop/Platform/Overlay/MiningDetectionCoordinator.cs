@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Threading;
 using SrvSurvey.Core.Storage;
@@ -35,7 +36,45 @@ public sealed class MiningDetectionCoordinator : IDisposable
             );
         timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
         timer.Tick += OnTick;
-        timer.Start();
+        mining.PropertyChanged += OnStateChanged;
+        mining.Detection.PropertyChanged += OnStateChanged;
+        UpdateTimerState();
+    }
+
+    private void OnStateChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (!mining.CanDetectRigs)
+        {
+            previousAnalysis = null;
+        }
+
+        UpdateTimerState();
+    }
+
+    private bool ShouldRunTimer()
+    {
+        if (disposed)
+        {
+            return false;
+        }
+
+        MiningDetectionViewModel model = mining.Detection;
+        return (model.Enabled && mining.CanDetectRigs) || (model.IsCalibrating && model.IsCalibrationTesting);
+    }
+
+    private void UpdateTimerState()
+    {
+        if (ShouldRunTimer())
+        {
+            if (!timer.IsEnabled)
+            {
+                timer.Start();
+            }
+        }
+        else if (timer.IsEnabled)
+        {
+            timer.Stop();
+        }
     }
 
     private async void OnTick(object? sender, EventArgs args)
@@ -52,6 +91,11 @@ public sealed class MiningDetectionCoordinator : IDisposable
         }
 
         MiningDetectionViewModel model = mining.Detection;
+        if (!(model.Enabled || model.IsCalibrating))
+        {
+            return;
+        }
+
         GameWindowSnapshot game = tracker.GetSnapshot();
         SystemSurfaceContext? context = mining.DetectionContext;
         if (!mining.ShouldShow || context != previousContext)
@@ -199,6 +243,8 @@ public sealed class MiningDetectionCoordinator : IDisposable
         disposed = true;
         timer.Stop();
         timer.Tick -= OnTick;
+        mining.PropertyChanged -= OnStateChanged;
+        mining.Detection.PropertyChanged -= OnStateChanged;
         tracker.Dispose();
         if (!busy)
         {

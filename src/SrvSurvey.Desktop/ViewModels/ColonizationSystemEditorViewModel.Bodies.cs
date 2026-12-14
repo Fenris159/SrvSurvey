@@ -8,8 +8,8 @@ public sealed record RavenBodyRemovalWarning(string SystemName, long SystemAddre
 
 public sealed partial class ColonizationSystemEditorViewModel
 {
-    private readonly AsyncCommand rediscoverBodiesCommand;
-    private readonly AsyncCommand updateScannedBodiesCommand;
+    private readonly WorkspaceAsyncCommand rediscoverBodiesCommand;
+    private readonly WorkspaceAsyncCommand updateScannedBodiesCommand;
     private ColonizationBodyJournalCatalog? bodyJournalCatalog;
     private CancellationTokenSource? bodyCatalogCancellation;
     private bool bodyCatalogCheckPending;

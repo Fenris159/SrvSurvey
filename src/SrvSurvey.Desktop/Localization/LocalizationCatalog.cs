@@ -16,6 +16,7 @@ public static class LocalizationCatalog
     private static readonly IReadOnlyDictionary<string, TranslationCandidate> EmptyNormalizedTranslations =
         new Dictionary<string, TranslationCandidate>();
     private static readonly ConcurrentDictionary<string, LoadedLanguage> LoadedLanguages = new(StringComparer.Ordinal);
+    private static readonly Lazy<int> LazySourceCount = new(LoadSourceCount);
     private static IReadOnlyDictionary<string, string> translations = EmptyTranslations;
     private static IReadOnlyDictionary<string, string> applicationTranslations = EmptyTranslations;
     private static IReadOnlyDictionary<string, TranslationCandidate> normalizedTranslations =
@@ -42,7 +43,7 @@ public static class LocalizationCatalog
 
     internal static int ApplicationTranslationCount => applicationTranslations.Count;
 
-    internal static int SourceCount { get; } = LoadSourceCount();
+    internal static int SourceCount => LazySourceCount.Value;
 
     public static void Initialize(string? language)
     {

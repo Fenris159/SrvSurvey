@@ -1,6 +1,4 @@
-using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Search;
@@ -8,16 +6,16 @@ using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class SphereLimitViewModel : INotifyPropertyChanged
+public sealed class SphereLimitViewModel : WorkspaceObservable
 {
     private const string Unavailable = "—";
 
     private readonly CommanderProfileStore profileStore;
     private readonly IStarSystemResolver systemResolver;
     private readonly SphereLimitState state = new();
-    private readonly AsyncCommand searchCommand;
-    private readonly AsyncCommand enableCommand;
-    private readonly AsyncCommand disableCommand;
+    private readonly WorkspaceAsyncCommand searchCommand;
+    private readonly WorkspaceAsyncCommand enableCommand;
+    private readonly WorkspaceAsyncCommand disableCommand;
     private IReadOnlyList<StarSystemReference> searchResults = [];
     private StarSystemReference? selectedCenterSystem;
     private string query = string.Empty;
@@ -49,16 +47,14 @@ public sealed class SphereLimitViewModel : INotifyPropertyChanged
     {
         this.profileStore = profileStore ?? throw new ArgumentNullException(nameof(profileStore));
         this.systemResolver = systemResolver ?? throw new ArgumentNullException(nameof(systemResolver));
-        searchCommand = new AsyncCommand(SearchSystemsAsync, CanSearch);
+        searchCommand = new WorkspaceAsyncCommand(SearchSystemsAsync, CanSearch, preventReentrancy: false);
         SearchCommand = searchCommand;
-        enableCommand = new AsyncCommand(EnableAsync, CanEnable);
+        enableCommand = new WorkspaceAsyncCommand(EnableAsync, CanEnable, preventReentrancy: false);
         EnableCommand = enableCommand;
-        disableCommand = new AsyncCommand(DisableAsync, CanDisable);
+        disableCommand = new WorkspaceAsyncCommand(DisableAsync, CanDisable, preventReentrancy: false);
         DisableCommand = disableCommand;
         UpdateDisplay();
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public string Query
     {
@@ -78,7 +74,7 @@ public sealed class SphereLimitViewModel : INotifyPropertyChanged
                 SelectedCenterSystem = null;
             }
 
-            searchCommand.RaiseCanExecuteChanged();
+            searchCommand.Refresh();
         }
     }
 
@@ -109,7 +105,7 @@ public sealed class SphereLimitViewModel : INotifyPropertyChanged
         {
             if (SetField(ref selectedCenterSystem, value))
             {
-                enableCommand.RaiseCanExecuteChanged();
+                enableCommand.Refresh();
                 OnPropertyChanged(nameof(CenterSystemAddress));
                 OnPropertyChanged(nameof(CenterSystemAddressText));
                 OnPropertyChanged(nameof(HasCenterSystemAddress));
@@ -223,8 +219,8 @@ public sealed class SphereLimitViewModel : INotifyPropertyChanged
             }
 
             OnPropertyChanged(nameof(SearchButtonText));
-            searchCommand.RaiseCanExecuteChanged();
-            enableCommand.RaiseCanExecuteChanged();
+            searchCommand.Refresh();
+            enableCommand.Refresh();
         }
     }
 
@@ -273,8 +269,8 @@ public sealed class SphereLimitViewModel : INotifyPropertyChanged
         {
             StatusMessage = "No spherical limit is configured for this commander.";
         }
-        enableCommand.RaiseCanExecuteChanged();
-        disableCommand.RaiseCanExecuteChanged();
+        enableCommand.Refresh();
+        disableCommand.Refresh();
         UpdateDisplay();
     }
 
@@ -282,8 +278,8 @@ public sealed class SphereLimitViewModel : INotifyPropertyChanged
     {
         frontierId = null;
         StatusMessage = message;
-        enableCommand.RaiseCanExecuteChanged();
-        disableCommand.RaiseCanExecuteChanged();
+        enableCommand.Refresh();
+        disableCommand.Refresh();
     }
 
     public void UpdateCurrentSystem(string? systemName, GalacticCoordinate? position, long? systemAddress = null)
@@ -578,8 +574,8 @@ public sealed class SphereLimitViewModel : INotifyPropertyChanged
     private async Task SaveAsync(string successMessage)
     {
         UpdateDisplay();
-        enableCommand.RaiseCanExecuteChanged();
-        disableCommand.RaiseCanExecuteChanged();
+        enableCommand.Refresh();
+        disableCommand.Refresh();
         if (frontierId is null)
         {
             StatusMessage = "A commander profile is required before this setting can be saved.";
@@ -653,45 +649,5 @@ public sealed class SphereLimitViewModel : INotifyPropertyChanged
         }
 
         return true;
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }

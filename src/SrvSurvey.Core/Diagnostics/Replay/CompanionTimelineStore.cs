@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -65,30 +66,63 @@ public sealed class CompanionTimelineStore : IDisposable
         return Path.Combine(Path.GetFullPath(dataDirectory), DirectoryName);
     }
 
+    private static bool HasCompanionUpdate(JournalMonitorUpdate update) =>
+        update.Status is not null
+        || update.Cargo is not null
+        || update.ShipLocker is not null
+        || update.NavRoute is not null
+        || update.Market is not null;
+
+    private static void SortEntries(List<EncodedCompanionEntry> entries)
+    {
+        if (entries.Count <= 1)
+        {
+            return;
+        }
+
+        entries.Sort(
+            static (left, right) =>
+            {
+                int byTime = left.Entry.Timestamp.CompareTo(right.Entry.Timestamp);
+                return byTime != 0 ? byTime : left.Entry.Kind.CompareTo(right.Entry.Kind);
+            }
+        );
+    }
+
     public async Task AppendAsync(JournalMonitorUpdate update, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(update);
         ObjectDisposedException.ThrowIf(disposed, this);
+        if (!HasCompanionUpdate(update))
+        {
+            return;
+        }
+
         DateTimeOffset observedAt = timeProvider.GetUtcNow();
-        CompanionTimelineEntry[] entries = CompanionTimelineCodec
-            .Encode(update, observedAt)
-            .OrderBy(entry => entry.Timestamp)
-            .ThenBy(entry => entry.Kind)
-            .ToArray();
+        List<EncodedCompanionEntry> entries = CompanionTimelineCodec.EncodeWithHashes(update, observedAt);
+        SortEntries(entries);
+
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            Directory.CreateDirectory(directory);
+            bool directoryEnsured = false;
             DateTimeOffset cutoff = observedAt - Retention;
-            foreach (CompanionTimelineEntry? entry in entries)
+            foreach (EncodedCompanionEntry encoded in entries)
             {
-                if (entry.Timestamp < cutoff || IsDuplicate(entry))
+                CompanionTimelineEntry entry = encoded.Entry;
+                if (entry.Timestamp < cutoff || IsDuplicate(entry.Kind, encoded.StateHash))
                 {
                     continue;
                 }
 
+                if (!directoryEnsured)
+                {
+                    Directory.CreateDirectory(directory);
+                    directoryEnsured = true;
+                }
+
                 string path = ResolveSegmentPath(entry.Timestamp);
-                string line = CompanionTimelineCodec.SerializeEntry(entry);
+                byte[] bytes = CompanionTimelineCodec.SerializeEntryUtf8Line(entry);
                 await using var stream = new FileStream(
                     path,
                     FileMode.Append,
@@ -97,14 +131,17 @@ public sealed class CompanionTimelineStore : IDisposable
                     bufferSize: 16 * 1024,
                     useAsync: true
                 );
-                byte[] bytes = Encoding.UTF8.GetBytes(line + "\n");
                 await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
                 await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
             }
 
             if (observedAt - lastCleanup >= CleanupInterval)
             {
-                await PruneAsync(cutoff, cancellationToken).ConfigureAwait(false);
+                if (directoryEnsured || Directory.Exists(directory))
+                {
+                    await PruneAsync(cutoff, cancellationToken).ConfigureAwait(false);
+                }
+
                 lastCleanup = observedAt;
             }
         }
@@ -135,18 +172,17 @@ public sealed class CompanionTimelineStore : IDisposable
         }
     }
 
-    private bool IsDuplicate(CompanionTimelineEntry entry)
+    private bool IsDuplicate(ReplayInputKind kind, string hash)
     {
-        string hash = CompanionTimelineCodec.ComputePayloadStateHash(entry.RawJson);
         if (
-            lastPayloadHashes.TryGetValue(entry.Kind, out string? previous)
+            lastPayloadHashes.TryGetValue(kind, out string? previous)
             && string.Equals(previous, hash, StringComparison.Ordinal)
         )
         {
             return true;
         }
 
-        lastPayloadHashes[entry.Kind] = hash;
+        lastPayloadHashes[kind] = hash;
         return false;
     }
 
@@ -215,7 +251,7 @@ public sealed class CompanionTimelineStore : IDisposable
                         continue;
                     }
 
-                    byte[] bytes = Encoding.UTF8.GetBytes(CompanionTimelineCodec.SerializeEntry(entry) + "\n");
+                    byte[] bytes = CompanionTimelineCodec.SerializeEntryUtf8Line(entry);
                     await output.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
                 }
 
@@ -311,12 +347,15 @@ public sealed class CompanionTimelineStore : IDisposable
     }
 }
 
+internal readonly record struct EncodedCompanionEntry(CompanionTimelineEntry Entry, string StateHash);
+
 internal static class CompanionTimelineCodec
 {
     private const string EventProperty = "event";
     private const string LocalizedNameProperty = "Name_Localised";
     private const string StarSystemProperty = "StarSystem";
     private const string TimestampProperty = "timestamp";
+    private const string TimestampFormat = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'";
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -327,9 +366,9 @@ internal static class CompanionTimelineCodec
         Converters = { new JournalTimestampConverter() },
     };
 
-    public static IReadOnlyList<CompanionTimelineEntry> Encode(JournalMonitorUpdate update, DateTimeOffset observedAt)
+    public static List<EncodedCompanionEntry> EncodeWithHashes(JournalMonitorUpdate update, DateTimeOffset observedAt)
     {
-        var entries = new List<CompanionTimelineEntry>(5);
+        var entries = new List<EncodedCompanionEntry>(5);
         Add(entries, ReplayInputKind.Status, update.Status, observedAt);
         Add(entries, ReplayInputKind.Cargo, update.Cargo, observedAt);
         Add(entries, ReplayInputKind.ShipLocker, update.ShipLocker, observedAt);
@@ -339,7 +378,7 @@ internal static class CompanionTimelineCodec
     }
 
     private static void Add<T>(
-        List<CompanionTimelineEntry> entries,
+        List<EncodedCompanionEntry> entries,
         ReplayInputKind kind,
         T? snapshot,
         DateTimeOffset observedAt
@@ -357,8 +396,12 @@ internal static class CompanionTimelineCodec
             timestamp = observedAt;
         }
 
+        JsonObject payload = BuildPayload(kind, snapshot, timestamp);
+        string rawJson = payload.ToJsonString(Json);
+        _ = payload.Remove(TimestampProperty);
+        string stateHash = ComputePayloadStateHash(payload);
         entries.Add(
-            new CompanionTimelineEntry(timestamp.ToUniversalTime(), kind, EncodePayload(kind, snapshot, timestamp))
+            new EncodedCompanionEntry(new CompanionTimelineEntry(timestamp.ToUniversalTime(), kind, rawJson), stateHash)
         );
     }
 
@@ -373,10 +416,9 @@ internal static class CompanionTimelineCodec
             _ => default,
         };
 
-    private static string EncodePayload<T>(ReplayInputKind kind, T snapshot, DateTimeOffset timestamp)
-        where T : class
-    {
-        JsonObject payload = kind switch
+    private static JsonObject BuildPayload<T>(ReplayInputKind kind, T snapshot, DateTimeOffset timestamp)
+        where T : class =>
+        kind switch
         {
             ReplayInputKind.Status => JsonSerializer
                 .SerializeToNode(((EliteStatus)(object)snapshot) with { Timestamp = timestamp }, PayloadJson)!
@@ -387,19 +429,46 @@ internal static class CompanionTimelineCodec
             ReplayInputKind.Market => EncodeMarket((MarketSnapshot)(object)snapshot, timestamp),
             _ => throw new InvalidOperationException($"{kind} is not a companion-file input."),
         };
-        return payload.ToJsonString(Json);
-    }
 
     public static string SerializeEntry(CompanionTimelineEntry entry)
     {
-        var wrapper = new JsonObject
-        {
-            [TimestampProperty] = JsonSerializer.SerializeToNode(entry.Timestamp, Json),
-            ["kind"] = JsonSerializer.SerializeToNode(entry.Kind, Json),
-            ["payload"] = JsonNode.Parse(entry.RawJson),
-        };
-        return wrapper.ToJsonString(Json);
+        var buffer = new ArrayBufferWriter<byte>(entry.RawJson.Length + 96);
+        WriteEntry(buffer, entry);
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
+
+    public static byte[] SerializeEntryUtf8Line(CompanionTimelineEntry entry)
+    {
+        var buffer = new ArrayBufferWriter<byte>(entry.RawJson.Length + 97);
+        WriteEntry(buffer, entry);
+        buffer.Write("\n"u8);
+        return buffer.WrittenSpan.ToArray();
+    }
+
+    private static void WriteEntry(ArrayBufferWriter<byte> buffer, CompanionTimelineEntry entry)
+    {
+        using var writer = new Utf8JsonWriter(buffer);
+        writer.WriteStartObject();
+        writer.WriteString(
+            TimestampProperty,
+            entry.Timestamp.UtcDateTime.ToString(TimestampFormat, CultureInfo.InvariantCulture)
+        );
+        writer.WriteString("kind", FormatKind(entry.Kind));
+        writer.WritePropertyName("payload");
+        writer.WriteRawValue(entry.RawJson, skipInputValidation: true);
+        writer.WriteEndObject();
+    }
+
+    private static string FormatKind(ReplayInputKind kind) =>
+        kind switch
+        {
+            ReplayInputKind.Status => "status",
+            ReplayInputKind.Cargo => "cargo",
+            ReplayInputKind.ShipLocker => "shipLocker",
+            ReplayInputKind.NavRoute => "navRoute",
+            ReplayInputKind.Market => "market",
+            _ => throw new InvalidOperationException($"{kind} is not a companion-file input."),
+        };
 
     public static CompanionTimelineEntry DeserializeEntry(string line)
     {
@@ -421,12 +490,15 @@ internal static class CompanionTimelineCodec
         return new CompanionTimelineEntry(timestamp, kind, payload.GetRawText());
     }
 
-    public static string ComputePayloadStateHash(string rawJson)
+    private static string ComputePayloadStateHash(JsonObject payloadWithoutTimestamp)
     {
-        JsonObject root =
-            JsonNode.Parse(rawJson)?.AsObject() ?? throw new JsonException("A companion payload must be an object.");
-        _ = root.Remove(TimestampProperty);
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(root.ToJsonString(Json))));
+        var buffer = new ArrayBufferWriter<byte>(256);
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            payloadWithoutTimestamp.WriteTo(writer, Json);
+        }
+
+        return Convert.ToHexStringLower(SHA256.HashData(buffer.WrittenSpan));
     }
 
     public static CompanionTimelineEntry Redact(CompanionTimelineEntry entry)

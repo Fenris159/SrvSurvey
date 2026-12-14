@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using SrvSurvey.Core.Journal;
@@ -166,7 +165,8 @@ public sealed partial class ExplorationHistoryCatalog
     private static DeferredJournal[] CreateDeferredJournals(
         SqliteConnection connection,
         JournalSource[] sources,
-        bool rebuild
+        bool rebuild,
+        IReadOnlyDictionary<string, PersistedSource>? persistedSources = null
     )
     {
         var required = new List<DeferredJournal>();
@@ -176,21 +176,7 @@ public sealed partial class ExplorationHistoryCatalog
             string? context = null;
             if (!rebuild)
             {
-                using SqliteCommand command = Command(
-                    connection,
-                    "SELECT context FROM sources WHERE name=@name;",
-                    (NameParameter, source.Name)
-                );
-                if (command.ExecuteScalar() is string stored)
-                {
-                    context = stored;
-                    using SqliteCommand offset = Command(
-                        connection,
-                        "SELECT next_offset FROM sources WHERE name=@name;",
-                        (NameParameter, source.Name)
-                    );
-                    start = (long)offset.ExecuteScalar()!;
-                }
+                (start, context) = ReadPersistedDeferredStart(connection, source.Name, persistedSources);
             }
             if (source.CompleteLength > start)
             {
@@ -211,6 +197,27 @@ public sealed partial class ExplorationHistoryCatalog
             }
         }
         return required.ToArray();
+    }
+
+    private static (long StartOffset, string? Context) ReadPersistedDeferredStart(
+        SqliteConnection connection,
+        string sourceName,
+        IReadOnlyDictionary<string, PersistedSource>? persistedSources
+    )
+    {
+        if (persistedSources is not null)
+        {
+            return persistedSources.TryGetValue(sourceName, out PersistedSource? stored)
+                ? (stored.NextOffset, stored.ContextJsonText)
+                : (0, null);
+        }
+        using SqliteCommand command = Command(
+            connection,
+            "SELECT next_offset,context FROM sources WHERE name=@name;",
+            (NameParameter, sourceName)
+        );
+        using SqliteDataReader reader = command.ExecuteReader();
+        return reader.Read() ? (reader.GetInt64(0), reader.GetString(1)) : (0, null);
     }
 
     private static void PrepareDeferredJournals(
@@ -290,34 +297,42 @@ public sealed partial class ExplorationHistoryCatalog
                     + " are missing; restore the captured journal before resuming history."
             );
         }
-        string hash = HashJournalRange(source.Path, required.StartOffset, length, token);
         string? trustedHash = required.PrefixHash ?? MatchingBaselineHash(required, source);
-        if (trustedHash is not null && hash != trustedHash)
+        string hash;
+        if (required.PrefixHash is null && trustedHash is not null && SameSourceVersion(source))
         {
-            throw new InvalidDataException(
-                "Captured journal records changed in " + required.Name + "; restore them before resuming history."
-            );
+            hash = trustedHash;
         }
-        if (
-            !SameSourceVersion(source)
-            && (
-                trustedHash is null
-                || !IsStableAppendOnlyGrowth(
-                    source,
-                    required.StartOffset,
-                    length,
-                    required.HeaderHash,
-                    trustedHash,
-                    token
+        else
+        {
+            hash = HashJournalRange(source.Path, required.StartOffset, length, token);
+            if (trustedHash is not null && hash != trustedHash)
+            {
+                throw new InvalidDataException(
+                    "Captured journal records changed in " + required.Name + "; restore them before resuming history."
+                );
+            }
+            if (
+                !SameSourceVersion(source)
+                && (
+                    trustedHash is null
+                    || !IsStableAppendOnlyGrowth(
+                        source,
+                        required.StartOffset,
+                        length,
+                        required.HeaderHash,
+                        trustedHash,
+                        token
+                    )
                 )
             )
-        )
-        {
-            throw new IOException(
-                "Journal "
-                    + required.Name
-                    + " changed during recovery verification. History will retry when the file is stable."
-            );
+            {
+                throw new IOException(
+                    "Journal "
+                        + required.Name
+                        + " changed during recovery verification. History will retry when the file is stable."
+                );
+            }
         }
         return required with
         {
@@ -340,7 +355,7 @@ public sealed partial class ExplorationHistoryCatalog
 
     private sealed record RebuildRefreshState(
         DeferredJournal[] Required,
-        Dictionary<string, long> BaselineOffsets,
+        IReadOnlyDictionary<string, PersistedSource> PersistedSources,
         bool ExpectRebuild,
         Action<JournalSource> OnObserved,
         Action<JournalSource> OnValidatedRefresh,
@@ -357,6 +372,12 @@ public sealed partial class ExplorationHistoryCatalog
     {
         JournalSource[]? updatedSources = null;
         DeferredJournal[]? updatedCaptured = null;
+        var refreshOptions = new DiscoveryOptions(
+            state.PersistedSources,
+            IncludeFullBaseline: true,
+            AllowUnchangedFastPath: false,
+            Progress: state.Progress
+        );
         for (int index = 0; index < sources.Length; index++)
         {
             token.ThrowIfCancellationRequested();
@@ -364,12 +385,12 @@ public sealed partial class ExplorationHistoryCatalog
             if (
                 source.FullBaseline is not null
                 || SameSourceVersion(source)
-                || !CanRefreshGrownSource(connection, source, state.BaselineOffsets, token)
+                || !CanRefreshGrownSource(source, state.PersistedSources, token)
             )
             {
                 continue;
             }
-            long knownOffset = state.BaselineOffsets.TryGetValue(source.Name, out long storedOffset) ? storedOffset : 0;
+            state.PersistedSources.TryGetValue(source.Name, out PersistedSource? persisted);
             JournalSource? validatedRefresh = null;
             JournalSource[] currentSources = updatedSources ?? sources;
             Action<JournalSource> recordRefreshObservation = observed =>
@@ -387,11 +408,10 @@ public sealed partial class ExplorationHistoryCatalog
             };
             JournalSource refreshed = ReadJournalSource(
                 source.Path,
-                token,
-                progress: state.Progress,
-                baselineStartOffset: knownOffset,
-                includeFullBaseline: true,
-                onObserved: recordRefreshObservation
+                refreshOptions,
+                recordRefreshObservation,
+                persisted,
+                token
             );
             if (!ReferenceEquals(validatedRefresh, refreshed))
             {
@@ -438,7 +458,7 @@ public sealed partial class ExplorationHistoryCatalog
         {
             return false;
         }
-        ValidateRefreshedCommittedContext(connection, refreshed, state.BaselineOffsets, available, token);
+        ValidateRefreshedCommittedContext(connection, refreshed, state.PersistedSources, available, token);
         SourceBaseline? fullProof =
             refreshed.FullBaseline ?? (refreshed.Baseline is { StartOffset: 0 } full ? full : null);
         return fullProof is not null
@@ -476,21 +496,12 @@ public sealed partial class ExplorationHistoryCatalog
     private static void ValidateRefreshedCommittedContext(
         SqliteConnection connection,
         JournalSource refreshed,
-        Dictionary<string, long> baselineOffsets,
+        IReadOnlyDictionary<string, PersistedSource> persistedSources,
         Dictionary<string, JournalSource> available,
         CancellationToken token
     )
     {
-        if (!baselineOffsets.TryGetValue(refreshed.Name, out long knownOffset) || knownOffset <= 0)
-        {
-            return;
-        }
-        using SqliteCommand command = Command(
-            connection,
-            "SELECT context FROM sources WHERE name=@name;",
-            (NameParameter, refreshed.Name)
-        );
-        if (command.ExecuteScalar() is not string storedContext)
+        if (!persistedSources.TryGetValue(refreshed.Name, out PersistedSource? persisted) || persisted.NextOffset <= 0)
         {
             return;
         }
@@ -501,9 +512,9 @@ public sealed partial class ExplorationHistoryCatalog
                 refreshed.CompleteLength,
                 refreshed.PrefixHash,
                 null,
-                knownOffset,
+                persisted.NextOffset,
                 1,
-                CheckpointContext: storedContext
+                CheckpointContext: persisted.ContextJsonText
             ),
             available,
             reconstruct: true,
@@ -512,9 +523,8 @@ public sealed partial class ExplorationHistoryCatalog
     }
 
     private static bool CanRefreshGrownSource(
-        SqliteConnection connection,
         JournalSource source,
-        Dictionary<string, long> baselineOffsets,
+        IReadOnlyDictionary<string, PersistedSource> persistedSources,
         CancellationToken token
     )
     {
@@ -529,7 +539,10 @@ public sealed partial class ExplorationHistoryCatalog
                 token
             );
         }
-        if (!baselineOffsets.TryGetValue(source.Name, out long knownOffset) || source.CompleteLength > knownOffset)
+        if (
+            !persistedSources.TryGetValue(source.Name, out PersistedSource? persisted)
+            || source.CompleteLength > persisted.NextOffset
+        )
         {
             return false;
         }
@@ -547,24 +560,12 @@ public sealed partial class ExplorationHistoryCatalog
         {
             return false;
         }
-        using SqliteCommand command = Command(
-            connection,
-            "SELECT last_offset,last_hash FROM sources WHERE name=@name;",
-            (NameParameter, source.Name)
-        );
-        using SqliteDataReader reader = command.ExecuteReader();
-        if (!reader.Read())
-        {
-            return false;
-        }
-        long lastOffset = reader.GetInt64(0);
-        string lastHash = reader.GetString(1);
-        if (lastOffset < 0 || lastHash.Length == 0)
+        if (persisted.LastOffset < 0 || persisted.LastHash.Length == 0)
         {
             return true;
         }
-        JournalLine? lastLine = ReadLines(source.Path, lastOffset, token).FirstOrDefault();
-        return lastLine?.Content is { } content && ContentHash(content) == lastHash;
+        JournalLine? lastLine = ReadLines(source.Path, persisted.LastOffset, token).FirstOrDefault();
+        return lastLine?.Content is { } content && ContentHash(content) == persisted.LastHash;
     }
 
     private static void PromoteVerifiedCapturedBaseline(
@@ -941,22 +942,7 @@ public sealed partial class ExplorationHistoryCatalog
     private static string HashJournalRange(string path, long start, long end, CancellationToken token)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        stream.Seek(start, SeekOrigin.Begin);
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        byte[] buffer = new byte[64 * 1024];
-        long remaining = end - start;
-        while (remaining > 0)
-        {
-            token.ThrowIfCancellationRequested();
-            int read = stream.Read(buffer, 0, (int)Math.Min(buffer.Length, remaining));
-            if (read == 0)
-            {
-                throw new EndOfStreamException("A deferred journal became incomplete during recovery verification.");
-            }
-            hash.AppendData(buffer, 0, read);
-            remaining -= read;
-        }
-        return Convert.ToHexString(hash.GetHashAndReset());
+        return HashStreamRange(stream, start, end, token);
     }
 
     private static void CaptureCommanderProof(
@@ -1065,6 +1051,7 @@ public sealed partial class ExplorationHistoryCatalog
         SqliteConnection connection,
         DeferredJournal[] required,
         JournalSource[] sources,
+        IReadOnlyDictionary<string, (long Start, long End, string Hash)>? replayedRanges,
         CancellationToken token
     )
     {
@@ -1089,7 +1076,7 @@ public sealed partial class ExplorationHistoryCatalog
             if (
                 !available.TryGetValue(source.Name, out JournalSource? current)
                 || source.PrefixHash is null
-                || HashJournalRange(current.Path, source.StartOffset, source.Length, token) != source.PrefixHash
+                || !MatchesDeferredProgressHash(source, current, replayedRanges, token)
             )
             {
                 throw new InvalidDataException(
@@ -1099,5 +1086,25 @@ public sealed partial class ExplorationHistoryCatalog
                 );
             }
         }
+    }
+
+    private static bool MatchesDeferredProgressHash(
+        DeferredJournal source,
+        JournalSource current,
+        IReadOnlyDictionary<string, (long Start, long End, string Hash)>? replayedRanges,
+        CancellationToken token
+    )
+    {
+        if (
+            replayedRanges is not null
+            && replayedRanges.TryGetValue(source.Name, out (long Start, long End, string Hash) replayed)
+            && replayed.Start == source.StartOffset
+            && replayed.End == source.Length
+            && SameSourceVersion(current)
+        )
+        {
+            return replayed.Hash == source.PrefixHash;
+        }
+        return HashJournalRange(current.Path, source.StartOffset, source.Length, token) == source.PrefixHash;
     }
 }

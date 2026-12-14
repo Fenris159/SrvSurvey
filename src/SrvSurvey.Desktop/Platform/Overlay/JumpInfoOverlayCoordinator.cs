@@ -1,15 +1,12 @@
-using System.ComponentModel;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
-public sealed class JumpInfoOverlayCoordinator : IDisposable
+public sealed class JumpInfoOverlayCoordinator : PassiveOverlayCoordinatorBase
 {
     private readonly JumpInfoViewModel jumpInfo;
     private readonly JumpInfoOverlayViewModel viewModel;
     private readonly HostedOverlayWindow hostedWindow;
-    private bool isSuppressed;
-    private bool disposed;
 
     public JumpInfoOverlayCoordinator(
         JumpInfoViewModel jumpInfo,
@@ -19,7 +16,8 @@ public sealed class JumpInfoOverlayCoordinator : IDisposable
     {
         this.jumpInfo = jumpInfo ?? throw new ArgumentNullException(nameof(jumpInfo));
         ArgumentNullException.ThrowIfNull(presentationSession);
-        hostedWindow = presentationSession.HostPassiveWindow(
+        hostedWindow = HostWindow(
+            presentationSession,
             new PassiveOverlayWindowDefinition(
                 "PlotJumpInfo",
                 _ => CreateWindow(),
@@ -28,13 +26,15 @@ public sealed class JumpInfoOverlayCoordinator : IDisposable
             )
             {
                 Tick = OnTick,
+                ShouldTick = () => jumpInfo.ShouldShow,
                 BeginPresentation = BeginPresentation,
                 EndPresentation = jumpInfo.EndOverlayPresentation,
-            }
+            },
+            forwardVisibility: true
         );
         viewModel = new JumpInfoOverlayViewModel(jumpInfo, hostedWindow.Capabilities, systemNicknames);
-        hostedWindow.VisibilityChanged += OnHostedVisibilityChanged;
-        jumpInfo.PropertyChanged += OnJumpInfoPropertyChanged;
+        RegisterCleanup(viewModel.Dispose);
+        ObserveProperty(jumpInfo, nameof(JumpInfoViewModel.ShouldShow));
         SynchronizeIntent();
     }
 
@@ -42,39 +42,14 @@ public sealed class JumpInfoOverlayCoordinator : IDisposable
 
     public bool IsVisible => hostedWindow.IsVisible;
 
-    public bool IsSuppressed => isSuppressed;
+    protected override void SynchronizeIntentCore() => hostedWindow.Reconcile(!IsSuppressed && jumpInfo.ShouldShow);
 
-    public void SetSuppressed(bool value)
-    {
-        if (disposed || value == isSuppressed)
-        {
-            return;
-        }
-
-        isSuppressed = value;
-        SynchronizeIntent();
-    }
-
-    public void Dispose()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        disposed = true;
-        jumpInfo.PropertyChanged -= OnJumpInfoPropertyChanged;
-        hostedWindow.VisibilityChanged -= OnHostedVisibilityChanged;
-        hostedWindow.Dispose();
-        viewModel.Dispose();
-    }
+    protected override void OnHostedVisibilityChanged(object? sender, EventArgs eventArgs) =>
+        VisibilityChanged?.Invoke(this, EventArgs.Empty);
 
     private JumpInfoOverlayWindow CreateWindow() => new(viewModel);
 
-    private void ApplyPreparation(OverlayPreparationResult preparation)
-    {
-        viewModel.ApplyPreparation(preparation);
-    }
+    private void ApplyPreparation(OverlayPreparationResult preparation) => viewModel.ApplyPreparation(preparation);
 
     private void OnTick()
     {
@@ -86,28 +61,5 @@ public sealed class JumpInfoOverlayCoordinator : IDisposable
     {
         jumpInfo.BeginOverlayPresentation();
         return jumpInfo.ShouldShow;
-    }
-
-    private void OnJumpInfoPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-    {
-        if (eventArgs.PropertyName == nameof(JumpInfoViewModel.ShouldShow))
-        {
-            SynchronizeIntent();
-        }
-    }
-
-    private void SynchronizeIntent()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        hostedWindow.Reconcile(!isSuppressed && jumpInfo.ShouldShow);
-    }
-
-    private void OnHostedVisibilityChanged(object? sender, EventArgs eventArgs)
-    {
-        VisibilityChanged?.Invoke(this, EventArgs.Empty);
     }
 }

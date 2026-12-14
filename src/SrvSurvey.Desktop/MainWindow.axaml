@@ -4,7 +4,6 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
-        xmlns:views="using:SrvSurvey.Desktop.Views"
         xmlns:converters="using:Avalonia.Data.Converters"
         x:Class="SrvSurvey.Desktop.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -279,29 +278,6 @@
               Background="{DynamicResource RavenAccentBrush}"
               Opacity="0.65"
               IsHitTestVisible="False" />
-      <ContentControl IsVisible="{Binding IsProfileSelected}">
-        <views:CommanderProfileView DataContext="{Binding FrontierProfile}" />
-      </ContentControl>
-      <views:OverviewView IsVisible="{Binding IsOverviewSelected}" />
-      <views:ExplorationView IsVisible="{Binding IsExplorationSelected}" />
-      <views:FleetCarrierWorkspaceView IsVisible="{Binding IsFleetCarrierSelected}" />
-      <views:FiregroupsView IsVisible="{Binding IsFiregroupsSelected}" />
-      <views:MiningView x:Name="MiningWorkspacePage" IsVisible="{Binding IsMiningSelected}" />
-      <views:MineMapView x:Name="SurfaceMiningWorkspacePage" IsVisible="{Binding IsMineMapSelected}" />
-      <views:ExobiologyView IsVisible="{Binding IsExobiologySelected}" />
-      <views:TravelView IsVisible="{Binding IsTravelSelected}" />
-      <Border IsVisible="{Binding IsJourneysSelected}"><views:JourneysView DataContext="{Binding Journey}" /></Border>
-      <views:BoxelView IsVisible="{Binding IsBoxelSelected}" />
-      <views:SearchView IsVisible="{Binding IsSearchSelected}" />
-      <Border IsVisible="{Binding IsBookmarksSelected}"><views:BookmarksView DataContext="{Binding Bookmarks}" /></Border>
-      <views:GuardianView IsVisible="{Binding IsGuardianSelected}" />
-      <views:QuestView IsVisible="{Binding IsQuestsSelected}" />
-      <views:ColonizationView IsVisible="{Binding IsColonizationSelected}" />
-      <views:DiagnosticsView x:Name="DiagnosticsPage"
-                             IsVisible="{Binding IsDiagnosticsSelected}" />
-      <views:SettingsView IsVisible="{Binding IsSettingsSelected}" />
-      <views:ThemeView IsVisible="{Binding IsThemeSelected}" />
-      <views:GuidesView IsVisible="{Binding IsGuidesSelected}" />
       <Button x:Name="MiningWidthExpandButton"
               Classes="nav-overlay-settings"
               Width="28" Height="28" Padding="4"

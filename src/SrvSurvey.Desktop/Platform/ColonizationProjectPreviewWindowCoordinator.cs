@@ -13,16 +13,23 @@ public sealed class ColonizationProjectPreviewWindowCoordinator : IDisposable
     private readonly Dictionary<string, ColonizationProjectPreviewWindow> windows = new(
         StringComparer.OrdinalIgnoreCase
     );
+    private readonly SingleInstanceWindowCoordinator<ColonizationWishListWindow> wishListHost;
+    private readonly SingleInstanceWindowCoordinator<ColonizationCarrierManifestWindow> carrierManifestHost;
+    private readonly SingleInstanceWindowCoordinator<ColonizationNexusEditorWindow> nexusEditorHost;
     private bool disposed;
-    internal ColonizationWishListWindow? WishListWindow { get; private set; }
-    internal ColonizationCarrierManifestWindow? CarrierManifestWindow { get; private set; }
-    internal ColonizationNexusEditorWindow? NexusEditorWindow { get; private set; }
+
+    internal ColonizationWishListWindow? WishListWindow => wishListHost.CurrentWindow;
+    internal ColonizationCarrierManifestWindow? CarrierManifestWindow => carrierManifestHost.CurrentWindow;
+    internal ColonizationNexusEditorWindow? NexusEditorWindow => nexusEditorHost.CurrentWindow;
 
     /// <summary>Connects project hyperlinks to the native popout lifetime.</summary>
     public ColonizationProjectPreviewWindowCoordinator(ColonizationViewModel viewModel, Window owner)
     {
         this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
         this.owner = owner ?? throw new ArgumentNullException(nameof(owner));
+        wishListHost = new SingleInstanceWindowCoordinator<ColonizationWishListWindow>(owner);
+        carrierManifestHost = new SingleInstanceWindowCoordinator<ColonizationCarrierManifestWindow>(owner);
+        nexusEditorHost = new SingleInstanceWindowCoordinator<ColonizationNexusEditorWindow>(owner);
         viewModel.SetProjectPreviewOpener(ShowOrActivate);
         viewModel.SetCombinedReportOpener(ShowCombinedReport);
         viewModel.SetWishListOpener(ShowWishList);
@@ -47,31 +54,21 @@ public sealed class ColonizationProjectPreviewWindowCoordinator : IDisposable
             return;
         }
         if (
-            NexusEditorWindow is { DataContext: ColonizationNexusEditorViewModel model } previous
+            NexusEditorWindow is { DataContext: ColonizationNexusEditorViewModel model }
             && (model.IsEditing != edit || edit && model.NexusId != viewModel.Nexus.Detail?.Nexus.Id)
         )
         {
-            previous.Close();
+            nexusEditorHost.Close();
         }
-        if (NexusEditorWindow is { } existing)
-        {
-            if (existing.WindowState == WindowState.Minimized)
-            {
-                existing.WindowState = WindowState.Normal;
-            }
-            existing.Activate();
-            return;
-        }
-        NexusEditorWindow = new ColonizationNexusEditorWindow(
-            viewModel.Nexus.CreateEditor(viewModel.LinkedFleetCarriers, edit)
+        nexusEditorHost.ShowOrActivate(
+            () => new ColonizationNexusEditorWindow(viewModel.Nexus.CreateEditor(viewModel.LinkedFleetCarriers, edit)),
+            restoreIfMinimized: true
         );
-        NexusEditorWindow.Closed += OnNexusEditorClosed;
-        NexusEditorWindow.Show(owner);
     }
 
     private void CloseNexusWindows()
     {
-        NexusEditorWindow?.Close();
+        nexusEditorHost.Close();
         CloseNexusReports(null);
     }
 
@@ -97,44 +94,19 @@ public sealed class ColonizationProjectPreviewWindowCoordinator : IDisposable
         }
     }
 
-    private void OnNexusEditorClosed(object? sender, EventArgs args)
-    {
-        if (sender is ColonizationNexusEditorWindow window)
-        {
-            window.Closed -= OnNexusEditorClosed;
-        }
-        NexusEditorWindow = null;
-    }
-
     private async void ShowCarrierManifest()
     {
         if (disposed || !viewModel.EditCarrierManifestCommand.CanExecute(null))
         {
             return;
         }
-        if (CarrierManifestWindow is { } existing)
+        if (carrierManifestHost.TryActivateExisting(restoreIfMinimized: true))
         {
-            if (existing.WindowState == WindowState.Minimized)
-            {
-                existing.WindowState = WindowState.Normal;
-            }
-            existing.Activate();
             return;
         }
         ColonizationCarrierManifestViewModel model = viewModel.CreateCarrierManifest();
-        CarrierManifestWindow = new ColonizationCarrierManifestWindow(model);
-        CarrierManifestWindow.Closed += OnCarrierManifestClosed;
-        CarrierManifestWindow.Show(owner);
+        carrierManifestHost.Open(new ColonizationCarrierManifestWindow(model));
         await model.InitializeAsync();
-    }
-
-    private void OnCarrierManifestClosed(object? sender, EventArgs args)
-    {
-        if (sender is ColonizationCarrierManifestWindow window)
-        {
-            window.Closed -= OnCarrierManifestClosed;
-        }
-        CarrierManifestWindow = null;
     }
 
     /// <summary>Activates an existing build window or immediately opens a new independent preview.</summary>
@@ -156,34 +128,12 @@ public sealed class ColonizationProjectPreviewWindowCoordinator : IDisposable
         }
     }
 
-    internal void ShowWishList()
-    {
-        if (disposed || !viewModel.IsEnabled || viewModel.CommanderName is null)
-        {
-            return;
-        }
-        if (WishListWindow is not null)
-        {
-            if (WishListWindow.WindowState == WindowState.Minimized)
-            {
-                WishListWindow.WindowState = WindowState.Normal;
-            }
-            WishListWindow.Activate();
-            return;
-        }
-        WishListWindow = new ColonizationWishListWindow(viewModel.WishList);
-        WishListWindow.Closed += OnWishListClosed;
-        WishListWindow.Show(owner);
-    }
-
-    private void OnWishListClosed(object? sender, EventArgs args)
-    {
-        if (sender is ColonizationWishListWindow window)
-        {
-            window.Closed -= OnWishListClosed;
-        }
-        WishListWindow = null;
-    }
+    internal void ShowWishList() =>
+        wishListHost.ShowOrActivate(
+            () => new ColonizationWishListWindow(viewModel.WishList),
+            () => !disposed && viewModel.IsEnabled && viewModel.CommanderName is not null,
+            restoreIfMinimized: true
+        );
 
     /// <summary>Restores an existing popout or starts its isolated refresh loop with the shared owner.</summary>
     private void ShowWindow(string key, Func<ColonizationProjectPreviewViewModel> createPreview)
@@ -230,6 +180,9 @@ public sealed class ColonizationProjectPreviewWindowCoordinator : IDisposable
         viewModel.PropertyChanged -= OnContextChanged;
         owner.Closed -= OnOwnerClosed;
         CloseAll();
+        wishListHost.Dispose();
+        carrierManifestHost.Dispose();
+        nexusEditorHost.Dispose();
     }
 
     /// <summary>Forgets a closed build so its next click starts a fresh live session.</summary>
@@ -251,7 +204,7 @@ public sealed class ColonizationProjectPreviewWindowCoordinator : IDisposable
     {
         if (eventArgs.PropertyName == nameof(ColonizationViewModel.HasStoredRavenApiKey))
         {
-            CarrierManifestWindow?.Close();
+            carrierManifestHost.Close();
         }
         if (
             eventArgs.PropertyName == nameof(ColonizationViewModel.CommanderName)
@@ -269,8 +222,8 @@ public sealed class ColonizationProjectPreviewWindowCoordinator : IDisposable
     private void CloseAll()
     {
         CloseNexusWindows();
-        CarrierManifestWindow?.Close();
-        WishListWindow?.Close();
+        carrierManifestHost.Close();
+        wishListHost.Close();
         foreach (ColonizationProjectPreviewWindow window in windows.Values.ToArray())
         {
             window.Close();

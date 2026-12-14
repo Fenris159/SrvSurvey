@@ -1,12 +1,10 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Windows.Input;
 using SrvSurvey.Core.Diagnostics.Replay;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class JournalHistoryViewModel : INotifyPropertyChanged, IDisposable
+public sealed class JournalHistoryViewModel : WorkspaceObservable, IDisposable
 {
     private const int BackgroundFilterThreshold = 5_000;
     private static readonly TimeSpan DefaultExportRange = TimeSpan.FromHours(24);
@@ -18,7 +16,7 @@ public sealed class JournalHistoryViewModel : INotifyPropertyChanged, IDisposabl
     private readonly Func<ReplayPresentationSnapshot?> presentationSnapshotProvider;
     private readonly TimeProvider timeProvider;
     private readonly SynchronizationContext? synchronizationContext;
-    private readonly AsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
     private IReadOnlyList<JournalHistoryEvent> allEvents = [];
     private IReadOnlyList<JournalHistoryEvent> events = [];
     private int totalEventCount;
@@ -57,11 +55,9 @@ public sealed class JournalHistoryViewModel : INotifyPropertyChanged, IDisposabl
         this.presentationSnapshotProvider = presentationSnapshotProvider ?? (() => null);
         this.timeProvider = timeProvider ?? TimeProvider.System;
         synchronizationContext = SynchronizationContext.Current;
-        refreshCommand = new AsyncCommand(RefreshAsync, () => !IsBusy);
+        refreshCommand = new WorkspaceAsyncCommand(RefreshAsync, () => !IsBusy, preventReentrancy: false);
         RefreshCommand = refreshCommand;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public static TimeSpan MaximumExportRange { get; } = TimeSpan.FromDays(31);
 
@@ -244,7 +240,7 @@ public sealed class JournalHistoryViewModel : INotifyPropertyChanged, IDisposabl
         {
             if (SetField(ref isBusy, value))
             {
-                refreshCommand.RaiseCanExecuteChanged();
+                refreshCommand.Refresh();
             }
         }
     }
@@ -597,39 +593,5 @@ public sealed class JournalHistoryViewModel : INotifyPropertyChanged, IDisposabl
 
         error = string.Empty;
         return true;
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            await execute();
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }

@@ -104,7 +104,7 @@ public sealed class CanonnHumanSiteClient : ICanonnHumanSiteClient, ICanonnHuman
                         submission.AvailablePads.Small,
                     },
                 },
-                options: new JsonSerializerOptions()
+                options: JsonSerializerOptions.Default
             ),
         };
         using HttpResponseMessage response = await client

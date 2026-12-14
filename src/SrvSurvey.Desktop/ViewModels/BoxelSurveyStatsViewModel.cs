@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using Avalonia.Threading;
 using SrvSurvey.Core.Search;
@@ -9,7 +8,7 @@ using SrvSurvey.Desktop.Configuration;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class BoxelSurveyStatsViewModel : INotifyPropertyChanged, IDisposable
+public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
 {
     private static readonly TimeSpan CoordinatorRefreshDebounceDelay = TimeSpan.FromMilliseconds(50);
 
@@ -89,7 +88,7 @@ public sealed class BoxelSurveyStatsViewModel : INotifyPropertyChanged, IDisposa
         preferences = settingsStore.Load();
         ApplyPreferences();
         MassCodes = CreateMassCodes();
-        SelectMassCodeCommand = new RelayCommand(parameter =>
+        SelectMassCodeCommand = new WorkspaceParameterCommand(parameter =>
         {
             if (parameter is char massCode)
             {
@@ -100,27 +99,25 @@ public sealed class BoxelSurveyStatsViewModel : INotifyPropertyChanged, IDisposa
                 ToggleMassCode(text[0]);
             }
         });
-        BackCommand = new RelayCommand(_ =>
+        BackCommand = new WorkspaceCommand(() =>
         {
             IsDetailVisible = false;
             RefreshBrowser();
         });
-        ExploreChildrenCommand = new RelayCommand(_ => ExploreChildren());
-        ShowAllMassCodeCommand = new RelayCommand(_ =>
+        ExploreChildrenCommand = new WorkspaceCommand(ExploreChildren);
+        ShowAllMassCodeCommand = new WorkspaceCommand(() =>
         {
             browserParentPrefix = null;
             RefreshBrowser();
         });
-        ShowRecentSectionCommand = new RelayCommand(_ => ShowListSection(showRecent: true));
-        ShowBrowserSectionCommand = new RelayCommand(_ => ShowListSection(showRecent: false));
-        RefreshCommand = new AsyncCommand(RefreshAsync, () => !IsBusy, ReportCommandFailure);
-        RebuildCommand = new AsyncCommand(RebuildAsync, () => !IsBusy, ReportCommandFailure);
-        ExportCommand = new AsyncCommand(() => ExportAsync(), () => !IsBusy, ReportCommandFailure);
+        ShowRecentSectionCommand = new WorkspaceCommand(() => ShowListSection(showRecent: true));
+        ShowBrowserSectionCommand = new WorkspaceCommand(() => ShowListSection(showRecent: false));
+        RefreshCommand = CreateAsyncCommand(RefreshAsync);
+        RebuildCommand = CreateAsyncCommand(RebuildAsync);
+        ExportCommand = CreateAsyncCommand(() => ExportAsync());
         coordinator.Changed += OnCoordinatorChanged;
         coordinator.PersistenceFailed += OnPersistenceFailed;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public event EventHandler? RebuildRequested;
 
@@ -1375,6 +1372,22 @@ public sealed class BoxelSurveyStatsViewModel : INotifyPropertyChanged, IDisposa
     private static string FormatSlice(int count) =>
         count == 0 ? BoxelSurveyAverageFormatter.Placeholder : count.ToString(CultureInfo.CurrentCulture);
 
+    private WorkspaceAsyncCommand CreateAsyncCommand(Func<Task> execute) =>
+        new(
+            async () =>
+            {
+                try
+                {
+                    await execute().ConfigureAwait(true);
+                }
+                catch (Exception exception)
+                {
+                    ReportCommandFailure(exception);
+                }
+            },
+            () => !IsBusy
+        );
+
     private void ReportCommandFailure(Exception exception)
     {
         if (exception is OperationCanceledException)
@@ -1387,22 +1400,10 @@ public sealed class BoxelSurveyStatsViewModel : INotifyPropertyChanged, IDisposa
 
     private static void RaiseAsyncCanExecuteChanged(ICommand? command)
     {
-        if (command is AsyncCommand asyncCommand)
+        if (command is WorkspaceAsyncCommand asyncCommand)
         {
-            asyncCommand.RaiseCanExecuteChanged();
+            asyncCommand.Refresh();
         }
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
     }
 
     private bool SetSequenceField<T>(ref IReadOnlyList<T> field, IReadOnlyList<T> value, string propertyName)
@@ -1417,64 +1418,12 @@ public sealed class BoxelSurveyStatsViewModel : INotifyPropertyChanged, IDisposa
         return true;
     }
 
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-
     private sealed record DetailRefreshRequest(
         string Prefix,
         int Version,
         bool UseRollup,
         IReadOnlyList<string> RollupPrefixes
     );
-
-    private sealed class RelayCommand(Action<object?> execute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged
-        {
-            add => _ = value;
-            remove => _ = value;
-        }
-
-        public bool CanExecute(object? parameter) => true;
-
-        public void Execute(object? parameter) => execute(parameter);
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute, Action<Exception> reportFailure)
-        : ICommand
-    {
-        private bool isExecuting;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => !isExecuting && canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            isExecuting = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute().ConfigureAwait(true);
-            }
-            catch (Exception exception)
-            {
-                reportFailure(exception);
-            }
-            finally
-            {
-                isExecuting = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-    }
 }
 
 public sealed class BoxelSurveyMassCodeOption : INotifyPropertyChanged

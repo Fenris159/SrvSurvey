@@ -1,15 +1,13 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class LocalizationViewModel : INotifyPropertyChanged
+public sealed class LocalizationViewModel : WorkspaceObservable
 {
     private readonly LocalizationSettingsStore settingsStore;
-    private readonly AsyncCommand restartCommand;
+    private readonly WorkspaceAsyncCommand restartCommand;
     private Func<Task>? restartHandler;
     private LocalizationLanguage selectedLanguage;
     private string statusMessage = string.Empty;
@@ -21,11 +19,9 @@ public sealed class LocalizationViewModel : INotifyPropertyChanged
         Languages = LocalizationCatalog.Languages;
         string selectedCode = settingsStore.Load();
         selectedLanguage = Languages.Single(language => language.Code == selectedCode);
-        restartCommand = new AsyncCommand(RestartAsync, () => IsRestartRequired && restartHandler is not null);
+        restartCommand = new WorkspaceAsyncCommand(RestartAsync, () => IsRestartRequired && restartHandler is not null);
         RestartCommand = restartCommand;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public IReadOnlyList<LocalizationLanguage> Languages { get; }
 
@@ -76,7 +72,7 @@ public sealed class LocalizationViewModel : INotifyPropertyChanged
         {
             if (SetField(ref isRestartRequired, value))
             {
-                restartCommand.RaiseCanExecuteChanged();
+                restartCommand.Refresh();
             }
         }
     }
@@ -84,7 +80,7 @@ public sealed class LocalizationViewModel : INotifyPropertyChanged
     public void SetRestartHandler(Func<Task>? handler)
     {
         restartHandler = handler;
-        restartCommand.RaiseCanExecuteChanged();
+        restartCommand.Refresh();
     }
 
     private async Task RestartAsync()
@@ -92,57 +88,6 @@ public sealed class LocalizationViewModel : INotifyPropertyChanged
         if (restartHandler is not null && IsRestartRequired)
         {
             await restartHandler();
-        }
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool isExecuting;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => !isExecuting && canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            isExecuting = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                isExecuting = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 }

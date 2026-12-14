@@ -25,12 +25,14 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
     private Func<Task>? openDesktopShortcutSettings;
     private bool openingDesktopShortcutSettings;
     private string? desktopShortcutSettingsError;
+    private bool controllerDevicesDiscovered;
 
     /// <summary>Loads profile-scoped bindings and source preferences and prepares keyboard recovery controls.</summary>
     public GlobalInputSettingsViewModel(
         GlobalInputSettingsStore store,
         OverlayPlatformCapabilities capabilities,
-        IControllerDeviceProvider? controllerDeviceProvider = null
+        IControllerDeviceProvider? controllerDeviceProvider = null,
+        bool deferControllerDiscovery = false
     )
     {
         this.store = store ?? throw new ArgumentNullException(nameof(store));
@@ -47,8 +49,8 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
                 ResolveBindingDeviceName
             ))
             .ToArray();
-        ResetBindingsCommand = new DelegateCommand(ResetBindings);
-        ResetKeyboardDetectionCommand = new DelegateCommand(ResetKeyboardDetection);
+        ResetBindingsCommand = new WorkspaceCommand(ResetBindings);
+        ResetKeyboardDetectionCommand = new WorkspaceCommand(ResetKeyboardDetection);
         desktopShortcutSettingsCommand = new WorkspaceCommand(
             () => _ = OpenDesktopShortcutSettingsAsync(),
             () => CanOpenDesktopShortcutSettings
@@ -57,12 +59,15 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
         MiningBindings = Bindings
             .Where(binding => binding.Definition.Action is >= GlobalInputAction.Track1 and <= GlobalInputAction.Track6)
             .ToArray();
-        RefreshControllersCommand = new DelegateCommand(RefreshControllerDevices);
+        RefreshControllersCommand = new WorkspaceCommand(RefreshControllerDevices);
         runtimeStatus = IsKeyboardAvailable ? "Global keyboard input is ready to start." : Capabilities.StatusText;
         controllerRuntimeStatus = IsControllerAvailable
             ? "Controller input is ready to start."
             : "Controller input is unavailable on this platform.";
-        RefreshControllerDevices();
+        if (!deferControllerDiscovery)
+        {
+            RefreshControllerDevices();
+        }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -237,7 +242,17 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
 
     public bool HasControllerDevices => ControllerDevices.Count > 0;
 
-    public bool CanEnableControllerInput => IsControllerAvailable && selectedController is not null;
+    public bool CanEnableControllerInput =>
+        IsControllerAvailable && (selectedController is not null || !controllerDevicesDiscovered);
+
+    /// <summary>Runs initial SDL controller discovery once when constructor discovery was deferred.</summary>
+    public void EnsureControllerDevicesDiscovered()
+    {
+        if (!controllerDevicesDiscovered)
+        {
+            RefreshControllerDevices();
+        }
+    }
 
     public ControllerDeviceOptionViewModel? SelectedController
     {
@@ -288,11 +303,18 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
         get => settings.ControllerEnabled;
         set
         {
+            if (value == settings.ControllerEnabled)
+            {
+                return;
+            }
+
+            if (value)
+            {
+                EnsureControllerDevicesDiscovered();
+            }
+
             string? effectiveDeviceId = selectedController?.Id ?? settings.ControllerDeviceId;
-            if (
-                value == settings.ControllerEnabled
-                || (value && (!IsControllerAvailable || string.IsNullOrWhiteSpace(effectiveDeviceId)))
-            )
+            if (value && (!IsControllerAvailable || string.IsNullOrWhiteSpace(effectiveDeviceId)))
             {
                 return;
             }
@@ -407,6 +429,7 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
 
     private void RefreshControllerDevices()
     {
+        controllerDevicesDiscovered = true;
         if (!IsControllerAvailable)
         {
             discoveredDevices = [];
@@ -582,23 +605,6 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class DelegateCommand(Action execute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged
-        {
-            add
-            { /* This command is always executable. */
-            }
-            remove
-            { /* This command is always executable. */
-            }
-        }
-
-        public bool CanExecute(object? parameter) => true;
-
-        public void Execute(object? parameter) => execute();
     }
 }
 

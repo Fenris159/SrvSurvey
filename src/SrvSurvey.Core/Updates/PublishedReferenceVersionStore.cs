@@ -125,10 +125,7 @@ public sealed class PublishedReferenceVersionStore
         }
         finally
         {
-            if (File.Exists(temporaryPath))
-            {
-                File.Delete(temporaryPath);
-            }
+            UpdateFileHelpers.DeleteFileIfExists(temporaryPath);
         }
     }
 

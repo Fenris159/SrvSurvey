@@ -1,18 +1,14 @@
-using System.ComponentModel;
-using Avalonia;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
-public sealed class GroundTargetOverlayCoordinator : IDisposable
+public sealed class GroundTargetOverlayCoordinator : PassiveOverlayCoordinatorBase
 {
     private const string PlotterName = "PlotTrackTarget";
 
     private readonly GroundTargetViewModel groundTarget;
     private readonly HostedOverlayWindow hostedWindow;
     private GroundTargetOverlayViewModel? overlayViewModel;
-    private bool isSuppressed;
-    private bool disposed;
 
     public GroundTargetOverlayCoordinator(
         GroundTargetViewModel groundTarget,
@@ -21,16 +17,17 @@ public sealed class GroundTargetOverlayCoordinator : IDisposable
     {
         this.groundTarget = groundTarget ?? throw new ArgumentNullException(nameof(groundTarget));
         ArgumentNullException.ThrowIfNull(presentationSession);
-        hostedWindow = presentationSession.HostPassiveWindow(
+        hostedWindow = HostWindow(
+            presentationSession,
             new PassiveOverlayWindowDefinition(
                 PlotterName,
                 capabilities => new GroundTargetOverlayWindow(GetOrCreateOverlayViewModel(capabilities)),
                 (gameBounds, windowSize) => OverlayWindowPlacement.BottomCenter(gameBounds, windowSize),
                 preparation => overlayViewModel?.ApplyPreparation(preparation)
-            )
+            ),
+            forwardVisibility: true
         );
-        hostedWindow.VisibilityChanged += OnHostedVisibilityChanged;
-        groundTarget.PropertyChanged += OnGroundTargetPropertyChanged;
+        ObserveProperty(groundTarget, nameof(GroundTargetViewModel.ShouldShow));
         SynchronizeIntent();
     }
 
@@ -38,57 +35,11 @@ public sealed class GroundTargetOverlayCoordinator : IDisposable
 
     public bool IsVisible => hostedWindow.IsVisible;
 
-    public bool IsSuppressed => isSuppressed;
+    protected override void SynchronizeIntentCore() => hostedWindow.Reconcile(!IsSuppressed && groundTarget.ShouldShow);
 
-    public void SetSuppressed(bool value)
-    {
-        if (disposed || value == isSuppressed)
-        {
-            return;
-        }
-
-        isSuppressed = value;
-        SynchronizeIntent();
-    }
-
-    public void Dispose()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        disposed = true;
-        groundTarget.PropertyChanged -= OnGroundTargetPropertyChanged;
-        hostedWindow.VisibilityChanged -= OnHostedVisibilityChanged;
-        hostedWindow.Dispose();
-    }
-
-    private void OnGroundTargetPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-    {
-        if (eventArgs.PropertyName == nameof(GroundTargetViewModel.ShouldShow))
-        {
-            SynchronizeIntent();
-        }
-    }
-
-    private GroundTargetOverlayViewModel GetOrCreateOverlayViewModel(OverlayPlatformCapabilities capabilities)
-    {
-        return overlayViewModel ??= new GroundTargetOverlayViewModel(groundTarget, capabilities);
-    }
-
-    private void SynchronizeIntent()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        hostedWindow.Reconcile(!isSuppressed && groundTarget.ShouldShow);
-    }
-
-    private void OnHostedVisibilityChanged(object? sender, EventArgs eventArgs)
-    {
+    protected override void OnHostedVisibilityChanged(object? sender, EventArgs eventArgs) =>
         VisibilityChanged?.Invoke(this, EventArgs.Empty);
-    }
+
+    private GroundTargetOverlayViewModel GetOrCreateOverlayViewModel(OverlayPlatformCapabilities capabilities) =>
+        overlayViewModel ??= new GroundTargetOverlayViewModel(groundTarget, capabilities);
 }

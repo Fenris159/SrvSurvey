@@ -90,9 +90,6 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
         phases = new ProductionDesktopRuntimePhases(this);
     }
 
-    private DesktopRuntime(IClassicDesktopStyleApplicationLifetime lifetime)
-        : this(new AvaloniaDesktopRuntimeLifetime(lifetime)) { }
-
     internal static DesktopRuntime Start(
         Application application,
         IClassicDesktopStyleApplicationLifetime lifetime,
@@ -413,10 +410,10 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
         AppDataPaths basePaths = mainViewModel?.AppDataPaths ?? startupAppDataPaths ?? AppDataPaths.ResolveCurrent();
         AppDataPaths nextPaths = basePaths with { SettingsFrontierId = nextFrontierId };
         string? outgoingFrontierId = basePaths.SettingsFrontierId ?? mainViewModel?.TargetFrontierId;
-        string[] nextArguments = StartupOptions.WithoutInstanceFrontierId(originalStartupArguments);
+        DesktopStartup inherited = startupOptions!;
+        string[] nextArguments = StartupOptions.WithoutInstanceFrontierId(inherited.Arguments);
         ApplicationLogService? log = applicationLogService;
-        Action<DesktopRuntime>? replacedCallback = onRuntimeReplaced;
-        Func<SrvSurvey.Desktop.Platform.Overlay.IGameWindowSwitcher>? switcherFactory = gameWindowSwitcherFactory;
+        Action<DesktopRuntime>? replacedCallback = inherited.OnRuntimeReplaced;
 
         try
         {
@@ -463,16 +460,11 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
             DesktopRuntime replacement = Start(
                 application,
                 desktop,
-                new DesktopStartup(nextArguments, log)
+                inherited with
                 {
+                    Arguments = nextArguments,
+                    ApplicationLog = log,
                     AppDataPathsOverride = nextPaths,
-                    ExternalNetworkClient = externalNetworkClientOverride,
-                    AllowPlatformJournalDiscovery = allowPlatformJournalDiscovery,
-                    EnableGlobalInputServices = enableGlobalInputServices,
-                    GameWindowTrackerFactory = gameWindowTrackerFactory,
-                    ControllerDeviceProvider = controllerDeviceProvider,
-                    EliteGameProcessDetector = eliteGameProcessDetector,
-                    FrontierAccountServiceFactory = frontierAccountServiceFactory,
                     ProfileSyncService = handoff.ProfileSync,
                     CommanderClaimLease = handoff.CommanderClaim,
                     CommanderJournalCheckpoints = handoff.CommanderJournalCheckpoints,
@@ -487,9 +479,8 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
                     ReferenceDataUpdateSessionState = handoff.ReferenceDataUpdateSessionState,
                     PendingReferenceDataRefresh = handoff.PendingReferenceDataRefresh,
                     IsCommanderSwitch = true,
+                    BringMainWindowToFront = false,
                     CommanderSwitchWindowState = windowState,
-                    OnRuntimeReplaced = replacedCallback,
-                    GameWindowSwitcherFactory = switcherFactory,
                 },
                 lifetime
             );

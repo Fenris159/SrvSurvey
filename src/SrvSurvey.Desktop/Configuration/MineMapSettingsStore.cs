@@ -7,36 +7,32 @@ public sealed class MineMapSettingsStore(string path)
     private const string SettingsKey = "MineMap";
     private readonly UiSettingsDocumentStore document = new(path);
 
-    public MineMapPreferences Load()
-    {
-        var settings = document.Load()[SettingsKey] as JsonObject;
-        return new MineMapPreferences(
-            OnlyShowWhileOnGround: settings?["OnlyShowWhileOnGround"] is JsonValue value
-                && value.TryGetValue<bool>(out bool enabled)
-                && enabled,
-            MiningReferenceCommodities: settings?["MiningReferenceCommodities"] is JsonArray commodities
-                ? commodities
-                    .Select(item => item?.GetValue<string>())
-                    .Where(item => !string.IsNullOrWhiteSpace(item))
-                    .Cast<string>()
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToArray()
-                : [],
-            ShowMarkerLabelsInOverviewMap: settings?["ShowMarkerLabelsInOverviewMap"] is not JsonValue labelsValue
-                || !labelsValue.TryGetValue<bool>(out bool showLabels)
-                || showLabels
-        );
-    }
+    public MineMapPreferences Load() =>
+        document.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, SettingsKey);
+            return new MineMapPreferences(
+                OnlyShowWhileOnGround: UiSettingsJson.GetBool(settings, "OnlyShowWhileOnGround", fallback: false),
+                MiningReferenceCommodities: settings?["MiningReferenceCommodities"] is JsonArray commodities
+                    ? commodities
+                        .Select(item => item?.GetValue<string>())
+                        .Where(item => !string.IsNullOrWhiteSpace(item))
+                        .Cast<string>()
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToArray()
+                    : [],
+                ShowMarkerLabelsInOverviewMap: UiSettingsJson.GetBool(
+                    settings,
+                    "ShowMarkerLabelsInOverviewMap",
+                    fallback: true
+                )
+            );
+        });
 
     public void Save(MineMapPreferences preferences) =>
         document.Update(root =>
         {
-            if (root[SettingsKey] is not JsonObject settings)
-            {
-                settings = [];
-                root[SettingsKey] = settings;
-            }
-
+            JsonObject settings = UiSettingsJson.GetOrCreateSection(root, SettingsKey);
             settings["OnlyShowWhileOnGround"] = preferences.OnlyShowWhileOnGround;
             settings["ShowMarkerLabelsInOverviewMap"] = preferences.ShowMarkerLabelsInOverviewMap;
             settings["MiningReferenceCommodities"] = new JsonArray(

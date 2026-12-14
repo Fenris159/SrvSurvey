@@ -24,8 +24,10 @@ public sealed partial class JourneyStore
                 )
                 .ConfigureAwait(false);
             JourneyDocument updated = journey with { IsArchived = archived };
+            InvalidateSavedSnapshot(journey.FilePath);
             root["archived"] = archived;
             await WriteObjectAsync(journey.FilePath, root, cancellationToken).ConfigureAwait(false);
+            RecordSavedSnapshot(journey.FilePath, root);
             return updated;
         }
         finally
@@ -45,7 +47,9 @@ public sealed partial class JourneyStore
             (_, JourneyDocument journey) = await ReadHistoricalJourneyAsync(frontierId, fileName, cancellationToken)
                 .ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
+            InvalidateSavedSnapshot(journey.FilePath);
             File.Delete(journey.FilePath);
+            RecordProcessWrite(journey.FilePath);
         }
         finally
         {

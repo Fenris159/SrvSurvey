@@ -38,7 +38,6 @@ public sealed class CommanderProfileStore(string profileDirectory) : IBoxelSearc
     private const string ActiveProperty = "active";
     private const string ActiveJourneyPropertyName = "activeJourney";
     private const string RadiusProperty = "radius";
-    private static readonly JsonSerializerOptions SerializerOptions = new() { WriteIndented = true };
 
     private readonly SemaphoreSlim saveLock = new(1, 1);
 
@@ -89,7 +88,8 @@ public sealed class CommanderProfileStore(string profileDirectory) : IBoxelSearc
         ExplorationSurveyResetPoint? surveyStart;
         try
         {
-            surveyStart = root[SurveyResetProperty]?.Deserialize<ExplorationSurveyResetPoint>(SerializerOptions);
+            surveyStart = root[SurveyResetProperty]
+                ?.Deserialize<ExplorationSurveyResetPoint>(StorageJsonOptions.Indented);
         }
         catch (JsonException exception)
         {
@@ -184,7 +184,7 @@ public sealed class CommanderProfileStore(string profileDirectory) : IBoxelSearc
             root =>
             {
                 WriteExploration(root, exploration);
-                root[SurveyResetProperty] = JsonSerializer.SerializeToNode(point, SerializerOptions);
+                root[SurveyResetProperty] = JsonSerializer.SerializeToNode(point, StorageJsonOptions.Indented);
             },
             cancellationToken
         );
@@ -534,36 +534,9 @@ public sealed class CommanderProfileStore(string profileDirectory) : IBoxelSearc
                 root[ExplorationRewardsBySystemProperty] = rewardsBySystem;
             }
 
-            Directory.CreateDirectory(ProfileDirectory);
-            string temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
-            try
-            {
-                await using (
-                    var stream = new FileStream(
-                        temporaryPath,
-                        FileMode.CreateNew,
-                        FileAccess.Write,
-                        FileShare.None,
-                        16 * 1024,
-                        FileOptions.Asynchronous
-                    )
-                )
-                {
-                    await JsonSerializer
-                        .SerializeAsync(stream, root, SerializerOptions, cancellationToken)
-                        .ConfigureAwait(false);
-                    await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-                }
-
-                File.Move(temporaryPath, path, true);
-            }
-            finally
-            {
-                if (File.Exists(temporaryPath))
-                {
-                    File.Delete(temporaryPath);
-                }
-            }
+            await AtomicFileWriter
+                .WriteJsonAsync(path, root, StorageJsonOptions.Indented, cancellationToken)
+                .ConfigureAwait(false);
         }
         finally
         {

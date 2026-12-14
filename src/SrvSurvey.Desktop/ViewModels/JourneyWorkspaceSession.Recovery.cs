@@ -5,22 +5,27 @@ namespace SrvSurvey.Desktop.ViewModels;
 
 internal sealed partial class JourneyWorkspaceSession
 {
-    private AsyncCommand? clearUnavailableJourneyCommand;
-    private AsyncCommand? resumeJourneyCommand;
+    private WorkspaceAsyncCommand? clearUnavailableJourneyCommand;
+    private WorkspaceAsyncCommand? resumeJourneyCommand;
     private JourneyRecoveryReference? recoveryReference;
 
     public bool HasUnavailableJourney => recoveryReference is not null;
 
     public ICommand ClearUnavailableJourneyCommand =>
-        clearUnavailableJourneyCommand ??= new AsyncCommand(
+        clearUnavailableJourneyCommand ??= new WorkspaceAsyncCommand(
             ClearUnavailableJourneyAsync,
-            () => HasUnavailableJourney && !IsBusy && !IsDirty
+            () => HasUnavailableJourney && !IsBusy && !IsDirty,
+            preventReentrancy: false
         );
 
     public bool CanResumeJourney => selectedDocument is { IsActive: true } && !HasActiveJourney && !IsBusy && !IsDirty;
 
     public ICommand ResumeJourneyCommand =>
-        resumeJourneyCommand ??= new AsyncCommand(ResumeJourneyAsync, () => CanResumeJourney);
+        resumeJourneyCommand ??= new WorkspaceAsyncCommand(
+            ResumeJourneyAsync,
+            () => CanResumeJourney,
+            preventReentrancy: false
+        );
 
     public async Task ResumeJourneyAsync()
     {
@@ -54,8 +59,8 @@ internal sealed partial class JourneyWorkspaceSession
                 ? reference
                 : null;
         OnPropertyChanged(nameof(HasUnavailableJourney));
-        clearUnavailableJourneyCommand?.RaiseCanExecuteChanged();
-        resumeJourneyCommand?.RaiseCanExecuteChanged();
+        clearUnavailableJourneyCommand?.Refresh();
+        resumeJourneyCommand?.Refresh();
         OnPropertyChanged(nameof(CanResumeJourney));
     }
 

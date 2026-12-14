@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Windows.Input;
 using SrvSurvey.Core.Updates;
@@ -8,16 +7,16 @@ using SrvSurvey.Desktop.Platform;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
+public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
 {
     private readonly IReleaseUpdateService service;
     private readonly ReleaseVersion currentVersion;
     private readonly ReleaseUpdateSettingsStore? settingsStore;
-    private readonly AsyncCommand checkCommand;
-    private readonly AsyncCommand openReleaseCommand;
-    private readonly AsyncCommand installCommand;
-    private readonly AsyncCommand dismissNotificationCommand;
-    private readonly AsyncCommand openUpdateDiagnosticsCommand;
+    private readonly WorkspaceAsyncCommand checkCommand;
+    private readonly WorkspaceAsyncCommand openReleaseCommand;
+    private readonly WorkspaceAsyncCommand installCommand;
+    private readonly WorkspaceAsyncCommand dismissNotificationCommand;
+    private readonly WorkspaceAsyncCommand openUpdateDiagnosticsCommand;
     private Func<Uri, Task<bool>>? uriLauncher;
     private Action? diagnosticsNavigator;
     private IReleaseInstallationWorkflow? installationWorkflow;
@@ -55,29 +54,30 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
         this.currentVersion = currentVersion;
         this.settingsStore = settingsStore;
         useDevelopmentReleases = settingsStore?.LoadUseDevelopmentReleases() ?? true;
-        checkCommand = new AsyncCommand(CheckAsync, () => !IsChecking && !IsInstalling);
-        openReleaseCommand = new AsyncCommand(
+        checkCommand = new WorkspaceAsyncCommand(CheckAsync, () => !IsChecking && !IsInstalling);
+        openReleaseCommand = new WorkspaceAsyncCommand(
             OpenReleaseAsync,
             () => IsUpdateAvailable && releaseUri is not null && uriLauncher is not null && !IsInstalling
         );
-        installCommand = new AsyncCommand(InstallAsync, () => CanInstall);
-        dismissNotificationCommand = new AsyncCommand(
+        installCommand = new WorkspaceAsyncCommand(InstallAsync, () => CanInstall);
+        dismissNotificationCommand = new WorkspaceAsyncCommand(
             DismissUpdateNotificationAsync,
             () => ShouldShowUpdateNotification
         );
-        openUpdateDiagnosticsCommand = new AsyncCommand(
+        openUpdateDiagnosticsCommand = new WorkspaceAsyncCommand(
             OpenUpdateDiagnosticsAsync,
             () => ShouldShowUpdateNotification && diagnosticsNavigator is not null
         );
-        copySupportDetailsCommand = new AsyncCommand(CopySupportDetailsAsync, () => clipboardWriter is not null);
+        copySupportDetailsCommand = new WorkspaceAsyncCommand(
+            CopySupportDetailsAsync,
+            () => clipboardWriter is not null
+        );
         CheckCommand = checkCommand;
         OpenReleaseCommand = openReleaseCommand;
         InstallCommand = installCommand;
         DismissNotificationCommand = dismissNotificationCommand;
         OpenUpdateDiagnosticsCommand = openUpdateDiagnosticsCommand;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public ICommand CheckCommand { get; }
 
@@ -111,8 +111,8 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
             if (SetField(ref isChecking, value))
             {
                 OnPropertyChanged(nameof(CheckButtonText));
-                checkCommand.RaiseCanExecuteChanged();
-                installCommand.RaiseCanExecuteChanged();
+                checkCommand.Refresh();
+                installCommand.Refresh();
             }
         }
     }
@@ -178,8 +178,8 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
                 OnPropertyChanged(nameof(ShowAppImageManualInstall));
                 OnPropertyChanged(nameof(HasReleaseNotes));
                 RaiseNotificationPropertiesChanged();
-                openReleaseCommand.RaiseCanExecuteChanged();
-                installCommand.RaiseCanExecuteChanged();
+                openReleaseCommand.Refresh();
+                installCommand.Refresh();
             }
         }
     }
@@ -192,9 +192,9 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
             if (SetField(ref isInstalling, value))
             {
                 OnPropertyChanged(nameof(InstallButtonText));
-                checkCommand.RaiseCanExecuteChanged();
-                openReleaseCommand.RaiseCanExecuteChanged();
-                installCommand.RaiseCanExecuteChanged();
+                checkCommand.Refresh();
+                openReleaseCommand.Refresh();
+                installCommand.Refresh();
             }
         }
     }
@@ -206,7 +206,7 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
         {
             if (SetField(ref installConfirmed, value))
             {
-                installCommand.RaiseCanExecuteChanged();
+                installCommand.Refresh();
             }
         }
     }
@@ -270,13 +270,13 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
     public void SetUriLauncher(Func<Uri, Task<bool>>? launchUri)
     {
         uriLauncher = launchUri;
-        openReleaseCommand.RaiseCanExecuteChanged();
+        openReleaseCommand.Refresh();
     }
 
     public void SetDiagnosticsNavigator(Action? navigate)
     {
         diagnosticsNavigator = navigate;
-        openUpdateDiagnosticsCommand.RaiseCanExecuteChanged();
+        openUpdateDiagnosticsCommand.Refresh();
     }
 
     internal void ConfigureInstallationWorkflow(IReleaseInstallationWorkflow workflow)
@@ -287,7 +287,7 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ShowGenericInstallUnavailable));
         OnPropertyChanged(nameof(ShowAppImageManualInstall));
         RaiseNotificationPropertiesChanged();
-        installCommand.RaiseCanExecuteChanged();
+        installCommand.Refresh();
     }
 
     public void SetPreviousInstallationOutcome(ReleaseInstallationOutcome outcome)
@@ -403,7 +403,7 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
             if (!runFollowUp)
             {
                 IsChecking = false;
-                openReleaseCommand.RaiseCanExecuteChanged();
+                openReleaseCommand.Refresh();
             }
         }
 
@@ -456,8 +456,8 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
         IsUpdateAvailable = state.IsUpdateAvailable;
         RaiseNotificationPropertiesChanged();
         StatusMessage = state.StatusMessage;
-        openReleaseCommand.RaiseCanExecuteChanged();
-        installCommand.RaiseCanExecuteChanged();
+        openReleaseCommand.Refresh();
+        installCommand.Refresh();
         return true;
     }
 
@@ -501,7 +501,7 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
         {
             recheckRequested = false;
             IsChecking = false;
-            openReleaseCommand.RaiseCanExecuteChanged();
+            openReleaseCommand.Refresh();
         }
     }
 
@@ -544,7 +544,7 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ShowInstallUnavailable));
         OnPropertyChanged(nameof(ShowGenericInstallUnavailable));
         OnPropertyChanged(nameof(ShowAppImageManualInstall));
-        installCommand.RaiseCanExecuteChanged();
+        installCommand.Refresh();
     }
 
     private void ApplyCheckResult(ReleaseUpdateResult result)
@@ -882,7 +882,7 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
         InstallConfirmed = false;
         IsUpdateAvailable = false;
         RaiseNotificationPropertiesChanged();
-        openReleaseCommand.RaiseCanExecuteChanged();
+        openReleaseCommand.Refresh();
     }
 
     private void RaiseChannelPropertiesChanged()
@@ -898,8 +898,8 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ShouldShowUpdateNotification));
         OnPropertyChanged(nameof(UpdateNotificationText));
         OnPropertyChanged(nameof(UpdateNotificationActionText));
-        dismissNotificationCommand.RaiseCanExecuteChanged();
-        openUpdateDiagnosticsCommand.RaiseCanExecuteChanged();
+        dismissNotificationCommand.Refresh();
+        openUpdateDiagnosticsCommand.Refresh();
     }
 
     private string AppendPreviousOutcome(string message)
@@ -916,23 +916,6 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
         return installationWorkflow?.Capability.Status == ReleaseInstallationCapabilityStatus.ReadOnlyAppImage
             ? "This AppImage is mounted read-only and cannot replace itself; open the selected release and install its AppImage manually."
             : "This development or unpackaged build cannot replace itself; use Open releases.";
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
     private sealed class GuardedProgress<T> : IProgress<T>
@@ -987,40 +970,6 @@ public sealed partial class ReleaseUpdateViewModel : INotifyPropertyChanged
                     report(value);
                 }
             }
-        }
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool isExecuting;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => !isExecuting && canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            isExecuting = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                isExecuting = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 }

@@ -1,12 +1,10 @@
-using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Colonization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed partial class ColonizationProjectEditorViewModel : INotifyPropertyChanged
+public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObservable
 {
     private readonly IRavenColonialClient client;
     private readonly ColonizationBuildCatalog buildCatalog;
@@ -15,10 +13,10 @@ public sealed partial class ColonizationProjectEditorViewModel : INotifyProperty
     private readonly Func<ColonizationProject, IReadOnlyList<ColonizationFleetCarrier>, Task> onCreated;
     private int contextVersion;
     private int publicationVersion;
-    private readonly AsyncCommand prepareCommand;
-    private readonly AsyncCommand reviewCommand;
-    private readonly AsyncCommand confirmCommand;
-    private readonly DelegateCommand cancelReviewCommand;
+    private readonly WorkspaceAsyncCommand prepareCommand;
+    private readonly WorkspaceAsyncCommand reviewCommand;
+    private readonly WorkspaceAsyncCommand confirmCommand;
+    private readonly WorkspaceCommand cancelReviewCommand;
     private ColonizationProjectEditorContext context = ColonizationProjectEditorContext.Unavailable;
     private IReadOnlyList<ColonizationBuildOptionViewModel> buildOptions = [];
     private IReadOnlyList<string> layouts = [];
@@ -76,18 +74,24 @@ public sealed partial class ColonizationProjectEditorViewModel : INotifyProperty
         projectFactory = new ColonizationProjectFactory(this.buildCatalog);
         projectPublisher = new ColonizationProjectPublisher(this.client);
         Locations = Enum.GetValues<ColonizationBuildLocation>();
-        prepareCommand = new AsyncCommand(PrepareAsync, () => !IsBusy && (IsPrepared || CanPrepare));
-        reviewCommand = new AsyncCommand(ReviewAsync, () => CanReview);
-        confirmCommand = new AsyncCommand(ConfirmCreateAsync, () => IsConfirmationPending && !IsBusy);
-        cancelReviewCommand = new DelegateCommand(CancelReview, () => IsConfirmationPending && !IsBusy);
+        prepareCommand = new WorkspaceAsyncCommand(
+            PrepareAsync,
+            () => !IsBusy && (IsPrepared || CanPrepare),
+            preventReentrancy: false
+        );
+        reviewCommand = new WorkspaceAsyncCommand(ReviewAsync, () => CanReview, preventReentrancy: false);
+        confirmCommand = new WorkspaceAsyncCommand(
+            ConfirmCreateAsync,
+            () => IsConfirmationPending && !IsBusy,
+            preventReentrancy: false
+        );
+        cancelReviewCommand = new WorkspaceCommand(CancelReview, () => IsConfirmationPending && !IsBusy);
         PrepareCommand = prepareCommand;
         ReviewCommand = reviewCommand;
         ConfirmCommand = confirmCommand;
         CancelReviewCommand = cancelReviewCommand;
         UpdateBuildOptions();
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public ICommand PrepareCommand { get; }
 
@@ -1220,67 +1224,10 @@ public sealed partial class ColonizationProjectEditorViewModel : INotifyProperty
 
     private void RaiseCommandStates()
     {
-        prepareCommand.RaiseCanExecuteChanged();
-        reviewCommand.RaiseCanExecuteChanged();
-        confirmCommand.RaiseCanExecuteChanged();
-        cancelReviewCommand.RaiseCanExecuteChanged();
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class DelegateCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
+        prepareCommand.Refresh();
+        reviewCommand.Refresh();
+        confirmCommand.Refresh();
+        cancelReviewCommand.Refresh();
     }
 }
 

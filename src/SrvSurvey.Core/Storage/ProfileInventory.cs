@@ -216,12 +216,10 @@ public sealed record ProfileInventory(
 
     private static void RejectReparsePoint(FileSystemInfo info)
     {
-        if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
-        {
-            throw new InvalidDataException(
-                $"Profile import does not follow symbolic links or junctions: {info.FullName}"
-            );
-        }
+        StoragePathGuard.RejectReparsePoint(
+            info,
+            $"Profile import does not follow symbolic links or junctions: {info.FullName}"
+        );
     }
 }
 

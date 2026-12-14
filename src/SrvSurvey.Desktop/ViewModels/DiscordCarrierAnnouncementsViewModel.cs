@@ -21,8 +21,8 @@ public sealed class DiscordCarrierAnnouncementsViewModel : INotifyPropertyChange
     private readonly DiscordCarrierDiagnostics diagnostics;
     private readonly Channel<Delivery> queue = Channel.CreateBounded<Delivery>(100);
     private readonly CancellationTokenSource shutdown = new();
-    private readonly Command saveCommand;
-    private readonly Command testCommand;
+    private readonly WorkspaceAsyncCommand saveCommand;
+    private readonly WorkspaceAsyncCommand testCommand;
     private DiscordCarrierPreferences saved;
     private DiscordCarrierPreferences draft;
     private Task? worker;
@@ -49,8 +49,16 @@ public sealed class DiscordCarrierAnnouncementsViewModel : INotifyPropertyChange
         saved = store.Load();
         draft = saved;
         LogSettings(DiscordCarrierDiagnostics.Loaded, saved);
-        saveCommand = new Command(SaveAsync, () => !isBusy && HasChanges && (!Enabled || IsWebhookValid));
-        testCommand = new Command(TestAsync, () => !isBusy && IsWebhookValid && this.networkAllowed());
+        saveCommand = new WorkspaceAsyncCommand(
+            SaveAsync,
+            () => !isBusy && HasChanges && (!Enabled || IsWebhookValid),
+            preventReentrancy: false
+        );
+        testCommand = new WorkspaceAsyncCommand(
+            TestAsync,
+            () => !isBusy && IsWebhookValid && this.networkAllowed(),
+            preventReentrancy: false
+        );
         if (saved.Enabled)
         {
             statusMessage = "Listening for live carrier jump events while SrvSurvey is running.";
@@ -126,8 +134,8 @@ public sealed class DiscordCarrierAnnouncementsViewModel : INotifyPropertyChange
     private void Changed()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
-        saveCommand.RaiseCanExecuteChanged();
-        testCommand.RaiseCanExecuteChanged();
+        saveCommand.Refresh();
+        testCommand.Refresh();
     }
 
     public Task SaveAsync()
@@ -336,21 +344,4 @@ public sealed class DiscordCarrierAnnouncementsViewModel : INotifyPropertyChange
         TaskCompletionSource Complete,
         Guid Id
     );
-
-    private sealed class Command(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-    }
 }

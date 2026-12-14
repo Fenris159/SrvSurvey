@@ -12,7 +12,7 @@ using SrvSurvey.Desktop.Configuration;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed partial class ColonizationViewModel : INotifyPropertyChanged, IDisposable
+public sealed partial class ColonizationViewModel : WorkspaceObservable, IDisposable
 {
     private static readonly TimeSpan DockingRefreshDelay = TimeSpan.FromSeconds(4);
     private const string FleetCarrierStationType = "FleetCarrier";
@@ -31,11 +31,11 @@ public sealed partial class ColonizationViewModel : INotifyPropertyChanged, IDis
     private readonly LegacyColonizationProfileStore? legacyProfileStore;
     private readonly ColonizationDeliveryRecovery recovery;
     private ColonizationOverlayPreferences overlayPreferences;
-    private readonly AsyncCommand refreshCommand;
-    private readonly AsyncCommand saveProjectsCommand;
-    private readonly AsyncCommand saveRavenApiKeyCommand;
-    private readonly AsyncCommand publishFleetCarrierCommand;
-    private readonly AsyncCommand syncFleetCarrierCargoCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand saveProjectsCommand;
+    private readonly WorkspaceAsyncCommand saveRavenApiKeyCommand;
+    private readonly WorkspaceAsyncCommand publishFleetCarrierCommand;
+    private readonly WorkspaceAsyncCommand syncFleetCarrierCargoCommand;
     private readonly Func<TimeSpan, CancellationToken, Task> delayAsync;
     private CancellationTokenSource? dockingRefreshCancellation;
     private IReadOnlyList<ColonizationProjectRowViewModel> projects = [];
@@ -109,28 +109,44 @@ public sealed partial class ColonizationViewModel : INotifyPropertyChanged, IDis
         statusMessage = IsEnabled
             ? "Raven Colonial access is enabled. Waiting for a commander profile."
             : "Raven Colonial access is off. No project data will be fetched or published.";
-        refreshCommand = new AsyncCommand(RefreshAsync, () => IsEnabled && !IsBusy && CommanderName is not null);
-        saveProjectsCommand = new AsyncCommand(
+        refreshCommand = new WorkspaceAsyncCommand(
+            RefreshAsync,
+            () => IsEnabled && !IsBusy && CommanderName is not null,
+            preventReentrancy: false
+        );
+        saveProjectsCommand = new WorkspaceAsyncCommand(
             SaveProjectVisibilityAsync,
-            () => IsEnabled && !IsBusy && HasUnsavedProjectVisibility && CommanderName is not null
+            () => IsEnabled && !IsBusy && HasUnsavedProjectVisibility && CommanderName is not null,
+            preventReentrancy: false
         );
-        saveRavenApiKeyCommand = new AsyncCommand(SaveRavenApiKeyAsync, CanSaveRavenApiKey);
-        publishFleetCarrierCommand = new AsyncCommand(PublishCurrentFleetCarrierAsync, CanPublishCurrentFleetCarrier);
-        syncFleetCarrierCargoCommand = new AsyncCommand(
+        saveRavenApiKeyCommand = new WorkspaceAsyncCommand(
+            SaveRavenApiKeyAsync,
+            CanSaveRavenApiKey,
+            preventReentrancy: false
+        );
+        publishFleetCarrierCommand = new WorkspaceAsyncCommand(
+            PublishCurrentFleetCarrierAsync,
+            CanPublishCurrentFleetCarrier,
+            preventReentrancy: false
+        );
+        syncFleetCarrierCargoCommand = new WorkspaceAsyncCommand(
             () => SyncFleetCarrierCargoAsync(force: true),
-            CanSyncFleetCarrierCargo
+            CanSyncFleetCarrierCargo,
+            preventReentrancy: false
         );
-        RetryUnconfirmedContributionsCommand = new AsyncCommand(
+        RetryUnconfirmedContributionsCommand = new WorkspaceAsyncCommand(
             RetryUnconfirmedContributionsAsync,
-            () => IsEnabled && CanReconcileSelectedContributions()
+            () => IsEnabled && CanReconcileSelectedContributions(),
+            preventReentrancy: false
         );
-        DismissConfirmedContributionsCommand = new AsyncCommand(
+        DismissConfirmedContributionsCommand = new WorkspaceAsyncCommand(
             () =>
             {
                 DismissConfirmedContributions();
                 return Task.CompletedTask;
             },
-            CanReconcileSelectedContributions
+            CanReconcileSelectedContributions,
+            preventReentrancy: false
         );
         searchMarketsCommand = new WorkspaceCommand(OpenShopping, () => CanSearchMarkets);
         carrierManifestCommand = new WorkspaceCommand(
@@ -160,8 +176,6 @@ public sealed partial class ColonizationViewModel : INotifyPropertyChanged, IDis
         UpdateCommodityPlan();
         UpdateNexusContext();
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>Connects the native read-only build popout without coupling project rows to a desktop window.</summary>
     internal void SetProjectPreviewOpener(Action<ColonizationProject>? opener) => projectPreviewOpener = opener;
@@ -311,7 +325,7 @@ public sealed partial class ColonizationViewModel : INotifyPropertyChanged, IDis
         {
             if (SetField(ref ravenApiKey, value ?? string.Empty))
             {
-                saveRavenApiKeyCommand.RaiseCanExecuteChanged();
+                saveRavenApiKeyCommand.Refresh();
             }
         }
     }
@@ -348,7 +362,7 @@ public sealed partial class ColonizationViewModel : INotifyPropertyChanged, IDis
                         false => "Save a Raven API key before Fleet Carrier cargo can sync.",
                     }
                     : FleetCarrierSyncOffMessage;
-                syncFleetCarrierCargoCommand.RaiseCanExecuteChanged();
+                syncFleetCarrierCargoCommand.Refresh();
             }
             catch (Exception exception)
                 when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
@@ -741,8 +755,8 @@ public sealed partial class ColonizationViewModel : INotifyPropertyChanged, IDis
             UpdateConstructionDisplay();
             UpdateProjectSummary();
             UpdateProjectEditorContext();
-            publishFleetCarrierCommand.RaiseCanExecuteChanged();
-            syncFleetCarrierCargoCommand.RaiseCanExecuteChanged();
+            publishFleetCarrierCommand.Refresh();
+            syncFleetCarrierCargoCommand.Refresh();
         }
     }
 
@@ -1013,8 +1027,8 @@ public sealed partial class ColonizationViewModel : INotifyPropertyChanged, IDis
 
         recovery.UpdateMarket(market);
         UpdateCommodityPlan();
-        publishFleetCarrierCommand.RaiseCanExecuteChanged();
-        syncFleetCarrierCargoCommand.RaiseCanExecuteChanged();
+        publishFleetCarrierCommand.Refresh();
+        syncFleetCarrierCargoCommand.Refresh();
         if (FleetCarrierCargoSyncEnabled)
         {
             await SyncFleetCarrierCargoAsync(force: false);
@@ -1345,8 +1359,8 @@ public sealed partial class ColonizationViewModel : INotifyPropertyChanged, IDis
     /// <summary>Updates both recovery buttons when selection or upload availability changes.</summary>
     private void RaiseContributionRecoveryCommandStates()
     {
-        (RetryUnconfirmedContributionsCommand as AsyncCommand)?.RaiseCanExecuteChanged();
-        (DismissConfirmedContributionsCommand as AsyncCommand)?.RaiseCanExecuteChanged();
+        (RetryUnconfirmedContributionsCommand as WorkspaceAsyncCommand)?.Refresh();
+        (DismissConfirmedContributionsCommand as WorkspaceAsyncCommand)?.Refresh();
     }
 
     /// <summary>Runs requested workspace and destination refreshes after the busy operation releases ownership.</summary>
@@ -1750,7 +1764,7 @@ public sealed partial class ColonizationViewModel : INotifyPropertyChanged, IDis
         primaryProjectId = null;
         HasUnsavedProjectVisibility = false;
         UpdateProjectSummary();
-        syncFleetCarrierCargoCommand.RaiseCanExecuteChanged();
+        syncFleetCarrierCargoCommand.Refresh();
     }
 
     /// <summary>Builds overlay requirements from visible projects, checked carriers and live ship/depot context.</summary>
@@ -1981,32 +1995,15 @@ public sealed partial class ColonizationViewModel : INotifyPropertyChanged, IDis
         RaiseProjectCarrierCommandStates();
         carrierManifestCommand.Refresh();
         OnPropertyChanged(nameof(CanAutoRefresh));
-        refreshCommand.RaiseCanExecuteChanged();
-        saveProjectsCommand.RaiseCanExecuteChanged();
+        refreshCommand.Refresh();
+        saveProjectsCommand.Refresh();
         OnPropertyChanged(nameof(CanSearchMarkets));
         searchMarketsCommand.Refresh();
         wishListCommand.Refresh();
-        saveRavenApiKeyCommand.RaiseCanExecuteChanged();
-        publishFleetCarrierCommand.RaiseCanExecuteChanged();
-        syncFleetCarrierCargoCommand.RaiseCanExecuteChanged();
+        saveRavenApiKeyCommand.Refresh();
+        publishFleetCarrierCommand.Refresh();
+        syncFleetCarrierCargoCommand.Refresh();
         RaiseContributionRecoveryCommandStates();
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
     /// <summary>Reflects delivery recovery changes in workspace bindings, status lines, and the commodity overlay.</summary>
@@ -2035,26 +2032,6 @@ public sealed partial class ColonizationViewModel : INotifyPropertyChanged, IDis
 
         public void DockingRefreshRequested() => owner.ScheduleDockingRefresh();
     }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
 }
 
 public sealed class ColonizationProjectRowViewModel : INotifyPropertyChanged
@@ -2077,7 +2054,7 @@ public sealed class ColonizationProjectRowViewModel : INotifyPropertyChanged
         IsFocused = isFocused;
         this.isShown = isShown;
         this.changed = changed;
-        ToggleFocusCommand = new RowAsyncCommand(() => toggleFocus(this));
+        ToggleFocusCommand = new WorkspaceAsyncCommand(() => toggleFocus(this));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -2183,35 +2160,6 @@ public sealed class ColonizationProjectRowViewModel : INotifyPropertyChanged
 
         isShown = value;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsShown)));
-    }
-
-    private sealed class RowAsyncCommand(Func<Task> execute) : ICommand
-    {
-        private bool isExecuting;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => !isExecuting;
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            isExecuting = true;
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                isExecuting = false;
-                CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-            }
-        }
     }
 }
 

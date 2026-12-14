@@ -23,8 +23,14 @@ public sealed class OverlayExceptionsViewModel
         {
             migrationError = ex.Message;
         }
+        IReadOnlyDictionary<OverlaySettingsCategory, IReadOnlySet<string>?> savedByCategory = store.LoadAll();
         Categories = Enum.GetValues<OverlaySettingsCategory>()
-            .Select(category => new OverlayExceptionCategoryViewModel(category, store, Apply))
+            .Select(category => new OverlayExceptionCategoryViewModel(
+                category,
+                store,
+                Apply,
+                savedByCategory[category]
+            ))
             .ToArray();
         if (migrationError is not null)
         {
@@ -82,13 +88,13 @@ public sealed class OverlayExceptionCategoryViewModel : WorkspaceObservable
     public OverlayExceptionCategoryViewModel(
         OverlaySettingsCategory category,
         OverlayVehicleSettingsStore store,
-        Action apply
+        Action apply,
+        IReadOnlySet<string>? saved
     )
     {
         Category = category;
         this.store = store;
         this.apply = apply;
-        IReadOnlySet<string>? saved = store.Load(category);
         Groups = OverlayVehicleCatalog
             .ForCategory(category)
             .GroupBy(v => v.Group)

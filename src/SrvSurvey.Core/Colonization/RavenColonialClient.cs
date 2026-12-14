@@ -134,6 +134,8 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
     };
 
+    private static readonly HttpClient SharedHttpClient = new();
+
     private readonly HttpClient httpClient;
     private readonly Uri serviceUri;
     private readonly TimeProvider timeProvider;
@@ -141,7 +143,7 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
     /// <summary>Creates a Raven client with an optional clock for deterministic request-deadline handling.</summary>
     public RavenColonialClient(HttpClient? httpClient = null, Uri? serviceUri = null, TimeProvider? timeProvider = null)
     {
-        this.httpClient = httpClient ?? new HttpClient();
+        this.httpClient = httpClient ?? SharedHttpClient;
         this.serviceUri = EnsureTrailingSlash(serviceUri ?? DefaultServiceUri);
         this.timeProvider = timeProvider ?? TimeProvider.System;
     }

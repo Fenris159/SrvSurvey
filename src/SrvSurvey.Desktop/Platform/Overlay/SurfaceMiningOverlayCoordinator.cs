@@ -1,10 +1,8 @@
-using System.ComponentModel;
-using Avalonia;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
-public sealed class SurfaceMiningOverlayCoordinator : IDisposable
+public sealed class SurfaceMiningOverlayCoordinator : PassiveOverlayCoordinatorBase
 {
     private const string PlotterName = "PlotSurfaceMining";
 
@@ -12,8 +10,6 @@ public sealed class SurfaceMiningOverlayCoordinator : IDisposable
     private readonly HostedOverlayWindow hostedWindow;
     private readonly HostedOverlayWindow warningWindow;
     private SurfaceMiningOverlayViewModel? overlayViewModel;
-    private bool isSuppressed;
-    private bool disposed;
 
     public SurfaceMiningOverlayCoordinator(
         SurfaceMiningViewModel surfaceMining,
@@ -22,25 +18,34 @@ public sealed class SurfaceMiningOverlayCoordinator : IDisposable
     {
         this.surfaceMining = surfaceMining ?? throw new ArgumentNullException(nameof(surfaceMining));
         ArgumentNullException.ThrowIfNull(presentationSession);
-        hostedWindow = presentationSession.HostPassiveWindow(
+        hostedWindow = HostWindow(
+            presentationSession,
             new PassiveOverlayWindowDefinition(
                 PlotterName,
                 capabilities => new SurfaceMiningOverlayWindow(GetOrCreateOverlayViewModel(capabilities)),
                 (gameBounds, windowSize) => OverlayWindowPlacement.BottomCenter(gameBounds, windowSize),
                 preparation => overlayViewModel?.ApplyPreparation(preparation)
-            )
+            ),
+            forwardVisibility: true
         );
-        warningWindow = presentationSession.HostPassiveWindow(
+        warningWindow = HostWindow(
+            presentationSession,
             new PassiveOverlayWindowDefinition(
                 "PlotMiningWarning",
                 capabilities => new MiningWarningOverlayWindow(GetOrCreateOverlayViewModel(capabilities)),
                 (gameBounds, windowSize) => OverlayWindowPlacement.TopCenter(gameBounds, windowSize),
                 preparation => overlayViewModel?.ApplyPreparation(preparation)
-            )
+            ),
+            forwardVisibility: true
         );
-        warningWindow.VisibilityChanged += OnHostedVisibilityChanged;
-        hostedWindow.VisibilityChanged += OnHostedVisibilityChanged;
-        surfaceMining.PropertyChanged += OnSurfaceMiningPropertyChanged;
+        ObserveProperties(
+            surfaceMining,
+            static name =>
+                name
+                    is null
+                        or nameof(SurfaceMiningViewModel.ShouldShow)
+                        or nameof(SurfaceMiningViewModel.ShouldShowRigWarning)
+        );
         SynchronizeIntent();
     }
 
@@ -50,65 +55,15 @@ public sealed class SurfaceMiningOverlayCoordinator : IDisposable
 
     public bool IsWarningVisible => warningWindow.IsVisible;
 
-    public bool IsSuppressed => isSuppressed;
-
-    public void SetSuppressed(bool value)
+    protected override void SynchronizeIntentCore()
     {
-        if (disposed || value == isSuppressed)
-        {
-            return;
-        }
-
-        isSuppressed = value;
-        SynchronizeIntent();
+        hostedWindow.Reconcile(!IsSuppressed && surfaceMining.ShouldShow);
+        warningWindow.Reconcile(!IsSuppressed && surfaceMining.ShouldShowRigWarning);
     }
 
-    public void Dispose()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        disposed = true;
-        surfaceMining.PropertyChanged -= OnSurfaceMiningPropertyChanged;
-        hostedWindow.VisibilityChanged -= OnHostedVisibilityChanged;
-        hostedWindow.Dispose();
-        warningWindow.VisibilityChanged -= OnHostedVisibilityChanged;
-        warningWindow.Dispose();
-    }
-
-    private void OnSurfaceMiningPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-    {
-        if (
-            eventArgs.PropertyName
-            is null
-                or nameof(SurfaceMiningViewModel.ShouldShow)
-                or nameof(SurfaceMiningViewModel.ShouldShowRigWarning)
-        )
-        {
-            SynchronizeIntent();
-        }
-    }
-
-    private SurfaceMiningOverlayViewModel GetOrCreateOverlayViewModel(OverlayPlatformCapabilities capabilities)
-    {
-        return overlayViewModel ??= new SurfaceMiningOverlayViewModel(surfaceMining, capabilities);
-    }
-
-    private void SynchronizeIntent()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        hostedWindow.Reconcile(!isSuppressed && surfaceMining.ShouldShow);
-        warningWindow.Reconcile(!isSuppressed && surfaceMining.ShouldShowRigWarning);
-    }
-
-    private void OnHostedVisibilityChanged(object? sender, EventArgs eventArgs)
-    {
+    protected override void OnHostedVisibilityChanged(object? sender, EventArgs eventArgs) =>
         VisibilityChanged?.Invoke(this, EventArgs.Empty);
-    }
+
+    private SurfaceMiningOverlayViewModel GetOrCreateOverlayViewModel(OverlayPlatformCapabilities capabilities) =>
+        overlayViewModel ??= new SurfaceMiningOverlayViewModel(surfaceMining, capabilities);
 }

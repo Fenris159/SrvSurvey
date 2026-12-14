@@ -13,11 +13,12 @@ public sealed class OverlayScaleSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public OverlayScalePreferences Load()
-    {
-        var settings = documentStore.Load()["OverlayScale"] as JsonObject;
-        return new OverlayScalePreferences(OverlayScaleCatalog.NormalizeIndex(GetIndex(settings?["Index"])));
-    }
+    public OverlayScalePreferences Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, "OverlayScale");
+            return new OverlayScalePreferences(OverlayScaleCatalog.NormalizeIndex(GetIndex(settings?["Index"])));
+        });
 
     public void Save(OverlayScalePreferences preferences)
     {
@@ -32,14 +33,7 @@ public sealed class OverlayScaleSettingsStore
 
         documentStore.Update(root =>
         {
-            var settings = root["OverlayScale"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["OverlayScale"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "OverlayScale");
             settings["Index"] = preferences.Index;
         });
     }

@@ -11,46 +11,26 @@ public sealed class BiologyPredictionsSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public BiologyPredictionsPreferences Load()
-    {
-        var settings = documentStore.Load()["BiologyPredictions"] as JsonObject;
-        BiologyPredictionsPreferences defaults = BiologyPredictionsPreferences.Default;
-        return new BiologyPredictionsPreferences(
-            GetBoolean(settings, "CurrentBodyOnly", defaults.CurrentBodyOnly),
-            GetRowSize(settings, defaults.RowSize)
-        );
-    }
+    public BiologyPredictionsPreferences Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, "BiologyPredictions");
+            BiologyPredictionsPreferences defaults = BiologyPredictionsPreferences.Default;
+            return new BiologyPredictionsPreferences(
+                UiSettingsJson.GetBool(settings, "CurrentBodyOnly", defaults.CurrentBodyOnly),
+                UiSettingsJson.GetInt(settings, "RowSize", defaults.RowSize, 1, 3)
+            );
+        });
 
     public void Save(BiologyPredictionsPreferences preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            var settings = root["BiologyPredictions"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["BiologyPredictions"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "BiologyPredictions");
             settings["CurrentBodyOnly"] = preferences.CurrentBodyOnly;
             settings["RowSize"] = Math.Clamp(preferences.RowSize, 1, 3);
         });
-    }
-
-    private static bool GetBoolean(JsonObject? settings, string propertyName, bool fallback)
-    {
-        return settings?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result)
-            ? result
-            : fallback;
-    }
-
-    private static int GetRowSize(JsonObject? settings, int fallback)
-    {
-        return settings?["RowSize"] is JsonValue value && value.TryGetValue<int>(out int result)
-            ? Math.Clamp(result, 1, 3)
-            : fallback;
     }
 }
 

@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
@@ -7,22 +6,22 @@ using SrvSurvey.Core.Search;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class BoxelSearchLibraryViewModel : INotifyPropertyChanged, IDisposable
+public sealed class BoxelSearchLibraryViewModel : WorkspaceObservable, IDisposable
 {
     private readonly IBoxelSearchSession session;
     private readonly BoxelSurveyStatsCoordinator? surveyStats;
     private readonly SynchronizationContext? synchronizationContext;
-    private readonly AsyncCommand refreshCommand;
-    private readonly AsyncCommand openSelectedCommand;
-    private readonly AsyncCommand confirmDeleteCommand;
-    private readonly AsyncCommand saveRenameCommand;
-    private readonly AsyncCommand saveNotesCommand;
-    private readonly RelayCommand requestDeleteCommand;
-    private readonly RelayCommand cancelDialogCommand;
-    private readonly RelayCommand sortNameCommand;
-    private readonly RelayCommand sortDateCommand;
-    private readonly RelayCommand sortModifiedCommand;
-    private readonly RelayCommand sortProgressCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand openSelectedCommand;
+    private readonly WorkspaceAsyncCommand confirmDeleteCommand;
+    private readonly WorkspaceAsyncCommand saveRenameCommand;
+    private readonly WorkspaceAsyncCommand saveNotesCommand;
+    private readonly WorkspaceCommand requestDeleteCommand;
+    private readonly WorkspaceCommand cancelDialogCommand;
+    private readonly WorkspaceCommand sortNameCommand;
+    private readonly WorkspaceCommand sortDateCommand;
+    private readonly WorkspaceCommand sortModifiedCommand;
+    private readonly WorkspaceCommand sortProgressCommand;
     private bool isBusy;
     private bool favoritesFirst = true;
     private bool isDeleteConfirmationVisible;
@@ -46,35 +45,33 @@ public sealed class BoxelSearchLibraryViewModel : INotifyPropertyChanged, IDispo
         synchronizationContext = SynchronizationContext.Current;
         observedLibraryRevision = session.Current.LibraryRevision;
         session.Changed += OnSessionChanged;
-        refreshCommand = new AsyncCommand(RefreshAsync, () => !IsBusy);
-        openSelectedCommand = new AsyncCommand(
+        refreshCommand = new WorkspaceAsyncCommand(RefreshAsync, () => !IsBusy);
+        openSelectedCommand = new WorkspaceAsyncCommand(
             OpenSelectedAsync,
             () => SelectedSearch is not null && !IsBusy && !IsDialogVisible
         );
-        requestDeleteCommand = new RelayCommand(
+        requestDeleteCommand = new WorkspaceCommand(
             RequestDelete,
             () => SelectedSearch is not null && !IsBusy && !IsDialogVisible
         );
-        confirmDeleteCommand = new AsyncCommand(
+        confirmDeleteCommand = new WorkspaceAsyncCommand(
             ConfirmDeleteAsync,
             () => SelectedSearch is not null && IsDeleteConfirmationVisible && !IsBusy
         );
-        saveRenameCommand = new AsyncCommand(
+        saveRenameCommand = new WorkspaceAsyncCommand(
             SaveRenameAsync,
             () => EditingSearch is not null && !string.IsNullOrWhiteSpace(RenameDraft) && IsRenameVisible && !IsBusy
         );
-        saveNotesCommand = new AsyncCommand(
+        saveNotesCommand = new WorkspaceAsyncCommand(
             SaveNotesAsync,
             () => EditingSearch is not null && IsNotesVisible && !IsBusy
         );
-        cancelDialogCommand = new RelayCommand(CloseDialogs, () => IsDialogVisible);
-        sortNameCommand = new RelayCommand(SortByName, () => !IsBusy);
-        sortDateCommand = new RelayCommand(SortByDate, () => !IsBusy);
-        sortModifiedCommand = new RelayCommand(SortByModified, () => !IsBusy);
-        sortProgressCommand = new RelayCommand(SortByProgress, () => !IsBusy);
+        cancelDialogCommand = new WorkspaceCommand(CloseDialogs, () => IsDialogVisible);
+        sortNameCommand = new WorkspaceCommand(SortByName, () => !IsBusy);
+        sortDateCommand = new WorkspaceCommand(SortByDate, () => !IsBusy);
+        sortModifiedCommand = new WorkspaceCommand(SortByModified, () => !IsBusy);
+        sortProgressCommand = new WorkspaceCommand(SortByProgress, () => !IsBusy);
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public event EventHandler? SearchOpened;
 
@@ -155,7 +152,7 @@ public sealed class BoxelSearchLibraryViewModel : INotifyPropertyChanged, IDispo
         {
             if (SetField(ref renameDraft, value))
             {
-                saveRenameCommand.RaiseCanExecuteChanged();
+                saveRenameCommand.Refresh();
             }
         }
     }
@@ -666,17 +663,17 @@ public sealed class BoxelSearchLibraryViewModel : INotifyPropertyChanged, IDispo
 
     private void RaiseCommands()
     {
-        refreshCommand.RaiseCanExecuteChanged();
-        openSelectedCommand.RaiseCanExecuteChanged();
-        requestDeleteCommand.RaiseCanExecuteChanged();
-        confirmDeleteCommand.RaiseCanExecuteChanged();
-        saveRenameCommand.RaiseCanExecuteChanged();
-        saveNotesCommand.RaiseCanExecuteChanged();
-        cancelDialogCommand.RaiseCanExecuteChanged();
-        sortNameCommand.RaiseCanExecuteChanged();
-        sortDateCommand.RaiseCanExecuteChanged();
-        sortModifiedCommand.RaiseCanExecuteChanged();
-        sortProgressCommand.RaiseCanExecuteChanged();
+        refreshCommand.Refresh();
+        openSelectedCommand.Refresh();
+        requestDeleteCommand.Refresh();
+        confirmDeleteCommand.Refresh();
+        saveRenameCommand.Refresh();
+        saveNotesCommand.Refresh();
+        cancelDialogCommand.Refresh();
+        sortNameCommand.Refresh();
+        sortDateCommand.Refresh();
+        sortModifiedCommand.Refresh();
+        sortProgressCommand.Refresh();
         foreach (BoxelSearchLibraryItemViewModel search in Searches)
         {
             search.RaiseCanExecuteChanged();
@@ -693,80 +690,9 @@ public sealed class BoxelSearchLibraryViewModel : INotifyPropertyChanged, IDispo
                 or ArgumentException
                 or System.Text.Json.JsonException;
     }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool isExecuting;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => !isExecuting && canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            isExecuting = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                isExecuting = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private sealed class RelayCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
 }
 
-public sealed class BoxelSearchLibraryItemViewModel : INotifyPropertyChanged
+public sealed class BoxelSearchLibraryItemViewModel : WorkspaceObservable
 {
     private readonly Action<BoxelSearchLibraryItemViewModel> selectionChanged;
     private bool isSelected;
@@ -800,13 +726,11 @@ public sealed class BoxelSearchLibraryItemViewModel : INotifyPropertyChanged
         TopBoxelPrefix = entry.TopBoxelPrefix;
         LowMassCode = entry.LowMassCode;
         Prefixes = entry.Prefixes;
-        ToggleFavoriteCommand = new AsyncCommand(() => toggleFavorite(this));
-        RenameCommand = new RelayCommand(() => rename(this));
-        EditNotesCommand = new RelayCommand(() => editNotes(this));
-        OpenStatisticsCommand = new RelayCommand(() => openStatistics?.Invoke(this), () => canOpenStatistics);
+        ToggleFavoriteCommand = new WorkspaceAsyncCommand(() => toggleFavorite(this));
+        RenameCommand = new WorkspaceCommand(() => rename(this));
+        EditNotesCommand = new WorkspaceCommand(() => editNotes(this));
+        OpenStatisticsCommand = new WorkspaceCommand(() => openStatistics?.Invoke(this), () => canOpenStatistics);
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public bool IsSelected
     {
@@ -909,87 +833,16 @@ public sealed class BoxelSearchLibraryItemViewModel : INotifyPropertyChanged
     {
         if (SetField(ref canOpenStatistics, value, nameof(CanOpenStatistics)))
         {
-            ((RelayCommand)OpenStatisticsCommand).RaiseCanExecuteChanged();
+            ((WorkspaceCommand)OpenStatisticsCommand).Refresh();
         }
     }
 
     public void RaiseCanExecuteChanged()
     {
-        ((AsyncCommand)ToggleFavoriteCommand).RaiseCanExecuteChanged();
-        ((RelayCommand)RenameCommand).RaiseCanExecuteChanged();
-        ((RelayCommand)EditNotesCommand).RaiseCanExecuteChanged();
-        ((RelayCommand)OpenStatisticsCommand).RaiseCanExecuteChanged();
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute) : ICommand
-    {
-        private bool isExecuting;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => !isExecuting;
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            isExecuting = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                isExecuting = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private sealed class RelayCommand(Action execute, Func<bool>? canExecute = null) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute?.Invoke() ?? true;
-
-        public void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
+        ((WorkspaceAsyncCommand)ToggleFavoriteCommand).Refresh();
+        ((WorkspaceCommand)RenameCommand).Refresh();
+        ((WorkspaceCommand)EditNotesCommand).Refresh();
+        ((WorkspaceCommand)OpenStatisticsCommand).Refresh();
     }
 }
 

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Avalonia;
 
@@ -5,42 +6,67 @@ namespace SrvSurvey.Desktop.Platform.Overlay;
 
 internal sealed class X11GameWindowTracker : IGameWindowTracker
 {
+    private static readonly TimeSpan NegativeDiscoveryBackoff = TimeSpan.FromSeconds(1);
+    private static readonly Lock ActiveDesktopTrackerGate = new();
+    private static X11GameWindowTracker? activeDesktopTracker;
+
     /// <summary>Samples desktop window ownership and geometry for matching verified game processes to monitors.</summary>
     internal static IReadOnlyList<GameWindowSnapshot> ReadDesktopWindows()
     {
+        X11GameWindowTracker? shared;
+        lock (ActiveDesktopTrackerGate)
+        {
+            shared = activeDesktopTracker;
+        }
+
+        if (shared is not null && shared.TryReadDesktopWindowSnapshots(out List<GameWindowSnapshot>? snapshots))
+        {
+            return snapshots!;
+        }
+
         using IGameWindowTracker? tracker = TryCreate();
-        return tracker is X11GameWindowTracker native ? native.ReadDesktopWindowSnapshots() : [];
+        return tracker is X11GameWindowTracker native && native.TryReadDesktopWindowSnapshots(out snapshots)
+            ? snapshots!
+            : [];
     }
 
     /// <summary>Reads mapped desktop clients without treating nested-display coordinates as desktop coordinates.</summary>
-    private List<GameWindowSnapshot> ReadDesktopWindowSnapshots()
+    private bool TryReadDesktopWindowSnapshots(out List<GameWindowSnapshot>? result)
     {
         lock (gate)
         {
+            if (display == nint.Zero || HasFailedTransientDisplay())
+            {
+                result = null;
+                return false;
+            }
+
             nuint[] windows = ReadWindowList(clientListAtom);
             if (windows.Length == 0)
             {
-                windows = ReadRootChildren();
+                windows = X11WindowQuery.ReadRootChildren(display, rootWindow);
             }
-            nuint active = ReadSingleWindow(activeWindowAtom);
-            var result = new List<GameWindowSnapshot>();
+            nuint active = X11WindowQuery.ReadSingleWindow(display, activeWindowAtom, rootWindow);
+            List<GameWindowSnapshot> snapshots = [];
             foreach (nuint window in windows)
             {
                 if (
                     ReadProcessId(window) is int pid
                     && TryGetBounds(window, out PixelRect bounds, out bool visible)
                     && visible
-                    && !ReadProperty(windowStateAtom, window).Contains(hiddenStateAtom)
+                    && !X11WindowQuery.ReadProperty(display, windowStateAtom, window).Contains(hiddenStateAtom)
                 )
                 {
-                    result.Add(new GameWindowSnapshot(unchecked((nint)window), pid, bounds, visible, window == active));
+                    snapshots.Add(
+                        new GameWindowSnapshot(unchecked((nint)window), pid, bounds, visible, window == active)
+                    );
                 }
             }
-            return result;
+            result = snapshots;
+            return true;
         }
     }
 
-    private const int PropertyReadLength = 16_384;
     private readonly Lock gate = new();
     private nint display;
     private readonly nuint rootWindow;
@@ -54,6 +80,8 @@ internal sealed class X11GameWindowTracker : IGameWindowTracker
     private nuint gameWindow;
     private nuint inspectedActiveWindow;
     private bool inspectedActiveWindowIsElite;
+    private long lastNegativeDiscoveryTimestamp;
+    private bool hasNegativeDiscovery;
 
     /// <summary>Initializes X11 atoms and recovery behavior for one display connection.</summary>
     private X11GameWindowTracker(nint display, bool recoverTransientDisplay)
@@ -61,69 +89,23 @@ internal sealed class X11GameWindowTracker : IGameWindowTracker
         this.display = display;
         this.recoverTransientDisplay = recoverTransientDisplay;
         rootWindow = X11Native.XDefaultRootWindow(display);
-        activeWindowAtom = GetAtom("_NET_ACTIVE_WINDOW");
-        clientListAtom = GetAtom("_NET_CLIENT_LIST");
-        clientListStackingAtom = GetAtom("_NET_CLIENT_LIST_STACKING");
-        processIdAtom = GetAtom("_NET_WM_PID");
-        windowStateAtom = GetAtom("_NET_WM_STATE");
-        hiddenStateAtom = GetAtom("_NET_WM_STATE_HIDDEN");
+        activeWindowAtom = X11WindowQuery.GetAtom(display, "_NET_ACTIVE_WINDOW");
+        clientListAtom = X11WindowQuery.GetAtom(display, "_NET_CLIENT_LIST");
+        clientListStackingAtom = X11WindowQuery.GetAtom(display, "_NET_CLIENT_LIST_STACKING");
+        processIdAtom = X11WindowQuery.GetAtom(display, "_NET_WM_PID");
+        windowStateAtom = X11WindowQuery.GetAtom(display, "_NET_WM_STATE");
+        hiddenStateAtom = X11WindowQuery.GetAtom(display, "_NET_WM_STATE_HIDDEN");
+        if (!recoverTransientDisplay)
+        {
+            RegisterActiveDesktopTracker(this);
+        }
     }
 
     /// <summary>Opens an X11 tracker, marking named transient displays for recovery.</summary>
     public static IGameWindowTracker? TryCreate(string? displayName = null)
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return null;
-        }
-
-        nint display = nint.Zero;
-        nint displayNamePointer = nint.Zero;
-        try
-        {
-            X11OverlayPlatformService.EnsureErrorHandlerInstalled();
-            if (!string.IsNullOrWhiteSpace(displayName))
-            {
-                displayNamePointer = Marshal.StringToHGlobalAnsi(displayName);
-            }
-
-            display = X11Native.XOpenDisplay(displayNamePointer);
-            if (display == nint.Zero)
-            {
-                return null;
-            }
-
-            bool recoverTransientDisplay = !string.IsNullOrWhiteSpace(displayName);
-            if (recoverTransientDisplay)
-            {
-                X11TransientDisplayRecovery.Register(display);
-            }
-
-            X11OverlayPlatformService.RegisterErrorHandledDisplay(display);
-            return new X11GameWindowTracker(display, recoverTransientDisplay);
-        }
-        catch (Exception exception)
-            when (exception is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
-        {
-            if (display != nint.Zero)
-            {
-                try
-                {
-                    _ = X11Native.XCloseDisplay(display);
-                }
-                finally
-                {
-                    X11OverlayPlatformService.UnregisterErrorHandledDisplay(display);
-                    X11TransientDisplayRecovery.Unregister(display);
-                }
-            }
-
-            return null;
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(displayNamePointer);
-        }
+        nint display = X11WindowQuery.TryOpenDisplay(displayName, out bool recoverTransientDisplay);
+        return display == nint.Zero ? null : new X11GameWindowTracker(display, recoverTransientDisplay);
     }
 
     /// <summary>Returns the current game window or unavailable when its X11 display fails.</summary>
@@ -136,27 +118,10 @@ internal sealed class X11GameWindowTracker : IGameWindowTracker
                 return GameWindowSnapshot.Unavailable;
             }
 
-            nuint activeWindow = ReadSingleWindow(activeWindowAtom);
-            if (activeWindow != 0 && activeWindow != gameWindow && activeWindow != inspectedActiveWindow)
+            nuint activeWindow = X11WindowQuery.ReadSingleWindow(display, activeWindowAtom, rootWindow);
+            if (!TryResolveGameWindow(activeWindow))
             {
-                inspectedActiveWindow = activeWindow;
-                inspectedActiveWindowIsElite = IsEliteWindow(activeWindow);
-            }
-
-            if (
-                activeWindow != 0
-                && (
-                    activeWindow == gameWindow
-                    || (activeWindow == inspectedActiveWindow && inspectedActiveWindowIsElite)
-                )
-            )
-            {
-                gameWindow = activeWindow;
-            }
-
-            if (gameWindow == 0 || !TryGetBounds(gameWindow, out _, out _))
-            {
-                gameWindow = FindGameWindow(activeWindow);
+                return GameWindowSnapshot.Unavailable;
             }
 
             if (
@@ -187,6 +152,51 @@ internal sealed class X11GameWindowTracker : IGameWindowTracker
         }
     }
 
+    private bool TryResolveGameWindow(nuint activeWindow)
+    {
+        if (activeWindow != 0 && activeWindow != gameWindow && activeWindow != inspectedActiveWindow)
+        {
+            inspectedActiveWindow = activeWindow;
+            inspectedActiveWindowIsElite = X11WindowQuery.IsEliteWindow(display, activeWindow);
+        }
+
+        if (
+            activeWindow != 0
+            && (activeWindow == gameWindow || (activeWindow == inspectedActiveWindow && inspectedActiveWindowIsElite))
+        )
+        {
+            gameWindow = activeWindow;
+            hasNegativeDiscovery = false;
+        }
+
+        if (gameWindow != 0 && !TryGetBounds(gameWindow, out _, out _))
+        {
+            gameWindow = 0;
+            hasNegativeDiscovery = false;
+        }
+
+        if (gameWindow != 0)
+        {
+            return true;
+        }
+
+        if (hasNegativeDiscovery && Stopwatch.GetElapsedTime(lastNegativeDiscoveryTimestamp) < NegativeDiscoveryBackoff)
+        {
+            return false;
+        }
+
+        gameWindow = FindGameWindow(activeWindow);
+        if (gameWindow == 0)
+        {
+            hasNegativeDiscovery = true;
+            lastNegativeDiscoveryTimestamp = Stopwatch.GetTimestamp();
+            return false;
+        }
+
+        hasNegativeDiscovery = false;
+        return true;
+    }
+
     /// <summary>Reports whether a recoverable nested X11 display has failed.</summary>
     private bool HasFailedTransientDisplay() =>
         recoverTransientDisplay && X11TransientDisplayRecovery.HasFailed(display);
@@ -194,31 +204,36 @@ internal sealed class X11GameWindowTracker : IGameWindowTracker
     /// <summary>Closes the X11 display and unregisters its error handling.</summary>
     public void Dispose()
     {
+        if (!recoverTransientDisplay)
+        {
+            UnregisterActiveDesktopTracker(this);
+        }
+
         lock (gate)
         {
             nint currentDisplay = display;
             display = nint.Zero;
-            if (currentDisplay != nint.Zero)
-            {
-                try
-                {
-                    _ = X11Native.XCloseDisplay(currentDisplay);
-                }
-                finally
-                {
-                    X11OverlayPlatformService.UnregisterErrorHandledDisplay(currentDisplay);
-                    if (recoverTransientDisplay)
-                    {
-                        X11TransientDisplayRecovery.Unregister(currentDisplay);
-                    }
-                }
-            }
+            X11WindowQuery.CloseDisplay(currentDisplay, recoverTransientDisplay);
         }
     }
 
-    private nuint GetAtom(string name)
+    private static void RegisterActiveDesktopTracker(X11GameWindowTracker tracker)
     {
-        return X11Native.XInternAtom(display, name, onlyIfExists: 0);
+        lock (ActiveDesktopTrackerGate)
+        {
+            activeDesktopTracker ??= tracker;
+        }
+    }
+
+    private static void UnregisterActiveDesktopTracker(X11GameWindowTracker tracker)
+    {
+        lock (ActiveDesktopTrackerGate)
+        {
+            if (ReferenceEquals(activeDesktopTracker, tracker))
+            {
+                activeDesktopTracker = null;
+            }
+        }
     }
 
     private nuint FindGameWindow(nuint activeWindow)
@@ -231,13 +246,13 @@ internal sealed class X11GameWindowTracker : IGameWindowTracker
 
         if (windows.Length == 0)
         {
-            windows = ReadRootChildren();
+            windows = X11WindowQuery.ReadRootChildren(display, rootWindow);
         }
 
         nuint firstWindow = 0;
         foreach (nuint window in windows)
         {
-            if (!IsEliteWindow(window))
+            if (!X11WindowQuery.IsEliteWindow(display, window))
             {
                 continue;
             }
@@ -254,40 +269,6 @@ internal sealed class X11GameWindowTracker : IGameWindowTracker
         }
 
         return firstWindow;
-    }
-
-    private bool IsEliteWindow(nuint window)
-    {
-        string? resourceName = null;
-        string? resourceClass = null;
-        if (X11Native.XGetClassHint(display, window, out X11Native.XClassHint classHint) != 0)
-        {
-            try
-            {
-                resourceName = ReadNativeString(classHint.ResourceName);
-                resourceClass = ReadNativeString(classHint.ResourceClass);
-            }
-            finally
-            {
-                Free(classHint.ResourceName);
-                Free(classHint.ResourceClass);
-            }
-        }
-
-        string? title = null;
-        if (X11Native.XFetchName(display, window, out nint nativeTitle) != 0)
-        {
-            try
-            {
-                title = ReadNativeString(nativeTitle);
-            }
-            finally
-            {
-                Free(nativeTitle);
-            }
-        }
-
-        return EliteGameWindowIdentity.MatchesX11(resourceName, resourceClass, title);
     }
 
     private bool TryGetBounds(nuint window, out PixelRect bounds, out bool isVisible)
@@ -312,104 +293,11 @@ internal sealed class X11GameWindowTracker : IGameWindowTracker
 
     private int? ReadProcessId(nuint window)
     {
-        nuint[] values = ReadProperty(processIdAtom, window);
+        nuint[] values = X11WindowQuery.ReadProperty(display, processIdAtom, window);
         return values.Length == 0 || values[0] > int.MaxValue ? null : (int)values[0];
     }
 
-    private nuint ReadSingleWindow(nuint atom)
-    {
-        nuint[] values = ReadProperty(atom, rootWindow);
-        return values.Length == 0 ? 0 : values[0];
-    }
-
-    private nuint[] ReadWindowList(nuint atom)
-    {
-        return ReadProperty(atom, rootWindow);
-    }
-
-    private nuint[] ReadProperty(nuint atom, nuint window)
-    {
-        if (
-            atom == 0
-            || X11Native.XGetWindowProperty(
-                display,
-                window,
-                atom,
-                nint.Zero,
-                (nint)PropertyReadLength,
-                delete: 0,
-                requestedType: 0,
-                out _,
-                out int actualFormat,
-                out nuint itemCount,
-                out _,
-                out nint propertyData
-            ) != 0
-            || propertyData == nint.Zero
-        )
-        {
-            return [];
-        }
-
-        try
-        {
-            if (actualFormat != 32 || itemCount == 0 || itemCount > int.MaxValue)
-            {
-                return [];
-            }
-
-            nuint[] values = new nuint[(int)itemCount];
-            for (int index = 0; index < values.Length; index++)
-            {
-                values[index] = unchecked((nuint)Marshal.ReadIntPtr(propertyData, index * nint.Size));
-            }
-
-            return values;
-        }
-        finally
-        {
-            Free(propertyData);
-        }
-    }
-
-    private nuint[] ReadRootChildren()
-    {
-        if (
-            X11Native.XQueryTree(display, rootWindow, out _, out _, out nint children, out uint childCount) == 0
-            || children == nint.Zero
-        )
-        {
-            return [];
-        }
-
-        try
-        {
-            nuint[] values = new nuint[childCount];
-            for (int index = 0; index < values.Length; index++)
-            {
-                values[index] = unchecked((nuint)Marshal.ReadIntPtr(children, index * nint.Size));
-            }
-
-            return values;
-        }
-        finally
-        {
-            Free(children);
-        }
-    }
-
-    private static string? ReadNativeString(nint value)
-    {
-        return value == nint.Zero ? null : Marshal.PtrToStringUTF8(value);
-    }
-
-    private static void Free(nint value)
-    {
-        if (value != nint.Zero)
-        {
-            _ = X11Native.XFree(value);
-        }
-    }
+    private nuint[] ReadWindowList(nuint atom) => X11WindowQuery.ReadProperty(display, atom, rootWindow);
 }
 
 internal static class X11TransientDisplayRecovery

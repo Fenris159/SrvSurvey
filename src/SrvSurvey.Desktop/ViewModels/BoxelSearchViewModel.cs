@@ -8,7 +8,7 @@ using SrvSurvey.Core.Search;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class BoxelSearchViewModel : INotifyPropertyChanged
+public sealed class BoxelSearchViewModel : WorkspaceObservable
 {
     private const string Unavailable = "\u2014";
     private const int SystemsPerPage = 10;
@@ -23,20 +23,20 @@ public sealed class BoxelSearchViewModel : INotifyPropertyChanged
     private readonly BoxelSurveyStatsCoordinator? surveyStats;
     private BoxelSearchSessionSearchSnapshot searchState;
     private readonly Dictionary<string, BoxelNavigationOptionViewModel> navigationOptions = new(StringComparer.Ordinal);
-    private readonly AsyncCommand activateCommand;
-    private readonly AsyncCommand disableCommand;
-    private readonly AsyncCommand refreshCommand;
-    private readonly AsyncCommand copyNextCommand;
-    private readonly AsyncCommand markNextEmptyCommand;
-    private readonly AsyncCommand applyLastSystemAvailableCommand;
-    private readonly AsyncCommand nextJumpPageCommand;
-    private readonly AsyncCommand previousSystemPageCommand;
-    private readonly AsyncCommand nextSystemPageCommand;
-    private readonly AsyncCommand navigateParentCommand;
-    private readonly AsyncCommand navigatePreviousCommand;
-    private readonly AsyncCommand navigateNextCommand;
-    private readonly AsyncCommand auditAllCommand;
-    private readonly AsyncCommand cancelAuditCommand;
+    private readonly WorkspaceAsyncCommand activateCommand;
+    private readonly WorkspaceAsyncCommand disableCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand copyNextCommand;
+    private readonly WorkspaceAsyncCommand markNextEmptyCommand;
+    private readonly WorkspaceAsyncCommand applyLastSystemAvailableCommand;
+    private readonly WorkspaceAsyncCommand nextJumpPageCommand;
+    private readonly WorkspaceAsyncCommand previousSystemPageCommand;
+    private readonly WorkspaceAsyncCommand nextSystemPageCommand;
+    private readonly WorkspaceAsyncCommand navigateParentCommand;
+    private readonly WorkspaceAsyncCommand navigatePreviousCommand;
+    private readonly WorkspaceAsyncCommand navigateNextCommand;
+    private readonly WorkspaceAsyncCommand auditAllCommand;
+    private readonly WorkspaceAsyncCommand cancelAuditCommand;
     private string topBoxelText = string.Empty;
     private IReadOnlyList<SystemNameSuggestion> systemNameSuggestions = [];
     private int selectedSystemSuggestionIndex = -1;
@@ -133,46 +133,70 @@ public sealed class BoxelSearchViewModel : INotifyPropertyChanged
         this.systemSuggestionDelay = systemSuggestionDelay ?? TimeSpan.FromMilliseconds(450);
         ArgumentOutOfRangeException.ThrowIfLessThan(this.systemSuggestionDelay, TimeSpan.Zero);
         this.knownSystems = knownSystems ?? KnownSystemAddressCatalog.Empty;
-        activateCommand = new AsyncCommand(ActivateAsync, CanActivate);
+        activateCommand = new WorkspaceAsyncCommand(ActivateAsync, CanActivate, preventReentrancy: false);
         ActivateCommand = activateCommand;
-        disableCommand = new AsyncCommand(DisableAsync, CanDisable);
+        disableCommand = new WorkspaceAsyncCommand(DisableAsync, CanDisable, preventReentrancy: false);
         DisableCommand = disableCommand;
-        refreshCommand = new AsyncCommand(RefreshCurrentAsync, CanUseActiveSearch);
+        refreshCommand = new WorkspaceAsyncCommand(RefreshCurrentAsync, CanUseActiveSearch, preventReentrancy: false);
         RefreshCommand = refreshCommand;
-        copyNextCommand = new AsyncCommand(CopyNextSystemAsync, CanCopyNext);
+        copyNextCommand = new WorkspaceAsyncCommand(CopyNextSystemAsync, CanCopyNext, preventReentrancy: false);
         CopyNextCommand = copyNextCommand;
-        markNextEmptyCommand = new AsyncCommand(MarkNextEmptyAsync, CanUseActiveSearch);
+        markNextEmptyCommand = new WorkspaceAsyncCommand(
+            MarkNextEmptyAsync,
+            CanUseActiveSearch,
+            preventReentrancy: false
+        );
         MarkNextEmptyCommand = markNextEmptyCommand;
-        applyLastSystemAvailableCommand = new AsyncCommand(ApplyLastSystemAvailableAsync, CanApplyLastSystemAvailable);
+        applyLastSystemAvailableCommand = new WorkspaceAsyncCommand(
+            ApplyLastSystemAvailableAsync,
+            CanApplyLastSystemAvailable,
+            preventReentrancy: false
+        );
         ApplyLastSystemAvailableCommand = applyLastSystemAvailableCommand;
-        nextJumpPageCommand = new AsyncCommand(ShowNextJumpPageAsync, CanShowNextJumpPage);
+        nextJumpPageCommand = new WorkspaceAsyncCommand(
+            ShowNextJumpPageAsync,
+            CanShowNextJumpPage,
+            preventReentrancy: false
+        );
         NextJumpPageCommand = nextJumpPageCommand;
-        previousSystemPageCommand = new AsyncCommand(
+        previousSystemPageCommand = new WorkspaceAsyncCommand(
             () => ChangeSystemPageAsync(-1),
-            () => !IsBusy && systemPageIndex > 0
+            () => !IsBusy && systemPageIndex > 0,
+            preventReentrancy: false
         );
         PreviousSystemPageCommand = previousSystemPageCommand;
-        nextSystemPageCommand = new AsyncCommand(
+        nextSystemPageCommand = new WorkspaceAsyncCommand(
             () => ChangeSystemPageAsync(1),
-            () => !IsBusy && systemPageIndex + 1 < SystemPageCount
+            () => !IsBusy && systemPageIndex + 1 < SystemPageCount,
+            preventReentrancy: false
         );
         NextSystemPageCommand = nextSystemPageCommand;
-        navigateParentCommand = new AsyncCommand(NavigateParentAsync, () => !IsBusy && GetParent() is not null);
+        navigateParentCommand = new WorkspaceAsyncCommand(
+            NavigateParentAsync,
+            () => !IsBusy && GetParent() is not null,
+            preventReentrancy: false
+        );
         NavigateParentCommand = navigateParentCommand;
-        navigatePreviousCommand = new AsyncCommand(NavigatePreviousAsync, () => !IsBusy && GetSibling(-1) is not null);
+        navigatePreviousCommand = new WorkspaceAsyncCommand(
+            NavigatePreviousAsync,
+            () => !IsBusy && GetSibling(-1) is not null,
+            preventReentrancy: false
+        );
         NavigatePreviousCommand = navigatePreviousCommand;
-        navigateNextCommand = new AsyncCommand(NavigateNextAsync, () => !IsBusy && GetSibling(1) is not null);
+        navigateNextCommand = new WorkspaceAsyncCommand(
+            NavigateNextAsync,
+            () => !IsBusy && GetSibling(1) is not null,
+            preventReentrancy: false
+        );
         NavigateNextCommand = navigateNextCommand;
-        auditAllCommand = new AsyncCommand(AuditAllAsync, CanAuditAll);
+        auditAllCommand = new WorkspaceAsyncCommand(AuditAllAsync, CanAuditAll, preventReentrancy: false);
         AuditAllCommand = auditAllCommand;
-        cancelAuditCommand = new AsyncCommand(CancelAuditAsync, () => IsAuditing);
+        cancelAuditCommand = new WorkspaceAsyncCommand(CancelAuditAsync, () => IsAuditing, preventReentrancy: false);
         CancelAuditCommand = cancelAuditCommand;
         ApplySessionSnapshot(session.Current);
         BeginNewSearchConfiguration(resetExplicitDate: true);
         UpdateDisplay();
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public IReadOnlyList<string> MassCodes { get; } = ["a", "b", "c", "d", "e", "f", "g"];
 
@@ -194,7 +218,7 @@ public sealed class BoxelSearchViewModel : INotifyPropertyChanged
                 }
 
                 UpdateSearchSize();
-                activateCommand.RaiseCanExecuteChanged();
+                activateCommand.Refresh();
                 ScheduleSystemSuggestions(value);
             }
         }
@@ -461,7 +485,7 @@ public sealed class BoxelSearchViewModel : INotifyPropertyChanged
         {
             if (SetField(ref confirmLargeAudit, value))
             {
-                auditAllCommand.RaiseCanExecuteChanged();
+                auditAllCommand.Refresh();
             }
         }
     }
@@ -2034,7 +2058,7 @@ public sealed class BoxelSearchViewModel : INotifyPropertyChanged
         hasUnappliedLastSystemAvailableEdit = hasUnappliedEdit;
         OnPropertyChanged(nameof(HasLastSystemAvailableError));
         OnPropertyChanged(nameof(LastSystemAvailableValidationMessage));
-        applyLastSystemAvailableCommand.RaiseCanExecuteChanged();
+        applyLastSystemAvailableCommand.Refresh();
     }
 
     private Task ChangeSystemPageAsync(int offset)
@@ -2071,9 +2095,9 @@ public sealed class BoxelSearchViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(SystemPageNumber));
         OnPropertyChanged(nameof(SystemPageCount));
         OnPropertyChanged(nameof(SelectedSystemPageIndex));
-        nextJumpPageCommand.RaiseCanExecuteChanged();
-        previousSystemPageCommand.RaiseCanExecuteChanged();
-        nextSystemPageCommand.RaiseCanExecuteChanged();
+        nextJumpPageCommand.Refresh();
+        previousSystemPageCommand.Refresh();
+        nextSystemPageCommand.Refresh();
     }
 
     private void UpdateNavigation()
@@ -2324,20 +2348,20 @@ public sealed class BoxelSearchViewModel : INotifyPropertyChanged
 
     private void RaiseCommandStates()
     {
-        activateCommand.RaiseCanExecuteChanged();
-        disableCommand.RaiseCanExecuteChanged();
-        refreshCommand.RaiseCanExecuteChanged();
-        copyNextCommand.RaiseCanExecuteChanged();
-        markNextEmptyCommand.RaiseCanExecuteChanged();
-        applyLastSystemAvailableCommand.RaiseCanExecuteChanged();
-        nextJumpPageCommand.RaiseCanExecuteChanged();
-        navigateParentCommand.RaiseCanExecuteChanged();
-        navigatePreviousCommand.RaiseCanExecuteChanged();
-        navigateNextCommand.RaiseCanExecuteChanged();
-        previousSystemPageCommand.RaiseCanExecuteChanged();
-        nextSystemPageCommand.RaiseCanExecuteChanged();
-        auditAllCommand.RaiseCanExecuteChanged();
-        cancelAuditCommand.RaiseCanExecuteChanged();
+        activateCommand.Refresh();
+        disableCommand.Refresh();
+        refreshCommand.Refresh();
+        copyNextCommand.Refresh();
+        markNextEmptyCommand.Refresh();
+        applyLastSystemAvailableCommand.Refresh();
+        nextJumpPageCommand.Refresh();
+        navigateParentCommand.Refresh();
+        navigatePreviousCommand.Refresh();
+        navigateNextCommand.Refresh();
+        previousSystemPageCommand.Refresh();
+        nextSystemPageCommand.Refresh();
+        auditAllCommand.Refresh();
+        cancelAuditCommand.Refresh();
     }
 
     private bool TryParseBoxelInput(string? value, out BoxelAddress? boxel)
@@ -2370,46 +2394,6 @@ public sealed class BoxelSearchViewModel : INotifyPropertyChanged
     private static string FormatDate(DateTimeOffset? value)
     {
         return value?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? Unavailable;
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }
 
@@ -2457,13 +2441,26 @@ public sealed class BoxelSystemRowViewModel
         {
             Status = "UNKNOWN";
         }
-        CompleteCommand = new RowCommand(
+        CompleteCommand = new WorkspaceAsyncCommand(
             CompleteAsync,
-            () => options.IsKnown && !options.IsComplete && !options.IsEmpty
+            () => options.IsKnown && !options.IsComplete && !options.IsEmpty,
+            preventReentrancy: false
         );
-        ReopenCommand = new RowCommand(ReopenAsync, () => options.IsComplete || options.IsEmpty || options.IsDeferred);
-        DeferCommand = new RowCommand(DeferAsync, () => !options.IsComplete && !options.IsEmpty && !options.IsDeferred);
-        StartHereCommand = new RowCommand(StartHereAsync, () => !options.IsComplete && !options.IsEmpty);
+        ReopenCommand = new WorkspaceAsyncCommand(
+            ReopenAsync,
+            () => options.IsComplete || options.IsEmpty || options.IsDeferred,
+            preventReentrancy: false
+        );
+        DeferCommand = new WorkspaceAsyncCommand(
+            DeferAsync,
+            () => !options.IsComplete && !options.IsEmpty && !options.IsDeferred,
+            preventReentrancy: false
+        );
+        StartHereCommand = new WorkspaceAsyncCommand(
+            StartHereAsync,
+            () => !options.IsComplete && !options.IsEmpty,
+            preventReentrancy: false
+        );
     }
 
     public string Name { get; }
@@ -2518,32 +2515,6 @@ public sealed class BoxelSystemRowViewModel
     internal Task ReopenAsync() => reopen();
 
     internal Task StartHereAsync() => startHere();
-
-    private sealed class RowCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged
-        {
-            add
-            { /* Availability is evaluated when the command is queried. */
-            }
-            remove
-            { /* Availability is evaluated when the command is queried. */
-            }
-        }
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-    }
 }
 
 public sealed class BoxelNavigationOptionViewModel : INotifyPropertyChanged
@@ -2557,7 +2528,7 @@ public sealed class BoxelNavigationOptionViewModel : INotifyPropertyChanged
     {
         Label = label;
         this.navigate = navigate;
-        NavigateCommand = new NavigationCommand(NavigateAsync);
+        NavigateCommand = new WorkspaceAsyncCommand(NavigateAsync, preventReentrancy: false);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -2631,29 +2602,6 @@ public sealed class BoxelNavigationOptionViewModel : INotifyPropertyChanged
         field = value;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
         return true;
-    }
-
-    private sealed class NavigationCommand(Func<Task> navigate) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged
-        {
-            add
-            { /* This command is always executable. */
-            }
-            remove
-            { /* This command is always executable. */
-            }
-        }
-
-        public bool CanExecute(object? parameter)
-        {
-            return true;
-        }
-
-        public async void Execute(object? parameter)
-        {
-            await navigate();
-        }
     }
 }
 

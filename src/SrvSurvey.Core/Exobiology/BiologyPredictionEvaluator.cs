@@ -23,16 +23,9 @@ public sealed class BiologyPredictionEvaluator
         knowledge ??= BiologyPredictionKnowledge.Empty;
 
         var state = new EvaluationState(context, knowledge, targetVariant);
-        foreach (BiologyCriteriaNode criteria in catalog.Roots)
+        for (int i = 0; i < catalog.Roots.Count; i++)
         {
-            state.Evaluate(
-                criteria,
-                genus: null,
-                species: null,
-                variant: null,
-                commonChildren: null,
-                inheritedClauses: []
-            );
+            state.Evaluate(catalog.Roots[i], genus: null, species: null, variant: null, commonChildren: null);
         }
 
         return state.CreateResult();
@@ -40,12 +33,18 @@ public sealed class BiologyPredictionEvaluator
 
     private sealed class EvaluationState
     {
+        private const string AtmosphereCompositionProperty = "atmosComp";
+
         private readonly BiologyPredictionContext context;
         private readonly BiologyPredictionKnowledge knowledge;
         private readonly string? targetVariant;
+        private readonly string? regionIdText;
+        private readonly string? guardianText;
+        private readonly string? singleAtmosphereGas;
         private readonly Dictionary<string, BiologyPrediction> predictions = new(StringComparer.Ordinal);
         private readonly HashSet<string> missingProperties = new(StringComparer.Ordinal);
-        private readonly List<BiologyCriteriaClause> targetClauses = [];
+        private readonly List<BiologyCriteriaClause>? activeClauses;
+        private readonly List<BiologyCriteriaClause>? targetClauses;
 
         public EvaluationState(
             BiologyPredictionContext context,
@@ -56,6 +55,21 @@ public sealed class BiologyPredictionEvaluator
             this.context = context;
             this.knowledge = knowledge;
             this.targetVariant = targetVariant;
+            regionIdText = context.RegionId?.ToString(CultureInfo.InvariantCulture);
+            guardianText = context.IsWithinGuardianBubble?.ToString();
+            if (context.AtmosphereComposition is { Count: 1 } composition)
+            {
+                foreach (KeyValuePair<string, double> entry in composition)
+                {
+                    singleAtmosphereGas = entry.Key;
+                }
+            }
+
+            if (targetVariant is not null)
+            {
+                activeClauses = [];
+                targetClauses = [];
+            }
         }
 
         public bool Evaluate(
@@ -63,8 +77,7 @@ public sealed class BiologyPredictionEvaluator
             string? genus,
             string? species,
             string? variant,
-            IReadOnlyList<BiologyCriteriaNode>? commonChildren,
-            IReadOnlyList<BiologyCriteriaClause> inheritedClauses
+            IReadOnlyList<BiologyCriteriaNode>? commonChildren
         )
         {
             commonChildren = criteria.CommonChildren ?? commonChildren;
@@ -77,41 +90,28 @@ public sealed class BiologyPredictionEvaluator
                 return false;
             }
 
-            if (!criteria.Query.All(Matches))
+            if (!MatchesAllQueries(criteria.Query))
             {
                 return false;
             }
 
-            BiologyCriteriaClause[] currentClauses = inheritedClauses
-                .Concat(criteria.Query.Where(clause => clause.Operator != BiologyCriteriaOperator.Comment))
-                .ToArray();
-            string? currentName = FormatPredictionName(genus, species, variant);
-            bool targetMatch = false;
-            if (currentName is not null)
-            {
-                targetMatch = string.Equals(targetVariant, currentName, StringComparison.Ordinal);
-                if (targetVariant is null || targetMatch)
-                {
-                    predictions.TryAdd(currentName, new BiologyPrediction(currentName, genus!, species!, variant!));
-                }
-
-                if (targetMatch)
-                {
-                    targetClauses.AddRange(currentClauses);
-                }
-            }
+            int previousClauseCount = PushActiveClauses(criteria.Query);
+            bool targetMatch = RecordPrediction(genus, species, variant);
 
             IReadOnlyList<BiologyCriteriaNode>? children = criteria.UseCommonChildren
                 ? commonChildren
                 : criteria.Children;
-            if (children is null)
+            if (children is not null)
             {
-                return targetMatch;
+                for (int i = 0; i < children.Count; i++)
+                {
+                    targetMatch |= Evaluate(children[i], genus, species, variant, commonChildren);
+                }
             }
 
-            foreach (BiologyCriteriaNode child in children)
+            if (activeClauses is not null && activeClauses.Count > previousClauseCount)
             {
-                targetMatch |= Evaluate(child, genus, species, variant, commonChildren, currentClauses);
+                activeClauses.RemoveRange(previousClauseCount, activeClauses.Count - previousClauseCount);
             }
 
             return targetMatch;
@@ -122,8 +122,65 @@ public sealed class BiologyPredictionEvaluator
             return new BiologyPredictionResult(
                 predictions.Values.OrderBy(prediction => prediction.Name, StringComparer.Ordinal).ToArray(),
                 missingProperties.Order(StringComparer.Ordinal).ToArray(),
-                targetClauses.DistinctBy(clause => clause.RawText, StringComparer.Ordinal).ToArray()
+                targetClauses is { Count: > 0 }
+                    ? targetClauses.DistinctBy(clause => clause.RawText, StringComparer.Ordinal).ToArray()
+                    : []
             );
+        }
+
+        private bool MatchesAllQueries(IReadOnlyList<BiologyCriteriaClause> query)
+        {
+            for (int i = 0; i < query.Count; i++)
+            {
+                if (!Matches(query[i]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private int PushActiveClauses(IReadOnlyList<BiologyCriteriaClause> query)
+        {
+            if (activeClauses is null)
+            {
+                return 0;
+            }
+
+            int previousCount = activeClauses.Count;
+            for (int i = 0; i < query.Count; i++)
+            {
+                BiologyCriteriaClause clause = query[i];
+                if (clause.Operator != BiologyCriteriaOperator.Comment)
+                {
+                    activeClauses.Add(clause);
+                }
+            }
+
+            return previousCount;
+        }
+
+        private bool RecordPrediction(string? genus, string? species, string? variant)
+        {
+            string? currentName = FormatPredictionName(genus, species, variant);
+            if (currentName is null)
+            {
+                return false;
+            }
+
+            bool targetMatch = string.Equals(targetVariant, currentName, StringComparison.Ordinal);
+            if (targetVariant is null || targetMatch)
+            {
+                predictions.TryAdd(currentName, new BiologyPrediction(currentName, genus!, species!, variant!));
+            }
+
+            if (targetMatch)
+            {
+                targetClauses!.AddRange(activeClauses!);
+            }
+
+            return targetMatch;
         }
 
         private bool ShouldSkipKnown(string? genus, string? species)
@@ -132,7 +189,7 @@ public sealed class BiologyPredictionEvaluator
                 !string.IsNullOrEmpty(genus)
                 && knowledge.AllGeneraKnown
                 && knowledge.KnownGenera.Count > 0
-                && !knowledge.KnownGenera.Contains(genus, StringComparer.OrdinalIgnoreCase)
+                && !ContainsIgnoreCase(knowledge.KnownGenera, genus)
             )
             {
                 return true;
@@ -140,7 +197,7 @@ public sealed class BiologyPredictionEvaluator
 
             return genus is not null
                 && species is not null
-                && knowledge.KnownSpeciesByGenus.Keys.Contains(genus, StringComparer.OrdinalIgnoreCase);
+                && ContainsKeyIgnoreCase(knowledge.KnownSpeciesByGenus, genus);
         }
 
         private bool Matches(BiologyCriteriaClause clause)
@@ -150,7 +207,68 @@ public sealed class BiologyPredictionEvaluator
                 return true;
             }
 
-            if (!TryGetValue(clause.Property, out object? bodyValue))
+            return clause.Operator switch
+            {
+                BiologyCriteriaOperator.Range => MatchesRange(clause),
+                BiologyCriteriaOperator.Composition => MatchesComposition(clause),
+                BiologyCriteriaOperator.Is or BiologyCriteriaOperator.All or BiologyCriteriaOperator.Not =>
+                    MatchesTextOrSet(clause),
+                _ => throw new InvalidOperationException($"Unsupported biology criteria operator: {clause.Operator}"),
+            };
+        }
+
+        private bool MatchesRange(BiologyCriteriaClause clause)
+        {
+            double? numeric = clause.Property switch
+            {
+                "gravity" => context.SurfaceGravity,
+                "temp" => context.SurfaceTemperature,
+                "pressure" => context.SurfacePressure,
+                "dist" => context.DistanceFromArrivalLs,
+                "nebulae" => context.NebulaDistanceLy,
+                _ => throw new InvalidOperationException($"Biology criteria '{clause}' requires a numeric value."),
+            };
+            if (numeric is not { } value)
+            {
+                missingProperties.Add(clause.Property);
+                return false;
+            }
+
+            return (clause.Minimum is null || value >= clause.Minimum)
+                && (clause.Maximum is null || value <= clause.Maximum);
+        }
+
+        private bool MatchesComposition(BiologyCriteriaClause clause)
+        {
+            IReadOnlyDictionary<string, double>? composition = GetComposition(clause.Property);
+            if (composition is null)
+            {
+                missingProperties.Add(clause.Property);
+                return false;
+            }
+
+            if (clause.Property == AtmosphereCompositionProperty && singleAtmosphereGas is not null)
+            {
+                return MatchesSingleGas(clause.Compositions, singleAtmosphereGas);
+            }
+
+            foreach (KeyValuePair<string, double> requirement in clause.Compositions)
+            {
+                if (
+                    TryGetCompositionValue(composition, requirement.Key, out double amount)
+                    && amount >= requirement.Value
+                )
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool MatchesTextOrSet(BiologyCriteriaClause clause)
+        {
+            if (!TryGetTextValue(clause.Property, out TextValueView bodyValue))
             {
                 missingProperties.Add(clause.Property);
                 return false;
@@ -161,148 +279,296 @@ public sealed class BiologyPredictionEvaluator
                 BiologyCriteriaOperator.Is => MatchesAny(clause, bodyValue),
                 BiologyCriteriaOperator.All => MatchesAll(clause, bodyValue),
                 BiologyCriteriaOperator.Not => MatchesNone(clause, bodyValue),
-                BiologyCriteriaOperator.Range => MatchesRange(clause, bodyValue),
-                BiologyCriteriaOperator.Composition => MatchesComposition(clause, bodyValue),
                 _ => throw new InvalidOperationException($"Unsupported biology criteria operator: {clause.Operator}"),
             };
         }
 
-        private static bool MatchesAny(BiologyCriteriaClause clause, object bodyValue)
+        private static bool MatchesSingleGas(IReadOnlyDictionary<string, double> requirements, string gas)
         {
-            if (clause.Property == "mats" && bodyValue is IReadOnlyDictionary<string, double> materials)
+            foreach (KeyValuePair<string, double> requirement in requirements)
             {
-                return clause.Values.Any(value =>
-                    materials.Any(material =>
-                        string.Equals(material.Key, value, StringComparison.OrdinalIgnoreCase)
-                        && material.Value > MaterialPresenceThreshold
-                    )
-                );
-            }
-
-            IReadOnlyList<string> bodyValues = ToStrings(bodyValue);
-            if (clause.Property == "body")
-            {
-                return clause.Values.Any(value =>
-                    bodyValues.Any(body => body.StartsWith(value, StringComparison.OrdinalIgnoreCase))
-                );
-            }
-
-            if (clause.Property == "volcanism")
-            {
-                if (clause.Values[0] == "Any")
+                if (gas.Equals(requirement.Key, StringComparison.OrdinalIgnoreCase) && 100 >= requirement.Value)
                 {
-                    return bodyValues.Any(value => !value.Equals("None", StringComparison.OrdinalIgnoreCase));
+                    return true;
                 }
-
-                return clause.Values.Any(value =>
-                    bodyValues.Any(body => body.Contains(value, StringComparison.OrdinalIgnoreCase))
-                );
             }
 
-            return clause.Values.Any(value =>
-                bodyValues.Any(body => body.Equals(value, StringComparison.OrdinalIgnoreCase))
-            );
+            return false;
         }
 
-        private static bool MatchesAll(BiologyCriteriaClause clause, object bodyValue)
+        private static bool MatchesAny(BiologyCriteriaClause clause, in TextValueView bodyValue)
         {
-            IReadOnlyList<string> bodyValues = ToStrings(bodyValue);
-            return clause.Values.All(value =>
-                bodyValues.Any(body => body.Equals(value, StringComparison.OrdinalIgnoreCase))
-            );
-        }
-
-        private static bool MatchesNone(BiologyCriteriaClause clause, object bodyValue)
-        {
-            IReadOnlyList<string> bodyValues = ToStrings(bodyValue);
-            return !clause.Values.Any(value =>
-                bodyValues.Any(body => body.Equals(value, StringComparison.OrdinalIgnoreCase))
-            );
-        }
-
-        private static bool MatchesRange(BiologyCriteriaClause clause, object bodyValue)
-        {
-            if (bodyValue is not double value)
+            return clause.Property switch
             {
-                throw new InvalidOperationException($"Biology criteria '{clause}' requires a numeric value.");
-            }
-
-            return (clause.Minimum is null || value >= clause.Minimum)
-                && (clause.Maximum is null || value <= clause.Maximum);
-        }
-
-        private static bool MatchesComposition(BiologyCriteriaClause clause, object bodyValue)
-        {
-            if (bodyValue is not IReadOnlyDictionary<string, double> composition)
-            {
-                throw new InvalidOperationException($"Biology criteria '{clause}' requires a composition.");
-            }
-
-            return clause.Compositions.Any(requirement =>
-                composition.Any(item =>
-                    item.Key.Equals(requirement.Key, StringComparison.OrdinalIgnoreCase)
-                    && item.Value >= requirement.Value
-                )
-            );
-        }
-
-        private bool TryGetValue(string property, out object value)
-        {
-            object? candidate = property switch
-            {
-                "body" => context.PlanetClass,
-                "gravity" => context.SurfaceGravity,
-                "temp" => context.SurfaceTemperature,
-                "pressure" => context.SurfacePressure,
-                "atmosphere" => context.Atmosphere,
-                "atmosType" => context.AtmosphereType,
-                "atmosComp" => NormalizeAtmosphereComposition(context.AtmosphereComposition),
-                "matsComp" or "mats" => context.Materials,
-                "dist" => context.DistanceFromArrivalLs,
-                "volcanism" => context.Volcanism,
-                "regions" => context.RegionId?.ToString(CultureInfo.InvariantCulture),
-                "star" => context.StarTypes,
-                "parentStar" => context.ParentStarTypes,
-                "primaryStar" => context.PrimaryStarType,
-                "nebulae" => context.NebulaDistanceLy,
-                "guardian" => context.IsWithinGuardianBubble?.ToString(),
-                _ => throw new InvalidOperationException($"Unsupported biology criteria property: {property}"),
+                "mats" => MatchesAnyMaterial(clause.Values, bodyValue),
+                "body" => MatchesAnyBodyPrefix(clause.Values, bodyValue),
+                "volcanism" => MatchesVolcanism(clause.Values, bodyValue),
+                _ => MatchesAnyValue(clause.Values, bodyValue),
             };
+        }
 
-            if (candidate is null)
+        private static bool MatchesAnyMaterial(IReadOnlyList<string> values, in TextValueView bodyValue)
+        {
+            for (int i = 0; i < values.Count; i++)
             {
-                value = null!;
-                return false;
+                if (bodyValue.HasMaterialAboveThreshold(values[i]))
+                {
+                    return true;
+                }
             }
 
-            value = candidate;
+            return false;
+        }
+
+        private static bool MatchesAnyBodyPrefix(IReadOnlyList<string> values, in TextValueView bodyValue)
+        {
+            for (int i = 0; i < values.Count; i++)
+            {
+                if (bodyValue.StartsWithIgnoreCase(values[i]))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool MatchesVolcanism(IReadOnlyList<string> values, in TextValueView bodyValue)
+        {
+            if (values[0] == "Any")
+            {
+                return !bodyValue.MatchesIgnoreCase("None");
+            }
+
+            for (int i = 0; i < values.Count; i++)
+            {
+                if (bodyValue.ContainsSubstringIgnoreCase(values[i]))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool MatchesAnyValue(IReadOnlyList<string> values, in TextValueView bodyValue)
+        {
+            for (int i = 0; i < values.Count; i++)
+            {
+                if (bodyValue.MatchesIgnoreCase(values[i]))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool MatchesAll(BiologyCriteriaClause clause, in TextValueView bodyValue)
+        {
+            for (int i = 0; i < clause.Values.Count; i++)
+            {
+                if (!bodyValue.MatchesIgnoreCase(clause.Values[i]))
+                {
+                    return false;
+                }
+            }
+
             return true;
         }
 
-        private static IReadOnlyDictionary<string, double>? NormalizeAtmosphereComposition(
-            IReadOnlyDictionary<string, double>? composition
-        )
+        private static bool MatchesNone(BiologyCriteriaClause clause, in TextValueView bodyValue)
         {
-            if (composition?.Count != 1)
+            for (int i = 0; i < clause.Values.Count; i++)
             {
-                return composition;
+                if (bodyValue.MatchesIgnoreCase(clause.Values[i]))
+                {
+                    return false;
+                }
             }
 
-            KeyValuePair<string, double> item = composition.First();
-            return new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase) { [item.Key] = 100 };
+            return true;
         }
 
-        private static IReadOnlyList<string> ToStrings(object value)
+        private bool TryGetTextValue(string property, out TextValueView value)
         {
-            return value switch
+            if (property is "mats" or "matsComp" or AtmosphereCompositionProperty)
             {
-                string single => [single],
-                IReadOnlyList<string> list => list,
-                IReadOnlyDictionary<string, double> dictionary => dictionary.Keys.ToArray(),
-                _ => throw new InvalidOperationException(
-                    $"Biology criteria expected text values, not {value.GetType().Name}."
-                ),
+                IReadOnlyDictionary<string, double>? composition = GetComposition(property);
+                if (composition is null)
+                {
+                    value = default;
+                    return false;
+                }
+
+                value = new TextValueView(composition);
+                return true;
+            }
+
+            if (property is "star" or "parentStar")
+            {
+                IReadOnlyList<string>? list = property == "star" ? context.StarTypes : context.ParentStarTypes;
+                if (list is null)
+                {
+                    value = default;
+                    return false;
+                }
+
+                value = new TextValueView(list);
+                return true;
+            }
+
+            string? single = property switch
+            {
+                "body" => context.PlanetClass,
+                "atmosphere" => context.Atmosphere,
+                "atmosType" => context.AtmosphereType,
+                "volcanism" => context.Volcanism,
+                "regions" => regionIdText,
+                "primaryStar" => context.PrimaryStarType,
+                "guardian" => guardianText,
+                _ => throw new InvalidOperationException($"Unsupported biology criteria property: {property}"),
             };
+            if (single is null)
+            {
+                value = default;
+                return false;
+            }
+
+            value = new TextValueView(single);
+            return true;
+        }
+
+        private IReadOnlyDictionary<string, double>? GetComposition(string property)
+        {
+            return property switch
+            {
+                AtmosphereCompositionProperty => context.AtmosphereComposition,
+                "matsComp" or "mats" => context.Materials,
+                _ => throw new InvalidOperationException($"Biology criteria '{property}' requires a composition."),
+            };
+        }
+
+        private readonly struct TextValueView
+        {
+            private readonly string? single;
+            private readonly IReadOnlyList<string>? list;
+            private readonly IReadOnlyDictionary<string, double>? composition;
+
+            public TextValueView(string single) => this.single = single;
+
+            public TextValueView(IReadOnlyList<string> list) => this.list = list;
+
+            public TextValueView(IReadOnlyDictionary<string, double> composition) => this.composition = composition;
+
+            public bool HasMaterialAboveThreshold(string target) =>
+                TryGetCompositionValue(composition!, target, out double amount) && amount > MaterialPresenceThreshold;
+
+            public bool StartsWithIgnoreCase(string prefix) =>
+                single!.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+
+            public bool ContainsSubstringIgnoreCase(string fragment) =>
+                single!.Contains(fragment, StringComparison.OrdinalIgnoreCase);
+
+            public bool MatchesIgnoreCase(string target)
+            {
+                if (single is not null)
+                {
+                    return single.Equals(target, StringComparison.OrdinalIgnoreCase);
+                }
+
+                if (list is not null)
+                {
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        if (list[i].Equals(target, StringComparison.OrdinalIgnoreCase))
+                        {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                }
+
+                return TryGetCompositionValue(composition!, target, out _);
+            }
+        }
+
+        private static bool TryGetCompositionValue(
+            IReadOnlyDictionary<string, double> composition,
+            string key,
+            out double value
+        )
+        {
+            if (composition.TryGetValue(key, out value))
+            {
+                return true;
+            }
+
+            if (
+                composition is Dictionary<string, double> dictionary
+                && ReferenceEquals(dictionary.Comparer, StringComparer.OrdinalIgnoreCase)
+            )
+            {
+                return false;
+            }
+
+            foreach (KeyValuePair<string, double> pair in composition)
+            {
+                if (!pair.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                value = pair.Value;
+                return true;
+            }
+
+            value = 0;
+            return false;
+        }
+
+        private static bool ContainsIgnoreCase(IReadOnlyCollection<string> values, string target)
+        {
+            foreach (string value in values)
+            {
+                if (!value.Equals(target, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool ContainsKeyIgnoreCase(IReadOnlyDictionary<string, string> dictionary, string key)
+        {
+            if (dictionary.ContainsKey(key))
+            {
+                return true;
+            }
+
+            if (
+                dictionary is Dictionary<string, string> concrete
+                && ReferenceEquals(concrete.Comparer, StringComparer.OrdinalIgnoreCase)
+            )
+            {
+                return false;
+            }
+
+            foreach (string existing in dictionary.Keys)
+            {
+                if (!existing.Equals(key, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                return true;
+            }
+
+            return false;
         }
 
         private static string? FormatPredictionName(string? genus, string? species, string? variant)

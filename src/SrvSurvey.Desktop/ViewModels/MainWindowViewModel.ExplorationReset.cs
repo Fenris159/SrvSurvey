@@ -8,8 +8,8 @@ namespace SrvSurvey.Desktop.ViewModels;
 
 public sealed partial class MainWindowViewModel
 {
-    private readonly AsyncCommand resetExplorationOdometerCommand;
-    private readonly AsyncCommand resetExplorationValueCommand;
+    private readonly WorkspaceAsyncCommand resetExplorationOdometerCommand;
+    private readonly WorkspaceAsyncCommand resetExplorationValueCommand;
     private bool activeCommanderProfileReady;
     private long explorationResetGeneration;
 
@@ -43,7 +43,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(ResetExplorationButtonText));
         OnPropertyChanged(nameof(ResetExplorationOdometerButtonText));
         OnPropertyChanged(nameof(ResetExplorationValueButtonText));
-        cancelResetExplorationCommand.RaiseCanExecuteChanged();
+        cancelResetExplorationCommand.Refresh();
     }
 
     private bool CanEditCommanderProfile() => activeProfileFrontierId is not null && activeCommanderProfileReady;

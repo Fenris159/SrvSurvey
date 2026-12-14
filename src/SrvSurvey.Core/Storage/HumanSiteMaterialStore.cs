@@ -13,7 +13,6 @@ public sealed class HumanSiteMaterialStore
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> FileLocks = new(
         StringComparer.OrdinalIgnoreCase
     );
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private readonly string dataDirectory;
     private readonly TimeProvider timeProvider;
 
@@ -404,23 +403,9 @@ public sealed class HumanSiteMaterialStore
         }
     }
 
-    private static async Task WriteAsync(string path, JsonObject root, CancellationToken cancellationToken)
+    private static Task WriteAsync(string path, JsonObject root, CancellationToken cancellationToken)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        string temporaryPath = path + $".{Guid.NewGuid():N}.tmp";
-        try
-        {
-            await File.WriteAllTextAsync(temporaryPath, root.ToJsonString(JsonOptions), cancellationToken)
-                .ConfigureAwait(false);
-            File.Move(temporaryPath, path, true);
-        }
-        finally
-        {
-            if (File.Exists(temporaryPath))
-            {
-                File.Delete(temporaryPath);
-            }
-        }
+        return AtomicFileWriter.WriteJsonAsync(path, root, StorageJsonOptions.Indented, cancellationToken);
     }
 
     private static JsonArray GetOrCreateArray(JsonObject root, string propertyName)

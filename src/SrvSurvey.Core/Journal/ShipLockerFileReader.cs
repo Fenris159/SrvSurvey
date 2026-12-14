@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -8,8 +7,6 @@ public static class ShipLockerFileReader
 {
     public const string FileName = "ShipLocker.json";
 
-    private static readonly JsonSerializerOptions SerializerOptions = new() { PropertyNameCaseInsensitive = true };
-
     public static async Task<ShipLockerReadResult> ReadAsync(
         string path,
         int maximumAttempts = 3,
@@ -17,67 +14,32 @@ public static class ShipLockerFileReader
         CancellationToken cancellationToken = default
     )
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumAttempts, 1);
-        TimeSpan delay = retryDelay ?? TimeSpan.FromMilliseconds(25);
-        Exception? lastException = null;
+        CompanionReadOutcome<ShipLockerSnapshot> outcome = await CompanionFileReader
+            .ReadAsync(path, Parse, null, maximumAttempts, retryDelay, cancellationToken)
+            .ConfigureAwait(false);
+        return new ShipLockerReadResult(outcome.Value, outcome.ContentHash, outcome.Error, outcome.Attempts);
+    }
 
-        for (int attempt = 1; attempt <= maximumAttempts; attempt++)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            try
-            {
-                await using var stream = new FileStream(
-                    path,
-                    FileMode.Open,
-                    FileAccess.Read,
-                    FileShare.ReadWrite | FileShare.Delete,
-                    16 * 1024,
-                    FileOptions.Asynchronous | FileOptions.SequentialScan
-                );
-                using var content = new MemoryStream();
-                await stream.CopyToAsync(content, cancellationToken).ConfigureAwait(false);
-                byte[] bytes = content.ToArray();
-                ShipLockerData data =
-                    JsonSerializer.Deserialize<ShipLockerData>(bytes, SerializerOptions)
-                    ?? throw new JsonException("ShipLocker.json contained no JSON value.");
-                ShipLockerItem[] items = Section("Items", data.Items)
-                    .Concat(Section("Components", data.Components))
-                    .Concat(Section("Consumables", data.Consumables))
-                    .Concat(Section("Data", data.Data))
-                    .GroupBy(item => (item.Category, item.Name), StringTupleComparer.OrdinalIgnoreCase)
-                    .Select(group => new ShipLockerItem(
-                        group.Key.Category,
-                        group.Key.Name,
-                        group
-                            .Select(item => item.LocalizedName)
-                            .FirstOrDefault(name => !string.IsNullOrWhiteSpace(name)),
-                        group.Sum(item => item.Count)
-                    ))
-                    .OrderBy(item => item.Category, StringComparer.OrdinalIgnoreCase)
-                    .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
-                    .ToArray();
-                var snapshot = new ShipLockerSnapshot(data.Timestamp, data.EventName ?? string.Empty, items);
-                string hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
-                return new ShipLockerReadResult(snapshot, hash, null, attempt);
-            }
-            catch (Exception exception)
-                when (exception is IOException or UnauthorizedAccessException or JsonException or OverflowException)
-            {
-                lastException = exception;
-                if (attempt < maximumAttempts)
-                {
-                    await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
-                }
-            }
-        }
-
-        return new ShipLockerReadResult(
-            null,
-            null,
-            $"Could not read {path} after {maximumAttempts} attempts: " + lastException?.Message,
-            maximumAttempts
-        );
+    internal static ShipLockerSnapshot Parse(ReadOnlySpan<byte> utf8Json)
+    {
+        ShipLockerData data =
+            JsonSerializer.Deserialize<ShipLockerData>(utf8Json, CompanionFileReader.SerializerOptions)
+            ?? throw new JsonException("ShipLocker.json contained no JSON value.");
+        ShipLockerItem[] items = Section("Items", data.Items)
+            .Concat(Section("Components", data.Components))
+            .Concat(Section("Consumables", data.Consumables))
+            .Concat(Section("Data", data.Data))
+            .GroupBy(item => (item.Category, item.Name), StringTupleComparer.OrdinalIgnoreCase)
+            .Select(group => new ShipLockerItem(
+                group.Key.Category,
+                group.Key.Name,
+                group.Select(item => item.LocalizedName).FirstOrDefault(name => !string.IsNullOrWhiteSpace(name)),
+                group.Sum(item => item.Count)
+            ))
+            .OrderBy(item => item.Category, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        return new ShipLockerSnapshot(data.Timestamp, data.EventName ?? string.Empty, items);
     }
 
     private static IEnumerable<ShipLockerItem> Section(string category, IReadOnlyList<ShipLockerItemData>? values)

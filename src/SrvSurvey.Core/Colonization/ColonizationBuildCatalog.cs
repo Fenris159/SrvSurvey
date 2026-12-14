@@ -3,13 +3,12 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Colonization;
 
 public sealed class ColonizationBuildCatalog
 {
-    private static readonly JsonSerializerOptions CaseInsensitiveJson = new() { PropertyNameCaseInsensitive = true };
-
     private const string ResourceName = "SrvSurvey.Core.Resources.colonization-costs2.json";
     private const string TellusAlias = "tellus";
     private const string TellusExplorationKey = "tellus_e";
@@ -375,7 +374,7 @@ public sealed class ColonizationBuildCatalog
         try
         {
             BuildCostRow[] rows =
-                JsonSerializer.Deserialize<BuildCostRow[]>(stream, CaseInsensitiveJson)
+                JsonSerializer.Deserialize<BuildCostRow[]>(stream, StorageJsonOptions.CaseInsensitive)
                 ?? throw new InvalidDataException("The colonisation build catalog is empty.");
             return new ColonizationBuildCatalog(rows.Select(ToBuildCost));
         }

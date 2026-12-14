@@ -86,7 +86,7 @@ public sealed class MiningOverlaySettingsStore(string path)
     )
     {
         commander = string.IsNullOrWhiteSpace(commander) ? null : commander.Trim().ToUpperInvariant();
-        return Read(document.Load(), commander, fallback, includeDraft);
+        return document.Read(root => Read(root, commander, fallback, includeDraft));
     }
 
     /// <summary>Persists a commander snapshot, optionally completing the assignment of an unidentified draft.</summary>
@@ -103,8 +103,8 @@ public sealed class MiningOverlaySettingsStore(string path)
         MiningOverlayPreferences result = after;
         document.Update(root =>
         {
-            JsonObject section = GetSection(root);
-            JsonObject profiles = GetProfiles(section);
+            JsonObject section = UiSettingsJson.GetOrCreateSection(root, Section);
+            JsonObject profiles = UiSettingsJson.GetOrCreateSection(section, Profiles);
             JsonObject previous = Serialize(before);
             JsonObject updated = Serialize(after);
             JsonObject values = replaceSnapshot
@@ -132,16 +132,20 @@ public sealed class MiningOverlaySettingsStore(string path)
     public MiningOverlayPreferences Load(string? commander, Func<MiningOverlayPreferences> fallback)
     {
         commander = string.IsNullOrWhiteSpace(commander) ? null : commander.Trim().ToUpperInvariant();
-        JsonObject root = document.Load();
-        MiningOverlayPreferences result = Read(root, commander, fallback);
-        if (commander is not null && (root[Section] as JsonObject)?[Pending] is JsonObject { Count: > 0 })
+        (MiningOverlayPreferences result, bool hasPending) = document.Read(root =>
+            (
+                Read(root, commander, fallback),
+                commander is not null && (root[Section] as JsonObject)?[Pending] is JsonObject { Count: > 0 }
+            )
+        );
+        if (hasPending)
         {
             // Consume the unassigned patch atomically with saving the first identified commander's preferences.
             document.Update(current =>
             {
                 result = Read(current, commander, fallback);
-                JsonObject section = GetSection(current);
-                GetProfiles(section)[commander] = Serialize(result);
+                JsonObject section = UiSettingsJson.GetOrCreateSection(current, Section);
+                UiSettingsJson.GetOrCreateSection(section, Profiles)[commander!] = Serialize(result);
                 section.Remove(Pending);
             });
         }
@@ -162,12 +166,11 @@ public sealed class MiningOverlaySettingsStore(string path)
         }
         document.Update(root =>
         {
-            JsonObject section = GetSection(root);
+            JsonObject section = UiSettingsJson.GetOrCreateSection(root, Section);
             JsonObject previous = Serialize(before);
             JsonObject updated = Serialize(after);
-            JsonObject pending = section[Pending] as JsonObject ?? [];
+            JsonObject pending = UiSettingsJson.GetOrCreateSection(section, Pending);
             ApplyEdits(pending, previous, updated);
-            section[Pending] = pending;
         });
     }
 
@@ -260,20 +263,6 @@ public sealed class MiningOverlaySettingsStore(string path)
                 values[name] = value?.DeepClone();
             }
         }
-    }
-
-    private static JsonObject GetSection(JsonObject root)
-    {
-        JsonObject section = root[Section] as JsonObject ?? [];
-        root[Section] = section;
-        return section;
-    }
-
-    private static JsonObject GetProfiles(JsonObject section)
-    {
-        JsonObject profiles = section[Profiles] as JsonObject ?? [];
-        section[Profiles] = profiles;
-        return profiles;
     }
 
     private static JsonObject Serialize(MiningOverlayPreferences value) =>

@@ -11,22 +11,24 @@ public sealed class FirstFootfallInferenceSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public FirstFootfallInferencePreferences Load()
-    {
-        var settings = documentStore.Load()["FirstFootfallInference"] as JsonObject;
-        var color = settings?["Color"] as JsonObject;
-        FirstFootfallInferencePreferences defaults = FirstFootfallInferencePreferences.Default;
-        return new FirstFootfallInferencePreferences(
-            GetBoolean(settings, "Enabled", defaults.Enabled),
-            GetInt32(color, "Red", defaults.Red, 0, 255),
-            GetInt32(color, "Green", defaults.Green, 0, 255),
-            GetInt32(color, "Blue", defaults.Blue, 0, 255),
-            GetInt32(settings, "Tolerance", defaults.Tolerance, 0, 255),
-            GetDouble(settings, "Threshold", defaults.Threshold, double.Epsilon, 1),
-            GetInt32(settings, "DurationSeconds", defaults.DurationSeconds, 1, 60),
-            GetInt32(settings, "SamplesPerSecond", defaults.SamplesPerSecond, 1, 60)
-        );
-    }
+    public FirstFootfallInferencePreferences Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, "FirstFootfallInference");
+            JsonObject? color = UiSettingsJson.GetSection(settings, "Color");
+            FirstFootfallInferencePreferences defaults = FirstFootfallInferencePreferences.Default;
+            double threshold = UiSettingsJson.GetDouble(settings, "Threshold", defaults.Threshold);
+            return new FirstFootfallInferencePreferences(
+                UiSettingsJson.GetBool(settings, "Enabled", defaults.Enabled),
+                UiSettingsJson.GetInt(color, "Red", defaults.Red, 0, 255),
+                UiSettingsJson.GetInt(color, "Green", defaults.Green, 0, 255),
+                UiSettingsJson.GetInt(color, "Blue", defaults.Blue, 0, 255),
+                UiSettingsJson.GetInt(settings, "Tolerance", defaults.Tolerance, 0, 255),
+                threshold > 0 ? Math.Clamp(threshold, double.Epsilon, 1) : defaults.Threshold,
+                UiSettingsJson.GetInt(settings, "DurationSeconds", defaults.DurationSeconds, 1, 60),
+                UiSettingsJson.GetInt(settings, "SamplesPerSecond", defaults.SamplesPerSecond, 1, 60)
+            );
+        });
 
     public void Save(FirstFootfallInferencePreferences preferences)
     {
@@ -34,21 +36,8 @@ public sealed class FirstFootfallInferenceSettingsStore
         FirstFootfallInferencePreferences normalized = Normalize(preferences);
         documentStore.Update(root =>
         {
-            root["Version"] = 1;
-            var settings = root["FirstFootfallInference"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["FirstFootfallInference"] = settings;
-            }
-
-            var color = settings["Color"] as JsonObject;
-            if (color is null)
-            {
-                color = [];
-                settings["Color"] = color;
-            }
-
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "FirstFootfallInference");
+            JsonObject color = UiSettingsJson.GetOrCreateSection(settings, "Color");
             settings["Enabled"] = normalized.Enabled;
             color["Red"] = normalized.Red;
             color["Green"] = normalized.Green;
@@ -76,35 +65,6 @@ public sealed class FirstFootfallInferenceSettingsStore
             DurationSeconds = Math.Clamp(preferences.DurationSeconds, 1, 60),
             SamplesPerSecond = Math.Clamp(preferences.SamplesPerSecond, 1, 60),
         };
-    }
-
-    private static bool GetBoolean(JsonObject? source, string propertyName, bool fallback)
-    {
-        return source?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result) ? result : fallback;
-    }
-
-    private static int GetInt32(JsonObject? source, string propertyName, int fallback, int minimum, int maximum)
-    {
-        return source?[propertyName] is JsonValue value && value.TryGetValue<int>(out int result)
-            ? Math.Clamp(result, minimum, maximum)
-            : fallback;
-    }
-
-    private static double GetDouble(
-        JsonObject? source,
-        string propertyName,
-        double fallback,
-        double minimum,
-        double maximum
-    )
-    {
-        return
-            source?[propertyName] is JsonValue value
-            && value.TryGetValue<double>(out double result)
-            && double.IsFinite(result)
-            && result > 0
-            ? Math.Clamp(result, minimum, maximum)
-            : fallback;
     }
 }
 

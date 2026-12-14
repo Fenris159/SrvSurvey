@@ -29,7 +29,10 @@ public sealed class MineMapViewModel : WorkspaceObservable, IDisposable
     private readonly IReadOnlyList<SurfaceMiningCommodityRowViewModel> hotspotRows;
     private readonly CancellationTokenSource commodityPriceCancellation = new();
     private readonly DispatcherTimer commodityPriceTimer = new() { Interval = TimeSpan.FromHours(1) };
-    private MiningSearchClient commodityPriceClient = new();
+    private MiningSearchClient? commodityPriceClient;
+    private bool ownsCommodityPriceClient;
+    private SurfaceMiningSearchViewModel? surfaceSearch;
+    private bool workspaceActive;
     private IReadOnlyList<SurfaceMiningHuntRowViewModel> surfaceHuntRows;
     private IReadOnlyList<SurfaceMiningCommodityRowViewModel> miningReferenceRows;
     private MineMapCommandContext? context;
@@ -132,7 +135,6 @@ public sealed class MineMapViewModel : WorkspaceObservable, IDisposable
                 this.editBookmark(row.Id);
             }
         });
-        SurfaceSearch = new SurfaceMiningSearchViewModel(commodityPriceClient);
         ActivateSelectedSurveyCommand = new WorkspaceCommand(() =>
         {
             if (SelectedSurveyRow is { } row)
@@ -145,35 +147,66 @@ public sealed class MineMapViewModel : WorkspaceObservable, IDisposable
         RefreshCatalog();
     }
 
-    public SurfaceMiningSearchViewModel SurfaceSearch { get; private set; }
+    public SurfaceMiningSearchViewModel SurfaceSearch => surfaceSearch ??= CreateSurfaceSearch(EnsureSearchClient());
 
-    public void UseSurfaceSearch(MiningSearchClient client, Action<string>? diagnosticLog = null)
+    public void UseSurfaceSearch(
+        MiningSearchClient client,
+        Action<string>? diagnosticLog = null,
+        bool ownsClient = true,
+        bool refreshPrices = true
+    )
     {
-        SurfaceSearch.Dispose();
-        MiningSearchClient previous = commodityPriceClient;
+        surfaceSearch?.Dispose();
+        MiningSearchClient? previous = commodityPriceClient;
+        bool disposePrevious = ownsCommodityPriceClient && previous is not null && !ReferenceEquals(previous, client);
         commodityPriceClient = client;
-        if (!ReferenceEquals(previous, client))
+        ownsCommodityPriceClient = ownsClient;
+        if (disposePrevious)
         {
-            previous.Dispose();
+            previous!.Dispose();
         }
 
-        client.DiagnosticLog = diagnosticLog;
-        SurfaceSearch = new SurfaceMiningSearchViewModel(client);
-        SurfaceSearch.ConfigureCache(miningSearchCache);
-        SurfaceSearch.UpdateCurrentLocation(currentSystem);
+        if (diagnosticLog is not null)
+        {
+            client.DiagnosticLog = diagnosticLog;
+        }
+
+        surfaceSearch = CreateSurfaceSearch(client);
         Changed(nameof(SurfaceSearch));
         if (client.CachedCommodityPriceReport is { Count: > 0 } cached)
         {
             ApplyCommodityPrices(client, cached, stored: true);
         }
 
-        _ = RefreshCommodityPricesAsync();
+        if (refreshPrices)
+        {
+            _ = RefreshCommodityPricesAsync();
+        }
+    }
+
+    private SurfaceMiningSearchViewModel CreateSurfaceSearch(MiningSearchClient client)
+    {
+        var search = new SurfaceMiningSearchViewModel(client);
+        search.ConfigureCache(miningSearchCache);
+        search.UpdateCurrentLocation(currentSystem);
+        return search;
+    }
+
+    public void SetWorkspaceActive(bool active)
+    {
+        if (workspaceActive == active)
+        {
+            return;
+        }
+
+        workspaceActive = active;
+        UpdateCommodityPriceTimer();
     }
 
     public void UpdateCurrentSystem(string? system)
     {
         currentSystem = system ?? string.Empty;
-        SurfaceSearch.UpdateCurrentLocation(currentSystem);
+        surfaceSearch?.UpdateCurrentLocation(currentSystem);
     }
 
     public int SelectedTab
@@ -184,17 +217,33 @@ public sealed class MineMapViewModel : WorkspaceObservable, IDisposable
             if (Set(ref selectedTab, value))
             {
                 Changed(nameof(WorkspaceMaxWidth));
-                if (value is 2 or 3)
-                {
-                    commodityPriceTimer.Start();
-                    _ = RefreshCommodityPricesAsync();
-                }
-                else
-                {
-                    commodityPriceTimer.Stop();
-                }
+                UpdateCommodityPriceTimer();
             }
         }
+    }
+
+    private void UpdateCommodityPriceTimer()
+    {
+        if (workspaceActive && selectedTab is 2 or 3)
+        {
+            commodityPriceTimer.Start();
+            _ = RefreshCommodityPricesAsync();
+        }
+        else
+        {
+            commodityPriceTimer.Stop();
+        }
+    }
+
+    private MiningSearchClient EnsureSearchClient()
+    {
+        if (commodityPriceClient is null)
+        {
+            commodityPriceClient = new MiningSearchClient();
+            ownsCommodityPriceClient = true;
+        }
+
+        return commodityPriceClient;
     }
 
     public double WorkspaceMaxWidth => SelectedTab == 4 ? double.PositiveInfinity : 1050;
@@ -263,13 +312,13 @@ public sealed class MineMapViewModel : WorkspaceObservable, IDisposable
 
     public async Task RefreshCommodityPricesAsync()
     {
-        MiningSearchClient client = commodityPriceClient;
+        MiningSearchClient client = EnsureSearchClient();
         try
         {
             IReadOnlyDictionary<string, MiningCommodityPriceSummary> report = await client.CommodityPriceReportAsync(
                 commodityPriceCancellation.Token
             );
-            if (disposed || client != commodityPriceClient)
+            if (disposed || !ReferenceEquals(client, commodityPriceClient))
             {
                 return;
             }
@@ -889,8 +938,11 @@ public sealed class MineMapViewModel : WorkspaceObservable, IDisposable
         commodityPriceCancellation.Dispose();
         service.Changed -= OnServiceChanged;
         service.NotificationRequested -= OnServiceNotificationRequested;
-        SurfaceSearch.Dispose();
-        commodityPriceClient.Dispose();
+        surfaceSearch?.Dispose();
+        if (ownsCommodityPriceClient)
+        {
+            commodityPriceClient?.Dispose();
+        }
         service.Dispose();
     }
 

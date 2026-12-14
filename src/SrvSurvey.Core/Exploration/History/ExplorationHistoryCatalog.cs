@@ -59,14 +59,7 @@ public sealed partial class ExplorationHistoryCatalog
         Task.Run(
             () =>
                 IndexSources(
-                    (baselineOffsets, includeFullBaseline, observer) =>
-                        DiscoverSources(
-                            journalDirectories,
-                            cancellationToken,
-                            baselineStartOffsets: baselineOffsets,
-                            includeFullBaseline: includeFullBaseline,
-                            observer: observer
-                        ),
+                    options => DiscoverSources(journalDirectories, options, cancellationToken),
                     journalDirectories,
                     null,
                     true,

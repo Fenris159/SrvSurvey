@@ -20,22 +20,21 @@ internal sealed class WorkspaceContinuitySettingsStore(string path)
     private readonly UiSettingsDocumentStore document = new(path);
 
     /// <summary>Loads known workspace choices, rejecting invalid tab indexes.</summary>
-    internal WorkspaceContinuityPreferences Load()
-    {
-        var workspace = document.Load()["Workspace"] as JsonObject;
-        return new(
-            workspace?["Navigation"] is JsonValue name && name.TryGetValue<string>(out string? navigation)
-                ? navigation
-                : "overview",
-            ReadIndex(workspace, "MiningTab", 7),
-            ReadIndex(workspace, "SurfaceMiningTab", 5),
-            ReadIndex(workspace, "GuardianTab", 8),
-            ReadIndex(workspace, "FleetCarrierTab", 2),
-            ReadIndex(workspace, "ExplorationTab", 1),
-            ReadIndex(workspace, "ColonizationTab", 4),
-            ReadIndex(workspace, "DiagnosticsTab", 5)
-        );
-    }
+    internal WorkspaceContinuityPreferences Load() =>
+        document.Read(root =>
+        {
+            JsonObject? workspace = UiSettingsJson.GetSection(root, "Workspace");
+            return new WorkspaceContinuityPreferences(
+                UiSettingsJson.GetString(workspace, "Navigation") ?? "overview",
+                ReadIndex(workspace, "MiningTab", 7),
+                ReadIndex(workspace, "SurfaceMiningTab", 5),
+                ReadIndex(workspace, "GuardianTab", 8),
+                ReadIndex(workspace, "FleetCarrierTab", 2),
+                ReadIndex(workspace, "ExplorationTab", 1),
+                ReadIndex(workspace, "ColonizationTab", 4),
+                ReadIndex(workspace, "DiagnosticsTab", 5)
+            );
+        });
 
     /// <summary>Writes the last visible workspace and its selected activity tabs.</summary>
     internal void Save(WorkspaceContinuityPreferences preferences) =>

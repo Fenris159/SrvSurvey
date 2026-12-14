@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows.Input;
@@ -7,7 +5,7 @@ using SrvSurvey.Core.Quests;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class QuestDeveloperViewModel : INotifyPropertyChanged, IDisposable
+public sealed class QuestDeveloperViewModel : WorkspaceObservable, IDisposable
 {
     private static readonly JsonSerializerOptions EditorJsonOptions = new()
     {
@@ -20,14 +18,14 @@ public sealed class QuestDeveloperViewModel : INotifyPropertyChanged, IDisposabl
 
     private readonly QuestRuntimeCoordinator coordinator;
     private readonly SynchronizationContext? synchronizationContext;
-    private readonly AsyncCommand refreshCommand;
-    private readonly AsyncCommand applyCommand;
-    private readonly AsyncCommand startChapterCommand;
-    private readonly AsyncCommand stopChapterCommand;
-    private readonly AsyncCommand runDebugCommand;
-    private readonly AsyncCommand publishCommand;
-    private readonly AsyncCommand reloadSavedCommand;
-    private readonly AsyncCommand removeCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand applyCommand;
+    private readonly WorkspaceAsyncCommand startChapterCommand;
+    private readonly WorkspaceAsyncCommand stopChapterCommand;
+    private readonly WorkspaceAsyncCommand runDebugCommand;
+    private readonly WorkspaceAsyncCommand publishCommand;
+    private readonly WorkspaceAsyncCommand reloadSavedCommand;
+    private readonly WorkspaceAsyncCommand removeCommand;
     private readonly Lock watcherSync = new();
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -59,26 +57,31 @@ public sealed class QuestDeveloperViewModel : INotifyPropertyChanged, IDisposabl
     {
         this.coordinator = coordinator ?? throw new ArgumentNullException(nameof(coordinator));
         synchronizationContext = SynchronizationContext.Current;
-        refreshCommand = new AsyncCommand(RefreshStateAsync, CanUseQuest);
-        applyCommand = new AsyncCommand(ApplyEditorAsync, CanApplyEditor);
-        startChapterCommand = new AsyncCommand(
+        refreshCommand = new WorkspaceAsyncCommand(RefreshStateAsync, CanUseQuest, preventReentrancy: false);
+        applyCommand = new WorkspaceAsyncCommand(ApplyEditorAsync, CanApplyEditor, preventReentrancy: false);
+        startChapterCommand = new WorkspaceAsyncCommand(
             () => SetSelectedChapterActiveAsync(active: true),
-            () => CanUseQuest() && IsChapterSelected && !IsSelectedChapterActive
+            () => CanUseQuest() && IsChapterSelected && !IsSelectedChapterActive,
+            preventReentrancy: false
         );
-        stopChapterCommand = new AsyncCommand(
+        stopChapterCommand = new WorkspaceAsyncCommand(
             () => SetSelectedChapterActiveAsync(active: false),
-            () => CanUseQuest() && IsSelectedChapterActive
+            () => CanUseQuest() && IsSelectedChapterActive,
+            preventReentrancy: false
         );
-        runDebugCommand = new AsyncCommand(
+        runDebugCommand = new WorkspaceAsyncCommand(
             RunDebugAsync,
-            () => CanUseQuest() && IsSelectedChapterActive && !string.IsNullOrWhiteSpace(DebugCode)
+            () => CanUseQuest() && IsSelectedChapterActive && !string.IsNullOrWhiteSpace(DebugCode),
+            preventReentrancy: false
         );
-        publishCommand = new AsyncCommand(PublishAsync, () => CanUseQuest() && PublishConfirmed);
-        reloadSavedCommand = new AsyncCommand(ReloadSavedAsync, CanUseQuest);
-        removeCommand = new AsyncCommand(RemoveAsync, CanUseQuest);
+        publishCommand = new WorkspaceAsyncCommand(
+            PublishAsync,
+            () => CanUseQuest() && PublishConfirmed,
+            preventReentrancy: false
+        );
+        reloadSavedCommand = new WorkspaceAsyncCommand(ReloadSavedAsync, CanUseQuest, preventReentrancy: false);
+        removeCommand = new WorkspaceAsyncCommand(RemoveAsync, CanUseQuest, preventReentrancy: false);
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public event EventHandler? RuntimeChanged;
 
@@ -727,14 +730,14 @@ public sealed class QuestDeveloperViewModel : INotifyPropertyChanged, IDisposabl
 
     private void RaiseCommandStates()
     {
-        refreshCommand.RaiseCanExecuteChanged();
-        applyCommand.RaiseCanExecuteChanged();
-        startChapterCommand.RaiseCanExecuteChanged();
-        stopChapterCommand.RaiseCanExecuteChanged();
-        runDebugCommand.RaiseCanExecuteChanged();
-        publishCommand.RaiseCanExecuteChanged();
-        reloadSavedCommand.RaiseCanExecuteChanged();
-        removeCommand.RaiseCanExecuteChanged();
+        refreshCommand.Refresh();
+        applyCommand.Refresh();
+        startChapterCommand.Refresh();
+        stopChapterCommand.Refresh();
+        runDebugCommand.Refresh();
+        publishCommand.Refresh();
+        reloadSavedCommand.Refresh();
+        removeCommand.Refresh();
     }
 
     private void Post(Action action)
@@ -805,43 +808,6 @@ public sealed class QuestDeveloperViewModel : INotifyPropertyChanged, IDisposabl
     }
 
     private static bool IsRecoverable(Exception exception) => exception is not OperationCanceledException;
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
 }
 
 public sealed record QuestDevelopmentViewOption(QuestDevelopmentViewKind Kind, string Label, string? ChapterId);

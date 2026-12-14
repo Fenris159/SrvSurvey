@@ -12,16 +12,17 @@ public sealed class FiregroupsOverlaySettingsStore
     public FiregroupsOverlaySettingsStore(string path) => documentStore = new(path);
 
     /// <summary>Loads view preferences, defaulting missing or invalid values to main-cockpit visibility only.</summary>
-    public FiregroupsOverlayPreferences Load()
-    {
-        var settings = documentStore.Load()["FiregroupsOverlay"] as JsonObject;
-        FiregroupsOverlayPreferences defaults = FiregroupsOverlayPreferences.Default;
-        return new(
-            GetBoolean(settings, "ShowInLeftView", defaults.ShowInLeftView),
-            GetBoolean(settings, "ShowInMainView", defaults.ShowInMainView),
-            GetBoolean(settings, "ShowInRightView", defaults.ShowInRightView)
-        );
-    }
+    public FiregroupsOverlayPreferences Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, "FiregroupsOverlay");
+            FiregroupsOverlayPreferences defaults = FiregroupsOverlayPreferences.Default;
+            return new FiregroupsOverlayPreferences(
+                UiSettingsJson.GetBool(settings, "ShowInLeftView", defaults.ShowInLeftView),
+                UiSettingsJson.GetBool(settings, "ShowInMainView", defaults.ShowInMainView),
+                UiSettingsJson.GetBool(settings, "ShowInRightView", defaults.ShowInRightView)
+            );
+        });
 
     /// <summary>Saves cockpit-view choices without replacing other overlay or application preferences.</summary>
     public void Save(FiregroupsOverlayPreferences preferences)
@@ -29,18 +30,12 @@ public sealed class FiregroupsOverlaySettingsStore
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            JsonObject settings = root["FiregroupsOverlay"] as JsonObject ?? [];
-            root["FiregroupsOverlay"] = settings;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "FiregroupsOverlay");
             settings["ShowInLeftView"] = preferences.ShowInLeftView;
             settings["ShowInMainView"] = preferences.ShowInMainView;
             settings["ShowInRightView"] = preferences.ShowInRightView;
-            root["Version"] = 1;
         });
     }
-
-    /// <summary>Accepts only stored booleans so older or malformed settings keep safe defaults.</summary>
-    private static bool GetBoolean(JsonObject? settings, string name, bool fallback) =>
-        settings?[name] is JsonValue value && value.TryGetValue<bool>(out bool result) ? result : fallback;
 }
 
 /// <summary>Independent visibility choices for the left panel, main cockpit and right panel.</summary>

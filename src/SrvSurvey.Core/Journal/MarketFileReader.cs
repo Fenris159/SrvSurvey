@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -8,8 +7,6 @@ public static class MarketFileReader
 {
     public const string FileName = "Market.json";
 
-    private static readonly JsonSerializerOptions SerializerOptions = new() { PropertyNameCaseInsensitive = true };
-
     public static async Task<MarketReadResult> ReadAsync(
         string path,
         int maximumAttempts = 3,
@@ -17,78 +14,46 @@ public static class MarketFileReader
         CancellationToken cancellationToken = default
     )
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumAttempts, 1);
-        TimeSpan delay = retryDelay ?? TimeSpan.FromMilliseconds(25);
-        Exception? lastException = null;
+        CompanionReadOutcome<MarketSnapshot> outcome = await CompanionFileReader
+            .ReadAsync(path, Parse, null, maximumAttempts, retryDelay, cancellationToken)
+            .ConfigureAwait(false);
+        return new MarketReadResult(outcome.Value, outcome.ContentHash, outcome.Error, outcome.Attempts);
+    }
 
-        for (int attempt = 1; attempt <= maximumAttempts; attempt++)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            try
-            {
-                await using var stream = new FileStream(
-                    path,
-                    FileMode.Open,
-                    FileAccess.Read,
-                    FileShare.ReadWrite | FileShare.Delete,
-                    16 * 1024,
-                    FileOptions.Asynchronous | FileOptions.SequentialScan
-                );
-                using var content = new MemoryStream();
-                await stream.CopyToAsync(content, cancellationToken).ConfigureAwait(false);
-                byte[] bytes = content.ToArray();
-                MarketData data =
-                    JsonSerializer.Deserialize<MarketData>(bytes, SerializerOptions)
-                    ?? throw new JsonException("Market.json contained no JSON value.");
-                MarketItem[] items = (data.Items ?? [])
-                    .Where(item => !string.IsNullOrWhiteSpace(item.Name))
-                    .Select(item => new MarketItem(
-                        item.Id,
-                        item.Name!,
-                        item.LocalizedName,
-                        item.Category ?? string.Empty,
-                        item.LocalizedCategory,
-                        item.BuyPrice,
-                        item.SellPrice,
-                        item.MeanPrice,
-                        item.StockBracket,
-                        item.DemandBracket,
-                        item.Stock,
-                        item.Demand,
-                        item.Producer,
-                        item.Consumer,
-                        item.Rare
-                    ))
-                    .ToArray();
-                var snapshot = new MarketSnapshot(
-                    data.Timestamp,
-                    data.EventName ?? string.Empty,
-                    data.MarketId,
-                    data.StationName ?? string.Empty,
-                    data.StationType ?? string.Empty,
-                    data.CarrierDockingAccess ?? string.Empty,
-                    data.StarSystem ?? string.Empty,
-                    items
-                );
-                string hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
-                return new MarketReadResult(snapshot, hash, null, attempt);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
-            {
-                lastException = exception;
-                if (attempt < maximumAttempts)
-                {
-                    await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
-                }
-            }
-        }
-
-        return new MarketReadResult(
-            null,
-            null,
-            $"Could not read {path} after {maximumAttempts} attempts: " + lastException?.Message,
-            maximumAttempts
+    internal static MarketSnapshot Parse(ReadOnlySpan<byte> utf8Json)
+    {
+        MarketData data =
+            JsonSerializer.Deserialize<MarketData>(utf8Json, CompanionFileReader.SerializerOptions)
+            ?? throw new JsonException("Market.json contained no JSON value.");
+        MarketItem[] items = (data.Items ?? [])
+            .Where(item => !string.IsNullOrWhiteSpace(item.Name))
+            .Select(item => new MarketItem(
+                item.Id,
+                item.Name!,
+                item.LocalizedName,
+                item.Category ?? string.Empty,
+                item.LocalizedCategory,
+                item.BuyPrice,
+                item.SellPrice,
+                item.MeanPrice,
+                item.StockBracket,
+                item.DemandBracket,
+                item.Stock,
+                item.Demand,
+                item.Producer,
+                item.Consumer,
+                item.Rare
+            ))
+            .ToArray();
+        return new MarketSnapshot(
+            data.Timestamp,
+            data.EventName ?? string.Empty,
+            data.MarketId,
+            data.StationName ?? string.Empty,
+            data.StationType ?? string.Empty,
+            data.CarrierDockingAccess ?? string.Empty,
+            data.StarSystem ?? string.Empty,
+            items
         );
     }
 

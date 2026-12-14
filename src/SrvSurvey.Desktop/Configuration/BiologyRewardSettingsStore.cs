@@ -11,15 +11,16 @@ public sealed class BiologyRewardSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public BiologyRewardThresholds Load()
-    {
-        var settings = documentStore.Load()["BiologyRewards"] as JsonObject;
-        return BiologyRewardThresholds.Normalize(
-            GetDouble(settings, "BucketOneMillions", 3),
-            GetDouble(settings, "BucketTwoMillions", 7),
-            GetDouble(settings, "BucketThreeMillions", 12)
-        );
-    }
+    public BiologyRewardThresholds Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, "BiologyRewards");
+            return BiologyRewardThresholds.Normalize(
+                UiSettingsJson.GetDouble(settings, "BucketOneMillions", 3),
+                UiSettingsJson.GetDouble(settings, "BucketTwoMillions", 7),
+                UiSettingsJson.GetDouble(settings, "BucketThreeMillions", 12)
+            );
+        });
 
     public void Save(BiologyRewardThresholds thresholds)
     {
@@ -31,33 +32,11 @@ public sealed class BiologyRewardSettingsStore
         );
         documentStore.Update(root =>
         {
-            root["Version"] = 1;
-            var settings = root["BiologyRewards"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["BiologyRewards"] = settings;
-            }
-
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "BiologyRewards");
             settings["BucketOneMillions"] = normalized.BucketOneMillions;
             settings["BucketTwoMillions"] = normalized.BucketTwoMillions;
             settings["BucketThreeMillions"] = normalized.BucketThreeMillions;
         });
-    }
-
-    private static double GetDouble(JsonObject? settings, string propertyName, double fallback)
-    {
-        if (settings?[propertyName] is not JsonValue value)
-        {
-            return fallback;
-        }
-
-        if (value.TryGetValue<double>(out double result))
-        {
-            return result;
-        }
-
-        return value.TryGetValue<int>(out int integer) ? integer : fallback;
     }
 }
 

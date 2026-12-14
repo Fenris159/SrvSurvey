@@ -6,41 +6,24 @@ namespace SrvSurvey.Desktop.Platform;
 public sealed class RouteWindowCoordinator : IDisposable
 {
     private readonly RouteWorkspaceViewModel viewModel;
-    private readonly Window owner;
-    private RouteWindow? window;
+    private readonly SingleInstanceWindowCoordinator<RouteWindow> windowHost;
     private bool disposed;
 
     public RouteWindowCoordinator(RouteWorkspaceViewModel viewModel, Window owner)
     {
         this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
-        this.owner = owner ?? throw new ArgumentNullException(nameof(owner));
+        windowHost = new SingleInstanceWindowCoordinator<RouteWindow>(
+            owner,
+            onWindowCreated: routeWindow => routeWindow.Activated += OnWindowActivated,
+            onWindowClosed: routeWindow => routeWindow.Activated -= OnWindowActivated
+        );
         viewModel.SetWindowOpener(ShowOrActivateAsync);
     }
 
-    public bool IsVisible => window is not null;
+    public bool IsVisible => windowHost.IsVisible;
 
-    public async Task<bool> ShowOrActivateAsync()
-    {
-        if (disposed || !viewModel.HasProfile)
-        {
-            return false;
-        }
-
-        if (window is not null)
-        {
-            window.Activate();
-            return true;
-        }
-
-        viewModel.DismissDialogs();
-        await viewModel.RefreshAsync();
-        var routeWindow = new RouteWindow(viewModel);
-        routeWindow.Activated += OnWindowActivated;
-        routeWindow.Closed += OnWindowClosed;
-        window = routeWindow;
-        routeWindow.Show(owner);
-        return true;
-    }
+    public Task<bool> ShowOrActivateAsync() =>
+        windowHost.ShowOrActivateAsync(() => new RouteWindow(viewModel), () => viewModel.HasProfile, PrepareRouteAsync);
 
     public void Dispose()
     {
@@ -51,27 +34,14 @@ public sealed class RouteWindowCoordinator : IDisposable
 
         disposed = true;
         viewModel.SetWindowOpener(null);
-        RouteWindow? routeWindow = window;
-        window = null;
-        if (routeWindow is not null)
-        {
-            routeWindow.Closed -= OnWindowClosed;
-            routeWindow.Activated -= OnWindowActivated;
-            routeWindow.Close();
-        }
+        windowHost.Dispose();
     }
 
-    private void OnWindowClosed(object? sender, EventArgs eventArgs)
+    private async Task<bool> PrepareRouteAsync()
     {
-        if (sender is RouteWindow routeWindow)
-        {
-            routeWindow.Closed -= OnWindowClosed;
-            routeWindow.Activated -= OnWindowActivated;
-            if (ReferenceEquals(window, routeWindow))
-            {
-                window = null;
-            }
-        }
+        viewModel.DismissDialogs();
+        await viewModel.RefreshAsync();
+        return true;
     }
 
     private void OnWindowActivated(object? sender, EventArgs eventArgs) => viewModel.SelectCarrierAutoCopyTarget();

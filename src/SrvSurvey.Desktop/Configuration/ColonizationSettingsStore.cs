@@ -21,108 +21,105 @@ public sealed partial class ColonizationSettingsStore : IColonizationDeliveryRec
         systemCatalogDocumentStore = new UiSettingsDocumentStore(path + ".systems.json");
     }
 
-    public bool LoadEnabled()
-    {
-        JsonObject root = documentStore.Load();
-        return root[ColonizationSectionKey] is JsonObject colonization
-            && colonization["Enabled"] is JsonValue enabled
-            && enabled.TryGetValue<bool>(out bool value)
-            && value;
-    }
+    public bool LoadEnabled() =>
+        documentStore.Read(root =>
+            UiSettingsJson.GetBool(UiSettingsJson.GetSection(root, ColonizationSectionKey), "Enabled", fallback: false)
+        );
 
     /// <summary>Loads shopping overlay options while preserving defaults for older settings documents.</summary>
-    public ColonizationOverlayPreferences LoadOverlayPreferences()
-    {
-        JsonObject root = documentStore.Load();
-        var colonization = root[ColonizationSectionKey] as JsonObject;
-        var overlay = colonization?["Overlay"] as JsonObject;
-        ColonizationOverlayPreferences defaults = ColonizationOverlayPreferences.Default;
-        return new ColonizationOverlayPreferences(
-            GetBoolean(overlay, "AutoShow", defaults.AutoShow),
-            GetBoolean(overlay, "ShowOnRightPanel", defaults.ShowOnRightPanel),
-            GetBoolean(overlay, "ShowFleetCarrierCargo", defaults.ShowFleetCarrierCargo),
-            GetBoolean(overlay, "ShowFleetCarrierDelta", defaults.ShowFleetCarrierDelta),
-            GetBoolean(overlay, "InlineFleetCarrierCargo", defaults.InlineFleetCarrierCargo),
-            GetBoolean(overlay, "CollapseCoveredGroups", defaults.CollapseCoveredGroups),
-            GetBoolean(
-                overlay,
-                "HighlightAlmostCoveredFleetCarrierLoads",
-                defaults.HighlightAlmostCoveredFleetCarrierLoads
-            ),
-            GetBoolean(overlay, "UseCompactScrollingCommoditiesList", defaults.UseCompactScrollingCommoditiesList)
-        )
+    public ColonizationOverlayPreferences LoadOverlayPreferences() =>
+        documentStore.Read(root =>
         {
-            HideCollapsedGroups = GetBoolean(overlay, "HideCollapsedGroups", defaults.HideCollapsedGroups),
-            HideRowBadges = GetBoolean(overlay, "HideRowBadges", defaults.HideRowBadges),
-            SortNeedsAscendingAtCarriers = GetBoolean(
-                overlay,
-                "SortNeedsAscendingAtCarriers",
-                defaults.SortNeedsAscendingAtCarriers
-            ),
-        };
-    }
-
-    public bool LoadFleetCarrierCargoSyncEnabled()
-    {
-        JsonObject root = documentStore.Load();
-        return root[ColonizationSectionKey] is JsonObject colonization
-            && colonization["FleetCarrierCargoSyncEnabled"] is JsonValue enabled
-            && enabled.TryGetValue<bool>(out bool value)
-            && value;
-    }
-
-    public bool LoadShipCargoPublishingEnabled()
-    {
-        JsonObject root = documentStore.Load();
-        return root[ColonizationSectionKey] is JsonObject colonization
-            && colonization["ShipCargoPublishingEnabled"] is JsonValue enabled
-            && enabled.TryGetValue<bool>(out bool value)
-            && value;
-    }
-
-    public IReadOnlyList<ColonizationBuildSiteRepairVisit> LoadBuildSiteRepairVisits()
-    {
-        JsonObject root = documentStore.Load();
-        if (root[ColonizationSectionKey]?["BuildSiteRepairVisits"] is not JsonArray visits)
-        {
-            return [];
-        }
-
-        var loaded = new List<ColonizationBuildSiteRepairVisit>();
-        foreach (JsonObject item in visits.OfType<JsonObject>())
-        {
-            if (
-                item["MarketId"] is not JsonValue marketValue
-                || !marketValue.TryGetValue<long>(out long marketId)
-                || marketId <= 0
-                || item["StationKey"] is not JsonValue stationValue
-                || !stationValue.TryGetValue<string>(out string? stationKey)
-                || string.IsNullOrWhiteSpace(stationKey)
+            JsonObject? colonization = UiSettingsJson.GetSection(root, ColonizationSectionKey);
+            JsonObject? overlay = UiSettingsJson.GetSection(colonization, "Overlay");
+            ColonizationOverlayPreferences defaults = ColonizationOverlayPreferences.Default;
+            return new ColonizationOverlayPreferences(
+                UiSettingsJson.GetBool(overlay, "AutoShow", defaults.AutoShow),
+                UiSettingsJson.GetBool(overlay, "ShowOnRightPanel", defaults.ShowOnRightPanel),
+                UiSettingsJson.GetBool(overlay, "ShowFleetCarrierCargo", defaults.ShowFleetCarrierCargo),
+                UiSettingsJson.GetBool(overlay, "ShowFleetCarrierDelta", defaults.ShowFleetCarrierDelta),
+                UiSettingsJson.GetBool(overlay, "InlineFleetCarrierCargo", defaults.InlineFleetCarrierCargo),
+                UiSettingsJson.GetBool(overlay, "CollapseCoveredGroups", defaults.CollapseCoveredGroups),
+                UiSettingsJson.GetBool(
+                    overlay,
+                    "HighlightAlmostCoveredFleetCarrierLoads",
+                    defaults.HighlightAlmostCoveredFleetCarrierLoads
+                ),
+                UiSettingsJson.GetBool(
+                    overlay,
+                    "UseCompactScrollingCommoditiesList",
+                    defaults.UseCompactScrollingCommoditiesList
+                )
             )
             {
-                continue;
+                HideCollapsedGroups = UiSettingsJson.GetBool(
+                    overlay,
+                    "HideCollapsedGroups",
+                    defaults.HideCollapsedGroups
+                ),
+                HideRowBadges = UiSettingsJson.GetBool(overlay, "HideRowBadges", defaults.HideRowBadges),
+                SortNeedsAscendingAtCarriers = UiSettingsJson.GetBool(
+                    overlay,
+                    "SortNeedsAscendingAtCarriers",
+                    defaults.SortNeedsAscendingAtCarriers
+                ),
+            };
+        });
+
+    public bool LoadFleetCarrierCargoSyncEnabled() =>
+        documentStore.Read(root =>
+            UiSettingsJson.GetBool(
+                UiSettingsJson.GetSection(root, ColonizationSectionKey),
+                "FleetCarrierCargoSyncEnabled",
+                fallback: false
+            )
+        );
+
+    public bool LoadShipCargoPublishingEnabled() =>
+        documentStore.Read(root =>
+            UiSettingsJson.GetBool(
+                UiSettingsJson.GetSection(root, ColonizationSectionKey),
+                "ShipCargoPublishingEnabled",
+                fallback: false
+            )
+        );
+
+    public IReadOnlyList<ColonizationBuildSiteRepairVisit> LoadBuildSiteRepairVisits() =>
+        documentStore.Read<IReadOnlyList<ColonizationBuildSiteRepairVisit>>(root =>
+        {
+            if (root[ColonizationSectionKey]?["BuildSiteRepairVisits"] is not JsonArray visits)
+            {
+                return [];
             }
 
-            var visit = new ColonizationBuildSiteRepairVisit(marketId, stationKey.Trim().ToLowerInvariant());
-            loaded.RemoveAll(existing => existing == visit);
-            loaded.Add(visit);
-        }
+            var loaded = new List<ColonizationBuildSiteRepairVisit>();
+            foreach (JsonObject item in visits.OfType<JsonObject>())
+            {
+                if (
+                    item["MarketId"] is not JsonValue marketValue
+                    || !marketValue.TryGetValue<long>(out long marketId)
+                    || marketId <= 0
+                    || item["StationKey"] is not JsonValue stationValue
+                    || !stationValue.TryGetValue<string>(out string? stationKey)
+                    || string.IsNullOrWhiteSpace(stationKey)
+                )
+                {
+                    continue;
+                }
 
-        return loaded.TakeLast(50).ToArray();
-    }
+                var visit = new ColonizationBuildSiteRepairVisit(marketId, stationKey.Trim().ToLowerInvariant());
+                loaded.RemoveAll(existing => existing == visit);
+                loaded.Add(visit);
+            }
+
+            return loaded.TakeLast(50).ToArray();
+        });
 
     public void SaveEnabled(bool enabled)
     {
         documentStore.Update(root =>
         {
-            var colonization = root[ColonizationSectionKey] as JsonObject;
-            if (colonization is null)
-            {
-                colonization = [];
-                root[ColonizationSectionKey] = colonization;
-            }
-
-            root[VersionKey] = 1;
+            JsonObject colonization = UiSettingsJson.GetOrCreateVersionedSection(root, ColonizationSectionKey);
             colonization["Enabled"] = enabled;
         });
     }
@@ -133,21 +130,8 @@ public sealed partial class ColonizationSettingsStore : IColonizationDeliveryRec
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            var colonization = root[ColonizationSectionKey] as JsonObject;
-            if (colonization is null)
-            {
-                colonization = [];
-                root[ColonizationSectionKey] = colonization;
-            }
-
-            var overlay = colonization["Overlay"] as JsonObject;
-            if (overlay is null)
-            {
-                overlay = [];
-                colonization["Overlay"] = overlay;
-            }
-
-            root[VersionKey] = 1;
+            JsonObject colonization = UiSettingsJson.GetOrCreateVersionedSection(root, ColonizationSectionKey);
+            JsonObject overlay = UiSettingsJson.GetOrCreateSection(colonization, "Overlay");
             overlay["AutoShow"] = preferences.AutoShow;
             overlay["ShowOnRightPanel"] = preferences.ShowOnRightPanel;
             overlay["ShowFleetCarrierCargo"] = preferences.ShowFleetCarrierCargo;
@@ -166,14 +150,7 @@ public sealed partial class ColonizationSettingsStore : IColonizationDeliveryRec
     {
         documentStore.Update(root =>
         {
-            var colonization = root[ColonizationSectionKey] as JsonObject;
-            if (colonization is null)
-            {
-                colonization = [];
-                root[ColonizationSectionKey] = colonization;
-            }
-
-            root[VersionKey] = 1;
+            JsonObject colonization = UiSettingsJson.GetOrCreateVersionedSection(root, ColonizationSectionKey);
             colonization["FleetCarrierCargoSyncEnabled"] = enabled;
         });
     }
@@ -182,14 +159,7 @@ public sealed partial class ColonizationSettingsStore : IColonizationDeliveryRec
     {
         documentStore.Update(root =>
         {
-            var colonization = root[ColonizationSectionKey] as JsonObject;
-            if (colonization is null)
-            {
-                colonization = [];
-                root[ColonizationSectionKey] = colonization;
-            }
-
-            root[VersionKey] = 1;
+            JsonObject colonization = UiSettingsJson.GetOrCreateVersionedSection(root, ColonizationSectionKey);
             colonization["ShipCargoPublishingEnabled"] = enabled;
         });
     }
@@ -205,14 +175,7 @@ public sealed partial class ColonizationSettingsStore : IColonizationDeliveryRec
             .ToArray();
         documentStore.Update(root =>
         {
-            var colonization = root[ColonizationSectionKey] as JsonObject;
-            if (colonization is null)
-            {
-                colonization = [];
-                root[ColonizationSectionKey] = colonization;
-            }
-
-            root[VersionKey] = 1;
+            JsonObject colonization = UiSettingsJson.GetOrCreateVersionedSection(root, ColonizationSectionKey);
             colonization["BuildSiteRepairVisits"] = new JsonArray(
                 normalized
                     .Select(visit => new JsonObject
@@ -248,8 +211,7 @@ public sealed partial class ColonizationSettingsStore : IColonizationDeliveryRec
     {
         documentStore.Update(root =>
         {
-            JsonObject section = root[ColonizationSectionKey] as JsonObject ?? [];
-            root[ColonizationSectionKey] = section;
+            JsonObject section = UiSettingsJson.GetOrCreateSection(root, ColonizationSectionKey);
             section["PendingContributions"] = JsonSerializer.SerializeToNode(
                 contributions.Select(entry => entry.CreditAcknowledged ? entry with { OutcomeUnknown = true } : entry)
             );
@@ -267,40 +229,39 @@ public sealed partial class ColonizationSettingsStore : IColonizationDeliveryRec
 
     /// <summary>Deserializes each recovery entry independently and validates fields required by its workflow.</summary>
     private List<T> LoadPendingEntries<T>(string key, Func<T, bool> isValid)
-        where T : class
-    {
-        if (
-            documentStore.Load()[ColonizationSectionKey] is not JsonObject section
-            || section[key] is not JsonArray entries
-        )
+        where T : class =>
+        documentStore.Read(root =>
         {
-            return [];
-        }
-        var loaded = new List<T>();
-        foreach (JsonNode? node in entries)
-        {
-            try
+            if (root[ColonizationSectionKey] is not JsonObject section || section[key] is not JsonArray entries)
             {
-                if (node?.Deserialize<T>() is { } entry && isValid(entry))
+                return [];
+            }
+
+            var loaded = new List<T>();
+            foreach (JsonNode? node in entries)
+            {
+                try
                 {
-                    loaded.Add(entry);
+                    if (node?.Deserialize<T>() is { } entry && isValid(entry))
+                    {
+                        loaded.Add(entry);
+                    }
+                }
+                catch (JsonException)
+                {
+                    // Keep valid neighboring records when one entry has an incompatible shape.
                 }
             }
-            catch (JsonException)
-            {
-                // Keep valid neighboring records when one entry has an incompatible shape.
-            }
-        }
-        return loaded;
-    }
+
+            return loaded;
+        });
 
     /// <summary>Atomically retains relative carrier updates, their profile ownership, and the pre-write baseline.</summary>
     public void SavePendingCargoAdjustments(IReadOnlyList<ColonizationPendingCargoAdjustment> adjustments)
     {
         documentStore.Update(root =>
         {
-            JsonObject section = root[ColonizationSectionKey] as JsonObject ?? [];
-            root[ColonizationSectionKey] = section;
+            JsonObject section = UiSettingsJson.GetOrCreateSection(root, ColonizationSectionKey);
             section["PendingCargoAdjustments"] = JsonSerializer.SerializeToNode(adjustments);
         });
     }
@@ -322,15 +283,9 @@ public sealed partial class ColonizationSettingsStore : IColonizationDeliveryRec
     {
         documentStore.Update(root =>
         {
-            JsonObject section = root[ColonizationSectionKey] as JsonObject ?? [];
-            root[ColonizationSectionKey] = section;
+            JsonObject section = UiSettingsJson.GetOrCreateSection(root, ColonizationSectionKey);
             section[ColonizationPendingBuildTypeMigration.StorageKey] = JsonSerializer.SerializeToNode(migrations);
         });
-    }
-
-    private static bool GetBoolean(JsonObject? source, string propertyName, bool fallback)
-    {
-        return source?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result) ? result : fallback;
     }
 }
 

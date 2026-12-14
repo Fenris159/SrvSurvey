@@ -1,17 +1,15 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Desktop.Configuration;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class JournalSettingsViewModel : INotifyPropertyChanged
+public sealed class JournalSettingsViewModel : WorkspaceObservable
 {
     private readonly JournalSettingsStore settingsStore;
-    private readonly AsyncCommand saveAndRestartCommand;
-    private readonly AsyncCommand restartCommand;
-    private readonly RelayCommand addOrUpdateCommand;
+    private readonly WorkspaceAsyncCommand saveAndRestartCommand;
+    private readonly WorkspaceAsyncCommand restartCommand;
+    private readonly WorkspaceCommand addOrUpdateCommand;
     private string directoryPath;
     private string statusMessage;
     private string? editingPath;
@@ -26,18 +24,21 @@ public sealed class JournalSettingsViewModel : INotifyPropertyChanged
         statusMessage = IsCommandLineOverride
             ? "The --journal-directory startup option controls live journal data for this instance. Saved folders can still populate commander choices."
             : GetPathStatus(directoryPath);
-        addOrUpdateCommand = new RelayCommand(AddOrUpdateFolder, () => Directory.Exists(DirectoryPath));
-        restartCommand = new AsyncCommand(RestartAsync, () => !IsCommandLineOverride && hasPendingRestart);
-        saveAndRestartCommand = new AsyncCommand(
+        addOrUpdateCommand = new WorkspaceCommand(AddOrUpdateFolder, () => Directory.Exists(DirectoryPath));
+        restartCommand = new WorkspaceAsyncCommand(
+            RestartAsync,
+            () => !IsCommandLineOverride && hasPendingRestart,
+            preventReentrancy: false
+        );
+        saveAndRestartCommand = new WorkspaceAsyncCommand(
             SaveAndRestartAsync,
-            () => !IsCommandLineOverride && Directory.Exists(DirectoryPath)
+            () => !IsCommandLineOverride && Directory.Exists(DirectoryPath),
+            preventReentrancy: false
         );
         AddOrUpdateCommand = addOrUpdateCommand;
         RestartCommand = restartCommand;
         SaveAndRestartCommand = saveAndRestartCommand;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public event Func<Task>? RestartRequested;
 
@@ -61,8 +62,8 @@ public sealed class JournalSettingsViewModel : INotifyPropertyChanged
             directoryPath = normalized;
             StatusMessage = IsCommandLineOverride ? statusMessage : GetPathStatus(normalized);
             OnPropertyChanged();
-            addOrUpdateCommand.RaiseCanExecuteChanged();
-            saveAndRestartCommand.RaiseCanExecuteChanged();
+            addOrUpdateCommand.Refresh();
+            saveAndRestartCommand.Refresh();
         }
     }
 
@@ -192,7 +193,7 @@ public sealed class JournalSettingsViewModel : INotifyPropertyChanged
         }
 
         hasPendingRestart = true;
-        restartCommand.RaiseCanExecuteChanged();
+        restartCommand.Refresh();
         StatusMessage = IsCommandLineOverride
             ? "Folders saved. Refresh the commander lists to find profiles in them. Live journal data remains pinned to --journal-directory."
             : "Folders saved. Restart SrvSurvey to scan them.";
@@ -240,44 +241,5 @@ public sealed class JournalSettingsViewModel : INotifyPropertyChanged
         return Directory.Exists(path)
             ? "This Elite Dangerous journal folder is available. Add it to the list below."
             : "This folder is unavailable on the current platform. Choose the journal folder used by this Elite installation.";
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class RelayCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
     }
 }

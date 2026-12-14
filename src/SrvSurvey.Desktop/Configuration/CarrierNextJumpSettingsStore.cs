@@ -8,15 +8,12 @@ public sealed class CarrierNextJumpSettingsStore(string path, bool squadron = fa
     private readonly string section = squadron ? "SquadronCarrierNextJump" : "CarrierNextJump";
 
     public bool Load() =>
-        (store.Load()[section] as JsonObject)?["ShowInformation"] is not JsonValue value
-        || !value.TryGetValue<bool>(out bool enabled)
-        || enabled;
+        store.Read(root => UiSettingsJson.GetBool(UiSettingsJson.GetSection(root, section), "ShowInformation", true));
 
     public void Save(bool enabled) =>
         store.Update(root =>
         {
-            JsonObject settings = root[section] as JsonObject ?? [];
+            JsonObject settings = UiSettingsJson.GetOrCreateSection(root, section);
             settings["ShowInformation"] = enabled;
-            root[section] = settings;
         });
 }

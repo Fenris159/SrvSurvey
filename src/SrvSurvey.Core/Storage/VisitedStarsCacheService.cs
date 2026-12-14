@@ -59,61 +59,8 @@ public sealed class VisitedStarsCacheService(
                 .ComputeSha256Async(target, cancellationToken)
                 .ConfigureAwait(false);
             await EnsurePersistentBackupAsync(target, backup, originalHash, cancellationToken).ConfigureAwait(false);
-
-            string rollback = $"{target}.{Guid.NewGuid():N}.rollback";
-            string activationStage = $"{target}.{Guid.NewGuid():N}.tmp";
-            bool activated = false;
-            bool retainRollback = false;
-            try
-            {
-                await CopyAndVerifyAsync(target, rollback, originalHash, overwrite: false, cancellationToken)
-                    .ConfigureAwait(false);
-                await CopyAndVerifyAsync(
-                        download.Path,
-                        activationStage,
-                        download.Sha256,
-                        overwrite: false,
-                        cancellationToken
-                    )
-                    .ConfigureAwait(false);
-                EnsureGameStopped();
-                File.Move(activationStage, target, true);
-                activated = true;
-                await VerifyHashAsync(target, download.Sha256, cancellationToken).ConfigureAwait(false);
-                TryDeleteIfExists(rollback);
-            }
-            catch
-            {
-                if (activated)
-                {
-                    if (File.Exists(rollback))
-                    {
-                        try
-                        {
-                            File.Move(rollback, target, true);
-                        }
-                        catch
-                        {
-                            retainRollback = true;
-                            throw;
-                        }
-                    }
-                    else
-                    {
-                        DeleteIfExists(target);
-                    }
-                }
-
-                throw;
-            }
-            finally
-            {
-                TryDeleteIfExists(activationStage);
-                if (!retainRollback)
-                {
-                    TryDeleteIfExists(rollback);
-                }
-            }
+            await ActivateWithRollbackAsync(download.Path, download.Sha256, target, originalHash, cancellationToken)
+                .ConfigureAwait(false);
 
             return new VisitedStarsCacheSwapResult(target, backup, download.Path, originalHash, download.Sha256);
         }
@@ -140,67 +87,79 @@ public sealed class VisitedStarsCacheService(
             }
 
             string backupHash = await ReadOrRecordBackupHashAsync(backup, cancellationToken).ConfigureAwait(false);
-            string rollback = $"{target}.{Guid.NewGuid():N}.rollback";
-            string activationStage = $"{target}.{Guid.NewGuid():N}.tmp";
-            bool activated = false;
-            bool retainRollback = false;
-            try
-            {
-                if (File.Exists(target))
-                {
-                    string currentHash = await ProfileInventory
-                        .ComputeSha256Async(target, cancellationToken)
-                        .ConfigureAwait(false);
-                    await CopyAndVerifyAsync(target, rollback, currentHash, overwrite: false, cancellationToken)
-                        .ConfigureAwait(false);
-                }
-
-                await CopyAndVerifyAsync(backup, activationStage, backupHash, overwrite: false, cancellationToken)
-                    .ConfigureAwait(false);
-                EnsureGameStopped();
-                File.Move(activationStage, target, true);
-                activated = true;
-                await VerifyHashAsync(target, backupHash, cancellationToken).ConfigureAwait(false);
-                TryDeleteIfExists(rollback);
-            }
-            catch
-            {
-                if (activated)
-                {
-                    if (File.Exists(rollback))
-                    {
-                        try
-                        {
-                            File.Move(rollback, target, true);
-                        }
-                        catch
-                        {
-                            retainRollback = true;
-                            throw;
-                        }
-                    }
-                    else
-                    {
-                        DeleteIfExists(target);
-                    }
-                }
-
-                throw;
-            }
-            finally
-            {
-                TryDeleteIfExists(activationStage);
-                if (!retainRollback)
-                {
-                    TryDeleteIfExists(rollback);
-                }
-            }
+            string? currentHash = File.Exists(target)
+                ? await ProfileInventory.ComputeSha256Async(target, cancellationToken).ConfigureAwait(false)
+                : null;
+            await ActivateWithRollbackAsync(backup, backupHash, target, currentHash, cancellationToken)
+                .ConfigureAwait(false);
 
             return new VisitedStarsCacheRestoreResult(target, backup, backupHash);
         }
         finally
         {
             operationLock.Release();
+        }
+    }
+
+    private async Task ActivateWithRollbackAsync(
+        string sourcePath,
+        string expectedHash,
+        string targetPath,
+        string? existingTargetHash,
+        CancellationToken cancellationToken
+    )
+    {
+        string rollback = $"{targetPath}.{Guid.NewGuid():N}.rollback";
+        string activationStage = AtomicFileWriter.CreateTemporaryPath(targetPath);
+        bool activated = false;
+        bool retainRollback = false;
+        try
+        {
+            if (existingTargetHash is not null)
+            {
+                await CopyAndVerifyAsync(targetPath, rollback, existingTargetHash, overwrite: false, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            await CopyAndVerifyAsync(sourcePath, activationStage, expectedHash, overwrite: false, cancellationToken)
+                .ConfigureAwait(false);
+            EnsureGameStopped();
+            File.Move(activationStage, targetPath, true);
+            activated = true;
+            await VerifyHashAsync(targetPath, expectedHash, cancellationToken).ConfigureAwait(false);
+            TryDeleteIfExists(rollback);
+        }
+        catch
+        {
+            if (activated)
+            {
+                if (File.Exists(rollback))
+                {
+                    try
+                    {
+                        File.Move(rollback, targetPath, true);
+                    }
+                    catch
+                    {
+                        retainRollback = true;
+                        throw;
+                    }
+                }
+                else
+                {
+                    DeleteIfExists(targetPath);
+                }
+            }
+
+            throw;
+        }
+        finally
+        {
+            TryDeleteIfExists(activationStage);
+            if (!retainRollback)
+            {
+                TryDeleteIfExists(rollback);
+            }
         }
     }
 
@@ -359,19 +318,13 @@ public sealed class VisitedStarsCacheService(
         return hash;
     }
 
-    private static async Task WriteBackupHashAsync(string backup, string hash, CancellationToken cancellationToken)
+    private static Task WriteBackupHashAsync(string backup, string hash, CancellationToken cancellationToken)
     {
-        string sidecar = GetHashSidecarPath(backup);
-        string stage = $"{sidecar}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            await File.WriteAllTextAsync(stage, hash + Environment.NewLine, cancellationToken).ConfigureAwait(false);
-            File.Move(stage, sidecar, true);
-        }
-        finally
-        {
-            DeleteIfExists(stage);
-        }
+        return AtomicFileWriter.WriteAllTextAsync(
+            GetHashSidecarPath(backup),
+            hash + Environment.NewLine,
+            cancellationToken
+        );
     }
 
     private static async Task CopyAndVerifyAsync(

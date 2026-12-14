@@ -32,6 +32,9 @@ public sealed class EliteGameProcessDetector : IEliteGameProcessDetector
     private bool hasCachedResult;
     private bool cachedResult;
     private long lastCheckedTimestamp;
+    private bool hasCachedCount;
+    private int? cachedCount;
+    private long lastCountCheckedTimestamp;
     private string? lastDetectedPid;
 
     public EliteGameProcessDetector()
@@ -74,12 +77,32 @@ public sealed class EliteGameProcessDetector : IEliteGameProcessDetector
 
     public int? TryGetRunningProcessCount()
     {
-        if (!isLinux())
+        lock (cacheLock)
         {
-            return getNamedProcessCount(EliteGameWindowIdentity.WindowsProcessName);
-        }
+            long now = timeProvider.GetTimestamp();
+            if (
+                hasCachedCount
+                && cacheDuration > TimeSpan.Zero
+                && timeProvider.GetElapsedTime(lastCountCheckedTimestamp, now) < cacheDuration
+            )
+            {
+                return cachedCount;
+            }
 
-        return CountLinuxEliteProcesses(procDirectory);
+            cachedCount = isLinux()
+                ? CountLinuxEliteProcesses(procDirectory)
+                : getNamedProcessCount(EliteGameWindowIdentity.WindowsProcessName);
+            hasCachedCount = true;
+            lastCountCheckedTimestamp = now;
+            if (cachedCount is int count)
+            {
+                cachedResult = count > 0;
+                hasCachedResult = true;
+                lastCheckedTimestamp = now;
+            }
+
+            return cachedCount;
+        }
     }
 
     public bool IsRunning()

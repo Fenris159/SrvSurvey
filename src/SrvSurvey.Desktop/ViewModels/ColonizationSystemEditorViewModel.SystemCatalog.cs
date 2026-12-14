@@ -8,8 +8,8 @@ public sealed partial class ColonizationSystemEditorViewModel
 {
     private readonly ColonizationSettingsStore? catalogStore;
     private readonly Func<DateTimeOffset> catalogUtcNow;
-    private readonly AsyncCommand refreshSystemsCommand;
-    private readonly DelegateCommand useCurrentSystemCommand;
+    private readonly WorkspaceAsyncCommand refreshSystemsCommand;
+    private readonly WorkspaceCommand useCurrentSystemCommand;
     private ColonizationSystemEditorContext liveContext = ColonizationSystemEditorContext.Unavailable;
     private ColonizationSystemCatalog? systemCatalog;
     private Action? cancelCatalogRefresh;
@@ -43,7 +43,7 @@ public sealed partial class ColonizationSystemEditorViewModel
             if (SetField(ref isRefreshingSystems, value))
             {
                 OnPropertyChanged(nameof(CanRefreshSystems));
-                refreshSystemsCommand.RaiseCanExecuteChanged();
+                refreshSystemsCommand.Refresh();
             }
         }
     }

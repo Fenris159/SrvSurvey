@@ -1,7 +1,5 @@
 using System.Globalization;
-using System.Net;
 using System.Net.Http.Headers;
-using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using SrvSurvey.Core.Diagnostics;
@@ -56,6 +54,7 @@ public sealed class EdsmPublisher : IEdsmPublisher
     private readonly SemaphoreSlim lifecycleGate = new(1, 1);
     private readonly Lock stateSync = new();
     private readonly Lock stopSync = new();
+    private readonly ActiveSendCoordinator<EdsmPublicationResult> activeSend;
     private readonly List<EdsmQueuedEvent> pending = [];
     private readonly JournalUploadOutbox<EdsmQueuedEvent>? outbox;
     private long storageGeneration = -1;
@@ -66,9 +65,7 @@ public sealed class EdsmPublisher : IEdsmPublisher
     private EdsmSession? session;
     private HashSet<string>? discardedEvents;
     private Task<HashSet<string>>? discardListTask;
-    private Task<EdsmPublicationResult>? activeSendTask;
     private Task<EdsmPublicationResult>? stopTask;
-    private CancellationTokenSource? activeSendCancellation;
     private EdsmCredentials? authorizedCredentials;
     private long authorizationGeneration;
     private DateTimeOffset? nextSendAt;
@@ -113,6 +110,7 @@ public sealed class EdsmPublisher : IEdsmPublisher
                     )
             );
         successfulUploads = new UploadSuccessLogAggregator(() => this.timeProvider.GetUtcNow());
+        activeSend = new ActiveSendCoordinator<EdsmPublicationResult>(stateSync, EdsmPublicationResult.Empty, Combine);
         if (httpClient is null)
         {
             this.httpClient = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false })
@@ -143,7 +141,7 @@ public sealed class EdsmPublisher : IEdsmPublisher
             if (restricting)
             {
                 privacyCancellationRequested = true;
-                activeSendCancellation?.Cancel();
+                activeSend.ActiveCancellationLocked?.Cancel();
             }
             else
             {
@@ -200,7 +198,7 @@ public sealed class EdsmPublisher : IEdsmPublisher
         bool publicationAuthorized = PreparePublicationAuthorization(update.Options);
         if (outbox is not null && storageGeneration != authorizationGeneration)
         {
-            await WaitForActiveSendAsync(cancellationToken).ConfigureAwait(false);
+            await activeSend.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
         if (publicationAuthorized && !RestoreUploads())
         {
@@ -215,13 +213,13 @@ public sealed class EdsmPublisher : IEdsmPublisher
         }
 
         List<string> queuedNames = CollectJournalEvents(update, publicationAuthorized, warnings);
-        EdsmPublicationResult completed = TakeCompletedSendResult();
+        EdsmPublicationResult completed = activeSend.TakeCompleted();
         warnings.AddRange(completed.Warnings);
         bool forceFlush =
             update.AllowPublishing && update.JournalEvents.Any(item => item.EventName is "Shutdown" or "Docked");
         if (forceFlush || IsSendDue())
         {
-            _ = TryStartBackgroundSend(forceFlush, out _);
+            _ = TryStartBackgroundSend(forceFlush);
         }
 
         return Combine(
@@ -307,7 +305,7 @@ public sealed class EdsmPublisher : IEdsmPublisher
             nextSendAt = null;
             consecutiveTransientFailures = 0;
             publicationPaused = false;
-            cancellation = activeSendCancellation;
+            cancellation = activeSend.ActiveCancellationLocked;
         }
 
         cancellation?.Cancel();
@@ -380,32 +378,9 @@ public sealed class EdsmPublisher : IEdsmPublisher
         return queuedNames;
     }
 
-    private bool JournalIdentityMatchesSession(JObject entry)
-    {
-        if (session is null)
-        {
-            return false;
-        }
-
-        string? eventName = entry.Value<string>("event");
-        string? commander = eventName switch
-        {
-            "Commander" => entry.Value<string>("Name"),
-            "LoadGame" => entry.Value<string>("Commander"),
-            _ => null,
-        };
-        string? frontierId = eventName is "Commander" or "LoadGame" ? entry.Value<string>("FID") : null;
-        if (
-            !string.IsNullOrWhiteSpace(commander)
-            && !string.Equals(commander.Trim(), session.ActiveCommanderName, StringComparison.OrdinalIgnoreCase)
-        )
-        {
-            return false;
-        }
-
-        return string.IsNullOrWhiteSpace(frontierId)
-            || string.Equals(frontierId.Trim(), session.FrontierId, StringComparison.OrdinalIgnoreCase);
-    }
+    private bool JournalIdentityMatchesSession(JObject entry) =>
+        session is not null
+        && UploadPublisherHelpers.JournalIdentityMatchesSession(entry, session.ActiveCommanderName, session.FrontierId);
 
     /// <summary>Captures new evidence without counting a source already pending or acknowledged as another queued report.</summary>
     private bool Enqueue(EdsmQueuedEvent queued, out int dropped)
@@ -560,7 +535,8 @@ public sealed class EdsmPublisher : IEdsmPublisher
             .GetAsync(DiscardedEventsEndpoint, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
-        string body = await ReadBoundedTextAsync(
+        string body = await BoundedHttpContent
+            .ReadStringAsync(
                 response.Content,
                 MaximumDiscardListBytes,
                 "EDSM discarded-event response",
@@ -596,7 +572,7 @@ public sealed class EdsmPublisher : IEdsmPublisher
     {
         lock (stateSync)
         {
-            return activeSendTask is null
+            return !activeSend.HasActiveLocked
                 && discardedEvents is not null
                 && nextSendAt is { } deadline
                 && timeProvider.GetUtcNow() >= deadline;
@@ -604,14 +580,13 @@ public sealed class EdsmPublisher : IEdsmPublisher
     }
 
     /// <summary>Starts one paced, authorized EDSM batch only when no other send owns the transport.</summary>
-    private bool TryStartBackgroundSend(bool force, out Task<EdsmPublicationResult> sendTask)
+    private bool TryStartBackgroundSend(bool force)
     {
         lock (stateSync)
         {
-            sendTask = activeSendTask!;
-            if (disposed || activeSendTask is not null)
+            if (disposed || activeSend.HasActiveLocked)
             {
-                return sendTask is not null;
+                return activeSend.HasActiveLocked;
             }
 
             if (
@@ -636,20 +611,10 @@ public sealed class EdsmPublisher : IEdsmPublisher
             EdsmSession sendSession = session;
             HashSet<string> sendDiscardedEvents = discardedEvents;
             privacyCancellationRequested = false;
-            activeSendCancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCancellation.Token);
-            CancellationTokenSource sendCancellation = activeSendCancellation;
-            activeSendTask = Task.Run(
-                () =>
-                    SendPendingAsync(
-                        sendSession,
-                        sendCredentials,
-                        sendDiscardedEvents,
-                        generation,
-                        sendCancellation.Token
-                    ),
-                CancellationToken.None
+            activeSend.StartLocked(
+                token => SendPendingAsync(sendSession, sendCredentials, sendDiscardedEvents, generation, token),
+                lifetimeCancellation.Token
             );
-            sendTask = activeSendTask;
             return true;
         }
     }
@@ -855,31 +820,30 @@ public sealed class EdsmPublisher : IEdsmPublisher
     )
     {
         TimeSpan? rateLimitDelay = GetRateLimitDelay(response.Headers);
-        if (IsTransient(response.StatusCode))
+        if (UploadPublisherHelpers.IsTransientHttpStatus((int)response.StatusCode))
         {
             return DeferBatch(
                 batch,
                 warnings,
-                $"EDSM upload was deferred after HTTP {(int)response.StatusCode} ({SafeStatusText(response.ReasonPhrase)}); {batch.Count} event(s) were retained for retry.",
-                MaxDelay(rateLimitDelay, GetRetryAfter(response.Headers.RetryAfter))
+                $"EDSM upload was deferred after HTTP {(int)response.StatusCode} ({UploadPublisherHelpers.SafeStatusText(response.ReasonPhrase)}); {batch.Count} event(s) were retained for retry.",
+                MaxDelay(
+                    rateLimitDelay,
+                    UploadPublisherHelpers.GetRetryAfter(response.Headers.RetryAfter, timeProvider.GetUtcNow())
+                )
             );
         }
 
         if (!response.IsSuccessStatusCode)
         {
             warnings.Add(
-                $"EDSM rejected {batch.Count} event(s) with HTTP {(int)response.StatusCode} ({SafeStatusText(response.ReasonPhrase)})."
+                $"EDSM rejected {batch.Count} event(s) with HTTP {(int)response.StatusCode} ({UploadPublisherHelpers.SafeStatusText(response.ReasonPhrase)})."
             );
             ScheduleNextAttempt(transientFailure: false, rateLimitDelay);
             return CreateSendResult(0, warnings);
         }
 
-        string body = await ReadBoundedTextAsync(
-                response.Content,
-                MaximumResponseBytes,
-                "EDSM Journal API response",
-                cancellationToken
-            )
+        string body = await BoundedHttpContent
+            .ReadStringAsync(response.Content, MaximumResponseBytes, "EDSM Journal API response", cancellationToken)
             .ConfigureAwait(false);
         return ProcessResponseBody(body, batch, warnings, rateLimitDelay, acknowledgedContent);
     }
@@ -903,7 +867,7 @@ public sealed class EdsmPublisher : IEdsmPublisher
             result.Value<int?>("msgnum")
             ?? throw new InvalidDataException("EDSM returned a response without a status code.");
         int topClass = topStatus / 100;
-        string topMessage = SafeStatusText(result.Value<string>("msg"));
+        string topMessage = UploadPublisherHelpers.SafeStatusText(result.Value<string>("msg"));
         if (topClass == 2)
         {
             warnings.Add($"EDSM rejected a batch of {batch.Count} event(s) with API status {topStatus}: {topMessage}.");
@@ -991,7 +955,7 @@ public sealed class EdsmPublisher : IEdsmPublisher
             else
             {
                 failures.Add(
-                    $"EDSM rejected {batch[index].EventName} with API status {status}: {SafeStatusText(eventResult.Value<string>("msg"))}."
+                    $"EDSM rejected {batch[index].EventName} with API status {status}: {UploadPublisherHelpers.SafeStatusText(eventResult.Value<string>("msg"))}."
                 );
             }
         }
@@ -1054,9 +1018,8 @@ public sealed class EdsmPublisher : IEdsmPublisher
                 return;
             }
 
-            int exponent = Math.Min(Math.Max(consecutiveTransientFailures - 1, 0), 4);
             TimeSpan delay = transientFailure
-                ? TimeSpan.FromTicks(SendInterval.Ticks * (1L << exponent))
+                ? UploadPublisherHelpers.ComputeBackoffDelay(SendInterval, consecutiveTransientFailures)
                 : SendInterval;
             if (minimumDelay is { } requestedDelay && requestedDelay > delay)
             {
@@ -1113,22 +1076,6 @@ public sealed class EdsmPublisher : IEdsmPublisher
             && long.TryParse(values.FirstOrDefault(), NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
     }
 
-    private TimeSpan? GetRetryAfter(RetryConditionHeaderValue? retryAfter)
-    {
-        if (retryAfter?.Delta is { } delta)
-        {
-            return delta > TimeSpan.Zero ? delta : TimeSpan.Zero;
-        }
-
-        if (retryAfter?.Date is not { } date)
-        {
-            return null;
-        }
-
-        TimeSpan delay = date - timeProvider.GetUtcNow();
-        return delay > TimeSpan.Zero ? delay : TimeSpan.Zero;
-    }
-
     private bool IsPublicationAuthorized(long generation, EdsmCredentials credentials)
     {
         lock (stateSync)
@@ -1147,7 +1094,7 @@ public sealed class EdsmPublisher : IEdsmPublisher
             nextSendAt = null;
             pending.Clear();
             publicationPaused = false;
-            cancellation = activeSendCancellation;
+            cancellation = activeSend.ActiveCancellationLocked;
         }
 
         cancellation?.Cancel();
@@ -1168,58 +1115,7 @@ public sealed class EdsmPublisher : IEdsmPublisher
         ClearPublicationAuthorization();
         if (discardRetainedReports)
         {
-            ClearRetainedUploads(account);
-        }
-    }
-
-    /// <summary>Clears the captured EDSM account on explicit removal even when its credentials are temporarily unavailable.</summary>
-    private void ClearRetainedUploads(string? account)
-    {
-        if (outbox is null || account is null)
-        {
-            return;
-        }
-        try
-        {
-            if (outbox.TryOpen(account, out _))
-            {
-                outbox.Clear();
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            log("EDSM could not clear this account's retained uploads: " + exception.Message);
-        }
-    }
-
-    private EdsmPublicationResult TakeCompletedSendResult()
-    {
-        Task<EdsmPublicationResult>? completed;
-        CancellationTokenSource? completedCancellation;
-        lock (stateSync)
-        {
-            if (activeSendTask?.IsCompleted != true)
-            {
-                return EdsmPublicationResult.Empty;
-            }
-
-            completed = activeSendTask;
-            activeSendTask = null;
-            completedCancellation = activeSendCancellation;
-            activeSendCancellation = null;
-        }
-
-        try
-        {
-            return completed.GetAwaiter().GetResult();
-        }
-        catch (OperationCanceledException)
-        {
-            return EdsmPublicationResult.Empty;
-        }
-        finally
-        {
-            completedCancellation?.Dispose();
+            UploadPublisherHelpers.ClearRetainedAccount(outbox, account, log, "EDSM");
         }
     }
 
@@ -1242,7 +1138,7 @@ public sealed class EdsmPublisher : IEdsmPublisher
 
     private async Task<EdsmPublicationResult> FlushCoreAsync(CancellationToken cancellationToken)
     {
-        EdsmPublicationResult result = await WaitForActiveSendAsync(cancellationToken).ConfigureAwait(false);
+        EdsmPublicationResult result = await activeSend.WaitAsync(cancellationToken).ConfigureAwait(false);
         EnsureDiscardListLoadStarted();
         Task<HashSet<string>>? discardLoad;
         lock (stateSync)
@@ -1267,9 +1163,9 @@ public sealed class EdsmPublisher : IEdsmPublisher
             result = Combine(result, new EdsmPublicationResult(0, 0, GetPendingCount(), [], warnings));
         }
 
-        if (TryStartBackgroundSend(force: true, out _))
+        if (TryStartBackgroundSend(force: true))
         {
-            EdsmPublicationResult sent = await WaitForActiveSendAsync(cancellationToken).ConfigureAwait(false);
+            EdsmPublicationResult sent = await activeSend.WaitAsync(cancellationToken).ConfigureAwait(false);
             result = Combine(result, sent);
         }
 
@@ -1279,36 +1175,6 @@ public sealed class EdsmPublisher : IEdsmPublisher
         };
     }
 
-    private async Task<EdsmPublicationResult> WaitForActiveSendAsync(CancellationToken cancellationToken)
-    {
-        EdsmPublicationResult completed = TakeCompletedSendResult();
-        Task<EdsmPublicationResult>? active;
-        lock (stateSync)
-        {
-            active = activeSendTask;
-        }
-
-        if (active is null)
-        {
-            return completed;
-        }
-
-        EdsmPublicationResult sent = await active.WaitAsync(cancellationToken).ConfigureAwait(false);
-        CancellationTokenSource? completedCancellation = null;
-        lock (stateSync)
-        {
-            if (ReferenceEquals(activeSendTask, active))
-            {
-                activeSendTask = null;
-                completedCancellation = activeSendCancellation;
-                activeSendCancellation = null;
-            }
-        }
-
-        completedCancellation?.Dispose();
-        return Combine(completed, sent);
-    }
-
     private async Task<EdsmPublicationResult> FinalizeCurrentSessionAsync(CancellationToken cancellationToken)
     {
         if (session is null)
@@ -1316,7 +1182,7 @@ public sealed class EdsmPublisher : IEdsmPublisher
             return EdsmPublicationResult.Empty;
         }
 
-        EdsmPublicationResult completed = await WaitForActiveSendAsync(cancellationToken).ConfigureAwait(false);
+        EdsmPublicationResult completed = await activeSend.WaitAsync(cancellationToken).ConfigureAwait(false);
         Task<HashSet<string>>? discardLoad;
         lock (stateSync)
         {
@@ -1347,9 +1213,9 @@ public sealed class EdsmPublisher : IEdsmPublisher
             }
         }
 
-        if (TryStartBackgroundSend(force: true, out _))
+        if (TryStartBackgroundSend(force: true))
         {
-            EdsmPublicationResult sent = await WaitForActiveSendAsync(cancellationToken).ConfigureAwait(false);
+            EdsmPublicationResult sent = await activeSend.WaitAsync(cancellationToken).ConfigureAwait(false);
             completed = Combine(completed, sent);
         }
 
@@ -1384,7 +1250,7 @@ public sealed class EdsmPublisher : IEdsmPublisher
                 disposed = true;
                 ClearPublicationAuthorization();
                 await lifetimeCancellation.CancelAsync().ConfigureAwait(false);
-                DisposeActiveSendCancellation();
+                activeSend.Dispose();
                 if (ownsHttpClient)
                 {
                     httpClient.Dispose();
@@ -1398,18 +1264,6 @@ public sealed class EdsmPublisher : IEdsmPublisher
                 lifecycleGate.Release();
             }
         }
-    }
-
-    private void DisposeActiveSendCancellation()
-    {
-        CancellationTokenSource? cancellation;
-        lock (stateSync)
-        {
-            cancellation = activeSendCancellation;
-            activeSendCancellation = null;
-        }
-
-        cancellation?.Dispose();
     }
 
     public void Dispose()
@@ -1428,25 +1282,21 @@ public sealed class EdsmPublisher : IEdsmPublisher
 
     private EdsmPublicationResult CreateSendResult(int accepted, IReadOnlyList<string> warnings)
     {
-        if (accepted > 0 && successfulUploads.Record(accepted) is { } completedCount)
+        if (
+            UploadPublisherHelpers.TryFormatSuccessWindow(
+                successfulUploads,
+                accepted,
+                "EDSM",
+                "journal event",
+                "journal events"
+            ) is
+            { } summary
+        )
         {
-            string eventLabel = completedCount == 1 ? "journal event" : "journal events";
-            WriteLog($"EDSM uploaded {completedCount:N0} {eventLabel} in the previous 15-minute activity window.");
+            UploadPublisherHelpers.SafeLog(log, summary);
         }
 
         return new EdsmPublicationResult(0, accepted, GetQueuedCount(), [], warnings);
-    }
-
-    private void WriteLog(string message)
-    {
-        try
-        {
-            log(message);
-        }
-        catch
-        {
-            // Diagnostics must never interrupt journal publication.
-        }
     }
 
     private int GetQueuedCount()
@@ -1476,84 +1326,8 @@ public sealed class EdsmPublisher : IEdsmPublisher
         );
     }
 
-    internal static bool IsBetaVersion(string? gameVersion)
-    {
-        return !string.IsNullOrWhiteSpace(gameVersion)
-            && (
-                gameVersion.Contains("beta", StringComparison.OrdinalIgnoreCase)
-                || gameVersion.Contains("alpha", StringComparison.OrdinalIgnoreCase)
-            );
-    }
+    internal static bool IsBetaVersion(string? gameVersion) => UploadPublisherHelpers.IsBetaVersion(gameVersion);
 
-    internal static bool IsLiveVersion(string? gameVersion, bool isOdyssey)
-    {
-        if (isOdyssey)
-        {
-            return true;
-        }
-
-        if (string.IsNullOrWhiteSpace(gameVersion))
-        {
-            return false;
-        }
-
-        string numeric = new string(
-            gameVersion.TakeWhile(character => character is (>= '0' and <= '9') or '.').ToArray()
-        );
-        return Version.TryParse(numeric.TrimEnd('.'), out Version? version) && version.Major >= 4;
-    }
-
-    private static bool IsTransient(HttpStatusCode statusCode)
-    {
-        return statusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests || (int)statusCode >= 500;
-    }
-
-    private static string SafeStatusText(string? value)
-    {
-        const int maximumLength = 300;
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return "no status text supplied";
-        }
-
-        string normalized = string.Join(
-            " ",
-            value.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        );
-        return normalized.Length <= maximumLength ? normalized : $"{normalized[..maximumLength]}...";
-    }
-
-    private static async Task<string> ReadBoundedTextAsync(
-        HttpContent content,
-        int maximumBytes,
-        string responseName,
-        CancellationToken cancellationToken
-    )
-    {
-        if (content.Headers.ContentLength is > 0 && content.Headers.ContentLength > maximumBytes)
-        {
-            throw new InvalidDataException($"{responseName} exceeded {maximumBytes:N0} bytes.");
-        }
-
-        await using Stream input = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        using var output = new MemoryStream();
-        byte[] buffer = new byte[16 * 1024];
-        while (true)
-        {
-            int read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
-            if (read == 0)
-            {
-                break;
-            }
-
-            if (output.Length + read > maximumBytes)
-            {
-                throw new InvalidDataException($"{responseName} exceeded {maximumBytes:N0} bytes.");
-            }
-
-            await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-        }
-
-        return Encoding.UTF8.GetString(output.ToArray());
-    }
+    internal static bool IsLiveVersion(string? gameVersion, bool isOdyssey) =>
+        UploadPublisherHelpers.IsLiveVersion(gameVersion, isOdyssey);
 }

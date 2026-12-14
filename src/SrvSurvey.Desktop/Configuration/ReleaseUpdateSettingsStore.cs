@@ -11,29 +11,20 @@ public sealed class ReleaseUpdateSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public bool LoadUseDevelopmentReleases()
-    {
-        var settings = documentStore.Load()["ReleaseUpdates"] as JsonObject;
-        if (settings?["UseDevelopmentReleases"] is JsonValue value && value.TryGetValue<bool>(out bool enabled))
-        {
-            return enabled;
-        }
-
-        return true;
-    }
+    public bool LoadUseDevelopmentReleases() =>
+        documentStore.Read(root =>
+            UiSettingsJson.GetBool(
+                UiSettingsJson.GetSection(root, "ReleaseUpdates"),
+                "UseDevelopmentReleases",
+                fallback: true
+            )
+        );
 
     public void SaveUseDevelopmentReleases(bool enabled)
     {
         documentStore.Update(root =>
         {
-            root["Version"] = 1;
-            var settings = root["ReleaseUpdates"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["ReleaseUpdates"] = settings;
-            }
-
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "ReleaseUpdates");
             settings["UseDevelopmentReleases"] = enabled;
         });
     }

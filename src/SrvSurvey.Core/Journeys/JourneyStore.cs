@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -22,10 +23,16 @@ public sealed partial class JourneyStore(
     private const string VisitedSystemsPropertyName = "visitedSystems";
     private const string WatermarkRecordsPropertyName = "watermarkRecords";
 
+    private static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase
+        : StringComparer.Ordinal;
+    private static readonly ConcurrentDictionary<string, long> LatestProcessWriteSequences = new(PathComparer);
     private static readonly JsonSerializerOptions SerializerOptions = new() { WriteIndented = true };
+    private static long nextProcessWriteSequence;
 
     private readonly string dataDirectory = GetFullPath(dataDirectory);
     private readonly SemaphoreSlim saveLock = new(1, 1);
+    private readonly Dictionary<string, SavedJourneySnapshot> savedSnapshots = new(PathComparer);
 
     internal Task<FileStream> AcquireMutationAsync(string frontierId, CancellationToken cancellationToken)
     {
@@ -142,8 +149,10 @@ public sealed partial class JourneyStore(
             {
                 try
                 {
-                    await WriteJourneyAsync(path, [], journey, cancellationToken, overwrite: false)
+                    JsonObject root = [];
+                    await WriteJourneyAsync(path, root, journey, cancellationToken, overwrite: false)
                         .ConfigureAwait(false);
+                    RecordSavedSnapshot(path, root);
                     break;
                 }
                 catch (IOException) when (File.Exists(path))
@@ -190,8 +199,11 @@ public sealed partial class JourneyStore(
                     root["archived"] is JsonValue archived && archived.TryGetValue<bool>(out bool value)
                         ? value
                         : journey.IsArchived,
+                RequiresMetadataUpgrade = false,
             };
+            InvalidateSavedSnapshot(path);
             await WriteJourneyAsync(path, root, saved, cancellationToken).ConfigureAwait(false);
+            RecordSavedSnapshot(path, root);
             return saved;
         }
         finally
@@ -229,9 +241,68 @@ public sealed partial class JourneyStore(
             }
             if (!ReferenceEquals(saved, latest))
             {
+                InvalidateSavedSnapshot(path);
                 await WriteJourneyAsync(path, root, saved, cancellationToken).ConfigureAwait(false);
+                saved = saved with { RequiresMetadataUpgrade = false };
             }
+            RecordSavedSnapshot(path, root);
             return saved;
+        }
+        finally
+        {
+            saveLock.Release();
+        }
+    }
+
+    internal async Task<(JourneyDocument Saved, bool UsedFastPath)> SaveLiveFastAsync(
+        JourneyDocument candidate,
+        Func<JourneyDocument, JourneyDocument> fallbackMerge,
+        CancellationToken cancellationToken
+    )
+    {
+        ValidateFolderName(candidate.FrontierId, nameof(candidate));
+        string normalized = NormalizeFileName(candidate.FileName);
+        string path = Path.Combine(GetJourneyDirectory(candidate.FrontierId), normalized + JsonFileExtension);
+        string fullPath = Path.GetFullPath(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        await saveLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using FileStream lease = await AcquireMutationAsync(candidate.FrontierId, cancellationToken)
+                .ConfigureAwait(false);
+            if (
+                savedSnapshots.TryGetValue(fullPath, out SavedJourneySnapshot? cached)
+                && GetCurrentProcessWriteSequence(fullPath) == cached.WriteSequence
+                && CaptureFileStamp(fullPath) is { } currentStamp
+                && currentStamp == cached.Stamp
+            )
+            {
+                savedSnapshots.Remove(fullPath);
+                JourneyDocument normalizedCandidate = candidate with { RequiresMetadataUpgrade = false };
+                await WriteJourneyAsync(path, cached.Root, normalizedCandidate, cancellationToken)
+                    .ConfigureAwait(false);
+                RecordSavedSnapshot(fullPath, cached.Root);
+                return (normalizedCandidate, true);
+            }
+
+            JsonObjectReadResult read = await ReadObjectAsync(path, cancellationToken).ConfigureAwait(false);
+            JsonObject root =
+                read.Root
+                ?? throw new InvalidDataException(read.Error ?? "The Journey could not be loaded for editing.");
+            JourneyDocument latest = ParseJourney(candidate.FrontierId, path, root);
+            JourneyDocument saved = fallbackMerge(latest);
+            if (saved.FrontierId != latest.FrontierId || saved.FileName != latest.FileName)
+            {
+                throw new InvalidOperationException("A Journey update cannot change its owner or file identity.");
+            }
+            if (!ReferenceEquals(saved, latest))
+            {
+                savedSnapshots.Remove(fullPath);
+                await WriteJourneyAsync(path, root, saved, cancellationToken).ConfigureAwait(false);
+                saved = saved with { RequiresMetadataUpgrade = false };
+            }
+            RecordSavedSnapshot(fullPath, root);
+            return (saved, false);
         }
         finally
         {
@@ -296,7 +367,7 @@ public sealed partial class JourneyStore(
 
     private static JourneyDocument ParseJourney(string frontierId, string path, JsonObject root)
     {
-        GetSchemaVersion(root, path);
+        int schemaVersion = GetSchemaVersion(root, path);
         string owner = GetString(root, "fid") ?? frontierId;
         if (!string.Equals(owner, frontierId, StringComparison.OrdinalIgnoreCase))
         {
@@ -326,6 +397,8 @@ public sealed partial class JourneyStore(
 
         DateTimeOffset watermark = GetDateTimeOffset(root, "watermark") ?? startTime;
         RecordedProgress? progress = ReadRecordedProgress(root, watermark);
+        string? rawStartingJournal = GetString(root, "startingJournal");
+        string startingJournal = PortableFileName(rawStartingJournal ?? string.Empty);
         return new JourneyDocument(
             fileName,
             path,
@@ -333,10 +406,10 @@ public sealed partial class JourneyStore(
             GetString(root, "commander") ?? string.Empty,
             GetString(root, "name") ?? fileName,
             GetString(root, "description") ?? string.Empty,
-            PortableFileName(GetString(root, "startingJournal") ?? string.Empty),
+            startingJournal,
             startTime,
             GetDateTimeOffset(root, "endTime"),
-            GetDateTimeOffset(root, "watermark") ?? startTime,
+            watermark,
             visits
         )
         {
@@ -347,6 +420,7 @@ public sealed partial class JourneyStore(
             RecordTrackingStartComplete = progress?.Complete ?? false,
             RecordedJournalRecords = progress?.Records,
             IsArchived = root["archived"] is JsonValue archived && archived.TryGetValue<bool>(out bool value) && value,
+            RequiresMetadataUpgrade = schemaVersion != CurrentSchemaVersion || rawStartingJournal != startingJournal,
         };
     }
 
@@ -886,6 +960,7 @@ public sealed partial class JourneyStore(
             }
 
             File.Move(temporaryPath, path, overwrite);
+            RecordProcessWrite(path);
         }
         finally
         {
@@ -895,6 +970,33 @@ public sealed partial class JourneyStore(
             }
         }
     }
+
+    private static JourneyFileStamp? CaptureFileStamp(string path)
+    {
+        var info = new FileInfo(path);
+        return info.Exists ? new JourneyFileStamp(info.Length, info.LastWriteTimeUtc.Ticks) : null;
+    }
+
+    private static long GetCurrentProcessWriteSequence(string path) =>
+        LatestProcessWriteSequences.GetValueOrDefault(Path.GetFullPath(path));
+
+    private static void RecordProcessWrite(string path) =>
+        LatestProcessWriteSequences[Path.GetFullPath(path)] = Interlocked.Increment(ref nextProcessWriteSequence);
+
+    private void RecordSavedSnapshot(string path, JsonObject root)
+    {
+        string fullPath = Path.GetFullPath(path);
+        if (CaptureFileStamp(fullPath) is { } stamp)
+        {
+            savedSnapshots[fullPath] = new(stamp, GetCurrentProcessWriteSequence(fullPath), root);
+        }
+    }
+
+    private void InvalidateSavedSnapshot(string path) => savedSnapshots.Remove(Path.GetFullPath(path));
+
+    private readonly record struct JourneyFileStamp(long Length, long LastWriteTimeUtcTicks);
+
+    private sealed record SavedJourneySnapshot(JourneyFileStamp Stamp, long WriteSequence, JsonObject Root);
 
     private sealed record ExistingVisit(int Index, JsonObject? Root, string? Identity);
 

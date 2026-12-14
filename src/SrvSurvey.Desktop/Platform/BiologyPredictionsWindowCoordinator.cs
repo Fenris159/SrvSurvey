@@ -6,38 +6,22 @@ namespace SrvSurvey.Desktop.Platform;
 public sealed class BiologyPredictionsWindowCoordinator : IDisposable
 {
     private readonly BiologyPredictionsViewModel viewModel;
-    private readonly Window owner;
-    private BiologyPredictionsWindow? window;
+    private readonly SingleInstanceWindowCoordinator<BiologyPredictionsWindow> windowHost;
     private bool disposed;
 
     public BiologyPredictionsWindowCoordinator(BiologyPredictionsViewModel viewModel, Window owner)
     {
         this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
-        this.owner = owner ?? throw new ArgumentNullException(nameof(owner));
+        windowHost = new SingleInstanceWindowCoordinator<BiologyPredictionsWindow>(owner);
         viewModel.SetWindowOpener(ShowOrActivateAsync);
     }
 
-    public bool IsVisible => window is not null;
+    public bool IsVisible => windowHost.IsVisible;
 
-    public Task<bool> ShowOrActivateAsync()
-    {
-        if (disposed || !viewModel.HasSystem)
-        {
-            return Task.FromResult(false);
-        }
-
-        if (window is not null)
-        {
-            window.Activate();
-            return Task.FromResult(true);
-        }
-
-        var predictionsWindow = new BiologyPredictionsWindow(viewModel);
-        predictionsWindow.Closed += OnWindowClosed;
-        window = predictionsWindow;
-        predictionsWindow.Show(owner);
-        return Task.FromResult(true);
-    }
+    public Task<bool> ShowOrActivateAsync() =>
+        Task.FromResult(
+            windowHost.ShowOrActivate(() => new BiologyPredictionsWindow(viewModel), () => viewModel.HasSystem)
+        );
 
     public void Dispose()
     {
@@ -48,24 +32,6 @@ public sealed class BiologyPredictionsWindowCoordinator : IDisposable
 
         disposed = true;
         viewModel.SetWindowOpener(null);
-        BiologyPredictionsWindow? predictionsWindow = window;
-        window = null;
-        if (predictionsWindow is not null)
-        {
-            predictionsWindow.Closed -= OnWindowClosed;
-            predictionsWindow.Close();
-        }
-    }
-
-    private void OnWindowClosed(object? sender, EventArgs eventArgs)
-    {
-        if (sender is BiologyPredictionsWindow predictionsWindow)
-        {
-            predictionsWindow.Closed -= OnWindowClosed;
-            if (ReferenceEquals(window, predictionsWindow))
-            {
-                window = null;
-            }
-        }
+        windowHost.Dispose();
     }
 }

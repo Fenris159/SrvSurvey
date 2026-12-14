@@ -206,32 +206,21 @@ internal sealed class UnavailableGameWindowTracker : IGameWindowTracker
 [SupportedOSPlatform("windows")]
 internal sealed partial class WindowsGameWindowTracker : IGameWindowTracker
 {
+    private static readonly TimeSpan NegativeDiscoveryBackoff = TimeSpan.FromSeconds(1);
     private nint windowHandle;
     private nint inspectedForeground;
     private bool inspectedForegroundIsElite;
+    private long lastNegativeDiscoveryTimestamp;
+    private bool hasNegativeDiscovery;
 
     public GameWindowSnapshot GetSnapshot()
     {
         try
         {
             nint foreground = GetForegroundWindow();
-            if (foreground != nint.Zero && foreground != windowHandle && foreground != inspectedForeground)
+            if (!TryResolveWindowHandle(foreground))
             {
-                inspectedForeground = foreground;
-                inspectedForegroundIsElite = IsEliteWindow(foreground);
-            }
-
-            if (
-                foreground != nint.Zero
-                && (foreground == windowHandle || (foreground == inspectedForeground && inspectedForegroundIsElite))
-            )
-            {
-                windowHandle = foreground;
-            }
-
-            if (windowHandle == nint.Zero || !IsWindow(windowHandle))
-            {
-                windowHandle = FindGameWindow(foreground);
+                return GameWindowSnapshot.Unavailable;
             }
 
             if (
@@ -276,6 +265,51 @@ internal sealed partial class WindowsGameWindowTracker : IGameWindowTracker
     }
 
     public void Dispose() { }
+
+    private bool TryResolveWindowHandle(nint foreground)
+    {
+        if (foreground != nint.Zero && foreground != windowHandle && foreground != inspectedForeground)
+        {
+            inspectedForeground = foreground;
+            inspectedForegroundIsElite = IsEliteWindow(foreground);
+        }
+
+        if (
+            foreground != nint.Zero
+            && (foreground == windowHandle || (foreground == inspectedForeground && inspectedForegroundIsElite))
+        )
+        {
+            windowHandle = foreground;
+            hasNegativeDiscovery = false;
+        }
+
+        if (windowHandle != nint.Zero && !IsWindow(windowHandle))
+        {
+            windowHandle = nint.Zero;
+            hasNegativeDiscovery = false;
+        }
+
+        if (windowHandle != nint.Zero)
+        {
+            return true;
+        }
+
+        if (hasNegativeDiscovery && Stopwatch.GetElapsedTime(lastNegativeDiscoveryTimestamp) < NegativeDiscoveryBackoff)
+        {
+            return false;
+        }
+
+        windowHandle = FindGameWindow(foreground);
+        if (windowHandle == nint.Zero)
+        {
+            hasNegativeDiscovery = true;
+            lastNegativeDiscoveryTimestamp = Stopwatch.GetTimestamp();
+            return false;
+        }
+
+        hasNegativeDiscovery = false;
+        return true;
+    }
 
     private static nint FindGameWindow(nint foreground)
     {

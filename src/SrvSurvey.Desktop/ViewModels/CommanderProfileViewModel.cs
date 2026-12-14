@@ -45,10 +45,10 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
     private readonly ICommunityGoalJournalHistoryReader? communityGoalHistoryReader;
     private readonly CommanderProfileCatalog? profileCatalog;
     private readonly Func<DateTimeOffset> now;
-    private readonly AsyncCommand connectCommand;
-    private readonly AsyncCommand cancelConnectionCommand;
-    private readonly AsyncCommand refreshCommand;
-    private readonly AsyncCommand unlinkCommand;
+    private readonly WorkspaceAsyncCommand connectCommand;
+    private readonly WorkspaceAsyncCommand cancelConnectionCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand unlinkCommand;
     private CancellationTokenSource? connectionCancellation;
     private CancellationTokenSource? automaticLoadCancellation;
     private FrontierAccountSnapshot? snapshot;
@@ -174,10 +174,18 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
         this.profileCatalog = profileCatalog;
         this.accountService.AuthorizationCallbackReceived += HandleAuthorizationCallbackReceived;
         this.now = now ?? (() => DateTimeOffset.Now);
-        connectCommand = new AsyncCommand(ConnectAsync, () => !IsBusy && !IsLinked && activeFrontierId is not null);
-        cancelConnectionCommand = new AsyncCommand(CancelConnectionAsync, () => IsConnecting);
-        refreshCommand = new AsyncCommand(RefreshAsync, () => !IsBusy && IsLinked);
-        unlinkCommand = new AsyncCommand(UnlinkAsync, () => !IsBusy && IsLinked);
+        connectCommand = new WorkspaceAsyncCommand(
+            ConnectAsync,
+            () => !IsBusy && !IsLinked && activeFrontierId is not null,
+            preventReentrancy: false
+        );
+        cancelConnectionCommand = new WorkspaceAsyncCommand(
+            CancelConnectionAsync,
+            () => IsConnecting,
+            preventReentrancy: false
+        );
+        refreshCommand = new WorkspaceAsyncCommand(RefreshAsync, () => !IsBusy && IsLinked, preventReentrancy: false);
+        unlinkCommand = new WorkspaceAsyncCommand(UnlinkAsync, () => !IsBusy && IsLinked, preventReentrancy: false);
         ConnectCommand = connectCommand;
         CancelConnectionCommand = cancelConnectionCommand;
         RefreshCommand = refreshCommand;
@@ -3584,10 +3592,10 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
 
     private void RaiseCommandStates()
     {
-        connectCommand.RaiseCanExecuteChanged();
-        cancelConnectionCommand.RaiseCanExecuteChanged();
-        refreshCommand.RaiseCanExecuteChanged();
-        unlinkCommand.RaiseCanExecuteChanged();
+        connectCommand.Refresh();
+        cancelConnectionCommand.Refresh();
+        refreshCommand.Refresh();
+        unlinkCommand.Refresh();
     }
 
     private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
@@ -3634,26 +3642,6 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
         connectionCancellation = null;
         accountService.AuthorizationCallbackReceived -= HandleAuthorizationCallbackReceived;
         accountService.Dispose();
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }
 
@@ -3800,7 +3788,7 @@ public sealed class FrontierShipModuleGroupViewModel : INotifyPropertyChanged
         Name = name;
         Glyph = glyph;
         Modules = modules;
-        ToggleCommand = new PanelToggleCommand(() => IsExpanded = !IsExpanded);
+        ToggleCommand = new WorkspaceCommand(() => IsExpanded = !IsExpanded);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -3842,7 +3830,7 @@ public sealed class FrontierLockerCategoryViewModel : INotifyPropertyChanged
     {
         Category = category;
         Items = items;
-        ToggleCommand = new PanelToggleCommand(() => IsExpanded = !IsExpanded);
+        ToggleCommand = new WorkspaceCommand(() => IsExpanded = !IsExpanded);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -4040,21 +4028,4 @@ public sealed class FrontierPaneStateViewModel : INotifyPropertyChanged
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsExpanded)));
         }
     }
-}
-
-file sealed class PanelToggleCommand(Action execute) : ICommand
-{
-    public event EventHandler? CanExecuteChanged
-    {
-        add
-        { /* This command is always executable. */
-        }
-        remove
-        { /* This command is always executable. */
-        }
-    }
-
-    public bool CanExecute(object? parameter) => true;
-
-    public void Execute(object? parameter) => execute();
 }

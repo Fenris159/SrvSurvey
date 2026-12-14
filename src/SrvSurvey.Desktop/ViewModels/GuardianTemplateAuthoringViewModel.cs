@@ -1,27 +1,25 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Windows.Input;
 using SrvSurvey.Core.Guardian;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class GuardianTemplateAuthoringViewModel : INotifyPropertyChanged
+public sealed class GuardianTemplateAuthoringViewModel : WorkspaceObservable
 {
     private GuardianSiteTemplateCatalog catalog;
     private readonly GuardianSiteTemplateCatalogExporter exporter;
     private readonly Action<bool> draftChanged;
     private readonly Action? pointPreviewChanged;
-    private readonly DelegateCommand startCommand;
-    private readonly DelegateCommand editCommand;
-    private readonly DelegateCommand addMeasuredPointCommand;
-    private readonly DelegateCommand applySelectedPointCommand;
-    private readonly DelegateCommand removeSelectedPointCommand;
-    private readonly DelegateCommand setGroupCommand;
-    private readonly DelegateCommand removeSelectedGroupCommand;
-    private readonly DelegateCommand requestDiscardCommand;
-    private readonly DelegateCommand confirmDiscardCommand;
-    private readonly DelegateCommand cancelDiscardCommand;
+    private readonly WorkspaceCommand startCommand;
+    private readonly WorkspaceCommand editCommand;
+    private readonly WorkspaceCommand addMeasuredPointCommand;
+    private readonly WorkspaceCommand applySelectedPointCommand;
+    private readonly WorkspaceCommand removeSelectedPointCommand;
+    private readonly WorkspaceCommand setGroupCommand;
+    private readonly WorkspaceCommand removeSelectedGroupCommand;
+    private readonly WorkspaceCommand requestDiscardCommand;
+    private readonly WorkspaceCommand confirmDiscardCommand;
+    private readonly WorkspaceCommand cancelDiscardCommand;
     private GuardianSiteTemplate? activeTemplate;
     private GuardianSiteTemplateAuthoringSession? session;
     private GuardianTemplateDraftMode draftMode;
@@ -72,37 +70,37 @@ public sealed class GuardianTemplateAuthoringViewModel : INotifyPropertyChanged
                 "guardianSiteTemplates.json"
             )
             : Path.GetFullPath(defaultCatalogPath);
-        startCommand = new DelegateCommand(Start, () => CanStart);
-        editCommand = new DelegateCommand(Edit, () => CanEdit);
-        addMeasuredPointCommand = new DelegateCommand(
+        startCommand = new WorkspaceCommand(Start, () => CanStart);
+        editCommand = new WorkspaceCommand(Edit, () => CanEdit);
+        addMeasuredPointCommand = new WorkspaceCommand(
             AddMeasuredPoint,
             () => IsAuthoring && HasLiveMeasurement && !IsBusy
         );
-        applySelectedPointCommand = new DelegateCommand(
+        applySelectedPointCommand = new WorkspaceCommand(
             ApplySelectedPoint,
             () => IsAuthoring && SelectedPoint is not null && !IsBusy
         );
-        removeSelectedPointCommand = new DelegateCommand(
+        removeSelectedPointCommand = new WorkspaceCommand(
             RemoveSelectedPoint,
             () => IsAuthoring && SelectedPoint is not null && !IsBusy
         );
-        setGroupCommand = new DelegateCommand(
+        setGroupCommand = new WorkspaceCommand(
             SetGroup,
             () => IsAuthoring && !string.IsNullOrWhiteSpace(GroupName) && !IsBusy
         );
-        removeSelectedGroupCommand = new DelegateCommand(
+        removeSelectedGroupCommand = new WorkspaceCommand(
             RemoveSelectedGroup,
             () => IsAuthoring && SelectedGroup is not null && !IsBusy
         );
-        requestDiscardCommand = new DelegateCommand(
+        requestDiscardCommand = new WorkspaceCommand(
             RequestDiscard,
             () => IsAuthoring && !IsBusy && !IsDiscardConfirmationPending
         );
-        confirmDiscardCommand = new DelegateCommand(
+        confirmDiscardCommand = new WorkspaceCommand(
             ConfirmDiscard,
             () => IsAuthoring && !IsBusy && IsDiscardConfirmationPending
         );
-        cancelDiscardCommand = new DelegateCommand(CancelDiscard, () => IsDiscardConfirmationPending && !IsBusy);
+        cancelDiscardCommand = new WorkspaceCommand(CancelDiscard, () => IsDiscardConfirmationPending && !IsBusy);
         StartCommand = startCommand;
         EditCommand = editCommand;
         AddMeasuredPointCommand = addMeasuredPointCommand;
@@ -114,8 +112,6 @@ public sealed class GuardianTemplateAuthoringViewModel : INotifyPropertyChanged
         ConfirmDiscardCommand = confirmDiscardCommand;
         CancelDiscardCommand = cancelDiscardCommand;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public ICommand StartCommand { get; }
 
@@ -403,7 +399,7 @@ public sealed class GuardianTemplateAuthoringViewModel : INotifyPropertyChanged
         {
             if (SetField(ref groupName, value ?? string.Empty))
             {
-                setGroupCommand.RaiseCanExecuteChanged();
+                setGroupCommand.Refresh();
             }
         }
     }
@@ -968,53 +964,16 @@ public sealed class GuardianTemplateAuthoringViewModel : INotifyPropertyChanged
 
     private void RaiseCommandStates()
     {
-        startCommand.RaiseCanExecuteChanged();
-        editCommand.RaiseCanExecuteChanged();
-        addMeasuredPointCommand.RaiseCanExecuteChanged();
-        applySelectedPointCommand.RaiseCanExecuteChanged();
-        removeSelectedPointCommand.RaiseCanExecuteChanged();
-        setGroupCommand.RaiseCanExecuteChanged();
-        removeSelectedGroupCommand.RaiseCanExecuteChanged();
-        requestDiscardCommand.RaiseCanExecuteChanged();
-        confirmDiscardCommand.RaiseCanExecuteChanged();
-        cancelDiscardCommand.RaiseCanExecuteChanged();
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class DelegateCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
+        startCommand.Refresh();
+        editCommand.Refresh();
+        addMeasuredPointCommand.Refresh();
+        applySelectedPointCommand.Refresh();
+        removeSelectedPointCommand.Refresh();
+        setGroupCommand.Refresh();
+        removeSelectedGroupCommand.Refresh();
+        requestDiscardCommand.Refresh();
+        confirmDiscardCommand.Refresh();
+        cancelDiscardCommand.Refresh();
     }
 }
 

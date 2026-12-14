@@ -40,17 +40,19 @@ public sealed partial class JournalDirectoryMonitor
     private string? sourceOrderWitnessPath;
     private string sourceOrderWitness = string.Empty;
     private readonly Dictionary<string, int> currentJournalContentOccurrences = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string ResolvedPath, DateTime LastWriteTimeUtc)> resolvedDirectoryCache;
+    private readonly CompanionSlot<EliteStatus> statusSlot = new(StatusFileReader.FileName, StatusFileReader.Parse);
+    private readonly CompanionSlot<NavRouteSnapshot> navRouteSlot = new(
+        NavRouteFileReader.FileName,
+        NavRouteFileReader.Parse
+    );
+    private readonly CompanionSlot<CargoSnapshot> cargoSlot = new(CargoFileReader.FileName, CargoFileReader.Parse);
+    private readonly CompanionSlot<ShipLockerSnapshot> shipLockerSlot = new(
+        ShipLockerFileReader.FileName,
+        ShipLockerFileReader.Parse
+    );
+    private readonly CompanionSlot<MarketSnapshot> marketSlot = new(MarketFileReader.FileName, MarketFileReader.Parse);
     private byte[] pendingJournalBytes = [];
-    private string? statusContentHash;
-    private string? navRouteContentHash;
-    private string? cargoContentHash;
-    private string? shipLockerContentHash;
-    private string? marketContentHash;
-    private CompanionFileStamp? statusFileStamp;
-    private CompanionFileStamp? navRouteFileStamp;
-    private CompanionFileStamp? cargoFileStamp;
-    private CompanionFileStamp? shipLockerFileStamp;
-    private CompanionFileStamp? marketFileStamp;
     private int consecutiveStatusReadFailures;
     private bool statusReadFailureReported;
     private bool hasCompletedFirstPoll;
@@ -61,6 +63,7 @@ public sealed partial class JournalDirectoryMonitor
     private bool lastReportedCompanionDirectorySuperseded;
     private string? lastReportedConfiguredJournalDirectory;
     private string? activeJournalDirectory;
+    private string? lastDiscoveredNewestJournalPath;
     private ObservedJournalIdentity? newestIdentifiedJournal;
     private (string Path, long Length, DateTime LastWriteTimeUtc, bool IsShutdown)? newestJournalShutdownCache;
 
@@ -123,6 +126,7 @@ public sealed partial class JournalDirectoryMonitor
         companionFileStampErrors = new Dictionary<string, string>(
             OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal
         );
+        resolvedDirectoryCache = new Dictionary<string, (string ResolvedPath, DateTime LastWriteTimeUtc)>(pathComparer);
     }
 
     private static FileStream OpenJournalStream(string path) =>
@@ -147,15 +151,15 @@ public sealed partial class JournalDirectoryMonitor
 
     public event EventHandler<string>? ReadError;
 
-    public EliteStatus? CurrentStatus { get; private set; }
+    public EliteStatus? CurrentStatus => statusSlot.Current;
 
-    public NavRouteSnapshot? CurrentNavRoute { get; private set; }
+    public NavRouteSnapshot? CurrentNavRoute => navRouteSlot.Current;
 
-    public CargoSnapshot? CurrentCargo { get; private set; }
+    public CargoSnapshot? CurrentCargo => cargoSlot.Current;
 
-    public ShipLockerSnapshot? CurrentShipLocker { get; private set; }
+    public ShipLockerSnapshot? CurrentShipLocker => shipLockerSlot.Current;
 
-    public MarketSnapshot? CurrentMarket { get; private set; }
+    public MarketSnapshot? CurrentMarket => marketSlot.Current;
 
     public string? CurrentJournalPath => currentJournalPath;
 
@@ -165,16 +169,38 @@ public sealed partial class JournalDirectoryMonitor
     public IReadOnlyList<string> JournalDirectories => Array.AsReadOnly(journalDirectories);
 
     /// <summary>Serializes journal and companion reads so consumed cursors and emitted batches cannot race.</summary>
-    public async Task<JournalMonitorUpdate> PollAsync(CancellationToken cancellationToken = default)
+    public Task<JournalMonitorUpdate> PollAsync(CancellationToken cancellationToken = default) =>
+        PollAsync(changeSignal: null, cancellationToken);
+
+    /// <summary>Serializes journal and companion reads, using watcher hints to skip full folder enumeration when idle.</summary>
+    public async Task<JournalMonitorUpdate> PollAsync(
+        JournalDirectoryChangeSignal? changeSignal,
+        CancellationToken cancellationToken = default
+    )
     {
         await pollLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         JournalMonitorUpdate update;
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
+            bool allowActiveJournalFastPath = false;
+            if (changeSignal is not null)
+            {
+                bool needsFullDiscovery = changeSignal.ConsumeJournalDiscoveryHint(
+                    currentJournalPath,
+                    out bool watcherErrored
+                );
+                if (watcherErrored)
+                {
+                    resolvedDirectoryCache.Clear();
+                }
+
+                allowActiveJournalFastPath = !needsFullDiscovery;
+            }
+
             // Once journal bytes are consumed, return the complete batch even if its caller is stopping.
             // The projection must be able to persist those observations before honoring cancellation.
-            update = await PollLockedAsync(CancellationToken.None).ConfigureAwait(false);
+            update = await PollLockedAsync(allowActiveJournalFastPath, CancellationToken.None).ConfigureAwait(false);
         }
         finally
         {
@@ -185,7 +211,10 @@ public sealed partial class JournalDirectoryMonitor
         return update;
     }
 
-    private async Task<JournalMonitorUpdate> PollLockedAsync(CancellationToken cancellationToken)
+    private async Task<JournalMonitorUpdate> PollLockedAsync(
+        bool allowActiveJournalFastPath,
+        CancellationToken cancellationToken
+    )
     {
         if (!journalDirectories.Any(Directory.Exists))
         {
@@ -201,7 +230,12 @@ public sealed partial class JournalDirectoryMonitor
         lastPollHasPendingLiveTail = false;
         deferCompanionsOnCurrentPoll = false;
         newestIdentifiedJournal = null;
-        bool journalReadSucceeded = await ReadJournalBatchAsync(events, errors, cancellationToken)
+        bool journalReadSucceeded = await ReadJournalBatchAsync(
+                events,
+                errors,
+                allowActiveJournalFastPath,
+                cancellationToken
+            )
             .ConfigureAwait(false);
         bool hasPendingCatchUpWork =
             lastPollHasPendingLiveTail
@@ -256,13 +290,19 @@ public sealed partial class JournalDirectoryMonitor
     private async Task<bool> ReadJournalBatchAsync(
         List<JournalEventEnvelope> events,
         List<string> errors,
+        bool allowActiveJournalFastPath,
         CancellationToken cancellationToken
     )
     {
         journalIdentityReadErrors.Clear();
         try
         {
-            bool readSelectedJournal = await ReadLatestJournalAsync(events, errors, cancellationToken)
+            bool readSelectedJournal = await ReadLatestJournalAsync(
+                    events,
+                    errors,
+                    allowActiveJournalFastPath,
+                    cancellationToken
+                )
                 .ConfigureAwait(false);
             return readSelectedJournal || (switchResume is null && journalIdentityReadErrors.Count == 0);
         }
@@ -282,6 +322,7 @@ public sealed partial class JournalDirectoryMonitor
     private async Task<bool> ReadLatestJournalAsync(
         List<JournalEventEnvelope> events,
         List<string> errors,
+        bool allowActiveJournalFastPath,
         CancellationToken cancellationToken
     )
     {
@@ -302,7 +343,8 @@ public sealed partial class JournalDirectoryMonitor
             return true;
         }
 
-        FileInfo? latestJournal = await FindLatestJournalAsync(cancellationToken).ConfigureAwait(false);
+        FileInfo? latestJournal = await FindLatestJournalAsync(allowActiveJournalFastPath, cancellationToken)
+            .ConfigureAwait(false);
         if (
             pendingSwitchCatchUpSessions.Count > 0
             && await TryReadNextSwitchCatchUpSessionAsync(events, errors, cancellationToken).ConfigureAwait(false)
@@ -460,13 +502,27 @@ public sealed partial class JournalDirectoryMonitor
         CancellationToken cancellationToken
     )
     {
-        StatusCompanionPollResult status = await PollStatusCompanionAsync(errors, cancellationToken)
+        string companionDirectory = GetCompanionDirectory();
+        StatusCompanionPollResult status = await PollStatusCompanionAsync(companionDirectory, errors, cancellationToken)
             .ConfigureAwait(false);
-        NavRouteSnapshot? navRoute = await PollNavRouteCompanionAsync(errors, cancellationToken).ConfigureAwait(false);
-        CargoSnapshot? cargo = await PollCargoCompanionAsync(errors, cancellationToken).ConfigureAwait(false);
-        ShipLockerSnapshot? shipLocker = await PollShipLockerCompanionAsync(errors, cancellationToken)
+        NavRouteSnapshot? navRoute = await PollCompanionAsync(
+                navRouteSlot,
+                companionDirectory,
+                errors,
+                cancellationToken
+            )
             .ConfigureAwait(false);
-        MarketSnapshot? market = await PollMarketCompanionAsync(errors, cancellationToken).ConfigureAwait(false);
+        CargoSnapshot? cargo = await PollCompanionAsync(cargoSlot, companionDirectory, errors, cancellationToken)
+            .ConfigureAwait(false);
+        ShipLockerSnapshot? shipLocker = await PollCompanionAsync(
+                shipLockerSlot,
+                companionDirectory,
+                errors,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        MarketSnapshot? market = await PollCompanionAsync(marketSlot, companionDirectory, errors, cancellationToken)
+            .ConfigureAwait(false);
         return new CompanionPollResults(status.Status, navRoute, cargo, shipLocker, market, status.ReadErrorRecovered);
     }
 
@@ -543,11 +599,26 @@ public sealed partial class JournalDirectoryMonitor
     }
 
     /// <summary>Selects the commander's newest physical journal without treating folder aliases as separate sources.</summary>
-    private async Task<FileInfo?> FindLatestJournalAsync(CancellationToken cancellationToken)
+    private async Task<FileInfo?> FindLatestJournalAsync(
+        bool allowActiveJournalFastPath,
+        CancellationToken cancellationToken
+    )
     {
-        configuredJournalSources.Clear();
         newestIdentifiedJournal = null;
+        if (allowActiveJournalFastPath && TryGetFastPathActiveJournal(out FileInfo? activeJournal))
+        {
+            string? frontierId = await ReadFrontierIdAsync(activeJournal!, cancellationToken).ConfigureAwait(false);
+            if (targetFrontierId is null || MatchesTargetFrontierId(frontierId))
+            {
+                await RecordNewestIdentifiedJournalAsync(activeJournal!, frontierId, cancellationToken)
+                    .ConfigureAwait(false);
+                return activeJournal;
+            }
+        }
+
+        configuredJournalSources.Clear();
         FileInfo[] journals = EnumerateSortedJournals();
+        lastDiscoveredNewestJournalPath = journals.Length > 0 ? journals[0].FullName : null;
         // Bootstrap Automatic from the last identified commander when a newer
         // menu-only journal exists. Subsequent polls follow the newest journal
         // so a later login can switch commanders without a saved preference.
@@ -568,6 +639,37 @@ public sealed partial class JournalDirectoryMonitor
 
         return await ScanJournalsForMatchingCommanderAsync(journals, cancellationToken).ConfigureAwait(false);
     }
+
+    private bool TryGetFastPathActiveJournal(out FileInfo? activeJournal)
+    {
+        activeJournal = null;
+        if (
+            !hasCompletedFirstPoll
+            || currentJournalPath is null
+            || !PathsEqual(currentJournalPath, lastDiscoveredNewestJournalPath)
+            || HasPendingDiscoveryState()
+        )
+        {
+            return false;
+        }
+
+        var candidate = new FileInfo(currentJournalPath);
+        if (!candidate.Exists)
+        {
+            return false;
+        }
+
+        activeJournal = candidate;
+        return true;
+    }
+
+    private bool HasPendingDiscoveryState() =>
+        isAutomaticIdentityScanIncomplete
+        || isAwaitingCommanderIdentity
+        || isCompanionDirectorySuperseded
+        || pendingUnresolvedCatchUpPaths.Count > 0
+        || startupUnverifiedJournalLengths.Count > 0
+        || pendingBoundaryCheckCatchUpPaths.Count > 0;
 
     private bool ShouldSelectNewestAutomaticJournal(FileInfo[] journals) =>
         targetFrontierId is null
@@ -648,6 +750,7 @@ public sealed partial class JournalDirectoryMonitor
     private void RefreshCompanionDirectoryOwnership(FileInfo? selectedJournal)
     {
         FileInfo[] journals = EnumerateSortedJournals();
+        lastDiscoveredNewestJournalPath = journals.Length > 0 ? journals[0].FullName : null;
         isCompanionDirectorySuperseded = IsDirectorySupersededByNewerJournal(journals, selectedJournal);
     }
 
@@ -856,9 +959,15 @@ public sealed partial class JournalDirectoryMonitor
     /// <summary>Enumerates physical journal paths so Steam aliases share one cursor and command history.</summary>
     private FileInfo[] EnumerateJournalFiles(string journalDirectory)
     {
+        if (!Directory.Exists(journalDirectory))
+        {
+            resolvedDirectoryCache.Remove(journalDirectory);
+            return [];
+        }
+
         try
         {
-            FileInfo[] files = new DirectoryInfo(ResolveJournalDirectory(journalDirectory))
+            FileInfo[] files = new DirectoryInfo(ResolveJournalDirectoryCached(journalDirectory))
                 .EnumerateFiles("Journal.*.log", SearchOption.TopDirectoryOnly)
                 .ToArray();
             foreach (FileInfo file in files)
@@ -869,8 +978,28 @@ public sealed partial class JournalDirectoryMonitor
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
+            resolvedDirectoryCache.Remove(journalDirectory);
             return [];
         }
+    }
+
+    private string ResolveJournalDirectoryCached(string journalDirectory)
+    {
+        DateTime lastWriteTimeUtc = Directory.GetLastWriteTimeUtc(journalDirectory);
+        if (
+            resolvedDirectoryCache.TryGetValue(
+                journalDirectory,
+                out (string ResolvedPath, DateTime LastWriteTimeUtc) cached
+            )
+            && cached.LastWriteTimeUtc == lastWriteTimeUtc
+        )
+        {
+            return cached.ResolvedPath;
+        }
+
+        string resolved = ResolveJournalDirectory(journalDirectory);
+        resolvedDirectoryCache[journalDirectory] = (resolved, lastWriteTimeUtc);
+        return resolved;
     }
 
     /// <summary>Resolves directory links in every path component, including links above the journal folder.</summary>
@@ -894,6 +1023,27 @@ public sealed partial class JournalDirectoryMonitor
         return resolved;
     }
 
+    private void EnsureSourceOrderWitness(string journalPath)
+    {
+        if (!string.Equals(sourceOrderWitnessPath, journalPath, StringComparison.Ordinal))
+        {
+            sourceOrderWitnessPath = journalPath;
+            sourceOrderWitness = "live:" + Guid.NewGuid().ToString("N");
+        }
+    }
+
+    private void ResetOffsetIfTruncated(long streamLength)
+    {
+        if (streamLength < currentJournalOffset)
+        {
+            currentJournalOffset = 0;
+            currentJournalContentOccurrences.Clear();
+            previousJournalContentIdentity = null;
+            sourceOrderWitness = "live:" + Guid.NewGuid().ToString("N");
+            pendingJournalBytes = [];
+        }
+    }
+
     /// <summary>Reads appended bytes and preserves line offsets so rereads cannot repeat chat commands.</summary>
     private async Task ReadJournalAppendAsync(
         List<JournalEventEnvelope> events,
@@ -907,20 +1057,16 @@ public sealed partial class JournalDirectoryMonitor
             return;
         }
 
-        if (!string.Equals(sourceOrderWitnessPath, currentJournalPath, StringComparison.Ordinal))
+        EnsureSourceOrderWitness(currentJournalPath);
+
+        var fileInfo = new FileInfo(currentJournalPath);
+        if (fileInfo.Exists && fileInfo.Length == currentJournalOffset)
         {
-            sourceOrderWitnessPath = currentJournalPath;
-            sourceOrderWitness = "live:" + Guid.NewGuid().ToString("N");
+            return;
         }
+
         await using FileStream stream = openJournalStream(currentJournalPath);
-        if (stream.Length < currentJournalOffset)
-        {
-            currentJournalOffset = 0;
-            currentJournalContentOccurrences.Clear();
-            previousJournalContentIdentity = null;
-            sourceOrderWitness = "live:" + Guid.NewGuid().ToString("N");
-            pendingJournalBytes = [];
-        }
+        ResetOffsetIfTruncated(stream.Length);
 
         stream.Position = currentJournalOffset;
         using var appendedBytes = new MemoryStream();
@@ -1117,39 +1263,42 @@ public sealed partial class JournalDirectoryMonitor
     );
 
     private async Task<StatusCompanionPollResult> PollStatusCompanionAsync(
+        string companionDirectory,
         List<string> errors,
         CancellationToken cancellationToken
     )
     {
         EliteStatus? status = null;
         bool readErrorRecovered = false;
-        string statusPath = Path.Combine(GetCompanionDirectory(), StatusFileReader.FileName);
+        string statusPath = Path.Combine(companionDirectory, statusSlot.FileName);
         CompanionFileStampState statusStampState = GetCompanionFileStamp(
             statusPath,
             errors,
             out CompanionFileStamp nextStatusFileStamp
         );
-        if (statusStampState == CompanionFileStampState.Available && nextStatusFileStamp != statusFileStamp)
+        if (statusStampState == CompanionFileStampState.Available && nextStatusFileStamp != statusSlot.FileStamp)
         {
-            StatusReadResult statusResult = await StatusFileReader
-                .ReadAsync(statusPath, cancellationToken: cancellationToken)
+            CompanionReadOutcome<EliteStatus> statusResult = await CompanionFileReader
+                .ReadAsync(statusPath, statusSlot.Parse, statusSlot.ContentHash, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
-            if (statusResult.Status is not null && statusResult.ContentHash is not null)
+            if (statusResult.IsUnchanged)
             {
                 readErrorRecovered = ResetStatusReadFailure();
-                statusFileStamp = nextStatusFileStamp;
-                if (!string.Equals(statusResult.ContentHash, statusContentHash, StringComparison.Ordinal))
-                {
-                    statusContentHash = statusResult.ContentHash;
-                    CurrentStatus = statusResult.Status;
-                    status = statusResult.Status;
-                }
+                statusSlot.FileStamp = nextStatusFileStamp;
+            }
+            else if (statusResult.Value is not null && statusResult.ContentHash is not null)
+            {
+                readErrorRecovered = ResetStatusReadFailure();
+                statusSlot.FileStamp = nextStatusFileStamp;
+                statusSlot.ContentHash = statusResult.ContentHash;
+                statusSlot.Current = statusResult.Value;
+                status = statusResult.Value;
             }
             else if (statusResult.Error is not null)
             {
                 // Retry restored content even if its metadata matches the last
                 // successful read, while retaining that read's status and hash.
-                statusFileStamp = null;
+                statusSlot.FileStamp = null;
                 consecutiveStatusReadFailures++;
                 if (consecutiveStatusReadFailures >= StatusReadFailureReportThreshold && !statusReadFailureReported)
                 {
@@ -1162,12 +1311,12 @@ public sealed partial class JournalDirectoryMonitor
         {
             // Metadata errors are already reported by GetCompanionFileStamp.
             // Retry the last snapshot and signal recovery after a successful read.
-            statusFileStamp = null;
+            statusSlot.FileStamp = null;
             statusReadFailureReported = true;
         }
         else if (statusStampState == CompanionFileStampState.Missing)
         {
-            statusFileStamp = null;
+            statusSlot.FileStamp = null;
         }
 
         return new StatusCompanionPollResult(status, readErrorRecovered);
@@ -1183,161 +1332,67 @@ public sealed partial class JournalDirectoryMonitor
 
     private readonly record struct StatusCompanionPollResult(EliteStatus? Status, bool ReadErrorRecovered);
 
-    private async Task<NavRouteSnapshot?> PollNavRouteCompanionAsync(
+    private async Task<T?> PollCompanionAsync<T>(
+        CompanionSlot<T> slot,
+        string companionDirectory,
         List<string> errors,
         CancellationToken cancellationToken
     )
+        where T : class
     {
-        NavRouteSnapshot? navRoute = null;
-        string navRoutePath = Path.Combine(GetCompanionDirectory(), NavRouteFileReader.FileName);
-        CompanionFileStampState navRouteStampState = GetCompanionFileStamp(
-            navRoutePath,
-            errors,
-            out CompanionFileStamp nextNavRouteFileStamp
-        );
-        if (navRouteStampState == CompanionFileStampState.Available && nextNavRouteFileStamp != navRouteFileStamp)
+        string path = Path.Combine(companionDirectory, slot.FileName);
+        CompanionFileStampState stampState = GetCompanionFileStamp(path, errors, out CompanionFileStamp nextStamp);
+        if (stampState == CompanionFileStampState.Available && nextStamp != slot.FileStamp)
         {
-            NavRouteReadResult navRouteResult = await NavRouteFileReader
-                .ReadAsync(navRoutePath, cancellationToken: cancellationToken)
+            CompanionReadOutcome<T> result = await CompanionFileReader
+                .ReadAsync(path, slot.Parse, slot.ContentHash, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
-            if (navRouteResult.Snapshot is not null && navRouteResult.ContentHash is not null)
+            if (result.IsUnchanged)
             {
-                navRouteFileStamp = nextNavRouteFileStamp;
-                if (!string.Equals(navRouteResult.ContentHash, navRouteContentHash, StringComparison.Ordinal))
-                {
-                    navRouteContentHash = navRouteResult.ContentHash;
-                    CurrentNavRoute = navRouteResult.Snapshot;
-                    navRoute = navRouteResult.Snapshot;
-                }
+                slot.FileStamp = nextStamp;
+                return null;
             }
-            else if (navRouteResult.Error is not null)
+
+            if (result.Value is not null && result.ContentHash is not null)
             {
-                errors.Add(navRouteResult.Error);
+                slot.FileStamp = nextStamp;
+                slot.ContentHash = result.ContentHash;
+                slot.Current = result.Value;
+                return result.Value;
+            }
+
+            if (result.Error is not null)
+            {
+                errors.Add(result.Error);
             }
         }
-        else if (navRouteStampState == CompanionFileStampState.Missing)
+        else if (stampState == CompanionFileStampState.Missing)
         {
-            navRouteFileStamp = null;
+            slot.FileStamp = null;
         }
 
-        return navRoute;
+        return null;
     }
 
-    private async Task<CargoSnapshot?> PollCargoCompanionAsync(List<string> errors, CancellationToken cancellationToken)
+    private sealed class CompanionSlot<T>(string fileName, CompanionPayloadParser<T> parse)
+        where T : class
     {
-        CargoSnapshot? cargo = null;
-        string cargoPath = Path.Combine(GetCompanionDirectory(), CargoFileReader.FileName);
-        CompanionFileStampState cargoStampState = GetCompanionFileStamp(
-            cargoPath,
-            errors,
-            out CompanionFileStamp nextCargoFileStamp
-        );
-        if (cargoStampState == CompanionFileStampState.Available && nextCargoFileStamp != cargoFileStamp)
-        {
-            CargoReadResult cargoResult = await CargoFileReader
-                .ReadAsync(cargoPath, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
-            if (cargoResult.Snapshot is not null && cargoResult.ContentHash is not null)
-            {
-                cargoFileStamp = nextCargoFileStamp;
-                if (!string.Equals(cargoResult.ContentHash, cargoContentHash, StringComparison.Ordinal))
-                {
-                    cargoContentHash = cargoResult.ContentHash;
-                    CurrentCargo = cargoResult.Snapshot;
-                    cargo = cargoResult.Snapshot;
-                }
-            }
-            else if (cargoResult.Error is not null)
-            {
-                errors.Add(cargoResult.Error);
-            }
-        }
-        else if (cargoStampState == CompanionFileStampState.Missing)
-        {
-            cargoFileStamp = null;
-        }
+        public string FileName { get; } = fileName;
 
-        return cargo;
-    }
+        public CompanionPayloadParser<T> Parse { get; } = parse;
 
-    private async Task<ShipLockerSnapshot?> PollShipLockerCompanionAsync(
-        List<string> errors,
-        CancellationToken cancellationToken
-    )
-    {
-        ShipLockerSnapshot? shipLocker = null;
-        string shipLockerPath = Path.Combine(GetCompanionDirectory(), ShipLockerFileReader.FileName);
-        CompanionFileStampState shipLockerStampState = GetCompanionFileStamp(
-            shipLockerPath,
-            errors,
-            out CompanionFileStamp nextShipLockerFileStamp
-        );
-        if (shipLockerStampState == CompanionFileStampState.Available && nextShipLockerFileStamp != shipLockerFileStamp)
-        {
-            ShipLockerReadResult shipLockerResult = await ShipLockerFileReader
-                .ReadAsync(shipLockerPath, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
-            if (shipLockerResult.Snapshot is not null && shipLockerResult.ContentHash is not null)
-            {
-                shipLockerFileStamp = nextShipLockerFileStamp;
-                if (!string.Equals(shipLockerResult.ContentHash, shipLockerContentHash, StringComparison.Ordinal))
-                {
-                    shipLockerContentHash = shipLockerResult.ContentHash;
-                    CurrentShipLocker = shipLockerResult.Snapshot;
-                    shipLocker = shipLockerResult.Snapshot;
-                }
-            }
-            else if (shipLockerResult.Error is not null)
-            {
-                errors.Add(shipLockerResult.Error);
-            }
-        }
-        else if (shipLockerStampState == CompanionFileStampState.Missing)
-        {
-            shipLockerFileStamp = null;
-        }
+        public CompanionFileStamp? FileStamp { get; set; }
 
-        return shipLocker;
-    }
+        public string? ContentHash { get; set; }
 
-    private async Task<MarketSnapshot?> PollMarketCompanionAsync(
-        List<string> errors,
-        CancellationToken cancellationToken
-    )
-    {
-        MarketSnapshot? market = null;
-        string marketPath = Path.Combine(GetCompanionDirectory(), MarketFileReader.FileName);
-        CompanionFileStampState marketStampState = GetCompanionFileStamp(
-            marketPath,
-            errors,
-            out CompanionFileStamp nextMarketFileStamp
-        );
-        if (marketStampState == CompanionFileStampState.Available && nextMarketFileStamp != marketFileStamp)
-        {
-            MarketReadResult marketResult = await MarketFileReader
-                .ReadAsync(marketPath, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
-            if (marketResult.Snapshot is not null && marketResult.ContentHash is not null)
-            {
-                marketFileStamp = nextMarketFileStamp;
-                if (!string.Equals(marketResult.ContentHash, marketContentHash, StringComparison.Ordinal))
-                {
-                    marketContentHash = marketResult.ContentHash;
-                    CurrentMarket = marketResult.Snapshot;
-                    market = marketResult.Snapshot;
-                }
-            }
-            else if (marketResult.Error is not null)
-            {
-                errors.Add(marketResult.Error);
-            }
-        }
-        else if (marketStampState == CompanionFileStampState.Missing)
-        {
-            marketFileStamp = null;
-        }
+        public T? Current { get; set; }
 
-        return market;
+        public void Reset()
+        {
+            FileStamp = null;
+            ContentHash = null;
+            Current = null;
+        }
     }
 
     private string GetCompanionDirectory()
@@ -1353,21 +1408,11 @@ public sealed partial class JournalDirectoryMonitor
         }
 
         activeJournalDirectory = journalDirectory;
-        statusContentHash = null;
-        navRouteContentHash = null;
-        cargoContentHash = null;
-        shipLockerContentHash = null;
-        marketContentHash = null;
-        statusFileStamp = null;
-        navRouteFileStamp = null;
-        cargoFileStamp = null;
-        shipLockerFileStamp = null;
-        marketFileStamp = null;
-        CurrentStatus = null;
-        CurrentNavRoute = null;
-        CurrentCargo = null;
-        CurrentShipLocker = null;
-        CurrentMarket = null;
+        statusSlot.Reset();
+        navRouteSlot.Reset();
+        cargoSlot.Reset();
+        shipLockerSlot.Reset();
+        marketSlot.Reset();
         ResetStatusReadFailure();
         companionFileStampErrors.Clear();
     }
@@ -1521,10 +1566,11 @@ public sealed class JournalBaselineSnapshot
         StringComparer comparer = OperatingSystem.IsWindows()
             ? StringComparer.OrdinalIgnoreCase
             : StringComparer.Ordinal;
+        var resolvedDirectories = new Dictionary<string, string>(comparer);
         this.scannedDirectories = new HashSet<string>(
             scannedDirectories
                 .Where(path => !string.IsNullOrWhiteSpace(path))
-                .Select(JournalDirectoryMonitor.ResolveJournalDirectory),
+                .Select(path => ResolveDirectoryCached(path, resolvedDirectories)),
             comparer
         );
         this.fileLengths = new Dictionary<string, long>(comparer);
@@ -1532,10 +1578,21 @@ public sealed class JournalBaselineSnapshot
         {
             if (!string.IsNullOrWhiteSpace(entry.Key) && entry.Value >= 0)
             {
-                string resolved = ResolveFilePath(entry.Key);
+                string resolved = ResolveFilePathCached(entry.Key, resolvedDirectories);
                 this.fileLengths[resolved] = Math.Max(this.fileLengths.GetValueOrDefault(resolved), entry.Value);
             }
         }
+    }
+
+    private JournalBaselineSnapshot(
+        HashSet<string> scannedDirectories,
+        Dictionary<string, long> fileLengths,
+        DateTimeOffset capturedAtUtc
+    )
+    {
+        this.scannedDirectories = scannedDirectories;
+        this.fileLengths = fileLengths;
+        CapturedAtUtc = capturedAtUtc;
     }
 
     public DateTimeOffset CapturedAtUtc { get; }
@@ -1597,15 +1654,19 @@ public sealed class JournalBaselineSnapshot
         string resolved = ResolveFilePath(journalPath);
         long clamped = Math.Max(0, byteLength);
         updated[resolved] = Math.Max(updated.GetValueOrDefault(resolved), clamped);
-        return new JournalBaselineSnapshot(scannedDirectories, updated, CapturedAtUtc);
+        return new JournalBaselineSnapshot(new HashSet<string>(scannedDirectories, comparer), updated, CapturedAtUtc);
     }
 
     internal bool IsDirectoryScanned(string? directoryPath) =>
         !string.IsNullOrWhiteSpace(directoryPath)
-        && scannedDirectories.Contains(JournalDirectoryMonitor.ResolveJournalDirectory(directoryPath));
+        && (
+            scannedDirectories.Contains(directoryPath)
+            || scannedDirectories.Contains(JournalDirectoryMonitor.ResolveJournalDirectory(directoryPath))
+        );
 
     internal bool TryGetLength(string journalPath, out long byteLength) =>
-        fileLengths.TryGetValue(ResolveFilePath(journalPath), out byteLength);
+        fileLengths.TryGetValue(journalPath, out byteLength)
+        || fileLengths.TryGetValue(ResolveFilePath(journalPath), out byteLength);
 
     internal static string ResolveFilePath(string path)
     {
@@ -1614,6 +1675,27 @@ public sealed class JournalBaselineSnapshot
         return string.IsNullOrEmpty(directory)
             ? fullPath
             : Path.Combine(JournalDirectoryMonitor.ResolveJournalDirectory(directory), Path.GetFileName(fullPath));
+    }
+
+    private static string ResolveDirectoryCached(string path, Dictionary<string, string> cache)
+    {
+        string fullPath = Path.GetFullPath(path);
+        if (!cache.TryGetValue(fullPath, out string? resolved))
+        {
+            resolved = JournalDirectoryMonitor.ResolveJournalDirectory(fullPath);
+            cache[fullPath] = resolved;
+        }
+
+        return resolved;
+    }
+
+    private static string ResolveFilePathCached(string path, Dictionary<string, string> cache)
+    {
+        string fullPath = Path.GetFullPath(path);
+        string? directory = Path.GetDirectoryName(fullPath);
+        return string.IsNullOrEmpty(directory)
+            ? fullPath
+            : Path.Combine(ResolveDirectoryCached(directory, cache), Path.GetFileName(fullPath));
     }
 }
 

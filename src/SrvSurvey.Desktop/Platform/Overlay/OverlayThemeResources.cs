@@ -169,7 +169,6 @@ public static class OverlayThemeResources
         ApplyLegacyPresentation(window, plotterName);
         ApplyPanelSize(window, layout, plotterName);
         ApplyTypography(window, layout, plotterName);
-        ApplyScale(window, layout, plotterName);
         ApplyOpacity(window, layout, plotterName);
         registry.Register(window, plotterName);
         RegisterLayoutSettings(window, layout, plotterName);
@@ -277,9 +276,10 @@ public static class OverlayThemeResources
         }
     }
 
-    /// <summary>Weakly tracks windows without duplicate registrations and prunes collected entries.</summary>
+    /// <summary>Weakly tracks windows without duplicate registrations and prunes collected or closed entries.</summary>
     private static void TrackThemeWindow(Window window)
     {
+        bool added = false;
         lock (ThemeWindowsLock)
         {
             for (int index = ThemeWindows.Count - 1; index >= 0; index--)
@@ -297,6 +297,28 @@ public static class OverlayThemeResources
             }
 
             ThemeWindows.Add(new WeakReference<Window>(window));
+            added = true;
+        }
+
+        if (added)
+        {
+            window.Closed += OnThemeWindowClosed;
+        }
+    }
+
+    private static void OnThemeWindowClosed(object? sender, EventArgs eventArgs)
+    {
+        if (sender is not Window closed)
+        {
+            return;
+        }
+
+        closed.Closed -= OnThemeWindowClosed;
+        lock (ThemeWindowsLock)
+        {
+            ThemeWindows.RemoveAll(reference =>
+                !reference.TryGetTarget(out Window? target) || ReferenceEquals(target, closed)
+            );
         }
     }
 
@@ -499,9 +521,20 @@ public static class OverlayThemeResources
     public static void ApplyOpacity(Window window, LegacyOverlayLayout layout, string plotterName)
     {
         ArgumentNullException.ThrowIfNull(window);
+        ApplyOpacity(window, layout, plotterName, window.RenderScaling);
+    }
+
+    internal static void ApplyOpacity(
+        Window window,
+        LegacyOverlayLayout layout,
+        string plotterName,
+        double targetScaling
+    )
+    {
+        ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(layout);
         ArgumentException.ThrowIfNullOrWhiteSpace(plotterName);
-        ApplyScale(window, layout, plotterName);
+        ApplyScale(window, layout.GetScaleIndex(plotterName), GetPresentationScaling(window, targetScaling));
         double opacity = layout.GetOpacity(plotterName) ?? 1d;
         if (Math.Abs(window.Opacity - opacity) > 0.0001d)
         {
@@ -993,7 +1026,6 @@ public static class OverlayThemeResources
             }
 
             ApplyPanelSize(window, layout, plotterName);
-            ApplyScale(window, layout, plotterName);
             ApplyOpacity(window, layout, plotterName);
             RefreshTypography();
         }

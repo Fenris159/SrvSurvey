@@ -56,24 +56,6 @@ public static class ColonizationCommodityMaps
         return zeroes;
     }
 
-    public static Dictionary<string, int> ApplyPhantomZeros(IReadOnlyDictionary<string, int> commodities)
-    {
-        ArgumentNullException.ThrowIfNull(commodities);
-        Dictionary<string, int> zeroes = PhantomZeroPatchMap(commodities);
-        if (zeroes.Count == 0)
-        {
-            return new Dictionary<string, int>(commodities, StringComparer.OrdinalIgnoreCase);
-        }
-
-        var merged = new Dictionary<string, int>(commodities, StringComparer.OrdinalIgnoreCase);
-        foreach (KeyValuePair<string, int> pair in zeroes)
-        {
-            merged[pair.Key] = 0;
-        }
-
-        return merged;
-    }
-
     public static string CreateDepotUpdateSignature(
         string buildId,
         int? maximumRequired,

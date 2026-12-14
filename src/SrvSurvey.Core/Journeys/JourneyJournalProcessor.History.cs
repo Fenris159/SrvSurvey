@@ -564,6 +564,20 @@ public sealed partial class JourneyJournalProcessor
         }
     }
 
+    internal void AcknowledgePersistedState()
+    {
+        lock (stateLock)
+        {
+            if (hasUnaliasedPhysicalReceipt)
+            {
+                State = InitializeRecordTracking(State);
+                hasUnaliasedPhysicalReceipt = false;
+            }
+            observedSourcePositions.Clear();
+            HasRecordMetadataChanges = false;
+        }
+    }
+
     internal void MergePendingRecords(IEnumerable<JournalEventEnvelope> entries)
     {
         lock (stateLock)

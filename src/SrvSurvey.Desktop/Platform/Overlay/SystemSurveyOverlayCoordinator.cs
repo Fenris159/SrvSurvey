@@ -2,14 +2,12 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Platform;
-using Avalonia.Threading;
 using SrvSurvey.Core.Exobiology;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
-public sealed class SystemSurveyOverlayCoordinator : IDisposable
+public sealed class SystemSurveyOverlayCoordinator : PassiveOverlayCoordinatorBase
 {
     private const int DefaultMargin = 20;
 
@@ -44,12 +42,11 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
     private readonly HostedOverlayWindow surfaceWindow;
     private readonly HostedOverlayWindow miniTrackWindow;
     private readonly HostedOverlayWindow[] hostedWindows;
-    private bool isSuppressed;
     private string? canonnLoadedKey;
     private string? canonnFailedKey;
     private DateTimeOffset canonnRetryAfter;
     private long? fssDiagnosticRevision;
-    private bool disposed;
+    private bool isSynchronizingIntent;
 
     public SystemSurveyOverlayCoordinator(
         SystemSurveyViewModel survey,
@@ -78,7 +75,8 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
         this.canonnSystemPoiClient = new CachingCanonnSystemPoiClient(
             options.CanonnSystemPoiClient ?? new CanonnSystemPoiClient()
         );
-        bodyInfoWindow = presentationSession.HostPassiveWindow(
+        bodyInfoWindow = HostWindow(
+            presentationSession,
             CreateDefinition(
                 "PlotBodyInfo",
                 CreateBodyInfoWindow,
@@ -86,54 +84,71 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
             ) with
             {
                 Tick = OnTick,
-            }
+                ShouldTick = HasActiveSurveyTick,
+            },
+            forwardVisibility: true
         );
-        fssWindow = presentationSession.HostPassiveWindow(
+        fssWindow = HostWindow(
+            presentationSession,
             CreateDefinition(
                 "PlotFSSInfo",
                 CreateFssWindow,
                 (gameBounds, windowSize) => OverlayWindowPlacement.TopLeft(gameBounds, windowSize, DefaultMargin)
-            )
+            ),
+            forwardVisibility: true
         );
-        lastFssBodyWindow = presentationSession.HostPassiveWindow(
+        lastFssBodyWindow = HostWindow(
+            presentationSession,
             CreateDefinition(
                 "PlotFSS",
                 CreateLastFssBodyWindow,
                 (gameBounds, windowSize) => OverlayWindowPlacement.TopCenter(gameBounds, windowSize, DefaultMargin)
-            )
+            ),
+            forwardVisibility: true
         );
-        statusWindow = presentationSession.HostPassiveWindow(
+        statusWindow = HostWindow(
+            presentationSession,
             CreateDefinition(
                 "PlotSysStatus",
                 CreateStatusWindow,
                 (gameBounds, windowSize) => OverlayWindowPlacement.BottomLeft(gameBounds, windowSize, DefaultMargin)
-            )
+            ),
+            forwardVisibility: true
         );
-        flightWarningWindow = presentationSession.HostPassiveWindow(
+        flightWarningWindow = HostWindow(
+            presentationSession,
             CreateDefinition(
                 "PlotFlightWarning",
                 CreateFlightWarningWindow,
                 (gameBounds, windowSize) => OverlayWindowPlacement.TopCenter(gameBounds, windowSize, DefaultMargin)
-            )
+            ),
+            forwardVisibility: true
         );
-        biologyWindow = presentationSession.HostPassiveWindow(
-            CreateDefinition("PlotBioSystem", CreateBiologyWindow, PlaceBiologyWindow)
+        biologyWindow = HostWindow(
+            presentationSession,
+            CreateDefinition("PlotBioSystem", CreateBiologyWindow, PlaceBiologyWindow),
+            forwardVisibility: true
         );
-        biologyStatusWindow = presentationSession.HostPassiveWindow(
+        biologyStatusWindow = HostWindow(
+            presentationSession,
             CreateDefinition(
                 "PlotBioStatus",
                 CreateBiologyStatusWindow,
                 (gameBounds, windowSize) => OverlayWindowPlacement.TopCenter(gameBounds, windowSize, DefaultMargin)
-            )
+            ),
+            forwardVisibility: true
         );
-        priorScansWindow = presentationSession.HostPassiveWindow(
+        priorScansWindow = HostWindow(
+            presentationSession,
             CreateDefinition(
                 "PlotPriorScans",
                 CreatePriorScansWindow,
                 (gameBounds, windowSize) => OverlayWindowPlacement.BottomRight(gameBounds, windowSize, DefaultMargin)
-            )
+            ),
+            forwardVisibility: true
         );
-        surfaceWindow = presentationSession.HostPassiveWindow(
+        surfaceWindow = HostWindow(
+            presentationSession,
             CreateDefinition(
                 "PlotGrounded",
                 CreateSurfaceWindow,
@@ -142,14 +157,17 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
             {
                 ConfigureWindow = ApplySurfaceWindowSize,
                 Placement = PlaceSurfaceWindow,
-            }
+            },
+            forwardVisibility: true
         );
-        miniTrackWindow = presentationSession.HostPassiveWindow(
+        miniTrackWindow = HostWindow(
+            presentationSession,
             CreateDefinition(
                 "PlotMiniTrack",
                 CreateMiniTrackWindow,
                 (gameBounds, windowSize) => OverlayWindowPlacement.TopRight(gameBounds, windowSize, 8)
-            )
+            ),
+            forwardVisibility: true
         );
         hostedWindows =
         [
@@ -175,14 +193,20 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
             capabilities,
             () => surfaceSurvey.CurrentSurface
         );
-        foreach (HostedOverlayWindow hosted in hostedWindows)
-        {
-            hosted.VisibilityChanged += OnHostedVisibilityChanged;
-        }
-
-        survey.PropertyChanged += OnSurveyPropertyChanged;
-        surfaceSurvey.PropertyChanged += OnSurfaceSurveyPropertyChanged;
-        priorScansViewModel.PropertyChanged += OnPriorScansPropertyChanged;
+        RegisterCleanup(surfaceViewModel.Dispose);
+        RegisterCleanup(priorScansViewModel.Dispose);
+        RegisterCleanup(DisposeFssCapture);
+        ObserveProperties(survey, OnSurveyPropertyChanged);
+        ObserveProperties(
+            surfaceSurvey,
+            static name =>
+                name
+                    is nameof(SurfaceSurveyViewModel.ShouldShow)
+                        or nameof(SurfaceSurveyViewModel.ShouldShowMiniTrack)
+                        or nameof(SurfaceSurveyViewModel.RadarSize)
+        );
+        ObserveProperties(priorScansViewModel, OnPriorScansPropertyChanged);
+        windowRegistry.Changed += OnWindowRegistryChanged;
         ApplyFssCaptureCapabilityStatus();
         SynchronizeIntent();
     }
@@ -209,11 +233,9 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
 
     public bool IsSurfaceVisible => surfaceWindow.IsVisible;
 
-    public bool IsSuppressed => isSuppressed;
-
     public bool AdjustSurfaceZoom(bool zoomIn)
     {
-        if (disposed || !surfaceWindow.IsVisible)
+        if (IsDisposed || !surfaceWindow.IsVisible)
         {
             return false;
         }
@@ -224,7 +246,7 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
 
     public bool ResetSurfaceZoom()
     {
-        if (disposed || !surfaceWindow.IsVisible)
+        if (IsDisposed || !surfaceWindow.IsVisible)
         {
             return false;
         }
@@ -233,47 +255,10 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
         return true;
     }
 
-    public void SetSuppressed(bool value)
+    protected override void OnDisposing()
     {
-        if (disposed || value == isSuppressed)
-        {
-            return;
-        }
-
-        isSuppressed = value;
-        SynchronizeIntent();
-    }
-
-    public void Dispose()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        disposed = true;
         disposalCancellation.Cancel();
-        survey.PropertyChanged -= OnSurveyPropertyChanged;
-        surfaceSurvey.PropertyChanged -= OnSurfaceSurveyPropertyChanged;
-        priorScansViewModel.PropertyChanged -= OnPriorScansPropertyChanged;
-        foreach (HostedOverlayWindow hosted in hostedWindows)
-        {
-            hosted.VisibilityChanged -= OnHostedVisibilityChanged;
-        }
-
-        bodyInfoWindow.Dispose();
-        fssWindow.Dispose();
-        lastFssBodyWindow.Dispose();
-        statusWindow.Dispose();
-        flightWarningWindow.Dispose();
-        biologyWindow.Dispose();
-        biologyStatusWindow.Dispose();
-        priorScansWindow.Dispose();
-        surfaceWindow.Dispose();
-        miniTrackWindow.Dispose();
-        surfaceViewModel.Dispose();
-        priorScansViewModel.Dispose();
-        DisposeFssCapture();
+        windowRegistry.Changed -= OnWindowRegistryChanged;
     }
 
     private void DisposeFssCapture()
@@ -311,12 +296,32 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
         }
     }
 
+    private bool HasActiveSurveyTick() =>
+        !IsDisposed
+        && (
+            !string.IsNullOrWhiteSpace(survey.Snapshot.SystemName)
+            || lastFssBodyWindow?.IsVisible == true
+            || survey.ShouldShowBodyInfo
+            || survey.ShouldShowFssInfo
+            || survey.ShouldShowBioSystem
+            || survey.ShouldShowBioStatus
+            || priorScansViewModel?.ShouldShow == true
+            || surfaceSurvey.ShouldShow
+        );
+
+    private void OnWindowRegistryChanged(object? sender, EventArgs eventArgs)
+    {
+        if (!isSynchronizingIntent)
+        {
+            SynchronizeIntent();
+        }
+    }
+
     private void OnTick()
     {
         survey.RefreshTransientState();
         _ = RefreshBiologyCanonnAsync();
         _ = priorScansViewModel.RefreshAsync();
-        SynchronizeIntent();
         _ = RefreshFssTuningAsync();
     }
 
@@ -358,7 +363,7 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
                         or ArgumentException
             )
         {
-            if (!disposed)
+            if (!IsDisposed)
             {
                 survey.UpdateFssTuningDetectorStatus(
                     "FSS tuning capture is temporarily unavailable: " + exception.Message
@@ -374,7 +379,7 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
     private bool CanCaptureFssTuning(FssTuningCaptureRequest? request)
     {
         GameWindowSnapshot gameWindow = lastFssBodyWindow.GameWindow;
-        return !disposed
+        return !IsDisposed
             && request is not null
             && lastFssBodyWindow.IsVisible
             && gameWindow.IsAvailable
@@ -395,7 +400,7 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
                 disposalCancellation.Token
             )
             .ConfigureAwait(true);
-        if (disposed)
+        if (IsDisposed)
         {
             return;
         }
@@ -487,7 +492,7 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
                 .GetAsync(systemName, commanderName, disposalCancellation.Token)
                 .ConfigureAwait(true);
             if (
-                disposed
+                IsDisposed
                 || !TryCreateCanonnContext(out string? currentSystem, out string? currentCommander)
                 || !string.Equals(key, currentSystem + "\n" + currentCommander, StringComparison.OrdinalIgnoreCase)
             )
@@ -509,7 +514,7 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
                         or InvalidOperationException
             )
         {
-            if (!disposed)
+            if (!IsDisposed)
             {
                 canonnFailedKey = key;
                 canonnRetryAfter = DateTimeOffset.UtcNow.AddSeconds(30);
@@ -525,48 +530,32 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
     {
         systemName = survey.Snapshot.SystemName?.Trim() ?? string.Empty;
         commanderName = commanderNameProvider()?.Trim() ?? string.Empty;
-        return !disposed && survey.UseExternalData && survey.AutoShowPriorScans && systemName.Length > 0;
+        return !IsDisposed && survey.UseExternalData && survey.AutoShowPriorScans && systemName.Length > 0;
     }
 
-    private void OnPriorScansPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    private bool OnPriorScansPropertyChanged(string? propertyName)
     {
-        if (eventArgs.PropertyName == nameof(PriorScansOverlayViewModel.ShouldShow))
-        {
-            SynchronizeIntent();
-        }
-
         // Only SurfaceMarkers is final for PlotGrounded rings; Species/RadarTargets
         // notify earlier in the same recalculation and would re-apply a stale list.
-        if (eventArgs.PropertyName == nameof(PriorScansOverlayViewModel.SurfaceMarkers))
+        if (propertyName == nameof(PriorScansOverlayViewModel.SurfaceMarkers))
         {
             surfaceSurvey.SetPriorScanSurfaceMarkers(priorScansViewModel.SurfaceMarkers);
         }
+
+        return propertyName == nameof(PriorScansOverlayViewModel.ShouldShow);
     }
 
-    private void OnSurfaceSurveyPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    private bool OnSurveyPropertyChanged(string? propertyName)
     {
-        if (
-            eventArgs.PropertyName
-            is nameof(SurfaceSurveyViewModel.ShouldShow)
-                or nameof(SurfaceSurveyViewModel.ShouldShowMiniTrack)
-                or nameof(SurfaceSurveyViewModel.RadarSize)
-        )
-        {
-            SynchronizeIntent();
-        }
-    }
-
-    private void OnSurveyPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-    {
-        if (eventArgs.PropertyName == nameof(SystemSurveyViewModel.FssTuningDetectorEnabled))
+        if (propertyName == nameof(SystemSurveyViewModel.FssTuningDetectorEnabled))
         {
             fssDiagnosticRevision = null;
             ApplyFssCaptureCapabilityStatus();
         }
 
-        if (
-            eventArgs.PropertyName
-            is nameof(SystemSurveyViewModel.ShouldShowFssInfo)
+        return propertyName
+            is nameof(SystemSurveyViewModel.Snapshot)
+                or nameof(SystemSurveyViewModel.ShouldShowFssInfo)
                 or nameof(SystemSurveyViewModel.ShouldShowLastFssBody)
                 or nameof(SystemSurveyViewModel.ShouldShowBodyInfo)
                 or nameof(SystemSurveyViewModel.ShouldShowFlightWarning)
@@ -575,35 +564,34 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
                 or nameof(SystemSurveyViewModel.ShouldLoadPriorScans)
                 or nameof(SystemSurveyViewModel.ShouldShowSystemStatus)
                 or nameof(SystemSurveyViewModel.IsFssInfoForced)
-                or nameof(SystemSurveyViewModel.IsBodyInfoForced)
-        )
-        {
-            SynchronizeIntent();
-        }
+                or nameof(SystemSurveyViewModel.IsBodyInfoForced);
     }
 
-    private void SynchronizeIntent()
+    protected override void SynchronizeIntentCore()
     {
-        if (disposed)
+        isSynchronizingIntent = true;
+        try
         {
-            return;
+            bool ready = !IsSuppressed;
+            bodyInfoWindow.Reconcile(ready && survey.ShouldShowBodyInfo && windowRegistry.ShouldHost("PlotBodyInfo"));
+            fssWindow.Reconcile(ready && survey.ShouldShowFssInfo && windowRegistry.ShouldHost("PlotFSSInfo"));
+            lastFssBodyWindow.Reconcile(ready && survey.ShouldShowLastFssBody);
+            statusWindow.Reconcile(ready && survey.ShouldShowSystemStatus);
+            flightWarningWindow.Reconcile(ready && survey.ShouldShowFlightWarning);
+            biologyWindow.Reconcile(ready && survey.ShouldShowBioSystem && windowRegistry.ShouldHost("PlotBioSystem"));
+            biologyStatusWindow.Reconcile(
+                ready && survey.ShouldShowBioStatus && windowRegistry.ShouldHost("PlotBioStatus")
+            );
+            priorScansWindow.Reconcile(
+                ready && priorScansViewModel.ShouldShow && windowRegistry.ShouldHost("PlotPriorScans")
+            );
+            surfaceWindow.Reconcile(ready && surfaceSurvey.ShouldShow && windowRegistry.ShouldHost("PlotGrounded"));
+            miniTrackWindow.Reconcile(ready && surfaceSurvey.ShouldShowMiniTrack);
         }
-
-        bool ready = !isSuppressed;
-        bodyInfoWindow.Reconcile(ready && survey.ShouldShowBodyInfo && windowRegistry.ShouldHost("PlotBodyInfo"));
-        fssWindow.Reconcile(ready && survey.ShouldShowFssInfo && windowRegistry.ShouldHost("PlotFSSInfo"));
-        lastFssBodyWindow.Reconcile(ready && survey.ShouldShowLastFssBody);
-        statusWindow.Reconcile(ready && survey.ShouldShowSystemStatus);
-        flightWarningWindow.Reconcile(ready && survey.ShouldShowFlightWarning);
-        biologyWindow.Reconcile(ready && survey.ShouldShowBioSystem && windowRegistry.ShouldHost("PlotBioSystem"));
-        biologyStatusWindow.Reconcile(
-            ready && survey.ShouldShowBioStatus && windowRegistry.ShouldHost("PlotBioStatus")
-        );
-        priorScansWindow.Reconcile(
-            ready && priorScansViewModel.ShouldShow && windowRegistry.ShouldHost("PlotPriorScans")
-        );
-        surfaceWindow.Reconcile(ready && surfaceSurvey.ShouldShow && windowRegistry.ShouldHost("PlotGrounded"));
-        miniTrackWindow.Reconcile(ready && surfaceSurvey.ShouldShowMiniTrack);
+        finally
+        {
+            isSynchronizingIntent = false;
+        }
     }
 
     private PassiveOverlayWindowDefinition CreateDefinition(
@@ -647,10 +635,8 @@ public sealed class SystemSurveyOverlayCoordinator : IDisposable
         surfaceViewModel.ApplyPreparation(preparation);
     }
 
-    private void OnHostedVisibilityChanged(object? sender, EventArgs eventArgs)
-    {
+    protected override void OnHostedVisibilityChanged(object? sender, EventArgs eventArgs) =>
         VisibilityChanged?.Invoke(this, EventArgs.Empty);
-    }
 
     private PixelPoint PlaceSurfaceWindow(HostedOverlayPlacement placement)
     {

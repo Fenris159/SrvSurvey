@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Guardian;
 
@@ -27,13 +28,12 @@ public sealed class GuardianCommanderSurveyStore(string dataDirectory)
     private static readonly SearchValues<char> InvalidFileNameSearch = SearchValues.Create(
         CrossPlatformInvalidFileNameCharacters
     );
-    private static readonly JsonSerializerOptions SerializerOptions = new() { WriteIndented = true };
     private readonly SemaphoreSlim saveLock = new(1, 1);
     private readonly string dataDirectory = GetFullPath(dataDirectory);
 
     public string GetSurveyPath(string frontierId, bool isOdyssey, string bodyName, int index, bool isRuins)
     {
-        ValidateFrontierId(frontierId);
+        StoragePathGuard.ValidateFrontierId(frontierId);
         ValidateBodyName(bodyName);
         if (index < 1)
         {
@@ -329,41 +329,9 @@ public sealed class GuardianCommanderSurveyStore(string dataDirectory)
         };
     }
 
-    private static async Task WriteAtomicAsync(string path, JsonObject root, CancellationToken cancellationToken)
+    private static Task WriteAtomicAsync(string path, JsonObject root, CancellationToken cancellationToken)
     {
-        string folder =
-            Path.GetDirectoryName(path)
-            ?? throw new InvalidOperationException("The Guardian survey path has no parent folder.");
-        Directory.CreateDirectory(folder);
-        string temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            await using (
-                var stream = new FileStream(
-                    temporaryPath,
-                    FileMode.CreateNew,
-                    FileAccess.Write,
-                    FileShare.None,
-                    16 * 1024,
-                    FileOptions.Asynchronous
-                )
-            )
-            {
-                await JsonSerializer
-                    .SerializeAsync(stream, root, SerializerOptions, cancellationToken)
-                    .ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            File.Move(temporaryPath, path, true);
-        }
-        finally
-        {
-            if (File.Exists(temporaryPath))
-            {
-                File.Delete(temporaryPath);
-            }
-        }
+        return AtomicFileWriter.WriteJsonAsync(path, root, StorageJsonOptions.Indented, cancellationToken);
     }
 
     private static bool IsRuins(GuardianCommanderSiteSurvey survey)
@@ -382,15 +350,6 @@ public sealed class GuardianCommanderSurveyStore(string dataDirectory)
         )
         {
             throw new InvalidDataException("A Guardian obelisk cannot be encoded in the legacy format.");
-        }
-    }
-
-    private static void ValidateFrontierId(string frontierId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(frontierId);
-        if (!IsSingleFileName(frontierId))
-        {
-            throw new ArgumentException("The Frontier ID must be a folder name, not a path.", nameof(frontierId));
         }
     }
 

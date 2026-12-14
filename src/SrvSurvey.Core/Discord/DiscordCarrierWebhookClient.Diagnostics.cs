@@ -40,7 +40,8 @@ public sealed partial class DiscordCarrierWebhookClient
             bool returnedImage = !string.IsNullOrWhiteSpace(StringProperty(Property(embed, "image"), "url"));
             diagnostics.Write(
                 "confirmed",
-                $"message-id={messageId}; title-match={titleMatches}; "
+                () =>
+                    $"message-id={messageId}; title-match={titleMatches}; "
                     + $"returned-title-sha256={(title is null ? "missing" : DiscordCarrierDiagnostics.Fingerprint(title))}; "
                     + $"returned-title-length={title?.Length ?? 0}; image-expected={submission.Image is not null}; image-returned={returnedImage}",
                 submission.Id

@@ -11,16 +11,16 @@ public sealed class OverlayEditorControlsSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public double LoadHeightPercent()
-    {
-        var settings = documentStore.Load()["OverlayEditorControls"] as JsonObject;
-        return
-            settings?["HeightPercent"] is JsonValue value
-            && value.TryGetValue<double>(out double percent)
-            && double.IsFinite(percent)
-            ? Math.Clamp(percent, -100, 100)
-            : 0;
-    }
+    public double LoadHeightPercent() =>
+        documentStore.Read(root =>
+            UiSettingsJson.GetDouble(
+                UiSettingsJson.GetSection(root, "OverlayEditorControls"),
+                "HeightPercent",
+                0,
+                -100,
+                100
+            )
+        );
 
     public void SaveHeightPercent(double percent)
     {
@@ -34,14 +34,7 @@ public sealed class OverlayEditorControlsSettingsStore
 
         documentStore.Update(root =>
         {
-            root["Version"] = 1;
-            var settings = root["OverlayEditorControls"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["OverlayEditorControls"] = settings;
-            }
-
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "OverlayEditorControls");
             settings["HeightPercent"] = percent;
         });
     }

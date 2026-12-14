@@ -6,57 +6,28 @@ namespace SrvSurvey.Desktop.Platform;
 public sealed class SystemNotesWindowCoordinator : IDisposable
 {
     private readonly SystemNotesViewModel viewModel;
-    private readonly Window owner;
-    private SystemNotesWindow? window;
-    private bool isOpening;
+    private readonly SingleInstanceWindowCoordinator<SystemNotesWindow> windowHost;
     private bool disposed;
 
     public SystemNotesWindowCoordinator(SystemNotesViewModel viewModel, Window owner)
     {
         this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
-        this.owner = owner ?? throw new ArgumentNullException(nameof(owner));
+        windowHost = new SingleInstanceWindowCoordinator<SystemNotesWindow>(
+            owner,
+            onWindowClosed: _ => this.viewModel.CloseSession()
+        );
         this.viewModel.SetWindowOpener(ShowOrActivateAsync);
     }
 
-    public bool IsVisible => window is not null;
+    public bool IsVisible => windowHost.IsVisible;
 
-    public async Task<bool> ShowOrActivateAsync()
-    {
-        if (disposed || !viewModel.HasCurrentSystem)
-        {
-            return false;
-        }
-
-        if (window is not null)
-        {
-            window.Activate();
-            return true;
-        }
-
-        if (isOpening)
-        {
-            return true;
-        }
-
-        isOpening = true;
-        try
-        {
-            if (!await viewModel.LoadCurrentAsync())
-            {
-                return false;
-            }
-
-            var notesWindow = new SystemNotesWindow(viewModel);
-            notesWindow.Closed += OnWindowClosed;
-            window = notesWindow;
-            notesWindow.Show(owner);
-            return true;
-        }
-        finally
-        {
-            isOpening = false;
-        }
-    }
+    public Task<bool> ShowOrActivateAsync() =>
+        windowHost.ShowOrActivateAsync(
+            () => new SystemNotesWindow(viewModel),
+            () => viewModel.HasCurrentSystem,
+            viewModel.LoadCurrentAsync,
+            guardConcurrentOpen: true
+        );
 
     public void Dispose()
     {
@@ -67,28 +38,11 @@ public sealed class SystemNotesWindowCoordinator : IDisposable
 
         disposed = true;
         viewModel.SetWindowOpener(null);
-        SystemNotesWindow? notesWindow = window;
-        window = null;
-        if (notesWindow is not null)
+        bool wasVisible = windowHost.IsVisible;
+        windowHost.Dispose();
+        if (!wasVisible)
         {
-            notesWindow.Closed -= OnWindowClosed;
-            notesWindow.Close();
+            viewModel.CloseSession();
         }
-
-        viewModel.CloseSession();
-    }
-
-    private void OnWindowClosed(object? sender, EventArgs eventArgs)
-    {
-        if (sender is SystemNotesWindow notesWindow)
-        {
-            notesWindow.Closed -= OnWindowClosed;
-            if (ReferenceEquals(window, notesWindow))
-            {
-                window = null;
-            }
-        }
-
-        viewModel.CloseSession();
     }
 }

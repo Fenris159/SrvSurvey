@@ -11,41 +11,32 @@ public sealed class CombatSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public CombatPreferences Load()
-    {
-        var settings = documentStore.Load()["Combat"] as JsonObject;
-        CombatPreferences defaults = CombatPreferences.Default;
-        return new CombatPreferences(
-            GetBoolean(settings, "AutoShowFootCombat", defaults.AutoShowFootCombat),
-            GetBoolean(settings, "AutoShowMassacreMissions", defaults.AutoShowMassacreMissions),
-            GetBoolean(settings, "SuppressForActiveBuildProjects", defaults.SuppressForActiveBuildProjects)
-        );
-    }
+    public CombatPreferences Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, "Combat");
+            CombatPreferences defaults = CombatPreferences.Default;
+            return new CombatPreferences(
+                UiSettingsJson.GetBool(settings, "AutoShowFootCombat", defaults.AutoShowFootCombat),
+                UiSettingsJson.GetBool(settings, "AutoShowMassacreMissions", defaults.AutoShowMassacreMissions),
+                UiSettingsJson.GetBool(
+                    settings,
+                    "SuppressForActiveBuildProjects",
+                    defaults.SuppressForActiveBuildProjects
+                )
+            );
+        });
 
     public void Save(CombatPreferences preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            var settings = root["Combat"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["Combat"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "Combat");
             settings["AutoShowFootCombat"] = preferences.AutoShowFootCombat;
             settings["AutoShowMassacreMissions"] = preferences.AutoShowMassacreMissions;
             settings["SuppressForActiveBuildProjects"] = preferences.SuppressForActiveBuildProjects;
         });
-    }
-
-    private static bool GetBoolean(JsonObject? settings, string propertyName, bool fallback)
-    {
-        return settings?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result)
-            ? result
-            : fallback;
     }
 }
 

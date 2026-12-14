@@ -27,29 +27,32 @@ public sealed class ScreenshotProcessingSettingsStore
     ) LoadWithFolderModes(string? journalDirectory)
     {
         var defaults = ScreenshotProcessingPreferences.CreateDefaults(journalDirectory);
-        var settings = documentStore.Load()[SettingsKey] as JsonObject;
-        string? source = GetString(settings, SourceFolderKey);
-        string? target = GetString(settings, TargetFolderKey);
-        bool automaticSource = UsesAutomaticSource(settings);
-        var preferences = new ScreenshotProcessingPreferences(
-            GetBoolean(settings, "Enabled") ?? defaults.Enabled,
-            GetBoolean(settings, "AddBanner") ?? defaults.AddBanner,
-            GetBoolean(settings, "DeleteOriginal") ?? defaults.DeleteOriginal,
-            GetBoolean(settings, "UseGuardianAerialFolder") ?? defaults.UseGuardianAerialFolder,
-            automaticSource ? defaults.SourceFolder : source ?? defaults.SourceFolder,
-            target ?? defaults.TargetFolder,
-            GetBoolean(settings, "RotateAlphaAerial") ?? defaults.RotateAlphaAerial,
-            GetBannerColor(settings?["BannerColor"], defaults.BannerColor),
-            GetBoolean(settings, "BannerLocalTime") ?? defaults.BannerLocalTime,
-            GetDouble(settings, "AerialAltitudeAlpha") ?? defaults.AerialAltitudeAlpha,
-            GetDouble(settings, "AerialAltitudeBeta") ?? defaults.AerialAltitudeBeta,
-            GetDouble(settings, "AerialAltitudeGamma") ?? defaults.AerialAltitudeGamma
-        )
+        return documentStore.Read(root =>
         {
-            ProcessSteamScreenshots = GetBoolean(settings, "ProcessSteamScreenshots") ?? false,
-            SteamSourceFolder = GetString(settings, "SteamSourceFolder"),
-        };
-        return (preferences, automaticSource, target is null);
+            JsonObject? settings = UiSettingsJson.GetSection(root, SettingsKey);
+            string? source = GetNonEmptyString(settings, SourceFolderKey);
+            string? target = GetNonEmptyString(settings, TargetFolderKey);
+            bool automaticSource = UsesAutomaticSource(settings);
+            var preferences = new ScreenshotProcessingPreferences(
+                UiSettingsJson.GetBool(settings, "Enabled", defaults.Enabled),
+                UiSettingsJson.GetBool(settings, "AddBanner", defaults.AddBanner),
+                UiSettingsJson.GetBool(settings, "DeleteOriginal", defaults.DeleteOriginal),
+                UiSettingsJson.GetBool(settings, "UseGuardianAerialFolder", defaults.UseGuardianAerialFolder),
+                automaticSource ? defaults.SourceFolder : source ?? defaults.SourceFolder,
+                target ?? defaults.TargetFolder,
+                UiSettingsJson.GetBool(settings, "RotateAlphaAerial", defaults.RotateAlphaAerial),
+                GetBannerColor(settings?["BannerColor"], defaults.BannerColor),
+                UiSettingsJson.GetBool(settings, "BannerLocalTime", defaults.BannerLocalTime),
+                UiSettingsJson.GetDouble(settings, "AerialAltitudeAlpha", defaults.AerialAltitudeAlpha),
+                UiSettingsJson.GetDouble(settings, "AerialAltitudeBeta", defaults.AerialAltitudeBeta),
+                UiSettingsJson.GetDouble(settings, "AerialAltitudeGamma", defaults.AerialAltitudeGamma)
+            )
+            {
+                ProcessSteamScreenshots = UiSettingsJson.GetBool(settings, "ProcessSteamScreenshots", false),
+                SteamSourceFolder = GetNonEmptyString(settings, "SteamSourceFolder"),
+            };
+            return (preferences, automaticSource, target is null);
+        });
     }
 
     internal string PinOutputFolder(string fallbackFolder)
@@ -57,13 +60,8 @@ public sealed class ScreenshotProcessingSettingsStore
         string selected = fallbackFolder;
         documentStore.Update(root =>
         {
-            var settings = root[SettingsKey] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root[SettingsKey] = settings;
-            }
-            string? existing = GetString(settings, TargetFolderKey);
+            JsonObject settings = UiSettingsJson.GetOrCreateSection(root, SettingsKey);
+            string? existing = GetNonEmptyString(settings, TargetFolderKey);
             selected = existing is not null && Path.IsPathFullyQualified(existing) ? existing : fallbackFolder;
             settings[TargetFolderKey] = selected;
         });
@@ -82,14 +80,7 @@ public sealed class ScreenshotProcessingSettingsStore
         var defaults = ScreenshotProcessingPreferences.CreateDefaults(journalDirectory);
         documentStore.Update(root =>
         {
-            root["Version"] = 1;
-            var settings = root[SettingsKey] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root[SettingsKey] = settings;
-            }
-
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, SettingsKey);
             settings["Enabled"] = preferences.Enabled;
             settings["ProcessSteamScreenshots"] = preferences.ProcessSteamScreenshots;
             settings["SteamSourceFolder"] = preferences.SteamSourceFolder;
@@ -129,11 +120,11 @@ public sealed class ScreenshotProcessingSettingsStore
 
     private static bool UsesAutomaticSource(JsonObject? settings)
     {
-        if (GetBoolean(settings, "UseAutomaticSourceFolder") is { } automatic)
+        if (UiSettingsJson.GetNullableBool(settings, "UseAutomaticSourceFolder") is { } automatic)
         {
             return automatic;
         }
-        string? source = GetString(settings, SourceFolderKey);
+        string? source = GetNonEmptyString(settings, SourceFolderKey);
         return source is null
             || PathsEqual(source, ScreenshotProcessingPreferences.CreateDefaults().SourceFolder)
             || PathsEqual(source, Path.Combine("Frontier Developments", "Elite Dangerous"));
@@ -151,7 +142,7 @@ public sealed class ScreenshotProcessingSettingsStore
         StringComparison comparison = OperatingSystem.IsWindows()
             ? StringComparison.OrdinalIgnoreCase
             : StringComparison.Ordinal;
-        bool manual = automatic == false || (automatic is null && GetString(settings, name) is not null);
+        bool manual = automatic == false || (automatic is null && GetNonEmptyString(settings, name) is not null);
         if (!manual && string.Equals(value, defaultValue, comparison))
         {
             // Keep automatic folders linked to the journal instead of freezing today's derived path.
@@ -163,26 +154,10 @@ public sealed class ScreenshotProcessingSettingsStore
         }
     }
 
-    private static bool? GetBoolean(JsonObject? root, string name)
+    private static string? GetNonEmptyString(JsonObject? root, string name)
     {
-        return root?[name] is JsonValue value && value.TryGetValue<bool>(out bool result) ? result : null;
-    }
-
-    private static double? GetDouble(JsonObject? root, string name)
-    {
-        return root?[name] is JsonValue value && value.TryGetValue<double>(out double result) && double.IsFinite(result)
-            ? result
-            : null;
-    }
-
-    private static string? GetString(JsonObject? root, string name)
-    {
-        return
-            root?[name] is JsonValue value
-            && value.TryGetValue<string>(out string? result)
-            && !string.IsNullOrWhiteSpace(result)
-            ? result
-            : null;
+        string? value = UiSettingsJson.GetString(root, name);
+        return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
     private static string GetBannerColor(JsonNode? value, string fallback)

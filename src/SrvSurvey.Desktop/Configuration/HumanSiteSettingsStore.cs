@@ -11,43 +11,41 @@ public sealed class HumanSiteSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public HumanSitePreferences Load()
-    {
-        var settings = documentStore.Load()["HumanSite"] as JsonObject;
-        HumanSitePreferences defaults = HumanSitePreferences.Default;
-        return new HumanSitePreferences(
-            GetBoolean(settings, "AutoShow", defaults.AutoShow),
-            GetInt32(settings, "Width", defaults.Width, 320, 1600),
-            GetInt32(settings, "Height", defaults.Height, 320, 1400),
-            GetDouble(settings, "ShipZoom", defaults.ShipZoom, 0.2, 15),
-            GetDouble(settings, "SrvZoom", defaults.SrvZoom, 0.2, 15),
-            GetDouble(settings, "FootZoom", defaults.FootZoom, 0.2, 15),
-            GetBoolean(settings, "AutoZoomInside", defaults.AutoZoomInside),
-            GetDouble(settings, "InsideZoom", defaults.InsideZoom, 0.2, 15),
-            GetBoolean(settings, "AutoZoomTool", defaults.AutoZoomTool),
-            GetDouble(settings, "ToolZoom", defaults.ToolZoom, 0.2, 15),
-            GetBoolean(settings, "ShowMedkits", defaults.ShowMedkits),
-            GetBoolean(settings, "ShowBatteries", defaults.ShowBatteries),
-            GetBoolean(settings, "ShowDataTerminals", defaults.ShowDataTerminals),
-            GetBoolean(settings, "ShowCollectedMaterials", defaults.ShowCollectedMaterials),
-            GetBoolean(settings, "TrackMaterialCollection", defaults.TrackMaterialCollection),
-            GetBoolean(settings, "SuppressForActiveBuildProjects", defaults.SuppressForActiveBuildProjects)
-        );
-    }
+    public HumanSitePreferences Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, "HumanSite");
+            HumanSitePreferences defaults = HumanSitePreferences.Default;
+            return new HumanSitePreferences(
+                UiSettingsJson.GetBool(settings, "AutoShow", defaults.AutoShow),
+                UiSettingsJson.GetInt(settings, "Width", defaults.Width, 320, 1600),
+                UiSettingsJson.GetInt(settings, "Height", defaults.Height, 320, 1400),
+                UiSettingsJson.GetDouble(settings, "ShipZoom", defaults.ShipZoom, 0.2, 15),
+                UiSettingsJson.GetDouble(settings, "SrvZoom", defaults.SrvZoom, 0.2, 15),
+                UiSettingsJson.GetDouble(settings, "FootZoom", defaults.FootZoom, 0.2, 15),
+                UiSettingsJson.GetBool(settings, "AutoZoomInside", defaults.AutoZoomInside),
+                UiSettingsJson.GetDouble(settings, "InsideZoom", defaults.InsideZoom, 0.2, 15),
+                UiSettingsJson.GetBool(settings, "AutoZoomTool", defaults.AutoZoomTool),
+                UiSettingsJson.GetDouble(settings, "ToolZoom", defaults.ToolZoom, 0.2, 15),
+                UiSettingsJson.GetBool(settings, "ShowMedkits", defaults.ShowMedkits),
+                UiSettingsJson.GetBool(settings, "ShowBatteries", defaults.ShowBatteries),
+                UiSettingsJson.GetBool(settings, "ShowDataTerminals", defaults.ShowDataTerminals),
+                UiSettingsJson.GetBool(settings, "ShowCollectedMaterials", defaults.ShowCollectedMaterials),
+                UiSettingsJson.GetBool(settings, "TrackMaterialCollection", defaults.TrackMaterialCollection),
+                UiSettingsJson.GetBool(
+                    settings,
+                    "SuppressForActiveBuildProjects",
+                    defaults.SuppressForActiveBuildProjects
+                )
+            );
+        });
 
     public void Save(HumanSitePreferences preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            var settings = root["HumanSite"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["HumanSite"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "HumanSite");
             settings["AutoShow"] = preferences.AutoShow;
             settings["Width"] = preferences.Width;
             settings["Height"] = preferences.Height;
@@ -65,34 +63,6 @@ public sealed class HumanSiteSettingsStore
             settings["TrackMaterialCollection"] = preferences.TrackMaterialCollection;
             settings["SuppressForActiveBuildProjects"] = preferences.SuppressForActiveBuildProjects;
         });
-    }
-
-    private static bool GetBoolean(JsonObject? source, string propertyName, bool fallback)
-    {
-        return source?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result) ? result : fallback;
-    }
-
-    private static int GetInt32(JsonObject? source, string propertyName, int fallback, int minimum, int maximum)
-    {
-        return source?[propertyName] is JsonValue value && value.TryGetValue<int>(out int result)
-            ? Math.Clamp(result, minimum, maximum)
-            : fallback;
-    }
-
-    private static double GetDouble(
-        JsonObject? source,
-        string propertyName,
-        double fallback,
-        double minimum,
-        double maximum
-    )
-    {
-        return
-            source?[propertyName] is JsonValue value
-            && value.TryGetValue<double>(out double result)
-            && double.IsFinite(result)
-            ? Math.Clamp(result, minimum, maximum)
-            : fallback;
     }
 }
 

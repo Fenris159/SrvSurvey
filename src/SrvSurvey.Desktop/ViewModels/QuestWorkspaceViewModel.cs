@@ -1,23 +1,22 @@
 using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Quests;
 using SrvSurvey.Desktop.Configuration;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class QuestWorkspaceViewModel : INotifyPropertyChanged, IDisposable
+public sealed class QuestWorkspaceViewModel : WorkspaceObservable, IDisposable
 {
     private readonly QuestRuntimeCoordinator coordinator;
     private readonly QuestSettingsStore settingsStore;
-    private readonly AsyncCommand refreshCommand;
-    private readonly AsyncCommand toggleEnabledCommand;
-    private readonly AsyncCommand pauseQuestCommand;
-    private readonly AsyncCommand removeQuestCommand;
-    private readonly AsyncCommand activateQuestCommand;
-    private readonly AsyncCommand resumeQuestCommand;
-    private readonly AsyncParameterCommand<QuestMessageRowViewModel> openMessageCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand toggleEnabledCommand;
+    private readonly WorkspaceAsyncCommand pauseQuestCommand;
+    private readonly WorkspaceAsyncCommand removeQuestCommand;
+    private readonly WorkspaceAsyncCommand activateQuestCommand;
+    private readonly WorkspaceAsyncCommand resumeQuestCommand;
+    private readonly WorkspaceAsyncParameterCommand<QuestMessageRowViewModel> openMessageCommand;
     private bool isEnabled;
     private bool isBusy;
     private string statusMessage;
@@ -41,28 +40,33 @@ public sealed class QuestWorkspaceViewModel : INotifyPropertyChanged, IDisposabl
         Developer.RuntimeChanged += Developer_RuntimeChanged;
         isEnabled = settingsStore.LoadEnabled();
         statusMessage = isEnabled ? "Waiting for the commander journal session." : "Quests are disabled.";
-        refreshCommand = new AsyncCommand(RefreshAsync, () => !IsBusy);
-        toggleEnabledCommand = new AsyncCommand(ToggleEnabledAsync, () => !IsBusy);
-        pauseQuestCommand = new AsyncCommand(
+        refreshCommand = new WorkspaceAsyncCommand(RefreshAsync, () => !IsBusy, preventReentrancy: false);
+        toggleEnabledCommand = new WorkspaceAsyncCommand(ToggleEnabledAsync, () => !IsBusy, preventReentrancy: false);
+        pauseQuestCommand = new WorkspaceAsyncCommand(
             PauseSelectedQuestAsync,
-            () => !IsBusy && SelectedQuest is { IsDevelopment: false }
+            () => !IsBusy && SelectedQuest is { IsDevelopment: false },
+            preventReentrancy: false
         );
-        removeQuestCommand = new AsyncCommand(RemoveSelectedQuestAsync, () => !IsBusy && SelectedQuest is not null);
-        activateQuestCommand = new AsyncCommand(
+        removeQuestCommand = new WorkspaceAsyncCommand(
+            RemoveSelectedQuestAsync,
+            () => !IsBusy && SelectedQuest is not null,
+            preventReentrancy: false
+        );
+        activateQuestCommand = new WorkspaceAsyncCommand(
             ActivateSelectedQuestAsync,
-            () => !IsBusy && SelectedCatalogQuest is not null
+            () => !IsBusy && SelectedCatalogQuest is not null,
+            preventReentrancy: false
         );
-        resumeQuestCommand = new AsyncCommand(
+        resumeQuestCommand = new WorkspaceAsyncCommand(
             ResumeSelectedQuestAsync,
-            () => !IsBusy && SelectedHistoryQuest?.State == RavenQuestState.paused
+            () => !IsBusy && SelectedHistoryQuest?.State == RavenQuestState.paused,
+            preventReentrancy: false
         );
-        openMessageCommand = new AsyncParameterCommand<QuestMessageRowViewModel>(
+        openMessageCommand = new WorkspaceAsyncParameterCommand<QuestMessageRowViewModel>(
             OpenMessageAsync,
             message => !IsBusy && message is not null
         );
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public QuestDeveloperViewModel Developer { get; }
 
@@ -174,9 +178,10 @@ public sealed class QuestWorkspaceViewModel : INotifyPropertyChanged, IDisposabl
                         ?.Actions.Select(action => new QuestMessageActionViewModel(
                             action.Key,
                             action.Value,
-                            new AsyncCommand(
+                            new WorkspaceAsyncCommand(
                                 () => ReplyToMessageAsync(action.Key),
-                                () => !IsBusy && SelectedMessage is { Replied: null }
+                                () => !IsBusy && SelectedMessage is { Replied: null },
+                                preventReentrancy: false
                             )
                         ))
                         .ToArray()
@@ -525,13 +530,13 @@ public sealed class QuestWorkspaceViewModel : INotifyPropertyChanged, IDisposabl
 
     private void RaiseCommandStates()
     {
-        refreshCommand.RaiseCanExecuteChanged();
-        toggleEnabledCommand.RaiseCanExecuteChanged();
-        pauseQuestCommand.RaiseCanExecuteChanged();
-        removeQuestCommand.RaiseCanExecuteChanged();
-        activateQuestCommand.RaiseCanExecuteChanged();
-        resumeQuestCommand.RaiseCanExecuteChanged();
-        openMessageCommand.RaiseCanExecuteChanged();
+        refreshCommand.Refresh();
+        toggleEnabledCommand.Refresh();
+        pauseQuestCommand.Refresh();
+        removeQuestCommand.Refresh();
+        activateQuestCommand.Refresh();
+        resumeQuestCommand.Refresh();
+        openMessageCommand.Refresh();
     }
 
     private static bool SameQuest(RavenQuestReference left, RavenQuestReference right)
@@ -543,65 +548,6 @@ public sealed class QuestWorkspaceViewModel : INotifyPropertyChanged, IDisposabl
     private static bool IsRecoverable(Exception exception)
     {
         return exception is not OperationCanceledException;
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private sealed class AsyncParameterCommand<T>(Func<T?, Task> execute, Func<T?, bool> canExecute) : ICommand
-        where T : class
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute(parameter as T);
-
-        public async void Execute(object? parameter)
-        {
-            var value = parameter as T;
-            if (canExecute(value))
-            {
-                await execute(value);
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }
 

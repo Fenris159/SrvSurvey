@@ -27,15 +27,15 @@ public sealed class FleetCarrierWorkspaceViewModel : WorkspaceObservable, IDispo
     {
         this.profile = profile;
         this.colonization = colonization;
-        selectPersonalCommand = new RelayCommand(() => SelectedTab = FleetCarrierWorkspaceTab.Personal);
-        selectSquadronCommand = new RelayCommand(() => SelectedTab = FleetCarrierWorkspaceTab.Squadron);
-        selectLinkedCommand = new RelayCommand(() => SelectedTab = FleetCarrierWorkspaceTab.Linked);
-        var refresh = new AsyncCommand(
+        selectPersonalCommand = new WorkspaceCommand(() => SelectedTab = FleetCarrierWorkspaceTab.Personal);
+        selectSquadronCommand = new WorkspaceCommand(() => SelectedTab = FleetCarrierWorkspaceTab.Squadron);
+        selectLinkedCommand = new WorkspaceCommand(() => SelectedTab = FleetCarrierWorkspaceTab.Linked);
+        var refresh = new WorkspaceAsyncCommand(
             RefreshLinkedCarriersAsync,
             () => colonization.IsEnabled && !colonization.IsBusy && colonization.CommanderName is not null
         );
         refreshLinkedCommand = refresh;
-        raiseRefreshCanExecute = refresh.RaiseCanExecuteChanged;
+        raiseRefreshCanExecute = refresh.Refresh;
         colonization.PropertyChanged += OnChanged;
         profile.PropertyChanged += OnProfileChanged;
         ApplyCarrierWorkspaceKind();
@@ -246,54 +246,4 @@ public enum FleetCarrierWorkspaceTab
     Personal,
     Squadron,
     Linked,
-}
-
-file sealed class RelayCommand(Action execute) : ICommand
-{
-    public event EventHandler? CanExecuteChanged
-    {
-        add
-        {
-            // Always executable.
-        }
-        remove
-        {
-            // Always executable.
-        }
-    }
-
-    public bool CanExecute(object? parameter) => true;
-
-    public void Execute(object? parameter) => execute();
-}
-
-file sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-{
-    private bool isRunning;
-
-    public event EventHandler? CanExecuteChanged;
-
-    public bool CanExecute(object? parameter) => !isRunning && canExecute();
-
-    public async void Execute(object? parameter)
-    {
-        if (!CanExecute(parameter))
-        {
-            return;
-        }
-
-        isRunning = true;
-        RaiseCanExecuteChanged();
-        try
-        {
-            await execute().ConfigureAwait(true);
-        }
-        finally
-        {
-            isRunning = false;
-            RaiseCanExecuteChanged();
-        }
-    }
-
-    public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 }

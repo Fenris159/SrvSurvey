@@ -11,42 +11,30 @@ public sealed class JumpInfoSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public JumpInfoPreferences Load()
-    {
-        JsonObject root = documentStore.Load();
-        var jumpInfo = root["JumpInfo"] as JsonObject;
-        JumpInfoPreferences defaults = JumpInfoPreferences.Default;
-        return new JumpInfoPreferences(
-            GetBoolean(jumpInfo, "AutoShow", defaults.AutoShow),
-            GetBoolean(jumpInfo, "Minimal", defaults.Minimal),
-            GetBoolean(jumpInfo, "ShowWhenNextHopSelected", defaults.ShowWhenNextHopSelected),
-            GetBoolean(jumpInfo, "UseSpanshLastUpdated", defaults.UseSpanshLastUpdated)
-        );
-    }
+    public JumpInfoPreferences Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? jumpInfo = UiSettingsJson.GetSection(root, "JumpInfo");
+            JumpInfoPreferences defaults = JumpInfoPreferences.Default;
+            return new JumpInfoPreferences(
+                UiSettingsJson.GetBool(jumpInfo, "AutoShow", defaults.AutoShow),
+                UiSettingsJson.GetBool(jumpInfo, "Minimal", defaults.Minimal),
+                UiSettingsJson.GetBool(jumpInfo, "ShowWhenNextHopSelected", defaults.ShowWhenNextHopSelected),
+                UiSettingsJson.GetBool(jumpInfo, "UseSpanshLastUpdated", defaults.UseSpanshLastUpdated)
+            );
+        });
 
     public void Save(JumpInfoPreferences preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            var jumpInfo = root["JumpInfo"] as JsonObject;
-            if (jumpInfo is null)
-            {
-                jumpInfo = [];
-                root["JumpInfo"] = jumpInfo;
-            }
-
-            root["Version"] = 1;
+            JsonObject jumpInfo = UiSettingsJson.GetOrCreateVersionedSection(root, "JumpInfo");
             jumpInfo["AutoShow"] = preferences.AutoShow;
             jumpInfo["Minimal"] = preferences.Minimal;
             jumpInfo["ShowWhenNextHopSelected"] = preferences.ShowWhenNextHopSelected;
             jumpInfo["UseSpanshLastUpdated"] = preferences.UseSpanshLastUpdated;
         });
-    }
-
-    private static bool GetBoolean(JsonObject? source, string propertyName, bool fallback)
-    {
-        return source?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result) ? result : fallback;
     }
 }
 

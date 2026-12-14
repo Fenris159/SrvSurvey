@@ -15,12 +15,14 @@ public sealed class GreenGasGiantClient : IGreenGasGiantClient
 
     public static Uri DefaultServiceUri { get; } = new("https://ravencolonial.net/");
 
+    private static readonly HttpClient SharedHttpClient = new();
+
     private readonly HttpClient httpClient;
     private readonly Uri serviceUri;
 
     public GreenGasGiantClient(HttpClient? httpClient = null, Uri? serviceUri = null)
     {
-        this.httpClient = httpClient ?? new HttpClient();
+        this.httpClient = httpClient ?? SharedHttpClient;
         this.serviceUri = new Uri(EnsureTrailingSlash(serviceUri ?? DefaultServiceUri), "api/ggg/create");
     }
 

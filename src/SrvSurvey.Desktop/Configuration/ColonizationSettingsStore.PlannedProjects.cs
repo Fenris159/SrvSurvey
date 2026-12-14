@@ -8,23 +8,24 @@ public sealed partial class ColonizationSettingsStore
 {
     private readonly UiSettingsDocumentStore planningDocumentStore;
 
-    internal IReadOnlyList<ColonizationSystemRecord> LoadPlannedSystems(string commander)
-    {
-        try
+    internal IReadOnlyList<ColonizationSystemRecord> LoadPlannedSystems(string commander) =>
+        planningDocumentStore.Read<IReadOnlyList<ColonizationSystemRecord>>(root =>
         {
-            return planningDocumentStore
-                    .Load()[commander.ToUpperInvariant()]
-                    ?.Deserialize<ColonizationSystemRecord[]>()
-                    ?.OfType<ColonizationSystemRecord>()
-                    .Where(system => !string.IsNullOrWhiteSpace(system.Name) && system.Sites is not null)
-                    .ToArray()
-                ?? [];
-        }
-        catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException)
-        {
-            return [];
-        }
-    }
+            try
+            {
+                return root[commander.ToUpperInvariant()]
+                        ?.Deserialize<ColonizationSystemRecord[]>()
+                        ?.OfType<ColonizationSystemRecord>()
+                        .Where(system => !string.IsNullOrWhiteSpace(system.Name) && system.Sites is not null)
+                        .ToArray()
+                    ?? [];
+            }
+            catch (Exception exception)
+                when (exception is JsonException or InvalidOperationException or FormatException)
+            {
+                return [];
+            }
+        });
 
     internal void SavePlannedSystems(string commander, IEnumerable<ColonizationSystemRecord> systems)
     {
@@ -33,39 +34,29 @@ public sealed partial class ColonizationSettingsStore
         );
     }
 
-    internal IReadOnlyList<string> LoadHiddenPlannedProjects(string commander)
-    {
-        JsonObject root = documentStore.Load();
-        return
-            root[ColonizationSectionKey] is JsonObject section
-            && section["HiddenPlannedProjects"] is JsonObject choices
-            && choices[commander.ToUpperInvariant()] is JsonArray ids
-            ? ids.OfType<JsonValue>()
-                .Select(value => value.TryGetValue<string>(out string? id) ? id : null)
-                .OfType<string>()
-                .Where(id => !string.IsNullOrWhiteSpace(id))
-                .ToArray()
-            : [];
-    }
+    internal IReadOnlyList<string> LoadHiddenPlannedProjects(string commander) =>
+        documentStore.Read<IReadOnlyList<string>>(root =>
+            UiSettingsJson
+                .GetSection(UiSettingsJson.GetSection(root, ColonizationSectionKey), "HiddenPlannedProjects")
+                ?[commander.ToUpperInvariant()]
+                is JsonArray ids
+                ? ids.OfType<JsonValue>()
+                    .Select(value => value.TryGetValue<string>(out string? id) ? id : null)
+                    .OfType<string>()
+                    .Where(id => !string.IsNullOrWhiteSpace(id))
+                    .ToArray()
+                : []
+        );
 
     internal void SaveHiddenPlannedProjects(string commander, IEnumerable<string> ids)
     {
         documentStore.Update(root =>
         {
-            if (root[ColonizationSectionKey] is not JsonObject section)
-            {
-                section = [];
-                root[ColonizationSectionKey] = section;
-            }
-            if (section["HiddenPlannedProjects"] is not JsonObject choices)
-            {
-                choices = [];
-                section["HiddenPlannedProjects"] = choices;
-            }
+            JsonObject section = UiSettingsJson.GetOrCreateVersionedSection(root, ColonizationSectionKey);
+            JsonObject choices = UiSettingsJson.GetOrCreateSection(section, "HiddenPlannedProjects");
             choices[commander.ToUpperInvariant()] = new JsonArray(
                 ids.Select(id => (JsonNode?)JsonValue.Create(id)).ToArray()
             );
-            root[VersionKey] = 1;
         });
     }
 }

@@ -1,9 +1,8 @@
-using System.ComponentModel;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
-public sealed class MiningActivityOverlayCoordinator : IDisposable
+public sealed class MiningActivityOverlayCoordinator : PassiveOverlayCoordinatorBase
 {
     private readonly MiningWorkspaceViewModel workspace;
     private readonly HostedOverlayWindow notifications,
@@ -11,13 +10,7 @@ public sealed class MiningActivityOverlayCoordinator : IDisposable
         firegroups,
         sessionOverview,
         missions;
-    private readonly MiningActivityOverlayViewModel notificationModel,
-        firegroupModel;
-    private readonly MiningCargoOverlayViewModel cargoModel;
     private readonly FiregroupsWorkspaceViewModel firegroupsWorkspace;
-    private bool suppressed;
-    private readonly MiningSessionOverlayViewModel sessionModel;
-    private readonly MiningMissionsOverlayViewModel missionsModel;
 
     public MiningActivityOverlayCoordinator(
         MiningWorkspaceViewModel workspace,
@@ -27,94 +20,75 @@ public sealed class MiningActivityOverlayCoordinator : IDisposable
     {
         this.workspace = workspace;
         this.firegroupsWorkspace = firegroupsWorkspace;
-        missionsModel = new(workspace);
-        missions = session.HostPassiveWindow(
+        var missionsModel = new MiningMissionsOverlayViewModel(workspace);
+        missions = HostWindow(
+            session,
             new PassiveOverlayWindowDefinition(
                 "PlotMiningMissions",
                 _ => new MiningMissionsOverlayWindow(missionsModel),
                 (bounds, size) => OverlayWindowPlacement.TopRight(bounds, size, 8)
             )
         );
-        sessionModel = new(workspace);
-        sessionOverview = session.HostPassiveWindow(
+        var sessionModel = new MiningSessionOverlayViewModel(workspace);
+        sessionOverview = HostWindow(
+            session,
             new PassiveOverlayWindowDefinition(
                 "PlotMiningSession",
                 _ => new MiningSessionOverlayWindow(sessionModel),
                 (bounds, size) => OverlayWindowPlacement.MiddleRight(bounds, size)
             )
         );
-        notificationModel = new(workspace, false);
-        cargoModel = new(workspace);
-        firegroupModel = new(null, true, firegroupsWorkspace);
-        notifications = session.HostPassiveWindow(
+        var notificationModel = new MiningActivityOverlayViewModel(workspace, false);
+        var cargoModel = new MiningCargoOverlayViewModel(workspace);
+        var firegroupModel = new MiningActivityOverlayViewModel(null, true, firegroupsWorkspace);
+        notifications = HostWindow(
+            session,
             new PassiveOverlayWindowDefinition(
                 "PlotMiningNotifications",
                 _ => new MiningActivityOverlayWindow(notificationModel),
                 (bounds, size) => OverlayWindowPlacement.TopCenter(bounds, size)
             )
         );
-        cargo = session.HostPassiveWindow(
+        cargo = HostWindow(
+            session,
             new PassiveOverlayWindowDefinition(
                 "PlotMiningCargo",
                 _ => new MiningCargoOverlayWindow(cargoModel),
                 (bounds, size) => OverlayWindowPlacement.TopRight(bounds, size)
             )
         );
-        firegroups = session.HostPassiveWindow(
+        firegroups = HostWindow(
+            session,
             new PassiveOverlayWindowDefinition(
                 "PlotMiningFiregroups",
                 _ => new MiningActivityOverlayWindow(firegroupModel),
                 (bounds, size) => OverlayWindowPlacement.BottomRight(bounds, size)
             )
         );
-        workspace.PropertyChanged += OnChanged;
-        firegroupsWorkspace.PropertyChanged += OnChanged;
-        Synchronize();
+        RegisterCleanup(missionsModel.Dispose);
+        RegisterCleanup(sessionModel.Dispose);
+        RegisterCleanup(notificationModel.Dispose);
+        RegisterCleanup(cargoModel.Dispose);
+        RegisterCleanup(firegroupModel.Dispose);
+        ObserveProperties(
+            workspace,
+            static name =>
+                name
+                    is nameof(MiningWorkspaceViewModel.ShouldShowNotifications)
+                        or nameof(MiningWorkspaceViewModel.ShouldShowCargo)
+                        or nameof(MiningWorkspaceViewModel.ShouldShowSession)
+                        or nameof(MiningWorkspaceViewModel.ShouldShowMissions)
+        );
+        ObserveProperty(firegroupsWorkspace, nameof(FiregroupsWorkspaceViewModel.ShouldShow));
+        SynchronizeIntent();
     }
 
-    public void SetSuppressed(bool value)
+    protected override void SynchronizeIntentCore()
     {
-        suppressed = value;
-        Synchronize();
-    }
-
-    private void OnChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (
-            e.PropertyName
-            is nameof(MiningWorkspaceViewModel.ShouldShowNotifications)
-                or nameof(MiningWorkspaceViewModel.ShouldShowCargo)
-                or nameof(MiningWorkspaceViewModel.ShouldShowSession)
-                or nameof(MiningWorkspaceViewModel.ShouldShowMissions)
-                or nameof(FiregroupsWorkspaceViewModel.ShouldShow)
-        )
-        {
-            Synchronize();
-        }
-    }
-
-    private void Synchronize()
-    {
-        notifications.Reconcile(!suppressed && workspace.ShouldShowNotifications);
-        missions.Reconcile(!suppressed && workspace.ShouldShowMissions);
-        sessionOverview.Reconcile(!suppressed && workspace.ShouldShowSession);
-        cargo.Reconcile(!suppressed && workspace.ShouldShowCargo);
-        firegroups.Reconcile(!suppressed && firegroupsWorkspace.ShouldShow);
-    }
-
-    public void Dispose()
-    {
-        workspace.PropertyChanged -= OnChanged;
-        firegroupsWorkspace.PropertyChanged -= OnChanged;
-        notifications.Dispose();
-        missions.Dispose();
-        missionsModel.Dispose();
-        sessionOverview.Dispose();
-        sessionModel.Dispose();
-        cargo.Dispose();
-        firegroups.Dispose();
-        notificationModel.Dispose();
-        cargoModel.Dispose();
-        firegroupModel.Dispose();
+        notifications.Reconcile(!IsSuppressed && workspace.ShouldShowNotifications);
+        missions.Reconcile(!IsSuppressed && workspace.ShouldShowMissions);
+        sessionOverview.Reconcile(!IsSuppressed && workspace.ShouldShowSession);
+        cargo.Reconcile(!IsSuppressed && workspace.ShouldShowCargo);
+        firegroups.Reconcile(!IsSuppressed && firegroupsWorkspace.ShouldShow);
     }
 }

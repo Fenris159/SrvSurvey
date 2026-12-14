@@ -7,6 +7,70 @@ namespace SrvSurvey.Core.Exploration.History;
 public sealed partial class ExplorationHistoryCatalog
 {
     private const string CommitSql = "COMMIT;";
+    private volatile CleanObserveState? cleanObserveState;
+
+    private readonly record struct CatalogFileStamp(
+        bool DbExists,
+        long DbLength,
+        long DbModifiedTicks,
+        bool WalExists,
+        long WalLength,
+        long WalModifiedTicks
+    );
+
+    private sealed record CleanObserveState(
+        CatalogFileStamp Stamp,
+        string? LatestSourceName,
+        ExplorationHistorySummary Summary,
+        bool HasSkippedTail = false
+    );
+
+    internal static bool IsRelevantEvent(string? eventName) =>
+        eventName
+            is "Fileheader"
+                or "Commander"
+                or "LoadGame"
+                or "Location"
+                or "FSDJump"
+                or "CarrierJump"
+                or "Docked"
+                or "Scan"
+                or "SAAScanComplete"
+                or "SellExplorationData"
+                or "MultiSellExplorationData"
+                or "Died"
+                or "Resurrect"
+                or "FSSBodySignals"
+                or "SAASignalsFound"
+                or "Touchdown"
+                or "CodexEntry"
+                or "FSSSignalDiscovered";
+
+    private CatalogFileStamp CaptureCatalogFileStamp()
+    {
+        var db = new FileInfo(FilePath);
+        var wal = new FileInfo(FilePath + "-wal");
+        return new CatalogFileStamp(
+            db.Exists,
+            db.Exists ? db.Length : 0,
+            db.Exists ? db.LastWriteTimeUtc.Ticks : 0,
+            wal.Exists,
+            wal.Exists ? wal.Length : 0,
+            wal.Exists ? wal.LastWriteTimeUtc.Ticks : 0
+        );
+    }
+
+    private void UpdateCleanObserveState(
+        bool canCacheObserve,
+        string? latestSourceName,
+        ExplorationHistorySummary summary,
+        bool hasSkippedTail = false
+    )
+    {
+        cleanObserveState = canCacheObserve
+            ? new CleanObserveState(CaptureCatalogFileStamp(), latestSourceName, summary, hasSkippedTail)
+            : null;
+    }
 
     private ExplorationHistorySummary Synchronize(
         IReadOnlyList<string> directories,
@@ -16,8 +80,7 @@ public sealed partial class ExplorationHistoryCatalog
     {
         ArgumentNullException.ThrowIfNull(directories);
         return IndexSources(
-            (baselineOffsets, includeFullBaseline, observer) =>
-                DiscoverSources(directories, token, progress, baselineOffsets, includeFullBaseline, observer),
+            options => DiscoverSources(directories, options, token),
             directories,
             progress,
             fullBackfill: true,
@@ -26,7 +89,7 @@ public sealed partial class ExplorationHistoryCatalog
     }
 
     private ExplorationHistorySummary IndexSources(
-        Func<IReadOnlyDictionary<string, long>, bool, DiscoveryObserver, JournalSource[]> discover,
+        Func<DiscoveryOptions, JournalSource[]> discover,
         IReadOnlyList<string> directories,
         IProgress<ExplorationHistoryProgress>? progress,
         bool fullBackfill,
@@ -57,10 +120,12 @@ public sealed partial class ExplorationHistoryCatalog
             {
                 ExplorationHistorySummary paused = ReadSummary(connection);
                 Execute(connection, CommitSql);
+                cleanObserveState = null;
                 return paused;
             }
-            Dictionary<string, long> baselineOffsets = ReadSourceOffsets(connection);
+            Dictionary<string, PersistedSource> persistedSources = ReadPersistedSources(connection);
             bool expectRebuild = ExpectFullBaseline(connection, confirmation || confirmRecovery);
+            bool hasPendingRecovery = HasPendingRecovery(connection, required, confirmation);
             Action<JournalSource> recordObserved = source =>
                 RecordObservedSource(observedSources, conflictingCopies, source);
             var discoveryObserver = new DiscoveryObserver(
@@ -69,25 +134,32 @@ public sealed partial class ExplorationHistoryCatalog
                 (existing, conflicting) =>
                     RecordConflict(observedSources, provisionalDiscovery, conflictingCopies, existing, conflicting)
             );
-            sources = DiscoverSafely(connection, () => discover(baselineOffsets, expectRebuild, discoveryObserver));
+            var initialOptions = new DiscoveryOptions(
+                persistedSources,
+                expectRebuild,
+                AllowUnchangedFastPath: !expectRebuild && !hasPendingRecovery,
+                progress,
+                discoveryObserver
+            );
+            sources = DiscoverSafely(connection, () => discover(initialOptions));
             bool discoveredAll = fullBackfill;
-            captured = CreateDeferredJournals(connection, sources, rebuild: false);
-            if (HasPendingRecovery(connection, required, confirmation))
+            captured = CreateDeferredJournals(connection, sources, rebuild: false, persistedSources);
+            if (hasPendingRecovery)
             {
                 if (!discoveredAll)
                 {
                     TryCaptureDeferredHashes(connection, captured, sources, required, allowDiskHashing: true, token);
                     sources = DiscoverSources(
                         directories,
-                        token,
-                        progress,
-                        baselineOffsets,
-                        expectRebuild,
-                        discoveryObserver
+                        initialOptions with
+                        {
+                            AllowUnchangedFastPath = false,
+                        },
+                        token
                     );
                     discoveredAll = true;
                     captured = captured
-                        .Concat(CreateDeferredJournals(connection, sources, rebuild: false))
+                        .Concat(CreateDeferredJournals(connection, sources, rebuild: false, persistedSources))
                         .Distinct()
                         .ToArray();
                 }
@@ -101,7 +173,7 @@ public sealed partial class ExplorationHistoryCatalog
                 );
                 fullBackfill |= previouslyComplete;
             }
-            bool rebuild = ShouldRebuild(connection, sources, confirmation, token);
+            bool rebuild = ShouldRebuild(connection, sources, confirmation, persistedSources, token);
             if (rebuild)
             {
                 captured = captured.Select(item => item with { CheckpointContext = null }).ToArray();
@@ -110,19 +182,24 @@ public sealed partial class ExplorationHistoryCatalog
                     TryCaptureDeferredHashes(connection, captured, sources, required, allowDiskHashing: true, token);
                     sources = DiscoverSources(
                         directories,
-                        token,
-                        progress,
-                        baselineOffsets,
-                        includeFullBaseline: true,
-                        observer: discoveryObserver
+                        initialOptions with
+                        {
+                            IncludeFullBaseline = true,
+                            AllowUnchangedFastPath = false,
+                        },
+                        token
                     );
                     captured = captured
                         .Concat(
-                            CreateDeferredJournals(connection, sources, rebuild: false)
+                            CreateDeferredJournals(connection, sources, rebuild: false, persistedSources)
                                 .Select(item => item with { CheckpointContext = null })
                         )
                         .Distinct()
                         .ToArray();
+                }
+                else
+                {
+                    sources = MaterializeUnchangedSourcesForRebuild(sources, persistedSources, recordObserved, token);
                 }
                 ValidateRebuildSources(connection, sources);
                 (sources, captured) = RefreshUnexpectedRebuildIfNeeded(
@@ -131,7 +208,7 @@ public sealed partial class ExplorationHistoryCatalog
                     captured,
                     new RebuildRefreshState(
                         required,
-                        baselineOffsets,
+                        persistedSources,
                         expectRebuild,
                         recordObserved,
                         validatedRefreshes.Add,
@@ -141,7 +218,10 @@ public sealed partial class ExplorationHistoryCatalog
                 );
             }
             captured = ReuseVerifiedHashes(
-                captured.Concat(CreateDeferredJournals(connection, sources, rebuild)).Distinct().ToArray(),
+                captured
+                    .Concat(CreateDeferredJournals(connection, sources, rebuild, persistedSources))
+                    .Distinct()
+                    .ToArray(),
                 required
             );
             sources = EnsureSourceBaselines(sources, captured, token);
@@ -157,12 +237,16 @@ public sealed partial class ExplorationHistoryCatalog
                 ("@discovery", PendingDiscoveryKey)
             );
             MarkCompleteIfEligible(connection, fullBackfill, rebuild, previouslyComplete);
+            bool canCacheObserve = HasCompleteSourceIndex(connection);
+            string? latestSourceName = LatestSourceOrder(connection).Name;
             ExplorationHistorySummary result = ReadSummary(connection);
             Execute(connection, CommitSql);
+            UpdateCleanObserveState(canCacheObserve, latestSourceName, result);
             return result;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
+            cleanObserveState = null;
             PersistCanceledReplay(
                 connection,
                 new CancelCleanupState(
@@ -180,6 +264,7 @@ public sealed partial class ExplorationHistoryCatalog
         }
         catch (Exception failure)
         {
+            cleanObserveState = null;
             PersistFailedReplay(
                 connection,
                 new FailureCleanupState(failure, validatedRefreshes, confirmationObligation),
@@ -190,6 +275,32 @@ public sealed partial class ExplorationHistoryCatalog
             );
             throw;
         }
+    }
+
+    private static JournalSource[] MaterializeUnchangedSourcesForRebuild(
+        JournalSource[] sources,
+        IReadOnlyDictionary<string, PersistedSource> persistedSources,
+        Action<JournalSource> recordObserved,
+        CancellationToken token
+    )
+    {
+        if (!sources.Any(source => source.IsUnchangedFromCatalog))
+        {
+            return sources;
+        }
+        var options = new DiscoveryOptions(persistedSources, IncludeFullBaseline: true, AllowUnchangedFastPath: false);
+        JournalSource[] materialized = sources.ToArray();
+        for (int index = 0; index < materialized.Length; index++)
+        {
+            JournalSource source = materialized[index];
+            if (!source.IsUnchangedFromCatalog || !SameSourceVersion(source))
+            {
+                continue;
+            }
+            persistedSources.TryGetValue(source.Name, out PersistedSource? persisted);
+            materialized[index] = ReadJournalSource(source.Path, options, recordObserved, persisted, token);
+        }
+        return materialized;
     }
 
     private static void MarkCompleteIfEligible(
@@ -333,23 +444,12 @@ public sealed partial class ExplorationHistoryCatalog
         SqliteConnection connection,
         JournalSource[] sources,
         bool confirmation,
+        IReadOnlyDictionary<string, PersistedSource> persistedSources,
         CancellationToken token
     ) =>
         confirmation
         || ReadMetadata(connection, ValuationVersionKey) != CurrentValuationVersion
-        || NeedsRebuild(connection, sources, token);
-
-    private static Dictionary<string, long> ReadSourceOffsets(SqliteConnection connection)
-    {
-        var offsets = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-        using SqliteCommand command = Command(connection, "SELECT name,next_offset FROM sources;");
-        using SqliteDataReader reader = command.ExecuteReader();
-        while (reader.Read())
-        {
-            offsets[reader.GetString(0)] = reader.GetInt64(1);
-        }
-        return offsets;
-    }
+        || NeedsRebuild(sources, persistedSources, token);
 
     private static DeferredJournal[] ReuseVerifiedHashes(DeferredJournal[] entries, DeferredJournal[] verified)
     {
@@ -651,37 +751,48 @@ public sealed partial class ExplorationHistoryCatalog
         {
             Rebuild(connection, sources);
         }
+        var replayedRanges = new Dictionary<string, (long Start, long End, string Hash)>(
+            StringComparer.OrdinalIgnoreCase
+        );
         int processed = 0;
         foreach (JournalSource source in sources)
         {
             token.ThrowIfCancellationRequested();
-            IndexSource(connection, source, ReadSource(connection, source), token);
+            if (rebuild || !source.IsUnchangedFromCatalog)
+            {
+                IndexSource(connection, source, ReadSource(connection, source), replayedRanges, token);
+            }
             progress?.Report(new ExplorationHistoryProgress(++processed, sources.Length, source.Name));
         }
         token.ThrowIfCancellationRequested();
-        VerifyDeferredProgress(connection, required, sources, token);
+        VerifyDeferredProgress(connection, required, sources, replayedRanges, token);
         VerifySurveyCheckpoints(
             connection,
-            sources.Select(source => new SurveySource(source.Name, source.Path, source.Length)).ToArray(),
+            sources
+                .Select(source => new SurveySource(
+                    source.Name,
+                    source.Path,
+                    source.Length,
+                    SkipIfValid: !rebuild && source.IsUnchangedFromCatalog
+                ))
+                .ToArray(),
             canReanchor: true,
             token
         );
     }
 
-    private static bool NeedsRebuild(SqliteConnection connection, JournalSource[] sources, CancellationToken token)
+    private static bool NeedsRebuild(
+        JournalSource[] sources,
+        IReadOnlyDictionary<string, PersistedSource> persistedSources,
+        CancellationToken token
+    )
     {
-        (string? Time, string? Name) latest = LatestSourceOrder(connection);
+        (string? Time, string? Name) latest = LatestSourceOrder(persistedSources);
         foreach (JournalSource source in sources)
         {
             token.ThrowIfCancellationRequested();
-            using SqliteCommand known = Command(
-                connection,
-                "SELECT prefix_hash,next_offset,last_offset,last_hash,length,modified_ticks,path FROM sources WHERE name=@name;",
-                ("@name", source.Name)
-            );
-            using SqliteDataReader reader = known.ExecuteReader();
             bool older = IsEarlierSource(source, latest);
-            if (!reader.Read())
+            if (!persistedSources.TryGetValue(source.Name, out PersistedSource? known))
             {
                 if (older)
                 {
@@ -689,12 +800,27 @@ public sealed partial class ExplorationHistoryCatalog
                 }
                 continue;
             }
-            if (SourceChanged(reader, source, older, token))
+            if (source.IsUnchangedFromCatalog)
+            {
+                continue;
+            }
+            if (SourceChanged(known, source, older, token))
             {
                 return true;
             }
         }
         return false;
+    }
+
+    private static (string? Time, string? Name) LatestSourceOrder(
+        IReadOnlyDictionary<string, PersistedSource> persistedSources
+    )
+    {
+        PersistedSource? latest = persistedSources
+            .Values.OrderByDescending(source => source.FirstTimeRaw, StringComparer.Ordinal)
+            .ThenByDescending(source => source.Name, StringComparer.Ordinal)
+            .FirstOrDefault();
+        return latest is null ? (null, null) : (latest.FirstTimeRaw, latest.Name);
     }
 
     private static (string? Time, string? Name) LatestSourceOrder(SqliteConnection connection)
@@ -719,28 +845,21 @@ public sealed partial class ExplorationHistoryCatalog
             && (order < 0 || (order == 0 && string.CompareOrdinal(source.Name, latest.Name) < 0));
     }
 
-    private static bool SourceChanged(
-        SqliteDataReader reader,
-        JournalSource source,
-        bool older,
-        CancellationToken token
-    )
+    private static bool SourceChanged(PersistedSource known, JournalSource source, bool older, CancellationToken token)
     {
-        long next = reader.GetInt64(1);
-        long last = reader.GetInt64(2);
         if (
-            source.PrefixHash != reader.GetString(0)
-            || source.Length < next
-            || (older && source.Length > reader.GetInt64(4))
-            || (source.Length == reader.GetInt64(4) && source.ModifiedTicks != reader.GetInt64(5))
+            source.PrefixHash != known.PrefixHash
+            || source.Length < known.NextOffset
+            || (older && source.Length > known.Length)
+            || (source.Length == known.Length && source.ModifiedTicks != known.ModifiedTicks)
         )
         {
             return true;
         }
-        if (last >= 0 && reader.GetString(3) is { Length: > 0 } lastHash)
+        if (known.LastOffset >= 0 && known.LastHash.Length > 0 && !source.LastLineVerified)
         {
-            JournalLine? original = ReadLines(source.Path, last, token).FirstOrDefault();
-            if (original?.Content is not { } text || ContentHash(text) != lastHash)
+            JournalLine? original = ReadLines(source.Path, known.LastOffset, token).FirstOrDefault();
+            if (original?.Content is not { } text || ContentHash(text) != known.LastHash)
             {
                 return true;
             }
@@ -809,6 +928,7 @@ public sealed partial class ExplorationHistoryCatalog
         SqliteConnection connection,
         JournalSource source,
         SourceCheckpoint checkpoint,
+        Dictionary<string, (long Start, long End, string Hash)> replayedRanges,
         CancellationToken token
     )
     {
@@ -822,31 +942,64 @@ public sealed partial class ExplorationHistoryCatalog
             checkpoint = checkpoint with { Context = ReadContinuationContext(connection, source) };
         }
         checkpoint.Context.JournalPartNumber = source.FilePart?.Number;
-        foreach (JournalLine line in ReadLines(source.Path, checkpoint.NextOffset, token, source.Length))
+        if (checkpoint.NextOffset < source.Length)
         {
+            checkpoint = IndexNewLines(connection, source, checkpoint, replayedRanges, token);
+        }
+        SaveSource(connection, source, checkpoint);
+        SetMetadata(connection, notableKey, "1");
+    }
+
+    private SourceCheckpoint IndexNewLines(
+        SqliteConnection connection,
+        JournalSource source,
+        SourceCheckpoint checkpoint,
+        Dictionary<string, (long Start, long End, string Hash)> replayedRanges,
+        CancellationToken token
+    )
+    {
+        long startOffset = checkpoint.NextOffset;
+        using RangeHashCapture? rangeHash =
+            source.CompleteLength > startOffset ? new RangeHashCapture(source.CompleteLength) : null;
+        bool readAnyLine = false;
+        string? lastContent = null;
+        string? lastContentHash = null;
+        foreach (JournalLine line in ReadLines(source.Path, startOffset, token, source.Length, rangeHash: rangeHash))
+        {
+            string? lineHash = null;
             if (
                 line.Content is { } text
                 && JournalEventEnvelope.TryParse(text, out JournalEventEnvelope? entry, out _)
                 && entry is not null
+                && IsRelevantEvent(entry.EventName)
             )
             {
+                lineHash = ContentHash(text);
                 ApplyEntry(
                     connection,
                     checkpoint.Context,
                     entry,
-                    new OriginalReference(checkpoint.Id, line.Offset, ContentHash(text))
+                    new OriginalReference(checkpoint.Id, line.Offset, lineHash)
                 );
-                CaptureCommanderProof(checkpoint.Context, entry, source.Name, line.Offset, ContentHash(text));
+                CaptureCommanderProof(checkpoint.Context, entry, source.Name, line.Offset, lineHash);
             }
-            checkpoint = checkpoint with
-            {
-                NextOffset = line.NextOffset,
-                LastOffset = line.Offset,
-                LastHash = line.Content is { } content ? ContentHash(content) : string.Empty,
-            };
+            readAnyLine = true;
+            lastContent = line.Content;
+            lastContentHash = lineHash;
+            checkpoint = checkpoint with { NextOffset = line.NextOffset, LastOffset = line.Offset };
         }
-        SaveSource(connection, source, checkpoint);
-        SetMetadata(connection, notableKey, "1");
+        if (readAnyLine)
+        {
+            string resolvedLastHash = lastContent is not null
+                ? lastContentHash ?? ContentHash(lastContent)
+                : string.Empty;
+            checkpoint = checkpoint with { LastHash = resolvedLastHash };
+        }
+        if (rangeHash is not null && startOffset + rangeHash.HashedBytes == source.CompleteLength)
+        {
+            replayedRanges[source.Name] = (startOffset, source.CompleteLength, rangeHash.Complete());
+        }
+        return checkpoint;
     }
 
     private static SourceContext ReadContinuationContext(SqliteConnection connection, JournalSource source)
@@ -882,6 +1035,7 @@ public sealed partial class ExplorationHistoryCatalog
     {
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(directories);
+        token.ThrowIfCancellationRequested();
         // Read the appended source rather than trusting that a UI update includes its
         // Fileheader, Commander, Location, or every intervening sale and death record.
         string[] names = events
@@ -889,18 +1043,26 @@ public sealed partial class ExplorationHistoryCatalog
             .OfType<string>()
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
+        if (TryFastPathObserve(events, names, out ExplorationHistorySummary? cachedSummary))
+        {
+            return cachedSummary!;
+        }
+        if (
+            cleanObserveState is { HasSkippedTail: true, LatestSourceName: { } previousLatest }
+            && names.Length > 0
+            && !names.Contains(previousLatest, StringComparer.OrdinalIgnoreCase)
+        )
+        {
+            names = [previousLatest, .. names];
+        }
         return IndexSources(
-            (baselineOffsets, includeFullBaseline, observer) =>
+            options =>
                 names
                     .Select(name =>
                         ResolveSourceCopies(
                             directories.Select(directory => Path.Combine(directory, name)),
-                            token,
-                            baselineStartOffset: baselineOffsets.TryGetValue(name, out long knownOffset)
-                                ? knownOffset
-                                : 0,
-                            includeFullBaseline: includeFullBaseline,
-                            observer: observer
+                            options,
+                            token
                         )
                     )
                     .OfType<JournalSource>()
@@ -912,6 +1074,32 @@ public sealed partial class ExplorationHistoryCatalog
             fullBackfill: false,
             token: token
         );
+    }
+
+    private bool TryFastPathObserve(
+        IReadOnlyList<JournalEventEnvelope> events,
+        string[] names,
+        out ExplorationHistorySummary? summary
+    )
+    {
+        summary = null;
+        if (
+            events.Count == 0
+            || names.Length != 1
+            || cleanObserveState is not { LatestSourceName: { } latestSourceName } cached
+            || !string.Equals(names[0], latestSourceName, StringComparison.OrdinalIgnoreCase)
+            || events.Any(entry => IsRelevantEvent(entry.EventName))
+            || CaptureCatalogFileStamp() != cached.Stamp
+        )
+        {
+            return false;
+        }
+        if (!cached.HasSkippedTail)
+        {
+            cleanObserveState = cached with { HasSkippedTail = true };
+        }
+        summary = cached.Summary;
+        return true;
     }
 
     private static bool TrySourceIdentity(string? identity, out string name, out long offset)

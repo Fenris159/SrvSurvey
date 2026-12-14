@@ -1,33 +1,31 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Settlements;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class HumanSiteTemplateAuthoringViewModel : INotifyPropertyChanged
+public sealed class HumanSiteTemplateAuthoringViewModel : WorkspaceObservable
 {
     private HumanSiteTemplateCatalog catalog;
     private readonly HumanSiteTemplateCatalogExporter exporter;
     private readonly Action previewChanged;
-    private readonly DelegateCommand startCommand;
-    private readonly DelegateCommand beginPolygonCommand;
-    private readonly DelegateCommand addPolygonPointCommand;
-    private readonly DelegateCommand endPolygonCommand;
-    private readonly DelegateCommand cancelPolygonCommand;
-    private readonly DelegateCommand addCircleCommand;
-    private readonly DelegateCommand removePendingPathCommand;
-    private readonly DelegateCommand commitBuildingCommand;
-    private readonly DelegateCommand addNamedPointCommand;
-    private readonly DelegateCommand addDataTerminalCommand;
-    private readonly DelegateCommand addSecureDoorCommand;
-    private readonly DelegateCommand removeLastNamedPointCommand;
-    private readonly DelegateCommand removeLastDataTerminalCommand;
-    private readonly DelegateCommand removeLastSecureDoorCommand;
-    private readonly DelegateCommand removeLastBuildingCommand;
-    private readonly DelegateCommand requestDiscardCommand;
-    private readonly DelegateCommand confirmDiscardCommand;
-    private readonly DelegateCommand cancelDiscardCommand;
+    private readonly WorkspaceCommand startCommand;
+    private readonly WorkspaceCommand beginPolygonCommand;
+    private readonly WorkspaceCommand addPolygonPointCommand;
+    private readonly WorkspaceCommand endPolygonCommand;
+    private readonly WorkspaceCommand cancelPolygonCommand;
+    private readonly WorkspaceCommand addCircleCommand;
+    private readonly WorkspaceCommand removePendingPathCommand;
+    private readonly WorkspaceCommand commitBuildingCommand;
+    private readonly WorkspaceCommand addNamedPointCommand;
+    private readonly WorkspaceCommand addDataTerminalCommand;
+    private readonly WorkspaceCommand addSecureDoorCommand;
+    private readonly WorkspaceCommand removeLastNamedPointCommand;
+    private readonly WorkspaceCommand removeLastDataTerminalCommand;
+    private readonly WorkspaceCommand removeLastSecureDoorCommand;
+    private readonly WorkspaceCommand removeLastBuildingCommand;
+    private readonly WorkspaceCommand requestDiscardCommand;
+    private readonly WorkspaceCommand confirmDiscardCommand;
+    private readonly WorkspaceCommand cancelDiscardCommand;
     private HumanSiteTemplateAuthoringSession? session;
     private HumanSiteTemplate? activeTemplate;
     private HumanSiteMapPoint? currentOffset;
@@ -53,29 +51,32 @@ public sealed class HumanSiteTemplateAuthoringViewModel : INotifyPropertyChanged
         this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         this.previewChanged = previewChanged ?? throw new ArgumentNullException(nameof(previewChanged));
         this.exporter = exporter ?? new HumanSiteTemplateCatalogExporter();
-        startCommand = new DelegateCommand(Start, () => CanStart);
-        beginPolygonCommand = new DelegateCommand(
+        startCommand = new WorkspaceCommand(Start, () => CanStart);
+        beginPolygonCommand = new WorkspaceCommand(
             BeginPolygon,
             () => CanCapturePoint && session?.IsCapturingPolygon == false
         );
-        addPolygonPointCommand = new DelegateCommand(
+        addPolygonPointCommand = new WorkspaceCommand(
             AddPolygonPoint,
             () => CanCapturePoint && session?.IsCapturingPolygon == true
         );
-        endPolygonCommand = new DelegateCommand(
+        endPolygonCommand = new WorkspaceCommand(
             EndPolygon,
             () => CanCapturePoint && session?.IsCapturingPolygon == true && session.PendingPolygonPoints.Count > 0
         );
-        cancelPolygonCommand = new DelegateCommand(CancelPolygon, () => session?.IsCapturingPolygon == true && !IsBusy);
-        addCircleCommand = new DelegateCommand(
+        cancelPolygonCommand = new WorkspaceCommand(
+            CancelPolygon,
+            () => session?.IsCapturingPolygon == true && !IsBusy
+        );
+        addCircleCommand = new WorkspaceCommand(
             AddCircle,
             () => CanCapturePoint && session?.IsCapturingPolygon == false
         );
-        removePendingPathCommand = new DelegateCommand(
+        removePendingPathCommand = new WorkspaceCommand(
             RemovePendingPath,
             () => session?.HasPendingBuilding == true && !IsBusy
         );
-        commitBuildingCommand = new DelegateCommand(
+        commitBuildingCommand = new WorkspaceCommand(
             CommitBuilding,
             () =>
                 session?.HasPendingBuilding == true
@@ -83,31 +84,31 @@ public sealed class HumanSiteTemplateAuthoringViewModel : INotifyPropertyChanged
                 && !string.IsNullOrWhiteSpace(BuildingName)
                 && !IsBusy
         );
-        addNamedPointCommand = new DelegateCommand(
+        addNamedPointCommand = new WorkspaceCommand(
             AddNamedPoint,
             () => CanCapturePoint && !string.IsNullOrWhiteSpace(NamedPointName)
         );
-        addDataTerminalCommand = new DelegateCommand(AddDataTerminal, () => CanCapturePoint);
-        addSecureDoorCommand = new DelegateCommand(AddSecureDoor, () => CanCapturePoint);
-        removeLastNamedPointCommand = new DelegateCommand(
+        addDataTerminalCommand = new WorkspaceCommand(AddDataTerminal, () => CanCapturePoint);
+        addSecureDoorCommand = new WorkspaceCommand(AddSecureDoor, () => CanCapturePoint);
+        removeLastNamedPointCommand = new WorkspaceCommand(
             RemoveLastNamedPoint,
             () => session?.Template.NamedPoints.Count > 0 && !IsBusy
         );
-        removeLastDataTerminalCommand = new DelegateCommand(
+        removeLastDataTerminalCommand = new WorkspaceCommand(
             RemoveLastDataTerminal,
             () => session?.Template.DataTerminals.Count > 0 && !IsBusy
         );
-        removeLastSecureDoorCommand = new DelegateCommand(
+        removeLastSecureDoorCommand = new WorkspaceCommand(
             RemoveLastSecureDoor,
             () => session?.Template.SecureDoors.Count > 0 && !IsBusy
         );
-        removeLastBuildingCommand = new DelegateCommand(
+        removeLastBuildingCommand = new WorkspaceCommand(
             RemoveLastBuilding,
             () => session?.Template.Buildings.Count > 0 && !IsBusy
         );
-        requestDiscardCommand = new DelegateCommand(RequestDiscard, () => IsAuthoring && !IsBusy);
-        confirmDiscardCommand = new DelegateCommand(ConfirmDiscard, () => IsDiscardConfirmationPending && !IsBusy);
-        cancelDiscardCommand = new DelegateCommand(CancelDiscard, () => IsDiscardConfirmationPending && !IsBusy);
+        requestDiscardCommand = new WorkspaceCommand(RequestDiscard, () => IsAuthoring && !IsBusy);
+        confirmDiscardCommand = new WorkspaceCommand(ConfirmDiscard, () => IsDiscardConfirmationPending && !IsBusy);
+        cancelDiscardCommand = new WorkspaceCommand(CancelDiscard, () => IsDiscardConfirmationPending && !IsBusy);
         StartCommand = startCommand;
         BeginPolygonCommand = beginPolygonCommand;
         AddPolygonPointCommand = addPolygonPointCommand;
@@ -127,8 +128,6 @@ public sealed class HumanSiteTemplateAuthoringViewModel : INotifyPropertyChanged
         ConfirmDiscardCommand = confirmDiscardCommand;
         CancelDiscardCommand = cancelDiscardCommand;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public ICommand StartCommand { get; }
 
@@ -219,7 +218,7 @@ public sealed class HumanSiteTemplateAuthoringViewModel : INotifyPropertyChanged
         {
             if (SetField(ref circleRadius, Math.Clamp(value, 0.1, 10_000)))
             {
-                addCircleCommand.RaiseCanExecuteChanged();
+                addCircleCommand.Refresh();
             }
         }
     }
@@ -231,7 +230,7 @@ public sealed class HumanSiteTemplateAuthoringViewModel : INotifyPropertyChanged
         {
             if (SetField(ref buildingName, value ?? string.Empty))
             {
-                commitBuildingCommand.RaiseCanExecuteChanged();
+                commitBuildingCommand.Refresh();
             }
         }
     }
@@ -243,7 +242,7 @@ public sealed class HumanSiteTemplateAuthoringViewModel : INotifyPropertyChanged
         {
             if (SetField(ref namedPointName, value ?? string.Empty))
             {
-                addNamedPointCommand.RaiseCanExecuteChanged();
+                addNamedPointCommand.Refresh();
             }
         }
     }
@@ -586,60 +585,23 @@ public sealed class HumanSiteTemplateAuthoringViewModel : INotifyPropertyChanged
 
     private void RaiseCommandStates()
     {
-        startCommand.RaiseCanExecuteChanged();
-        beginPolygonCommand.RaiseCanExecuteChanged();
-        addPolygonPointCommand.RaiseCanExecuteChanged();
-        endPolygonCommand.RaiseCanExecuteChanged();
-        cancelPolygonCommand.RaiseCanExecuteChanged();
-        addCircleCommand.RaiseCanExecuteChanged();
-        removePendingPathCommand.RaiseCanExecuteChanged();
-        commitBuildingCommand.RaiseCanExecuteChanged();
-        addNamedPointCommand.RaiseCanExecuteChanged();
-        addDataTerminalCommand.RaiseCanExecuteChanged();
-        addSecureDoorCommand.RaiseCanExecuteChanged();
-        removeLastNamedPointCommand.RaiseCanExecuteChanged();
-        removeLastDataTerminalCommand.RaiseCanExecuteChanged();
-        removeLastSecureDoorCommand.RaiseCanExecuteChanged();
-        removeLastBuildingCommand.RaiseCanExecuteChanged();
-        requestDiscardCommand.RaiseCanExecuteChanged();
-        confirmDiscardCommand.RaiseCanExecuteChanged();
-        cancelDiscardCommand.RaiseCanExecuteChanged();
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class DelegateCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
+        startCommand.Refresh();
+        beginPolygonCommand.Refresh();
+        addPolygonPointCommand.Refresh();
+        endPolygonCommand.Refresh();
+        cancelPolygonCommand.Refresh();
+        addCircleCommand.Refresh();
+        removePendingPathCommand.Refresh();
+        commitBuildingCommand.Refresh();
+        addNamedPointCommand.Refresh();
+        addDataTerminalCommand.Refresh();
+        addSecureDoorCommand.Refresh();
+        removeLastNamedPointCommand.Refresh();
+        removeLastDataTerminalCommand.Refresh();
+        removeLastSecureDoorCommand.Refresh();
+        removeLastBuildingCommand.Refresh();
+        requestDiscardCommand.Refresh();
+        confirmDiscardCommand.Refresh();
+        cancelDiscardCommand.Refresh();
     }
 }

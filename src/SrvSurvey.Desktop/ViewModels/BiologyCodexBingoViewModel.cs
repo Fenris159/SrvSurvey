@@ -1,6 +1,4 @@
-using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Exobiology;
 using SrvSurvey.Core.Navigation;
@@ -9,7 +7,7 @@ using SrvSurvey.Core.Search;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class BiologyCodexBingoViewModel : INotifyPropertyChanged, IDisposable
+public sealed class BiologyCodexBingoViewModel : WorkspaceObservable, IDisposable
 {
     private const string Unavailable = "—";
 
@@ -39,23 +37,23 @@ public sealed class BiologyCodexBingoViewModel : INotifyPropertyChanged, IDispos
         Justification = "An in-flight refresh may release this gate after disposal cancellation."
     )]
     private readonly SemaphoreSlim refreshLock = new(1, 1);
-    private readonly AsyncCommand openWindowCommand;
-    private readonly AsyncCommand refreshCommand;
-    private readonly AsyncCommand importCanonnCommand;
-    private readonly AsyncCommand importJournalsCommand;
-    private readonly AsyncCommand requestManualCommand;
-    private readonly AsyncCommand confirmManualCommand;
-    private readonly DelegateCommand cancelManualCommand;
-    private readonly AsyncCommand copyNameCommand;
-    private readonly AsyncCommand copyEntryIdCommand;
-    private readonly AsyncCommand openCanonnResearchCommand;
-    private readonly AsyncCommand openBioforgeCommand;
-    private readonly AsyncCommand openEdAstroCommand;
-    private readonly AsyncCommand openLocationCommand;
-    private readonly AsyncCommand openCanonnChallengeCommand;
-    private readonly AsyncCommand openUndiscoveredCommand;
-    private readonly AsyncCommand findNearestCommand;
-    private readonly AsyncCommand findMissingVariantsCommand;
+    private readonly WorkspaceAsyncCommand openWindowCommand;
+    private readonly WorkspaceAsyncCommand refreshCommand;
+    private readonly WorkspaceAsyncCommand importCanonnCommand;
+    private readonly WorkspaceAsyncCommand importJournalsCommand;
+    private readonly WorkspaceAsyncCommand requestManualCommand;
+    private readonly WorkspaceAsyncCommand confirmManualCommand;
+    private readonly WorkspaceCommand cancelManualCommand;
+    private readonly WorkspaceAsyncCommand copyNameCommand;
+    private readonly WorkspaceAsyncCommand copyEntryIdCommand;
+    private readonly WorkspaceAsyncCommand openCanonnResearchCommand;
+    private readonly WorkspaceAsyncCommand openBioforgeCommand;
+    private readonly WorkspaceAsyncCommand openEdAstroCommand;
+    private readonly WorkspaceAsyncCommand openLocationCommand;
+    private readonly WorkspaceAsyncCommand openCanonnChallengeCommand;
+    private readonly WorkspaceAsyncCommand openUndiscoveredCommand;
+    private readonly WorkspaceAsyncCommand findNearestCommand;
+    private readonly WorkspaceAsyncCommand findMissingVariantsCommand;
     private CommanderCodexOptionViewModel? selectedCommander;
     private CodexBingoRegionOptionViewModel selectedRegion;
     private CodexBingoTreeNodeViewModel? selectedNode;
@@ -100,31 +98,34 @@ public sealed class BiologyCodexBingoViewModel : INotifyPropertyChanged, IDispos
         regions = CreateRegions(null);
         selectedRegion = regions[0];
 
-        openWindowCommand = new AsyncCommand(OpenWindowAsync, () => windowOpener is not null);
-        refreshCommand = new AsyncCommand(RefreshAsync, CanRunBusyAction);
-        importCanonnCommand = new AsyncCommand(ImportCanonnAsync, CanImport);
-        importJournalsCommand = new AsyncCommand(ImportJournalsAsync, CanImport);
-        requestManualCommand = new AsyncCommand(RequestManualOverrideAsync, CanRequestManualOverride);
-        confirmManualCommand = new AsyncCommand(
+        openWindowCommand = new WorkspaceAsyncCommand(OpenWindowAsync, () => windowOpener is not null);
+        refreshCommand = new WorkspaceAsyncCommand(RefreshAsync, CanRunBusyAction);
+        importCanonnCommand = new WorkspaceAsyncCommand(ImportCanonnAsync, CanImport);
+        importJournalsCommand = new WorkspaceAsyncCommand(ImportJournalsAsync, CanImport);
+        requestManualCommand = new WorkspaceAsyncCommand(RequestManualOverrideAsync, CanRequestManualOverride);
+        confirmManualCommand = new WorkspaceAsyncCommand(
             ConfirmManualOverrideAsync,
             () => IsManualConfirmationPending && !IsBusy
         );
-        cancelManualCommand = new DelegateCommand(CancelManualOverride, () => IsManualConfirmationPending && !IsBusy);
-        copyNameCommand = new AsyncCommand(CopyNameAsync, HasSelection);
-        copyEntryIdCommand = new AsyncCommand(CopyEntryIdAsync, CanUseSelectedEntry);
-        openCanonnResearchCommand = new AsyncCommand(OpenCanonnResearchAsync, CanUseSelectedEntry);
-        openBioforgeCommand = new AsyncCommand(OpenBioforgeAsync, CanOpenBioforge);
-        openEdAstroCommand = new AsyncCommand(OpenEdAstroAsync, CanOpenEdAstro);
-        openLocationCommand = new AsyncCommand(OpenLocationAsync, () => selectedLocationUri is not null && !IsBusy);
-        openCanonnChallengeCommand = new AsyncCommand(
+        cancelManualCommand = new WorkspaceCommand(CancelManualOverride, () => IsManualConfirmationPending && !IsBusy);
+        copyNameCommand = new WorkspaceAsyncCommand(CopyNameAsync, HasSelection);
+        copyEntryIdCommand = new WorkspaceAsyncCommand(CopyEntryIdAsync, CanUseSelectedEntry);
+        openCanonnResearchCommand = new WorkspaceAsyncCommand(OpenCanonnResearchAsync, CanUseSelectedEntry);
+        openBioforgeCommand = new WorkspaceAsyncCommand(OpenBioforgeAsync, CanOpenBioforge);
+        openEdAstroCommand = new WorkspaceAsyncCommand(OpenEdAstroAsync, CanOpenEdAstro);
+        openLocationCommand = new WorkspaceAsyncCommand(
+            OpenLocationAsync,
+            () => selectedLocationUri is not null && !IsBusy
+        );
+        openCanonnChallengeCommand = new WorkspaceAsyncCommand(
             () => LaunchUriAsync(WellKnownUris.CanonnChallenge, "Canonn Challenge"),
             () => uriLauncher is not null && !IsBusy
         );
-        openUndiscoveredCommand = new AsyncCommand(
+        openUndiscoveredCommand = new WorkspaceAsyncCommand(
             OpenUndiscoveredAsync,
             () => SelectedCommander is not null && uriLauncher is not null && !IsBusy
         );
-        findNearestCommand = new AsyncCommand(
+        findNearestCommand = new WorkspaceAsyncCommand(
             FindNearestAsync,
             () =>
                 SelectedNode is not null
@@ -132,11 +133,9 @@ public sealed class BiologyCodexBingoViewModel : INotifyPropertyChanged, IDispos
                 && nearestSearchHandler is not null
                 && !IsBusy
         );
-        findMissingVariantsCommand = new AsyncCommand(FindMissingVariantsAsync, CanFindMissingVariants);
+        findMissingVariantsCommand = new WorkspaceAsyncCommand(FindMissingVariantsAsync, CanFindMissingVariants);
         rootNode.ApplyProgress(CodexBingoCatalog.CalculateProgress(rootDefinition, new HashSet<long>()));
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public IReadOnlyList<CodexBingoTreeNodeViewModel> RootNodes { get; }
 
@@ -368,8 +367,8 @@ public sealed class BiologyCodexBingoViewModel : INotifyPropertyChanged, IDispos
                 return;
             }
 
-            confirmManualCommand.RaiseCanExecuteChanged();
-            cancelManualCommand.RaiseCanExecuteChanged();
+            confirmManualCommand.Refresh();
+            cancelManualCommand.Refresh();
         }
     }
 
@@ -413,7 +412,7 @@ public sealed class BiologyCodexBingoViewModel : INotifyPropertyChanged, IDispos
     public void SetWindowOpener(Func<Task<bool>>? opener)
     {
         windowOpener = opener;
-        openWindowCommand.RaiseCanExecuteChanged();
+        openWindowCommand.Refresh();
     }
 
     public void SetPlatformServices(Func<string, Task>? writer, Func<Uri, Task<bool>>? launcher)
@@ -827,7 +826,7 @@ public sealed class BiologyCodexBingoViewModel : INotifyPropertyChanged, IDispos
         DiscoveryRegion = location.Region?.Name ?? "Unknown galactic region";
         selectedLocationUri = location.SpanshUri;
         OnPropertyChanged(nameof(HasLocationLink));
-        openLocationCommand.RaiseCanExecuteChanged();
+        openLocationCommand.Refresh();
     }
 
     private CommanderCodexFirst? GetSelectedFirst()
@@ -1082,93 +1081,22 @@ public sealed class BiologyCodexBingoViewModel : INotifyPropertyChanged, IDispos
 
     private void RaiseCommands()
     {
-        refreshCommand.RaiseCanExecuteChanged();
-        importCanonnCommand.RaiseCanExecuteChanged();
-        importJournalsCommand.RaiseCanExecuteChanged();
-        requestManualCommand.RaiseCanExecuteChanged();
-        confirmManualCommand.RaiseCanExecuteChanged();
-        cancelManualCommand.RaiseCanExecuteChanged();
-        copyNameCommand.RaiseCanExecuteChanged();
-        copyEntryIdCommand.RaiseCanExecuteChanged();
-        openCanonnResearchCommand.RaiseCanExecuteChanged();
-        openBioforgeCommand.RaiseCanExecuteChanged();
-        openEdAstroCommand.RaiseCanExecuteChanged();
-        openLocationCommand.RaiseCanExecuteChanged();
-        openCanonnChallengeCommand.RaiseCanExecuteChanged();
-        openUndiscoveredCommand.RaiseCanExecuteChanged();
-        findNearestCommand.RaiseCanExecuteChanged();
-        findMissingVariantsCommand.RaiseCanExecuteChanged();
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool executing;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => !executing && canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            executing = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                executing = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private sealed class DelegateCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
+        refreshCommand.Refresh();
+        importCanonnCommand.Refresh();
+        importJournalsCommand.Refresh();
+        requestManualCommand.Refresh();
+        confirmManualCommand.Refresh();
+        cancelManualCommand.Refresh();
+        copyNameCommand.Refresh();
+        copyEntryIdCommand.Refresh();
+        openCanonnResearchCommand.Refresh();
+        openBioforgeCommand.Refresh();
+        openEdAstroCommand.Refresh();
+        openLocationCommand.Refresh();
+        openCanonnChallengeCommand.Refresh();
+        openUndiscoveredCommand.Refresh();
+        findNearestCommand.Refresh();
+        findMissingVariantsCommand.Refresh();
     }
 
     private sealed class CallbackProgress<T>(Action<T> report) : IProgress<T>
@@ -1180,7 +1108,7 @@ public sealed class BiologyCodexBingoViewModel : INotifyPropertyChanged, IDispos
     }
 }
 
-public sealed class CodexBingoTreeNodeViewModel : INotifyPropertyChanged
+public sealed class CodexBingoTreeNodeViewModel : WorkspaceObservable
 {
     private int discoveredCount;
     private int totalCount;
@@ -1192,8 +1120,6 @@ public sealed class CodexBingoTreeNodeViewModel : INotifyPropertyChanged
         isExpanded = expand;
         Children = definition.Children.Select(child => new CodexBingoTreeNodeViewModel(child)).ToArray();
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public CodexBingoNode Definition { get; }
 
@@ -1271,23 +1197,6 @@ public sealed class CodexBingoTreeNodeViewModel : INotifyPropertyChanged
         }
 
         return null;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
     }
 }
 

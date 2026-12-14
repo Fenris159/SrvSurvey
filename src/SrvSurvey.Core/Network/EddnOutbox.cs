@@ -43,10 +43,10 @@ internal sealed class EddnOutbox : IDisposable
         Justification = "The durable queue worker may release this gate after Dispose returns."
     )]
     private readonly SemaphoreSlim processing = new(1, 1);
-    private readonly System.Threading.Timer timer;
+    private System.Threading.Timer? timer;
     private readonly CancellationTokenSource shutdown = new();
-    private readonly FileSystemWatcher? sharedConsentWatcher;
-    private readonly System.Threading.Timer? sharedConsentPollTimer;
+    private FileSystemWatcher? sharedConsentWatcher;
+    private System.Threading.Timer? sharedConsentPollTimer;
     private CancellationTokenSource activityCancellation = new();
     private List<EddnQueuedMessage> pending;
     private readonly Dictionary<Guid, long> persistedBytes = [];
@@ -120,12 +120,6 @@ internal sealed class EddnOutbox : IDisposable
         this.maximumPendingMessages = maximumPendingMessages;
         this.maximumStoreBytes = maximumStoreBytes;
         pending = [];
-        timer = new System.Threading.Timer(
-            _ => triggerProcessing(),
-            null,
-            Timeout.InfiniteTimeSpan,
-            Timeout.InfiniteTimeSpan
-        );
 
         List<string> ownershipLogs = [];
         lock (sync)
@@ -133,15 +127,9 @@ internal sealed class EddnOutbox : IDisposable
             tryAcquireOwnershipLocked(ownershipLogs);
         }
 
-        sharedConsentWatcher = createSharedConsentWatcher(ownershipLogs);
-        if (sharedConsentWatcher is null)
+        lock (sharedConsentSync)
         {
-            sharedConsentPollTimer = new System.Threading.Timer(
-                _ => refreshSharedConsent(),
-                null,
-                sharedConsentPollingInterval,
-                sharedConsentPollingInterval
-            );
+            UpdateSharedConsentMonitoringLocked(ownershipLogs);
         }
 
         writeLogs(ownershipLogs);
@@ -206,6 +194,9 @@ internal sealed class EddnOutbox : IDisposable
             writeLogs(markerLogs);
             bool sharedDisabled = isSharedConsentDisabled();
             applyEnabledState(value && !sharedDisabled, discardPendingWhenDisabled || sharedDisabled);
+            List<string> monitorLogs = [];
+            UpdateSharedConsentMonitoringLocked(monitorLogs);
+            writeLogs(monitorLogs);
         }
     }
 
@@ -215,6 +206,7 @@ internal sealed class EddnOutbox : IDisposable
         string? persistenceLog = null;
         string? sharingLog = null;
         CancellationTokenSource? cancellation = null;
+        System.Threading.Timer? timerToDispose = null;
         List<string> ownershipLogs = [];
         bool canSchedule = false;
         bool acquiredOwnership = false;
@@ -240,11 +232,16 @@ internal sealed class EddnOutbox : IDisposable
                 (cancellation, persistenceLog, sharingLog) = disableLocked(discardPendingWhenDisabled);
             }
 
-            canSchedule = enabled && !suspended && ownershipLease is not null;
+            canSchedule = CanScheduleLocked();
             shouldReleaseOwnership = !enabled && ownershipLease is not null;
+            if (!canSchedule)
+            {
+                timerToDispose = stopOrClearTimerLocked(!enabled && pending.Count == 0 && !loadingTruncated);
+            }
         }
 
         cancellation?.Cancel();
+        timerToDispose?.Dispose();
         writeLogs(ownershipLogs);
         writeLog(persistenceLog);
         writeLog(sharingLog);
@@ -253,13 +250,9 @@ internal sealed class EddnOutbox : IDisposable
             releaseOwnershipIfIdle();
         }
 
-        if (canSchedule && (changed || acquiredOwnership) && automaticProcessing)
+        if (canSchedule && (changed || acquiredOwnership))
         {
-            schedule(startupDelay);
-        }
-        else if (!canSchedule)
-        {
-            stopTimer();
+            scheduleIfReady(startupDelay);
         }
     }
 
@@ -303,23 +296,20 @@ internal sealed class EddnOutbox : IDisposable
             if (suspended)
             {
                 cancellation = replaceActivityCancellationLocked();
+                stopTimerLocked();
             }
             else if (enabled)
             {
                 tryAcquireOwnershipLocked(ownershipLogs);
-                shouldSchedule = ownershipLease is not null;
+                shouldSchedule = ownershipLease is not null && (pending.Count > 0 || loadingTruncated);
             }
         }
 
         cancellation?.Cancel();
         writeLogs(ownershipLogs);
-        if (value)
+        if (shouldSchedule)
         {
-            stopTimer();
-        }
-        else if (shouldSchedule && automaticProcessing)
-        {
-            schedule(TimeSpan.Zero);
+            scheduleIfReady(TimeSpan.Zero);
         }
     }
 
@@ -361,22 +351,16 @@ internal sealed class EddnOutbox : IDisposable
                 else
                 {
                     queued = true;
+                    if (automaticProcessing && !suspended)
+                    {
+                        scheduleLocked(TimeSpan.Zero);
+                    }
                 }
             }
         }
 
         writeLog(persistenceLog);
-        if (!queued)
-        {
-            return false;
-        }
-
-        if (automaticProcessing && !suspended)
-        {
-            schedule(TimeSpan.Zero);
-        }
-
-        return true;
+        return queued;
     }
 
     /// <summary>Checks durable receipts and pending work for duplicate source records or eligible observation content.</summary>
@@ -526,7 +510,7 @@ internal sealed class EddnOutbox : IDisposable
 
             if (next.nextAttempt > now)
             {
-                schedule(next.nextAttempt - now);
+                scheduleLocked(next.nextAttempt - now);
                 return false;
             }
 
@@ -658,13 +642,15 @@ internal sealed class EddnOutbox : IDisposable
 
         if (result?.isSuccess == true)
         {
-            long? completedCount = successfulUploads.Record(1);
-            string messageLabel = completedCount == 1 ? "journal message" : "journal messages";
             return (
                 persistenceLog,
-                completedCount is { } count
-                    ? $"EDDN uploaded {count:N0} {messageLabel} in the previous 15-minute activity window."
-                    : null
+                UploadPublisherHelpers.TryFormatSuccessWindow(
+                    successfulUploads,
+                    1,
+                    "EDDN",
+                    "journal message",
+                    "journal messages"
+                )
             );
         }
 
@@ -786,6 +772,7 @@ internal sealed class EddnOutbox : IDisposable
         privacy?.Changed -= PrivacyChanged;
         CancellationTokenSource cancellation;
         CancellationTokenSource idleCancellation;
+        System.Threading.Timer? timerToDispose;
         lock (sync)
         {
             if (disposed)
@@ -798,15 +785,16 @@ internal sealed class EddnOutbox : IDisposable
             suspended = true;
             cancellation = replaceActivityCancellationLocked();
             idleCancellation = activityCancellation;
+            timerToDispose = timer;
+            timer = null;
         }
         cancellation.Cancel();
         shutdown.Cancel();
-        timer.Dispose();
-        sharedConsentWatcher?.Dispose();
-        sharedConsentPollTimer?.Dispose();
+        timerToDispose?.Dispose();
 
         lock (sharedConsentSync)
         {
+            DisposeSharedConsentMonitoringLocked();
             releaseSharedDisableLease();
         }
 
@@ -848,7 +836,7 @@ internal sealed class EddnOutbox : IDisposable
             );
     }
 
-    private void schedule(TimeSpan delay)
+    private void scheduleLocked(TimeSpan delay)
     {
         if (disposed || !automaticProcessing)
         {
@@ -860,32 +848,31 @@ internal sealed class EddnOutbox : IDisposable
             delay = TimeSpan.Zero;
         }
 
-        try
-        {
-            timer.Change(delay, Timeout.InfiniteTimeSpan);
-        }
-        catch (ObjectDisposedException)
-        {
-            // Dispose won the race after the check above.
-        }
+        timer ??= new System.Threading.Timer(
+            _ => triggerProcessing(),
+            null,
+            Timeout.InfiniteTimeSpan,
+            Timeout.InfiniteTimeSpan
+        );
+        timer.Change(delay, Timeout.InfiniteTimeSpan);
     }
 
     private void scheduleNextLocked(DateTimeOffset now)
     {
         if (!enabled || suspended || ownershipLease is null || pending.Count == 0)
         {
-            stopTimer();
+            stopTimerLocked();
             return;
         }
 
         DateTimeOffset? next = pending.Where(CanRelease).Select(item => (DateTimeOffset?)item.nextAttempt).Min();
         if (next is null)
         {
-            stopTimer();
+            stopTimerLocked();
         }
         else
         {
-            schedule(next.Value - now);
+            scheduleLocked(next.Value - now);
         }
     }
 
@@ -930,16 +917,41 @@ internal sealed class EddnOutbox : IDisposable
         return loaded.OrderBy(item => item.created).ToList();
     }
 
-    private void stopTimer()
+    private bool CanScheduleLocked() =>
+        !disposed && enabled && !suspended && ownershipLease is not null && (pending.Count > 0 || loadingTruncated);
+
+    private void scheduleIfReady(TimeSpan delay)
     {
-        try
+        if (!automaticProcessing)
         {
-            timer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            return;
         }
-        catch (ObjectDisposedException) when (disposed)
+
+        lock (sync)
         {
-            // Dispose won the race after the caller checked the queue state.
+            if (CanScheduleLocked())
+            {
+                scheduleLocked(delay);
+            }
         }
+    }
+
+    private System.Threading.Timer? stopOrClearTimerLocked(bool clear)
+    {
+        if (clear)
+        {
+            System.Threading.Timer? existing = timer;
+            timer = null;
+            return existing;
+        }
+
+        stopTimerLocked();
+        return null;
+    }
+
+    private void stopTimerLocked()
+    {
+        timer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
     /// <summary>Loads bounded pending files, skips acknowledged replays, and quarantines malformed entries independently.</summary>
@@ -1446,22 +1458,7 @@ internal sealed class EddnOutbox : IDisposable
         }
     }
 
-    private void writeLog(string? message)
-    {
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            return;
-        }
-
-        try
-        {
-            log(message);
-        }
-        catch
-        {
-            // Diagnostics must never stop or poison the durable upload queue.
-        }
-    }
+    private void writeLog(string? message) => UploadPublisherHelpers.SafeLog(log, message);
 
     private void writeLogs(IEnumerable<string> messages)
     {
@@ -1597,6 +1594,43 @@ internal sealed class EddnOutbox : IDisposable
         refreshSharedConsent();
     }
 
+    private void UpdateSharedConsentMonitoringLocked(List<string> messages)
+    {
+        bool shouldMonitor;
+        lock (sync)
+        {
+            shouldMonitor = !disposed && (requestedEnabled == true || pending.Count > 0 || loadingTruncated);
+        }
+
+        if (!shouldMonitor)
+        {
+            DisposeSharedConsentMonitoringLocked();
+            return;
+        }
+
+        if (sharedConsentWatcher is null && sharedConsentPollTimer is null)
+        {
+            sharedConsentWatcher = createSharedConsentWatcher(messages);
+            if (sharedConsentWatcher is null)
+            {
+                sharedConsentPollTimer = new System.Threading.Timer(
+                    _ => refreshSharedConsent(),
+                    null,
+                    sharedConsentPollingInterval,
+                    sharedConsentPollingInterval
+                );
+            }
+        }
+    }
+
+    private void DisposeSharedConsentMonitoringLocked()
+    {
+        sharedConsentWatcher?.Dispose();
+        sharedConsentWatcher = null;
+        sharedConsentPollTimer?.Dispose();
+        sharedConsentPollTimer = null;
+    }
+
     private void refreshSharedConsent()
     {
         lock (sharedConsentSync)
@@ -1620,10 +1654,17 @@ internal sealed class EddnOutbox : IDisposable
             bool enable = shouldEnable && !sharedDisabled;
             if (!enable && !currentlyEnabled && (!sharedDisabled || !hasPendingUploads))
             {
+                if (!shouldEnable && !hasPendingUploads)
+                {
+                    DisposeSharedConsentMonitoringLocked();
+                }
                 return;
             }
 
             applyEnabledState(enable, discardPendingWhenDisabled: sharedDisabled);
+            List<string> monitorLogs = [];
+            UpdateSharedConsentMonitoringLocked(monitorLogs);
+            writeLogs(monitorLogs);
         }
     }
 

@@ -11,7 +11,7 @@ using SrvSurvey.Desktop.Configuration;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed partial class ColonizationSystemEditorViewModel : INotifyPropertyChanged, IDisposable
+public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObservable, IDisposable
 {
     private const int MaximumBufferedJournalEvents = 2048;
     private int contextVersion;
@@ -19,15 +19,15 @@ public sealed partial class ColonizationSystemEditorViewModel : INotifyPropertyC
     private IReadOnlyList<ColonizationSystemSite>? pendingEditedSites;
 
     private readonly IRavenColonialClient client;
-    private readonly AsyncCommand loadCommand;
-    private readonly DelegateCommand requestBodyImportCommand;
-    private readonly AsyncCommand confirmBodyImportCommand;
-    private readonly DelegateCommand cancelBodyImportCommand;
-    private readonly DelegateCommand addSiteCommand;
-    private readonly DelegateCommand removeSiteCommand;
-    private readonly AsyncCommand reviewCommand;
-    private readonly AsyncCommand confirmPublishCommand;
-    private readonly DelegateCommand cancelPublishCommand;
+    private readonly WorkspaceAsyncCommand loadCommand;
+    private readonly WorkspaceCommand requestBodyImportCommand;
+    private readonly WorkspaceAsyncCommand confirmBodyImportCommand;
+    private readonly WorkspaceCommand cancelBodyImportCommand;
+    private readonly WorkspaceCommand addSiteCommand;
+    private readonly WorkspaceCommand removeSiteCommand;
+    private readonly WorkspaceAsyncCommand reviewCommand;
+    private readonly WorkspaceAsyncCommand confirmPublishCommand;
+    private readonly WorkspaceCommand cancelPublishCommand;
     private readonly ColonizationBuildCatalog buildCatalog;
     private readonly IReadOnlyList<ColonizationSiteBuildTypeChoice> catalogBuildTypes;
     private readonly Queue<JournalEventEnvelope> bufferedJournalEvents = [];
@@ -62,32 +62,49 @@ public sealed partial class ColonizationSystemEditorViewModel : INotifyPropertyC
         this.buildCatalog = buildCatalog ?? throw new ArgumentNullException(nameof(buildCatalog));
         catalogStore = settingsStore;
         catalogUtcNow = utcNow ?? (() => DateTimeOffset.UtcNow);
-        refreshSystemsCommand = new AsyncCommand(RefreshSystemsAsync, () => CanRefreshSystems);
-        useCurrentSystemCommand = new DelegateCommand(UseCurrentSystem, () => CanUseCurrentSystem);
+        refreshSystemsCommand = new WorkspaceAsyncCommand(
+            RefreshSystemsAsync,
+            () => CanRefreshSystems,
+            preventReentrancy: false
+        );
+        useCurrentSystemCommand = new WorkspaceCommand(UseCurrentSystem, () => CanUseCurrentSystem);
         catalogBuildTypes = ColonizationSiteBuildTypeChoice.FromCatalog(this.buildCatalog);
-        loadCommand = new AsyncCommand(LoadAsync, () => CanLoad);
-        rediscoverBodiesCommand = new AsyncCommand(RediscoverBodiesAsync, () => CanRediscoverBodies);
-        updateScannedBodiesCommand = new AsyncCommand(UploadScannedBodiesAsync, () => CanUpdateBodyCatalog);
-        requestBodyImportCommand = new DelegateCommand(
+        loadCommand = new WorkspaceAsyncCommand(LoadAsync, () => CanLoad, preventReentrancy: false);
+        rediscoverBodiesCommand = new WorkspaceAsyncCommand(
+            RediscoverBodiesAsync,
+            () => CanRediscoverBodies,
+            preventReentrancy: false
+        );
+        updateScannedBodiesCommand = new WorkspaceAsyncCommand(
+            UploadScannedBodiesAsync,
+            () => CanUpdateBodyCatalog,
+            preventReentrancy: false
+        );
+        requestBodyImportCommand = new WorkspaceCommand(
             RequestBodyImport,
             () => NeedsBodyImport && !HasLocalChanges && !IsBusy
         );
-        confirmBodyImportCommand = new AsyncCommand(
+        confirmBodyImportCommand = new WorkspaceAsyncCommand(
             ConfirmBodyImportAsync,
-            () => IsBodyImportConfirmationPending && !IsBusy
+            () => IsBodyImportConfirmationPending && !IsBusy,
+            preventReentrancy: false
         );
-        cancelBodyImportCommand = new DelegateCommand(
+        cancelBodyImportCommand = new WorkspaceCommand(
             CancelBodyImport,
             () => IsBodyImportConfirmationPending && !IsBusy
         );
-        addSiteCommand = new DelegateCommand(AddSite, () => CanAddSite);
-        removeSiteCommand = new DelegateCommand(
+        addSiteCommand = new WorkspaceCommand(AddSite, () => CanAddSite);
+        removeSiteCommand = new WorkspaceCommand(
             RemoveSelectedSite,
             () => CanEdit && SelectedSite is not null && !IsBusy
         );
-        reviewCommand = new AsyncCommand(ReviewAsync, () => CanReview);
-        confirmPublishCommand = new AsyncCommand(ConfirmPublishAsync, () => CanConfirmPublish);
-        cancelPublishCommand = new DelegateCommand(CancelPublish, () => IsPublishConfirmationPending && !IsBusy);
+        reviewCommand = new WorkspaceAsyncCommand(ReviewAsync, () => CanReview, preventReentrancy: false);
+        confirmPublishCommand = new WorkspaceAsyncCommand(
+            ConfirmPublishAsync,
+            () => CanConfirmPublish,
+            preventReentrancy: false
+        );
+        cancelPublishCommand = new WorkspaceCommand(CancelPublish, () => IsPublishConfirmationPending && !IsBusy);
         LoadCommand = loadCommand;
         RequestBodyImportCommand = requestBodyImportCommand;
         ConfirmBodyImportCommand = confirmBodyImportCommand;
@@ -98,8 +115,6 @@ public sealed partial class ColonizationSystemEditorViewModel : INotifyPropertyC
         ConfirmPublishCommand = confirmPublishCommand;
         CancelPublishCommand = cancelPublishCommand;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     internal event Action<string, ColonizationSystemRecord>? SystemPublished;
 
@@ -217,7 +232,7 @@ public sealed partial class ColonizationSystemEditorViewModel : INotifyPropertyC
         {
             if (SetField(ref selectedSite, value))
             {
-                removeSiteCommand.RaiseCanExecuteChanged();
+                removeSiteCommand.Refresh();
             }
         }
     }
@@ -230,7 +245,7 @@ public sealed partial class ColonizationSystemEditorViewModel : INotifyPropertyC
             if (SetField(ref newSiteName, value ?? string.Empty))
             {
                 OnPropertyChanged(nameof(CanAddSite));
-                addSiteCommand.RaiseCanExecuteChanged();
+                addSiteCommand.Refresh();
             }
         }
     }
@@ -338,8 +353,8 @@ public sealed partial class ColonizationSystemEditorViewModel : INotifyPropertyC
         ApplyEditorContext(hasManualSystemSelection ? SelectedSystemContext() : updatedContext);
         OnPropertyChanged(nameof(CanRefreshSystems));
         OnPropertyChanged(nameof(CanUseCurrentSystem));
-        refreshSystemsCommand.RaiseCanExecuteChanged();
-        useCurrentSystemCommand.RaiseCanExecuteChanged();
+        refreshSystemsCommand.Refresh();
+        useCurrentSystemCommand.Refresh();
     }
 
     private void ApplyEditorContext(ColonizationSystemEditorContext updatedContext)
@@ -1019,9 +1034,9 @@ public sealed partial class ColonizationSystemEditorViewModel : INotifyPropertyC
 
     private void RequestBodyImportCommandState()
     {
-        requestBodyImportCommand.RaiseCanExecuteChanged();
-        confirmBodyImportCommand.RaiseCanExecuteChanged();
-        cancelBodyImportCommand.RaiseCanExecuteChanged();
+        requestBodyImportCommand.Refresh();
+        confirmBodyImportCommand.Refresh();
+        cancelBodyImportCommand.Refresh();
     }
 
     private void CancelBodyImport()
@@ -1051,9 +1066,9 @@ public sealed partial class ColonizationSystemEditorViewModel : INotifyPropertyC
     {
         OnPropertyChanged(nameof(IsPublishConfirmationPending));
         OnPropertyChanged(nameof(CanConfirmPublish));
-        reviewCommand.RaiseCanExecuteChanged();
-        confirmPublishCommand.RaiseCanExecuteChanged();
-        cancelPublishCommand.RaiseCanExecuteChanged();
+        reviewCommand.Refresh();
+        confirmPublishCommand.Refresh();
+        cancelPublishCommand.Refresh();
     }
 
     private void RaiseScanProperties()
@@ -1066,15 +1081,15 @@ public sealed partial class ColonizationSystemEditorViewModel : INotifyPropertyC
 
     private void RaiseCommandStates()
     {
-        rediscoverBodiesCommand.RaiseCanExecuteChanged();
-        updateScannedBodiesCommand.RaiseCanExecuteChanged();
+        rediscoverBodiesCommand.Refresh();
+        updateScannedBodiesCommand.Refresh();
         OnPropertyChanged(nameof(CanRediscoverBodies));
-        loadCommand.RaiseCanExecuteChanged();
-        useCurrentSystemCommand.RaiseCanExecuteChanged();
+        loadCommand.Refresh();
+        useCurrentSystemCommand.Refresh();
         OnPropertyChanged(nameof(CanUseCurrentSystem));
         RequestBodyImportCommandState();
-        addSiteCommand.RaiseCanExecuteChanged();
-        removeSiteCommand.RaiseCanExecuteChanged();
+        addSiteCommand.Refresh();
+        removeSiteCommand.Refresh();
         RaiseReviewProperties();
     }
 
@@ -1237,63 +1252,6 @@ public sealed partial class ColonizationSystemEditorViewModel : INotifyPropertyC
                 && site.Status == candidate.Status
             )
         );
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class DelegateCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public async void Execute(object? parameter)
-        {
-            if (CanExecute(parameter))
-            {
-                await execute();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }
 

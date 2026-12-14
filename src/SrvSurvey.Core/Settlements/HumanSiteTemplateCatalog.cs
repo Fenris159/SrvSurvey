@@ -2,13 +2,12 @@ using System.Collections.Frozen;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Settlements;
 
 public sealed class HumanSiteTemplateCatalog
 {
-    private static readonly JsonSerializerOptions CaseInsensitiveJson = new() { PropertyNameCaseInsensitive = true };
-
     private const string ResourceName = "SrvSurvey.Core.Resources.humanSiteTemplates.json";
 
     private readonly HumanSiteTemplate[] templates;
@@ -77,7 +76,7 @@ public sealed class HumanSiteTemplateCatalog
         try
         {
             TemplateRow[] rows =
-                JsonSerializer.Deserialize<TemplateRow[]>(stream, CaseInsensitiveJson)
+                JsonSerializer.Deserialize<TemplateRow[]>(stream, StorageJsonOptions.CaseInsensitive)
                 ?? throw new InvalidDataException("The human settlement template catalog is empty.");
             return new HumanSiteTemplateCatalog(rows.Select(ToTemplate));
         }

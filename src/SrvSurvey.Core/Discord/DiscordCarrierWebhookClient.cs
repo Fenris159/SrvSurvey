@@ -164,7 +164,8 @@ public sealed partial class DiscordCarrierWebhookClient : IDisposable
         string imagePhase = "load";
         diagnostics.Write(
             "rendered",
-            $"event={announcement.Event}; carrier={announcement.CarrierKind}; "
+            () =>
+                $"event={announcement.Event}; carrier={announcement.CarrierKind}; "
                 + $"template={DiscordCarrierDiagnostics.TemplateFingerprint(template)}; custom-template={template != DiscordCarrierMessageSettings.DefaultTemplate(announcement.Event)}; "
                 + $"title-sha256={DiscordCarrierDiagnostics.Fingerprint(message.Title)}; title-length={message.Title.Length}; image-selected={!string.IsNullOrWhiteSpace(path)}",
             sendId
@@ -204,7 +205,8 @@ public sealed partial class DiscordCarrierWebhookClient : IDisposable
         }
         diagnostics.Write(
             "prepared",
-            $"image-attached={image is not null}; image-bytes={image?.Bytes.Length ?? 0}; "
+            () =>
+                $"image-attached={image is not null}; image-bytes={image?.Bytes.Length ?? 0}; "
                 + $"image-sha256={(image is null ? "none" : DiscordCarrierDiagnostics.Fingerprint(image.Bytes))}",
             sendId
         );

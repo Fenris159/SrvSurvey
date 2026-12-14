@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Exobiology;
 using SrvSurvey.Core.Exploration;
@@ -8,22 +7,22 @@ using SrvSurvey.Core.Network;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class BiologyCodexViewModel : INotifyPropertyChanged, IDisposable
+public sealed class BiologyCodexViewModel : WorkspaceObservable, IDisposable
 {
     private readonly SystemSurveyViewModel survey;
     private readonly ExobiologyReferenceCatalog catalog;
     private readonly BiologyPredictionEvaluator evaluator;
     private readonly Func<string?> commanderNameProvider;
-    private readonly DelegateCommand previousBodyCommand;
-    private readonly DelegateCommand nextBodyCommand;
-    private readonly DelegateCommand previousOrganismCommand;
-    private readonly DelegateCommand nextOrganismCommand;
-    private readonly AsyncCommand openWindowCommand;
-    private readonly AsyncCommand openSubmitImageCommand;
-    private readonly AsyncCommand openCanonnRegionsCommand;
-    private readonly AsyncCommand openBioforgeCommand;
-    private readonly AsyncCommand openCanonnSignalsCommand;
-    private readonly AsyncCommand openSpanshCommand;
+    private readonly WorkspaceCommand previousBodyCommand;
+    private readonly WorkspaceCommand nextBodyCommand;
+    private readonly WorkspaceCommand previousOrganismCommand;
+    private readonly WorkspaceCommand nextOrganismCommand;
+    private readonly WorkspaceAsyncCommand openWindowCommand;
+    private readonly WorkspaceAsyncCommand openSubmitImageCommand;
+    private readonly WorkspaceAsyncCommand openCanonnRegionsCommand;
+    private readonly WorkspaceAsyncCommand openBioforgeCommand;
+    private readonly WorkspaceAsyncCommand openCanonnSignalsCommand;
+    private readonly WorkspaceAsyncCommand openSpanshCommand;
     private IReadOnlyList<BiologyCodexBodyViewModel> bodies = [];
     private BiologyCodexBodyViewModel? selectedBody;
     private BiologyCodexOrganismViewModel? selectedOrganism;
@@ -45,21 +44,27 @@ public sealed class BiologyCodexViewModel : INotifyPropertyChanged, IDisposable
             criteriaCatalog ?? throw new ArgumentNullException(nameof(criteriaCatalog))
         );
         this.commanderNameProvider = commanderNameProvider ?? (() => null);
-        previousBodyCommand = new DelegateCommand(() => MoveBody(-1), () => Bodies.Count > 1);
-        nextBodyCommand = new DelegateCommand(() => MoveBody(1), () => Bodies.Count > 1);
-        previousOrganismCommand = new DelegateCommand(() => MoveOrganism(-1), () => SelectedBody?.Organisms.Count > 1);
-        nextOrganismCommand = new DelegateCommand(() => MoveOrganism(1), () => SelectedBody?.Organisms.Count > 1);
-        openWindowCommand = new AsyncCommand(OpenWindowAsync, () => windowOpener is not null && HasSystem);
-        openSubmitImageCommand = new AsyncCommand(OpenSubmitImageAsync, CanOpenOrganismLink);
-        openCanonnRegionsCommand = new AsyncCommand(OpenCanonnRegionsAsync, CanOpenOrganismLink);
-        openBioforgeCommand = new AsyncCommand(OpenBioforgeAsync, CanOpenOrganismLink);
-        openCanonnSignalsCommand = new AsyncCommand(OpenCanonnSignalsAsync, CanOpenSystemLink);
-        openSpanshCommand = new AsyncCommand(OpenSpanshAsync, CanOpenSystemLink);
+        previousBodyCommand = new WorkspaceCommand(() => MoveBody(-1), () => Bodies.Count > 1, guardExecute: false);
+        nextBodyCommand = new WorkspaceCommand(() => MoveBody(1), () => Bodies.Count > 1, guardExecute: false);
+        previousOrganismCommand = new WorkspaceCommand(
+            () => MoveOrganism(-1),
+            () => SelectedBody?.Organisms.Count > 1,
+            guardExecute: false
+        );
+        nextOrganismCommand = new WorkspaceCommand(
+            () => MoveOrganism(1),
+            () => SelectedBody?.Organisms.Count > 1,
+            guardExecute: false
+        );
+        openWindowCommand = new WorkspaceAsyncCommand(OpenWindowAsync, () => windowOpener is not null && HasSystem);
+        openSubmitImageCommand = new WorkspaceAsyncCommand(OpenSubmitImageAsync, CanOpenOrganismLink);
+        openCanonnRegionsCommand = new WorkspaceAsyncCommand(OpenCanonnRegionsAsync, CanOpenOrganismLink);
+        openBioforgeCommand = new WorkspaceAsyncCommand(OpenBioforgeAsync, CanOpenOrganismLink);
+        openCanonnSignalsCommand = new WorkspaceAsyncCommand(OpenCanonnSignalsAsync, CanOpenSystemLink);
+        openSpanshCommand = new WorkspaceAsyncCommand(OpenSpanshAsync, CanOpenSystemLink);
         survey.PropertyChanged += OnSurveyPropertyChanged;
         Refresh();
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public string SystemName => survey.Snapshot.SystemName ?? "No biological system";
 
@@ -186,7 +191,7 @@ public sealed class BiologyCodexViewModel : INotifyPropertyChanged, IDisposable
     public void SetWindowOpener(Func<Task<bool>>? opener)
     {
         windowOpener = opener;
-        openWindowCommand.RaiseCanExecuteChanged();
+        openWindowCommand.Refresh();
     }
 
     public void SetUriLauncher(Func<Uri, Task<bool>>? launcher)
@@ -572,90 +577,16 @@ public sealed class BiologyCodexViewModel : INotifyPropertyChanged, IDisposable
 
     private void RaiseCommands()
     {
-        previousBodyCommand.RaiseCanExecuteChanged();
-        nextBodyCommand.RaiseCanExecuteChanged();
-        previousOrganismCommand.RaiseCanExecuteChanged();
-        nextOrganismCommand.RaiseCanExecuteChanged();
-        openWindowCommand.RaiseCanExecuteChanged();
-        openSubmitImageCommand.RaiseCanExecuteChanged();
-        openCanonnRegionsCommand.RaiseCanExecuteChanged();
-        openBioforgeCommand.RaiseCanExecuteChanged();
-        openCanonnSignalsCommand.RaiseCanExecuteChanged();
-        openSpanshCommand.RaiseCanExecuteChanged();
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class DelegateCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return canExecute();
-        }
-
-        public void Execute(object? parameter)
-        {
-            execute();
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private sealed class AsyncCommand(Func<Task<bool>> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool isExecuting;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return !isExecuting && canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            isExecuting = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                isExecuting = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
+        previousBodyCommand.Refresh();
+        nextBodyCommand.Refresh();
+        previousOrganismCommand.Refresh();
+        nextOrganismCommand.Refresh();
+        openWindowCommand.Refresh();
+        openSubmitImageCommand.Refresh();
+        openCanonnRegionsCommand.Refresh();
+        openBioforgeCommand.Refresh();
+        openCanonnSignalsCommand.Refresh();
+        openSpanshCommand.Refresh();
     }
 }
 

@@ -1,11 +1,10 @@
-using System.ComponentModel;
 using Avalonia;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
-public sealed class FleetCarrierRouteOverlayCoordinator : IDisposable
+public sealed class FleetCarrierRouteOverlayCoordinator : PassiveOverlayCoordinatorBase
 {
     private const string PersonalPlotterName = "PlotFleetCarrierRoute";
     private const string SquadronPlotterName = "PlotSquadronCarrierRoute";
@@ -14,9 +13,7 @@ public sealed class FleetCarrierRouteOverlayCoordinator : IDisposable
     private readonly HostedOverlayWindow hostedWindow;
     private readonly OverlayWindowRegistry windowRegistry;
     private readonly LegacyOverlayLayout layout;
-    private bool isSuppressed;
     private bool wantsWindow;
-    private bool disposed;
 
     public FleetCarrierRouteOverlayCoordinator(
         RouteWorkspaceViewModel route,
@@ -28,40 +25,32 @@ public sealed class FleetCarrierRouteOverlayCoordinator : IDisposable
         windowRegistry = presentationSession.WindowRegistry;
         layout = presentationSession.OverlayLayout;
         string plotterName = route.IsSquadronCarrierWorkspace ? SquadronPlotterName : PersonalPlotterName;
-        hostedWindow = presentationSession.HostPassiveWindow(
+        hostedWindow = HostWindow(
+            presentationSession,
             new PassiveOverlayWindowDefinition(plotterName, _ => CreateWindow(), PlaceFallback)
             {
                 Tick = OnTick,
+                ShouldTick = () => false,
                 Placement = PlaceWindow,
             }
         );
         viewModel = new FleetCarrierRouteOverlayViewModel(route, hostedWindow.Capabilities);
-        route.PropertyChanged += OnRoutePropertyChanged;
+        RegisterCleanup(viewModel.Dispose);
+        ObserveProperties(
+            route,
+            static name =>
+                name
+                    is nameof(RouteWorkspaceViewModel.ShouldShowFleetCarrierRouteOverlay)
+                        or nameof(RouteWorkspaceViewModel.ShouldShowCarrierNextJumpOverlay)
+                        or nameof(RouteWorkspaceViewModel.NextHop)
+        );
         SynchronizeIntent();
     }
 
-    public void SetSuppressed(bool value)
+    protected override void SynchronizeIntentCore()
     {
-        if (disposed || value == isSuppressed)
-        {
-            return;
-        }
-
-        isSuppressed = value;
-        SynchronizeIntent();
-    }
-
-    public void Dispose()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        disposed = true;
-        route.PropertyChanged -= OnRoutePropertyChanged;
-        hostedWindow.Dispose();
-        viewModel.Dispose();
+        wantsWindow = !IsSuppressed && viewModel.ShouldShow;
+        hostedWindow.Reconcile(wantsWindow);
     }
 
     private PixelPoint PlaceWindow(HostedOverlayPlacement placement)
@@ -115,30 +104,9 @@ public sealed class FleetCarrierRouteOverlayCoordinator : IDisposable
             viewModel.AdvanceTimedTransitions();
         }
 
-        SynchronizeIntent();
-    }
-
-    private void OnRoutePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-    {
-        if (
-            eventArgs.PropertyName
-            is nameof(RouteWorkspaceViewModel.ShouldShowFleetCarrierRouteOverlay)
-                or nameof(RouteWorkspaceViewModel.ShouldShowCarrierNextJumpOverlay)
-                or nameof(RouteWorkspaceViewModel.NextHop)
-        )
+        if (viewModel.ShouldShow != wantsWindow)
         {
             SynchronizeIntent();
         }
-    }
-
-    private void SynchronizeIntent()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        wantsWindow = !isSuppressed && viewModel.ShouldShow;
-        hostedWindow.Reconcile(wantsWindow);
     }
 }

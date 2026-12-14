@@ -18,12 +18,10 @@ public sealed class LocalizationSettingsStore
 
     public string Load()
     {
-        JsonObject root = documentStore.Load();
-        if (
-            root["Localization"] is JsonObject settings
-            && settings["Language"] is JsonValue language
-            && language.TryGetValue<string>(out string? selected)
-        )
+        string? selected = documentStore.Read(root =>
+            UiSettingsJson.GetString(UiSettingsJson.GetSection(root, "Localization"), "Language")
+        );
+        if (selected is not null)
         {
             return LocalizationCatalog.NormalizeLanguage(selected);
         }
@@ -50,14 +48,7 @@ public sealed class LocalizationSettingsStore
         string normalized = LocalizationCatalog.NormalizeLanguage(language);
         documentStore.Update(root =>
         {
-            var settings = root["Localization"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["Localization"] = settings;
-            }
-
-            root["Version"] = 1;
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "Localization");
             settings["Language"] = normalized;
         });
     }

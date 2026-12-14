@@ -12,37 +12,35 @@ public sealed class DesktopBehaviorSettingsStore
         documentStore = new UiSettingsDocumentStore(path);
     }
 
-    public DesktopBehaviorPreferences Load()
-    {
-        var settings = documentStore.Load()["DesktopBehavior"] as JsonObject;
-        return new DesktopBehaviorPreferences(
-            GetBoolean(settings, "FocusGameOnStart", true),
-            GetBoolean(settings, "FocusGameOnMinimize", true),
-            GetBoolean(settings, "FocusGameAfterFsdJump", false),
-            GetBoolean(settings, "MinimizeToTray", false),
-            GetString(settings, "PreferredMonitor"),
-            ApplicationWindowScaleCatalog.Normalize(
-                GetInt32(settings, "ApplicationWindowScalePercent", ApplicationWindowScaleCatalog.DefaultPercent)
-            ),
-            GetApplicationWindowPosition(settings),
-            GetBoolean(settings, "ReduceMotion", false),
-            GetApplicationWindowGeometry(settings)
-        );
-    }
+    public DesktopBehaviorPreferences Load() =>
+        documentStore.Read(root =>
+        {
+            JsonObject? settings = UiSettingsJson.GetSection(root, "DesktopBehavior");
+            return new DesktopBehaviorPreferences(
+                UiSettingsJson.GetBool(settings, "FocusGameOnStart", true),
+                UiSettingsJson.GetBool(settings, "FocusGameOnMinimize", true),
+                UiSettingsJson.GetBool(settings, "FocusGameAfterFsdJump", false),
+                UiSettingsJson.GetBool(settings, "MinimizeToTray", false),
+                UiSettingsJson.GetTrimmedString(settings, "PreferredMonitor"),
+                ApplicationWindowScaleCatalog.Normalize(
+                    UiSettingsJson.GetInt(
+                        settings,
+                        "ApplicationWindowScalePercent",
+                        ApplicationWindowScaleCatalog.DefaultPercent
+                    )
+                ),
+                GetApplicationWindowPosition(settings),
+                UiSettingsJson.GetBool(settings, "ReduceMotion", false),
+                GetApplicationWindowGeometry(settings)
+            );
+        });
 
     public void Save(DesktopBehaviorPreferences preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         documentStore.Update(root =>
         {
-            root["Version"] = 1;
-            var settings = root["DesktopBehavior"] as JsonObject;
-            if (settings is null)
-            {
-                settings = [];
-                root["DesktopBehavior"] = settings;
-            }
-
+            JsonObject settings = UiSettingsJson.GetOrCreateVersionedSection(root, "DesktopBehavior");
             settings["FocusGameOnStart"] = preferences.FocusGameOnStart;
             settings["FocusGameOnMinimize"] = preferences.FocusGameOnMinimize;
             settings["FocusGameAfterFsdJump"] = preferences.FocusGameAfterFsdJump;
@@ -84,32 +82,6 @@ public sealed class DesktopBehaviorSettingsStore
         });
     }
 
-    private static bool GetBoolean(JsonObject? settings, string propertyName, bool fallback)
-    {
-        return settings?[propertyName] is JsonValue value && value.TryGetValue<bool>(out bool result)
-            ? result
-            : fallback;
-    }
-
-    private static int GetInt32(JsonObject? settings, string propertyName, int fallback)
-    {
-        return settings?[propertyName] is JsonValue value && value.TryGetValue<int>(out int result) ? result : fallback;
-    }
-
-    private static string? GetString(JsonObject? settings, string propertyName)
-    {
-        if (
-            settings?[propertyName] is not JsonValue value
-            || !value.TryGetValue<string>(out string? result)
-            || string.IsNullOrWhiteSpace(result)
-        )
-        {
-            return null;
-        }
-
-        return result.Trim();
-    }
-
     private static ApplicationWindowGeometry? GetApplicationWindowGeometry(JsonObject? settings)
     {
         try
@@ -135,7 +107,7 @@ public sealed class DesktopBehaviorSettingsStore
             return null;
         }
 
-        return new ApplicationWindowPosition(x, y, GetString(position, "Monitor"));
+        return new ApplicationWindowPosition(x, y, UiSettingsJson.GetTrimmedString(position, "Monitor"));
     }
 }
 

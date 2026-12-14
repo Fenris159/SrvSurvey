@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
@@ -11,7 +10,7 @@ using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class OverlayInteractionViewModel : INotifyPropertyChanged, IDisposable
+public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposable
 {
     private readonly IOverlayPlatformService? platform;
     private readonly IGameWindowTracker? gameWindowTracker;
@@ -22,16 +21,16 @@ public sealed class OverlayInteractionViewModel : INotifyPropertyChanged, IDispo
     private readonly OverlayEditorControlsSettingsStore? editorControlsSettingsStore;
     private readonly DispatcherTimer? editorControlsSaveTimer;
     private readonly HashSet<Window> interactiveWindows = [];
-    private readonly DelegateCommand toggleCommand;
-    private readonly DelegateCommand snapToCenterCommand;
-    private readonly DelegateCommand saveCommand;
-    private readonly DelegateCommand cancelCommand;
-    private readonly DelegateCommand toggleCategoryMenuCommand;
-    private readonly DelegateCommand selectCategoryCommand;
-    private readonly DelegateCommand toggleTypographySettingsCommand;
-    private readonly DelegateCommand resetTypographyCommand;
-    private readonly DelegateCommand resetOverlaySizeCommand;
-    private readonly DelegateCommand cycleOverlayGrowthCommand;
+    private readonly WorkspaceCommand toggleCommand;
+    private readonly WorkspaceCommand snapToCenterCommand;
+    private readonly WorkspaceCommand saveCommand;
+    private readonly WorkspaceCommand cancelCommand;
+    private readonly WorkspaceCommand toggleCategoryMenuCommand;
+    private readonly WorkspaceParameterCommand selectCategoryCommand;
+    private readonly WorkspaceCommand toggleTypographySettingsCommand;
+    private readonly WorkspaceCommand resetTypographyCommand;
+    private readonly WorkspaceCommand resetOverlaySizeCommand;
+    private readonly WorkspaceCommand cycleOverlayGrowthCommand;
     private OverlayPositionEditSession? editSession;
     private OverlayPlacementInteraction? livePlacement;
     private OverlayPositionEditSession? pendingLiveSession;
@@ -59,16 +58,32 @@ public sealed class OverlayInteractionViewModel : INotifyPropertyChanged, IDispo
         Capabilities = capabilities ?? throw new ArgumentNullException(nameof(capabilities));
         Categories = OverlayLayoutCatalog.Categories;
         selectedCategory = Categories[0];
-        toggleCommand = new DelegateCommand(() => _ = Toggle(), () => IsAvailable);
-        snapToCenterCommand = new DelegateCommand(SnapCurrentCategoryToCenter, () => IsEditing);
-        saveCommand = new DelegateCommand(Save, () => IsEditing || HasPendingLivePositions);
-        cancelCommand = new DelegateCommand(Cancel, () => IsEditing || HasPendingLivePositions);
-        toggleCategoryMenuCommand = new DelegateCommand(ToggleCategoryMenu, () => IsEditing);
-        selectCategoryCommand = new DelegateCommand(SelectCategory, () => IsEditing);
-        toggleTypographySettingsCommand = new DelegateCommand(ToggleTypographySettings, () => IsOverlaySettingsOpen);
-        resetTypographyCommand = new DelegateCommand(ResetTypography, () => IsOverlaySettingsOpen);
-        resetOverlaySizeCommand = new DelegateCommand(ResetOverlaySize, () => IsOverlaySettingsOpen);
-        cycleOverlayGrowthCommand = new DelegateCommand(CycleOverlayGrowth, () => IsOverlaySettingsOpen);
+        toggleCommand = new WorkspaceCommand(() => _ = Toggle(), () => IsAvailable, guardExecute: false);
+        snapToCenterCommand = new WorkspaceCommand(SnapCurrentCategoryToCenter, () => IsEditing, guardExecute: false);
+        saveCommand = new WorkspaceCommand(Save, () => IsEditing || HasPendingLivePositions, guardExecute: false);
+        cancelCommand = new WorkspaceCommand(Cancel, () => IsEditing || HasPendingLivePositions, guardExecute: false);
+        toggleCategoryMenuCommand = new WorkspaceCommand(ToggleCategoryMenu, () => IsEditing, guardExecute: false);
+        selectCategoryCommand = new WorkspaceParameterCommand(SelectCategory, () => IsEditing, guardExecute: false);
+        toggleTypographySettingsCommand = new WorkspaceCommand(
+            ToggleTypographySettings,
+            () => IsOverlaySettingsOpen,
+            guardExecute: false
+        );
+        resetTypographyCommand = new WorkspaceCommand(
+            ResetTypography,
+            () => IsOverlaySettingsOpen,
+            guardExecute: false
+        );
+        resetOverlaySizeCommand = new WorkspaceCommand(
+            ResetOverlaySize,
+            () => IsOverlaySettingsOpen,
+            guardExecute: false
+        );
+        cycleOverlayGrowthCommand = new WorkspaceCommand(
+            CycleOverlayGrowth,
+            () => IsOverlaySettingsOpen,
+            guardExecute: false
+        );
         ToggleCommand = toggleCommand;
         SnapToCenterCommand = snapToCenterCommand;
         SaveCommand = saveCommand;
@@ -112,16 +127,32 @@ public sealed class OverlayInteractionViewModel : INotifyPropertyChanged, IDispo
         Capabilities = platform.Capabilities;
         Categories = OverlayLayoutCatalog.Categories;
         selectedCategory = Categories[0];
-        toggleCommand = new DelegateCommand(() => _ = Toggle(), () => IsAvailable);
-        snapToCenterCommand = new DelegateCommand(SnapCurrentCategoryToCenter, () => IsEditing);
-        saveCommand = new DelegateCommand(Save, () => IsEditing || HasPendingLivePositions);
-        cancelCommand = new DelegateCommand(Cancel, () => IsEditing || HasPendingLivePositions);
-        toggleCategoryMenuCommand = new DelegateCommand(ToggleCategoryMenu, () => IsEditing);
-        selectCategoryCommand = new DelegateCommand(SelectCategory, () => IsEditing);
-        toggleTypographySettingsCommand = new DelegateCommand(ToggleTypographySettings, () => IsOverlaySettingsOpen);
-        resetTypographyCommand = new DelegateCommand(ResetTypography, () => IsOverlaySettingsOpen);
-        resetOverlaySizeCommand = new DelegateCommand(ResetOverlaySize, () => IsOverlaySettingsOpen);
-        cycleOverlayGrowthCommand = new DelegateCommand(CycleOverlayGrowth, () => IsOverlaySettingsOpen);
+        toggleCommand = new WorkspaceCommand(() => _ = Toggle(), () => IsAvailable, guardExecute: false);
+        snapToCenterCommand = new WorkspaceCommand(SnapCurrentCategoryToCenter, () => IsEditing, guardExecute: false);
+        saveCommand = new WorkspaceCommand(Save, () => IsEditing || HasPendingLivePositions, guardExecute: false);
+        cancelCommand = new WorkspaceCommand(Cancel, () => IsEditing || HasPendingLivePositions, guardExecute: false);
+        toggleCategoryMenuCommand = new WorkspaceCommand(ToggleCategoryMenu, () => IsEditing, guardExecute: false);
+        selectCategoryCommand = new WorkspaceParameterCommand(SelectCategory, () => IsEditing, guardExecute: false);
+        toggleTypographySettingsCommand = new WorkspaceCommand(
+            ToggleTypographySettings,
+            () => IsOverlaySettingsOpen,
+            guardExecute: false
+        );
+        resetTypographyCommand = new WorkspaceCommand(
+            ResetTypography,
+            () => IsOverlaySettingsOpen,
+            guardExecute: false
+        );
+        resetOverlaySizeCommand = new WorkspaceCommand(
+            ResetOverlaySize,
+            () => IsOverlaySettingsOpen,
+            guardExecute: false
+        );
+        cycleOverlayGrowthCommand = new WorkspaceCommand(
+            CycleOverlayGrowth,
+            () => IsOverlaySettingsOpen,
+            guardExecute: false
+        );
         ToggleCommand = toggleCommand;
         SnapToCenterCommand = snapToCenterCommand;
         SaveCommand = saveCommand;
@@ -143,7 +174,6 @@ public sealed class OverlayInteractionViewModel : INotifyPropertyChanged, IDispo
         this.registry.Changed += OnRegistryChanged;
     }
 
-    public event PropertyChangedEventHandler? PropertyChanged;
     public MiningDetectionViewModel? MiningDetection { get; set; }
 
     /// <summary>Supplies live colonization preferences while previews retain their isolated sample cargo.</summary>
@@ -196,12 +226,12 @@ public sealed class OverlayInteractionViewModel : INotifyPropertyChanged, IDispo
 
             OnPropertyChanged(nameof(ModeLabel));
             OnPropertyChanged(nameof(ToggleButtonText));
-            toggleCommand.RaiseCanExecuteChanged();
-            snapToCenterCommand.RaiseCanExecuteChanged();
-            saveCommand.RaiseCanExecuteChanged();
-            cancelCommand.RaiseCanExecuteChanged();
-            toggleCategoryMenuCommand.RaiseCanExecuteChanged();
-            selectCategoryCommand.RaiseCanExecuteChanged();
+            toggleCommand.Refresh();
+            snapToCenterCommand.Refresh();
+            saveCommand.Refresh();
+            cancelCommand.Refresh();
+            toggleCategoryMenuCommand.Refresh();
+            selectCategoryCommand.Refresh();
         }
     }
 
@@ -515,10 +545,10 @@ public sealed class OverlayInteractionViewModel : INotifyPropertyChanged, IDispo
         OnPropertyChanged(nameof(UseGlobalOverlayScale));
         OnPropertyChanged(nameof(SelectedOverlayScalePercent));
         OnPropertyChanged(nameof(SelectedOverlayScaleLabel));
-        toggleTypographySettingsCommand.RaiseCanExecuteChanged();
-        resetTypographyCommand.RaiseCanExecuteChanged();
-        resetOverlaySizeCommand.RaiseCanExecuteChanged();
-        cycleOverlayGrowthCommand.RaiseCanExecuteChanged();
+        toggleTypographySettingsCommand.Refresh();
+        resetTypographyCommand.Refresh();
+        resetOverlaySizeCommand.Refresh();
+        cycleOverlayGrowthCommand.Refresh();
         NotifyGrowthDirection();
         StatusMessage = $"Editing {definition.DisplayName}. Use the top ✓ to save all changes and close the editor.";
     }
@@ -669,8 +699,8 @@ public sealed class OverlayInteractionViewModel : INotifyPropertyChanged, IDispo
     {
         pendingLiveSession = session;
         OnPropertyChanged(nameof(HasPendingLivePositions));
-        saveCommand.RaiseCanExecuteChanged();
-        cancelCommand.RaiseCanExecuteChanged();
+        saveCommand.Refresh();
+        cancelCommand.Refresh();
     }
 
     /// <summary>Commits positions and calibration with accurate partial-success reporting and retryable drafts.</summary>
@@ -1536,54 +1566,11 @@ public sealed class OverlayInteractionViewModel : INotifyPropertyChanged, IDispo
         IsTypographySettingsOpen = false;
         OnPropertyChanged(nameof(IsOverlaySettingsOpen));
         OnPropertyChanged(nameof(SelectedOverlaySettingsTitle));
-        toggleTypographySettingsCommand.RaiseCanExecuteChanged();
-        resetTypographyCommand.RaiseCanExecuteChanged();
-        resetOverlaySizeCommand.RaiseCanExecuteChanged();
-        cycleOverlayGrowthCommand.RaiseCanExecuteChanged();
+        toggleTypographySettingsCommand.Refresh();
+        resetTypographyCommand.Refresh();
+        resetOverlaySizeCommand.Refresh();
+        cycleOverlayGrowthCommand.Refresh();
         NotifyGrowthDirection();
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class DelegateCommand : ICommand
-    {
-        private readonly Action<object?> execute;
-        private readonly Func<bool> canExecute;
-
-        public DelegateCommand(Action execute, Func<bool> canExecute)
-            : this(_ => execute(), canExecute) { }
-
-        public DelegateCommand(Action<object?> execute, Func<bool> canExecute)
-        {
-            this.execute = execute;
-            this.canExecute = canExecute;
-        }
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public void Execute(object? parameter) => execute(parameter);
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }
 

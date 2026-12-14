@@ -10,6 +10,7 @@ namespace SrvSurvey.Desktop.Platform.Overlay;
 public sealed class VrOverlayCoordinator : IDisposable
 {
     private const long DragUpdateIntervalMs = 32;
+    private const long DisconnectedProbeIntervalMs = 1_500;
     private readonly VrOverlayViewModel viewModel;
     private readonly OverlayWindowRegistry registry;
     private readonly IVrOverlayRuntime runtime;
@@ -21,6 +22,8 @@ public sealed class VrOverlayCoordinator : IDisposable
     private VrOverlayInputRouter? inputRouter;
     private VrControllerInputService? vrControllerInput;
     private bool lastVrShortcutsEnabled;
+    private bool timerRunning;
+    private long lastDisconnectedProbeMs;
     private readonly Dictionary<string, VrOverlaySurface> published = new(StringComparer.Ordinal);
     private readonly Queue<VrOverlayPointerEvent> retainedPointerEvents = new();
     private readonly VrOverlayCalibrationSession calibrationSession = new();
@@ -68,9 +71,9 @@ public sealed class VrOverlayCoordinator : IDisposable
         viewModel.InteractionToggleRequested += OnInteractionToggleRequested;
         viewModel.PlaceInFrontRequested += OnPlaceInFrontRequested;
         this.registry.Changed += OnRegistryChanged;
+        ShortcutCaptureSession.ActiveChanged += OnShortcutCaptureActiveChanged;
         timer = new OverlayDispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         timer.Tick += OnTimerTick;
-        timer.Start();
         interactionTimer = new OverlayDispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
         interactionTimer.Tick += OnInteractionTimerTick;
         Synchronize();
@@ -85,8 +88,15 @@ public sealed class VrOverlayCoordinator : IDisposable
             return;
         }
 
-        vrControllerInput?.Cancel();
+        if (vrControllerInput is not null)
+        {
+            vrControllerInput.BindingsChanged -= OnVrControllerBindingsChanged;
+            vrControllerInput.Cancel();
+        }
+
         vrControllerInput = service;
+        vrControllerInput?.BindingsChanged += OnVrControllerBindingsChanged;
+
         UpdateVrShortcutsPollingState();
     }
 
@@ -172,10 +182,12 @@ public sealed class VrOverlayCoordinator : IDisposable
 
         disposed = true;
         registry.SetVrPresentationActive(false);
+        timerRunning = false;
         timer.Stop();
         timer.Tick -= OnTimerTick;
         interactionTimer.Stop();
         interactionTimer.Tick -= OnInteractionTimerTick;
+        ShortcutCaptureSession.ActiveChanged -= OnShortcutCaptureActiveChanged;
         viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         viewModel.CalibrationChanged -= OnCalibrationChanged;
         viewModel.ConnectionCheckRequested -= OnConnectionCheckRequested;
@@ -184,8 +196,12 @@ public sealed class VrOverlayCoordinator : IDisposable
         registry.Changed -= OnRegistryChanged;
         retainedPointerEvents.Clear();
         ClearDragState();
-        vrControllerInput?.Cancel();
-        vrControllerInput = null;
+        if (vrControllerInput is not null)
+        {
+            vrControllerInput.BindingsChanged -= OnVrControllerBindingsChanged;
+            vrControllerInput.Cancel();
+            vrControllerInput = null;
+        }
         lastVrShortcutsEnabled = false;
         inputRouter?.Dispose();
         inputRouter = null;
@@ -195,7 +211,7 @@ public sealed class VrOverlayCoordinator : IDisposable
 
     private void OnTimerTick(object? sender, EventArgs eventArgs)
     {
-        Synchronize();
+        Synchronize(fromTimerTick: true);
     }
 
     private void OnInteractionTimerTick(object? sender, EventArgs eventArgs)
@@ -468,7 +484,35 @@ public sealed class VrOverlayCoordinator : IDisposable
 
     private void OnRegistryChanged(object? sender, EventArgs eventArgs)
     {
+        if (!viewModel.Enabled)
+        {
+            return;
+        }
+
         Synchronize();
+    }
+
+    private void OnShortcutCaptureActiveChanged(object? sender, EventArgs eventArgs) =>
+        ScheduleShortcutsPollingStateUpdate();
+
+    private void OnVrControllerBindingsChanged(object? sender, EventArgs eventArgs) =>
+        ScheduleShortcutsPollingStateUpdate();
+
+    private void ScheduleShortcutsPollingStateUpdate()
+    {
+        if (disposed)
+        {
+            return;
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            UpdateVrShortcutsPollingState();
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(UpdateVrShortcutsPollingState);
+        }
     }
 
     private void OnCalibrationChanged(object? sender, EventArgs eventArgs)
@@ -573,7 +617,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
     }
 
-    private void Synchronize()
+    private void Synchronize(bool fromTimerTick = false)
     {
         if (disposed || synchronizing)
         {
@@ -583,7 +627,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         synchronizing = true;
         try
         {
-            SynchronizeCore();
+            SynchronizeCore(fromTimerTick);
         }
         finally
         {
@@ -591,11 +635,12 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
     }
 
-    private void SynchronizeCore()
+    private void SynchronizeCore(bool fromTimerTick)
     {
+        UpdatePollingTimerState();
         string? runtimeMode = modeProvider();
         viewModel.SetCurrentRuntimeMode(runtimeMode);
-        bool ready = TryEnsureVrRuntimeReady();
+        bool ready = TryEnsureVrRuntimeReady(fromTimerTick);
         registry.SetVrPresentationActive(ready);
         if (!ready)
         {
@@ -785,10 +830,30 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
     }
 
-    private bool TryEnsureVrRuntimeReady()
+    private void UpdatePollingTimerState()
+    {
+        bool shouldRun = !disposed && viewModel.Enabled;
+        if (shouldRun == timerRunning)
+        {
+            return;
+        }
+
+        timerRunning = shouldRun;
+        if (shouldRun)
+        {
+            timer.Start();
+        }
+        else
+        {
+            timer.Stop();
+        }
+    }
+
+    private bool TryEnsureVrRuntimeReady(bool fromTimerTick)
     {
         if (!viewModel.Enabled)
         {
+            lastDisconnectedProbeMs = 0;
             published.Clear();
             ShutdownRuntime();
             viewModel.SetConnectionStatus(
@@ -799,8 +864,14 @@ public sealed class VrOverlayCoordinator : IDisposable
             return false;
         }
 
+        if (fromTimerTick && !runtime.IsInitialized && ShouldDeferDisconnectedProbe())
+        {
+            return false;
+        }
+
         if (viewModel.IsCustomRuntime && !processDetector(viewModel.RuntimeProcessName))
         {
+            lastDisconnectedProbeMs = clock();
             published.Clear();
             ShutdownRuntime();
             viewModel.SetConnectionStatus(
@@ -814,6 +885,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         VrRuntimeProbe probe = runtime.Probe();
         if (!probe.RuntimeAvailable)
         {
+            lastDisconnectedProbeMs = clock();
             published.Clear();
             ShutdownRuntime();
             viewModel.SetConnectionStatus(
@@ -826,6 +898,7 @@ public sealed class VrOverlayCoordinator : IDisposable
 
         if (!probe.HeadsetPresent)
         {
+            lastDisconnectedProbeMs = clock();
             published.Clear();
             ResetInteractionLocally();
             if (runtime.IsInitialized)
@@ -851,6 +924,7 @@ public sealed class VrOverlayCoordinator : IDisposable
             VrRuntimeResult initialization = runtime.Initialize();
             if (!initialization.Succeeded)
             {
+                lastDisconnectedProbeMs = clock();
                 viewModel.SetConnectionStatus(
                     VrOverlayConnectionState.Error,
                     "VR connection failed",
@@ -860,7 +934,19 @@ public sealed class VrOverlayCoordinator : IDisposable
             }
         }
 
+        lastDisconnectedProbeMs = 0;
         return true;
+    }
+
+    private bool ShouldDeferDisconnectedProbe()
+    {
+        if (lastDisconnectedProbeMs <= 0)
+        {
+            return false;
+        }
+
+        long now = clock();
+        return now >= lastDisconnectedProbeMs && now - lastDisconnectedProbeMs < DisconnectedProbeIntervalMs;
     }
 
     private void PollVrControllerButtons()
@@ -883,6 +969,10 @@ public sealed class VrOverlayCoordinator : IDisposable
 
         if (!wantsNativeShortcuts)
         {
+            if (!IsInteractionEnabled)
+            {
+                interactionTimer.Stop();
+            }
             return;
         }
 
@@ -899,8 +989,11 @@ public sealed class VrOverlayCoordinator : IDisposable
 
     private void UpdateVrShortcutsPollingState()
     {
-        bool shouldPollShortcuts = !disposed && runtime.IsInitialized && vrControllerInput is not null;
-        bool wantsNativeShortcuts = shouldPollShortcuts && vrControllerInput!.NeedsVrShortcutPolling;
+        bool wantsNativeShortcuts =
+            !disposed
+            && runtime.IsInitialized
+            && vrControllerInput is not null
+            && vrControllerInput.NeedsVrShortcutPolling;
         if (wantsNativeShortcuts != lastVrShortcutsEnabled)
         {
             lastVrShortcutsEnabled = wantsNativeShortcuts;
@@ -915,7 +1008,7 @@ public sealed class VrOverlayCoordinator : IDisposable
             }
         }
 
-        if (IsInteractionEnabled || shouldPollShortcuts)
+        if (!disposed && runtime.IsInitialized && (IsInteractionEnabled || wantsNativeShortcuts))
         {
             interactionTimer.Start();
         }

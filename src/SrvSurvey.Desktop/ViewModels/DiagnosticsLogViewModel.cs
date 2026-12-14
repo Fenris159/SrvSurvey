@@ -1,17 +1,15 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using Avalonia.Threading;
 using SrvSurvey.Core.Diagnostics;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
-public sealed class DiagnosticsLogViewModel : INotifyPropertyChanged, IDisposable
+public sealed class DiagnosticsLogViewModel : WorkspaceObservable, IDisposable
 {
     private readonly ApplicationLogService? applicationLog;
     private readonly Action<Action> dispatch;
-    private readonly AsyncCommand copyCommand;
-    private readonly AsyncCommand openFolderCommand;
+    private readonly WorkspaceAsyncCommand copyCommand;
+    private readonly WorkspaceAsyncCommand openFolderCommand;
     private Func<string, Task>? clipboardWriter;
     private Func<DirectoryInfo, Task<bool>>? directoryLauncher;
     private string logText;
@@ -27,15 +25,13 @@ public sealed class DiagnosticsLogViewModel : INotifyPropertyChanged, IDisposabl
         logText = GetLogText();
         sessionDescription = GetSessionDescription();
         persistenceStatus = GetPersistenceStatus();
-        copyCommand = new AsyncCommand(CopyAsync, CanCopy);
-        openFolderCommand = new AsyncCommand(OpenFolderAsync, CanOpenFolder);
+        copyCommand = new WorkspaceAsyncCommand(CopyAsync, CanCopy);
+        openFolderCommand = new WorkspaceAsyncCommand(OpenFolderAsync, CanOpenFolder);
         CopyCommand = copyCommand;
         OpenFolderCommand = openFolderCommand;
-        ClearCommand = new DelegateCommand(Clear, () => applicationLog is not null);
+        ClearCommand = new WorkspaceCommand(Clear, () => applicationLog is not null, guardExecute: false);
         applicationLog?.Changed += OnLogChanged;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public ICommand CopyCommand { get; }
 
@@ -86,8 +82,8 @@ public sealed class DiagnosticsLogViewModel : INotifyPropertyChanged, IDisposabl
     {
         clipboardWriter = writeClipboard;
         directoryLauncher = launchDirectory;
-        copyCommand.RaiseCanExecuteChanged();
-        openFolderCommand.RaiseCanExecuteChanged();
+        copyCommand.Refresh();
+        openFolderCommand.Refresh();
     }
 
     public void Dispose()
@@ -230,79 +226,6 @@ public sealed class DiagnosticsLogViewModel : INotifyPropertyChanged, IDisposabl
         else
         {
             Dispatcher.UIThread.Post(action);
-        }
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private sealed class DelegateCommand(Action execute, Func<bool> canExecute) : ICommand
-    {
-        public event EventHandler? CanExecuteChanged
-        {
-            add
-            {
-                // Clear availability is fixed for this command's lifetime.
-            }
-            remove
-            {
-                // No subscriber is retained, so there is nothing to remove.
-            }
-        }
-
-        public bool CanExecute(object? parameter) => canExecute();
-
-        public void Execute(object? parameter) => execute();
-    }
-
-    private sealed class AsyncCommand(Func<Task> execute, Func<bool> canExecute) : ICommand
-    {
-        private bool isExecuting;
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter)
-        {
-            return !isExecuting && canExecute();
-        }
-
-        public async void Execute(object? parameter)
-        {
-            if (!CanExecute(parameter))
-            {
-                return;
-            }
-
-            isExecuting = true;
-            RaiseCanExecuteChanged();
-            try
-            {
-                await execute();
-            }
-            finally
-            {
-                isExecuting = false;
-                RaiseCanExecuteChanged();
-            }
-        }
-
-        public void RaiseCanExecuteChanged()
-        {
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 }

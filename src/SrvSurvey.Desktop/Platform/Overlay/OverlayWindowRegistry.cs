@@ -260,6 +260,20 @@ public sealed class OverlayWindowRegistry
         return result;
     }
 
+    internal RegisteredOverlayWindow? TryGetRegistration(Window window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        return registrations.TryGetValue(window, out Registration? registration)
+            ? new RegisteredOverlayWindow(
+                window,
+                registration.PlotterName,
+                registration.PresentationVisual,
+                registration.Presented,
+                registration.ParticipatesInPlacement
+            )
+            : null;
+    }
+
     internal bool TryGetPlotterName(Window window, out string plotterName)
     {
         ArgumentNullException.ThrowIfNull(window);
@@ -620,7 +634,8 @@ internal static class OverlayWindowMetrics
         string plotterName,
         double targetScaling,
         int? viewportHeight = null,
-        int? viewportWidth = null
+        int? viewportWidth = null,
+        bool applyScale = true
     )
     {
         ArgumentNullException.ThrowIfNull(window);
@@ -629,7 +644,10 @@ internal static class OverlayWindowMetrics
         OverlayLayoutDefinition definition = OverlayLayoutCatalog.GetRequired(plotterName);
         double scaling = NormalizeScaling(OverlayThemeResources.GetPresentationScaling(window, targetScaling));
         int scaleIndex = layout.GetScaleIndex(plotterName);
-        OverlayThemeResources.ApplyScale(window, scaleIndex, scaling);
+        if (applyScale)
+        {
+            OverlayThemeResources.ApplyScale(window, scaleIndex, scaling);
+        }
         double fallbackScale = scaling * OverlayScaleCatalog.GetRelativeScale(scaleIndex, scaling);
         int width = viewportWidth ?? window.Screens.ScreenFromWindow(window)?.WorkingArea.Width ?? 1920;
         OverlayThemeResources.ApplyPanelViewportWidth(

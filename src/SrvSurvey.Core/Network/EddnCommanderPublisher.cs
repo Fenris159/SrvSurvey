@@ -11,8 +11,9 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
     private readonly Lock applySync = new();
     private readonly Dictionary<string, EddnPublisher> publishers = new(StringComparer.Ordinal);
     private readonly Func<string, string?, EddnPublisher> create;
-    private readonly EddnPublisher legacy;
     private readonly string directory;
+    private readonly string legacyOutboxPath;
+    private EddnPublisher? legacy;
     private JournalUploadPrivacy? privacy;
     private string? activeAccount;
     private long explicitConsentGeneration;
@@ -35,6 +36,7 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
     )
     {
         this.directory = directory;
+        this.legacyOutboxPath = legacyOutboxPath;
         create = (path, consent) =>
             new EddnPublisher(
                 softwareVersion,
@@ -47,7 +49,10 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
             {
                 CompanionReader = CompanionReader,
             };
-        legacy = create(legacyOutboxPath, null);
+        if (HasPersistedOutbox(legacyOutboxPath))
+        {
+            legacy = create(legacyOutboxPath, null);
+        }
     }
 
     /// <summary>Routes an immutable commander session to its own queue rather than competing for another client's lease.</summary>
@@ -71,7 +76,7 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
 
         lock (applySync)
         {
-            EddnPublisher? retired = null;
+            EddnPublisher? retired;
             lock (sync)
             {
                 if (disposed)
@@ -79,22 +84,7 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
                     return Task.FromResult(EddnPublicationResult.Empty);
                 }
 
-                if (string.IsNullOrWhiteSpace(request.FrontierId))
-                {
-                    if (activeAccount is not null)
-                    {
-                        publishers.TryGetValue(activeAccount, out retired);
-                        activeAccount = null;
-                    }
-                }
-                else
-                {
-                    string account = AccountKey(request.FrontierId);
-                    if (activeAccount is not null && !string.Equals(activeAccount, account, StringComparison.Ordinal))
-                    {
-                        publishers.TryGetValue(activeAccount, out retired);
-                    }
-                }
+                retired = SelectRetiredPublisherLocked(request.FrontierId);
             }
 
             retired?.RetireActiveSession();
@@ -112,6 +102,16 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
 
                 SetEnabledLocked(request.Enabled);
                 string account = AccountKey(request.FrontierId);
+                if (
+                    !request.Enabled
+                    && !publishers.ContainsKey(account)
+                    && !HasPersistedOutbox(AccountOutboxPath(account))
+                )
+                {
+                    activeAccount = null;
+                    return Task.FromResult(EddnPublicationResult.Empty);
+                }
+
                 activeAccount = account;
                 EddnPublisher publisher = GetOrCreatePublisher(account);
                 return publisher.ApplyAsync(request, cancellationToken);
@@ -119,12 +119,34 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
         }
     }
 
+    private EddnPublisher? SelectRetiredPublisherLocked(string? frontierId)
+    {
+        if (activeAccount is null)
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(frontierId))
+        {
+            publishers.TryGetValue(activeAccount, out EddnPublisher? retired);
+            activeAccount = null;
+            return retired;
+        }
+
+        string account = AccountKey(frontierId);
+        return
+            !string.Equals(activeAccount, account, StringComparison.Ordinal)
+            && publishers.TryGetValue(activeAccount, out EddnPublisher? switched)
+            ? switched
+            : null;
+    }
+
     public void SetUploadPrivacy(JournalUploadPrivacy policy)
     {
         lock (sync)
         {
             privacy = policy;
-            legacy.SetUploadPrivacy(policy);
+            legacy?.SetUploadPrivacy(policy);
             foreach (EddnPublisher publisher in publishers.Values)
             {
                 publisher.SetUploadPrivacy(policy);
@@ -142,13 +164,16 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
                 return;
             }
             string account = AccountKey(frontierId);
-            string path = Path.Combine(directory, account, "outbox.json");
-            if (File.Exists(path) || Directory.Exists(path + ".d"))
+            if (HasPersistedOutbox(AccountOutboxPath(account)))
             {
                 GetOrCreatePublisher(account);
             }
         }
     }
+
+    private static bool HasPersistedOutbox(string path) => File.Exists(path) || Directory.Exists(path + ".d");
+
+    private string AccountOutboxPath(string account) => Path.Combine(directory, account, "outbox.json");
 
     /// <summary>Uses the same bounded, normalized account path for both startup recovery and live capture.</summary>
     private static string AccountKey(string frontierId) =>
@@ -159,7 +184,7 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
     {
         if (!publishers.TryGetValue(account, out EddnPublisher? publisher))
         {
-            publisher = create(Path.Combine(directory, account, "outbox.json"), Path.Combine(directory, "consent"));
+            publisher = create(AccountOutboxPath(account), Path.Combine(directory, "consent"));
             if (privacy is not null)
             {
                 publisher.SetUploadPrivacy(privacy);
@@ -170,6 +195,22 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
             publishers.Add(account, publisher);
         }
         return publisher;
+    }
+
+    private EddnPublisher? EnsureLegacyPublisherLocked()
+    {
+        if (legacy is null && HasPersistedOutbox(legacyOutboxPath))
+        {
+            legacy = create(legacyOutboxPath, null);
+            if (privacy is not null)
+            {
+                legacy.SetUploadPrivacy(privacy);
+            }
+            legacy.SetSuspended(suspended);
+            legacy.SetCompanionDataAllowed(companionDataAllowed);
+        }
+
+        return legacy;
     }
 
     /// <summary>Propagates consent to loaded queues; the shared marker also protects queues owned by other instances.</summary>
@@ -189,7 +230,7 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
     private void SetEnabledLocked(bool enabled)
     {
         this.enabled = enabled;
-        legacy.SetEnabled(enabled);
+        EnsureLegacyPublisherLocked()?.SetEnabled(enabled);
         foreach (EddnPublisher publisher in publishers.Values)
         {
             publisher.SetEnabled(enabled);
@@ -206,7 +247,7 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
                 return;
             }
             this.suspended = suspended;
-            legacy.SetSuspended(suspended);
+            legacy?.SetSuspended(suspended);
             foreach (EddnPublisher publisher in publishers.Values)
             {
                 publisher.SetSuspended(suspended);
@@ -237,7 +278,7 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
         EddnPublisher[] captured;
         lock (sync)
         {
-            captured = [legacy, .. publishers.Values];
+            captured = legacy is null ? [.. publishers.Values] : [legacy, .. publishers.Values];
         }
         foreach (EddnPublisher publisher in captured)
         {
@@ -258,7 +299,8 @@ public sealed class EddnCommanderPublisher : IEddnPublisher, IDisposable
             }
             disposed = true;
             activeAccount = null;
-            captured = [legacy, .. publishers.Values];
+            captured = legacy is null ? [.. publishers.Values] : [legacy, .. publishers.Values];
+            legacy = null;
             publishers.Clear();
         }
         foreach (EddnPublisher publisher in captured)

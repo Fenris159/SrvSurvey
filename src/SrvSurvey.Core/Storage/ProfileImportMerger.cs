@@ -6,7 +6,6 @@ namespace SrvSurvey.Core.Storage;
 
 internal static class ProfileImportMerger
 {
-    private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
     private static readonly string[] MiningOverlayPreferences =
     [
         nameof(MiningPreferences.HideInSupercruise),
@@ -158,7 +157,7 @@ internal static class ProfileImportMerger
             }
             if (changed)
             {
-                return JsonSerializer.SerializeToUtf8Bytes(settings, IndentedJson);
+                return JsonSerializer.SerializeToUtf8Bytes(settings, StorageJsonOptions.Indented);
             }
         }
         catch (JsonException)
@@ -223,7 +222,7 @@ internal static class ProfileImportMerger
             }
             return JsonNode.DeepEquals(merged, incoming)
                 ? sourceBytes
-                : JsonSerializer.SerializeToUtf8Bytes(merged, IndentedJson);
+                : JsonSerializer.SerializeToUtf8Bytes(merged, StorageJsonOptions.Indented);
         }
         catch (Exception exception) when (exception is JsonException or InvalidDataException or ArgumentException)
         {
