@@ -742,14 +742,8 @@ public sealed partial class MainWindow : Window
         drawnTitleBar = null;
         DataContextChanged -= OnWindowDataContextChanged;
         AttachWorkspaceViewModel(null);
-        if (surfaceMiningWorkspacePage is not null)
-        {
-            surfaceMiningWorkspacePage.SurfaceResultsWidthTarget.Scroller.SizeChanged -= OnMiningResultsSizeChanged;
-        }
-        if (miningWorkspacePage is not null)
-        {
-            miningWorkspacePage.PowerplayResultsWidthTarget.Scroller.SizeChanged -= OnMiningResultsSizeChanged;
-        }
+        surfaceMiningWorkspacePage?.SurfaceResultsWidthTarget.Scroller.SizeChanged -= OnMiningResultsSizeChanged;
+        miningWorkspacePage?.PowerplayResultsWidthTarget.Scroller.SizeChanged -= OnMiningResultsSizeChanged;
         SizeChanged -= OnMiningResultsSizeChanged;
         SizeChanged -= OnWindowSizeChanged;
         ReleaseRuntimeDependents();
