@@ -223,7 +223,10 @@ public sealed class PowerplayRingAcquireStationNode : WorkspaceObservable
                 block.PrimaryQuote.Demand,
                 !available.Contains(block.PrimaryQuote.Code),
                 true
-            ),
+            )
+            {
+                Report = block.PrimaryQuote.Report,
+            },
         }
             .Concat(
                 block.AllCommodities.Select(quote => new AcquireQuoteViewModel(
@@ -232,7 +235,10 @@ public sealed class PowerplayRingAcquireStationNode : WorkspaceObservable
                     quote.Demand,
                     !available.Contains(quote.Code),
                     true
-                ))
+                )
+                {
+                    Report = quote.Report,
+                })
             )
             .ToArray();
         visibleQuotes = quotes.Take(7).ToArray();

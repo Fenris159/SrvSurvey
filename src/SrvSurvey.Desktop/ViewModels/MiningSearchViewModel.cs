@@ -2025,7 +2025,8 @@ public sealed class MiningSearchViewModel(
                 "",
                 quote.Commodity,
                 quote.ArrivalLs,
-                quote.Updated
+                quote.Updated,
+                quote.PriceSource
             ))
             .ToArray();
         var miningHotspots = miningRings
@@ -2516,7 +2517,8 @@ public sealed class MiningSearchViewModel(
                     "",
                     market.Commodity,
                     market.ArrivalLs,
-                    market.Updated
+                    market.Updated,
+                    market.PriceSource
                 ))
                 .ToArray();
             return extra.Length == 0 ? row : row with { Stations = extra };
@@ -2730,6 +2732,7 @@ public sealed class MiningSearchViewModel(
                 {
                     Commodity = quote.Commodity,
                     QuotedPad = quote.Pad,
+                    PriceSource = SpanshSource,
                 })
         );
         return (reported, hadArdent ? "Ardent/Spansh fallback" : "Spansh fallback");

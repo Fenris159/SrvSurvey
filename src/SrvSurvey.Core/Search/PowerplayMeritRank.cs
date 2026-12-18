@@ -12,7 +12,8 @@ public sealed record PowerplayMeritStation(
     string Detail,
     string Commodity = "",
     double? ArrivalLs = null,
-    DateTimeOffset? Updated = null
+    DateTimeOffset? Updated = null,
+    string? PriceSource = null
 );
 
 public sealed record PowerplayMeritRing(
@@ -182,7 +183,8 @@ public static class PowerplayMeritRank
                 $"{market.Price:N0} CR/t · {market.Demand:N0} t · {market.PadDescription}",
                 market.Commodity,
                 market.ArrivalLs,
-                market.Updated
+                market.Updated,
+                market.PriceSource
             ))
             .ToArray();
 

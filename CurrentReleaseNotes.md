@@ -1,10 +1,16 @@
 # SrvSurvey-XP 2.1.3.0-rc.77.36
 
-This release candidate adds live NHOE telemetry, makes Spansh searches easier
-to follow, and lets you open Raven Colonial builds directly from SrvSurvey-XP.
+This release candidate shows how fresh mining prices are, improves Spansh
+route planning, and adds NHOE telemetry and direct links to Raven Colonial builds.
 
 ## What's changed
 
+- In **Surface Mining** and **Powerplay Mining**, hover over a commodity under
+  **Best Sell Station** to see the price source, local report time, and age.
+  Ardent reports each commodity separately. Spansh provides the station's
+  market update time. Run a fresh search if a saved result lacks a timestamp.
+- **Force Include if viable** now sits below the reference system in both
+  mining searches so it stays clear of the **Distance** slider on narrow screens.
 - **Fleet Carrier Router** now selects **Calculate starting fuel** when carrier
   fuel data is incomplete. If used capacity is missing, enter it in tonnes.
 - **Spansh Search** highlights unfinished entries, shows progress, and displays
