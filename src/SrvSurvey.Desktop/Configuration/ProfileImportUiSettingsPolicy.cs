@@ -25,6 +25,7 @@ internal static class ProfileImportUiSettingsPolicy
         "SurfaceMining",
         "VirtualReality",
         "WaylandCapture",
+        "NhoeTelemetry",
         "Input",
     };
 

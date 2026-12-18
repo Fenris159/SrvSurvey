@@ -34,13 +34,21 @@ public sealed partial class RouteWindow : Window
     /// </summary>
     private void SpanshSearch_Click(object? sender, RoutedEventArgs eventArgs)
     {
-        viewModel.PrepareCarrierSearch();
         if (searchWindow is not null)
         {
+            if (!searchWindow.IsVisible)
+            {
+                searchWindow.Show(this);
+            }
+            if (searchWindow.WindowState == WindowState.Minimized)
+            {
+                searchWindow.WindowState = WindowState.Normal;
+            }
             searchWindow.Activate();
         }
         else if (viewModel.CanSearchSpansh && viewModel.SpanshSearch is not null)
         {
+            viewModel.PrepareCarrierSearch();
             searchWindow = new SpanshSearchWindow(viewModel.SpanshSearch);
             searchWindow.Closed += OnSearchClosed;
             searchWindow.Show(this);

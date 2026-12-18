@@ -74,15 +74,18 @@ public sealed class SettingsWorkspaceViewModelTests
     }
 
     [AvaloniaFact]
-    public void WaylandCapturePanelAppearsDirectlyBelowLanguage()
+    public void NhoeTelemetryAppearsDirectlyBetweenLanguageAndWaylandCapture()
     {
         var view = new SettingsView();
         Control language = Assert.IsType<Control>(view.FindControl<Control>("LanguageCard"), exactMatch: false);
+        Control nhoe = Assert.IsType<Control>(view.FindControl<Control>("NhoeTelemetryCard"), exactMatch: false);
         Control wayland = Assert.IsType<Control>(view.FindControl<Control>("WaylandCaptureCard"), exactMatch: false);
         Panel panel = Assert.IsType<Panel>(language.Parent, exactMatch: false);
 
+        Assert.Same(panel, nhoe.Parent);
         Assert.Same(panel, wayland.Parent);
-        Assert.Equal(panel.Children.IndexOf(language) + 1, panel.Children.IndexOf(wayland));
+        Assert.Equal(panel.Children.IndexOf(language) + 1, panel.Children.IndexOf(nhoe));
+        Assert.Equal(panel.Children.IndexOf(nhoe) + 1, panel.Children.IndexOf(wayland));
         Assert.NotNull(view.FindControl<Control>("WaylandCaptureTrackerOptions"));
         Assert.NotNull(view.FindControl<Control>("EnableWaylandFssTuningCheckBox"));
         Assert.NotNull(view.FindControl<Control>("EnableWaylandFirstFootfallCheckBox"));

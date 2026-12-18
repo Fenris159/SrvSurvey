@@ -1,37 +1,28 @@
-# SrvSurvey-XP 2.1.3.0-rc.77.35
+# SrvSurvey-XP 2.1.3.0-rc.77.36
 
-This release candidate improves Guardian surveys and surface mining, and
-reduces startup work and background polling while overlays are idle.
+This release candidate adds live NHOE telemetry, makes Spansh searches easier
+to follow, and lets you open Raven Colonial builds directly from SrvSurvey-XP.
 
 ## What's changed
 
-### Guardian surveys
-
-- Guardian overlays can recover a nearby site from your system, body and
-  position even when the journal lacks an ApproachSettlement event. Surveying
-  works on foot and in Un-Policed systems.
-- Turn on **Auto select nearest incomplete marker** in Guardian overlay settings
-  to advance to the next marker as you survey. A manual `.to` target takes
-  priority. Nearby obelisk scans still count toward Ram Tah mission progress.
-- Ruins keep their classification when the journal uses different capitalization
-  for the site name.
-
-### Mining and system search
-
-- Mining Ref grows and shrinks with the selected commodities while keeping its
-  saved anchor. Long lists scroll within the available height.
-- The surface mining map shows ship cargo below Rhino cargo when ship capacity
-  is known. Transfers update the bar, boarding clears it, and launching the
-  Rhino again refreshes it.
-- Security filters recognize Un-Policed and Low, Medium and High Criminal
-  systems. Older Anarchy entries remain searchable.
-
-### Performance and reliability
-
-- Workspace views load when first opened. Idle overlays, input monitoring and
-  upload queues do less background work.
-- Fixed cases where live Journey updates could overwrite notes or another
-  instance's settings changes could be lost.
-- Preserved EDDN multicrew privacy when sharing is enabled mid-session and
-  ensured that opting out of EDAstro also stops other instances using the
-  same storage.
+- **Fleet Carrier Router** now selects **Calculate starting fuel** when carrier
+  fuel data is incomplete. If used capacity is missing, enter it in tonnes.
+- **Spansh Search** highlights unfinished entries, shows progress, and displays
+  the reason Spansh gives when a route fails. Select **+ Add** for each stop,
+  including the final destination. Reopening a hidden or minimized planner
+  brings it back with your entries intact.
+- **Spansh imports** keep system IDs sent as text. A carrier stop with a
+  separate refueling record appears once with its fuel figures.
+- **Settings → Application → NHOE Telemetry** lets you track FSS tuning
+  completion, first footfall, and Rhino mining rig placement and pickup.
+  No gamepad or haptics are required.
+- [Download EDUP-NHOE from GitHub](https://github.com/Fenris159/EDUP-NHOE/releases).
+  If the controls are unavailable, select **Choose game folder** and open
+  the folder containing `dinput8.dll` and `nhoe.ini`. The telemetry switch
+  updates `PublishEvents` in that file.
+- **NHOE and Wayland screen capture** are mutually exclusive. Enabling one
+  turns off the other. On Windows, live NHOE events take priority for the
+  trackers you select.
+- **Colonization** lets you right-click a build in **Projects** and select
+  **Open in Raven Colonial**, or click **Open Build Page** in the Raven build
+  preview. Both open the corresponding build in your default browser.

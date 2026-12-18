@@ -53,6 +53,7 @@ public sealed class WaylandCaptureSettingsViewModel : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public bool IsApplicable { get; }
+    internal Func<bool>? BeforeEnable { get; set; }
 
     public bool IsEnabled
     {
@@ -64,6 +65,11 @@ public sealed class WaylandCaptureSettingsViewModel : INotifyPropertyChanged
                 return;
             }
 
+            if (value && BeforeEnable?.Invoke() == false)
+            {
+                OnPropertyChanged();
+                return;
+            }
             settingsStore.Save(CurrentPreferences with { Enabled = value });
             isEnabled = value;
             GameScreenCapture.WaylandPortalEnabled = value;

@@ -147,7 +147,7 @@ public sealed class SpanshSearchViewModel : WorkspaceObservable, IDisposable
                     "tritium_stored",
                     snapshot.StoredTritiumTonnes?.ToString(CultureInfo.InvariantCulture) ?? string.Empty
                 );
-                SetCarrierField("calculate_starting_fuel", "0");
+                SetCarrierField("calculate_starting_fuel", snapshot.IsComplete ? "0" : "1");
             }
             else if (hasAutomaticCarrierInputs)
             {
@@ -190,7 +190,9 @@ public sealed class SpanshSearchViewModel : WorkspaceObservable, IDisposable
         {
             if (fields.Any(field => field.IsVisible && field.SystemList?.HasPendingEntry == true))
             {
-                throw new ArgumentException("Add or save the system entry before searching.");
+                throw new ArgumentException(
+                    "Add or save the system before searching. Select + Add for a new stop or Save for an edit."
+                );
             }
             SpanshPlannerRequest request = SelectedPlanner.CreateRequest(Values());
             IsBusy = true;

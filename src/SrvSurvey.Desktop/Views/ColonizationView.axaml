@@ -591,10 +591,16 @@
                     <ItemsControl ItemsSource="{Binding Colonization.VisibleProjects}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ColonizationProjectRowViewModel">
-                          <Border Classes="colonization-project-card"
+                          <Border Classes="colonization-project-card" Background="Transparent"
                                   BorderBrush="{DynamicResource RavenBorderBrush}"
                                   BorderThickness="0,1,0,0"
                                   Padding="4,12">
+                            <Border.ContextMenu>
+                              <ContextMenu>
+                                <MenuItem Header="Open in Raven Colonial" IsEnabled="{Binding !Project.IsPlanned}"
+                                          Click="OpenBuildPage_Click" />
+                              </ContextMenu>
+                            </Border.ContextMenu>
                             <Grid Classes="colonization-project-columns" ColumnSpacing="16">
                               <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="44" />

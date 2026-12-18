@@ -512,6 +512,7 @@ internal sealed partial class DesktopRuntime
         _ = TrackSuppressibleOverlay(
             new FleetCarrierRouteOverlayCoordinator(viewModel.SquadronCarrierRoute, overlayPresentation)
         );
+        viewModel.NhoeTelemetry.Start();
         _ = TrackSuppressibleOverlay(new SurfaceMiningOverlayCoordinator(viewModel.Mining, overlayPresentation));
         _ = TrackSuppressibleOverlay(new MineMapOverlayCoordinator(viewModel.MineMap, overlayPresentation));
         _ = TrackSuppressibleOverlay(

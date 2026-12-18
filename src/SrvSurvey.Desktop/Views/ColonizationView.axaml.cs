@@ -128,10 +128,27 @@ public sealed partial class ColonizationView : UserControl
 
     private async void OpenCreatedProject_Click(object? sender, RoutedEventArgs eventArgs)
     {
+        if (DataContext is MainWindowViewModel viewModel)
+        {
+            ColonizationProjectEditorViewModel editor = viewModel.Colonization.ProjectEditor;
+            await OpenBuildPageAsync(this, editor.CreatedProjectId, editor.ReportLinkFailure);
+        }
+    }
+
+    private async void OpenBuildPage_Click(object? sender, RoutedEventArgs eventArgs)
+    {
         if (
-            DataContext is not MainWindowViewModel viewModel
-            || string.IsNullOrWhiteSpace(viewModel.Colonization.ProjectEditor.CreatedProjectId)
+            sender is MenuItem { DataContext: ColonizationProjectRowViewModel row }
+            && DataContext is MainWindowViewModel viewModel
         )
+        {
+            await OpenBuildPageAsync(this, row.Project.BuildId, viewModel.Colonization.ReportLinkFailure);
+        }
+    }
+
+    internal static async Task OpenBuildPageAsync(Control source, string? projectId, Action<string> reportFailure)
+    {
+        if (string.IsNullOrWhiteSpace(projectId))
         {
             return;
         }
@@ -140,9 +157,9 @@ public sealed partial class ColonizationView : UserControl
         {
             DesktopExternalEffectPolicy.ThrowIfDisabled();
             ILauncher launcher =
-                TopLevel.GetTopLevel(this)?.Launcher
+                TopLevel.GetTopLevel(source)?.Launcher
                 ?? throw new InvalidOperationException(DesktopLinkLauncherUnavailable);
-            string buildId = Uri.EscapeDataString(viewModel.Colonization.ProjectEditor.CreatedProjectId);
+            string buildId = Uri.EscapeDataString(projectId);
             if (!await launcher.LaunchUriAsync(new Uri(RavenColonialClient.WebsiteUri, $"#build={buildId}")))
             {
                 throw new InvalidOperationException(DefaultBrowserDeclined);
@@ -151,7 +168,7 @@ public sealed partial class ColonizationView : UserControl
         catch (Exception exception)
             when (exception is InvalidOperationException or UriFormatException or NotSupportedException)
         {
-            viewModel.Colonization.ProjectEditor.ReportLinkFailure(exception.Message);
+            reportFailure(exception.Message);
         }
     }
 

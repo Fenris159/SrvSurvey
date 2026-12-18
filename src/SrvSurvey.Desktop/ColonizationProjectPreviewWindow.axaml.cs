@@ -37,6 +37,15 @@ public sealed partial class ColonizationProjectPreviewWindow : Window
         viewModel.Dispose();
     }
 
+    private async void OpenBuildPage_Click(object? sender, RoutedEventArgs eventArgs)
+    {
+        await Views.ColonizationView.OpenBuildPageAsync(
+            this,
+            viewModel.BuildPageId,
+            message => (Owner?.DataContext as MainWindowViewModel)?.Colonization.ReportLinkFailure(message)
+        );
+    }
+
     /// <summary>Allows an immediate refresh after a network error without overlapping another request.</summary>
     private async void Refresh_Click(object? sender, RoutedEventArgs eventArgs) => await viewModel.RefreshAsync();
 

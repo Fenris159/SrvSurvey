@@ -1,0 +1,298 @@
+using System.IO.MemoryMappedFiles;
+using System.Text;
+using System.Text.Json.Nodes;
+using SrvSurvey.Core.Journal;
+using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Platform;
+using SrvSurvey.Desktop.Platform.Overlay;
+using SrvSurvey.Desktop.ViewModels;
+
+namespace SrvSurvey.Desktop.Tests.ViewModels;
+
+[Collection(WaylandCaptureTestGroup.Name)]
+public sealed class NhoeTelemetryTests : IDisposable
+{
+    private const long Now = 1784980800000;
+    private readonly string root = Directory.CreateTempSubdirectory("SrvSurvey-nhoe-").FullName;
+    private string Game =>
+        Path.Combine(root, "steamapps", "common", "Elite Dangerous", "Products", "elite-dangerous-odyssey-64");
+    private string Journals => Path.Combine(root, "steamapps", "compatdata", "359320", "pfx", "journals");
+    private string Ini => Path.Combine(Game, "nhoe.ini");
+    private string Bridge => Path.Combine(Journals, "edup-nhoe-events.bin");
+    private string Settings => Path.Combine(root, "ui.json");
+
+    public NhoeTelemetryTests()
+    {
+        Directory.CreateDirectory(Game);
+        Directory.CreateDirectory(Journals);
+        File.WriteAllText(Path.Combine(Game, "dinput8.dll"), "");
+        File.WriteAllText(Ini, "[Telemetry]\r\nPublishEvents=1\r\n");
+    }
+
+    [Fact]
+    public void SwitchingSourcesChangesOnlyTelemetryAndKeepsTheChosenTrackers()
+    {
+        const string off =
+            "[Space]\r\nPublishEvents=1\r\n[telemetry]\r\n; PublishEvents=1\r\n PublishEvents = 0 ; café\r\n[SRV]\r\nEnabled=0\r\n";
+        File.WriteAllText(Ini, off, Encoding.UTF8);
+        var wayland = new WaylandCaptureSettingsViewModel(root, true) { IsEnabled = true };
+        using var mining = new SurfaceMiningViewModel(new SystemSurfaceStore(root));
+        var survey = new SystemSurveyViewModel(new SystemSurveySettingsStore(Settings));
+        var store = new NhoeSettingsStore(Settings);
+        using var nhoe = new NhoeTelemetryViewModel(store, wayland, survey, mining, Journals, false);
+        Assert.True(nhoe.IsInstalled);
+        Assert.False(nhoe.IsEnabled);
+        nhoe.IsEnabled = true;
+        Assert.False(wayland.IsEnabled);
+        Assert.Equal(
+            "[Space]\r\nPublishEvents=1\r\n[telemetry]\r\n; PublishEvents=1\r\n PublishEvents = 1 ; café\r\n[SRV]\r\nEnabled=0\r\n",
+            File.ReadAllText(Ini)
+        );
+        nhoe.IsFirstFootfallEnabled = true;
+        nhoe.IsFssTuningEnabled = true;
+        nhoe.IsSurfaceMiningRigEnabled = true;
+        nhoe.IsFssTuningEnabled = false;
+        wayland.IsEnabled = true;
+        Assert.False(nhoe.IsEnabled);
+        Assert.Equal(off, File.ReadAllText(Ini));
+        Assert.True(File.ReadAllBytes(Ini).AsSpan().StartsWith(Encoding.UTF8.Preamble));
+        wayland.IsEnabled = false;
+        using var reopened = new NhoeTelemetryViewModel(store, wayland, survey, mining, null, false);
+        Assert.Equal(Game, reopened.GameFolder);
+        Assert.True(reopened.IsSurfaceMiningRigEnabled);
+        Assert.True(reopened.IsFirstFootfallEnabled);
+        Assert.False(reopened.IsFssTuningEnabled);
+        File.WriteAllText(Ini, "[Telemetry]\n; notes\n[Game]\nEnabled=1", Encoding.Unicode);
+        reopened.IsEnabled = true;
+        Assert.Equal("[Telemetry]\nPublishEvents=1\n; notes\n[Game]\nEnabled=1", File.ReadAllText(Ini));
+        Assert.True(File.ReadAllBytes(Ini).AsSpan().StartsWith(Encoding.Unicode.Preamble));
+        File.Delete(Ini);
+        wayland.IsEnabled = true;
+        Assert.False(wayland.IsEnabled);
+        Assert.True(reopened.IsEnabled);
+    }
+
+    [Fact]
+    public void MissingDllAndDiagnosticReplayCannotEnablePublishing()
+    {
+        File.WriteAllText(Ini, "[SRV]\nStrength=40\n");
+        File.Delete(Path.Combine(Game, "dinput8.dll"));
+        using MainWindowViewModel main = MainWindowViewModelTestBuilder.Create(Journals);
+        NhoeTelemetryViewModel nhoe = main.NhoeTelemetry;
+        Assert.False(nhoe.IsInstalled);
+        Assert.Contains("dinput8.dll", nhoe.StatusMessage);
+        nhoe.IsEnabled = true;
+        Assert.False(nhoe.IsEnabled);
+        File.WriteAllText(Path.Combine(Game, "dinput8.dll"), "");
+        using var replay = new NhoeTelemetryViewModel(
+            new NhoeSettingsStore(Settings),
+            main.WaylandCapture,
+            main.SystemSurvey,
+            main.Mining,
+            Journals,
+            true
+        );
+        replay.SelectFolder(Game);
+        replay.IsEnabled = true;
+        Assert.False(replay.IsEnabled);
+        Assert.Equal("[SRV]\nStrength=40\n", File.ReadAllText(Ini));
+        nhoe.SelectFolder(Game);
+        nhoe.IsEnabled = true;
+        Assert.Equal("[SRV]\nStrength=40\n\n[Telemetry]\nPublishEvents=1\n", File.ReadAllText(Ini));
+        Assert.Contains("Waiting", nhoe.StatusMessage);
+    }
+
+    [Fact]
+    public void ReaderSkipsHistoryStaleOrTornSlotsAndDuplicateOrUnverifiedRigs()
+    {
+        using var reader = new NhoeEventReader();
+        Assert.Empty(reader.Read(Bridge, Now - 2000));
+        File.WriteAllBytes(Bridge, [1, 2, 3]);
+        Assert.Empty(reader.Read(Bridge, Now - 1000));
+        using MemoryMappedViewAccessor file = CreateBridge();
+        Post(file, 1, 1146059115);
+        Assert.Empty(reader.Read(Bridge, Now));
+        Post(file, 2, 1588410310, 0x103, 0x61);
+        Post(file, 3, 1588410310, 0x103, 1);
+        Post(file, 4, 1146059115, at: Now - 3001);
+        Post(file, 5, 1588410310, 0x103, 0x21);
+        file.Write(320, 3L);
+        Assert.Empty(reader.Read(Bridge, Now));
+        file.Write(320, 4L);
+        Assert.Equal(new NhoeEvent(Now, 35, 1588410310, 0x103), Assert.Single(reader.Read(Bridge, Now)));
+        Assert.Empty(reader.Read(Bridge, Now));
+        file.Write(24, 88L);
+        Post(file, 1, 1146059115);
+        Assert.Empty(reader.Read(Bridge, Now));
+        Post(file, 2, 4025397154);
+        Assert.Equal(4025397154u, Assert.Single(reader.Read(Bridge, Now)).EventId);
+        Post(file, 3, 1146059115, at: Now + 3001);
+        Assert.Empty(reader.Read(Bridge, Now + 3001));
+        Assert.Equal(0UL, reader.Session);
+    }
+
+    [Fact]
+    public async Task FssUsesOnlyFreshTuningCuesInFssAndReturnsToCaptureOnLostHeartbeat()
+    {
+        using MemoryMappedViewAccessor file = CreateBridge();
+        var wayland = new WaylandCaptureSettingsViewModel(root, false);
+        using var mining = new SurfaceMiningViewModel(new SystemSurfaceStore(root));
+        long now = Now;
+        var survey = new SystemSurveyViewModel(
+            new SystemSurveySettingsStore(Settings),
+            utcNow: () => DateTimeOffset.FromUnixTimeMilliseconds(now)
+        );
+        using var telemetry = new NhoeTelemetryViewModel(
+            new NhoeSettingsStore(Settings),
+            wayland,
+            survey,
+            mining,
+            Journals,
+            false
+        );
+        telemetry.IsFssTuningEnabled = true;
+        telemetry.ObserveJournal(
+            new JournalMonitorUpdate(Path.Combine(Journals, "Journal.log"), [], null, null, null, null, [], false)
+        );
+        await telemetry.PollAsync(now);
+        Assert.Contains("Receiving", telemetry.StatusMessage);
+        Post(file, 1, 4025397154);
+        await telemetry.PollAsync(now);
+        survey.ApplyUpdate(
+            [
+                Parse("""{"event":"Location","StarSystem":"Test","SystemAddress":42}"""),
+                Parse("""{"event":"FSSDiscoveryScan","SystemAddress":42,"BodyCount":4}"""),
+            ],
+            new EliteStatus { GuiFocus = GuiFocus.Fss }
+        );
+        JournalEventEnvelope scan = Parse(
+            """{"event":"Scan","SystemAddress":42,"BodyName":"Test A","BodyID":1,"StarType":"K"}"""
+        );
+        survey.ApplyUpdate([scan], null);
+        Assert.True(survey.IsFssTuningDetectionPending);
+        Assert.Null(survey.CreateFssTuningCaptureRequest());
+        Post(file, 2, 4025397154);
+        await telemetry.PollAsync(now);
+        now += 500;
+        Assert.Equal("📡", survey.FssTuningIndicator);
+        Post(file, 3, 4025397154, at: now);
+        await telemetry.PollAsync(now);
+        survey.ApplyUpdate([scan], null);
+        Assert.Equal(FssTuningDetectionState.Yellow, survey.FssTuningState);
+        survey.ApplyUpdate([scan], null);
+        Assert.True(survey.IsFssTuningDetectionPending);
+        now += 3100;
+        survey.RefreshTransientState();
+        Assert.False(survey.IsFssTuningDetectionPending);
+        Assert.Empty(survey.FssTuningIndicator);
+        await telemetry.PollAsync(Now + 4000);
+        survey.ApplyUpdate([scan], null);
+        Assert.NotNull(survey.CreateFssTuningCaptureRequest());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PopupBeforeOrAfterLiveDisembarkRecordsFirstFootfall(bool popupFirst)
+    {
+        using MemoryMappedViewAccessor file = CreateBridge();
+        string journal = Path.Combine(Journals, "Journal.2026-07-25T120000.01.log");
+        await File.WriteAllTextAsync(
+            journal,
+            """
+            {"timestamp":"2026-07-25T11:59:50Z","event":"Fileheader","Odyssey":true}
+            {"timestamp":"2026-07-25T11:59:51Z","event":"Commander","Name":"Drew","FID":"F123"}
+            {"timestamp":"2026-07-25T11:59:52Z","event":"Location","StarSystem":"Test","SystemAddress":42,"Population":0}
+
+            """
+        );
+        using MainWindowViewModel main = MainWindowViewModelTestBuilder.Create(Journals);
+        await main.RefreshAsync();
+        main.NhoeTelemetry.IsFirstFootfallEnabled = true;
+        await main.NhoeTelemetry.PollAsync(Now);
+        await File.AppendAllTextAsync(
+            journal,
+            """{"timestamp":"2026-07-25T12:00:00Z","event":"Disembark","SystemAddress":42,"Body":"Test 1","BodyID":1,"OnPlanet":true,"OnStation":false}"""
+                + "\n"
+        );
+        Task? refresh = popupFirst ? null : main.RefreshAsync();
+        Post(file, 1, 1146059115);
+        await main.NhoeTelemetry.PollAsync(Now);
+        await (refresh ?? main.RefreshAsync());
+        Assert.True(Assert.Single(main.SystemSurvey.Snapshot.Bodies).IsFirstFootfall);
+        string systems = Path.Combine(main.AppDataPaths.DataDirectory, "systems");
+        string saved = Assert.Single(Directory.GetFiles(systems, "*.json", SearchOption.AllDirectories));
+        var system = JsonNode.Parse(await File.ReadAllTextAsync(saved));
+        Assert.True(system!["bodies"]![0]!["firstFootFall"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task FirstFootfallCannotCrossTheTimeWindowOrAProducerRestart()
+    {
+        using MemoryMappedViewAccessor file = CreateBridge();
+        using MainWindowViewModel main = MainWindowViewModelTestBuilder.Create(Journals);
+        NhoeTelemetryViewModel telemetry = main.NhoeTelemetry;
+        telemetry.IsFirstFootfallEnabled = true;
+        telemetry.ObserveJournal(
+            new JournalMonitorUpdate(Path.Combine(Journals, "Journal.log"), [], null, null, null, null, [], false)
+        );
+        await telemetry.PollAsync(Now);
+        Task<bool> late = telemetry.DetectFootfallAsync(Now - 15001, CancellationToken.None);
+        Post(file, 1, 1146059115);
+        await telemetry.PollAsync(Now);
+        Assert.False(await late);
+        Task<bool> interrupted = telemetry.DetectFootfallAsync(Now, CancellationToken.None);
+        file.Write(24, 88L);
+        await telemetry.PollAsync(Now);
+        Assert.False(await interrupted);
+        Task<bool> current = telemetry.DetectFootfallAsync(Now, CancellationToken.None);
+        Post(file, 2, 1146059115);
+        await telemetry.PollAsync(Now);
+        Assert.True(await current);
+    }
+
+    private static JournalEventEnvelope Parse(string json)
+    {
+        Assert.True(JournalEventEnvelope.TryParse(json, out JournalEventEnvelope? result, out _));
+        return result!;
+    }
+
+    private MemoryMappedViewAccessor CreateBridge()
+    {
+        using var map = MemoryMappedFile.CreateFromFile(Bridge, FileMode.Create, null, 16448);
+        MemoryMappedViewAccessor file = map.CreateViewAccessor();
+        file.Write(0, 0x56454445);
+        file.Write(4, 1);
+        file.Write(8, 64);
+        file.Write(12, 64);
+        file.Write(16, 256);
+        file.Write(24, 77L);
+        file.Write(40, Now);
+        file.Write(48, 1);
+        return file;
+    }
+
+    private static void Post(
+        MemoryMappedViewAccessor file,
+        int sequence,
+        uint id,
+        ushort semantic = 0,
+        uint flags = 1,
+        long at = Now
+    )
+    {
+        int offset = sequence * 64;
+        file.Write(offset, 2L);
+        file.Write(offset + 8, (long)sequence);
+        file.Write(offset + 24, at);
+        file.Write(offset + 32, 35L);
+        file.Write(offset + 40, id);
+        file.Write(offset + 44, (ushort)1);
+        file.Write(offset + 46, semantic);
+        file.Write(offset + 48, flags);
+        file.Write(32, (long)sequence);
+    }
+
+    public void Dispose() => Directory.Delete(root, true);
+}

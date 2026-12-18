@@ -72,7 +72,9 @@
     <Border Grid.Row="2" Background="{DynamicResource RavenSidebarBrush}" Padding="24,16"
             BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="0,1,0,0">
       <StackPanel Spacing="10">
-        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold"
+                   Foreground="{DynamicResource RavenAccentBrush}" />
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="3" />
         <TextBlock Classes="muted" FontSize="11" Text="Results replace the on-screen itinerary. Use Save As to keep the route." TextWrapping="Wrap" />
         <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
           <Button Classes="secondary" Content="Cancel search" Click="Cancel_Click" IsVisible="{Binding IsBusy}" />

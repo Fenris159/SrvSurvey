@@ -1,6 +1,7 @@
 <Window Classes="app-window"
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:converters="using:Avalonia.Data.Converters"
         xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
         xmlns:controls="using:SrvSurvey.Desktop.Controls"
         x:Class="SrvSurvey.Desktop.ColonizationProjectPreviewWindow"
@@ -58,6 +59,8 @@
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
+          <Button Classes="secondary" Content="Open Build Page" Click="OpenBuildPage_Click"
+                  IsVisible="{Binding BuildPageId, Converter={x:Static converters:ObjectConverters.IsNotNull}}" />
           <Button x:Name="RefreshButton" Classes="secondary" Content="Refresh"
                   IsEnabled="{Binding !IsBusy}" Click="Refresh_Click" />
           <Button x:Name="ExportCsvButton" Classes="secondary" Content="Export CSV"
