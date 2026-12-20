@@ -197,6 +197,18 @@ public sealed partial class SettingsView : UserControl
         }
     }
 
+    private async void ChooseNhoeFolder_Click(object? sender, RoutedEventArgs eventArgs)
+    {
+        string? folder = await ChooseFolderAsync("Choose the folder containing dinput8.dll and nhoe.ini");
+        if (folder is not null && DataContext is MainWindowViewModel viewModel)
+        {
+            viewModel.NhoeTelemetry.SelectFolder(folder);
+        }
+    }
+
+    private async void OpenNhoeReleases_Click(object? sender, RoutedEventArgs eventArgs) =>
+        await OpenSettingsUriAsync(WellKnownUris.RequireUri("NhoeReleases"), "EDUP-NHOE releases");
+
     private async void ChooseScreenshotSourceFolder_Click(object? sender, RoutedEventArgs eventArgs)
     {
         string? folder = await ChooseFolderAsync("Choose the Elite Dangerous screenshot folder");

@@ -17,6 +17,29 @@ public sealed class SurfaceMiningViewModelTests : IDisposable
     private readonly string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-mining-{Guid.NewGuid():N}");
     private static SurfaceSurveySessionContext Session => new("F123", "Test", "Test", 42, null);
 
+    [Fact]
+    public async Task NhoeTracksDistinctObjectsAndOnlyPicksUpTheMatchingRig()
+    {
+        using var mining = new SurfaceMiningViewModel(new SystemSurfaceStore(root)) { UseNhoeRigs = true };
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(1000, 10, 1588410310, 0x103));
+        await mining.ApplyNhoeRigAsync(new(2500, 10, 677351322, 0x105));
+        Assert.Single(mining.Rigs, rig => rig.IsSet);
+        SurfaceCoordinate first = mining.Rigs[0].Marker!.Location;
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .02 }, "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(7000, 20, 1588410310, 0x103));
+        await mining.ApplyNhoeRigAsync(new(8000, 99, 138697363, 0x107));
+        Assert.Equal(2, mining.Rigs.Count(rig => rig.IsSet));
+        Assert.Equal(first, mining.Rigs[0].Marker!.Location);
+        await mining.ApplyNhoeRigAsync(new(9000, 10, 138697363, 0x107));
+        Assert.Equal(2, Assert.Single(mining.Rigs, rig => rig.IsSet).Number);
+        await mining.ApplyNhoeRigAsync(new(9500, 10, 138697363, 0x107));
+        Assert.True(mining.Rigs[1].IsSet);
+        using var reloaded = new SurfaceMiningViewModel(new SystemSurfaceStore(root));
+        await reloaded.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+        Assert.Equal(2, Assert.Single(reloaded.Rigs, rig => rig.IsSet).Number);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

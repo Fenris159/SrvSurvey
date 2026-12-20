@@ -20,6 +20,9 @@
         <TextBlock Classes="muted"
                    TextWrapping="Wrap"
                    Text="Choose a category or search every setting by name, purpose, and familiar alias." />
+        <TextBlock Classes="muted" TextWrapping="Wrap"
+                   IsVisible="{Binding !!SettingsLinkStatusMessage.Length}"
+                   Text="{Binding SettingsLinkStatusMessage}" />
       </StackPanel>
       <TextBox x:Name="SettingsSearchBox"
                Grid.Column="1"
@@ -117,6 +120,36 @@
                      TextWrapping="Wrap"
                      Text="{Binding Localization.StatusMessage}" />
         </Grid>
+      </Border>
+
+      <Border x:Name="NhoeTelemetryCard" Classes="card" IsVisible="{Binding SettingsWorkspace.IsApplicationSelected}">
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Classes="card-title" Text="NHOE Telemetry" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="primary" Content="Download NHOE from GitHub"
+                    Click="OpenNhoeReleases_Click" />
+          </Grid>
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Use live events from EDUP-NHOE for the trackers selected below. No gamepad or haptics are required." />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Enabling NHOE turns off Wayland screen capture and vice versa. Live telemetry takes priority over screen capture on Windows." />
+          <ToggleSwitch x:Name="EnableNhoeTelemetrySwitch"
+                        IsChecked="{Binding NhoeTelemetry.IsEnabled, Mode=TwoWay}"
+                        IsEnabled="{Binding NhoeTelemetry.IsInstalled}"
+                        AutomationProperties.Name="Enable NHOE telemetry">
+            <ToggleSwitch.OnContent><TextBlock Text="Enable NHOE telemetry" /></ToggleSwitch.OnContent>
+            <ToggleSwitch.OffContent><TextBlock Text="Enable NHOE telemetry" /></ToggleSwitch.OffContent>
+          </ToggleSwitch>
+          <StackPanel IsEnabled="{Binding NhoeTelemetry.IsEnabled}" Spacing="6">
+            <CheckBox IsChecked="{Binding NhoeTelemetry.IsFssTuningEnabled, Mode=TwoWay}" Content="FSS tuning completion" />
+            <CheckBox IsChecked="{Binding NhoeTelemetry.IsFirstFootfallEnabled, Mode=TwoWay}" Content="First-footfall detection" />
+            <CheckBox IsChecked="{Binding NhoeTelemetry.IsSurfaceMiningRigEnabled, Mode=TwoWay}" Content="Surface Mining Rhino rig tracking" />
+          </StackPanel>
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding NhoeTelemetry.StatusMessage}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding NhoeTelemetry.GameFolder}" />
+          <Button Classes="secondary" Content="Choose game folder" Click="ChooseNhoeFolder_Click"
+                  HorizontalAlignment="Left" IsEnabled="{Binding NhoeTelemetry.CanChooseFolder}" />
+        </StackPanel>
       </Border>
 
       <Border x:Name="WaylandCaptureCard"
@@ -623,9 +656,6 @@
                      IsVisible="{Binding NetworkPrivacy.HasStatusMessage}"
                      TextWrapping="Wrap"
                      Text="{Binding NetworkPrivacy.StatusMessage}" />
-          <TextBlock Classes="muted"
-                     TextWrapping="Wrap"
-                     Text="{Binding SettingsLinkStatusMessage}" />
         </StackPanel>
       </Border>
 

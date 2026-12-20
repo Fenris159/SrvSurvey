@@ -77,6 +77,15 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
                 {
                     PrepareBodyCatalogBatch(context);
                 }
+                dependencies.NhoeTelemetry.ObserveJournal(
+                    !dependencies.IsDiagnosticReplay()
+                    && !context.Update.HasPendingLiveTail
+                    && !state.Session.IsShutdown
+                    && !state.Session.IsAtMainMenu
+                    && CanShareCompanionSnapshots(context.Update)
+                        ? context.Update
+                        : null
+                );
                 dependencies.MiningWorkspace.Tick();
                 dependencies.GalaxyMap.Tick();
             }
@@ -205,7 +214,7 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
                     && state.ProviderCargoSessionEndedAt is not null
                     && !state.AwaitFreshProviderCargoSnapshot
                     && attributedSource;
-                tick.AllowRavenCargo = UpdateJournalSource(context.Update);
+                tick.AllowRavenCargo = UpdateJournalSource(context.Update, !context.IsCargoOnlyShutdown);
                 tick.AllowAttributedJournal = tick.AllowRavenCargo || attributedSource;
                 tick.RavenCargoChanged = ApplyProviderCargoInventory(
                     context.Update,
@@ -1392,7 +1401,7 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
     }
 
     /// <summary>Registers the actual bound journal folder and clears provider cargo whenever its commander source changes.</summary>
-    private bool UpdateJournalSource(JournalMonitorUpdate update)
+    private bool UpdateJournalSource(JournalMonitorUpdate update, bool allowTelemetry)
     {
         if (
             state.ProviderCargoFrontierId != state.Session.FrontierId
@@ -1422,6 +1431,11 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
             && dependencies.JournalSources.CanUseSource(dependencies.CommanderInstances.AvailableGameWindowCount)
             && (!dependencies.CommanderInstances.HasMultipleGameWindows || bound);
         dependencies.Colonization.SetSharedCargoSuppressed(!allowed);
+        dependencies.NhoeTelemetry.ObserveJournal(
+            allowTelemetry && !dependencies.IsDiagnosticReplay() && !update.HasPendingLiveTail && allowed
+                ? update
+                : null
+        );
         return allowed;
     }
 

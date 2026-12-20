@@ -8,6 +8,7 @@ using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Platform;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -67,6 +68,20 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    private readonly ulong[] rigObjects = new ulong[6];
+    private ulong rigSession;
+    internal bool UseNhoeRigs { get; set; }
+
+    internal void SetNhoeRigSession(ulong session)
+    {
+        UseNhoeRigs = session != 0;
+        if (UseNhoeRigs && session != rigSession)
+        {
+            rigSession = session;
+            Array.Clear(rigObjects);
+        }
+    }
 
     public MiningDetectionViewModel Detection { get; }
     internal SystemSurfaceContext? DetectionContext => context;
@@ -216,6 +231,7 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
             if (context != next)
             {
                 context = next;
+                Array.Clear(rigObjects);
                 detectionPosition = null;
                 detectionStillSince = null;
                 surface = null;
@@ -300,31 +316,114 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    public async Task<bool> ToggleRigAsync(int number)
+    internal async Task ApplyNhoeRigAsync(NhoeEvent item)
+    {
+        if (!UseNhoeRigs || item.ObjectId is 0 or ulong.MaxValue || Detection.IsCalibrating)
+        {
+            return;
+        }
+        if (item.SemanticId == NhoeEvent.RigPacked)
+        {
+            int index = FindPackedRig(item.ObjectId);
+            if (index >= 0)
+            {
+                await ToggleRigAsync(index + 1, item, context);
+            }
+            return;
+        }
+        if (
+            rigObjects.Contains(item.ObjectId)
+            || item.SemanticId is not (NhoeEvent.RigSpawned or NhoeEvent.RigUnpacked)
+            || !TryGetDeploymentPoint(out SurfaceCoordinate proposed)
+        )
+        {
+            return;
+        }
+        MiningRigViewModel? nearby = Rigs.FirstOrDefault(rig =>
+            rig.Marker is { } marker
+            && SurfaceNavigation.GetDistance(proposed, marker.Location, context!.RadiusMeters)
+                < SurfaceMiningGeometry.ExclusionDistanceMeters
+        );
+        if (nearby is not null)
+        {
+            if (item.SemanticId == NhoeEvent.RigUnpacked && nearby.CanCollect)
+            {
+                rigObjects[nearby.Number - 1] = item.ObjectId;
+            }
+            return;
+        }
+        if (Rigs.FirstOrDefault(rig => !rig.IsSet) is { } free)
+        {
+            await ToggleRigAsync(free.Number, item, context);
+        }
+    }
+
+    private int FindPackedRig(ulong objectId)
+    {
+        int index = Array.IndexOf(rigObjects, objectId);
+        if (index >= 0 || !isRhino || status?.InSrv != true)
+        {
+            return index;
+        }
+        int[] restored = Rigs.Where(rig => rig.CanCollect && rigObjects[rig.Number - 1] == 0)
+            .Select(rig => rig.Number - 1)
+            .ToArray();
+        return restored.Length == 1 ? restored[0] : -1;
+    }
+
+    private bool TryGetDeploymentPoint(out SurfaceCoordinate location)
+    {
+        location = default;
+        if (!ShouldShow || !isRhino || status?.InSrv != true || !TryGetPosition(out SurfaceCoordinate cockpit))
+        {
+            return false;
+        }
+        location = SurfaceMiningGeometry.DeployedRig(cockpit, status.NormalizedHeading, context!.RadiusMeters);
+        return true;
+    }
+
+    private bool CanApplyRigEvent(int number, NhoeEvent item, SystemSurfaceContext? expectedContext) =>
+        UseNhoeRigs
+        && context == expectedContext
+        && (
+            item.SemanticId == NhoeEvent.RigPacked
+                ? FindPackedRig(item.ObjectId) == number - 1
+                : !Rigs[number - 1].IsSet
+        );
+
+    public Task<bool> ToggleRigAsync(int number) => ToggleRigAsync(number, null, null);
+
+    private async Task<bool> ToggleRigAsync(int number, NhoeEvent? telemetry, SystemSurfaceContext? expectedContext)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(number, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(number, 6);
         await updateLock.WaitAsync().ConfigureAwait(true);
         try
         {
-            if (!ShouldShow || !isRhino || status?.InSrv != true || !TryGetPosition(out SurfaceCoordinate cockpit))
+            if (context is null || (telemetry is { } item && !CanApplyRigEvent(number, item, expectedContext)))
             {
                 return false;
             }
-
-            SurfaceCoordinate location = SurfaceMiningGeometry.DeployedRig(
-                cockpit,
-                status.NormalizedHeading,
-                context!.RadiusMeters
-            );
-            SurfaceBookmarkMutationResult result = await store
-                .ToggleBookmarkGroupAsync(context, $"#{number}", location)
-                .ConfigureAwait(true);
+            bool added;
+            if (telemetry?.SemanticId == NhoeEvent.RigPacked)
+            {
+                await store.RemoveBookmarkGroupAsync(context, $"#{number}").ConfigureAwait(true);
+                added = false;
+            }
+            else
+            {
+                if (!TryGetDeploymentPoint(out SurfaceCoordinate location))
+                {
+                    return false;
+                }
+                SurfaceBookmarkMutationResult result = await store
+                    .ToggleBookmarkGroupAsync(context, $"#{number}", location)
+                    .ConfigureAwait(true);
+                added = result.Mutation == SurfaceBookmarkMutation.Added;
+            }
             surface = (await store.LoadBodyAsync(context).ConfigureAwait(true)).Snapshot;
-            StatusText =
-                result.Mutation == SurfaceBookmarkMutation.Added
-                    ? $"Rig {number} location saved."
-                    : $"Rig {number} location cleared.";
+            rigObjects[number - 1] = added ? telemetry?.ObjectId ?? 0 : 0;
+            StatusText = added ? $"Rig {number} location saved." : $"Rig {number} location cleared.";
             Recalculate();
             return true;
         }
@@ -356,7 +455,8 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
         try
         {
             if (
-                context != expectedContext
+                UseNhoeRigs
+                || context != expectedContext
                 || !ReferenceEquals(Detection.Settings, expectedSettings)
                 || !Detection.Enabled
                 || Detection.IsCalibrating
@@ -431,6 +531,7 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
             else if (states[i] == MiningBarState.Absent && exists)
             {
                 await store.RemoveBookmarkGroupAsync(miningContext, name).ConfigureAwait(true);
+                rigObjects[i] = 0;
                 changed = true;
             }
         }
@@ -474,6 +575,7 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
             }
 
             await store.ClearBookmarksAsync(miningContext).ConfigureAwait(true);
+            Array.Clear(rigObjects);
             if (context == miningContext)
             {
                 surface = (await store.LoadBodyAsync(miningContext).ConfigureAwait(true)).Snapshot;

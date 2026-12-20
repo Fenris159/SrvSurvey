@@ -120,6 +120,7 @@ public sealed record MiningMarketResult(
     public GalacticCoordinate? Position { get; init; }
 
     public string? QuotedPad { get; init; }
+    public string? PriceSource { get; init; }
 
     public string PadDescription =>
         QuotedPad
@@ -1112,6 +1113,7 @@ public sealed class MiningSearchClient : IMiningSearchProvider, IDisposable
             largePad
         )
         {
+            PriceSource = ArdentProvider,
             Commodity = MiningCommodityName.Canonical(
                 MiningJson.Text(item, "commodityName") is { Length: > 0 } name ? name : query.Commodity
             ),
@@ -1166,6 +1168,7 @@ public sealed class MiningSearchClient : IMiningSearchProvider, IDisposable
                             padSize >= 3
                         )
                         {
+                            PriceSource = SpanshProvider,
                             Commodity = MiningCommodityName.Canonical(commodity),
                             QuotedPad = padSize switch
                             {
@@ -1349,6 +1352,7 @@ public sealed class MiningSearchClient : IMiningSearchProvider, IDisposable
                 largePad
             )
             {
+                PriceSource = SpanshProvider,
                 Commodity = MiningCommodityName.Canonical(MiningJson.Text(item, CommodityField)),
                 Position = Position(station),
             };

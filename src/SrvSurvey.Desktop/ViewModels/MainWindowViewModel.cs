@@ -583,6 +583,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             {
                 MarketSearchFactory = () => new ColonizationMarketSearchClient(externalNetworkClient),
             };
+            Colonization.UseCargoLog(message => applicationLogService?.Append(message));
             ownedCleanup.Add(Colonization.Dispose);
             ConfigureBodyCatalogRecovery(externalNetworkClient, applicationLogService);
             OverlayInteraction.ColonizationOverlay = Colonization.CommodityOverlay;
@@ -817,6 +818,15 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 new SurfaceMiningSettingsStore(AppDataPaths.UiSettingsPath)
             );
             ownedCleanup.Add(Mining.Dispose);
+            NhoeTelemetry = new NhoeTelemetryViewModel(
+                new NhoeSettingsStore(AppDataPaths.UiSettingsPath),
+                WaylandCapture,
+                SystemSurvey,
+                Mining,
+                ResolvePrimaryJournalPath(folderResolution),
+                IsDiagnosticReplay
+            );
+            ownedCleanup.Add(NhoeTelemetry.Dispose);
             MineMap = new MineMapViewModel(
                 AppDataPaths.DataDirectory,
                 new MineMapSettingsStore(AppDataPaths.UiSettingsPath),
@@ -1388,6 +1398,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
 
     public LocalizationViewModel Localization { get; }
 
+    public NhoeTelemetryViewModel NhoeTelemetry { get; }
     public WaylandCaptureSettingsViewModel WaylandCapture { get; }
 
     public ReleaseUpdateViewModel ReleaseUpdates { get; }
@@ -5148,13 +5159,68 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         }
 
         long systemAddress = system.SystemAddress!.Value;
-        FirstFootfallInferenceResult? result = await DetectFirstFootfallAsync(preferences);
+        DateTimeOffset? disembarked = update.JournalEvents.Last(IsSurfaceDisembark).Timestamp;
+        Task<FirstFootfallInferenceResult?> detection = DetectFirstFootfallAsync(preferences, disembarked);
+        if (NhoeTelemetry.UseFirstFootfall && !detection.IsCompleted)
+        {
+            NhoeTelemetry.PendingFootfallUpdate = ApplyDelayedFootfallAsync(
+                detection,
+                systemAddress,
+                body!,
+                journalState.FrontierId
+            );
+            return false;
+        }
+        return ApplyFirstFootfall(await detection, systemAddress, body!);
+    }
+
+    private async Task ApplyDelayedFootfallAsync(
+        Task<FirstFootfallInferenceResult?> detection,
+        long systemAddress,
+        SystemScanBodySnapshot body,
+        string? frontierId
+    )
+    {
+        FirstFootfallInferenceResult? result = await detection;
+        if (result is null || disposed)
+        {
+            return;
+        }
+        await journalUpdateGate.WaitAsync(CancellationToken.None);
+        try
+        {
+            if (
+                !disposed
+                && frontierId == journalState.FrontierId
+                && NhoeTelemetry.UseFirstFootfall
+                && ApplyFirstFootfall(result, systemAddress, body)
+            )
+            {
+                ExobiologySnapshot snapshot = exobiologyState.CreateSnapshot();
+                UpdateExobiologyDisplay(snapshot);
+                SystemSurvey.ApplyUpdate([], null, snapshot);
+                await SaveExobiologyAsync(snapshot);
+                await PersistCurrentSystemScanAsync((body.BodyId, true));
+            }
+        }
+        finally
+        {
+            journalUpdateGate.Release();
+        }
+    }
+
+    private bool ApplyFirstFootfall(
+        FirstFootfallInferenceResult? result,
+        long systemAddress,
+        SystemScanBodySnapshot body
+    )
+    {
         if (result is null || !result.Detected)
         {
             return false;
         }
 
-        if (!IsFirstFootfallContextStillValid(systemAddress, body!))
+        if (!IsFirstFootfallContextStillValid(systemAddress, body))
         {
             applicationLogService?.Append(
                 "Ignored a first-footfall notification because the active " + "system or body changed during detection."
@@ -5167,11 +5233,14 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             return false;
         }
 
-        exobiologyState.SetFirstFootfall(systemAddress, body!.BodyId, true);
+        exobiologyState.SetFirstFootfall(systemAddress, body.BodyId, true);
         string message =
-            "First footfall inferred from Elite's on-screen notification "
-            + $"after {result.SampleCount:N0} sample(s); match ratio "
-            + $"{result.MaximumMatchRatio:P3}.";
+            result.Detail
+            ?? (
+                "First footfall inferred from Elite's on-screen notification "
+                + $"after {result.SampleCount:N0} sample(s); match ratio "
+                + $"{result.MaximumMatchRatio:P3}."
+            );
         applicationLogService?.Append(message);
         ExobiologyStatusMessage = message;
         return true;
@@ -5184,22 +5253,38 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         SystemScanBodySnapshot? body
     ) =>
         !update.IsBootstrapRead
-        && preferences.Enabled
+        && (NhoeTelemetry.UseFirstFootfall || preferences.Enabled)
         && Guardian.ActiveSite is null
         && update.JournalEvents.Any(IsSurfaceDisembark)
         && system.SystemAddress is not null
         && body is not null
         && system.Population == 0
         && !body.IsFirstFootfall
-        && body.WasFootfalled != false
-        && !IsKnownLegacyValuableBody(body.Kind);
+        && (NhoeTelemetry.UseFirstFootfall || body.WasFootfalled != false && !IsKnownLegacyValuableBody(body.Kind));
 
     private async Task<FirstFootfallInferenceResult?> DetectFirstFootfallAsync(
-        FirstFootfallInferencePreferences preferences
+        FirstFootfallInferencePreferences preferences,
+        DateTimeOffset? disembarked
     )
     {
         try
         {
+            if (NhoeTelemetry.UseFirstFootfall)
+            {
+                return
+                    disembarked is { } at
+                    && await NhoeTelemetry.DetectFootfallAsync(
+                        at.ToUnixTimeMilliseconds(),
+                        firstFootfallInferenceCancellation.Token
+                    )
+                    ? new FirstFootfallInferenceResult(
+                        FirstFootfallInferenceOutcome.Detected,
+                        0,
+                        0,
+                        "First footfall detected by NHOE telemetry."
+                    )
+                    : null;
+            }
             return await firstFootfallInferenceService.DetectAsync(
                 preferences,
                 firstFootfallInferenceCancellation.Token
@@ -5665,6 +5750,10 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         bool hasMultipleGameWindows = CommanderInstances.HasMultipleGameWindows;
         SetSharedCargoSuppressed(hasMultipleGameWindows);
         bool ambiguous = !journalSources.CanUseSource(CommanderInstances.AvailableGameWindowCount);
+        if (ambiguous)
+        {
+            NhoeTelemetry.ObserveJournal(null);
+        }
         eddnPublisher.SetCompanionDataAllowed(!ambiguous && !IsDiagnosticReplay);
         OnPropertyChanged(nameof(IsSharedCargoSuppressed));
     }

@@ -85,7 +85,7 @@ public sealed class MiningDetectionCoordinator : IDisposable
     /// <summary>Synchronizes rig detection with the current game and capture state.</summary>
     internal async Task SynchronizeAsync()
     {
-        if (busy || disposed)
+        if (busy || disposed || mining.UseNhoeRigs && !mining.Detection.IsCalibrating)
         {
             return;
         }

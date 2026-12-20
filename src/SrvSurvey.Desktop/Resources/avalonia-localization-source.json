@@ -3515,7 +3515,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/Controls/SpanshSystemListEntry.axaml"
   },
   {
-    "Text": "Add or save the system entry before searching.",
+    "Text": "Add or save the system before searching. Select \u002B Add for a new stop or Save for an edit.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -12207,6 +12207,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
   },
   {
+    "Text": "Choose game folder",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
+  },
+  {
     "Text": "Choose image\u2026",
     "IsFormat": false,
     "SourceKinds": [
@@ -12295,6 +12303,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml.cs"
   },
   {
+    "Text": "Choose the Elite game folder containing dinput8.dll and nhoe.ini.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/NhoeTelemetryViewModel.cs"
+  },
+  {
     "Text": "Choose the bright color of the deployment bars on your game HUD.",
     "IsFormat": false,
     "SourceKinds": [
@@ -12349,6 +12365,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/WaylandScreenSharePromptDialog.axaml"
+  },
+  {
+    "Text": "Choose the folder containing dinput8.dll and nhoe.ini",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml.cs"
   },
   {
     "Text": "Choose the local flora image folder",
@@ -19822,6 +19846,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
   },
   {
+    "Text": "Download NHOE from GitHub",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
+  },
+  {
     "Text": "Download SrvSurvey cloud backup",
     "IsFormat": false,
     "SourceKinds": [
@@ -20320,6 +20352,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuardianOverlayViewModel.cs"
   },
   {
+    "Text": "EDLaunch",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
+  },
+  {
     "Text": "EDSM",
     "IsFormat": false,
     "SourceKinds": [
@@ -20439,6 +20479,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SystemSummaryWarningFormatter.cs"
+  },
+  {
+    "Text": "EDUP-NHOE releases",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml.cs"
   },
   {
     "Text": "ELW",
@@ -21025,7 +21073,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Configuration/ScreenshotProcessingSettingsStore.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
   },
   {
     "Text": "Elite Dangerous could not be focused after {0}; no matching game window was available.",
@@ -21131,6 +21179,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/DiagnosticsView.axaml.cs"
+  },
+  {
+    "Text": "EliteDangerous",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
   },
   {
     "Text": "EliteDangerous6",
@@ -21315,6 +21371,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Enable NHOE telemetry",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
   },
   {
     "Text": "Enable Raven Colonial before loading a system.",
@@ -21574,6 +21638,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Configuration/GuardianOverlaySettingsStore.cs"
   },
   {
+    "Text": "EnableNhoeTelemetrySwitch",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SettingsWorkspaceViewModel.cs"
+  },
+  {
     "Text": "EnableWaylandCaptureCheckBox",
     "IsFormat": false,
     "SourceKinds": [
@@ -21588,6 +21660,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Behaviors/ComboBoxFitContentBehavior.cs"
+  },
+  {
+    "Text": "Enabling NHOE turns off Wayland screen capture and vice versa. Live telemetry takes priority over screen capture on Windows.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
   },
   {
     "Text": "Encoded",
@@ -22117,6 +22197,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewFactories.cs"
+  },
+  {
+    "Text": "Epic Games",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
   },
   {
     "Text": "Equip the genetic sampler and approach a relic tower to begin its heading survey.",
@@ -24631,6 +24719,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewFactories.cs"
   },
   {
+    "Text": "First footfall detected by NHOE telemetry.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MainWindowViewModel.cs"
+  },
+  {
     "Text": "First footfall inferred from Elite\u0027s on-screen notification after {0} sample(s); match ratio {1}.",
     "IsFormat": true,
     "SourceKinds": [
@@ -25438,6 +25534,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Frontier",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
   },
   {
     "Text": "Frontier CAPI cargo seed was not applied: {0}",
@@ -38030,6 +38134,23 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/RouteWorkspaceViewModel.cs"
   },
   {
+    "Text": "NHOE Telemetry",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp",
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
+  },
+  {
+    "Text": "NHOE telemetry is off.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/NhoeTelemetryViewModel.cs"
+  },
+  {
     "Text": "NO CURRENT ACTIVE OBELISK",
     "IsFormat": false,
     "SourceKinds": [
@@ -39040,6 +39161,30 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningMissionsOverlayViewModel.cs"
+  },
+  {
+    "Text": "NhoeReleases",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml.cs"
+  },
+  {
+    "Text": "NhoeTelemetry",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
+  },
+  {
+    "Text": "NhoeTelemetryCard",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SettingsWorkspaceViewModel.cs"
   },
   {
     "Text": "No",
@@ -41127,6 +41272,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/VrOverlayViewModel.cs"
   },
   {
+    "Text": "ON",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
+  },
+  {
     "Text": "OPACITY",
     "IsFormat": false,
     "SourceKinds": [
@@ -41713,6 +41866,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Open Build Page",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ColonizationProjectPreviewWindow.axaml"
+  },
+  {
     "Text": "Open Canonn",
     "IsFormat": false,
     "SourceKinds": [
@@ -42176,6 +42337,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/GuardianView.axaml"
+  },
+  {
+    "Text": "Open in Raven Colonial",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
   },
   {
     "Text": "Open in Workspace",
@@ -46834,6 +47003,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Products",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
+  },
+  {
     "Text": "Profile data is available in {0}. Further imports add missing data and keep current values; verified backups are retained.",
     "IsFormat": true,
     "SourceKinds": [
@@ -49957,6 +50134,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/NotificationViewModel.cs"
+  },
+  {
+    "Text": "Receiving live NHOE telemetry.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/NhoeTelemetryViewModel.cs"
   },
   {
     "Text": "Recent Prospects retains recent prospector observations rather than live asteroid depletion. Low, Medium, and High describe engineering material content; mineral percentages are the original composition snapshot.",
@@ -62227,7 +62412,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OpenVrNativeLibraryResolver.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
   },
   {
     "Text": "Steam JPEGs are matched by capture time to journal locations. Captures without a matching session are left untouched.",
@@ -64438,6 +64623,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/RouteWindow.axaml"
+  },
+  {
+    "Text": "TRUE",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
   },
   {
     "Text": "TYPE",
@@ -70549,6 +70742,7 @@
     "Text": "Timestamp",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/DiagnosticsView.axaml"
@@ -73569,6 +73763,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
   },
   {
+    "Text": "Use live events from EDUP-NHOE for the trackers selected below. No gamepad or haptics are required.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
+  },
+  {
     "Text": "Use local flora photos or download biology references for offline browsing.",
     "IsFormat": false,
     "SourceKinds": [
@@ -75164,6 +75366,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderInstancesViewModel.cs"
   },
   {
+    "Text": "Waiting for live NHOE telemetry in the active journal folder.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/NhoeTelemetryViewModel.cs"
+  },
+  {
     "Text": "Waiting for surface navigation context.",
     "IsFormat": false,
     "SourceKinds": [
@@ -76532,7 +76742,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/RouteWorkspaceViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
   },
   {
     "Text": "Yaw",
@@ -77597,7 +77807,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/LegacyOverlayLayoutStore.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
   },
   {
     "Text": "body name",
@@ -78253,7 +78463,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OpenVrNativeLibraryResolver.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
   },
   {
     "Text": "communitygoals",
@@ -78832,6 +79042,22 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MainWindowViewModel.cs"
   },
   {
+    "Text": "edup nhoe wwise dinput8 fss tuning surface mining rhino rig first footfall tracker",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SettingsWorkspaceViewModel.cs"
+  },
+  {
+    "Text": "edup-nhoe-events.bin",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/NhoeTelemetryViewModel.cs"
+  },
+  {
     "Text": "efficiency",
     "IsFormat": false,
     "SourceKinds": [
@@ -78846,6 +79072,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/MiningPowerplayView.axaml.cs"
+  },
+  {
+    "Text": "elite-dangerous-odyssey-64",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
   },
   {
     "Text": "elitedangerous",
@@ -81184,6 +81418,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/ColonizationProjectPreviewWindowCoordinator.cs"
   },
   {
+    "Text": "nhoe.ini",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
+  },
+  {
     "Text": "nicknames",
     "IsFormat": false,
     "SourceKinds": [
@@ -82877,7 +83119,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OpenVrNativeLibraryResolver.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
   },
   {
     "Text": "steamcompmgr",
@@ -83877,7 +84119,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/LegacyOverlayLayoutStore.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
   },
   {
     "Text": "vdxr",
@@ -86895,6 +87137,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Platform/MainWindowPlacement.cs"
+  },
+  {
+    "Text": "{0}{1}[Telemetry]{2}{3}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Configuration/NhoeSettingsStore.cs"
   },
   {
     "Text": "{0}\u00B0 / {1} m",

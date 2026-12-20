@@ -221,6 +221,13 @@ public sealed class SettingsWorkspaceViewModel : INotifyPropertyChanged
                 "translation locale localization display language"
             ),
             new(
+                "NHOE Telemetry",
+                ApplicationCategoryKey,
+                "EnableNhoeTelemetrySwitch",
+                "NhoeTelemetryCard",
+                "edup nhoe wwise dinput8 fss tuning surface mining rhino rig first footfall tracker"
+            ),
+            new(
                 "Wayland screen capture",
                 ApplicationCategoryKey,
                 "EnableWaylandCaptureCheckBox",

@@ -844,7 +844,10 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                         quote.Demand.ToString("N0", CultureInfo.CurrentCulture) + " Demand",
                         station.IsUnavailable(code),
                         true
-                    );
+                    )
+                    {
+                        Report = new(quote.PriceSource, quote.Updated),
+                    };
                 })
                 .ToArray()
         )

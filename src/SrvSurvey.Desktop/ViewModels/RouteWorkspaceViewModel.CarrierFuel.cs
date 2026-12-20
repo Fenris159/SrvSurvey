@@ -19,6 +19,7 @@ public sealed partial class RouteWorkspaceViewModel
     private readonly Func<Task>? refreshCarrierSnapshot;
     private FollowRouteCarrierKind selectedCarrierKind;
     private FleetCarrierFuelSnapshot? latestCarrierFuel;
+    private FleetCarrierFuelSnapshot? searchFuel;
     private FleetCarrierFuelSnapshot? passFuel;
     private bool hasUnsavedCarrierSearchForecast;
     private int fuelStartIndex;
@@ -108,15 +109,22 @@ public sealed partial class RouteWorkspaceViewModel
     public double? AdditionalTritiumNeeded => capturedFuelPlan?.AdditionalFuelTonnes;
 
     /// <summary>Prefills an opening search from the selected carrier without changing a generated pass.</summary>
-    public void PrepareCarrierSearch()
+    public void PrepareCarrierSearch(bool restoring = false)
     {
         if (!IsFleetCarrierWorkspace)
         {
             return;
         }
         FleetCarrierFuelSnapshot? snapshot = ReadCarrierFuel();
-        SpanshSearch?.ApplyCarrierContext(snapshot);
+        if (!restoring || CarrierSearchContext(snapshot) != CarrierSearchContext(searchFuel))
+        {
+            searchFuel = snapshot;
+            SpanshSearch?.ApplyCarrierContext(snapshot);
+        }
     }
+
+    private static FleetCarrierFuelSnapshot? CarrierSearchContext(FleetCarrierFuelSnapshot? snapshot) =>
+        snapshot is null ? null : snapshot with { ObservedAt = default, Position = null, IsEstimated = false };
 
     /// <summary>Initializes an opening workspace once, after its journal bootstrap has supplied observations.</summary>
     public void PrepareCarrierWorkspace()
@@ -366,6 +374,7 @@ public sealed partial class RouteWorkspaceViewModel
         ClearPendingCarrierArrivals();
         carrierObservations.Reset();
         latestCarrierFuel = null;
+        searchFuel = null;
         SpanshSearch?.ApplyCarrierContext(null);
         ClearCarrierForecast();
         OnPropertyChanged(nameof(CarrierFuelSummary));

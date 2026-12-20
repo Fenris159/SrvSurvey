@@ -238,6 +238,7 @@ public sealed partial class ColonizationDeliveryRecovery
             pending = pending with { AwaitingBaseline = false };
         }
         cargoWritesInFlight.Add((pending.Owner, pending.MarketId));
+        bool replaying = false;
         try
         {
             ColonizationFleetCarrier? remote = await client.GetFleetCarrierAsync(pending.MarketId, cancellationToken);
@@ -251,8 +252,9 @@ public sealed partial class ColonizationDeliveryRecovery
             {
                 return null;
             }
-            if (remote is null || (pending.Attempted && pending.Before is null))
+            if (remote?.Cargo is null || (pending.Attempted && pending.Before is null))
             {
+                CargoLog?.Invoke($"[Carrier cargo] market={pending.MarketId} retained without a verified baseline");
                 return new(ColonizationDeliveryNoticeKind.CarrierCargoPendingUncertain);
             }
             Dictionary<string, int> before = pending.Before ?? remote.Cargo;
@@ -272,6 +274,7 @@ public sealed partial class ColonizationDeliveryRecovery
             {
                 return new(reason);
             }
+            replaying = !applied;
             return await ReplayCargoAdjustmentAsync(pending, remote, before, applied, version, cancellationToken)
                 ? null
                 : new(ColonizationDeliveryNoticeKind.CarrierCargoRecoveryNotSaved);
@@ -279,7 +282,7 @@ public sealed partial class ColonizationDeliveryRecovery
         catch (Exception exception)
             when (exception is HttpRequestException or InvalidDataException or OperationCanceledException)
         {
-            RetainFailedCargoAdjustment(pending, exception);
+            RetainFailedCargoAdjustment(pending, exception, writeAttempted: replaying);
             return new(ColonizationDeliveryNoticeKind.CarrierCargoPendingFailed, Detail: exception.Message);
         }
         finally
@@ -323,7 +326,11 @@ public sealed partial class ColonizationDeliveryRecovery
         SavePendingCargoAdjustments();
         if (version == profileVersion)
         {
-            ReplaceLocalFleetCarrier(remote with { Cargo = CopyCargo(updated) });
+            RecordCargoTime(attempted);
+            if (IsLinkedFleetCarrier(remote.MarketId))
+            {
+                ReplaceLocalFleetCarrier(remote with { Cargo = CopyCargo(updated) });
+            }
         }
         return true;
     }

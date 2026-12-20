@@ -32,6 +32,9 @@ public sealed partial class ColonizationProjectPreviewViewModel : INotifyPropert
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentException.ThrowIfNullOrWhiteSpace(buildId);
+        BuildPageId = buildId.StartsWith(ColonizationPlannedProjects.BuildIdPrefix, StringComparison.Ordinal)
+            ? null
+            : buildId;
     }
 
     /// <summary>Reports every current workspace build independently of Show selection, refreshing membership along with live data.</summary>
@@ -86,6 +89,7 @@ public sealed partial class ColonizationProjectPreviewViewModel : INotifyPropert
     }
     public string WindowTitle => $"{Title} - Raven build preview";
     public bool IsCombinedReport => isCombined;
+    public string? BuildPageId { get; }
     public string DetailsTitle
     {
         get

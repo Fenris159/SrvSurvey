@@ -1757,8 +1757,8 @@
       "translation": "Ziel hinzufügen oder speichern"
     },
     {
-      "source": "Add or save the system entry before searching.",
-      "translation": "Fügen Sie den Systemeintrag hinzu oder speichern Sie ihn, bevor Sie mit der Suche beginnen."
+      "source": "Add or save the system before searching. Select + Add for a new stop or Save for an edit.",
+      "translation": "Füge das System vor der Suche hinzu oder speichere es. Wähle „+ Hinzufügen“ für einen neuen Halt oder „Speichern“ für eine Änderung."
     },
     {
       "source": "Add planning notes, reminders, or a description for this route.",
@@ -6089,6 +6089,10 @@
       "translation": "Ordner auswählen"
     },
     {
+      "source": "Choose game folder",
+      "translation": "Spielordner auswählen"
+    },
+    {
       "source": "Choose image…",
       "translation": "Bild auswählen…"
     },
@@ -6133,6 +6137,10 @@
       "translation": "Wählen Sie den Screenshot-Ordner Elite Dangerous."
     },
     {
+      "source": "Choose the Elite game folder containing dinput8.dll and nhoe.ini.",
+      "translation": "Wähle den Elite-Spielordner mit dinput8.dll und nhoe.ini aus."
+    },
+    {
       "source": "Choose the bright color of the deployment bars on your game HUD.",
       "translation": "Wählen Sie die helle Farbe der Einsatzleisten auf Ihrem Spiel-HUD."
     },
@@ -6159,6 +6167,10 @@
     {
       "source": "Choose the display or monitor showing Elite Dangerous, then click Share. If the picker opens on the window list, switch to its display or screen tab.",
       "translation": "Wählen Sie den angezeigten Bildschirm oder Monitor Elite Dangerous und klicken Sie dann auf „Teilen“. Wenn der Picker in der Fensterliste geöffnet wird, wechseln Sie zu seiner Anzeige- oder Bildschirmregisterkarte."
+    },
+    {
+      "source": "Choose the folder containing dinput8.dll and nhoe.ini",
+      "translation": "Ordner mit dinput8.dll und nhoe.ini auswählen"
     },
     {
       "source": "Choose the local flora image folder",
@@ -9881,6 +9893,10 @@
       "translation": "Runter"
     },
     {
+      "source": "Download NHOE from GitHub",
+      "translation": "NHOE von GitHub herunterladen"
+    },
+    {
       "source": "Download SrvSurvey cloud backup",
       "translation": "Laden Sie das Cloud-Backup SrvSurvey herunter"
     },
@@ -10129,6 +10145,10 @@
       "translation": "VORSCHAU DES HERAUSGEBERS – REPRÄSENTATIVER SCHUTZSTAAT"
     },
     {
+      "source": "EDLaunch",
+      "translation": "EDLaunch"
+    },
+    {
       "source": "EDSM",
       "translation": "EDSM"
     },
@@ -10187,6 +10207,10 @@
     {
       "source": "EDSM temporarily rate-limited.",
       "translation": "EDSM vorübergehend ratenbegrenzt."
+    },
+    {
+      "source": "EDUP-NHOE releases",
+      "translation": "EDUP-NHOE-Versionen"
     },
     {
       "source": "ELW",
@@ -10533,6 +10557,10 @@
       "translation": "Elite-Cache für besuchte Stars"
     },
     {
+      "source": "EliteDangerous",
+      "translation": "EliteDangerous"
+    },
+    {
       "source": "EliteDangerous6",
       "translation": "EliteDangerous6"
     },
@@ -10623,6 +10651,10 @@
     {
       "source": "Enable Mining notifications in Mining Overlay Settings and choose whether they are limited to an active session or hidden in supercruise.",
       "translation": "Aktivieren Sie Mining-Benachrichtigungen in den Mining-Overlay-Einstellungen und wählen Sie aus, ob sie auf eine aktive Sitzung beschränkt oder im Supercruise ausgeblendet werden sollen."
+    },
+    {
+      "source": "Enable NHOE telemetry",
+      "translation": "NHOE-Telemetrie aktivieren"
     },
     {
       "source": "Enable Raven Colonial before loading a system.",
@@ -10753,12 +10785,20 @@
       "translation": "Aktivieren Sie GuardianSites"
     },
     {
+      "source": "EnableNhoeTelemetrySwitch",
+      "translation": "EnableNhoeTelemetrySwitch"
+    },
+    {
       "source": "EnableWaylandCaptureCheckBox",
       "translation": "EnableWaylandCaptureCheckBox"
     },
     {
       "source": "Enabled",
       "translation": "Aktiviert"
+    },
+    {
+      "source": "Enabling NHOE turns off Wayland screen capture and vice versa. Live telemetry takes priority over screen capture on Windows.",
+      "translation": "Das Aktivieren von NHOE deaktiviert die Wayland-Bildschirmaufnahme und umgekehrt. Unter Windows hat die Live-Telemetrie Vorrang vor der Bildschirmaufnahme."
     },
     {
       "source": "Encoded",
@@ -11023,6 +11063,10 @@
     {
       "source": "Eol Prou AA-A h23",
       "translation": "Eol Prou AA-A h23"
+    },
+    {
+      "source": "Epic Games",
+      "translation": "Epic Games"
     },
     {
       "source": "Equip the genetic sampler and approach a relic tower to begin its heading survey.",
@@ -12277,6 +12321,10 @@
       "translation": "Erster Tritt auf Synuefe NL-N C23-4 B 3 bestätigt"
     },
     {
+      "source": "First footfall detected by NHOE telemetry.",
+      "translation": "Erster Fußabdruck durch NHOE-Telemetrie erkannt."
+    },
+    {
       "source": "First footfall inferred from Elite's on-screen notification after {0} sample(s); match ratio {1}.",
       "translation": "Erster Schritt, abgeleitet aus Elites Bildschirmbenachrichtigung nach {0} Probe(n); Übereinstimmungsverhältnis {1}."
     },
@@ -12679,6 +12727,10 @@
     {
       "source": "From the true center, send .mining center here to correct the saved center and ring alignment without moving any deposit markers.",
       "translation": "Senden Sie von der wahren Mitte aus .mining center here, um die gespeicherte Mitte- und Ringausrichtung zu korrigieren, ohne Einzahlungsmarkierungen zu verschieben."
+    },
+    {
+      "source": "Frontier",
+      "translation": "Frontier"
     },
     {
       "source": "Frontier CAPI cargo seed was not applied: {0}",
@@ -18945,6 +18997,14 @@
       "translation": "NÄCHSTES SYSTEM KOPIERT"
     },
     {
+      "source": "NHOE Telemetry",
+      "translation": "NHOE-Telemetrie"
+    },
+    {
+      "source": "NHOE telemetry is off.",
+      "translation": "NHOE-Telemetrie ist deaktiviert."
+    },
+    {
       "source": "NO CURRENT ACTIVE OBELISK",
       "translation": "KEIN AKTUELLER AKTIVER OBELISK"
     },
@@ -19447,6 +19507,18 @@
     {
       "source": "Ngolona",
       "translation": "Ngolona"
+    },
+    {
+      "source": "NhoeReleases",
+      "translation": "NhoeReleases"
+    },
+    {
+      "source": "NhoeTelemetry",
+      "translation": "NhoeTelemetry"
+    },
+    {
+      "source": "NhoeTelemetryCard",
+      "translation": "NhoeTelemetryCard"
     },
     {
       "source": "No",
@@ -20489,6 +20561,10 @@
       "translation": "AUS"
     },
     {
+      "source": "ON",
+      "translation": "ON"
+    },
+    {
       "source": "OPACITY",
       "translation": "OPAZITÄT"
     },
@@ -20781,6 +20857,10 @@
       "translation": "Öffnen Sie Boxel Stats oben im Boxel-Arbeitsbereich und filtern Sie dann nach Massencode oder wählen Sie einen kürzlich aufgezeichneten Boxel aus. Öffnen Sie eine Zeile, um aufgezeichnete Systeme, höchstes Suffix, Vollständigkeit, Helium, Körperklassen, Durchschnittswerte und geschätzten Wert zu überprüfen."
     },
     {
+      "source": "Open Build Page",
+      "translation": "Bauprojektseite öffnen"
+    },
+    {
       "source": "Open Canonn",
       "translation": "Öffnen Sie Canonn"
     },
@@ -21011,6 +21091,10 @@
     {
       "source": "Open images folder",
       "translation": "Öffnen Sie den Bilderordner"
+    },
+    {
+      "source": "Open in Raven Colonial",
+      "translation": "In Raven Colonial öffnen"
     },
     {
       "source": "Open in Workspace",
@@ -23333,6 +23417,10 @@
       "translation": "Die Produktion bringt verfeinerte Journalereignisse mit verwertbaren Frachtschnappschüssen in Einklang. Der Raffinerieübertrag nach der Sitzung wird separat ausgewiesen und von der Produktionsrate der Sitzung ausgeschlossen; Käufe und Transfers sind keine Neuproduktion."
     },
     {
+      "source": "Products",
+      "translation": "Products"
+    },
+    {
       "source": "Profile data is available in {0}. Further imports add missing data and keep current values; verified backups are retained.",
       "translation": "Profildaten sind in {0} verfügbar. Weitere Importe ergänzen fehlende Daten und behalten aktuelle Werte bei; Verifizierte Backups bleiben erhalten."
     },
@@ -24891,6 +24979,10 @@
     {
       "source": "Received",
       "translation": "Erhalten"
+    },
+    {
+      "source": "Receiving live NHOE telemetry.",
+      "translation": "NHOE-Live-Telemetrie wird empfangen."
     },
     {
       "source": "Recent Prospects retains recent prospector observations rather than live asteroid depletion. Low, Medium, and High describe engineering material content; mineral percentages are the original composition snapshot.",
@@ -32109,6 +32201,10 @@
       "translation": "TRITIUM AUF DEM MARKT"
     },
     {
+      "source": "TRUE",
+      "translation": "TRUE"
+    },
+    {
       "source": "TYPE",
       "translation": "TYP"
     },
@@ -36669,6 +36765,10 @@
       "translation": "Verwenden Sie die letzte aktualisierte Zeit von Spansh, nicht von EDSM"
     },
     {
+      "source": "Use live events from EDUP-NHOE for the trackers selected below. No gamepad or haptics are required.",
+      "translation": "Verwende Live-Ereignisse von EDUP-NHOE für die unten ausgewählten Tracker. Gamepad und haptisches Feedback sind dafür nicht erforderlich."
+    },
+    {
       "source": "Use local flora photos or download biology references for offline browsing.",
       "translation": "Verwenden Sie lokale Pflanzenfotos oder laden Sie biologische Referenzbilder für die Offline-Nutzung herunter."
     },
@@ -37463,6 +37563,10 @@
     {
       "source": "Waiting for journal identity",
       "translation": "Warten auf Journalidentität"
+    },
+    {
+      "source": "Waiting for live NHOE telemetry in the active journal folder.",
+      "translation": "Warte auf NHOE-Live-Telemetrie im aktiven Journalordner."
     },
     {
       "source": "Waiting for surface navigation context.",
@@ -39297,12 +39401,24 @@
       "translation": "eddn"
     },
     {
+      "source": "edup nhoe wwise dinput8 fss tuning surface mining rhino rig first footfall tracker",
+      "translation": "edup nhoe wwise dinput8 fss tuning surface mining rhino rig first footfall tracker"
+    },
+    {
+      "source": "edup-nhoe-events.bin",
+      "translation": "edup-nhoe-events.bin"
+    },
+    {
       "source": "efficiency",
       "translation": "Effizienz"
     },
     {
       "source": "elite",
       "translation": "Elite"
+    },
+    {
+      "source": "elite-dangerous-odyssey-64",
+      "translation": "elite-dangerous-odyssey-64"
     },
     {
       "source": "elitedangerous",
@@ -40471,6 +40587,10 @@
     {
       "source": "nexus:{0}:{1}",
       "translation": "Nexus:{0}:{1}"
+    },
+    {
+      "source": "nhoe.ini",
+      "translation": "nhoe.ini"
     },
     {
       "source": "nicknames",
@@ -43329,6 +43449,10 @@
       "translation": "{0}{1} - {2} x {3} - {4}%"
     },
     {
+      "source": "{0}{1}[Telemetry]{2}{3}",
+      "translation": "{0}{1}[Telemetry]{2}{3}"
+    },
+    {
       "source": "{0}° / {1} m",
       "translation": "{0}° / {1} m"
     },
@@ -45227,8 +45351,8 @@
       "translation": "Agregar o guardar destino"
     },
     {
-      "source": "Add or save the system entry before searching.",
-      "translation": "Agregue o guarde la entrada del sistema antes de buscar."
+      "source": "Add or save the system before searching. Select + Add for a new stop or Save for an edit.",
+      "translation": "Añade o guarda el sistema antes de buscar. Elige «+ Añadir» para una nueva parada o «Guardar» para confirmar un cambio."
     },
     {
       "source": "Add planning notes, reminders, or a description for this route.",
@@ -49559,6 +49683,10 @@
       "translation": "Elige carpeta"
     },
     {
+      "source": "Choose game folder",
+      "translation": "Elegir carpeta del juego"
+    },
+    {
       "source": "Choose image…",
       "translation": "Elige imagen…"
     },
@@ -49603,6 +49731,10 @@
       "translation": "Elija la carpeta de captura de pantalla Elite Dangerous"
     },
     {
+      "source": "Choose the Elite game folder containing dinput8.dll and nhoe.ini.",
+      "translation": "Elige la carpeta de Elite que contiene dinput8.dll y nhoe.ini."
+    },
+    {
       "source": "Choose the bright color of the deployment bars on your game HUD.",
       "translation": "Elige el color brillante de las barras de implementación en el HUD de tu juego."
     },
@@ -49629,6 +49761,10 @@
     {
       "source": "Choose the display or monitor showing Elite Dangerous, then click Share. If the picker opens on the window list, switch to its display or screen tab.",
       "translation": "Elija la pantalla o monitor que se muestra Elite Dangerous, luego haga clic en Compartir. Si el selector se abre en la lista de ventanas, cambie a su pestaña de visualización o pantalla."
+    },
+    {
+      "source": "Choose the folder containing dinput8.dll and nhoe.ini",
+      "translation": "Elige la carpeta que contiene dinput8.dll y nhoe.ini"
     },
     {
       "source": "Choose the local flora image folder",
@@ -53351,6 +53487,10 @@
       "translation": "abajo"
     },
     {
+      "source": "Download NHOE from GitHub",
+      "translation": "Descargar NHOE de GitHub"
+    },
+    {
       "source": "Download SrvSurvey cloud backup",
       "translation": "Descargar SrvSurvey copia de seguridad en la nube"
     },
@@ -53599,6 +53739,10 @@
       "translation": "VISTA PREVIA DEL EDITOR - ESTADO TUTOR REPRESENTANTE"
     },
     {
+      "source": "EDLaunch",
+      "translation": "EDLaunch"
+    },
+    {
       "source": "EDSM",
       "translation": "EDSM"
     },
@@ -53657,6 +53801,10 @@
     {
       "source": "EDSM temporarily rate-limited.",
       "translation": "EDSM tarifa limitada temporalmente."
+    },
+    {
+      "source": "EDUP-NHOE releases",
+      "translation": "Versiones de EDUP-NHOE"
     },
     {
       "source": "ELW",
@@ -54003,6 +54151,10 @@
       "translation": "Caché de estrellas visitadas de élite"
     },
     {
+      "source": "EliteDangerous",
+      "translation": "EliteDangerous"
+    },
+    {
       "source": "EliteDangerous6",
       "translation": "EliteDangerous6"
     },
@@ -54093,6 +54245,10 @@
     {
       "source": "Enable Mining notifications in Mining Overlay Settings and choose whether they are limited to an active session or hidden in supercruise.",
       "translation": "Habilite las notificaciones de minería en la configuración de superposición de minería y elija si están limitadas a una sesión activa u ocultas en supercrucero."
+    },
+    {
+      "source": "Enable NHOE telemetry",
+      "translation": "Activar telemetría de NHOE"
     },
     {
       "source": "Enable Raven Colonial before loading a system.",
@@ -54223,12 +54379,20 @@
       "translation": "Habilitar sitios Guardian"
     },
     {
+      "source": "EnableNhoeTelemetrySwitch",
+      "translation": "EnableNhoeTelemetrySwitch"
+    },
+    {
       "source": "EnableWaylandCaptureCheckBox",
       "translation": "HabilitarWaylandCaptureCheckBox"
     },
     {
       "source": "Enabled",
       "translation": "Habilitado"
+    },
+    {
+      "source": "Enabling NHOE turns off Wayland screen capture and vice versa. Live telemetry takes priority over screen capture on Windows.",
+      "translation": "Activar NHOE desactiva la captura de pantalla de Wayland y viceversa. En Windows, la telemetría en directo tiene prioridad sobre la captura de pantalla."
     },
     {
       "source": "Encoded",
@@ -54493,6 +54657,10 @@
     {
       "source": "Eol Prou AA-A h23",
       "translation": "Eol Prou AA-A h23"
+    },
+    {
+      "source": "Epic Games",
+      "translation": "Epic Games"
     },
     {
       "source": "Equip the genetic sampler and approach a relic tower to begin its heading survey.",
@@ -55747,6 +55915,10 @@
       "translation": "Primer paso confirmado en Synuefe NL-N C23-4 B 3"
     },
     {
+      "source": "First footfall detected by NHOE telemetry.",
+      "translation": "Primera pisada detectada por la telemetría de NHOE."
+    },
+    {
       "source": "First footfall inferred from Elite's on-screen notification after {0} sample(s); match ratio {1}.",
       "translation": "Primer paso inferido de la notificación en pantalla de Elite después de {0} muestra(s); relación de coincidencia {1}."
     },
@@ -56149,6 +56321,10 @@
     {
       "source": "From the true center, send .mining center here to correct the saved center and ring alignment without moving any deposit markers.",
       "translation": "Desde el centro verdadero, envíe .mining center here para corregir el centro guardado y la alineación del anillo sin mover ningún marcador de depósito."
+    },
+    {
+      "source": "Frontier",
+      "translation": "Frontier"
     },
     {
       "source": "Frontier CAPI cargo seed was not applied: {0}",
@@ -62415,6 +62591,14 @@
       "translation": "SIGUIENTE SISTEMA COPIADO"
     },
     {
+      "source": "NHOE Telemetry",
+      "translation": "Telemetría de NHOE"
+    },
+    {
+      "source": "NHOE telemetry is off.",
+      "translation": "La telemetría de NHOE está desactivada."
+    },
+    {
       "source": "NO CURRENT ACTIVE OBELISK",
       "translation": "NO HAY OBELISCO ACTIVO ACTUAL"
     },
@@ -62917,6 +63101,18 @@
     {
       "source": "Ngolona",
       "translation": "Ngolona"
+    },
+    {
+      "source": "NhoeReleases",
+      "translation": "NhoeReleases"
+    },
+    {
+      "source": "NhoeTelemetry",
+      "translation": "NhoeTelemetry"
+    },
+    {
+      "source": "NhoeTelemetryCard",
+      "translation": "NhoeTelemetryCard"
     },
     {
       "source": "No",
@@ -63959,6 +64155,10 @@
       "translation": "APAGADO"
     },
     {
+      "source": "ON",
+      "translation": "ON"
+    },
+    {
       "source": "OPACITY",
       "translation": "OPACIDAD"
     },
@@ -64251,6 +64451,10 @@
       "translation": "Abra Boxel Stats desde la parte superior del espacio de trabajo de Boxel, luego filtre por código masivo o elija un boxel registrado recientemente. Abra una fila para inspeccionar los sistemas registrados, el sufijo más alto, la integridad, el helio, las clases de cuerpo, los promedios y el valor estimado."
     },
     {
+      "source": "Open Build Page",
+      "translation": "Abrir página de construcción"
+    },
+    {
       "source": "Open Canonn",
       "translation": "Abrir Canonn"
     },
@@ -64481,6 +64685,10 @@
     {
       "source": "Open images folder",
       "translation": "Abrir carpeta de imágenes"
+    },
+    {
+      "source": "Open in Raven Colonial",
+      "translation": "Abrir en Raven Colonial"
     },
     {
       "source": "Open in Workspace",
@@ -66803,6 +67011,10 @@
       "translation": "La producción concilia eventos del diario refinados con instantáneas de carga utilizables. El remanente de la refinería después de la sesión se muestra por separado y se excluye de la tasa de producción de la sesión; Las compras y transferencias no son producción nueva."
     },
     {
+      "source": "Products",
+      "translation": "Products"
+    },
+    {
       "source": "Profile data is available in {0}. Further imports add missing data and keep current values; verified backups are retained.",
       "translation": "Los datos del perfil están disponibles en {0}. Las importaciones adicionales agregan datos faltantes y mantienen los valores actuales; Se conservan las copias de seguridad verificadas."
     },
@@ -68361,6 +68573,10 @@
     {
       "source": "Received",
       "translation": "Recibido"
+    },
+    {
+      "source": "Receiving live NHOE telemetry.",
+      "translation": "Recibiendo telemetría en directo de NHOE."
     },
     {
       "source": "Recent Prospects retains recent prospector observations rather than live asteroid depletion. Low, Medium, and High describe engineering material content; mineral percentages are the original composition snapshot.",
@@ -75579,6 +75795,10 @@
       "translation": "TRICIO EN EL MERCADO"
     },
     {
+      "source": "TRUE",
+      "translation": "TRUE"
+    },
+    {
       "source": "TYPE",
       "translation": "TIPO"
     },
@@ -80139,6 +80359,10 @@
       "translation": "Utilice la hora de la última actualización de Spansh no EDSM"
     },
     {
+      "source": "Use live events from EDUP-NHOE for the trackers selected below. No gamepad or haptics are required.",
+      "translation": "Usa eventos en directo de EDUP-NHOE para las opciones de seguimiento seleccionadas abajo. No se necesita mando ni respuesta háptica."
+    },
+    {
       "source": "Use local flora photos or download biology references for offline browsing.",
       "translation": "Usa fotos de flora locales o descarga referencias biológicas para consultarlas sin conexión."
     },
@@ -80933,6 +81157,10 @@
     {
       "source": "Waiting for journal identity",
       "translation": "Esperando la identidad del diario"
+    },
+    {
+      "source": "Waiting for live NHOE telemetry in the active journal folder.",
+      "translation": "Esperando telemetría en directo de NHOE en la carpeta del diario activo."
     },
     {
       "source": "Waiting for surface navigation context.",
@@ -82767,12 +82995,24 @@
       "translation": "eddn"
     },
     {
+      "source": "edup nhoe wwise dinput8 fss tuning surface mining rhino rig first footfall tracker",
+      "translation": "edup nhoe wwise dinput8 fss tuning surface mining rhino rig first footfall tracker"
+    },
+    {
+      "source": "edup-nhoe-events.bin",
+      "translation": "edup-nhoe-events.bin"
+    },
+    {
       "source": "efficiency",
       "translation": "eficiencia"
     },
     {
       "source": "elite",
       "translation": "élite"
+    },
+    {
+      "source": "elite-dangerous-odyssey-64",
+      "translation": "elite-dangerous-odyssey-64"
     },
     {
       "source": "elitedangerous",
@@ -83941,6 +84181,10 @@
     {
       "source": "nexus:{0}:{1}",
       "translation": "nexo:{0}:{1}"
+    },
+    {
+      "source": "nhoe.ini",
+      "translation": "nhoe.ini"
     },
     {
       "source": "nicknames",
@@ -86799,6 +87043,10 @@
       "translation": "{0}{1} - {2} x {3} - {4}%"
     },
     {
+      "source": "{0}{1}[Telemetry]{2}{3}",
+      "translation": "{0}{1}[Telemetry]{2}{3}"
+    },
+    {
       "source": "{0}° / {1} m",
       "translation": "{0}° / {1} m"
     },
@@ -88697,8 +88945,8 @@
       "translation": "Ajouter ou enregistrer une destination"
     },
     {
-      "source": "Add or save the system entry before searching.",
-      "translation": "Ajoutez ou enregistrez l'entrée système avant de rechercher."
+      "source": "Add or save the system before searching. Select + Add for a new stop or Save for an edit.",
+      "translation": "Ajoutez ou enregistrez le système avant la recherche. Choisissez « + Ajouter » pour une nouvelle étape ou « Enregistrer » pour une modification."
     },
     {
       "source": "Add planning notes, reminders, or a description for this route.",
@@ -93029,6 +93277,10 @@
       "translation": "Choisir un dossier"
     },
     {
+      "source": "Choose game folder",
+      "translation": "Choisir le dossier du jeu"
+    },
+    {
       "source": "Choose image…",
       "translation": "Choisissez une image…"
     },
@@ -93073,6 +93325,10 @@
       "translation": "Choisissez le dossier de capture d'écran Elite Dangerous"
     },
     {
+      "source": "Choose the Elite game folder containing dinput8.dll and nhoe.ini.",
+      "translation": "Choisissez le dossier du jeu Elite contenant dinput8.dll et nhoe.ini."
+    },
+    {
       "source": "Choose the bright color of the deployment bars on your game HUD.",
       "translation": "Choisissez la couleur vive des barres de déploiement sur votre HUD de jeu."
     },
@@ -93099,6 +93355,10 @@
     {
       "source": "Choose the display or monitor showing Elite Dangerous, then click Share. If the picker opens on the window list, switch to its display or screen tab.",
       "translation": "Choisissez l'affichage ou le moniteur affiché Elite Dangerous, puis cliquez sur Partager. Si le sélecteur s'ouvre sur la liste des fenêtres, passez à son affichage ou à son onglet d'écran."
+    },
+    {
+      "source": "Choose the folder containing dinput8.dll and nhoe.ini",
+      "translation": "Choisissez le dossier contenant dinput8.dll et nhoe.ini"
     },
     {
       "source": "Choose the local flora image folder",
@@ -96821,6 +97081,10 @@
       "translation": "Vers le bas"
     },
     {
+      "source": "Download NHOE from GitHub",
+      "translation": "Télécharger NHOE depuis GitHub"
+    },
+    {
       "source": "Download SrvSurvey cloud backup",
       "translation": "Télécharger SrvSurvey la sauvegarde cloud"
     },
@@ -97069,6 +97333,10 @@
       "translation": "APERÇU DE L'ÉDITEUR - ÉTAT GARDIEN REPRÉSENTANT"
     },
     {
+      "source": "EDLaunch",
+      "translation": "EDLaunch"
+    },
+    {
       "source": "EDSM",
       "translation": "EDSM"
     },
@@ -97127,6 +97395,10 @@
     {
       "source": "EDSM temporarily rate-limited.",
       "translation": "EDSM temporairement limité en débit."
+    },
+    {
+      "source": "EDUP-NHOE releases",
+      "translation": "Versions de EDUP-NHOE"
     },
     {
       "source": "ELW",
@@ -97473,6 +97745,10 @@
       "translation": "Cache d'étoiles visitées d'élite"
     },
     {
+      "source": "EliteDangerous",
+      "translation": "EliteDangerous"
+    },
+    {
       "source": "EliteDangerous6",
       "translation": "ÉliteDangereux6"
     },
@@ -97563,6 +97839,10 @@
     {
       "source": "Enable Mining notifications in Mining Overlay Settings and choose whether they are limited to an active session or hidden in supercruise.",
       "translation": "Activez les notifications minières dans les paramètres de superposition minière et choisissez si elles sont limitées à une session active ou masquées dans Supercruise."
+    },
+    {
+      "source": "Enable NHOE telemetry",
+      "translation": "Activer la télémétrie NHOE"
     },
     {
       "source": "Enable Raven Colonial before loading a system.",
@@ -97693,12 +97973,20 @@
       "translation": "Activer les sites Guardian"
     },
     {
+      "source": "EnableNhoeTelemetrySwitch",
+      "translation": "EnableNhoeTelemetrySwitch"
+    },
+    {
       "source": "EnableWaylandCaptureCheckBox",
       "translation": "ActiverWaylandCaptureCheckBox"
     },
     {
       "source": "Enabled",
       "translation": "Activé"
+    },
+    {
+      "source": "Enabling NHOE turns off Wayland screen capture and vice versa. Live telemetry takes priority over screen capture on Windows.",
+      "translation": "Activer NHOE désactive la capture d’écran Wayland et inversement. Sous Windows, la télémétrie en direct est prioritaire sur la capture d’écran."
     },
     {
       "source": "Encoded",
@@ -97963,6 +98251,10 @@
     {
       "source": "Eol Prou AA-A h23",
       "translation": "Eol Prou AA-A h23"
+    },
+    {
+      "source": "Epic Games",
+      "translation": "Epic Games"
     },
     {
       "source": "Equip the genetic sampler and approach a relic tower to begin its heading survey.",
@@ -99217,6 +99509,10 @@
       "translation": "Première fréquentation confirmée sur Synuefe NL-N C23-4 B 3"
     },
     {
+      "source": "First footfall detected by NHOE telemetry.",
+      "translation": "Premier pas détecté par la télémétrie NHOE."
+    },
+    {
       "source": "First footfall inferred from Elite's on-screen notification after {0} sample(s); match ratio {1}.",
       "translation": "Première fréquentation déduite de la notification à l'écran d'Elite après {0} échantillon(s) ; rapport de correspondance {1}."
     },
@@ -99619,6 +99915,10 @@
     {
       "source": "From the true center, send .mining center here to correct the saved center and ring alignment without moving any deposit markers.",
       "translation": "Depuis le véritable centre, envoyez .mining center here pour corriger l'alignement du centre et de l'anneau enregistré sans déplacer les marqueurs de dépôt."
+    },
+    {
+      "source": "Frontier",
+      "translation": "Frontier"
     },
     {
       "source": "Frontier CAPI cargo seed was not applied: {0}",
@@ -105885,6 +106185,14 @@
       "translation": "SYSTÈME SUIVANT COPIÉ"
     },
     {
+      "source": "NHOE Telemetry",
+      "translation": "Télémétrie NHOE"
+    },
+    {
+      "source": "NHOE telemetry is off.",
+      "translation": "La télémétrie NHOE est désactivée."
+    },
+    {
       "source": "NO CURRENT ACTIVE OBELISK",
       "translation": "AUCUN OBÉLISQUE ACTIF ACTUELLEMENT"
     },
@@ -106387,6 +106695,18 @@
     {
       "source": "Ngolona",
       "translation": "Ngolona"
+    },
+    {
+      "source": "NhoeReleases",
+      "translation": "NhoeReleases"
+    },
+    {
+      "source": "NhoeTelemetry",
+      "translation": "NhoeTelemetry"
+    },
+    {
+      "source": "NhoeTelemetryCard",
+      "translation": "NhoeTelemetryCard"
     },
     {
       "source": "No",
@@ -107429,6 +107749,10 @@
       "translation": "DÉSACTIVÉ"
     },
     {
+      "source": "ON",
+      "translation": "ON"
+    },
+    {
       "source": "OPACITY",
       "translation": "OPACITÉ"
     },
@@ -107721,6 +108045,10 @@
       "translation": "Ouvrez Boxel Stats en haut de l'espace de travail Boxel, puis filtrez par code de masse ou choisissez un boxel récemment enregistré. Ouvrez une ligne pour inspecter les systèmes enregistrés, le suffixe le plus élevé, l'exhaustivité, l'hélium, les classes corporelles, les moyennes et la valeur estimée."
     },
     {
+      "source": "Open Build Page",
+      "translation": "Ouvrir la page du chantier"
+    },
+    {
       "source": "Open Canonn",
       "translation": "Ouvrir Canonn"
     },
@@ -107951,6 +108279,10 @@
     {
       "source": "Open images folder",
       "translation": "Ouvrir le dossier images"
+    },
+    {
+      "source": "Open in Raven Colonial",
+      "translation": "Ouvrir dans Raven Colonial"
     },
     {
       "source": "Open in Workspace",
@@ -110273,6 +110605,10 @@
       "translation": "La production réconcilie les événements raffinés du journal avec des instantanés de cargaison utilisables. Le report de la raffinerie après la session est présenté séparément et exclu du taux de production de la session ; les achats et les transferts ne constituent pas une nouvelle production."
     },
     {
+      "source": "Products",
+      "translation": "Products"
+    },
+    {
       "source": "Profile data is available in {0}. Further imports add missing data and keep current values; verified backups are retained.",
       "translation": "Les données de profil sont disponibles dans {0}. D'autres importations ajoutent des données manquantes et conservent les valeurs actuelles ; les sauvegardes vérifiées sont conservées."
     },
@@ -111831,6 +112167,10 @@
     {
       "source": "Received",
       "translation": "Reçu"
+    },
+    {
+      "source": "Receiving live NHOE telemetry.",
+      "translation": "Réception de la télémétrie NHOE en direct."
     },
     {
       "source": "Recent Prospects retains recent prospector observations rather than live asteroid depletion. Low, Medium, and High describe engineering material content; mineral percentages are the original composition snapshot.",
@@ -119049,6 +119389,10 @@
       "translation": "LE TRITIUM SUR LE MARCHÉ"
     },
     {
+      "source": "TRUE",
+      "translation": "TRUE"
+    },
+    {
       "source": "TYPE",
       "translation": "TYPE"
     },
@@ -123609,6 +123953,10 @@
       "translation": "Utiliser l'heure de la dernière mise à jour à partir de Spansh et non de EDSM"
     },
     {
+      "source": "Use live events from EDUP-NHOE for the trackers selected below. No gamepad or haptics are required.",
+      "translation": "Utilisez les événements en direct d’EDUP-NHOE pour les suivis sélectionnés ci-dessous. Aucune manette ni aucun retour haptique ne sont nécessaires."
+    },
+    {
       "source": "Use local flora photos or download biology references for offline browsing.",
       "translation": "Utilisez vos photos de flore locales ou téléchargez des références biologiques pour les consulter hors ligne."
     },
@@ -124403,6 +124751,10 @@
     {
       "source": "Waiting for journal identity",
       "translation": "En attente de l'identité du journal"
+    },
+    {
+      "source": "Waiting for live NHOE telemetry in the active journal folder.",
+      "translation": "En attente de la télémétrie NHOE en direct dans le dossier du journal actif."
     },
     {
       "source": "Waiting for surface navigation context.",
@@ -126237,12 +126589,24 @@
       "translation": "eddn"
     },
     {
+      "source": "edup nhoe wwise dinput8 fss tuning surface mining rhino rig first footfall tracker",
+      "translation": "edup nhoe wwise dinput8 fss tuning surface mining rhino rig first footfall tracker"
+    },
+    {
+      "source": "edup-nhoe-events.bin",
+      "translation": "edup-nhoe-events.bin"
+    },
+    {
       "source": "efficiency",
       "translation": "efficacité"
     },
     {
       "source": "elite",
       "translation": "élite"
+    },
+    {
+      "source": "elite-dangerous-odyssey-64",
+      "translation": "elite-dangerous-odyssey-64"
     },
     {
       "source": "elitedangerous",
@@ -127411,6 +127775,10 @@
     {
       "source": "nexus:{0}:{1}",
       "translation": "lien : {0} : {1}"
+    },
+    {
+      "source": "nhoe.ini",
+      "translation": "nhoe.ini"
     },
     {
       "source": "nicknames",
@@ -130269,6 +130637,10 @@
       "translation": "{0}{1} - {2} x {3} - {4}%"
     },
     {
+      "source": "{0}{1}[Telemetry]{2}{3}",
+      "translation": "{0}{1}[Telemetry]{2}{3}"
+    },
+    {
       "source": "{0}° / {1} m",
       "translation": "{0}° / {1} m"
     },
@@ -132167,8 +132539,8 @@
       "translation": "Adicionar ou salvar destino"
     },
     {
-      "source": "Add or save the system entry before searching.",
-      "translation": "Adicione ou salve a entrada do sistema antes de pesquisar."
+      "source": "Add or save the system before searching. Select + Add for a new stop or Save for an edit.",
+      "translation": "Adicione ou salve o sistema antes de pesquisar. Selecione “+ Adicionar” para uma nova parada ou “Salvar” para uma alteração."
     },
     {
       "source": "Add planning notes, reminders, or a description for this route.",
@@ -136499,6 +136871,10 @@
       "translation": "Escolha a pasta"
     },
     {
+      "source": "Choose game folder",
+      "translation": "Escolher pasta do jogo"
+    },
+    {
       "source": "Choose image…",
       "translation": "Escolha a imagem…"
     },
@@ -136543,6 +136919,10 @@
       "translation": "Escolha a pasta de captura de tela Elite Dangerous"
     },
     {
+      "source": "Choose the Elite game folder containing dinput8.dll and nhoe.ini.",
+      "translation": "Escolha a pasta do jogo Elite que contém dinput8.dll e nhoe.ini."
+    },
+    {
       "source": "Choose the bright color of the deployment bars on your game HUD.",
       "translation": "Escolha a cor brilhante das barras de implantação no HUD do jogo."
     },
@@ -136569,6 +136949,10 @@
     {
       "source": "Choose the display or monitor showing Elite Dangerous, then click Share. If the picker opens on the window list, switch to its display or screen tab.",
       "translation": "Escolha o monitor ou exibição Elite Dangerous e clique em Compartilhar. Se o seletor abrir na lista de janelas, alterne para sua exibição ou guia de tela."
+    },
+    {
+      "source": "Choose the folder containing dinput8.dll and nhoe.ini",
+      "translation": "Escolha a pasta que contém dinput8.dll e nhoe.ini"
     },
     {
       "source": "Choose the local flora image folder",
@@ -140291,6 +140675,10 @@
       "translation": "Para baixo"
     },
     {
+      "source": "Download NHOE from GitHub",
+      "translation": "Baixar NHOE do GitHub"
+    },
+    {
       "source": "Download SrvSurvey cloud backup",
       "translation": "Baixe o backup na nuvem SrvSurvey"
     },
@@ -140539,6 +140927,10 @@
       "translation": "VISUALIZAÇÃO DO EDITOR - ESTADO GUARDIÃO REPRESENTATIVO"
     },
     {
+      "source": "EDLaunch",
+      "translation": "EDLaunch"
+    },
+    {
       "source": "EDSM",
       "translation": "EDSM"
     },
@@ -140597,6 +140989,10 @@
     {
       "source": "EDSM temporarily rate-limited.",
       "translation": "EDSM temporariamente com taxa limitada."
+    },
+    {
+      "source": "EDUP-NHOE releases",
+      "translation": "Versões do EDUP-NHOE"
     },
     {
       "source": "ELW",
@@ -140943,6 +141339,10 @@
       "translation": "Cache de estrelas visitadas de elite"
     },
     {
+      "source": "EliteDangerous",
+      "translation": "EliteDangerous"
+    },
+    {
       "source": "EliteDangerous6",
       "translation": "EliteDangerous6"
     },
@@ -141033,6 +141433,10 @@
     {
       "source": "Enable Mining notifications in Mining Overlay Settings and choose whether they are limited to an active session or hidden in supercruise.",
       "translation": "Ative as notificações de mineração nas configurações de sobreposição de mineração e escolha se elas serão limitadas a uma sessão ativa ou ocultas no supercruise."
+    },
+    {
+      "source": "Enable NHOE telemetry",
+      "translation": "Ativar telemetria do NHOE"
     },
     {
       "source": "Enable Raven Colonial before loading a system.",
@@ -141163,12 +141567,20 @@
       "translation": "HabilitarGuardianSites"
     },
     {
+      "source": "EnableNhoeTelemetrySwitch",
+      "translation": "EnableNhoeTelemetrySwitch"
+    },
+    {
       "source": "EnableWaylandCaptureCheckBox",
       "translation": "HabilitarWaylandCaptureCheckBox"
     },
     {
       "source": "Enabled",
       "translation": "Habilitado"
+    },
+    {
+      "source": "Enabling NHOE turns off Wayland screen capture and vice versa. Live telemetry takes priority over screen capture on Windows.",
+      "translation": "Ativar o NHOE desativa a captura de tela do Wayland e vice-versa. No Windows, a telemetria ao vivo tem prioridade sobre a captura de tela."
     },
     {
       "source": "Encoded",
@@ -141433,6 +141845,10 @@
     {
       "source": "Eol Prou AA-A h23",
       "translation": "Eol Prou AA-A h23"
+    },
+    {
+      "source": "Epic Games",
+      "translation": "Epic Games"
     },
     {
       "source": "Equip the genetic sampler and approach a relic tower to begin its heading survey.",
@@ -142687,6 +143103,10 @@
       "translation": "Primeiro passo confirmado no Synuefe NL-N C23-4 B 3"
     },
     {
+      "source": "First footfall detected by NHOE telemetry.",
+      "translation": "Primeiro passo detectado pela telemetria do NHOE."
+    },
+    {
       "source": "First footfall inferred from Elite's on-screen notification after {0} sample(s); match ratio {1}.",
       "translation": "Primeiro passo inferido da notificação na tela do Elite após {0} amostra(s); proporção de correspondência {1}."
     },
@@ -143089,6 +143509,10 @@
     {
       "source": "From the true center, send .mining center here to correct the saved center and ring alignment without moving any deposit markers.",
       "translation": "A partir do centro verdadeiro, envie .mining center here para corrigir o centro salvo e o alinhamento do anel sem mover nenhum marcador de depósito."
+    },
+    {
+      "source": "Frontier",
+      "translation": "Frontier"
     },
     {
       "source": "Frontier CAPI cargo seed was not applied: {0}",
@@ -149355,6 +149779,14 @@
       "translation": "PRÓXIMO SISTEMA COPIADO"
     },
     {
+      "source": "NHOE Telemetry",
+      "translation": "Telemetria do NHOE"
+    },
+    {
+      "source": "NHOE telemetry is off.",
+      "translation": "A telemetria do NHOE está desativada."
+    },
+    {
       "source": "NO CURRENT ACTIVE OBELISK",
       "translation": "NENHUM OBELISCO ATIVO ATUAL"
     },
@@ -149857,6 +150289,18 @@
     {
       "source": "Ngolona",
       "translation": "Ngolona"
+    },
+    {
+      "source": "NhoeReleases",
+      "translation": "NhoeReleases"
+    },
+    {
+      "source": "NhoeTelemetry",
+      "translation": "NhoeTelemetry"
+    },
+    {
+      "source": "NhoeTelemetryCard",
+      "translation": "NhoeTelemetryCard"
     },
     {
       "source": "No",
@@ -150899,6 +151343,10 @@
       "translation": "DESLIGADO"
     },
     {
+      "source": "ON",
+      "translation": "ON"
+    },
+    {
       "source": "OPACITY",
       "translation": "OPACIDADE"
     },
@@ -151191,6 +151639,10 @@
       "translation": "Abra Boxel Stats na parte superior da área de trabalho do Boxel e filtre por código de massa ou escolha um boxel gravado recentemente. Abra uma linha para inspecionar sistemas registrados, sufixo mais alto, integridade, hélio, classes corporais, médias e valor estimado."
     },
     {
+      "source": "Open Build Page",
+      "translation": "Abrir página da construção"
+    },
+    {
       "source": "Open Canonn",
       "translation": "Abra Canonn"
     },
@@ -151421,6 +151873,10 @@
     {
       "source": "Open images folder",
       "translation": "Abra a pasta de imagens"
+    },
+    {
+      "source": "Open in Raven Colonial",
+      "translation": "Abrir no Raven Colonial"
     },
     {
       "source": "Open in Workspace",
@@ -153743,6 +154199,10 @@
       "translation": "A produção reconcilia eventos de diário refinados com instantâneos de carga utilizáveis. O transporte da refinaria após a sessão é mostrado separadamente e excluído da taxa de produção da sessão; compras e transferências não são produção nova."
     },
     {
+      "source": "Products",
+      "translation": "Products"
+    },
+    {
       "source": "Profile data is available in {0}. Further imports add missing data and keep current values; verified backups are retained.",
       "translation": "Os dados do perfil estão disponíveis em {0}. Outras importações adicionam dados ausentes e mantêm os valores atuais; backups verificados são retidos."
     },
@@ -155301,6 +155761,10 @@
     {
       "source": "Received",
       "translation": "Recebido"
+    },
+    {
+      "source": "Receiving live NHOE telemetry.",
+      "translation": "Recebendo telemetria ao vivo do NHOE."
     },
     {
       "source": "Recent Prospects retains recent prospector observations rather than live asteroid depletion. Low, Medium, and High describe engineering material content; mineral percentages are the original composition snapshot.",
@@ -162519,6 +162983,10 @@
       "translation": "TRÍCIO NO MERCADO"
     },
     {
+      "source": "TRUE",
+      "translation": "TRUE"
+    },
+    {
       "source": "TYPE",
       "translation": "TIPO"
     },
@@ -167079,6 +167547,10 @@
       "translation": "Use a hora da última atualização de Spansh e não de EDSM"
     },
     {
+      "source": "Use live events from EDUP-NHOE for the trackers selected below. No gamepad or haptics are required.",
+      "translation": "Use eventos ao vivo do EDUP-NHOE para os rastreadores selecionados abaixo. Não é necessário ter controle nem resposta tátil."
+    },
+    {
       "source": "Use local flora photos or download biology references for offline browsing.",
       "translation": "Use fotos locais de flora ou baixe referências biológicas para consulta offline."
     },
@@ -167873,6 +168345,10 @@
     {
       "source": "Waiting for journal identity",
       "translation": "Aguardando identidade do diário"
+    },
+    {
+      "source": "Waiting for live NHOE telemetry in the active journal folder.",
+      "translation": "Aguardando telemetria ao vivo do NHOE na pasta do diário ativo."
     },
     {
       "source": "Waiting for surface navigation context.",
@@ -169707,12 +170183,24 @@
       "translation": "eddn"
     },
     {
+      "source": "edup nhoe wwise dinput8 fss tuning surface mining rhino rig first footfall tracker",
+      "translation": "edup nhoe wwise dinput8 fss tuning surface mining rhino rig first footfall tracker"
+    },
+    {
+      "source": "edup-nhoe-events.bin",
+      "translation": "edup-nhoe-events.bin"
+    },
+    {
       "source": "efficiency",
       "translation": "eficiência"
     },
     {
       "source": "elite",
       "translation": "elite"
+    },
+    {
+      "source": "elite-dangerous-odyssey-64",
+      "translation": "elite-dangerous-odyssey-64"
     },
     {
       "source": "elitedangerous",
@@ -170881,6 +171369,10 @@
     {
       "source": "nexus:{0}:{1}",
       "translation": "nexo:{0}:{1}"
+    },
+    {
+      "source": "nhoe.ini",
+      "translation": "nhoe.ini"
     },
     {
       "source": "nicknames",
@@ -173739,6 +174231,10 @@
       "translation": "{0}{1} - {2} x {3} - {4}%"
     },
     {
+      "source": "{0}{1}[Telemetry]{2}{3}",
+      "translation": "{0}{1}[Telemetry]{2}{3}"
+    },
+    {
       "source": "{0}° / {1} m",
       "translation": "{0}° / {1} m"
     },
@@ -175637,8 +176133,8 @@
       "translation": "Добавить или сохранить пункт назначения"
     },
     {
-      "source": "Add or save the system entry before searching.",
-      "translation": "Добавьте или сохраните системную запись перед поиском."
+      "source": "Add or save the system before searching. Select + Add for a new stop or Save for an edit.",
+      "translation": "Перед поиском добавьте или сохраните систему. Выберите «+ Добавить» для новой остановки или «Сохранить» для подтверждения изменений."
     },
     {
       "source": "Add planning notes, reminders, or a description for this route.",
@@ -179969,6 +180465,10 @@
       "translation": "Выбрать папку"
     },
     {
+      "source": "Choose game folder",
+      "translation": "Выбрать папку игры"
+    },
+    {
       "source": "Choose image…",
       "translation": "Выбрать изображение…"
     },
@@ -180013,6 +180513,10 @@
       "translation": "Выберите папку со скриншотами Elite Dangerous"
     },
     {
+      "source": "Choose the Elite game folder containing dinput8.dll and nhoe.ini.",
+      "translation": "Выберите папку игры Elite с файлами dinput8.dll и nhoe.ini."
+    },
+    {
       "source": "Choose the bright color of the deployment bars on your game HUD.",
       "translation": "Выберите яркий цвет полосок развертывания на игровом интерфейсе."
     },
@@ -180039,6 +180543,10 @@
     {
       "source": "Choose the display or monitor showing Elite Dangerous, then click Share. If the picker opens on the window list, switch to its display or screen tab.",
       "translation": "Выберите дисплей или монитор Elite Dangerous, затем нажмите «Поделиться». Если средство выбора открывается в списке окон, переключитесь на его отображение или вкладку экрана."
+    },
+    {
+      "source": "Choose the folder containing dinput8.dll and nhoe.ini",
+      "translation": "Выберите папку с файлами dinput8.dll и nhoe.ini"
     },
     {
       "source": "Choose the local flora image folder",
@@ -183761,6 +184269,10 @@
       "translation": "Вниз"
     },
     {
+      "source": "Download NHOE from GitHub",
+      "translation": "Скачать NHOE с GitHub"
+    },
+    {
       "source": "Download SrvSurvey cloud backup",
       "translation": "Загрузите SrvSurvey облачную резервную копию"
     },
@@ -184009,6 +184521,10 @@
       "translation": "ПРЕДВАРИТЕЛЬНЫЙ ПРОСМОТР РЕДАКТОРА – ПРЕДСТАВИТЕЛЬ ГОСУДАРСТВА-ОПЕКУНА"
     },
     {
+      "source": "EDLaunch",
+      "translation": "EDLaunch"
+    },
+    {
       "source": "EDSM",
       "translation": "EDSM"
     },
@@ -184067,6 +184583,10 @@
     {
       "source": "EDSM temporarily rate-limited.",
       "translation": "EDSM временно ограничена скорость."
+    },
+    {
+      "source": "EDUP-NHOE releases",
+      "translation": "Выпуски EDUP-NHOE"
     },
     {
       "source": "ELW",
@@ -184413,6 +184933,10 @@
       "translation": "Тайник элитных посещенных звезд"
     },
     {
+      "source": "EliteDangerous",
+      "translation": "EliteDangerous"
+    },
+    {
       "source": "EliteDangerous6",
       "translation": "ЭлитОпасный6"
     },
@@ -184503,6 +185027,10 @@
     {
       "source": "Enable Mining notifications in Mining Overlay Settings and choose whether they are limited to an active session or hidden in supercruise.",
       "translation": "Включите уведомления о майнинге в настройках наложения майнинга и выберите, будут ли они ограничены активным сеансом или скрыты в суперкруизе."
+    },
+    {
+      "source": "Enable NHOE telemetry",
+      "translation": "Включить телеметрию NHOE"
     },
     {
       "source": "Enable Raven Colonial before loading a system.",
@@ -184633,12 +185161,20 @@
       "translation": "ВключитьGuardianSites"
     },
     {
+      "source": "EnableNhoeTelemetrySwitch",
+      "translation": "EnableNhoeTelemetrySwitch"
+    },
+    {
       "source": "EnableWaylandCaptureCheckBox",
       "translation": "ВключитьWaylandCaptureCheckBox"
     },
     {
       "source": "Enabled",
       "translation": "Включено"
+    },
+    {
+      "source": "Enabling NHOE turns off Wayland screen capture and vice versa. Live telemetry takes priority over screen capture on Windows.",
+      "translation": "Включение NHOE отключает захват экрана Wayland и наоборот. В Windows у телеметрии в реальном времени приоритет перед захватом экрана."
     },
     {
       "source": "Encoded",
@@ -184903,6 +185439,10 @@
     {
       "source": "Eol Prou AA-A h23",
       "translation": "Эол Проу AA-A h23"
+    },
+    {
+      "source": "Epic Games",
+      "translation": "Epic Games"
     },
     {
       "source": "Equip the genetic sampler and approach a relic tower to begin its heading survey.",
@@ -186157,6 +186697,10 @@
       "translation": "Подтверждены первые шаги на Synuefe NL-N C23-4 B 3"
     },
     {
+      "source": "First footfall detected by NHOE telemetry.",
+      "translation": "Телеметрия NHOE обнаружила первую высадку."
+    },
+    {
       "source": "First footfall inferred from Elite's on-screen notification after {0} sample(s); match ratio {1}.",
       "translation": "Первые шаги, полученные из экранного уведомления Elite после {0} образцов; коэффициент соответствия {1}."
     },
@@ -186559,6 +187103,10 @@
     {
       "source": "From the true center, send .mining center here to correct the saved center and ring alignment without moving any deposit markers.",
       "translation": "Из истинного центра отправьте .mining center here, чтобы исправить сохраненный центр и выравнивание кольца, не перемещая маркеры отложений."
+    },
+    {
+      "source": "Frontier",
+      "translation": "Frontier"
     },
     {
       "source": "Frontier CAPI cargo seed was not applied: {0}",
@@ -192825,6 +193373,14 @@
       "translation": "СЛЕДУЮЩАЯ СИСТЕМА КОПИИРОВАНА"
     },
     {
+      "source": "NHOE Telemetry",
+      "translation": "Телеметрия NHOE"
+    },
+    {
+      "source": "NHOE telemetry is off.",
+      "translation": "Телеметрия NHOE отключена."
+    },
+    {
       "source": "NO CURRENT ACTIVE OBELISK",
       "translation": "НЕТ ТЕКУЩЕГО АКТИВНОГО ОБЕЛИСКА"
     },
@@ -193327,6 +193883,18 @@
     {
       "source": "Ngolona",
       "translation": "Нголона"
+    },
+    {
+      "source": "NhoeReleases",
+      "translation": "NhoeReleases"
+    },
+    {
+      "source": "NhoeTelemetry",
+      "translation": "NhoeTelemetry"
+    },
+    {
+      "source": "NhoeTelemetryCard",
+      "translation": "NhoeTelemetryCard"
     },
     {
       "source": "No",
@@ -194369,6 +194937,10 @@
       "translation": "ВЫКЛЮЧЕННЫЙ"
     },
     {
+      "source": "ON",
+      "translation": "ON"
+    },
+    {
       "source": "OPACITY",
       "translation": "НЕпрозрачность"
     },
@@ -194661,6 +195233,10 @@
       "translation": "Откройте статистику Boxel в верхней части рабочей области Boxel, затем отфильтруйте по массовому коду или выберите недавно записанный boxel. Откройте строку, чтобы проверить записанные системы, наивысший суффикс, полноту, гелий, классы телосложения, средние значения и оценочное значение."
     },
     {
+      "source": "Open Build Page",
+      "translation": "Открыть страницу строительства"
+    },
+    {
       "source": "Open Canonn",
       "translation": "Открыть Canonn"
     },
@@ -194891,6 +195467,10 @@
     {
       "source": "Open images folder",
       "translation": "Открыть папку с изображениями"
+    },
+    {
+      "source": "Open in Raven Colonial",
+      "translation": "Открыть в Raven Colonial"
     },
     {
       "source": "Open in Workspace",
@@ -197213,6 +197793,10 @@
       "translation": "Производство совмещает уточненные журнальные события с пригодными для использования снимками грузов. Перенос НПЗ после сеанса отображается отдельно и исключается из производительности сеанса; закупки и передачи не являются новой продукцией."
     },
     {
+      "source": "Products",
+      "translation": "Products"
+    },
+    {
       "source": "Profile data is available in {0}. Further imports add missing data and keep current values; verified backups are retained.",
       "translation": "Данные профиля доступны в {0}. Дальнейший импорт добавляет недостающие данные и сохраняет текущие значения; проверенные резервные копии сохраняются."
     },
@@ -198771,6 +199355,10 @@
     {
       "source": "Received",
       "translation": "Получено"
+    },
+    {
+      "source": "Receiving live NHOE telemetry.",
+      "translation": "Поступает телеметрия NHOE в реальном времени."
     },
     {
       "source": "Recent Prospects retains recent prospector observations rather than live asteroid depletion. Low, Medium, and High describe engineering material content; mineral percentages are the original composition snapshot.",
@@ -205989,6 +206577,10 @@
       "translation": "ТРИТИЙ НА РЫНКЕ"
     },
     {
+      "source": "TRUE",
+      "translation": "TRUE"
+    },
+    {
       "source": "TYPE",
       "translation": "ТИП"
     },
@@ -210549,6 +211141,10 @@
       "translation": "Использовать время последнего обновления с Spansh, а не с EDSM"
     },
     {
+      "source": "Use live events from EDUP-NHOE for the trackers selected below. No gamepad or haptics are required.",
+      "translation": "Используйте события EDUP-NHOE в реальном времени для выбранных ниже функций отслеживания. Геймпад и тактильная отдача не требуются."
+    },
+    {
       "source": "Use local flora photos or download biology references for offline browsing.",
       "translation": "Используйте локальные фотографии флоры или загрузите биологические справочные материалы для просмотра без подключения к сети."
     },
@@ -211343,6 +211939,10 @@
     {
       "source": "Waiting for journal identity",
       "translation": "Ожидание идентификации журнала"
+    },
+    {
+      "source": "Waiting for live NHOE telemetry in the active journal folder.",
+      "translation": "Ожидание телеметрии NHOE в папке активного журнала."
     },
     {
       "source": "Waiting for surface navigation context.",
@@ -213177,12 +213777,24 @@
       "translation": "eddn"
     },
     {
+      "source": "edup nhoe wwise dinput8 fss tuning surface mining rhino rig first footfall tracker",
+      "translation": "edup nhoe wwise dinput8 fss tuning surface mining rhino rig first footfall tracker"
+    },
+    {
+      "source": "edup-nhoe-events.bin",
+      "translation": "edup-nhoe-events.bin"
+    },
+    {
       "source": "efficiency",
       "translation": "эффективность"
     },
     {
       "source": "elite",
       "translation": "элита"
+    },
+    {
+      "source": "elite-dangerous-odyssey-64",
+      "translation": "elite-dangerous-odyssey-64"
     },
     {
       "source": "elitedangerous",
@@ -214351,6 +214963,10 @@
     {
       "source": "nexus:{0}:{1}",
       "translation": "связь: {0}: {1}"
+    },
+    {
+      "source": "nhoe.ini",
+      "translation": "nhoe.ini"
     },
     {
       "source": "nicknames",
@@ -217209,6 +217825,10 @@
       "translation": "{0}{1} - {2} x {3} - {4}%"
     },
     {
+      "source": "{0}{1}[Telemetry]{2}{3}",
+      "translation": "{0}{1}[Telemetry]{2}{3}"
+    },
+    {
       "source": "{0}° / {1} m",
       "translation": "{0}° / {1} м"
     },
@@ -219107,8 +219727,8 @@
       "translation": "添加或保存目的地"
     },
     {
-      "source": "Add or save the system entry before searching.",
-      "translation": "搜索前添加或保存系统条目。"
+      "source": "Add or save the system before searching. Select + Add for a new stop or Save for an edit.",
+      "translation": "请先添加或保存星系，再搜索。新增停靠点请选择“+ 添加”，修改后请选择“保存”。"
     },
     {
       "source": "Add planning notes, reminders, or a description for this route.",
@@ -223439,6 +224059,10 @@
       "translation": "选择文件夹"
     },
     {
+      "source": "Choose game folder",
+      "translation": "选择游戏文件夹"
+    },
+    {
       "source": "Choose image…",
       "translation": "选择图像..."
     },
@@ -223483,6 +224107,10 @@
       "translation": "选择 Elite Dangerous 屏幕截图文件夹"
     },
     {
+      "source": "Choose the Elite game folder containing dinput8.dll and nhoe.ini.",
+      "translation": "请选择包含 dinput8.dll 和 nhoe.ini 的 Elite 游戏文件夹。"
+    },
+    {
       "source": "Choose the bright color of the deployment bars on your game HUD.",
       "translation": "选择游戏 HUD 上部署栏的明亮颜色。"
     },
@@ -223509,6 +224137,10 @@
     {
       "source": "Choose the display or monitor showing Elite Dangerous, then click Share. If the picker opens on the window list, switch to its display or screen tab.",
       "translation": "选择显示 Elite Dangerous 的显示器或监视器，然后单击共享。如果选取器在窗口列表中打开，请切换到其显示或屏幕选项卡。"
+    },
+    {
+      "source": "Choose the folder containing dinput8.dll and nhoe.ini",
+      "translation": "选择包含 dinput8.dll 和 nhoe.ini 的文件夹"
     },
     {
       "source": "Choose the local flora image folder",
@@ -227231,6 +227863,10 @@
       "translation": "向下"
     },
     {
+      "source": "Download NHOE from GitHub",
+      "translation": "从 GitHub 下载 NHOE"
+    },
+    {
       "source": "Download SrvSurvey cloud backup",
       "translation": "下载SrvSurvey云备份"
     },
@@ -227479,6 +228115,10 @@
       "translation": "编辑器预览 - 代表监护国"
     },
     {
+      "source": "EDLaunch",
+      "translation": "EDLaunch"
+    },
+    {
       "source": "EDSM",
       "translation": "EDSM"
     },
@@ -227537,6 +228177,10 @@
     {
       "source": "EDSM temporarily rate-limited.",
       "translation": "EDSM暂时限速。"
+    },
+    {
+      "source": "EDUP-NHOE releases",
+      "translation": "EDUP-NHOE 发布版本"
     },
     {
       "source": "ELW",
@@ -227883,6 +228527,10 @@
       "translation": "精英访问过的星星缓存"
     },
     {
+      "source": "EliteDangerous",
+      "translation": "EliteDangerous"
+    },
+    {
       "source": "EliteDangerous6",
       "translation": "精英危险6"
     },
@@ -227973,6 +228621,10 @@
     {
       "source": "Enable Mining notifications in Mining Overlay Settings and choose whether they are limited to an active session or hidden in supercruise.",
       "translation": "在挖矿覆盖设置中启用挖矿通知，并选择它们是仅限于活动会话还是隐藏在超级巡航中。"
+    },
+    {
+      "source": "Enable NHOE telemetry",
+      "translation": "启用 NHOE 遥测"
     },
     {
       "source": "Enable Raven Colonial before loading a system.",
@@ -228103,12 +228755,20 @@
       "translation": "启用Guardian站点"
     },
     {
+      "source": "EnableNhoeTelemetrySwitch",
+      "translation": "EnableNhoeTelemetrySwitch"
+    },
+    {
       "source": "EnableWaylandCaptureCheckBox",
       "translation": "启用WaylandCaptureCheckBox"
     },
     {
       "source": "Enabled",
       "translation": "启用"
+    },
+    {
+      "source": "Enabling NHOE turns off Wayland screen capture and vice versa. Live telemetry takes priority over screen capture on Windows.",
+      "translation": "启用 NHOE 会关闭 Wayland 屏幕捕获，反之亦然。在 Windows 上，实时遥测优先于屏幕捕获。"
     },
     {
       "source": "Encoded",
@@ -228373,6 +229033,10 @@
     {
       "source": "Eol Prou AA-A h23",
       "translation": "Eol Prou AA-A h23"
+    },
+    {
+      "source": "Epic Games",
+      "translation": "Epic Games"
     },
     {
       "source": "Equip the genetic sampler and approach a relic tower to begin its heading survey.",
@@ -229627,6 +230291,10 @@
       "translation": "Synuefe NL-N C23-4 B 3 确认首次人流"
     },
     {
+      "source": "First footfall detected by NHOE telemetry.",
+      "translation": "NHOE 遥测检测到首次踏足。"
+    },
+    {
       "source": "First footfall inferred from Elite's on-screen notification after {0} sample(s); match ratio {1}.",
       "translation": "在 {0} 样本之后根据 Elite 的屏幕通知推断出的首次脚步声；匹配率{1}。"
     },
@@ -230029,6 +230697,10 @@
     {
       "source": "From the true center, send .mining center here to correct the saved center and ring alignment without moving any deposit markers.",
       "translation": "从真实中心，发送 .mining center here 以纠正保存的中心和环对齐，而不移动任何存款标记。"
+    },
+    {
+      "source": "Frontier",
+      "translation": "Frontier"
     },
     {
       "source": "Frontier CAPI cargo seed was not applied: {0}",
@@ -236295,6 +236967,14 @@
       "translation": "已复制下一个系统"
     },
     {
+      "source": "NHOE Telemetry",
+      "translation": "NHOE 遥测"
+    },
+    {
+      "source": "NHOE telemetry is off.",
+      "translation": "NHOE 遥测已关闭。"
+    },
+    {
       "source": "NO CURRENT ACTIVE OBELISK",
       "translation": "目前没有活动的方尖碑"
     },
@@ -236797,6 +237477,18 @@
     {
       "source": "Ngolona",
       "translation": "恩戈洛纳"
+    },
+    {
+      "source": "NhoeReleases",
+      "translation": "NhoeReleases"
+    },
+    {
+      "source": "NhoeTelemetry",
+      "translation": "NhoeTelemetry"
+    },
+    {
+      "source": "NhoeTelemetryCard",
+      "translation": "NhoeTelemetryCard"
     },
     {
       "source": "No",
@@ -237839,6 +238531,10 @@
       "translation": "离开"
     },
     {
+      "source": "ON",
+      "translation": "ON"
+    },
+    {
       "source": "OPACITY",
       "translation": "不透明度"
     },
@@ -238131,6 +238827,10 @@
       "translation": "从 Boxel 工作区顶部打开 Boxel Stats，然后按质量代码进行筛选或选择最近记录的 Boxel。打开一行来检查记录的系统、最高后缀、完整性、氦气、身体类别、平均值和估计值。"
     },
     {
+      "source": "Open Build Page",
+      "translation": "打开建设项目页面"
+    },
+    {
       "source": "Open Canonn",
       "translation": "打开 Canonn"
     },
@@ -238361,6 +239061,10 @@
     {
       "source": "Open images folder",
       "translation": "打开图像文件夹"
+    },
+    {
+      "source": "Open in Raven Colonial",
+      "translation": "在 Raven Colonial 中打开"
     },
     {
       "source": "Open in Workspace",
@@ -240683,6 +241387,10 @@
       "translation": "生产将精细的日志事件与可用的货物快照进行协调。炼油厂结转的会议后单独显示，并排除在会议的生产率中；购买和转移不是新生产。"
     },
     {
+      "source": "Products",
+      "translation": "Products"
+    },
+    {
       "source": "Profile data is available in {0}. Further imports add missing data and keep current values; verified backups are retained.",
       "translation": "配置文件数据可在 {0} 中获取。进一步导入添加缺失数据并保留当前值；保留经过验证的备份。"
     },
@@ -242241,6 +242949,10 @@
     {
       "source": "Received",
       "translation": "已收到"
+    },
+    {
+      "source": "Receiving live NHOE telemetry.",
+      "translation": "正在接收 NHOE 实时遥测数据。"
     },
     {
       "source": "Recent Prospects retains recent prospector observations rather than live asteroid depletion. Low, Medium, and High describe engineering material content; mineral percentages are the original composition snapshot.",
@@ -249459,6 +250171,10 @@
       "translation": "市场上的氚"
     },
     {
+      "source": "TRUE",
+      "translation": "TRUE"
+    },
+    {
       "source": "TYPE",
       "translation": "类型"
     },
@@ -254019,6 +254735,10 @@
       "translation": "使用 Spansh 的上次更新时间，而不是 EDSM"
     },
     {
+      "source": "Use live events from EDUP-NHOE for the trackers selected below. No gamepad or haptics are required.",
+      "translation": "使用 EDUP-NHOE 的实时事件进行下方选中的跟踪。无需游戏手柄或触觉反馈。"
+    },
+    {
       "source": "Use local flora photos or download biology references for offline browsing.",
       "translation": "使用本地植物照片，或下载生物参考资料以供离线浏览。"
     },
@@ -254813,6 +255533,10 @@
     {
       "source": "Waiting for journal identity",
       "translation": "等待期刊身份"
+    },
+    {
+      "source": "Waiting for live NHOE telemetry in the active journal folder.",
+      "translation": "正在等待当前日志文件夹中的 NHOE 实时遥测数据。"
     },
     {
       "source": "Waiting for surface navigation context.",
@@ -256647,12 +257371,24 @@
       "translation": "eddn"
     },
     {
+      "source": "edup nhoe wwise dinput8 fss tuning surface mining rhino rig first footfall tracker",
+      "translation": "edup nhoe wwise dinput8 fss tuning surface mining rhino rig first footfall tracker"
+    },
+    {
+      "source": "edup-nhoe-events.bin",
+      "translation": "edup-nhoe-events.bin"
+    },
+    {
       "source": "efficiency",
       "translation": "效率"
     },
     {
       "source": "elite",
       "translation": "精英"
+    },
+    {
+      "source": "elite-dangerous-odyssey-64",
+      "translation": "elite-dangerous-odyssey-64"
     },
     {
       "source": "elitedangerous",
@@ -257821,6 +258557,10 @@
     {
       "source": "nexus:{0}:{1}",
       "translation": "关系：{0}：{1}"
+    },
+    {
+      "source": "nhoe.ini",
+      "translation": "nhoe.ini"
     },
     {
       "source": "nicknames",
@@ -260679,6 +261419,10 @@
       "translation": "{0}{1} - {2} x {3} - {4}%"
     },
     {
+      "source": "{0}{1}[Telemetry]{2}{3}",
+      "translation": "{0}{1}[Telemetry]{2}{3}"
+    },
+    {
       "source": "{0}° / {1} m",
       "translation": "{0}° / {1} 米"
     },
@@ -262577,8 +263321,8 @@
       "translation": "* ADD OR SAVE DESTINATION >>>!"
     },
     {
-      "source": "Add or save the system entry before searching.",
-      "translation": "* ADD OR SAVE THE SYSTEM ENTRY BEFORE SEARCHING. >>>!"
+      "source": "Add or save the system before searching. Select + Add for a new stop or Save for an edit.",
+      "translation": "* ADD OR SAVE THE SYSTEM BEFORE SEARCHING. SELECT + ADD FOR A NEW STOP OR SAVE FOR AN EDIT. >>>!"
     },
     {
       "source": "Add planning notes, reminders, or a description for this route.",
@@ -266909,6 +267653,10 @@
       "translation": "* CHOOSE FOLDER >>>!"
     },
     {
+      "source": "Choose game folder",
+      "translation": "* CHOOSE GAME FOLDER >>>!"
+    },
+    {
       "source": "Choose image…",
       "translation": "* CHOOSE IMAGE… >>>!"
     },
@@ -266953,6 +267701,10 @@
       "translation": "* CHOOSE THE ELITE DANGEROUS SCREENSHOT FOLDER >>>!"
     },
     {
+      "source": "Choose the Elite game folder containing dinput8.dll and nhoe.ini.",
+      "translation": "* CHOOSE THE ELITE GAME FOLDER CONTAINING DINPUT8.DLL AND NHOE.INI. >>>!"
+    },
+    {
       "source": "Choose the bright color of the deployment bars on your game HUD.",
       "translation": "* CHOOSE THE BRIGHT COLOR OF THE DEPLOYMENT BARS ON YOUR GAME HUD. >>>!"
     },
@@ -266979,6 +267731,10 @@
     {
       "source": "Choose the display or monitor showing Elite Dangerous, then click Share. If the picker opens on the window list, switch to its display or screen tab.",
       "translation": "* CHOOSE THE DISPLAY OR MONITOR SHOWING ELITE DANGEROUS, THEN CLICK SHARE. IF THE PICKER OPENS ON THE WINDOW LIST, SWITCH TO ITS DISPLAY OR SCREEN TAB. >>>!"
+    },
+    {
+      "source": "Choose the folder containing dinput8.dll and nhoe.ini",
+      "translation": "* CHOOSE THE FOLDER CONTAINING DINPUT8.DLL AND NHOE.INI >>>!"
     },
     {
       "source": "Choose the local flora image folder",
@@ -270701,6 +271457,10 @@
       "translation": "* DOWN >>>!"
     },
     {
+      "source": "Download NHOE from GitHub",
+      "translation": "* DOWNLOAD NHOE FROM GITHUB >>>!"
+    },
+    {
       "source": "Download SrvSurvey cloud backup",
       "translation": "* DOWNLOAD SRVSURVEY CLOUD BACKUP >>>!"
     },
@@ -270949,6 +271709,10 @@
       "translation": "* EDITOR PREVIEW - REPRESENTATIVE GUARDIAN STATE >>>!"
     },
     {
+      "source": "EDLaunch",
+      "translation": "* EDLAUNCH >>>!"
+    },
+    {
       "source": "EDSM",
       "translation": "* EDSM >>>!"
     },
@@ -271007,6 +271771,10 @@
     {
       "source": "EDSM temporarily rate-limited.",
       "translation": "* EDSM TEMPORARILY RATE-LIMITED. >>>!"
+    },
+    {
+      "source": "EDUP-NHOE releases",
+      "translation": "* EDUP-NHOE RELEASES >>>!"
     },
     {
       "source": "ELW",
@@ -271353,6 +272121,10 @@
       "translation": "* ELITE VISITED-STARS CACHE >>>!"
     },
     {
+      "source": "EliteDangerous",
+      "translation": "* ELITEDANGEROUS >>>!"
+    },
+    {
       "source": "EliteDangerous6",
       "translation": "* ELITEDANGEROUS6 >>>!"
     },
@@ -271443,6 +272215,10 @@
     {
       "source": "Enable Mining notifications in Mining Overlay Settings and choose whether they are limited to an active session or hidden in supercruise.",
       "translation": "* ENABLE MINING NOTIFICATIONS IN MINING OVERLAY SETTINGS AND CHOOSE WHETHER THEY ARE LIMITED TO AN ACTIVE SESSION OR HIDDEN IN SUPERCRUISE. >>>!"
+    },
+    {
+      "source": "Enable NHOE telemetry",
+      "translation": "* ENABLE NHOE TELEMETRY >>>!"
     },
     {
       "source": "Enable Raven Colonial before loading a system.",
@@ -271573,12 +272349,20 @@
       "translation": "* ENABLEGUARDIANSITES >>>!"
     },
     {
+      "source": "EnableNhoeTelemetrySwitch",
+      "translation": "* ENABLENHOETELEMETRYSWITCH >>>!"
+    },
+    {
       "source": "EnableWaylandCaptureCheckBox",
       "translation": "* ENABLEWAYLANDCAPTURECHECKBOX >>>!"
     },
     {
       "source": "Enabled",
       "translation": "* ENABLED >>>!"
+    },
+    {
+      "source": "Enabling NHOE turns off Wayland screen capture and vice versa. Live telemetry takes priority over screen capture on Windows.",
+      "translation": "* ENABLING NHOE TURNS OFF WAYLAND SCREEN CAPTURE AND VICE VERSA. LIVE TELEMETRY TAKES PRIORITY OVER SCREEN CAPTURE ON WINDOWS. >>>!"
     },
     {
       "source": "Encoded",
@@ -271843,6 +272627,10 @@
     {
       "source": "Eol Prou AA-A h23",
       "translation": "* EOL PROU AA-A H23 >>>!"
+    },
+    {
+      "source": "Epic Games",
+      "translation": "* EPIC GAMES >>>!"
     },
     {
       "source": "Equip the genetic sampler and approach a relic tower to begin its heading survey.",
@@ -273097,6 +273885,10 @@
       "translation": "* FIRST FOOTFALL CONFIRMED ON SYNUEFE NL-N C23-4 B 3 >>>!"
     },
     {
+      "source": "First footfall detected by NHOE telemetry.",
+      "translation": "* FIRST FOOTFALL DETECTED BY NHOE TELEMETRY. >>>!"
+    },
+    {
       "source": "First footfall inferred from Elite's on-screen notification after {0} sample(s); match ratio {1}.",
       "translation": "* FIRST FOOTFALL INFERRED FROM ELITE'S ON-SCREEN NOTIFICATION AFTER {0} SAMPLE(S); MATCH RATIO {1}. >>>!"
     },
@@ -273499,6 +274291,10 @@
     {
       "source": "From the true center, send .mining center here to correct the saved center and ring alignment without moving any deposit markers.",
       "translation": "* FROM THE TRUE CENTER, SEND .MINING CENTER HERE TO CORRECT THE SAVED CENTER AND RING ALIGNMENT WITHOUT MOVING ANY DEPOSIT MARKERS. >>>!"
+    },
+    {
+      "source": "Frontier",
+      "translation": "* FRONTIER >>>!"
     },
     {
       "source": "Frontier CAPI cargo seed was not applied: {0}",
@@ -279765,6 +280561,14 @@
       "translation": "* NEXT SYSTEM COPIED >>>!"
     },
     {
+      "source": "NHOE Telemetry",
+      "translation": "* NHOE TELEMETRY >>>!"
+    },
+    {
+      "source": "NHOE telemetry is off.",
+      "translation": "* NHOE TELEMETRY IS OFF. >>>!"
+    },
+    {
       "source": "NO CURRENT ACTIVE OBELISK",
       "translation": "* NO CURRENT ACTIVE OBELISK >>>!"
     },
@@ -280267,6 +281071,18 @@
     {
       "source": "Ngolona",
       "translation": "* NGOLONA >>>!"
+    },
+    {
+      "source": "NhoeReleases",
+      "translation": "* NHOERELEASES >>>!"
+    },
+    {
+      "source": "NhoeTelemetry",
+      "translation": "* NHOETELEMETRY >>>!"
+    },
+    {
+      "source": "NhoeTelemetryCard",
+      "translation": "* NHOETELEMETRYCARD >>>!"
     },
     {
       "source": "No",
@@ -281309,6 +282125,10 @@
       "translation": "* OFF >>>!"
     },
     {
+      "source": "ON",
+      "translation": "* ON >>>!"
+    },
+    {
       "source": "OPACITY",
       "translation": "* OPACITY >>>!"
     },
@@ -281601,6 +282421,10 @@
       "translation": "* OPEN BOXEL STATS FROM THE TOP OF THE BOXEL WORKSPACE, THEN FILTER BY MASS CODE OR CHOOSE A RECENTLY RECORDED BOXEL. OPEN A ROW TO INSPECT RECORDED SYSTEMS, HIGHEST SUFFIX, COMPLETENESS, HELIUM, BODY CLASSES, AVERAGES, AND ESTIMATED VALUE. >>>!"
     },
     {
+      "source": "Open Build Page",
+      "translation": "* OPEN BUILD PAGE >>>!"
+    },
+    {
       "source": "Open Canonn",
       "translation": "* OPEN CANONN >>>!"
     },
@@ -281831,6 +282655,10 @@
     {
       "source": "Open images folder",
       "translation": "* OPEN IMAGES FOLDER >>>!"
+    },
+    {
+      "source": "Open in Raven Colonial",
+      "translation": "* OPEN IN RAVEN COLONIAL >>>!"
     },
     {
       "source": "Open in Workspace",
@@ -284153,6 +284981,10 @@
       "translation": "* PRODUCTION RECONCILES REFINED JOURNAL EVENTS WITH USABLE CARGO SNAPSHOTS. REFINERY CARRYOVER AFTER THE SESSION IS SHOWN SEPARATELY AND EXCLUDED FROM THE SESSION’S PRODUCTION RATE; PURCHASES AND TRANSFERS ARE NOT NEW PRODUCTION. >>>!"
     },
     {
+      "source": "Products",
+      "translation": "* PRODUCTS >>>!"
+    },
+    {
       "source": "Profile data is available in {0}. Further imports add missing data and keep current values; verified backups are retained.",
       "translation": "* PROFILE DATA IS AVAILABLE IN {0}. FURTHER IMPORTS ADD MISSING DATA AND KEEP CURRENT VALUES; VERIFIED BACKUPS ARE RETAINED. >>>!"
     },
@@ -285711,6 +286543,10 @@
     {
       "source": "Received",
       "translation": "* RECEIVED >>>!"
+    },
+    {
+      "source": "Receiving live NHOE telemetry.",
+      "translation": "* RECEIVING LIVE NHOE TELEMETRY. >>>!"
     },
     {
       "source": "Recent Prospects retains recent prospector observations rather than live asteroid depletion. Low, Medium, and High describe engineering material content; mineral percentages are the original composition snapshot.",
@@ -292929,6 +293765,10 @@
       "translation": "* TRITIUM IN MARKET >>>!"
     },
     {
+      "source": "TRUE",
+      "translation": "* TRUE >>>!"
+    },
+    {
       "source": "TYPE",
       "translation": "* TYPE >>>!"
     },
@@ -297489,6 +298329,10 @@
       "translation": "* USE LAST UPDATED TIME FROM SPANSH NOT EDSM >>>!"
     },
     {
+      "source": "Use live events from EDUP-NHOE for the trackers selected below. No gamepad or haptics are required.",
+      "translation": "* USE LIVE EVENTS FROM EDUP-NHOE FOR THE TRACKERS SELECTED BELOW. NO GAMEPAD OR HAPTICS ARE REQUIRED. >>>!"
+    },
+    {
       "source": "Use local flora photos or download biology references for offline browsing.",
       "translation": "* USE LOCAL FLORA PHOTOS OR DOWNLOAD BIOLOGY REFERENCES FOR OFFLINE BROWSING. >>>!"
     },
@@ -298283,6 +299127,10 @@
     {
       "source": "Waiting for journal identity",
       "translation": "* WAITING FOR JOURNAL IDENTITY >>>!"
+    },
+    {
+      "source": "Waiting for live NHOE telemetry in the active journal folder.",
+      "translation": "* WAITING FOR LIVE NHOE TELEMETRY IN THE ACTIVE JOURNAL FOLDER. >>>!"
     },
     {
       "source": "Waiting for surface navigation context.",
@@ -300117,12 +300965,24 @@
       "translation": "* EDDN >>>!"
     },
     {
+      "source": "edup nhoe wwise dinput8 fss tuning surface mining rhino rig first footfall tracker",
+      "translation": "* EDUP NHOE WWISE DINPUT8 FSS TUNING SURFACE MINING RHINO RIG FIRST FOOTFALL TRACKER >>>!"
+    },
+    {
+      "source": "edup-nhoe-events.bin",
+      "translation": "* EDUP-NHOE-EVENTS.BIN >>>!"
+    },
+    {
       "source": "efficiency",
       "translation": "* EFFICIENCY >>>!"
     },
     {
       "source": "elite",
       "translation": "* ELITE >>>!"
+    },
+    {
+      "source": "elite-dangerous-odyssey-64",
+      "translation": "* ELITE-DANGEROUS-ODYSSEY-64 >>>!"
     },
     {
       "source": "elitedangerous",
@@ -301291,6 +302151,10 @@
     {
       "source": "nexus:{0}:{1}",
       "translation": "* NEXUS:{0}:{1} >>>!"
+    },
+    {
+      "source": "nhoe.ini",
+      "translation": "* NHOE.INI >>>!"
     },
     {
       "source": "nicknames",
@@ -304147,6 +305011,10 @@
     {
       "source": "{0}{1} - {2} x {3} - {4}%",
       "translation": "* {0}{1} - {2} X {3} - {4}% >>>!"
+    },
+    {
+      "source": "{0}{1}[Telemetry]{2}{3}",
+      "translation": "* {0}{1}[TELEMETRY]{2}{3} >>>!"
     },
     {
       "source": "{0}° / {1} m",

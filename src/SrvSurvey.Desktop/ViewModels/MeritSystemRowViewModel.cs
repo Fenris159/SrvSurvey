@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows.Input;
 using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -27,8 +28,22 @@ public sealed record MeritLineViewModel(
     public bool ShowPlainText => Mineral.Length == 0;
 }
 
+public sealed record MiningPriceReport(string? Source, DateTimeOffset? Updated)
+{
+    public override string ToString()
+    {
+        string source = Source == "Spansh" ? Source + " · " + LocalizationCatalog.Translate("Market") : Source ?? "";
+        string time = Updated is { } at
+            ? $"{at.ToLocalTime():G} ({at.ToLocalTime():zzz})\n"
+                + LocalizationCatalog.Translate(MeritSystemRowViewModel.UpdatedLabel(at))
+            : LocalizationCatalog.Translate("Timestamp") + " · " + LocalizationCatalog.Translate("Unavailable");
+        return source.Length == 0 ? time : source + "\n" + time;
+    }
+}
+
 public sealed record MeritCommodityLineViewModel(string Code, string Price, string Demand)
 {
+    public MiningPriceReport Report { get; init; } = new(null, null);
     public string ColorHex => SurfaceMaterialBadgePalette.ColorHexFor(Code);
     public string ContrastForeground => SurfaceMaterialBadgePalette.ForegroundFor(ColorHex);
 }
@@ -57,6 +72,10 @@ public sealed class MeritStationBlockViewModel : WorkspaceObservable
                 snapshot.Price.Replace("Price: ", "", StringComparison.Ordinal),
                 snapshot.Demand.Replace("Demand: ", "", StringComparison.Ordinal) + " Demand"
             );
+        if (PrimaryQuote.Report.Updated is null && UpdatedAt is not null)
+        {
+            PrimaryQuote = PrimaryQuote with { Report = new(null, UpdatedAt) };
+        }
         previewCommodities = snapshot.Commodities.Take(6).ToArray();
         ToggleCommoditiesCommand = new WorkspaceCommand(() =>
         {
@@ -91,6 +110,7 @@ public sealed record AcquireQuoteViewModel(
     bool UseMaterialColor = false
 )
 {
+    public MiningPriceReport Report { get; init; } = new(null, null);
     public string ColorHex => SurfaceMaterialBadgePalette.ColorHexFor(Code);
     public string ContrastForeground => SurfaceMaterialBadgePalette.ForegroundFor(ColorHex);
 }
@@ -560,7 +580,10 @@ public sealed class MeritSystemRowViewModel : WorkspaceObservable
                                         Average(averageSellPrices, station.Commodity)
                                     ),
                                 station.Demand.ToString("N0", CultureInfo.CurrentCulture) + " Demand"
-                            ))
+                            )
+                            {
+                                Report = new(station.PriceSource, station.Updated),
+                            })
                             .ToArray()
                     )
                     {
@@ -571,7 +594,10 @@ public sealed class MeritSystemRowViewModel : WorkspaceObservable
                                 + " CR "
                                 + MiningPriceMarks.For(primary.Price, Average(averageSellPrices, primary.Commodity)),
                             primary.Demand.ToString("N0", CultureInfo.CurrentCulture) + " Demand"
-                        ),
+                        )
+                        {
+                            Report = new(primary.PriceSource, primary.Updated),
+                        },
                     }
                 )
             );

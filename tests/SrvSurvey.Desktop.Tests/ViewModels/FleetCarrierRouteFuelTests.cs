@@ -496,6 +496,40 @@ public sealed class FleetCarrierRouteFuelTests : IAsyncLifetime
         Assert.True(model.AdditionalTritiumNeeded > remainingShortfall);
     }
 
+    [Fact]
+    public async Task RestoringCarrierSearchPreservesManualEditsAcrossTimestampOnlyRefresh()
+    {
+        FrontierAccountSnapshot account = Account(tank: 700, stock: 500);
+        RouteWorkspaceViewModel model = await Create(() => account);
+        model.PrepareCarrierSearch();
+        Assert.Equal("A", Field(model, "source").Value);
+        Assert.Equal("700", Field(model, "fuel_loaded").Value);
+
+        Field(model, "source").Value = "Sol";
+        Field(model, "fuel_loaded").Value = "650";
+
+        DateTimeOffset refreshedAt = Origin.AddMinutes(5);
+        account = account with
+        {
+            FetchedAt = refreshedAt,
+            CarrierFetchedAt = refreshedAt,
+            Carrier = account.Carrier! with { FuelData = account.Carrier.FuelData! with { ObservedAt = refreshedAt } },
+        };
+        model.PrepareCarrierSearch(restoring: true);
+
+        Assert.Equal("Sol", Field(model, "source").Value);
+        Assert.Equal("650", Field(model, "fuel_loaded").Value);
+
+        account = account with
+        {
+            Carrier = account.Carrier with { FuelData = account.Carrier.FuelData with { TankTonnes = 820 } },
+        };
+        model.PrepareCarrierSearch(restoring: true);
+
+        Assert.Equal("A", Field(model, "source").Value);
+        Assert.Equal("820", Field(model, "fuel_loaded").Value);
+    }
+
     private async Task<RouteWorkspaceViewModel> Create(
         Func<FrontierAccountSnapshot?> source,
         Results? results = null,

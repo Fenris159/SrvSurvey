@@ -10,6 +10,7 @@ public sealed partial class MainWindowViewModel
                 {
                     State = projectionState,
                     JournalSources = journalSources,
+                    NhoeTelemetry = NhoeTelemetry,
                     IsDiagnosticReplay = () => IsDiagnosticReplay,
                     FrontierProfile = FrontierProfile,
                     OverlayExceptions = OverlayExceptions,

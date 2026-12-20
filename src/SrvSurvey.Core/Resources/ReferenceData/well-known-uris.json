@@ -11,6 +11,7 @@
   "PublishedGreenGasGiants": "https://raw.githubusercontent.com/njthomson/SrvSurvey/main/SrvSurvey/ggg.json",
   "PublishedRavenNicknames": "https://ravencolonial.net/api/misc/nicknames",
   "ExampleInvalidPackage": "https://example.invalid/package",
+  "NhoeReleases": "https://github.com/Fenris159/EDUP-NHOE/releases",
   "InaraCommanderApiSettings": "https://inara.cz/elite/cmdr-settings-api/",
   "EdsmCommanderApiSettings": "https://www.edsm.net/settings/api",
   "CanonnSignalsSystem": "https://canonn-science.github.io/canonn-signals/?system=",

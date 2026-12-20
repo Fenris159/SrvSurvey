@@ -798,15 +798,44 @@ public sealed class SystemSurveyViewModel : INotifyPropertyChanged
 
     public FssTuningDetectionState FssTuningState => fssTuningState;
 
+    private long? nhoeTunedAt;
+    internal bool UseNhoeFss
+    {
+        get;
+        set
+        {
+            field = value;
+            ResetFssTuningDetection();
+            UpdateFssTuningDetectorStatus(null);
+        }
+    }
+
+    internal void OnNhoeTuned(long timestamp)
+    {
+        if (!UseNhoeFss || status?.GuiFocus != GuiFocus.Fss)
+        {
+            return;
+        }
+        if (IsFssTuningDetectionPending && Math.Abs(timestamp - lastFssTuningScanAt.ToUnixTimeMilliseconds()) <= 3000)
+        {
+            fssTuningState = FssTuningDetectionState.Yellow;
+            RaiseFssTuningProperties();
+        }
+        else
+        {
+            nhoeTunedAt = timestamp;
+        }
+    }
+
     public bool IsFssTuningDetectionPending =>
-        FssTuningDetectorEnabled
+        (UseNhoeFss || FssTuningDetectorEnabled)
         && FssTuningState is FssTuningDetectionState.Waiting or FssTuningDetectionState.Skipped;
 
     public string FssTuningIndicator
     {
         get
         {
-            if (!FssTuningDetectorEnabled)
+            if (!UseNhoeFss && !FssTuningDetectorEnabled)
             {
                 return string.Empty;
             }
@@ -1802,6 +1831,11 @@ public sealed class SystemSurveyViewModel : INotifyPropertyChanged
             changed = true;
         }
 
+        if (UseNhoeFss && IsFssTuningDetectionPending && (utcNow() - lastFssTuningScanAt).TotalSeconds > 3)
+        {
+            ResetFssTuningDetection(keepCue: true);
+            changed = true;
+        }
         if (FssTuningState != FssTuningDetectionState.None)
         {
             OnPropertyChanged(nameof(FssTuningIndicator));
@@ -1814,7 +1848,8 @@ public sealed class SystemSurveyViewModel : INotifyPropertyChanged
     public FssTuningCaptureRequest? CreateFssTuningCaptureRequest()
     {
         if (
-            !IsFssTuningDetectionPending
+            UseNhoeFss
+            || !IsFssTuningDetectionPending
             || !ShouldShowLastFssBody
             || !snapshot.HasDiscoveryScan && snapshot.IsFssComplete
         )
@@ -1828,7 +1863,7 @@ public sealed class SystemSurveyViewModel : INotifyPropertyChanged
     public void ApplyFssTuningAnalysis(long revision, FssTuningAnalysis analysis)
     {
         ArgumentNullException.ThrowIfNull(analysis);
-        if (revision != fssTuningRevision || !IsFssTuningDetectionPending)
+        if (UseNhoeFss || revision != fssTuningRevision || !IsFssTuningDetectionPending)
         {
             return;
         }
@@ -2927,7 +2962,7 @@ public sealed class SystemSurveyViewModel : INotifyPropertyChanged
     {
         if (
             status?.GuiFocus == GuiFocus.Fss
-            && FssTuningDetectorEnabled
+            && (UseNhoeFss || FssTuningDetectorEnabled)
             && journalEvent.EventName == "Scan"
             && !HasRingParent(journalEvent.Payload)
         )
@@ -2976,18 +3011,26 @@ public sealed class SystemSurveyViewModel : INotifyPropertyChanged
     private void ApplyFssTuningScan()
     {
         lastFssTuningScanAt = utcNow();
-        fssTuningState = FssTuningState switch
-        {
-            FssTuningDetectionState.Waiting => FssTuningDetectionState.Skipped,
-            FssTuningDetectionState.Skipped => FssTuningDetectionState.Skipped,
-            _ => FssTuningDetectionState.Waiting,
-        };
+        bool tuned = lastFssTuningScanAt.ToUnixTimeMilliseconds() - nhoeTunedAt is >= -250 and <= 3000;
+        nhoeTunedAt = null;
+        fssTuningState = tuned
+            ? FssTuningDetectionState.Yellow
+            : FssTuningState switch
+            {
+                FssTuningDetectionState.Waiting => FssTuningDetectionState.Skipped,
+                FssTuningDetectionState.Skipped => FssTuningDetectionState.Skipped,
+                _ => FssTuningDetectionState.Waiting,
+            };
         fssTuningRevision++;
         RaiseFssTuningProperties();
     }
 
-    private void ResetFssTuningDetection()
+    private void ResetFssTuningDetection(bool keepCue = false)
     {
+        if (!keepCue)
+        {
+            nhoeTunedAt = null;
+        }
         if (fssTuningState == FssTuningDetectionState.None && lastFssTuningScanAt == default)
         {
             return;

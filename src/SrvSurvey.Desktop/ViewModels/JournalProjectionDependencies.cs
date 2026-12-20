@@ -18,6 +18,7 @@ internal sealed class JournalProjectionDependencies
 {
     internal required JournalProjectionState State { get; init; }
     internal required JournalSourceRegistry JournalSources { get; init; }
+    internal required NhoeTelemetryViewModel NhoeTelemetry { get; init; }
     internal required JournalProjectionShell Shell { get; init; }
     internal required Func<bool> IsDiagnosticReplay { get; init; }
     internal required CommanderProfileViewModel FrontierProfile { get; init; }

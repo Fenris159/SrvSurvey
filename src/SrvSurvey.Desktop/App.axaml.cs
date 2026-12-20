@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Templates;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using SrvSurvey.Core.Storage;
@@ -8,6 +9,7 @@ using SrvSurvey.Desktop.Behaviors;
 using SrvSurvey.Desktop.Platform;
 using SrvSurvey.Desktop.ProfileSync;
 using SrvSurvey.Desktop.Runtime;
+using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop;
 
@@ -24,6 +26,25 @@ public sealed partial class App : Application
         OverlayPopupPlacementBehavior.Register();
         ToolTipContentBehavior.Register();
         AvaloniaXamlLoader.Load(this);
+        DataTemplates.Add(
+            new FuncDataTemplate(
+                data => data is MiningPriceReport,
+                (data, _) =>
+                {
+                    var report = (MiningPriceReport)data!;
+                    var label = new TextBlock { Text = report.ToString() };
+                    var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+                    timer.Tick += (_, _) => label.Text = report.ToString();
+                    label.AttachedToVisualTree += (_, _) =>
+                    {
+                        label.Text = report.ToString();
+                        timer.Start();
+                    };
+                    label.DetachedFromVisualTree += (_, _) => timer.Stop();
+                    return label;
+                }
+            )
+        );
 #if DEBUG
         if (Interlocked.Exchange(ref developerToolsAttached, 1) == 0)
         {

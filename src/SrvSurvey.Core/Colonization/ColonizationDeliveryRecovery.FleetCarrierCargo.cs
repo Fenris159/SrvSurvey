@@ -30,6 +30,7 @@ public sealed partial class ColonizationDeliveryRecovery
     private bool fleetCarrierSyncBusy;
     private int capiCargoSeedGeneration;
     private (long MarketId, DateTimeOffset Timestamp)? lastSyncedMarket;
+    private readonly Dictionary<(long MarketId, string Commodity), DateTimeOffset> cargoTimes = [];
 
     /// <summary>
     /// Whether the current Market.json can replace linked personal-carrier cargo, ignoring busy state.
@@ -246,7 +247,7 @@ public sealed partial class ColonizationDeliveryRecovery
         );
         try
         {
-            await ApplyFleetCarrierMarketCargoSyncAsync(market, syncApiKey, identity, version);
+            await ApplyFleetCarrierMarketCargoSyncAsync(ExcludeOlderStock(market), syncApiKey, identity, version);
         }
         catch (Exception exception)
             when (exception
@@ -276,7 +277,7 @@ public sealed partial class ColonizationDeliveryRecovery
     private static void ClearSquadronCargoSyncState(CargoInventoryState? cargoInventory)
     {
         // Consume the baseline as well as the held flag so disabled publishing cannot leak old movement.
-        cargoInventory?.GetDiff();
+        cargoInventory?.DiscardDiff();
     }
 
     /// <summary>Persists the attempted state before sending a relative change and retains uncertain outcomes for recovery.</summary>
@@ -308,13 +309,16 @@ public sealed partial class ColonizationDeliveryRecovery
         bool blocked = failedCargoAdjustments
             .Take(pendingIndex)
             .Any(item => item.Owner == pending.Owner && item.MarketId == marketId);
+        ColonizationFleetCarrier? carrier = fleetCarriers.FirstOrDefault(item => item.MarketId == marketId);
+        if (!blocked && carrier is null)
+        {
+            return await ReconcileCargoAdjustmentAsync(pending, version, cancellationToken);
+        }
         pending = pending with
         {
             Attempted = !blocked,
             OutcomeUnknown = !blocked,
-            Before = fleetCarriers.FirstOrDefault(carrier => carrier.MarketId == marketId) is { } carrier
-                ? CopyCargo(carrier.Cargo)
-                : null,
+            Before = carrier is null ? null : CopyCargo(carrier.Cargo),
         };
         ColonizationPendingCargoAdjustment unattempted = failedCargoAdjustments[pendingIndex];
         failedCargoAdjustments[pendingIndex] = pending;
@@ -347,6 +351,7 @@ public sealed partial class ColonizationDeliveryRecovery
             {
                 return null;
             }
+            RecordCargoTime(pending);
             ApplyAcknowledgedCargoAdjustment(marketId, updatedCargo);
             return new(ColonizationDeliveryNoticeKind.CarrierCargoAdjusted, sourceEventName, Count: adjustments.Count);
         }
@@ -366,6 +371,79 @@ public sealed partial class ColonizationDeliveryRecovery
         }
     }
 
+    private void RestoreCargoTimes(IReadOnlyList<JournalEventEnvelope> history, ColonizationDockingSnapshot dock)
+    {
+        foreach (JournalEventEnvelope entry in history.Where(IsCarrierCargoEvent))
+        {
+            if (entry.Timestamp is not { } at || GetJournalDock(entry) != dock)
+            {
+                continue;
+            }
+            try
+            {
+                IReadOnlyDictionary<string, int> delta =
+                    ColonizationFleetCarrierCargoSynchronizer.CreateJournalAdjustment(
+                        entry,
+                        dock,
+                        GetJournalContext(entry).InMainShip != false
+                    );
+                RecordCargoTime(dock.MarketId, delta.Keys, at);
+            }
+            catch (Exception exception) when (exception is InvalidDataException or InvalidOperationException)
+            {
+                CargoLog?.Invoke($"[Carrier cargo] market={dock.MarketId} invalid historical {entry.EventName}");
+            }
+        }
+    }
+
+    private void RecordCargoTime(ColonizationPendingCargoAdjustment pending)
+    {
+        CargoLog?.Invoke($"[Carrier cargo] market={pending.MarketId} {pending.SourceEventName} acknowledged");
+        if (pending.RecordedAt is { } at)
+        {
+            RecordCargoTime(pending.MarketId, pending.Delta.Keys, at);
+        }
+    }
+
+    private void RecordCargoTime(long marketId, IEnumerable<string> commodities, DateTimeOffset at)
+    {
+        foreach (string commodity in commodities)
+        {
+            (long MarketId, string Commodity) key = (marketId, ColonizationCarrierInventory.CommodityKey(commodity));
+            if (cargoTimes.GetValueOrDefault(key) < at)
+            {
+                cargoTimes[key] = at;
+            }
+        }
+    }
+
+    private MarketSnapshot ExcludeOlderStock(MarketSnapshot market)
+    {
+        foreach (ColonizationPendingCargoAdjustment pending in failedCargoAdjustments)
+        {
+            if (
+                pending.Owner == RecoveryOwner
+                && pending.MarketId == market.MarketId
+                && pending.OutcomeUnknown
+                && pending.RecordedAt is { } at
+            )
+            {
+                RecordCargoTime(pending.MarketId, pending.Delta.Keys, at);
+            }
+        }
+        MarketItem[] fresh = market
+            .Items.Where(item =>
+                cargoTimes.GetValueOrDefault(
+                    (market.MarketId, ColonizationCarrierInventory.CommodityKey(item.Commodity))
+                ) < market.Timestamp
+            )
+            .ToArray();
+        CargoLog?.Invoke(
+            $"[Carrier cargo] market={market.MarketId} Market.json at={market.Timestamp:O} stale rows skipped={market.Items.Count - fresh.Length}"
+        );
+        return market with { Items = fresh };
+    }
+
     /// <summary>Installs the acknowledged carrier manifest after the captured movement has been consumed.</summary>
     private void ApplyAcknowledgedCargoAdjustment(long marketId, IReadOnlyDictionary<string, int> updatedCargo)
     {
@@ -377,14 +455,21 @@ public sealed partial class ColonizationDeliveryRecovery
     }
 
     /// <summary>Records failure only while the adjustment remains pending, preserving the original transport exception.</summary>
-    private void RetainFailedCargoAdjustment(ColonizationPendingCargoAdjustment pending, Exception exception)
+    private void RetainFailedCargoAdjustment(
+        ColonizationPendingCargoAdjustment pending,
+        Exception exception,
+        bool writeAttempted = true
+    )
     {
+        CargoLog?.Invoke(
+            $"[Carrier cargo] market={pending.MarketId} {pending.SourceEventName} retained after {(writeAttempted ? "write" : "lookup")} {exception.GetType().Name} {(exception as HttpRequestException)?.StatusCode}"
+        );
         int index = failedCargoAdjustments.FindIndex(item =>
             item.Owner == pending.Owner
             && item.MarketId == pending.MarketId
             && ReferenceEquals(item.Delta, pending.Delta)
         );
-        if (index >= 0)
+        if (writeAttempted && index >= 0)
         {
             failedCargoAdjustments[index] = failedCargoAdjustments[index] with
             {
@@ -397,11 +482,19 @@ public sealed partial class ColonizationDeliveryRecovery
 
     private bool IsLinkedFleetCarrier(long marketId) => fleetCarriers.Any(carrier => carrier.MarketId == marketId);
 
+    private bool CanTrackCarrierCargo(long marketId) =>
+        IsLinkedFleetCarrier(marketId)
+        || projects.Any(project =>
+            ColonizationProjectCarrierLinks.CanLink(project)
+            && project.LinkedFleetCarriers?.Any(carrier => carrier.MarketId == marketId) == true
+            && project.Commanders?.Keys.Contains(commanderName, StringComparer.OrdinalIgnoreCase) == true
+        );
+
     private bool IsLinkedSquadronFleetCarrier(ColonizationDockingSnapshot dock)
     {
         return string.Equals(dock.StationType, FleetCarrierStationType, StringComparison.OrdinalIgnoreCase)
             && ColonizationFleetCarrierCargoSynchronizer.IsSquadronFleetCarrier(dock)
-            && IsLinkedFleetCarrier(dock.MarketId);
+            && CanTrackCarrierCargo(dock.MarketId);
     }
 
     /// <summary>Replaces a newly published carrier's cargo from a fresh market and reports the publication outcome.</summary>
@@ -472,7 +565,7 @@ public sealed partial class ColonizationDeliveryRecovery
             && currentMarket.MarketId == dock.MarketId
             && string.Equals(currentMarket.StationType, FleetCarrierStationType, StringComparison.OrdinalIgnoreCase)
             && currentMarket.Timestamp > dock.Timestamp
-            ? currentMarket
+            ? ExcludeOlderStock(currentMarket)
             : null;
     }
 
@@ -1046,6 +1139,7 @@ public sealed partial class ColonizationDeliveryRecovery
             SetFleetCarrierSyncBusy(false);
         }
         cargoBaselinePendingDepth.Clear();
+        cargoTimes.Clear();
         cargoBaselineReady.Clear();
         pendingCargoDeltas.Clear();
         pendingCargoReplacements.Clear();

@@ -92,23 +92,37 @@ public sealed class SpanshRouteClient : ISpanshRouteClient
         using HttpResponseMessage response = await client
             .GetAsync(requestUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(client.Timeout == Timeout.InfiniteTimeSpan ? TimeSpan.FromSeconds(20) : client.Timeout);
         try
         {
-            return (
-                    await BoundedHttpContent
-                        .ReadJsonNodeAsync(
-                            response.Content,
-                            MaximumResponseBytes,
-                            "The Spansh route response",
-                            cancellationToken
-                        )
-                        .ConfigureAwait(false)
-                ) as JsonObject
-                ?? throw InvalidResponse("the root value is not an object");
+            var root =
+                await BoundedHttpContent
+                    .ReadJsonNodeAsync(
+                        response.Content,
+                        MaximumResponseBytes,
+                        "The Spansh route response",
+                        deadline.Token
+                    )
+                    .ConfigureAwait(false) as JsonObject;
+            if (root is not null && GetStringAny(root, "reason", "error") is { } reason)
+            {
+                throw new InvalidDataException(reason);
+            }
+            response.EnsureSuccessStatusCode();
+            return root ?? throw InvalidResponse("the root value is not an object");
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new HttpRequestException(
+                "Timed out reading the Spansh route response.",
+                exception,
+                response.StatusCode
+            );
         }
         catch (JsonException exception)
         {
+            response.EnsureSuccessStatusCode();
             throw InvalidResponse("the response is not valid JSON", exception);
         }
     }
@@ -269,7 +283,34 @@ public sealed class SpanshRouteClient : ISpanshRouteClient
                 throw InvalidResponse($"route hop {index + 1} is not an object");
             }
 
-            hops.Add(ParseHop(row, index, kind));
+            FollowRouteHop hop = ParseHop(row, index, kind);
+            if (
+                hop.Carrier is { DistanceLy: 0, FuelUsedTonnes: 0 } departure
+                && hops.Count > 0
+                && hops[^1].Carrier is { RemainingLy: 0 } arrival
+                && IsSameSystem(hops[^1], hop)
+            )
+            {
+                hops[^1] = hop with
+                {
+                    SystemAddress = hop.SystemAddress ?? hops[^1].SystemAddress,
+                    Position = hop.Position ?? hops[^1].Position,
+                    Notes = MergeNotes(hops[^1].Notes, hop.Notes),
+                    Carrier = departure with
+                    {
+                        DistanceLy = arrival.DistanceLy,
+                        FuelUsedTonnes = arrival.FuelUsedTonnes,
+                        FuelRemainingTonnes = departure.FuelRemainingTonnes ?? arrival.FuelRemainingTonnes,
+                        TritiumInMarketTonnes = departure.TritiumInMarketTonnes ?? arrival.TritiumInMarketTonnes,
+                        HasIcyRing = departure.HasIcyRing || arrival.HasIcyRing,
+                        IsSystemPristine = departure.IsSystemPristine || arrival.IsSystemPristine,
+                        MustRestock = departure.MustRestock || arrival.MustRestock,
+                        RestockAmountTonnes = departure.RestockAmountTonnes ?? arrival.RestockAmountTonnes,
+                    },
+                };
+                continue;
+            }
+            hops.Add(hop);
         }
 
         if (!ShouldAggregateBodyHops(kind, hops))
@@ -753,7 +794,11 @@ public sealed class SpanshRouteClient : ISpanshRouteClient
 
     private static long? GetInt64(JsonObject root, string propertyName)
     {
-        return root[propertyName] is JsonValue value && value.TryGetValue<long>(out long result) ? result : null;
+        return
+            root[propertyName] is JsonValue value
+            && long.TryParse(value.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long result)
+            ? result
+            : null;
     }
 
     private static long? GetInt64Any(JsonObject root, params string[] propertyNames)
