@@ -17,11 +17,13 @@ public sealed class CargoInventoryState
 
     private readonly Dictionary<string, CargoItemState> inventory = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> lastInventory = CargoInventoryDiff.CreateCountMap();
-    private readonly Dictionary<string, (int Delta, DateTimeOffset At)> snapshotMovements = new(
+    private readonly Dictionary<string, List<SnapshotMovement>> snapshotMovements = new(
         CargoInventoryDiff.NameComparer
     );
     private readonly Dictionary<JsonElement, int> snapshotTransfers = [];
     private bool snapshotPending;
+    private bool companionSnapshotPending;
+    private bool receivedShipBaseline;
     private DateTimeOffset? boardedAt;
     private readonly Dictionary<string, long> marketChangesSinceSnapshot = new(StringComparer.OrdinalIgnoreCase);
     private DateTimeOffset timestamp;
@@ -60,7 +62,7 @@ public sealed class CargoInventoryState
     {
         lock (syncRoot)
         {
-            if (!snapshotPending)
+            if (!preserveLastInventory && !snapshotPending)
             {
                 CopyCurrentToLastInventoryUnlocked();
             }
@@ -77,8 +79,11 @@ public sealed class CargoInventoryState
         {
             preserveLastInventory = false;
             snapshotPending = false;
+            companionSnapshotPending = false;
+            receivedShipBaseline = false;
             inventoryAtDisembark = null;
             snapshotTransfers.Clear();
+            RemoveUnpublishedSnapshotMovementsUnlocked();
         }
     }
 
@@ -93,26 +98,61 @@ public sealed class CargoInventoryState
     {
         lock (syncRoot)
         {
-            if (onFoot && snapshotPending)
-            {
-                snapshotMovements.Clear();
-                awaitingShipInventory = true;
-            }
-            Dictionary<string, int> after = CreateCountMapUnlocked();
-            Dictionary<string, int> diffs = CargoInventoryDiff.Compute(lastInventory, inventoryAtDisembark ?? after);
-            inventoryAtDisembark = null;
-            if (excludeMarketChanges)
-            {
-                ExcludeMarketChanges(diffs);
-            }
-            // Consume once: subsequent GetDiff calls baseline from this after-state.
-            CargoInventoryDiff.CopyFromCounts(lastInventory, after);
-            snapshotTransfers.Clear();
-            marketChangesSinceSnapshot.Clear();
-            preserveLastInventory = false;
-            snapshotPending = false;
-            return diffs;
+            return ConsumeDiffUnlocked(excludeMarketChanges, onFoot, publish: !onFoot);
         }
+    }
+
+    internal Dictionary<string, int> PublishDiff(bool excludeMarketChanges = false, bool onFoot = false)
+    {
+        lock (syncRoot)
+        {
+            return ConsumeDiffUnlocked(excludeMarketChanges, onFoot, publish: true);
+        }
+    }
+
+    internal void DiscardDiff(bool onFoot = false)
+    {
+        lock (syncRoot)
+        {
+            ConsumeDiffUnlocked(excludeMarketChanges: false, onFoot: onFoot, publish: false);
+        }
+    }
+
+    private Dictionary<string, int> ConsumeDiffUnlocked(bool excludeMarketChanges, bool onFoot, bool publish)
+    {
+        if (publish)
+        {
+            PublishSnapshotMovementsUnlocked();
+        }
+        else
+        {
+            RemoveUnpublishedSnapshotMovementsUnlocked();
+        }
+        bool disembarked = inventoryAtDisembark is not null;
+        if ((onFoot && (snapshotPending || companionSnapshotPending)) || disembarked)
+        {
+            awaitingShipInventory = true;
+        }
+        else if (receivedShipBaseline && !onFoot)
+        {
+            awaitingShipInventory = false;
+        }
+        Dictionary<string, int> after = CreateCountMapUnlocked();
+        Dictionary<string, int> diffs = CargoInventoryDiff.Compute(lastInventory, inventoryAtDisembark ?? after);
+        inventoryAtDisembark = null;
+        if (excludeMarketChanges)
+        {
+            ExcludeMarketChanges(diffs);
+        }
+        // Consume once: subsequent GetDiff calls baseline from this after-state.
+        CargoInventoryDiff.CopyFromCounts(lastInventory, after);
+        snapshotTransfers.Clear();
+        marketChangesSinceSnapshot.Clear();
+        preserveLastInventory = false;
+        snapshotPending = false;
+        companionSnapshotPending = false;
+        receivedShipBaseline = false;
+        return diffs;
     }
 
     public bool Reset(CargoSnapshot? snapshot)
@@ -122,6 +162,8 @@ public sealed class CargoInventoryState
             if (snapshot is null)
             {
                 awaitingShipInventory = false;
+                receivedShipBaseline = false;
+                companionSnapshotPending = false;
                 boardedAt = null;
                 inventoryAtDisembark = null;
                 if (!hasState && inventory.Count == 0)
@@ -148,10 +190,6 @@ public sealed class CargoInventoryState
             {
                 return false;
             }
-            if (!preserveLastInventory)
-            {
-                CopyCurrentToLastInventoryUnlocked();
-            }
 
             bool firstSnapshot = !hasState;
             Dictionary<string, CargoItemState> replacement = CreateInventory(snapshot.Inventory);
@@ -161,6 +199,11 @@ public sealed class CargoInventoryState
                 || !string.Equals(eventName, snapshot.EventName, StringComparison.Ordinal)
                 || !string.Equals(vessel, snapshot.Vessel, StringComparison.Ordinal)
                 || !InventoryEquals(inventory, replacement);
+            Dictionary<string, int> before = CreateCountMapUnlocked();
+            if (!preserveLastInventory && !snapshotPending)
+            {
+                CopyCurrentToLastInventoryUnlocked();
+            }
             inventory.Clear();
             foreach (KeyValuePair<string, CargoItemState> item in replacement)
             {
@@ -175,9 +218,13 @@ public sealed class CargoInventoryState
             {
                 CopyCurrentToLastInventoryUnlocked();
             }
-            if (changed || awaitingShipInventory)
+            else
             {
-                RememberSnapshotMovements(snapshot.Timestamp);
+                companionSnapshotPending = true;
+                if (changed || awaitingShipInventory)
+                {
+                    RememberSnapshotMovements(before, snapshot.Timestamp);
+                }
             }
             return changed;
         }
@@ -197,6 +244,7 @@ public sealed class CargoInventoryState
             if (journalEvent.EventName == "Embark")
             {
                 awaitingShipInventory = true;
+                receivedShipBaseline = false;
                 boardedAt = journalEvent.Timestamp;
                 snapshotMovements.Clear();
                 return false;
@@ -265,11 +313,6 @@ public sealed class CargoInventoryState
             return false;
         }
 
-        if (!preserveLastInventory)
-        {
-            CopyCurrentToLastInventoryUnlocked();
-        }
-
         Dictionary<string, CargoItemState> replacement = CreateInventory(items);
         string updatedVessel = GetString(root, "Vessel") ?? vessel;
         if (
@@ -282,41 +325,59 @@ public sealed class CargoInventoryState
             return false;
         }
 
+        Dictionary<string, int> before = CreateCountMapUnlocked();
+        if (!preserveLastInventory && !snapshotPending)
+        {
+            CopyCurrentToLastInventoryUnlocked();
+        }
+
         inventory.Clear();
         foreach (KeyValuePair<string, CargoItemState> item in replacement)
         {
             inventory[item.Key] = item.Value;
         }
 
+        vessel = updatedVessel;
         if (!hasState)
         {
             CopyCurrentToLastInventoryUnlocked();
         }
-        vessel = updatedVessel;
-        RememberSnapshotMovements(at ?? default);
+        else
+        {
+            RememberSnapshotMovements(before, at ?? default);
+        }
         return true;
     }
 
-    private void RememberSnapshotMovements(DateTimeOffset at)
+    private void RememberSnapshotMovements(Dictionary<string, int> before, DateTimeOffset at)
     {
-        if (
-            preserveLastInventory
-            || (
-                awaitingShipInventory
-                && (at < boardedAt || !string.Equals(vessel, "Ship", StringComparison.OrdinalIgnoreCase))
-            )
-        )
+        if (awaitingShipInventory)
+        {
+            if (at < boardedAt || !string.Equals(vessel, "Ship", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+            if (preserveLastInventory)
+            {
+                receivedShipBaseline = true;
+                return;
+            }
+            CopyCurrentToLastInventoryUnlocked();
+            awaitingShipInventory = false;
+            return;
+        }
+        if (preserveLastInventory)
         {
             return;
         }
-        if (awaitingShipInventory)
+        foreach ((string name, int delta) in CargoInventoryDiff.Compute(before, CreateCountMapUnlocked()))
         {
-            CopyCurrentToLastInventoryUnlocked();
-            awaitingShipInventory = false;
-        }
-        foreach ((string name, int delta) in CargoInventoryDiff.Compute(lastInventory, CreateCountMapUnlocked()))
-        {
-            snapshotMovements[name] = (delta, at);
+            if (!snapshotMovements.TryGetValue(name, out List<SnapshotMovement>? movements))
+            {
+                movements = [];
+                snapshotMovements[name] = movements;
+            }
+            movements.Add(new SnapshotMovement(delta, at, Published: false));
             snapshotPending = true;
         }
     }
@@ -332,28 +393,95 @@ public sealed class CargoInventoryState
         }
     }
 
-    private int ConsumeSnapshotMovement(string? name, int delta, DateTimeOffset? at)
+    internal bool HasVerifiedPreDisembarkInventory
+    {
+        get
+        {
+            lock (syncRoot)
+            {
+                return inventoryAtDisembark is not null || !companionSnapshotPending;
+            }
+        }
+    }
+
+    private (int Covered, int PublishedCovered) ConsumeSnapshotMovement(string? name, int delta, DateTimeOffset? at)
     {
         if (
             at is null
+            || delta == 0
             || name is null
-            || !snapshotMovements.TryGetValue(name, out (int Delta, DateTimeOffset At) movement)
-            || at > movement.At
-            || Math.Sign(movement.Delta) != Math.Sign(delta)
+            || !snapshotMovements.TryGetValue(name, out List<SnapshotMovement>? movements)
         )
         {
-            return 0;
+            return (0, 0);
         }
-        int covered = Math.Sign(delta) * Math.Min(Math.Abs(delta), Math.Abs(movement.Delta));
-        if (covered == movement.Delta)
+        int remaining = delta;
+        int covered = 0;
+        int publishedCovered = 0;
+        for (int index = 0; index < movements.Count && remaining != 0; )
+        {
+            SnapshotMovement movement = movements[index];
+            if (at > movement.At || Math.Sign(movement.Delta) != Math.Sign(remaining))
+            {
+                index++;
+                continue;
+            }
+            int take = Math.Sign(remaining) * Math.Min(Math.Abs(remaining), Math.Abs(movement.Delta));
+            covered += take;
+            remaining -= take;
+            if (movement.Published)
+            {
+                publishedCovered += Math.Abs(take);
+            }
+            if (take == movement.Delta)
+            {
+                movements.RemoveAt(index);
+            }
+            else
+            {
+                movements[index] = movement with { Delta = movement.Delta - take };
+                index++;
+            }
+        }
+        if (movements.Count == 0)
         {
             snapshotMovements.Remove(name);
         }
-        else
+        return (covered, publishedCovered);
+    }
+
+    private void PublishSnapshotMovementsUnlocked()
+    {
+        foreach (List<SnapshotMovement> movements in snapshotMovements.Values)
         {
-            snapshotMovements[name] = (movement.Delta - covered, movement.At);
+            for (int index = 0; index < movements.Count; index++)
+            {
+                if (!movements[index].Published)
+                {
+                    movements[index] = movements[index] with { Published = true };
+                }
+            }
         }
-        return covered;
+    }
+
+    private void RemoveUnpublishedSnapshotMovementsUnlocked()
+    {
+        List<string>? empty = null;
+        foreach ((string name, List<SnapshotMovement> movements) in snapshotMovements)
+        {
+            movements.RemoveAll(movement => !movement.Published);
+            if (movements.Count == 0)
+            {
+                (empty ??= []).Add(name);
+            }
+        }
+        if (empty is not null)
+        {
+            foreach (string name in empty)
+            {
+                snapshotMovements.Remove(name);
+            }
+        }
     }
 
     internal int SnapshotTransferCount(JsonElement transfer)
@@ -388,10 +516,10 @@ public sealed class CargoInventoryState
                 _ => 0,
             };
             string? name = GetString(transfer, "Type")?.Trim();
-            int covered = isInSrv ? 0 : ConsumeSnapshotMovement(name, delta, at);
-            if (preserveLastInventory && !snapshotPending && covered != 0)
+            (int covered, int publishedCovered) = isInSrv ? (0, 0) : ConsumeSnapshotMovement(name, delta, at);
+            if (publishedCovered > 0)
             {
-                snapshotTransfers[transfer] = Math.Abs(covered);
+                snapshotTransfers[transfer] = publishedCovered;
             }
             delta -= covered;
             changed |= ApplyDelta(name, GetString(transfer, TypeLocalisedProperty), delta);
@@ -620,4 +748,6 @@ public sealed class CargoInventoryState
     }
 
     private sealed record CargoItemState(string Name, string? LocalizedName, int Count, int Stolen);
+
+    private readonly record struct SnapshotMovement(int Delta, DateTimeOffset At, bool Published);
 }

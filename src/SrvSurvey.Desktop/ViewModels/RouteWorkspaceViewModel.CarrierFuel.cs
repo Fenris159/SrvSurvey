@@ -116,12 +116,15 @@ public sealed partial class RouteWorkspaceViewModel
             return;
         }
         FleetCarrierFuelSnapshot? snapshot = ReadCarrierFuel();
-        if (!restoring || snapshot != searchFuel)
+        if (!restoring || CarrierSearchContext(snapshot) != CarrierSearchContext(searchFuel))
         {
             searchFuel = snapshot;
             SpanshSearch?.ApplyCarrierContext(snapshot);
         }
     }
+
+    private static FleetCarrierFuelSnapshot? CarrierSearchContext(FleetCarrierFuelSnapshot? snapshot) =>
+        snapshot is null ? null : snapshot with { ObservedAt = default, Position = null, IsEstimated = false };
 
     /// <summary>Initializes an opening workspace once, after its journal bootstrap has supplied observations.</summary>
     public void PrepareCarrierWorkspace()

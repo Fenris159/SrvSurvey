@@ -56,30 +56,36 @@ public sealed class NhoeTelemetryViewModel : WorkspaceObservable, IDisposable
             {
                 return;
             }
-            bool restoreWayland = value && wayland.IsEnabled;
-            if (restoreWayland)
+            try
+            {
+                NhoeSettingsStore.Publishing(GameFolder!, value);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                failure = e.Message;
+                Changed(null);
+                return;
+            }
+            if (value && wayland.IsEnabled)
             {
                 wayland.IsEnabled = false;
                 if (wayland.IsEnabled)
                 {
                     failure = wayland.StatusMessage;
+                    try
+                    {
+                        NhoeSettingsStore.Publishing(GameFolder!, false);
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                    {
+                        failure = $"{wayland.StatusMessage} ({e.Message})";
+                    }
                     Changed(null);
                     return;
                 }
             }
-            try
-            {
-                isPublishing = NhoeSettingsStore.Publishing(GameFolder!, value);
-                failure = null;
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                failure = e.Message;
-                if (restoreWayland)
-                {
-                    wayland.IsEnabled = true;
-                }
-            }
+            isPublishing = value;
+            failure = null;
             Reset();
         }
     }

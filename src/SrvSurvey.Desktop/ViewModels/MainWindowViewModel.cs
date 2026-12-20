@@ -3517,15 +3517,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         JournalMonitorUpdate update,
         bool isManualRefresh,
         CancellationToken cancellationToken = default
-    )
-    {
-        NhoeTelemetry.ObserveJournal(
-            NhoeTelemetry.IsEnabled && journalSources.CanUseSource(CommanderInstances.AvailableGameWindowCount)
-                ? update
-                : null
-        );
-        return journalProjections.ApplyAsync(new JournalProjectionContext(update, isManualRefresh, cancellationToken));
-    }
+    ) => journalProjections.ApplyAsync(new JournalProjectionContext(update, isManualRefresh, cancellationToken));
 
     private void ApplyMonitorStatusMessages(JournalMonitorUpdate update, bool isManualRefresh)
     {

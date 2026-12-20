@@ -252,6 +252,118 @@ public sealed class NhoeTelemetryTests : IDisposable
         Assert.True(await current);
     }
 
+    [Fact]
+    public void EnablingNhoePreservesActiveWaylandSessionWhenIniWriteFails()
+    {
+        File.WriteAllText(Ini, "[Telemetry]\r\nPublishEvents=0\r\n");
+        var wayland = new WaylandCaptureSettingsViewModel(root, true) { IsEnabled = true };
+        using var mining = new SurfaceMiningViewModel(new SystemSurfaceStore(root));
+        var survey = new SystemSurveyViewModel(new SystemSurveySettingsStore(Settings));
+        var store = new NhoeSettingsStore(Settings);
+        using var nhoe = new NhoeTelemetryViewModel(store, wayland, survey, mining, Journals, false);
+        Assert.True(nhoe.IsInstalled);
+        Assert.False(nhoe.IsEnabled);
+
+        var portalTransitions = new List<bool>();
+        void OnPortalChanged(bool enabled) => portalTransitions.Add(enabled);
+        GameScreenCapture.WaylandPortalEnabledChanged += OnPortalChanged;
+        try
+        {
+            File.Delete(Ini);
+            nhoe.IsEnabled = true;
+
+            Assert.False(nhoe.IsEnabled);
+            Assert.True(wayland.IsEnabled);
+            Assert.Empty(portalTransitions);
+
+            File.WriteAllText(Ini, "[Telemetry]\r\nPublishEvents=0\r\n");
+            string failedSettingsPath = Path.Combine(root, "wayland-fail.json");
+            var failingWayland = new WaylandCaptureSettingsViewModel(
+                root,
+                true,
+                settingsStore: new WaylandCaptureSettingsStore(failedSettingsPath)
+            )
+            {
+                IsEnabled = true,
+            };
+            File.Delete(failedSettingsPath);
+            Directory.CreateDirectory(failedSettingsPath);
+            using var nhoeFailWayland = new NhoeTelemetryViewModel(
+                store,
+                failingWayland,
+                survey,
+                mining,
+                Journals,
+                false
+            );
+            portalTransitions.Clear();
+            nhoeFailWayland.IsEnabled = true;
+
+            Assert.False(nhoeFailWayland.IsEnabled);
+            Assert.True(failingWayland.IsEnabled);
+            Assert.Empty(portalTransitions);
+            Assert.False(NhoeSettingsStore.Publishing(Game));
+        }
+        finally
+        {
+            GameScreenCapture.WaylandPortalEnabledChanged -= OnPortalChanged;
+        }
+    }
+
+    [Fact]
+    public async Task SharedJournalFolderCollisionImmediatelyClearsNhoeTelemetryBridge()
+    {
+        using MemoryMappedViewAccessor file = CreateBridge();
+        string journalA = Path.Combine(Journals, "Journal.2026-07-25T120000.01.log");
+        await File.WriteAllTextAsync(
+            journalA,
+            """
+            {"timestamp":"2026-07-25T11:59:50Z","event":"Fileheader","Odyssey":true}
+            {"timestamp":"2026-07-25T11:59:51Z","event":"Commander","Name":"CmdrA","FID":"F123"}
+            {"timestamp":"2026-07-25T11:59:52Z","event":"Location","StarSystem":"Test","SystemAddress":42,"Population":0}
+
+            """
+        );
+        var sharedPaths = new AppDataPaths(
+            Path.Combine(root, "config"),
+            Path.Combine(root, "profile"),
+            Path.Combine(root, "cache"),
+            []
+        );
+        await using MainWindowViewModel first = MainWindowViewModelTestBuilder.Create(
+            Journals,
+            builder => builder.WithAppDataPaths(sharedPaths)
+        );
+        await first.RefreshAsync();
+        await first.NhoeTelemetry.PollAsync(Now);
+        Assert.Contains("Receiving", first.NhoeTelemetry.StatusMessage);
+
+        string journalB = Path.Combine(Journals, "Journal.2026-07-25T120100.01.log");
+        await File.WriteAllTextAsync(
+            journalB,
+            """
+            {"timestamp":"2026-07-25T12:00:50Z","event":"Fileheader","Odyssey":true}
+            {"timestamp":"2026-07-25T12:00:51Z","event":"Commander","Name":"CmdrB","FID":"F456"}
+            {"timestamp":"2026-07-25T12:00:52Z","event":"Location","StarSystem":"Test","SystemAddress":42,"Population":0}
+
+            """
+        );
+        await using MainWindowViewModel second = MainWindowViewModelTestBuilder.Create(
+            Journals,
+            builder => builder.WithAppDataPaths(sharedPaths)
+        );
+        await second.RefreshAsync();
+        await second.NhoeTelemetry.PollAsync(Now);
+        Assert.DoesNotContain("Receiving", second.NhoeTelemetry.StatusMessage);
+
+        await first.ApplyMonitorUpdateAsync(
+            new JournalMonitorUpdate(journalA, [], null, null, null, null, [], false),
+            isManualRefresh: false
+        );
+        await first.NhoeTelemetry.PollAsync(Now);
+        Assert.DoesNotContain("Receiving", first.NhoeTelemetry.StatusMessage);
+    }
+
     private static JournalEventEnvelope Parse(string json)
     {
         Assert.True(JournalEventEnvelope.TryParse(json, out JournalEventEnvelope? result, out _));

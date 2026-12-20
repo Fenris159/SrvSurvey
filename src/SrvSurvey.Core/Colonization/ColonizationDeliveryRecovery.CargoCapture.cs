@@ -83,7 +83,7 @@ public sealed partial class ColonizationDeliveryRecovery
             cargoInventory is not null
             && cargoInventory.HasShipBaseline
             && preferShipCargoDiffForSquadron
-            && CanUseShipDiff(journalEvents, diffDock);
+            && CanUseShipDiff(journalEvents, diffDock, cargoInventory);
         var captured = new List<ColonizationPendingCargoAdjustment>();
         foreach (JournalEventEnvelope journalEvent in journalEvents.Where(IsCarrierCargoEvent))
         {
@@ -102,7 +102,7 @@ public sealed partial class ColonizationDeliveryRecovery
                     captured,
                     diffDock.MarketId,
                     ColonizationFleetCarrierCargoSynchronizer.CreateSquadronCargoDiffAdjustment(
-                        cargoInventory.GetDiff(excludeMarketChanges: true)
+                        cargoInventory.PublishDiff(excludeMarketChanges: true, onFoot: onFoot)
                     ),
                     null,
                     "squadron cargo diff"
@@ -110,7 +110,7 @@ public sealed partial class ColonizationDeliveryRecovery
             }
             else
             {
-                cargoInventory.GetDiff(onFoot: onFoot);
+                cargoInventory.DiscardDiff(onFoot: onFoot);
             }
         }
         if (captured.Count > 0)
@@ -124,7 +124,11 @@ public sealed partial class ColonizationDeliveryRecovery
     private static bool IsCarrierCargoEvent(JournalEventEnvelope journalEvent) =>
         journalEvent.EventName is "MarketBuy" or "MarketSell" or CargoTransferEvent;
 
-    private bool CanUseShipDiff(IReadOnlyList<JournalEventEnvelope> events, ColonizationDockingSnapshot? dock)
+    private bool CanUseShipDiff(
+        IReadOnlyList<JournalEventEnvelope> events,
+        ColonizationDockingSnapshot? dock,
+        CargoInventoryState cargoInventory
+    )
     {
         bool shipTransfer = false;
         foreach (JournalEventEnvelope entry in events.Where(IsCarrierCargoEvent))
@@ -136,7 +140,8 @@ public sealed partial class ColonizationDeliveryRecovery
             }
             shipTransfer |= entry.EventName == CargoTransferEvent;
         }
-        return shipTransfer || (!onFoot && carrierShipSession != false);
+        return (shipTransfer && (!onFoot || cargoInventory.HasVerifiedPreDisembarkInventory))
+            || (!onFoot && carrierShipSession != false);
     }
 
     private void CaptureJournalCargo(

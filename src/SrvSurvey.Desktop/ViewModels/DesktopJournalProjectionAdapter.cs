@@ -77,6 +77,14 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
                 {
                     PrepareBodyCatalogBatch(context);
                 }
+                dependencies.NhoeTelemetry.ObserveJournal(
+                    !dependencies.IsDiagnosticReplay()
+                    && !state.Session.IsShutdown
+                    && !state.Session.IsAtMainMenu
+                    && CanShareCompanionSnapshots(context.Update)
+                        ? context.Update
+                        : null
+                );
                 dependencies.MiningWorkspace.Tick();
                 dependencies.GalaxyMap.Tick();
             }
@@ -1422,6 +1430,7 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
             && dependencies.JournalSources.CanUseSource(dependencies.CommanderInstances.AvailableGameWindowCount)
             && (!dependencies.CommanderInstances.HasMultipleGameWindows || bound);
         dependencies.Colonization.SetSharedCargoSuppressed(!allowed);
+        dependencies.NhoeTelemetry.ObserveJournal(!dependencies.IsDiagnosticReplay() && allowed ? update : null);
         return allowed;
     }
 

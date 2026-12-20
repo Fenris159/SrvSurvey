@@ -277,7 +277,7 @@ public sealed partial class ColonizationDeliveryRecovery
     private static void ClearSquadronCargoSyncState(CargoInventoryState? cargoInventory)
     {
         // Consume the baseline as well as the held flag so disabled publishing cannot leak old movement.
-        cargoInventory?.GetDiff();
+        cargoInventory?.DiscardDiff();
     }
 
     /// <summary>Persists the attempted state before sending a relative change and retains uncertain outcomes for recovery.</summary>
