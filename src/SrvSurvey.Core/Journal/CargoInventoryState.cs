@@ -17,9 +17,12 @@ public sealed class CargoInventoryState
 
     private readonly Dictionary<string, CargoItemState> inventory = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> lastInventory = CargoInventoryDiff.CreateCountMap();
-    private Dictionary<string, int> snapshotMovements = CargoInventoryDiff.CreateCountMap();
-    private readonly HashSet<JsonElement> snapshotTransfers = [];
-    private DateTimeOffset snapshotTime;
+    private readonly Dictionary<string, (int Delta, DateTimeOffset At)> snapshotMovements = new(
+        CargoInventoryDiff.NameComparer
+    );
+    private readonly Dictionary<JsonElement, int> snapshotTransfers = [];
+    private bool snapshotPending;
+    private DateTimeOffset? boardedAt;
     private readonly Dictionary<string, long> marketChangesSinceSnapshot = new(StringComparer.OrdinalIgnoreCase);
     private DateTimeOffset timestamp;
     private string eventName = "Cargo";
@@ -57,7 +60,10 @@ public sealed class CargoInventoryState
     {
         lock (syncRoot)
         {
-            CopyCurrentToLastInventoryUnlocked();
+            if (!snapshotPending)
+            {
+                CopyCurrentToLastInventoryUnlocked();
+            }
             preserveLastInventory = true;
         }
     }
@@ -70,6 +76,7 @@ public sealed class CargoInventoryState
         lock (syncRoot)
         {
             preserveLastInventory = false;
+            snapshotPending = false;
             inventoryAtDisembark = null;
             snapshotTransfers.Clear();
         }
@@ -82,10 +89,15 @@ public sealed class CargoInventoryState
     /// Call while the new inventory is already applied;
     /// release the lock before network I/O or logging.
     /// </summary>
-    public Dictionary<string, int> GetDiff(bool excludeMarketChanges = false)
+    public Dictionary<string, int> GetDiff(bool excludeMarketChanges = false, bool onFoot = false)
     {
         lock (syncRoot)
         {
+            if (onFoot && snapshotPending)
+            {
+                snapshotMovements.Clear();
+                awaitingShipInventory = true;
+            }
             Dictionary<string, int> after = CreateCountMapUnlocked();
             Dictionary<string, int> diffs = CargoInventoryDiff.Compute(lastInventory, inventoryAtDisembark ?? after);
             inventoryAtDisembark = null;
@@ -98,6 +110,7 @@ public sealed class CargoInventoryState
             snapshotTransfers.Clear();
             marketChangesSinceSnapshot.Clear();
             preserveLastInventory = false;
+            snapshotPending = false;
             return diffs;
         }
     }
@@ -109,6 +122,7 @@ public sealed class CargoInventoryState
             if (snapshot is null)
             {
                 awaitingShipInventory = false;
+                boardedAt = null;
                 inventoryAtDisembark = null;
                 if (!hasState && inventory.Count == 0)
                 {
@@ -122,6 +136,7 @@ public sealed class CargoInventoryState
                 hasState = false;
                 // Commander/context clears must not leave a frozen before-snapshot forever.
                 preserveLastInventory = false;
+                snapshotPending = false;
                 lastInventory.Clear();
                 snapshotMovements.Clear();
                 snapshotTransfers.Clear();
@@ -129,6 +144,10 @@ public sealed class CargoInventoryState
                 return true;
             }
 
+            if (snapshot.Timestamp < boardedAt)
+            {
+                return false;
+            }
             if (!preserveLastInventory)
             {
                 CopyCurrentToLastInventoryUnlocked();
@@ -178,6 +197,7 @@ public sealed class CargoInventoryState
             if (journalEvent.EventName == "Embark")
             {
                 awaitingShipInventory = true;
+                boardedAt = journalEvent.Timestamp;
                 snapshotMovements.Clear();
                 return false;
             }
@@ -236,7 +256,11 @@ public sealed class CargoInventoryState
 
     private bool ApplyCargoEvent(JsonElement root, DateTimeOffset? at)
     {
-        if (!root.TryGetProperty("Inventory", out JsonElement items) || items.ValueKind != JsonValueKind.Array)
+        if (
+            at < boardedAt
+            || !root.TryGetProperty("Inventory", out JsonElement items)
+            || items.ValueKind != JsonValueKind.Array
+        )
         {
             return false;
         }
@@ -275,15 +299,26 @@ public sealed class CargoInventoryState
 
     private void RememberSnapshotMovements(DateTimeOffset at)
     {
-        if (awaitingShipInventory && !preserveLastInventory)
+        if (
+            preserveLastInventory
+            || (
+                awaitingShipInventory
+                && (at < boardedAt || !string.Equals(vessel, "Ship", StringComparison.OrdinalIgnoreCase))
+            )
+        )
+        {
+            return;
+        }
+        if (awaitingShipInventory)
         {
             CopyCurrentToLastInventoryUnlocked();
             awaitingShipInventory = false;
         }
-        snapshotTime = at;
-        snapshotMovements = preserveLastInventory
-            ? CargoInventoryDiff.CreateCountMap()
-            : CargoInventoryDiff.Compute(lastInventory, CreateCountMapUnlocked());
+        foreach ((string name, int delta) in CargoInventoryDiff.Compute(lastInventory, CreateCountMapUnlocked()))
+        {
+            snapshotMovements[name] = (delta, at);
+            snapshotPending = true;
+        }
     }
 
     internal bool HasShipBaseline
@@ -297,34 +332,35 @@ public sealed class CargoInventoryState
         }
     }
 
-    private bool ConsumeSnapshotMovement(string? name, int delta, DateTimeOffset? at)
+    private int ConsumeSnapshotMovement(string? name, int delta, DateTimeOffset? at)
     {
         if (
             at is null
-            || at > snapshotTime
             || name is null
-            || !snapshotMovements.TryGetValue(name, out int movement)
-            || Math.Sign(movement) != Math.Sign(delta)
+            || !snapshotMovements.TryGetValue(name, out (int Delta, DateTimeOffset At) movement)
+            || at > movement.At
+            || Math.Sign(movement.Delta) != Math.Sign(delta)
         )
         {
-            return false;
+            return 0;
         }
-        if (Math.Abs(delta) < Math.Abs(movement))
-        {
-            snapshotMovements[name] = movement - delta;
-        }
-        else
+        int covered = Math.Sign(delta) * Math.Min(Math.Abs(delta), Math.Abs(movement.Delta));
+        if (covered == movement.Delta)
         {
             snapshotMovements.Remove(name);
         }
-        return true;
+        else
+        {
+            snapshotMovements[name] = (movement.Delta - covered, movement.At);
+        }
+        return covered;
     }
 
-    internal bool IsTransferInSnapshot(JsonElement transfer)
+    internal int SnapshotTransferCount(JsonElement transfer)
     {
         lock (syncRoot)
         {
-            return snapshotTransfers.Contains(transfer);
+            return snapshotTransfers.GetValueOrDefault(transfer);
         }
     }
 
@@ -352,14 +388,12 @@ public sealed class CargoInventoryState
                 _ => 0,
             };
             string? name = GetString(transfer, "Type")?.Trim();
-            if (!isInSrv && ConsumeSnapshotMovement(name, delta, at))
+            int covered = isInSrv ? 0 : ConsumeSnapshotMovement(name, delta, at);
+            if (preserveLastInventory && !snapshotPending && covered != 0)
             {
-                if (preserveLastInventory)
-                {
-                    snapshotTransfers.Add(transfer);
-                }
-                continue;
+                snapshotTransfers[transfer] = Math.Abs(covered);
             }
+            delta -= covered;
             changed |= ApplyDelta(name, GetString(transfer, TypeLocalisedProperty), delta);
         }
 

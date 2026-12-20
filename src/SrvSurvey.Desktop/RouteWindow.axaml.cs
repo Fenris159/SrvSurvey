@@ -44,6 +44,7 @@ public sealed partial class RouteWindow : Window
             {
                 searchWindow.WindowState = WindowState.Normal;
             }
+            viewModel.PrepareCarrierSearch(restoring: true);
             searchWindow.Activate();
         }
         else if (viewModel.CanSearchSpansh && viewModel.SpanshSearch is not null)

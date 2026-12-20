@@ -45,11 +45,11 @@ internal sealed class NhoeEventReader : IDisposable
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            events.Clear();
+            // Discard a partial read and reconnect on the next retry.
         }
         Reset();
         retryAt = now + 1000;
-        return events;
+        return [];
     }
 
     private static MemoryMappedViewAccessor? Open(string path)

@@ -65,12 +65,22 @@ public sealed class WaylandCaptureSettingsViewModel : INotifyPropertyChanged
                 return;
             }
 
-            if (value && BeforeEnable?.Invoke() == false)
+            try
             {
+                settingsStore.Save(CurrentPreferences with { Enabled = value });
+                if (value && BeforeEnable?.Invoke() == false)
+                {
+                    settingsStore.Save(CurrentPreferences);
+                    OnPropertyChanged();
+                    return;
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                StatusMessage = e.Message;
                 OnPropertyChanged();
                 return;
             }
-            settingsStore.Save(CurrentPreferences with { Enabled = value });
             isEnabled = value;
             GameScreenCapture.WaylandPortalEnabled = value;
             StatusMessage = DescribeStatus();

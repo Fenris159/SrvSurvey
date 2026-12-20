@@ -1833,7 +1833,7 @@ public sealed class SystemSurveyViewModel : INotifyPropertyChanged
 
         if (UseNhoeFss && IsFssTuningDetectionPending && (utcNow() - lastFssTuningScanAt).TotalSeconds > 3)
         {
-            ResetFssTuningDetection();
+            ResetFssTuningDetection(keepCue: true);
             changed = true;
         }
         if (FssTuningState != FssTuningDetectionState.None)
@@ -3025,9 +3025,12 @@ public sealed class SystemSurveyViewModel : INotifyPropertyChanged
         RaiseFssTuningProperties();
     }
 
-    private void ResetFssTuningDetection()
+    private void ResetFssTuningDetection(bool keepCue = false)
     {
-        nhoeTunedAt = null;
+        if (!keepCue)
+        {
+            nhoeTunedAt = null;
+        }
         if (fssTuningState == FssTuningDetectionState.None && lastFssTuningScanAt == default)
         {
             return;

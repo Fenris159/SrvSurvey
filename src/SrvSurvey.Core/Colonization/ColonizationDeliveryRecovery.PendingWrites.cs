@@ -252,7 +252,7 @@ public sealed partial class ColonizationDeliveryRecovery
             {
                 return null;
             }
-            if (remote is null || (pending.Attempted && pending.OutcomeUnknown && pending.Before is null))
+            if (remote?.Cargo is null || (pending.Attempted && pending.Before is null))
             {
                 CargoLog?.Invoke($"[Carrier cargo] market={pending.MarketId} retained without a verified baseline");
                 return new(ColonizationDeliveryNoticeKind.CarrierCargoPendingUncertain);

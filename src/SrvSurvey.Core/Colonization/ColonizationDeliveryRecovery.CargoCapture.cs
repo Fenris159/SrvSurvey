@@ -33,7 +33,10 @@ public sealed partial class ColonizationDeliveryRecovery
         )
         {
             cargoDockBeforeSessionEnd = null;
-            carrierShipSession = null;
+            if (journalEvent.EventName != "Docked" || !onFoot)
+            {
+                carrierShipSession = null;
+            }
         }
         else if (CurrentDock?.StationType == FleetCarrierStationType)
         {
@@ -43,6 +46,7 @@ public sealed partial class ColonizationDeliveryRecovery
             }
             else if (journalEvent.EventName == "Embark")
             {
+                onFoot = false;
                 carrierShipSession =
                     GetJournalBoolean(journalEvent.Payload, "SRV") != true
                     && GetJournalBoolean(journalEvent.Payload, "Taxi") != true
@@ -106,7 +110,7 @@ public sealed partial class ColonizationDeliveryRecovery
             }
             else
             {
-                cargoInventory.GetDiff();
+                cargoInventory.GetDiff(onFoot: onFoot);
             }
         }
         if (captured.Count > 0)
@@ -125,14 +129,14 @@ public sealed partial class ColonizationDeliveryRecovery
         bool shipTransfer = false;
         foreach (JournalEventEnvelope entry in events.Where(IsCarrierCargoEvent))
         {
-            (ColonizationDockingSnapshot? eventDock, bool ship) = GetJournalContext(entry);
-            if (eventDock?.MarketId != dock?.MarketId || (entry.EventName == CargoTransferEvent && !ship))
+            (ColonizationDockingSnapshot? eventDock, bool? ship) = GetJournalContext(entry);
+            if (eventDock?.MarketId != dock?.MarketId || (entry.EventName == CargoTransferEvent && ship != true))
             {
                 return false;
             }
             shipTransfer |= entry.EventName == CargoTransferEvent;
         }
-        return shipTransfer || carrierShipSession != false;
+        return shipTransfer || (!onFoot && carrierShipSession != false);
     }
 
     private void CaptureJournalCargo(
@@ -142,7 +146,7 @@ public sealed partial class ColonizationDeliveryRecovery
         CargoInventoryState? cargoInventory
     )
     {
-        (ColonizationDockingSnapshot? dock, bool ship) = GetJournalContext(entry);
+        (ColonizationDockingSnapshot? dock, bool? ship) = GetJournalContext(entry);
         if (
             dock is null
             || !string.Equals(dock.StationType, FleetCarrierStationType, StringComparison.OrdinalIgnoreCase)
@@ -162,7 +166,7 @@ public sealed partial class ColonizationDeliveryRecovery
             return;
         }
         CargoLog?.Invoke(
-            $"[Carrier cargo] {entry.EventName} market={dock.MarketId} at={entry.Timestamp:O} mainShip={ship} directLink={IsLinkedFleetCarrier(dock.MarketId)} squadronDiff={preferDiff && ColonizationFleetCarrierCargoSynchronizer.IsSquadronFleetCarrier(dock)}"
+            $"[Carrier cargo] {entry.EventName} market={dock.MarketId} at={entry.Timestamp:O} mainShip={ship == true} directLink={IsLinkedFleetCarrier(dock.MarketId)} squadronDiff={preferDiff && ColonizationFleetCarrierCargoSynchronizer.IsSquadronFleetCarrier(dock)}"
         );
         CaptureCargoDelta(
             captured,
@@ -170,7 +174,7 @@ public sealed partial class ColonizationDeliveryRecovery
             ColonizationFleetCarrierCargoSynchronizer.CreateJournalAdjustment(
                 entry,
                 dock,
-                ship,
+                ship == true,
                 preferDiff,
                 cargoInventory
             ),

@@ -21,7 +21,7 @@ public sealed partial class ColonizationDeliveryRecovery
     private readonly ColonizationFleetCarrierIdentityTracker fleetCarrierIdentityTracker = new();
     private readonly Dictionary<
         JournalEventEnvelope,
-        (ColonizationDockingSnapshot? Dock, bool InMainShip)
+        (ColonizationDockingSnapshot? Dock, bool? InMainShip)
     > journalDocks = new(ReferenceEqualityComparer.Instance);
     private ColonizationProject[] projects = [];
     private IReadOnlyList<ColonizationFleetCarrier> fleetCarriers = [];
@@ -29,6 +29,7 @@ public sealed partial class ColonizationDeliveryRecovery
     private MarketSnapshot? currentMarket;
     private bool inMainShip;
     private bool? carrierShipSession;
+    private bool onFoot;
     private string? commanderName;
     private string? frontierId;
     private bool isOdyssey = true;
@@ -228,9 +229,10 @@ public sealed partial class ColonizationDeliveryRecovery
     public void UpdateStatus(EliteStatus status)
     {
         ArgumentNullException.ThrowIfNull(status);
-        if (status.OnFoot && CurrentDock?.StationType == FleetCarrierStationType)
+        onFoot = status.OnFoot;
+        if (onFoot && inMainShip)
         {
-            carrierShipSession ??= inMainShip;
+            carrierShipSession ??= true;
         }
         inMainShip = status.InMainShip;
     }
@@ -416,11 +418,11 @@ public sealed partial class ColonizationDeliveryRecovery
     {
         CaptureCargoSessionEndDock(journalEvent);
         constructionState.Apply(journalEvent);
-        bool shipAtEvent = carrierShipSession ?? inMainShip;
+        bool? shipAtEvent = carrierShipSession ?? (inMainShip ? true : null);
         journalDocks[journalEvent] = (constructionState.CurrentDock, shipAtEvent);
         if (string.Equals(owner, commanderName, StringComparison.OrdinalIgnoreCase))
         {
-            LocalCarrierCargo.Observe(journalEvent, constructionState.CurrentDock, shipAtEvent);
+            LocalCarrierCargo.Observe(journalEvent, constructionState.CurrentDock, shipAtEvent == true);
         }
         if (journalEvent.EventName == "ColonisationContribution" && constructionState.CurrentDepot is { } depot)
         {
@@ -592,7 +594,7 @@ public sealed partial class ColonizationDeliveryRecovery
     private ColonizationDockingSnapshot? GetJournalDock(JournalEventEnvelope journalEvent) =>
         GetJournalContext(journalEvent).Dock;
 
-    private (ColonizationDockingSnapshot? Dock, bool InMainShip) GetJournalContext(JournalEventEnvelope entry) =>
+    private (ColonizationDockingSnapshot? Dock, bool? InMainShip) GetJournalContext(JournalEventEnvelope entry) =>
         journalDocks.GetValueOrDefault(entry, (CurrentDock, carrierShipSession ?? inMainShip));
 
     /// <summary>Only explicit client-error responses are safe for automatic replay; server and transport failures may follow a committed write.</summary>

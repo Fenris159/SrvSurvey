@@ -382,7 +382,11 @@ public sealed partial class ColonizationDeliveryRecovery
             try
             {
                 IReadOnlyDictionary<string, int> delta =
-                    ColonizationFleetCarrierCargoSynchronizer.CreateJournalAdjustment(entry, dock, isInMainShip: true);
+                    ColonizationFleetCarrierCargoSynchronizer.CreateJournalAdjustment(
+                        entry,
+                        dock,
+                        GetJournalContext(entry).InMainShip != false
+                    );
                 RecordCargoTime(dock.MarketId, delta.Keys, at);
             }
             catch (Exception exception) when (exception is InvalidDataException or InvalidOperationException)
@@ -415,6 +419,18 @@ public sealed partial class ColonizationDeliveryRecovery
 
     private MarketSnapshot ExcludeOlderStock(MarketSnapshot market)
     {
+        foreach (ColonizationPendingCargoAdjustment pending in failedCargoAdjustments)
+        {
+            if (
+                pending.Owner == RecoveryOwner
+                && pending.MarketId == market.MarketId
+                && pending.OutcomeUnknown
+                && pending.RecordedAt is { } at
+            )
+            {
+                RecordCargoTime(pending.MarketId, pending.Delta.Keys, at);
+            }
+        }
         MarketItem[] fresh = market
             .Items.Where(item =>
                 cargoTimes.GetValueOrDefault(

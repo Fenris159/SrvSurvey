@@ -3519,7 +3519,11 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         CancellationToken cancellationToken = default
     )
     {
-        NhoeTelemetry.ObserveJournal(update);
+        NhoeTelemetry.ObserveJournal(
+            NhoeTelemetry.IsEnabled && journalSources.CanUseSource(CommanderInstances.AvailableGameWindowCount)
+                ? update
+                : null
+        );
         return journalProjections.ApplyAsync(new JournalProjectionContext(update, isManualRefresh, cancellationToken));
     }
 
@@ -5167,7 +5171,12 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         Task<FirstFootfallInferenceResult?> detection = DetectFirstFootfallAsync(preferences, disembarked);
         if (NhoeTelemetry.UseFirstFootfall && !detection.IsCompleted)
         {
-            NhoeTelemetry.PendingFootfallUpdate = ApplyDelayedFootfallAsync(detection, systemAddress, body!);
+            NhoeTelemetry.PendingFootfallUpdate = ApplyDelayedFootfallAsync(
+                detection,
+                systemAddress,
+                body!,
+                journalState.FrontierId
+            );
             return false;
         }
         return ApplyFirstFootfall(await detection, systemAddress, body!);
@@ -5176,7 +5185,8 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
     private async Task ApplyDelayedFootfallAsync(
         Task<FirstFootfallInferenceResult?> detection,
         long systemAddress,
-        SystemScanBodySnapshot body
+        SystemScanBodySnapshot body,
+        string? frontierId
     )
     {
         FirstFootfallInferenceResult? result = await detection;
@@ -5187,7 +5197,12 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         await journalUpdateGate.WaitAsync(CancellationToken.None);
         try
         {
-            if (!disposed && NhoeTelemetry.UseFirstFootfall && ApplyFirstFootfall(result, systemAddress, body))
+            if (
+                !disposed
+                && frontierId == journalState.FrontierId
+                && NhoeTelemetry.UseFirstFootfall
+                && ApplyFirstFootfall(result, systemAddress, body)
+            )
             {
                 ExobiologySnapshot snapshot = exobiologyState.CreateSnapshot();
                 UpdateExobiologyDisplay(snapshot);
@@ -5743,6 +5758,10 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         bool hasMultipleGameWindows = CommanderInstances.HasMultipleGameWindows;
         SetSharedCargoSuppressed(hasMultipleGameWindows);
         bool ambiguous = !journalSources.CanUseSource(CommanderInstances.AvailableGameWindowCount);
+        if (ambiguous)
+        {
+            NhoeTelemetry.ObserveJournal(null);
+        }
         eddnPublisher.SetCompanionDataAllowed(!ambiguous && !IsDiagnosticReplay);
         OnPropertyChanged(nameof(IsSharedCargoSuppressed));
     }

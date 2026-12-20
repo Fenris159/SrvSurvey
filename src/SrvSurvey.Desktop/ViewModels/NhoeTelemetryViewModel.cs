@@ -56,18 +56,29 @@ public sealed class NhoeTelemetryViewModel : WorkspaceObservable, IDisposable
             {
                 return;
             }
+            bool restoreWayland = value && wayland.IsEnabled;
+            if (restoreWayland)
+            {
+                wayland.IsEnabled = false;
+                if (wayland.IsEnabled)
+                {
+                    failure = wayland.StatusMessage;
+                    Changed(null);
+                    return;
+                }
+            }
             try
             {
                 isPublishing = NhoeSettingsStore.Publishing(GameFolder!, value);
-                if (value)
-                {
-                    wayland.IsEnabled = false;
-                }
                 failure = null;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 failure = e.Message;
+                if (restoreWayland)
+                {
+                    wayland.IsEnabled = true;
+                }
             }
             Reset();
         }
@@ -147,14 +158,17 @@ public sealed class NhoeTelemetryViewModel : WorkspaceObservable, IDisposable
         Changed(null);
     }
 
-    internal void ObserveJournal(JournalMonitorUpdate update)
+    internal void ObserveJournal(JournalMonitorUpdate? update)
     {
-        string? folder = update.ConfiguredJournalDirectory ?? Path.GetDirectoryName(update.JournalPath);
+        string? folder = update?.ConfiguredJournalDirectory ?? Path.GetDirectoryName(update?.JournalPath);
         string? path =
-            folder is null || update.IsCompanionDirectorySuperseded || update.IsAwaitingCommanderIdentity
+            update is null
+            || folder is null
+            || update.IsCompanionDirectorySuperseded
+            || update.IsAwaitingCommanderIdentity
                 ? null
                 : Path.Combine(folder, "edup-nhoe-events.bin");
-        if (bridgePath != path || update.IsBootstrapRead)
+        if (bridgePath != path || update?.IsBootstrapRead == true)
         {
             bridgePath = path;
             Reset();
@@ -182,6 +196,7 @@ public sealed class NhoeTelemetryViewModel : WorkspaceObservable, IDisposable
         {
             return;
         }
+        Task persistence = Task.CompletedTask;
         busy = true;
         try
         {
@@ -203,7 +218,7 @@ public sealed class NhoeTelemetryViewModel : WorkspaceObservable, IDisposable
                     if (pendingFootfall?.TrySetResult(footfall) == true)
                     {
                         footfall = null;
-                        await PendingFootfallUpdate;
+                        persistence = PendingFootfallUpdate;
                     }
                 }
                 else if (mining.UseNhoeRigs && item.SemanticId != 0)
@@ -216,6 +231,7 @@ public sealed class NhoeTelemetryViewModel : WorkspaceObservable, IDisposable
         {
             busy = false;
         }
+        await persistence;
     }
 
     internal async Task<bool> DetectFootfallAsync(long disembarked, CancellationToken cancellationToken)

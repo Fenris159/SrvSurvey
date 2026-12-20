@@ -141,10 +141,6 @@ public static class ColonizationFleetCarrierCargoSynchronizer
         var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (JsonElement transfer in transfers.EnumerateArray())
         {
-            if (cargoInventory?.IsTransferInSnapshot(transfer) == true)
-            {
-                continue;
-            }
             string commodity = ColonizationCarrierInventory.CommodityKey(GetString(transfer, "Type"));
             int? count = GetInt32(transfer, "Count");
             string? direction = GetString(transfer, "Direction");
@@ -153,6 +149,11 @@ public static class ColonizationFleetCarrierCargoSynchronizer
                 throw new InvalidDataException("The Fleet Carrier cargo transfer has invalid commodity data.");
             }
 
+            count -= cargoInventory?.SnapshotTransferCount(transfer) ?? 0;
+            if (count == 0)
+            {
+                continue;
+            }
             int delta;
             if (string.Equals(direction, "tocarrier", StringComparison.OrdinalIgnoreCase))
             {

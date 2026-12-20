@@ -20,6 +20,9 @@
         <TextBlock Classes="muted"
                    TextWrapping="Wrap"
                    Text="Choose a category or search every setting by name, purpose, and familiar alias." />
+        <TextBlock Classes="muted" TextWrapping="Wrap"
+                   IsVisible="{Binding !!SettingsLinkStatusMessage.Length}"
+                   Text="{Binding SettingsLinkStatusMessage}" />
       </StackPanel>
       <TextBox x:Name="SettingsSearchBox"
                Grid.Column="1"
@@ -653,9 +656,6 @@
                      IsVisible="{Binding NetworkPrivacy.HasStatusMessage}"
                      TextWrapping="Wrap"
                      Text="{Binding NetworkPrivacy.StatusMessage}" />
-          <TextBlock Classes="muted"
-                     TextWrapping="Wrap"
-                     Text="{Binding SettingsLinkStatusMessage}" />
         </StackPanel>
       </Border>
 

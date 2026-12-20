@@ -92,6 +92,8 @@ public sealed class SpanshRouteClient : ISpanshRouteClient
         using HttpResponseMessage response = await client
             .GetAsync(requestUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(client.Timeout == Timeout.InfiniteTimeSpan ? TimeSpan.FromSeconds(20) : client.Timeout);
         try
         {
             var root =
@@ -100,7 +102,7 @@ public sealed class SpanshRouteClient : ISpanshRouteClient
                         response.Content,
                         MaximumResponseBytes,
                         "The Spansh route response",
-                        cancellationToken
+                        deadline.Token
                     )
                     .ConfigureAwait(false) as JsonObject;
             if (root is not null && GetStringAny(root, "reason", "error") is { } reason)
@@ -109,6 +111,14 @@ public sealed class SpanshRouteClient : ISpanshRouteClient
             }
             response.EnsureSuccessStatusCode();
             return root ?? throw InvalidResponse("the root value is not an object");
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new HttpRequestException(
+                "Timed out reading the Spansh route response.",
+                exception,
+                response.StatusCode
+            );
         }
         catch (JsonException exception)
         {
@@ -292,6 +302,8 @@ public sealed class SpanshRouteClient : ISpanshRouteClient
                         FuelUsedTonnes = arrival.FuelUsedTonnes,
                         FuelRemainingTonnes = departure.FuelRemainingTonnes ?? arrival.FuelRemainingTonnes,
                         TritiumInMarketTonnes = departure.TritiumInMarketTonnes ?? arrival.TritiumInMarketTonnes,
+                        HasIcyRing = departure.HasIcyRing || arrival.HasIcyRing,
+                        IsSystemPristine = departure.IsSystemPristine || arrival.IsSystemPristine,
                         MustRestock = departure.MustRestock || arrival.MustRestock,
                         RestockAmountTonnes = departure.RestockAmountTonnes ?? arrival.RestockAmountTonnes,
                     },
