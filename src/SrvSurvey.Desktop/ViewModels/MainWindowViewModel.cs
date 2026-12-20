@@ -583,6 +583,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             {
                 MarketSearchFactory = () => new ColonizationMarketSearchClient(externalNetworkClient),
             };
+            Colonization.UseCargoLog(message => applicationLogService?.Append(message));
             ownedCleanup.Add(Colonization.Dispose);
             ConfigureBodyCatalogRecovery(externalNetworkClient, applicationLogService);
             OverlayInteraction.ColonizationOverlay = Colonization.CommodityOverlay;

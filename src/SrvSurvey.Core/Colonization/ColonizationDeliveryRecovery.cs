@@ -19,14 +19,16 @@ public sealed partial class ColonizationDeliveryRecovery
     private readonly Func<DateTimeOffset> utcNow;
     private readonly ColonizationConstructionState constructionState = new();
     private readonly ColonizationFleetCarrierIdentityTracker fleetCarrierIdentityTracker = new();
-    private readonly Dictionary<JournalEventEnvelope, ColonizationDockingSnapshot?> journalDocks = new(
-        ReferenceEqualityComparer.Instance
-    );
+    private readonly Dictionary<
+        JournalEventEnvelope,
+        (ColonizationDockingSnapshot? Dock, bool InMainShip)
+    > journalDocks = new(ReferenceEqualityComparer.Instance);
     private ColonizationProject[] projects = [];
     private IReadOnlyList<ColonizationFleetCarrier> fleetCarriers = [];
     private ColonizationProject? localUntrackedProject;
     private MarketSnapshot? currentMarket;
     private bool inMainShip;
+    private bool? carrierShipSession;
     private string? commanderName;
     private string? frontierId;
     private bool isOdyssey = true;
@@ -140,6 +142,7 @@ public sealed partial class ColonizationDeliveryRecovery
     /// <summary>Switches commander, discarding commander-scoped session state and the repair warning.</summary>
     public void SetCommander(string? normalizedCommanderName)
     {
+        carrierShipSession = null;
         LocalCarrierCargo.Clear();
         profileVersion++;
         InvalidateBuildSiteRepairContext();
@@ -225,6 +228,10 @@ public sealed partial class ColonizationDeliveryRecovery
     public void UpdateStatus(EliteStatus status)
     {
         ArgumentNullException.ThrowIfNull(status);
+        if (status.OnFoot && CurrentDock?.StationType == FleetCarrierStationType)
+        {
+            carrierShipSession ??= inMainShip;
+        }
         inMainShip = status.InMainShip;
     }
 
@@ -369,6 +376,10 @@ public sealed partial class ColonizationDeliveryRecovery
         ArgumentNullException.ThrowIfNull(journalEvents);
         if (!allowPublishing || !isEnabled || commanderName is null)
         {
+            if (!allowPublishing && CurrentDock is { StationType: FleetCarrierStationType } dock)
+            {
+                RestoreCargoTimes(journalEvents, dock);
+            }
             ClearSquadronCargoSyncState(cargoInventory);
             return [];
         }
@@ -405,10 +416,11 @@ public sealed partial class ColonizationDeliveryRecovery
     {
         CaptureCargoSessionEndDock(journalEvent);
         constructionState.Apply(journalEvent);
-        journalDocks[journalEvent] = constructionState.CurrentDock;
+        bool shipAtEvent = carrierShipSession ?? inMainShip;
+        journalDocks[journalEvent] = (constructionState.CurrentDock, shipAtEvent);
         if (string.Equals(owner, commanderName, StringComparison.OrdinalIgnoreCase))
         {
-            LocalCarrierCargo.Observe(journalEvent, constructionState.CurrentDock, inMainShip);
+            LocalCarrierCargo.Observe(journalEvent, constructionState.CurrentDock, shipAtEvent);
         }
         if (journalEvent.EventName == "ColonisationContribution" && constructionState.CurrentDepot is { } depot)
         {
@@ -578,9 +590,10 @@ public sealed partial class ColonizationDeliveryRecovery
 
     /// <summary>Returns the dock captured for this event, including a captured undocked state.</summary>
     private ColonizationDockingSnapshot? GetJournalDock(JournalEventEnvelope journalEvent) =>
-        journalDocks.TryGetValue(journalEvent, out ColonizationDockingSnapshot? dock)
-            ? dock
-            : constructionState.CurrentDock;
+        GetJournalContext(journalEvent).Dock;
+
+    private (ColonizationDockingSnapshot? Dock, bool InMainShip) GetJournalContext(JournalEventEnvelope entry) =>
+        journalDocks.GetValueOrDefault(entry, (CurrentDock, carrierShipSession ?? inMainShip));
 
     /// <summary>Only explicit client-error responses are safe for automatic replay; server and transport failures may follow a committed write.</summary>
     private static bool IsDefiniteRejection(Exception exception) =>

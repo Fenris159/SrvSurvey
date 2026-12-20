@@ -42,6 +42,9 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
     private IReadOnlyList<ColonizationResourceRowViewModel> constructionResources = [];
     private HashSet<string> hiddenProjectIds = new(StringComparer.OrdinalIgnoreCase);
     public IReadOnlyList<ColonizationFleetCarrier> LinkedFleetCarriers => recovery.FleetCarriers;
+
+    internal void UseCargoLog(Action<string> log) => recovery.CargoLog = log;
+
     public long? DetectedSquadronCarrierMarketId => recovery.DetectedSquadronCarrierMarketId;
     private CargoSnapshot? shipCargo;
     private EliteStatus? latestStatus;

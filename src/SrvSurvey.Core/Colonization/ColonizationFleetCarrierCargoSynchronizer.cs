@@ -12,7 +12,8 @@ public static class ColonizationFleetCarrierCargoSynchronizer
         JournalEventEnvelope journalEvent,
         ColonizationDockingSnapshot dock,
         bool isInMainShip,
-        bool preferShipCargoDiffForSquadron = true
+        bool preferShipCargoDiffForSquadron = true,
+        CargoInventoryState? cargoInventory = null
     )
     {
         ArgumentNullException.ThrowIfNull(journalEvent);
@@ -30,7 +31,7 @@ public static class ColonizationFleetCarrierCargoSynchronizer
             // Squadron carriers prefer ship-cargo GetDiff when available; fall back
             // to journal transfers when shared cargo is suppressed / no inventory.
             "CargoTransfer" when isInMainShip && !(IsSquadronFleetCarrier(dock) && preferShipCargoDiffForSquadron) =>
-                CreateTransferAdjustment(journalEvent.Payload),
+                CreateTransferAdjustment(journalEvent.Payload, IsSquadronFleetCarrier(dock) ? cargoInventory : null),
             _ => new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
         };
     }
@@ -124,7 +125,10 @@ public static class ColonizationFleetCarrierCargoSynchronizer
     }
 
     /// <summary>Combines direction-aware journal transfers under shared commodity identities.</summary>
-    private static Dictionary<string, int> CreateTransferAdjustment(System.Text.Json.JsonElement root)
+    private static Dictionary<string, int> CreateTransferAdjustment(
+        JsonElement root,
+        CargoInventoryState? cargoInventory
+    )
     {
         if (
             !root.TryGetProperty("Transfers", out JsonElement transfers)
@@ -137,6 +141,10 @@ public static class ColonizationFleetCarrierCargoSynchronizer
         var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (JsonElement transfer in transfers.EnumerateArray())
         {
+            if (cargoInventory?.IsTransferInSnapshot(transfer) == true)
+            {
+                continue;
+            }
             string commodity = ColonizationCarrierInventory.CommodityKey(GetString(transfer, "Type"));
             int? count = GetInt32(transfer, "Count");
             string? direction = GetString(transfer, "Direction");

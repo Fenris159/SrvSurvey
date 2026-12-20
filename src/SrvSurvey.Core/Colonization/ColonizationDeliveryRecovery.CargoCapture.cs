@@ -4,7 +4,9 @@ namespace SrvSurvey.Core.Colonization;
 
 public sealed partial class ColonizationDeliveryRecovery
 {
+    private const string CargoTransferEvent = "CargoTransfer";
     private ColonizationDockingSnapshot? cargoDockBeforeSessionEnd;
+    public Action<string>? CargoLog { get; set; }
 
     /// <summary>Retains the last carrier dock through session end and clears it when gameplay context changes.</summary>
     private void CaptureCargoSessionEndDock(JournalEventEnvelope journalEvent)
@@ -15,6 +17,7 @@ public sealed partial class ColonizationDeliveryRecovery
         )
         {
             cargoDockBeforeSessionEnd ??= constructionState.CurrentDock;
+            carrierShipSession = null;
         }
         else if (
             journalEvent.EventName
@@ -30,6 +33,21 @@ public sealed partial class ColonizationDeliveryRecovery
         )
         {
             cargoDockBeforeSessionEnd = null;
+            carrierShipSession = null;
+        }
+        else if (CurrentDock?.StationType == FleetCarrierStationType)
+        {
+            if (journalEvent.EventName is "Disembark" or "LaunchSRV")
+            {
+                carrierShipSession = false;
+            }
+            else if (journalEvent.EventName == "Embark")
+            {
+                carrierShipSession =
+                    GetJournalBoolean(journalEvent.Payload, "SRV") != true
+                    && GetJournalBoolean(journalEvent.Payload, "Taxi") != true
+                    && GetJournalBoolean(journalEvent.Payload, "Multicrew") != true;
+            }
         }
     }
 
@@ -47,34 +65,25 @@ public sealed partial class ColonizationDeliveryRecovery
         ArgumentNullException.ThrowIfNull(journalEvents);
         if (!isEnabled || !FleetCarrierCargoSyncEnabled || commanderName is null || apiKey is null)
         {
+            if (journalEvents.Any(item => item.EventName == CargoTransferEvent))
+            {
+                CargoLog?.Invoke(
+                    $"[Carrier cargo] CargoTransfer skipped market={CurrentDock?.MarketId} enabled={isEnabled} sync={FleetCarrierCargoSyncEnabled} commanderLoaded={commanderName is not null} keyConfigured={apiKey is not null}"
+                );
+            }
             ClearSquadronCargoSyncState(cargoInventory);
             return [];
         }
         ColonizationDockingSnapshot? diffDock = constructionState.CurrentDock ?? cargoDockBeforeSessionEnd;
         bool preferDiff =
             cargoInventory is not null
+            && cargoInventory.HasShipBaseline
             && preferShipCargoDiffForSquadron
-            && journalEvents
-                .Where(IsCarrierCargoEvent)
-                .All(item => GetJournalDock(item)?.MarketId == diffDock?.MarketId);
+            && CanUseShipDiff(journalEvents, diffDock);
         var captured = new List<ColonizationPendingCargoAdjustment>();
         foreach (JournalEventEnvelope journalEvent in journalEvents.Where(IsCarrierCargoEvent))
         {
-            if (GetJournalDock(journalEvent) is { } dock && IsLinkedFleetCarrier(dock.MarketId))
-            {
-                CaptureCargoDelta(
-                    captured,
-                    dock.MarketId,
-                    ColonizationFleetCarrierCargoSynchronizer.CreateJournalAdjustment(
-                        journalEvent,
-                        dock,
-                        inMainShip,
-                        preferDiff
-                    ),
-                    journalEvent.Timestamp,
-                    journalEvent.EventName
-                );
-            }
+            CaptureJournalCargo(captured, journalEvent, preferDiff, cargoInventory);
         }
         if (cargoInventory is not null)
         {
@@ -109,7 +118,66 @@ public sealed partial class ColonizationDeliveryRecovery
 
     /// <summary>Identifies journal transactions that can change a linked carrier manifest.</summary>
     private static bool IsCarrierCargoEvent(JournalEventEnvelope journalEvent) =>
-        journalEvent.EventName is "MarketBuy" or "MarketSell" or "CargoTransfer";
+        journalEvent.EventName is "MarketBuy" or "MarketSell" or CargoTransferEvent;
+
+    private bool CanUseShipDiff(IReadOnlyList<JournalEventEnvelope> events, ColonizationDockingSnapshot? dock)
+    {
+        bool shipTransfer = false;
+        foreach (JournalEventEnvelope entry in events.Where(IsCarrierCargoEvent))
+        {
+            (ColonizationDockingSnapshot? eventDock, bool ship) = GetJournalContext(entry);
+            if (eventDock?.MarketId != dock?.MarketId || (entry.EventName == CargoTransferEvent && !ship))
+            {
+                return false;
+            }
+            shipTransfer |= entry.EventName == CargoTransferEvent;
+        }
+        return shipTransfer || carrierShipSession != false;
+    }
+
+    private void CaptureJournalCargo(
+        List<ColonizationPendingCargoAdjustment> captured,
+        JournalEventEnvelope entry,
+        bool preferDiff,
+        CargoInventoryState? cargoInventory
+    )
+    {
+        (ColonizationDockingSnapshot? dock, bool ship) = GetJournalContext(entry);
+        if (
+            dock is null
+            || !string.Equals(dock.StationType, FleetCarrierStationType, StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            if (entry.EventName == CargoTransferEvent)
+            {
+                CargoLog?.Invoke($"[Carrier cargo] CargoTransfer skipped market={dock?.MarketId} no carrier dock");
+            }
+            return;
+        }
+        if (!CanTrackCarrierCargo(dock.MarketId))
+        {
+            CargoLog?.Invoke(
+                $"[Carrier cargo] {entry.EventName} skipped market={dock.MarketId} not linked to commander or active build"
+            );
+            return;
+        }
+        CargoLog?.Invoke(
+            $"[Carrier cargo] {entry.EventName} market={dock.MarketId} at={entry.Timestamp:O} mainShip={ship} directLink={IsLinkedFleetCarrier(dock.MarketId)} squadronDiff={preferDiff && ColonizationFleetCarrierCargoSynchronizer.IsSquadronFleetCarrier(dock)}"
+        );
+        CaptureCargoDelta(
+            captured,
+            dock.MarketId,
+            ColonizationFleetCarrierCargoSynchronizer.CreateJournalAdjustment(
+                entry,
+                dock,
+                ship,
+                preferDiff,
+                cargoInventory
+            ),
+            entry.Timestamp,
+            entry.EventName
+        );
+    }
 
     /// <summary>Retains one owned cargo change before sending and queues it behind any pending baseline.</summary>
     private void CaptureCargoDelta(
@@ -122,6 +190,7 @@ public sealed partial class ColonizationDeliveryRecovery
     {
         if (delta.Count == 0)
         {
+            CargoLog?.Invoke($"[Carrier cargo] market={marketId} {sourceEventName} no adjustment");
             return;
         }
         var pending = new ColonizationPendingCargoAdjustment(
@@ -137,6 +206,9 @@ public sealed partial class ColonizationDeliveryRecovery
             AwaitingBaseline: pendingCargoReplacements.Contains(marketId)
         );
         failedCargoAdjustments.Add(pending);
+        CargoLog?.Invoke(
+            $"[Carrier cargo] market={marketId} {sourceEventName} queued {string.Join(", ", delta.Select(item => $"{item.Key}={item.Value:+0;-0;0}"))}"
+        );
         captured.Add(pending);
         if (IsCargoBaselinePending(marketId))
         {

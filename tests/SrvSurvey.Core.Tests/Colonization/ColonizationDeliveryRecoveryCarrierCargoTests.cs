@@ -5,6 +5,266 @@ namespace SrvSurvey.Core.Tests.Colonization;
 
 public sealed partial class ColonizationDeliveryRecoveryTests
 {
+    [Fact]
+    public async Task FailedCarrierLookupCannotAuthorizeReplayingAnUnconfirmedDeposit()
+    {
+        RecordingRavenClient client = CarrierClient(85);
+        store.SavePendingCargoAdjustments([
+            new("Test Cmdr|F123|True", 42, new() { ["steel"] = 10 }, null, null, Attempted: true, OutcomeUnknown: true),
+        ]);
+        ColonizationDeliveryRecovery recovery = Create(client, "key", carrierSync: true);
+        recovery.ReplaceWorkspace([], []);
+        client.GateGetFleetCarrier = new();
+        client.GateGetFleetCarrier.SetException(
+            new RavenColonialServiceException(System.Net.HttpStatusCode.TooManyRequests, "lookup", null)
+        );
+        await recovery.FlushFleetCarrierCargoAsync();
+        client.GateGetFleetCarrier = null;
+        await recovery.FlushFleetCarrierCargoAsync();
+
+        Assert.Empty(client.FleetCarrierAdjustments);
+        Assert.True(Assert.Single(store.LoadPendingCargoAdjustments()).OutcomeUnknown);
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public async Task ProjectCarrierAcceptsTransfersOnlyWhileCommanderAndCarrierShareAnActiveBuild(
+        bool retry,
+        int attempts
+    )
+    {
+        RecordingRavenClient client = CarrierClient(75);
+        if (retry)
+        {
+            client.AdjustmentFailures.Enqueue(
+                new RavenColonialServiceException(System.Net.HttpStatusCode.TooManyRequests, "cargo", null)
+            );
+        }
+        ColonizationDeliveryRecovery recovery = Create(client, "key", carrierSync: true);
+        ColonizationProject build = Project("build", "Port", 100) with
+        {
+            Commanders = new()
+            {
+                ["Owner"] = [],
+                ["Other"] = [],
+                ["TEST CMDR"] = [],
+            },
+            LinkedFleetCarriers = [new() { MarketId = 42, Name = "ABC-123" }],
+        };
+        recovery.UpdateStatus(new EliteStatus { Flags = StatusFlags.InMainShip });
+        recovery.ReplaceWorkspace([build], []);
+        client.FleetCarrierResponse!.Cargo["liquid oxygen"] = 100;
+        await ApplyAndSynchronizeAsync(
+            recovery,
+            CarrierDock(),
+            Event(
+                "CargoTransfer",
+                """
+                "Transfers":[{"Type":"Steel","Count":10,"Direction":"tocarrier"},
+                             {"Type":"liquidoxygen","Count":10,"Direction":"tocarrier"}]
+                """
+            )
+        );
+        Assert.Equal(10, Assert.Single(client.FleetCarrierAdjustments).Changes["steel"]);
+        await recovery.FlushFleetCarrierCargoAsync();
+        Assert.Equal(85, client.FleetCarrierResponse.Cargo["steel"]);
+        Assert.Equal(110, client.FleetCarrierResponse.Cargo["liquid oxygen"]);
+        Assert.Empty(recovery.FleetCarriers);
+        await UpdateMarketAsync(recovery, LinkedCarrierMarket(50));
+        Assert.Equal(0, client.ReplaceCargoCount);
+
+        recovery.ReplaceWorkspace(
+            [
+                build with
+                {
+                    Commanders = new() { ["Owner"] = [] },
+                },
+                build with
+                {
+                    BuildId = "other",
+                    LinkedFleetCarriers = [],
+                },
+            ],
+            []
+        );
+        await ApplyAndSynchronizeAsync(recovery, SquadronBankEvent(3, false));
+        recovery.ReplaceWorkspace([build with { IsComplete = true }], []);
+        await ApplyAndSynchronizeAsync(recovery, SquadronBankEvent(4, false));
+        Assert.Equal(attempts, client.FleetCarrierAdjustments.Count);
+    }
+
+    [Theory]
+    [InlineData(true, 85)]
+    [InlineData(false, 65)]
+    public async Task OlderMarketCannotUndoAcknowledgedTransferEvenWhenForced(bool deposit, int expected)
+    {
+        RecordingRavenClient client = CarrierClient(75);
+        ColonizationDeliveryRecovery recovery = Create(client, "key", carrierSync: true);
+        MarketSnapshot market = LinkedCarrierMarket(75);
+        recovery.UpdateStatus(new EliteStatus { Flags = StatusFlags.InMainShip });
+        await ApplyAndSynchronizeAsync(
+            recovery,
+            CarrierDock(),
+            SquadronBankEvent(10, deposit) with
+            {
+                Timestamp = market.Timestamp.AddSeconds(1),
+            }
+        );
+
+        await UpdateMarketAsync(recovery, market);
+        await recovery.SyncFleetCarrierCargoAsync(force: true);
+        Assert.Equal(0, client.ReplaceCargoCount);
+        Assert.Equal(expected, Assert.Single(recovery.FleetCarriers).Cargo["steel"]);
+        Assert.Equal(expected, recovery.LocalCarrierCargo.GetQuantity(Carrier(75), "steel"));
+
+        await UpdateMarketAsync(recovery, LinkedCarrierMarket(92) with { Timestamp = market.Timestamp.AddSeconds(2) });
+        Assert.Equal(92, Assert.Single(recovery.FleetCarriers).Cargo["steel"]);
+    }
+
+    [Theory]
+    [InlineData(true, 85)]
+    [InlineData(false, 65)]
+    public async Task RestartWhileDockedRejectsMarketOlderThanJournalMovement(bool deposit, int stock)
+    {
+        RecordingRavenClient client = CarrierClient(stock);
+        ColonizationDeliveryRecovery recovery = Create(client, "key", carrierSync: true);
+        MarketSnapshot market = LinkedCarrierMarket(75);
+        JournalEventEnvelope[] history =
+        [
+            CarrierDock(),
+            SquadronBankEvent(10, deposit) with
+            {
+                Timestamp = market.Timestamp.AddSeconds(1),
+            },
+        ];
+        recovery.ApplyJournalEvents(history, null);
+        await recovery.SynchronizeLiveEventsAsync(history, allowPublishing: false);
+        await UpdateMarketAsync(recovery, market);
+        Assert.Empty(client.FleetCarrierAdjustments);
+        Assert.Equal(0, client.ReplaceCargoCount);
+        Assert.Equal(stock, Assert.Single(recovery.FleetCarriers).Cargo["steel"]);
+    }
+
+    [Theory]
+    [InlineData(true, 85, false)]
+    [InlineData(false, 65, false)]
+    [InlineData(true, 85, true)]
+    public async Task DisembarkPreservesOnlyEarlierShipTransfers(bool deposit, int expected, bool statusFirst)
+    {
+        RecordingRavenClient client = CarrierClient(75);
+        ColonizationDeliveryRecovery recovery = Create(client, "key", carrierSync: true);
+        recovery.UpdateStatus(new EliteStatus { Flags = StatusFlags.InMainShip });
+        recovery.ApplyJournalEvents([CarrierDock()], null);
+        MarketSnapshot market = LinkedCarrierMarket(75);
+        recovery.UpdateMarket(market);
+        recovery.UpdateStatus(new EliteStatus { Flags2 = StatusFlags2.OnFoot });
+        if (statusFirst)
+        {
+            recovery.ApplyJournalEvents([], null);
+            recovery.UpdateStatus(new EliteStatus { Flags2 = StatusFlags2.OnFoot });
+        }
+        await ApplyAndSynchronizeAsync(
+            recovery,
+            SquadronBankEvent(10, deposit) with
+            {
+                Timestamp = market.Timestamp.AddSeconds(1),
+            },
+            Event("Disembark", "\"OnStation\":true,\"SRV\":false") with
+            {
+                Timestamp = market.Timestamp.AddSeconds(2),
+            },
+            SquadronBankEvent(3, false) with
+            {
+                Timestamp = market.Timestamp.AddSeconds(3),
+            }
+        );
+
+        Assert.Single(client.FleetCarrierAdjustments);
+        Assert.Equal(expected, Assert.Single(recovery.FleetCarriers).Cargo["steel"]);
+        Assert.Equal(expected, recovery.LocalCarrierCargo.GetQuantity(Carrier(75), "steel"));
+    }
+
+    [Fact]
+    public async Task ShipTransfersSurviveSeparateDisembarkAndEmbarkPollsDuringRavenRecovery()
+    {
+        RecordingRavenClient client = CarrierClient(75);
+        client.AdjustmentFailures.Enqueue(
+            new RavenColonialServiceException(System.Net.HttpStatusCode.TooManyRequests, "cargo", null)
+        );
+        ColonizationDeliveryRecovery recovery = Create(client, "key", carrierSync: true);
+        recovery.UpdateStatus(new EliteStatus { Flags = StatusFlags.InMainShip });
+        recovery.ApplyJournalEvents([CarrierDock()], null);
+        recovery.UpdateStatus(new EliteStatus { Flags2 = StatusFlags2.OnFoot });
+        await ApplyAndSynchronizeAsync(recovery, SquadronBankEvent(10, true));
+        Assert.Equal(10, Assert.Single(store.LoadPendingCargoAdjustments()).Delta["steel"]);
+
+        await ApplyAndSynchronizeAsync(recovery, Event("Disembark", "\"OnStation\":true,\"SRV\":false"));
+        await ApplyAndSynchronizeAsync(recovery, SquadronBankEvent(8, true));
+        await ApplyAndSynchronizeAsync(recovery, Event("Embark", "\"OnStation\":true,\"SRV\":false"));
+        await recovery.FlushFleetCarrierCargoAsync();
+        await ApplyAndSynchronizeAsync(recovery, SquadronBankEvent(3, false));
+
+        Assert.Equal(42, recovery.CurrentDock?.MarketId);
+        Assert.Empty(store.LoadPendingCargoAdjustments());
+        Assert.Equal(82, Assert.Single(recovery.FleetCarriers).Cargo["steel"]);
+        Assert.Equal([10, 10, -3], client.FleetCarrierAdjustments.Select(item => item.Changes["steel"]));
+    }
+
+    [Theory]
+    [InlineData(true, 40, 85, 95)]
+    [InlineData(false, 60, 65, 55)]
+    public async Task SquadronSnapshotBeforeJournalCountsOnlyOneTransfer(bool deposit, int ship, int carrier, int next)
+    {
+        RecordingRavenClient client = CarrierClient(75, "SQD-001");
+        ColonizationDeliveryRecovery recovery = SquadronRecovery(client);
+        CargoInventoryState cargo = ShipCargo(50);
+        JournalEventEnvelope transfer = SquadronBankEvent(10, deposit);
+        cargo.Reset(ShipCargo(ship).CreateSnapshot());
+        await recovery.SynchronizeLiveEventsAsync([], true, cargo, cargoActivity: true);
+
+        recovery.PrepareSquadronCargoTransferSnapshot(cargo);
+        cargo.Apply(transfer);
+        await recovery.SynchronizeLiveEventsAsync([transfer], true, cargo, cargoActivity: true);
+        Assert.Equal(ship, cargo.CreateSnapshot()!.GetCount("steel"));
+        Assert.Single(client.FleetCarrierAdjustments);
+        Assert.Equal(carrier, Assert.Single(recovery.FleetCarriers).Cargo["steel"]);
+
+        JournalEventEnvelope repeat = transfer with { Timestamp = transfer.Timestamp!.Value.AddSeconds(1) };
+        recovery.PrepareSquadronCargoTransferSnapshot(cargo);
+        cargo.Apply(repeat);
+        await recovery.SynchronizeLiveEventsAsync([repeat], true, cargo, cargoActivity: true);
+        Assert.Equal(next, Assert.Single(recovery.FleetCarriers).Cargo["steel"]);
+    }
+
+    [Theory]
+    [InlineData(false, 10, 5)]
+    [InlineData(false, 10)]
+    [InlineData(true, 15)]
+    public async Task SquadronSnapshotCoversDelayedTransfersOfTheSameCommodity(bool undock, params int[] amounts)
+    {
+        RecordingRavenClient client = CarrierClient(75, "SQD-001");
+        ColonizationDeliveryRecovery recovery = SquadronRecovery(client);
+        CargoInventoryState cargo = ShipCargo(50);
+        cargo.Reset(ShipCargo(35).CreateSnapshot());
+        await recovery.SynchronizeLiveEventsAsync([], true, cargo, cargoActivity: true);
+
+        JournalEventEnvelope[] batch = amounts.Select(count => SquadronBankEvent(count, true)).ToArray();
+        foreach (JournalEventEnvelope entry in batch)
+        {
+            recovery.PrepareSquadronCargoTransferSnapshot(cargo);
+            cargo.Apply(entry);
+        }
+        if (undock)
+        {
+            batch = [.. batch, Event("Undocked", "")];
+        }
+        recovery.ApplyJournalEvents(batch, null);
+        await recovery.SynchronizeLiveEventsAsync(batch, true, cargo, cargoActivity: true);
+        Assert.Equal(35, cargo.CreateSnapshot()!.GetCount("steel"));
+        Assert.Equal(15, Assert.Single(client.FleetCarrierAdjustments).Changes["steel"]);
+    }
+
     private static readonly JournalEventEnvelope SteelBuy = Event(
         "MarketBuy",
         "\"MarketID\":42,\"Type\":\"Steel\",\"Count\":5"
