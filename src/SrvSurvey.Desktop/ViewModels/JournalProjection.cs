@@ -172,7 +172,7 @@ internal sealed class JournalProjection(IJournalProjectionAdapter adapter)
     /// <summary>Consumes the last local poll at shutdown without running workspace awaits or live commands.</summary>
     internal async Task CaptureCargoAsync(JournalMonitorUpdate update)
     {
-        var context = new JournalProjectionContext(update, false, CancellationToken.None);
+        var context = new JournalProjectionContext(update, false, CancellationToken.None, IsCargoOnlyShutdown: true);
         await ApplyStageAsync(CaptureOperations, context, new JournalProjectionTick(context));
     }
 

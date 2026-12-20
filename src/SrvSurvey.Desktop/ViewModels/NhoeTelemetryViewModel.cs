@@ -56,9 +56,14 @@ public sealed class NhoeTelemetryViewModel : WorkspaceObservable, IDisposable
             {
                 return;
             }
+            bool changedIni;
             try
             {
-                NhoeSettingsStore.Publishing(GameFolder!, value);
+                changedIni = NhoeSettingsStore.Publishing(GameFolder!) != value;
+                if (changedIni)
+                {
+                    NhoeSettingsStore.Publishing(GameFolder!, value);
+                }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -66,23 +71,9 @@ public sealed class NhoeTelemetryViewModel : WorkspaceObservable, IDisposable
                 Changed(null);
                 return;
             }
-            if (value && wayland.IsEnabled)
+            if (value && !TryDisableWayland(changedIni))
             {
-                wayland.IsEnabled = false;
-                if (wayland.IsEnabled)
-                {
-                    failure = wayland.StatusMessage;
-                    try
-                    {
-                        NhoeSettingsStore.Publishing(GameFolder!, false);
-                    }
-                    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-                    {
-                        failure = $"{wayland.StatusMessage} ({e.Message})";
-                    }
-                    Changed(null);
-                    return;
-                }
+                return;
             }
             isPublishing = value;
             failure = null;
@@ -143,6 +134,33 @@ public sealed class NhoeTelemetryViewModel : WorkspaceObservable, IDisposable
             failure = e.Message;
         }
         Reset();
+    }
+
+    private bool TryDisableWayland(bool rollbackIni)
+    {
+        if (!wayland.IsEnabled)
+        {
+            return true;
+        }
+        wayland.IsEnabled = false;
+        if (!wayland.IsEnabled)
+        {
+            return true;
+        }
+        failure = wayland.StatusMessage;
+        if (rollbackIni)
+        {
+            try
+            {
+                NhoeSettingsStore.Publishing(GameFolder!, false);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                failure = $"{wayland.StatusMessage} ({e.Message})";
+            }
+        }
+        Changed(null);
+        return false;
     }
 
     private bool DisableTelemetry()

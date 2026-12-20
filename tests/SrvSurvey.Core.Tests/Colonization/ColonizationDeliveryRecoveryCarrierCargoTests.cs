@@ -482,6 +482,165 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         Assert.Equal(85, Assert.Single(recovery.FleetCarriers).Cargo["steel"]);
     }
 
+    [Fact]
+    public async Task DisembarkEmbarkAndFreshShipSnapshotInOnePollEstablishNewBaseline()
+    {
+        RecordingRavenClient client = CarrierClient(75, "SQD-001");
+        ColonizationDeliveryRecovery recovery = SquadronRecovery(client);
+        CargoInventoryState cargo = ShipCargo(50);
+        var t0 = DateTimeOffset.Parse("2026-07-24T12:00:05Z", System.Globalization.CultureInfo.InvariantCulture);
+        JournalEventEnvelope transfer = SquadronBankEvent(10, true) with { Timestamp = t0 };
+        JournalEventEnvelope disembark = Event("Disembark", "\"OnStation\":true,\"SRV\":false") with
+        {
+            Timestamp = t0.AddSeconds(1),
+        };
+        JournalEventEnvelope embark = Event("Embark", "\"OnStation\":true,\"SRV\":false") with
+        {
+            Timestamp = t0.AddSeconds(2),
+        };
+        recovery.PrepareSquadronCargoTransferSnapshot(cargo);
+        cargo.Apply(transfer);
+        cargo.Apply(disembark);
+        cargo.Apply(embark);
+        cargo.Reset(new CargoSnapshot(t0.AddSeconds(3), "Cargo", "Ship", 40, [new CargoItem("steel", "Steel", 40, 0)]));
+        JournalEventEnvelope[] batch = [transfer, disembark, embark];
+        recovery.ApplyJournalEvents(batch, null);
+
+        await recovery.SynchronizeLiveEventsAsync(batch, true, cargo, cargoActivity: true);
+
+        Assert.True(cargo.HasShipBaseline);
+        Assert.Equal(10, Assert.Single(client.FleetCarrierAdjustments).Changes["steel"]);
+
+        cargo.Reset(new CargoSnapshot(t0.AddSeconds(4), "Cargo", "Ship", 30, [new CargoItem("steel", "Steel", 30, 0)]));
+        await recovery.SynchronizeLiveEventsAsync([], true, cargo, cargoActivity: true);
+
+        Assert.Equal([10, 10], client.FleetCarrierAdjustments.Select(item => item.Changes["steel"]));
+        Assert.Equal(95, Assert.Single(recovery.FleetCarriers).Cargo["steel"]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FirstCompanionSnapshotAfterSkippedTransferUsesJournalTransferAmount(bool onFoot)
+    {
+        RecordingRavenClient client = CarrierClient(75, "SQD-001");
+        ColonizationDeliveryRecovery recovery = SquadronRecovery(client);
+        var cargo = new CargoInventoryState();
+        JournalEventEnvelope transfer = SquadronBankEvent(10, true);
+        // Simulate AwaitFreshProviderCargoSnapshot skipping transfer capture before Cargo.json initializes state.
+        cargo.Reset(
+            new CargoSnapshot(
+                transfer.Timestamp!.Value.AddSeconds(1),
+                "Cargo",
+                "Ship",
+                onFoot ? 0 : 40,
+                onFoot ? [] : [new CargoItem("steel", "Steel", 40, 0)]
+            )
+        );
+        if (onFoot)
+        {
+            recovery.UpdateStatus(new EliteStatus { Flags2 = StatusFlags2.OnFoot });
+        }
+        recovery.ApplyJournalEvents([transfer], null);
+
+        await recovery.SynchronizeLiveEventsAsync([transfer], true, cargo, cargoActivity: true);
+
+        Assert.Equal(10, Assert.Single(client.FleetCarrierAdjustments).Changes["steel"]);
+        Assert.Equal(85, Assert.Single(recovery.FleetCarriers).Cargo["steel"]);
+    }
+
+    [Fact]
+    public async Task PreTransferPostEmbarkSnapshotDoesNotDuplicateTransferOnLaterSnapshot()
+    {
+        RecordingRavenClient client = CarrierClient(75, "SQD-001");
+        ColonizationDeliveryRecovery recovery = SquadronRecovery(client);
+        CargoInventoryState cargo = ShipCargo(0);
+        var t0 = DateTimeOffset.Parse("2026-07-24T12:00:05Z", System.Globalization.CultureInfo.InvariantCulture);
+        JournalEventEnvelope embark = Event("Embark", "\"OnStation\":true,\"SRV\":false") with { Timestamp = t0 };
+        JournalEventEnvelope transfer = SquadronBankEvent(10, true) with { Timestamp = t0.AddSeconds(2) };
+        cargo.Apply(embark);
+        recovery.PrepareSquadronCargoTransferSnapshot(cargo);
+        cargo.Apply(transfer);
+        // Delayed pre-transfer Cargo.json from t1 (after embark t0, before transfer t2) showing 50.
+        cargo.Reset(new CargoSnapshot(t0.AddSeconds(1), "Cargo", "Ship", 50, [new CargoItem("steel", "Steel", 50, 0)]));
+        recovery.ApplyJournalEvents([embark, transfer], null);
+
+        await recovery.SynchronizeLiveEventsAsync([embark, transfer], true, cargo, cargoActivity: true);
+
+        Assert.False(cargo.HasShipBaseline);
+        Assert.Equal(10, Assert.Single(client.FleetCarrierAdjustments).Changes["steel"]);
+
+        cargo.Reset(new CargoSnapshot(t0.AddSeconds(3), "Cargo", "Ship", 40, [new CargoItem("steel", "Steel", 40, 0)]));
+        await recovery.SynchronizeLiveEventsAsync([], true, cargo, cargoActivity: true);
+
+        Assert.True(cargo.HasShipBaseline);
+        Assert.Single(client.FleetCarrierAdjustments);
+        Assert.Equal(85, Assert.Single(recovery.FleetCarriers).Cargo["steel"]);
+    }
+
+    [Fact]
+    public async Task FrozenTransferRecordsResidualSnapshotMovementForDelayedSecondTransfer()
+    {
+        RecordingRavenClient client = CarrierClient(75, "SQD-001");
+        ColonizationDeliveryRecovery recovery = SquadronRecovery(client);
+        CargoInventoryState cargo = ShipCargo(50);
+        var t0 = DateTimeOffset.Parse("2026-07-24T12:00:05Z", System.Globalization.CultureInfo.InvariantCulture);
+        JournalEventEnvelope first = SquadronBankEvent(10, true) with { Timestamp = t0 };
+        recovery.PrepareSquadronCargoTransferSnapshot(cargo);
+        cargo.Apply(first);
+        cargo.Reset(new CargoSnapshot(t0.AddSeconds(1), "Cargo", "Ship", 35, [new CargoItem("steel", "Steel", 35, 0)]));
+        recovery.ApplyJournalEvents([first], null);
+
+        await recovery.SynchronizeLiveEventsAsync([first], true, cargo, cargoActivity: true);
+        Assert.Equal(15, Assert.Single(client.FleetCarrierAdjustments).Changes["steel"]);
+
+        JournalEventEnvelope delayed = SquadronBankEvent(5, true) with { Timestamp = t0.AddSeconds(1) };
+        recovery.PrepareSquadronCargoTransferSnapshot(cargo);
+        cargo.Apply(delayed);
+        recovery.ApplyJournalEvents([delayed], null);
+        await recovery.SynchronizeLiveEventsAsync([delayed], true, cargo, cargoActivity: true);
+
+        Assert.Single(client.FleetCarrierAdjustments);
+        Assert.Equal(35, cargo.CreateSnapshot()!.GetCount("steel"));
+        Assert.Equal(90, Assert.Single(recovery.FleetCarriers).Cargo["steel"]);
+    }
+
+    [Fact]
+    public async Task UndockingAndRepeatedSnapshotsBoundRetainedSnapshotHistory()
+    {
+        RecordingRavenClient client = CarrierClient(75, "SQD-001");
+        ColonizationDeliveryRecovery recovery = SquadronRecovery(client);
+        CargoInventoryState cargo = ShipCargo(100);
+        var t0 = DateTimeOffset.Parse("2026-07-24T12:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
+        for (int i = 1; i <= 35; i++)
+        {
+            cargo.Reset(
+                new CargoSnapshot(
+                    t0.AddSeconds(i),
+                    "Cargo",
+                    "Ship",
+                    100 - i,
+                    [new CargoItem("steel", "Steel", 100 - i, 0)]
+                )
+            );
+        }
+        await recovery.SynchronizeLiveEventsAsync([], true, cargo, cargoActivity: true);
+        Assert.Equal(35, Assert.Single(client.FleetCarrierAdjustments).Changes["steel"]);
+
+        JournalEventEnvelope undocked = Event("Undocked", "") with { Timestamp = t0.AddSeconds(40) };
+        cargo.Apply(undocked);
+        recovery.ApplyJournalEvents([undocked], null);
+        await recovery.SynchronizeLiveEventsAsync([undocked], true, cargo, cargoActivity: true);
+
+        // Settled movements were retired on Undocked, so a later transfer applies cleanly.
+        JournalEventEnvelope later = SquadronBankEvent(2, true) with
+        {
+            Timestamp = t0.AddSeconds(35),
+        };
+        Assert.True(cargo.Apply(later));
+        Assert.Equal(63, cargo.CreateSnapshot()!.GetCount("steel"));
+    }
+
     private static readonly JournalEventEnvelope SteelBuy = Event(
         "MarketBuy",
         "\"MarketID\":42,\"Type\":\"Steel\",\"Count\":5"

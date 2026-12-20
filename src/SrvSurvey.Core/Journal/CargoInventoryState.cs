@@ -11,6 +11,7 @@ public sealed class CargoInventoryState
 {
     private const string TypeLocalisedProperty = "Type_Localised";
     private const string CountProperty = "Count";
+    private const int MaxSnapshotMovementsPerCommodity = 32;
 
     /// <summary>Lock for all Inventory / lastInventory readers and writers.</summary>
     private readonly Lock syncRoot = new();
@@ -245,7 +246,13 @@ public sealed class CargoInventoryState
             {
                 awaitingShipInventory = true;
                 receivedShipBaseline = false;
+                inventoryAtDisembark = null;
                 boardedAt = journalEvent.Timestamp;
+                snapshotMovements.Clear();
+                return false;
+            }
+            if (journalEvent.EventName is "Undocked" or "StartJump")
+            {
                 snapshotMovements.Clear();
                 return false;
             }
@@ -366,7 +373,7 @@ public sealed class CargoInventoryState
             awaitingShipInventory = false;
             return;
         }
-        if (preserveLastInventory)
+        if (inventoryAtDisembark is not null)
         {
             return;
         }
@@ -376,6 +383,10 @@ public sealed class CargoInventoryState
             {
                 movements = [];
                 snapshotMovements[name] = movements;
+            }
+            if (movements.Count >= MaxSnapshotMovementsPerCommodity)
+            {
+                movements.RemoveAt(0);
             }
             movements.Add(new SnapshotMovement(delta, at, Published: false));
             snapshotPending = true;
@@ -509,12 +520,11 @@ public sealed class CargoInventoryState
                 continue;
             }
 
-            int delta = (isInSrv, direction) switch
+            int delta = GetTransferDelta(isInSrv, direction, count);
+            if (awaitingShipInventory && !isInSrv && delta != 0 && at > boardedAt)
             {
-                (true, "tosrv") or (false, "toship") => count,
-                (true, "toship") or (false, "tocarrier") => -count,
-                _ => 0,
-            };
+                boardedAt = at;
+            }
             string? name = GetString(transfer, "Type")?.Trim();
             (int covered, int publishedCovered) = isInSrv ? (0, 0) : ConsumeSnapshotMovement(name, delta, at);
             if (publishedCovered > 0)
@@ -527,6 +537,14 @@ public sealed class CargoInventoryState
 
         return changed;
     }
+
+    private static int GetTransferDelta(bool isInSrv, string? direction, int count) =>
+        (isInSrv, direction) switch
+        {
+            (true, "tosrv") or (false, "toship") => count,
+            (true, "toship") or (false, "tocarrier") => -count,
+            _ => 0,
+        };
 
     private bool ApplyContributions(JsonElement root)
     {

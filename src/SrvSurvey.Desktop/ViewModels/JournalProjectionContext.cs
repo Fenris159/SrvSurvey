@@ -6,7 +6,8 @@ namespace SrvSurvey.Desktop.ViewModels;
 internal sealed record JournalProjectionContext(
     JournalMonitorUpdate Update,
     bool IsManualRefresh,
-    CancellationToken CancellationToken
+    CancellationToken CancellationToken,
+    bool IsCargoOnlyShutdown = false
 )
 {
     /// <summary>Background polls without changes only service retained work; manual refreshes always project.</summary>

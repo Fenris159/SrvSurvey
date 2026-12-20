@@ -303,11 +303,63 @@ public sealed class NhoeTelemetryTests : IDisposable
             Assert.True(failingWayland.IsEnabled);
             Assert.Empty(portalTransitions);
             Assert.False(NhoeSettingsStore.Publishing(Game));
+
+            // Pre-existing PublishEvents=1 must not be overwritten to 0 if disabling Wayland fails.
+            File.WriteAllText(Ini, "[Telemetry]\r\nPublishEvents=1\r\n");
+            using var nhoePreEnabled = new NhoeTelemetryViewModel(
+                store,
+                failingWayland,
+                survey,
+                mining,
+                Journals,
+                false
+            );
+            Assert.False(nhoePreEnabled.IsEnabled);
+            nhoePreEnabled.IsEnabled = true;
+
+            Assert.False(nhoePreEnabled.IsEnabled);
+            Assert.True(failingWayland.IsEnabled);
+            Assert.Empty(portalTransitions);
+            Assert.True(NhoeSettingsStore.Publishing(Game));
         }
         finally
         {
             GameScreenCapture.WaylandPortalEnabledChanged -= OnPortalChanged;
         }
+    }
+
+    [Fact]
+    public async Task PendingLiveTailDetachesNhoeTelemetryUntilLiveSessionCatchesUp()
+    {
+        using MemoryMappedViewAccessor file = CreateBridge();
+        string journal = Path.Combine(Journals, "Journal.2026-07-25T120000.01.log");
+        await File.WriteAllTextAsync(
+            journal,
+            """
+            {"timestamp":"2026-07-25T11:59:50Z","event":"Fileheader","Odyssey":true}
+            {"timestamp":"2026-07-25T11:59:51Z","event":"Commander","Name":"CmdrA","FID":"F123"}
+            {"timestamp":"2026-07-25T11:59:52Z","event":"Location","StarSystem":"Test","SystemAddress":42,"Population":0}
+
+            """
+        );
+        await using MainWindowViewModel model = MainWindowViewModelTestBuilder.Create(Journals);
+        await model.RefreshAsync();
+        await model.NhoeTelemetry.PollAsync(Now);
+        Assert.Contains("Receiving", model.NhoeTelemetry.StatusMessage);
+
+        await model.ApplyMonitorUpdateAsync(
+            new JournalMonitorUpdate(journal, [], null, null, null, null, [], false) { HasPendingLiveTail = true },
+            isManualRefresh: true
+        );
+        await model.NhoeTelemetry.PollAsync(Now);
+        Assert.DoesNotContain("Receiving", model.NhoeTelemetry.StatusMessage);
+
+        await model.ApplyMonitorUpdateAsync(
+            new JournalMonitorUpdate(journal, [], null, null, null, null, [], false) { HasPendingLiveTail = true },
+            isManualRefresh: false
+        );
+        await model.NhoeTelemetry.PollAsync(Now);
+        Assert.DoesNotContain("Receiving", model.NhoeTelemetry.StatusMessage);
     }
 
     [Fact]

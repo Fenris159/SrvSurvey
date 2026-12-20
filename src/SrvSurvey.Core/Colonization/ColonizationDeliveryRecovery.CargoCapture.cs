@@ -140,8 +140,11 @@ public sealed partial class ColonizationDeliveryRecovery
             }
             shipTransfer |= entry.EventName == CargoTransferEvent;
         }
-        return (shipTransfer && (!onFoot || cargoInventory.HasVerifiedPreDisembarkInventory))
-            || (!onFoot && carrierShipSession != false);
+        return (
+                shipTransfer
+                && cargoInventory.HasPreservedSnapshot
+                && (!onFoot || cargoInventory.HasVerifiedPreDisembarkInventory)
+            ) || (!shipTransfer && !onFoot && carrierShipSession != false);
     }
 
     private void CaptureJournalCargo(
