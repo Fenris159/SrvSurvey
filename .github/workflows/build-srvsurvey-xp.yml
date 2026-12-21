@@ -136,6 +136,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
           path: srv
           sparse-checkout: scripts/pege
