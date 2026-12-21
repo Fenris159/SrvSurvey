@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Views;
@@ -117,10 +118,13 @@ public partial class ProfileSyncView : UserControl
             using IStorageFile? file = await top.StorageProvider.SaveFilePickerAsync(
                 new FilePickerSaveOptions
                 {
-                    Title = "Download SrvSurvey cloud backup",
+                    Title = LocalizationCatalog.Translate("Download SrvSurvey cloud backup"),
                     SuggestedFileName = $"SrvSurvey-cloud-backup-{backup.Backup.CreatedUtc:yyyyMMdd-HHmm}.json",
                     DefaultExtension = "json",
-                    FileTypeChoices = [new("SrvSurvey backup") { Patterns = ["*.json"] }],
+                    FileTypeChoices =
+                    [
+                        new(LocalizationCatalog.Translate("SrvSurvey backup")) { Patterns = ["*.json"] },
+                    ],
                 }
             );
             if (file is not null)
@@ -172,10 +176,13 @@ public partial class ProfileSyncView : UserControl
             IStorageFile? file = await top.StorageProvider.SaveFilePickerAsync(
                 new FilePickerSaveOptions
                 {
-                    Title = "Export SrvSurvey backup",
+                    Title = LocalizationCatalog.Translate("Export SrvSurvey backup"),
                     SuggestedFileName = $"SrvSurvey-backup-{DateTime.Now:yyyyMMdd-HHmm}.json",
                     DefaultExtension = "json",
-                    FileTypeChoices = [new("SrvSurvey backup") { Patterns = ["*.json"] }],
+                    FileTypeChoices =
+                    [
+                        new(LocalizationCatalog.Translate("SrvSurvey backup")) { Patterns = ["*.json"] },
+                    ],
                 }
             );
             if (file is null)
@@ -213,9 +220,11 @@ public partial class ProfileSyncView : UserControl
             IReadOnlyList<IStorageFile> files = await top.StorageProvider.OpenFilePickerAsync(
                 new FilePickerOpenOptions
                 {
-                    Title = clientSetup ? "Import Google Desktop client setup" : "Restore SrvSurvey backup",
+                    Title = LocalizationCatalog.Translate(
+                        clientSetup ? "Import Google Desktop client setup" : "Restore SrvSurvey backup"
+                    ),
                     AllowMultiple = false,
-                    FileTypeFilter = [new("JSON files") { Patterns = ["*.json"] }],
+                    FileTypeFilter = [new(LocalizationCatalog.Translate("JSON files")) { Patterns = ["*.json"] }],
                 }
             );
             if (files.Count == 0)

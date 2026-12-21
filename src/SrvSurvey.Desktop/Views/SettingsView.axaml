@@ -96,7 +96,7 @@
             <TextBlock Classes="card-title" Text="Language" />
             <TextBlock Classes="muted"
                        TextWrapping="Wrap"
-                       Text="Uses the original SrvSurvey translations where available. New port-only text falls back to English." />
+                       Text="Restart SrvSurvey to apply your language selection." />
           </StackPanel>
           <ComboBox x:Name="LanguageComboBox"
                     Grid.Column="1"

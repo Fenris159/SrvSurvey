@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Navigation;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.Controls;
 
@@ -224,7 +225,13 @@ public sealed class MineMapControl : Control
         IBrush text = TextBrush ?? Brushes.White;
         if (survey is null)
         {
-            DrawText(context, "No live mining map", new Point(8, Bounds.Height / 2), text, 14);
+            DrawText(
+                context,
+                LocalizationCatalog.Translate("No live mining map"),
+                new Point(8, Bounds.Height / 2),
+                text,
+                14
+            );
             return;
         }
 

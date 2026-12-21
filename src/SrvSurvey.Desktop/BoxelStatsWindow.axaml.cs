@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop;
@@ -53,7 +54,11 @@ public sealed partial class BoxelStatsWindow : Window
             }
 
             IReadOnlyList<IStorageFolder> folders = await StorageProvider.OpenFolderPickerAsync(
-                new FolderPickerOpenOptions { Title = "Choose where to export boxel statistics", AllowMultiple = false }
+                new FolderPickerOpenOptions
+                {
+                    Title = LocalizationCatalog.Translate("Choose where to export boxel statistics"),
+                    AllowMultiple = false,
+                }
             );
             string? directory = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
             if (!string.IsNullOrWhiteSpace(directory))

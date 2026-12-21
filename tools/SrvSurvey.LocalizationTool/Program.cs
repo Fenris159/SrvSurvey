@@ -131,13 +131,20 @@ namespace SrvSurvey.LocalizationTool
 
     internal sealed class LocalizationSourceExtractor(string repositoryRoot)
     {
-        private static readonly string[] CoreRoutePresentationSourceNames =
+        private static readonly string[] CorePresentationSources =
         [
-            "SpanshPlannerCatalog",
-            "SpanshPlannerDefinition",
-            "SpanshPlannerClient",
-            "SpanshShipBuild",
-            "FleetCarrierJumpCountdownTracker",
+            "Routes/SpanshPlannerCatalog",
+            "Routes/SpanshPlannerDefinition",
+            "Routes/SpanshPlannerClient",
+            "Routes/SpanshShipBuild",
+            "Routes/FleetCarrierJumpCountdownTracker",
+            "Search/BoxelPlanetClassifier",
+            "Search/BoxelSearchState",
+            "Search/BoxelSearchSession",
+            "Search/BoxelCompletionAuditor",
+            "Search/PlanetaryMiningPlan",
+            "Routes/FleetCarrierFuelPlanner",
+            "Routes/FollowRouteProgression",
         ];
         private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(1);
 
@@ -145,17 +152,20 @@ namespace SrvSurvey.LocalizationTool
         {
             "Text",
             "Content",
+            "OnContent",
+            "OffContent",
             "Header",
             "Title",
             "PlaceholderText",
             "ToolTip.Tip",
             "AutomationProperties.Name",
+            "AutomationProperties.HelpText",
         };
 
         private static readonly Regex Whitespace = new(@"\s+", RegexOptions.Compiled, RegexTimeout);
         private static readonly Regex HexColor = new(@"^#[0-9A-Fa-f]{3,8}$", RegexOptions.Compiled, RegexTimeout);
         private static readonly Regex FileOrUri = new(
-            @"^(?:[A-Za-z][A-Za-z0-9+.-]*://.*|[A-Za-z]:\\.*|[/\\].*|.*\.(?:json|png|jpe?g|gif|zip|tar|gz|dll|exe|cs|axaml|xaml|resx|xml|lua|csv|dat|lock|log|tmp|bak|db|toml|md|html?|svg)(?:[-.{].*)?)$",
+            @"^(?:[A-Za-z][A-Za-z0-9+.-]*://.*|[A-Za-z]:\\.*|[/\\].*|\S*\.(?:json|png|jpe?g|gif|zip|tar|gz|dll|exe|cs|axaml|xaml|resx|xml|lua|csv|dat|lock|log|tmp|bak|db|toml|md|html?|svg)(?:[-.{].*)?)$",
             RegexOptions.Compiled | RegexOptions.IgnoreCase,
             RegexTimeout
         );
@@ -166,7 +176,7 @@ namespace SrvSurvey.LocalizationTool
         );
         private static readonly Regex NumericFormat = new(@"^[A-Za-z]\{\d+\}$", RegexOptions.Compiled, RegexTimeout);
         private static readonly Regex CodeFragment = new(
-            "(?:=>|\\b(?:namespace|public|private|internal|class|return|foreach|using)\\s|;\\s*\\}|\\{\\s*\\\")",
+            "(?:=>|\\b(?:namespace|foreach)\\s|;\\s*\\}|\\{\\s*\\\")",
             RegexOptions.Compiled,
             RegexTimeout
         );
@@ -177,7 +187,37 @@ namespace SrvSurvey.LocalizationTool
             ExtractXaml(entries);
             ExtractCSharp(entries);
             ExtractRingMiningReference(entries);
+            ExtractChatCommands(entries);
             return entries.Values.OrderBy(entry => entry.Text, StringComparer.Ordinal).ToArray();
+        }
+
+        private void ExtractChatCommands(IDictionary<string, LocalizationSourceEntry> entries)
+        {
+            string guide = Path.Combine(
+                repositoryRoot,
+                "src",
+                "SrvSurvey.Desktop",
+                "Resources",
+                "chat-commands-guide.json"
+            );
+            using var document = JsonDocument.Parse(File.ReadAllText(guide));
+            foreach (JsonElement section in document.RootElement.EnumerateArray())
+            {
+                foreach (JsonElement value in section.EnumerateObject().Select(field => field.Value))
+                {
+                    if (value.ValueKind == JsonValueKind.String)
+                    {
+                        Add(entries, value.GetString()!, guide, "guide");
+                    }
+                    else
+                    {
+                        foreach (JsonElement item in value.EnumerateArray())
+                        {
+                            Add(entries, item.GetString()!, guide, "guide");
+                        }
+                    }
+                }
+            }
         }
 
         private void ExtractXaml(IDictionary<string, LocalizationSourceEntry> entries)
@@ -190,12 +230,19 @@ namespace SrvSurvey.LocalizationTool
             )
             {
                 var document = XDocument.Load(path, LoadOptions.PreserveWhitespace);
+                if (document.Descendants().Any(element => element.Name.LocalName == "DatePicker"))
+                {
+                    // Avalonia supplies these placeholders in the control template.
+                    Add(entries, "day", path, "template");
+                    Add(entries, "month", path, "template");
+                    Add(entries, "year", path, "template");
+                }
+
                 foreach (XAttribute attribute in document.Descendants().Attributes())
                 {
                     if (
                         !LocalizableAttributes.Contains(attribute.Name.LocalName)
-                        || attribute.Value.StartsWith('{')
-                        || !TryNormalize(attribute.Value, out string? text)
+                        || !TryNormalize(GetDisplayText(attribute.Value), out string? text)
                     )
                     {
                         continue;
@@ -204,6 +251,27 @@ namespace SrvSurvey.LocalizationTool
                     Add(entries, text, path, "xaml");
                 }
             }
+        }
+
+        private static string GetDisplayText(string value)
+        {
+            if (!value.StartsWith('{'))
+            {
+                return value;
+            }
+
+            int start = value.IndexOf("StringFormat=", StringComparison.Ordinal);
+            if (start < 0)
+            {
+                return string.Empty;
+            }
+
+            string format = value[(start + "StringFormat=".Length)..^1].Split(',')[0].Trim('\'');
+            if (format.StartsWith("{}", StringComparison.Ordinal))
+            {
+                format = format[2..];
+            }
+            return Regex.Replace(format, @"\{(\d+):[^}]+\}", "{$1}", RegexOptions.CultureInvariant, RegexTimeout);
         }
 
         /// <summary>Extracts canonical commodity and ring labels from their embedded reference data.</summary>
@@ -246,10 +314,8 @@ namespace SrvSurvey.LocalizationTool
                 string? path in Directory
                     .EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
                     .Concat(
-                        CoreRoutePresentationSourceNames
-                            .Select(name =>
-                                Path.Combine(repositoryRoot, "src", "SrvSurvey.Core", "Routes", name + ".cs")
-                            )
+                        CorePresentationSources
+                            .Select(name => Path.Combine(repositoryRoot, "src", "SrvSurvey.Core", name + ".cs"))
                             .Where(File.Exists)
                     )
                     .Where(path => !IsBuildOutput(path))
@@ -382,7 +448,7 @@ namespace SrvSurvey.LocalizationTool
             text = Whitespace.Replace(value, " ").Trim();
             if (
                 text.Length < 2
-                || text.Length > 500
+                || Regex.IsMatch(text, @"^M[0-9., -]+[a-zA-Z][0-9., -]", RegexOptions.CultureInvariant, RegexTimeout)
                 || !text.Any(char.IsLetter)
                 || HexColor.IsMatch(text)
                 || FileOrUri.IsMatch(text)
@@ -400,7 +466,8 @@ namespace SrvSurvey.LocalizationTool
                     RegexTimeout
                 )
                 || string.Equals(text, "[Desktop Entry]", StringComparison.Ordinal)
-                || text[0] is '$' or '#'
+                || text[0] is '$'
+                || (text[0] == '#' && !text.Contains(' '))
                 || text.StartsWith(':')
                 || text.StartsWith('.')
                 || text.StartsWith("--", StringComparison.Ordinal)

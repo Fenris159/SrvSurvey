@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using SrvSurvey.Core.Colonization;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Runtime;
 using SrvSurvey.Desktop.ViewModels;
 
@@ -60,12 +61,16 @@ public sealed partial class ColonizationProjectPreviewWindow : Window
         IStorageFile? file = await StorageProvider.SaveFilePickerAsync(
             new FilePickerSaveOptions
             {
-                Title = "Export Raven build CSV",
+                Title = LocalizationCatalog.Translate("Export Raven build CSV"),
                 SuggestedFileName = fileName,
                 DefaultExtension = "csv",
                 FileTypeChoices =
                 [
-                    new FilePickerFileType("CSV table") { Patterns = ["*.csv"], MimeTypes = ["text/csv"] },
+                    new FilePickerFileType(LocalizationCatalog.Translate("CSV table"))
+                    {
+                        Patterns = ["*.csv"],
+                        MimeTypes = ["text/csv"],
+                    },
                 ],
             }
         );

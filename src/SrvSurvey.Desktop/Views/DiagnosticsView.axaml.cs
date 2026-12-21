@@ -3,6 +3,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using SrvSurvey.Core.Network;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Runtime;
 using SrvSurvey.Desktop.ViewModels;
 
@@ -127,11 +128,14 @@ public sealed partial class DiagnosticsView : UserControl
         IReadOnlyList<IStorageFile> files = await topLevel.StorageProvider.OpenFilePickerAsync(
             new FilePickerOpenOptions
             {
-                Title = "Choose Elite VisitedStarsCache.dat",
+                Title = LocalizationCatalog.Translate("Choose Elite VisitedStarsCache.dat"),
                 AllowMultiple = false,
                 FileTypeFilter =
                 [
-                    new FilePickerFileType("Elite visited-stars cache") { Patterns = ["VisitedStarsCache.dat"] },
+                    new FilePickerFileType(LocalizationCatalog.Translate("Elite visited-stars cache"))
+                    {
+                        Patterns = ["VisitedStarsCache.dat"],
+                    },
                 ],
             }
         );
@@ -157,12 +161,12 @@ public sealed partial class DiagnosticsView : UserControl
         IStorageFile? file = await topLevel.StorageProvider.SaveFilePickerAsync(
             new FilePickerSaveOptions
             {
-                Title = "Export diagnostic journal replay",
+                Title = LocalizationCatalog.Translate("Export diagnostic journal replay"),
                 SuggestedFileName = $"SrvSurvey-replay-{DateTime.UtcNow:yyyyMMdd-HHmmss}.srvreplay",
                 DefaultExtension = "srvreplay",
                 FileTypeChoices =
                 [
-                    new FilePickerFileType("SrvSurvey replay package")
+                    new FilePickerFileType(LocalizationCatalog.Translate("SrvSurvey replay package"))
                     {
                         Patterns = ["*.srvreplay"],
                         MimeTypes = ["application/zip"],

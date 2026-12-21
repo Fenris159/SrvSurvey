@@ -63,6 +63,7 @@ public static class LocalizationBehavior
         TranslationState state = States.GetValue(target, _ => new TranslationState());
         WatchObjectProperty(target, ToolTip.TipProperty, state);
         WatchStringProperty(target, AutomationProperties.NameProperty, state);
+        WatchStringProperty(target, AutomationProperties.HelpTextProperty, state);
 
         if (target is TextBlock textBlock)
         {
@@ -82,6 +83,12 @@ public static class LocalizationBehavior
         if (target is MenuItem menuItem)
         {
             WatchObjectProperty(menuItem, MenuItem.HeaderProperty, state);
+        }
+
+        if (target is ToggleSwitch toggle)
+        {
+            WatchObjectProperty(toggle, ToggleSwitch.OnContentProperty, state);
+            WatchObjectProperty(toggle, ToggleSwitch.OffContentProperty, state);
         }
 
         if (target is TextBox textBox)

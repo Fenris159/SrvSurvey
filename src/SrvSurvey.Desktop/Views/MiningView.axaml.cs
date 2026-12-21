@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using SrvSurvey.Core.Mining;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Views;
@@ -38,7 +39,7 @@ public sealed partial class MiningView : UserControl
                 IReadOnlyList<IStorageFile> files = await storage.OpenFilePickerAsync(
                     new FilePickerOpenOptions
                     {
-                        Title = "Import EliteMining or SrvSurvey session CSV",
+                        Title = LocalizationCatalog.Translate("Import EliteMining or SrvSurvey session CSV"),
                         AllowMultiple = false,
                     }
                 );
@@ -128,7 +129,7 @@ public sealed partial class MiningView : UserControl
                 IStorageFile? file = await storage.SaveFilePickerAsync(
                     new FilePickerSaveOptions
                     {
-                        Title = "Export mining report",
+                        Title = LocalizationCatalog.Translate("Export mining report"),
                         SuggestedFileName = "mining-report." + extension,
                         DefaultExtension = extension,
                     }
@@ -163,7 +164,7 @@ public sealed partial class MiningView : UserControl
                 IReadOnlyList<IStorageFile> files = await storage.OpenFilePickerAsync(
                     new FilePickerOpenOptions
                     {
-                        Title = "Attach session screenshots",
+                        Title = LocalizationCatalog.Translate("Attach session screenshots"),
                         AllowMultiple = true,
                         FileTypeFilter = [FilePickerFileTypes.ImageAll],
                     }
@@ -191,7 +192,7 @@ public sealed partial class MiningView : UserControl
                 IReadOnlyList<IStorageFile> files = await storage.OpenFilePickerAsync(
                     new FilePickerOpenOptions
                     {
-                        Title = "Import earlier journals for this commander",
+                        Title = LocalizationCatalog.Translate("Import earlier journals for this commander"),
                         AllowMultiple = true,
                     }
                 );
@@ -210,7 +211,7 @@ public sealed partial class MiningView : UserControl
                 IStorageFile? file = await storage.SaveFilePickerAsync(
                     new FilePickerSaveOptions
                     {
-                        Title = "Mining backup",
+                        Title = LocalizationCatalog.Translate("Mining backup"),
                         SuggestedFileName = "mining-backup.zip",
                         DefaultExtension = "zip",
                     }
@@ -235,7 +236,9 @@ public sealed partial class MiningView : UserControl
                 IReadOnlyList<IStorageFile> files = await storage.OpenFilePickerAsync(
                     new FilePickerOpenOptions
                     {
-                        Title = "Restore mining backup (ZIP or JSON; previous data retained)",
+                        Title = LocalizationCatalog.Translate(
+                            "Restore mining backup (ZIP or JSON; previous data retained)"
+                        ),
                         AllowMultiple = false,
                     }
                 );

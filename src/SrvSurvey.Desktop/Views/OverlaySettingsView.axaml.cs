@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Views;
@@ -147,11 +148,15 @@ public sealed partial class OverlaySettingsView : UserControl
         IStorageFile? file = await topLevel.StorageProvider.SaveFilePickerAsync(
             new FilePickerSaveOptions
             {
-                Title = "Export the settlement template catalog",
+                Title = LocalizationCatalog.Translate("Export the settlement template catalog"),
                 SuggestedFileName = "humanSiteTemplates.json",
                 FileTypeChoices =
                 [
-                    new FilePickerFileType("JSON catalog") { Patterns = ["*.json"], MimeTypes = ["application/json"] },
+                    new FilePickerFileType(LocalizationCatalog.Translate("JSON catalog"))
+                    {
+                        Patterns = ["*.json"],
+                        MimeTypes = ["application/json"],
+                    },
                 ],
             }
         );

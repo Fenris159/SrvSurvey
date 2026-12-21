@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:mining="using:SrvSurvey.Core.Mining" xmlns:journal="using:SrvSurvey.Core.Journal" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" xmlns:converters="using:Avalonia.Data.Converters" xmlns:presentation="using:SrvSurvey.Desktop.Presentation" Grid.IsSharedSizeScope="True" x:Class="SrvSurvey.Desktop.Views.MiningView" x:Name="MiningRoot" x:DataType="vm:MainWindowViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:mining="using:SrvSurvey.Core.Mining" xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:journal="using:SrvSurvey.Core.Journal" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" xmlns:converters="using:Avalonia.Data.Converters" xmlns:presentation="using:SrvSurvey.Desktop.Presentation" Grid.IsSharedSizeScope="True" x:Class="SrvSurvey.Desktop.Views.MiningView" x:Name="MiningRoot" x:DataType="vm:MainWindowViewModel">
   <UserControl.Styles>
     <Style Selector="TabItem.mining-workspace-tab">
       <Setter Property="Padding" Value="8,6"/>
@@ -206,7 +206,7 @@
                         <ListBox.ItemTemplate>
                           <DataTemplate x:DataType="journal:CargoItem">
                             <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="20"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Cargo0"/><ColumnDefinition Width="Auto" SharedSizeGroup="Cargo1"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="{Binding ., Converter={x:Static presentation:MiningItemNameConverter.Instance}}"/>
+                              <TextBlock localization:LocalizationBehavior.Enabled="False" Text="{Binding ., Converter={x:Static presentation:MiningItemNameConverter.Instance}}"/>
                               <TextBlock Grid.Column="1" Text="{Binding Count}" HorizontalAlignment="Stretch" TextAlignment="Right"/>
                             </Grid>
                           </DataTemplate>
