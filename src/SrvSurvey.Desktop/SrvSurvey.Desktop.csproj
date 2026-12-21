@@ -107,6 +107,12 @@
              CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(PegeRuntimeDirectory)' != ''">
+    <Content Include="$(PegeRuntimeDirectory)/pege.dll" Condition="'$(RuntimeIdentifier)' == 'win-x64'" Link="pege/pege.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(PegeRuntimeDirectory)/libpege.so" Condition="'$(RuntimeIdentifier)' == 'linux-x64'" Link="pege/libpege.so" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(PegeRuntimeDirectory)/PEGE-LICENSE;$(PegeRuntimeDirectory)/QuickJS-LICENSE" Link="pege/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)../../artifacts/openxr-layer/SrvSurveyOpenXrLayer.dll') and ('$(RuntimeIdentifier)' == 'win-x64' or ('$(RuntimeIdentifier)' == '' and '$(OS)' == 'Windows_NT'))">
     <Content Include="../../artifacts/openxr-layer/*"
              Link="OpenXR/%(Filename)%(Extension)"

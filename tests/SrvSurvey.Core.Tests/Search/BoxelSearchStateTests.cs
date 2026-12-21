@@ -215,7 +215,7 @@ public sealed class BoxelSearchStateTests
     }
 
     [Fact]
-    public void ActivateBuildsChildProgressAndRejectsMassCodeH()
+    public void ActivateBuildsChildProgress()
     {
         var state = new BoxelSearchState();
 
@@ -240,23 +240,86 @@ public sealed class BoxelSearchStateTests
         Assert.True(state.IsActive);
         Assert.Equal(73, state.TotalBoxelCount);
         Assert.Equal("Praea Euq RS-U d2-0", state.NextSystem);
+    }
 
-        Assert.False(
+    [Fact]
+    public void SectorSurveyResumesAtTheSelectedDepth()
+    {
+        var state = new BoxelSearchState();
+        var top = BoxelAddress.Parse("Dryio Flyuae AA-A h0");
+        Assert.True(
             state.TryActivate(
-                new BoxelSearchActivationRequest
-                {
-                    TopBoxel = BoxelAddress.Parse("Dryio Flyuae AA-A h0"),
-                    LowMassCode = 'h',
-                    StartedOn = DateTimeOffset.UtcNow,
-                    SkipAlreadyVisited = false,
-                    SkipKnownToSpansh = false,
-                    CompletionMode = BoxelCompletionMode.EnterSystem,
-                    AutoCopy = false,
-                },
-                out error
+                new BoxelSearchActivationRequest { TopBoxel = top, LowMassCode = 'h' },
+                out string? error
+            ),
+            error
+        );
+        var resumed = new BoxelSearchState(state.CreateSnapshot());
+        Assert.True(resumed.IsActive);
+        Assert.Equal(1, resumed.TotalBoxelCount);
+        Assert.Equal("Dryio Flyuae AA-A h0", resumed.NextSystem);
+        Assert.True(
+            state.TryActivate(new BoxelSearchActivationRequest { TopBoxel = top, LowMassCode = 'a' }, out error),
+            error
+        );
+        Assert.Equal(2396745, state.TotalBoxelCount);
+        Assert.True(state.TrySetCurrent(BoxelAddress.Parse("Dryio Flyuae AA-A a0"), out error), error);
+        Assert.Equal("Dryio Flyuae AA-A a0", new BoxelSearchState(state.CreateSnapshot()).NextSystem);
+    }
+
+    [Fact]
+    public void SparseSurveyUsesNamedTargetsAndSkipsReservedNumbers()
+    {
+        var state = new BoxelSearchState();
+        var top = BoxelAddress.Parse("Bleia Dryiae AA-A h0");
+        Assert.True(state.TryActivate(new BoxelSearchActivationRequest { TopBoxel = top, LowMassCode = 'h' }, out _));
+        state.ApplyPrediction(
+            new BoxelPrediction(
+                true,
+                [
+                    top with
+                    {
+                        PublicName = "Herschel 36",
+                        SystemAddress = 2522295,
+                    },
+                    top with
+                    {
+                        N2 = 1,
+                        PublicName = "Thor's Eye",
+                        SystemAddress = 10910903,
+                    },
+                    top with
+                    {
+                        N2 = 34,
+                        SystemAddress = 287734967,
+                    },
+                ]
             )
         );
-        Assert.Contains("Mass-code h", error);
+        Assert.Equal(3, state.CurrentCount);
+        Assert.Equal("Herschel 36", state.NextSystem);
+        Assert.True(state.TrySetSystemComplete("Herschel 36", true, out _));
+        Assert.Equal("Thor's Eye", state.NextSystem);
+        Assert.True(state.TrySetSystemComplete("Thor's Eye", true, out _));
+        Assert.Equal("Bleia Dryiae AA-A h34", state.NextSystem);
+        Assert.True(state.TrySetSystemDeferred("Bleia Dryiae AA-A h34", true, out _));
+        Assert.Null(state.NextSystem);
+        Assert.True(state.TrySetSystemComplete("Bleia Dryiae AA-A h34", true, out _));
+        Assert.True(state.CurrentSystemsComplete);
+    }
+
+    [Fact]
+    public void IncompletePredictionMergesObservationsWithoutCompletingUnknownTail()
+    {
+        BoxelSearchState state = CreateActiveState(BoxelCompletionMode.EnterSystem);
+        state.ApplyPrediction(new BoxelPrediction(false, [BoxelAddress.Parse("Praea Euq IL-P c5-2")]));
+        state.MergeSpanshSystems([Observation("Praea Euq IL-P c5-2"), Observation("Praea Euq IL-P c5-7")]);
+        Assert.Equal(2, state.CurrentCount);
+        Assert.Equal("Praea Euq IL-P c5-7", state.GetNextSystem(true));
+        Assert.True(state.TrySetSystemComplete("Praea Euq IL-P c5-2", true, out _));
+        Assert.True(state.TrySetSystemComplete("Praea Euq IL-P c5-7", true, out _));
+        Assert.False(state.CurrentSystemsComplete);
+        Assert.Null(state.NextSystem);
     }
 
     [Fact]

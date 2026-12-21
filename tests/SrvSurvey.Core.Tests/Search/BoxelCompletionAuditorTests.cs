@@ -10,6 +10,34 @@ public sealed class BoxelCompletionAuditorTests : IDisposable
     );
 
     [Fact]
+    public async Task AuditCountsSparseTargetsAndDoesNotCompleteAnUnvisitedPrediction()
+    {
+        var top = BoxelAddress.Parse("Bleia Dryiae AA-A h0");
+        var last = BoxelAddress.Parse("Bleia Dryiae AA-A h34");
+        var auditor = new BoxelCompletionAuditor(
+            new LegacySystemDataReader(temporaryDirectory),
+            new StubResolver(_ => [Observation(last, DateTimeOffset.UnixEpoch, true)]),
+            (_, _) => Task.FromResult<BoxelPrediction?>(new BoxelPrediction(true, [top, last]))
+        );
+        BoxelCompletionAuditResult result = await auditor.AuditAsync(
+            new BoxelCompletionAuditRequest(
+                "F123",
+                [top],
+                new HashSet<string>(StringComparer.Ordinal),
+                null,
+                DateTimeOffset.UnixEpoch.AddDays(1),
+                false,
+                true,
+                BoxelCompletionMode.EnterSystem,
+                []
+            )
+        );
+        BoxelCompletionAuditEntry entry = Assert.Single(result.Entries);
+        Assert.Equal(2, entry.SystemCount);
+        Assert.False(entry.IsComplete);
+    }
+
+    [Fact]
     public async Task AuditAppliesLegacySkipRulesAndSkipsCurrentAndEmptyBoxels()
     {
         var top = BoxelAddress.Parse("Praea Euq RS-U d2-0");

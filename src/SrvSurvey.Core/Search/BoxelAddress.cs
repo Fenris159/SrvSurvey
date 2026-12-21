@@ -320,6 +320,18 @@ public sealed partial record BoxelAddress(
         return (int)Math.Pow(2, massCode - MinimumMassCode) * 10;
     }
 
+    internal IEnumerable<BoxelAddress> EnumerateHierarchy(char lowMassCode)
+    {
+        yield return this;
+        if (MassCode > lowMassCode)
+        {
+            foreach (BoxelAddress descendant in Children.SelectMany(child => child.EnumerateHierarchy(lowMassCode)))
+            {
+                yield return descendant;
+            }
+        }
+    }
+
     public static int GetTotalChildCount(int massCodeDifference)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(massCodeDifference);

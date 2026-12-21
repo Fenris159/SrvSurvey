@@ -34,6 +34,13 @@ public sealed class EmptyBoxelStore : IBoxelEmptyStore
     {
         ArgumentNullException.ThrowIfNull(boxel);
         HashSet<string> emptyBoxels = await LoadAsync(boxel, cancellationToken).ConfigureAwait(false);
+        if (boxel.MassCode == BoxelAddress.MaximumMassCode)
+        {
+            foreach (BoxelAddress child in boxel.Children)
+            {
+                emptyBoxels.UnionWith(await LoadAsync(child, cancellationToken).ConfigureAwait(false));
+            }
+        }
         return emptyBoxels;
     }
 
@@ -97,9 +104,9 @@ public sealed class EmptyBoxelStore : IBoxelEmptyStore
     public string GetFilePath(BoxelAddress boxel)
     {
         ArgumentNullException.ThrowIfNull(boxel);
-        if (boxel.MassCode == BoxelAddress.MaximumMassCode)
+        if (boxel.MassCode == BoxelAddress.MaximumMassCode && boxel.Id != "AA-A h")
         {
-            throw new ArgumentException("Mass-code h boxels cannot be stored as empty.", nameof(boxel));
+            throw new ArgumentException("A mass-code h boxel must be the sector root.", nameof(boxel));
         }
 
         BoxelAddress group = boxel.WithSystemNumber(0);

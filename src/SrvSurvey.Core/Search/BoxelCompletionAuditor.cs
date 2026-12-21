@@ -7,9 +7,16 @@ public sealed class BoxelCompletionAuditor
     private readonly IBoxelLocalSystemReader localSystemReader;
     private readonly IBoxelSystemResolver systemResolver;
 
-    public BoxelCompletionAuditor(IBoxelLocalSystemReader localSystemReader, IBoxelSystemResolver systemResolver)
+    private readonly Func<BoxelAddress, CancellationToken, Task<BoxelPrediction?>>? predictAsync;
+
+    public BoxelCompletionAuditor(
+        IBoxelLocalSystemReader localSystemReader,
+        IBoxelSystemResolver systemResolver,
+        Func<BoxelAddress, CancellationToken, Task<BoxelPrediction?>>? predictAsync = null
+    )
     {
         this.localSystemReader = localSystemReader ?? throw new ArgumentNullException(nameof(localSystemReader));
+        this.predictAsync = predictAsync;
         this.systemResolver = systemResolver ?? throw new ArgumentNullException(nameof(systemResolver));
     }
 
@@ -107,6 +114,22 @@ public sealed class BoxelCompletionAuditor
             errors.Add($"Spansh audit failed for {boxel.Prefix}: {exception.Message}");
         }
 
+        if (
+            predictAsync is not null
+            && await predictAsync(boxel, cancellationToken).ConfigureAwait(false) is { } prediction
+        )
+        {
+            foreach (BoxelAddress target in prediction.Targets)
+            {
+                systems.TryAdd(target.GeneratedName, new AuditedSystem(target, false));
+            }
+            return new BoxelCompletionAuditEntry(
+                boxel,
+                systems.Count,
+                prediction.Complete && systems.Values.All(system => system.IsComplete),
+                false
+            );
+        }
         int systemCount = systems.Count == 0 ? 0 : systems.Values.Max(system => system.Boxel.N2) + 1;
         return new BoxelCompletionAuditEntry(
             boxel,
@@ -171,7 +194,7 @@ public sealed class BoxelCompletionAuditor
 
 public sealed record BoxelCompletionAuditRequest(
     string FrontierId,
-    IReadOnlyList<BoxelAddress> Boxels,
+    IReadOnlyCollection<BoxelAddress> Boxels,
     IReadOnlySet<string> EmptyPrefixes,
     string? ExcludedPrefix,
     DateTimeOffset StartedOn,
@@ -197,3 +220,12 @@ public sealed record BoxelCompletionAuditResult(
     int Processed,
     int Total
 );
+
+internal sealed class BoxelHierarchy(BoxelAddress top, char lowMassCode) : IReadOnlyCollection<BoxelAddress>
+{
+    public int Count => BoxelAddress.GetTotalChildCount(top.MassCode - lowMassCode);
+
+    public IEnumerator<BoxelAddress> GetEnumerator() => top.EnumerateHierarchy(lowMassCode).GetEnumerator();
+
+    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+}

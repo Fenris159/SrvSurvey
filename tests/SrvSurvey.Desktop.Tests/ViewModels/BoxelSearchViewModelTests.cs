@@ -17,6 +17,44 @@ public sealed class BoxelSearchViewModelTests : IAsyncLifetime
     );
 
     [Fact]
+    public async Task SectorSearchMergesPredictedAndReportedTargetsOnStartAndResume()
+    {
+        using var predictor = new PegeBoxelPredictor(new StubPegeRuntime());
+        var store = new SavedBoxelSearchStore(temporaryDirectory);
+        await using var session = new BoxelSearchSession(
+            new CommanderProfileStore(temporaryDirectory),
+            new LegacySystemDataReader(temporaryDirectory),
+            new EmptyBoxelStore(temporaryDirectory),
+            store,
+            new StubResolver([Observation("Bleia Dryiae AA-A h34", 287734967)]),
+            new BoxelSearchSessionServices { Predictor = predictor }
+        );
+        var viewModel = new BoxelSearchViewModel(session);
+        await viewModel.LoadProfileAsync("F123", "Drew", true, BoxelSearchSnapshot.Empty);
+        viewModel.TopBoxelText = "Bleia Dryiae AA-A h0";
+        viewModel.LowMassCode = "g";
+        await viewModel.ActivateAsync();
+        Assert.Contains("h", viewModel.MassCodes);
+        Assert.Equal("Herschel 36", viewModel.NextSystem);
+        Assert.Equal("34", viewModel.LastSystemAvailable);
+        Assert.Equal("0 of 2 systems complete", viewModel.SystemProgress);
+        Assert.Equal(["PREDICTED", "KNOWN"], viewModel.Systems.Select(row => row.Status));
+        await viewModel.Systems[0].CompleteAsync();
+        Assert.Equal("Bleia Dryiae AA-A h34", viewModel.NextSystem);
+        await viewModel.RefreshCurrentAsync();
+        Assert.Equal(2, viewModel.CurrentExpectedSystemCount);
+        Assert.Equal(SaveBoxelProgressResult.Saved, await viewModel.SaveProgressAsync("Sector"));
+        SavedBoxelSearchCatalogEntry saved = Assert.Single(await store.ListAsync("F123"));
+        await viewModel.DisableAsync();
+        await viewModel.ResumeSavedSearchAsync(saved.FileName);
+        Assert.Equal("1 of 2 systems complete", viewModel.SystemProgress);
+        Assert.Equal("Bleia Dryiae AA-A h34", viewModel.NextSystem);
+        await viewModel.ChildBoxels[0].NavigateAsync();
+        Assert.Empty(viewModel.Systems);
+        Assert.False(session.Current.Search.CurrentSystemsComplete);
+    }
+
+    [Fact]
     public async Task EmptyProfileLeavesAutoCopyUnselected()
     {
         BoxelSearchViewModel viewModel = CreateViewModel(
@@ -1930,6 +1968,16 @@ public sealed class BoxelSearchViewModelTests : IAsyncLifetime
                 }
             );
         }
+    }
+
+    private sealed class StubPegeRuntime : IPegeRuntime
+    {
+        public string Predict(long systemAddress, string generatedName) =>
+            systemAddress == 2522295
+                ? """{"Complete":true,"Systems":{"2522295":"Herschel 36","287734967":null}}"""
+                : """{"Complete":false,"Systems":{}}""";
+
+        public void Dispose() { }
     }
 
     internal sealed class StubResolver(IReadOnlyList<BoxelSystemObservation> systems) : IBoxelSystemResolver
