@@ -1,7 +1,9 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
+using SrvSurvey.Core.Colonization;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Mining;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.Presentation;
 
@@ -28,8 +30,19 @@ public sealed class MiningItemNameConverter : IValueConverter
         throw new NotSupportedException();
 
     /// <summary>Shares the exact visible label with cargo sorting while retaining raw journal identifiers.</summary>
-    public static string FormatCargoName(CargoItem cargo, CultureInfo culture) =>
-        DisplayName(string.IsNullOrWhiteSpace(cargo.LocalizedName) ? cargo.Name : cargo.LocalizedName, culture);
+    public static string FormatCargoName(CargoItem cargo, CultureInfo culture)
+    {
+        if (LocalizationCatalog.IsTranslationActive)
+        {
+            string source = ColonizationManifestCommodity.ForKey(cargo.Name).Name;
+            if (LocalizationCatalog.FindExactTranslation(source) is { } translated)
+            {
+                return translated;
+            }
+        }
+
+        return DisplayName(string.IsNullOrWhiteSpace(cargo.LocalizedName) ? cargo.Name : cargo.LocalizedName, culture);
+    }
 
     private static string DisplayName(string name, CultureInfo culture)
     {

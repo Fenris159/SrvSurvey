@@ -5654,11 +5654,11 @@
     },
     {
       "source": "Cargo: 72 / 128 t · Limpets: 34",
-      "translation": "Ladung: 72 / 128 t · Napfschnecken: 34"
+      "translation": "Ladung: 72 / 128 t · Drohnen: 34"
     },
     {
       "source": "Cargo: {0} / {1} t · Limpets: {2}",
-      "translation": "Fracht: {0} / {1} t · Napfschnecken: {2}"
+      "translation": "Fracht: {0} / {1} t · Drohnen: {2}"
     },
     {
       "source": "CargoDepot",
@@ -17310,7 +17310,7 @@
     },
     {
       "source": "Limpets",
-      "translation": "Napfschnecken"
+      "translation": "Drohnen"
     },
     {
       "source": "Link 1 carrier after creation.",
@@ -50628,11 +50628,11 @@
     },
     {
       "source": "Cargo: 72 / 128 t · Limpets: 34",
-      "translation": "Carga: 72 / 128 t · Lapas: 34"
+      "translation": "Carga: 72 / 128 t · Drones: 34"
     },
     {
       "source": "Cargo: {0} / {1} t · Limpets: {2}",
-      "translation": "Carga: {0} / {1} t · Lapas: {2}"
+      "translation": "Carga: {0} / {1} t · Drones: {2}"
     },
     {
       "source": "CargoDepot",
@@ -62284,7 +62284,7 @@
     },
     {
       "source": "Limpets",
-      "translation": "lapas"
+      "translation": "Drones"
     },
     {
       "source": "Link 1 carrier after creation.",
@@ -95602,11 +95602,11 @@
     },
     {
       "source": "Cargo: 72 / 128 t · Limpets: 34",
-      "translation": "Cargaison : 72 / 128 t · Patelles : 34"
+      "translation": "Cargaison : 72 / 128 t · Drones : 34"
     },
     {
       "source": "Cargo: {0} / {1} t · Limpets: {2}",
-      "translation": "Cargaison : {0} / {1} t · Patelles : {2}"
+      "translation": "Cargaison : {0} / {1} t · Drones : {2}"
     },
     {
       "source": "CargoDepot",
@@ -107258,7 +107258,7 @@
     },
     {
       "source": "Limpets",
-      "translation": "Patelles"
+      "translation": "Drones"
     },
     {
       "source": "Link 1 carrier after creation.",
@@ -140576,11 +140576,11 @@
     },
     {
       "source": "Cargo: 72 / 128 t · Limpets: 34",
-      "translation": "Carga: 72 / 128 t · Lapas: 34"
+      "translation": "Carga: 72 / 128 t · Drones: 34"
     },
     {
       "source": "Cargo: {0} / {1} t · Limpets: {2}",
-      "translation": "Carga: {0} / {1} · Lapas: {2}"
+      "translation": "Carga: {0} / {1} t · Drones: {2}"
     },
     {
       "source": "CargoDepot",
@@ -152232,7 +152232,7 @@
     },
     {
       "source": "Limpets",
-      "translation": "Lapas"
+      "translation": "Drones"
     },
     {
       "source": "Link 1 carrier after creation.",
@@ -185550,11 +185550,11 @@
     },
     {
       "source": "Cargo: 72 / 128 t · Limpets: 34",
-      "translation": "Груз: 72 / 128 т · Блюдечки: 34"
+      "translation": "Груз: 72 / 128 т · Дроны: 34"
     },
     {
       "source": "Cargo: {0} / {1} t · Limpets: {2}",
-      "translation": "Груз: {0} / {1} t · Блюдечки: {2}"
+      "translation": "Груз: {0} / {1} т · Дроны: {2}"
     },
     {
       "source": "CargoDepot",
@@ -197206,7 +197206,7 @@
     },
     {
       "source": "Limpets",
-      "translation": "Блюдечки"
+      "translation": "Дроны"
     },
     {
       "source": "Link 1 carrier after creation.",
@@ -230524,11 +230524,11 @@
     },
     {
       "source": "Cargo: 72 / 128 t · Limpets: 34",
-      "translation": "货物：72 / 128 吨 · 帽贝：34"
+      "translation": "货物：72 / 128 吨 · 无人机：34"
     },
     {
       "source": "Cargo: {0} / {1} t · Limpets: {2}",
-      "translation": "货物：{0} / {1} t·帽盖：{2}"
+      "translation": "货物：{0} / {1} 吨 · 无人机：{2}"
     },
     {
       "source": "CargoDepot",
@@ -242180,7 +242180,7 @@
     },
     {
       "source": "Limpets",
-      "translation": "帽贝"
+      "translation": "无人机"
     },
     {
       "source": "Link 1 carrier after creation.",
