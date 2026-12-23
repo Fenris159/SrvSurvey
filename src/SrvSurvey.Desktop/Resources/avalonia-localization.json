@@ -24333,6 +24333,10 @@
       "translation": "Raven Colonial konnte nicht geöffnet werden: {0}"
     },
     {
+      "source": "Raven Colonial could not verify Nexus membership. Try again.",
+      "translation": "Raven Colonial konnte die Nexus-Mitgliedschaft nicht bestätigen. Versuchen Sie es erneut."
+    },
+    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial Zugriff verweigert. Überprüfen Sie den Raven-API-Schlüssel und die Nexus-Mitgliedschaft dieses Kommandanten."
     },
@@ -24375,6 +24379,10 @@
     {
       "source": "Raven changed after review. Reload and review conflicting edits before publishing.",
       "translation": "Raven hat sich nach der Überprüfung geändert. Laden Sie widersprüchliche Änderungen erneut und überprüfen Sie sie vor der Veröffentlichung."
+    },
+    {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven hat die Anfrage zum Himmelskörperkatalog abgeschlossen, der Zugriff konnte jedoch nicht aktualisiert werden. Laden Sie das System neu."
     },
     {
       "source": "Raven did not identify a project for the current construction depot.",
@@ -67939,6 +67947,10 @@
       "translation": "Raven Colonial no se pudo abrir: {0}"
     },
     {
+      "source": "Raven Colonial could not verify Nexus membership. Try again.",
+      "translation": "Raven Colonial no pudo verificar tu pertenencia al Nexus. Vuelve a intentarlo."
+    },
+    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial acceso denegado. Verifique la clave API Raven de este comandante y la membresía Nexus."
     },
@@ -67981,6 +67993,10 @@
     {
       "source": "Raven changed after review. Reload and review conflicting edits before publishing.",
       "translation": "Raven cambió después de la revisión. Vuelva a cargar y revise las ediciones conflictivas antes de publicarlas."
+    },
+    {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven completó la solicitud del catálogo de cuerpos celestes, pero no se pudo actualizar el acceso. Vuelva a cargar el sistema."
     },
     {
       "source": "Raven did not identify a project for the current construction depot.",
@@ -111545,6 +111561,10 @@
       "translation": "Raven Colonial n'a pas pu être ouvert : {0}"
     },
     {
+      "source": "Raven Colonial could not verify Nexus membership. Try again.",
+      "translation": "Raven Colonial n'a pas pu vérifier votre appartenance au Nexus. Réessayez."
+    },
+    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial accès refusé. Vérifiez la clé API Raven et l'adhésion Nexus de ce commandant."
     },
@@ -111587,6 +111607,10 @@
     {
       "source": "Raven changed after review. Reload and review conflicting edits before publishing.",
       "translation": "Raven a changé après examen. Rechargez et examinez les modifications conflictuelles avant de les publier."
+    },
+    {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven a traité la demande de catalogue des corps célestes, mais l'accès n'a pas pu être actualisé. Rechargez le système."
     },
     {
       "source": "Raven did not identify a project for the current construction depot.",
@@ -155151,6 +155175,10 @@
       "translation": "Raven Colonial não pôde ser aberto: {0}"
     },
     {
+      "source": "Raven Colonial could not verify Nexus membership. Try again.",
+      "translation": "Raven Colonial não conseguiu verificar a associação ao Nexus. Tente novamente."
+    },
+    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial acesso negado. Verifique a chave Raven API deste comandante e a associação ao Nexus."
     },
@@ -155193,6 +155221,10 @@
     {
       "source": "Raven changed after review. Reload and review conflicting edits before publishing.",
       "translation": "Raven mudou após revisão. Recarregue e revise as edições conflitantes antes de publicar."
+    },
+    {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven concluiu a solicitação do catálogo de corpos celestes, mas o acesso não pôde ser atualizado. Recarregue o sistema."
     },
     {
       "source": "Raven did not identify a project for the current construction depot.",
@@ -198757,6 +198789,10 @@
       "translation": "Raven Colonial не удалось открыть: {0}"
     },
     {
+      "source": "Raven Colonial could not verify Nexus membership. Try again.",
+      "translation": "Raven Colonial не удалось подтвердить членство в Nexus. Попробуйте еще раз."
+    },
+    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial доступ запрещен. Проверьте ключ API Raven этого командира и его членство в Nexus."
     },
@@ -198799,6 +198835,10 @@
     {
       "source": "Raven changed after review. Reload and review conflicting edits before publishing.",
       "translation": "Ворон изменился после обзора. Перед публикацией перезагрузите и просмотрите конфликтующие изменения."
+    },
+    {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven выполнил запрос каталога небесных тел, но доступ не удалось обновить. Перезагрузите систему."
     },
     {
       "source": "Raven did not identify a project for the current construction depot.",
@@ -242363,6 +242403,10 @@
       "translation": "Raven Colonial 无法打开：{0}"
     },
     {
+      "source": "Raven Colonial could not verify Nexus membership. Try again.",
+      "translation": "Raven Colonial 无法验证 Nexus 成员资格。再试一次。"
+    },
+    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial 拒绝访问。检查该指挥官的 Raven API 密钥和 Nexus 会员资格。"
     },
@@ -242405,6 +242449,10 @@
     {
       "source": "Raven changed after review. Reload and review conflicting edits before publishing.",
       "translation": "乌鸦审核后改变了。在发布之前重新加载并检查冲突的编辑。"
+    },
+    {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven 已完成天体目录请求，但无法刷新访问权限。请重新加载星系。"
     },
     {
       "source": "Raven did not identify a project for the current construction depot.",
@@ -285969,6 +286017,10 @@
       "translation": "* RAVEN COLONIAL COULD NOT BE OPENED: {0} >>>!"
     },
     {
+      "source": "Raven Colonial could not verify Nexus membership. Try again.",
+      "translation": "* RAVEN COLONIAL COULD NOT VERIFY NEXUS MEMBERSHIP. TRY AGAIN. >>>!"
+    },
+    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "* RAVEN COLONIAL DENIED ACCESS. CHECK THIS COMMANDER'S RAVEN API KEY AND NEXUS MEMBERSHIP. >>>!"
     },
@@ -286011,6 +286063,10 @@
     {
       "source": "Raven changed after review. Reload and review conflicting edits before publishing.",
       "translation": "* RAVEN CHANGED AFTER REVIEW. RELOAD AND REVIEW CONFLICTING EDITS BEFORE PUBLISHING. >>>!"
+    },
+    {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "* RAVEN COMPLETED THE BODY CATALOG REQUEST, BUT ACCESS COULD NOT BE REFRESHED. RELOAD THE SYSTEM. >>>!"
     },
     {
       "source": "Raven did not identify a project for the current construction depot.",

@@ -48840,6 +48840,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.cs"
   },
   {
+    "Text": "Raven Colonial could not verify Nexus membership. Try again.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
+  },
+  {
     "Text": "Raven Colonial denied access. Check this commander\u0027s Raven API key and Nexus membership.",
     "IsFormat": false,
     "SourceKinds": [
@@ -48921,6 +48929,14 @@
   },
   {
     "Text": "Raven changed after review. Reload and review conflicting edits before publishing.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
+  },
+  {
+    "Text": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"

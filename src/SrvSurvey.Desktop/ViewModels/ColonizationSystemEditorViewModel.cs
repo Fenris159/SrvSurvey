@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Net;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Windows.Input;
@@ -15,6 +16,8 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
 {
     private const int MaximumBufferedJournalEvents = 2048;
     private int contextVersion;
+    private CancellationTokenSource? accessCancellation;
+    private CancellationToken AccessToken => (accessCancellation ??= new()).Token;
     private int sessionVersion;
     private IReadOnlyList<ColonizationSystemSite>? pendingEditedSites;
 
@@ -390,7 +393,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         );
         if (changed || context.RavenApiKey != updatedContext.RavenApiKey)
         {
-            contextVersion++;
+            InvalidateContext();
         }
         context = updatedContext;
         if (changed)
@@ -409,6 +412,14 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         OnPropertyChanged(nameof(SystemTitle));
         OnPropertyChanged(nameof(CanConfirmPublish));
         RaiseCommandStates();
+    }
+
+    private void InvalidateContext()
+    {
+        contextVersion++;
+        accessCancellation?.Cancel();
+        accessCancellation?.Dispose();
+        accessCancellation = null;
     }
 
     public void ReportLinkFailure(string message)
@@ -586,26 +597,25 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         StatusMessage = "Importing the system body catalog into Raven Colonial...";
         try
         {
-            await ReadBodyTargetAsync(system, CancellationToken.None);
+            ColonizationSystemRecord latest = await ReadBodyTargetAsync(system, CancellationToken.None);
             if (version != contextVersion)
             {
                 return;
             }
-            ColonizationSystemRecord imported = await client.ImportSystemBodiesAsync(
-                GetSystemIdentifier(),
-                CancellationToken.None
-            );
+            ColonizationSystemRecord imported = latest.Bodies is not null
+                ? latest
+                : await client.ImportSystemBodiesAsync(GetSystemIdentifier(), CancellationToken.None);
             if (version != contextVersion)
             {
                 return;
             }
+            IsBodyImportConfirmationPending = false;
             EditorAccess granted = await ResolveAccessAsync(imported);
             if (version != contextVersion)
             {
                 return;
             }
             ApplyLoadedSystem(imported, granted);
-            IsBodyImportConfirmationPending = false;
             StatusMessage = imported.Bodies is null
                 ? "Raven Colonial completed the request but returned no body catalog."
                 : $"Imported {imported.Bodies.Count:N0} system bodies. No site edits were published.";
@@ -614,6 +624,13 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         {
             if (version != contextVersion)
             {
+                return;
+            }
+            if (!IsBodyImportConfirmationPending)
+            {
+                ResetLoadedSystem();
+                StatusMessage =
+                    "Raven completed the body catalog request, but access could not be refreshed. Reload the system.";
                 return;
             }
             StatusMessage = "The body catalog was not imported: " + exception.Message;
@@ -1003,8 +1020,10 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
 
         var knownBodies = system?.Bodies?.Select(body => body.Number).ToHashSet();
         ColonizationSystemSite? invalidBody = sites.FirstOrDefault(site =>
-            site.BodyNumber < -1
-            || (site.BodyNumber >= 0 && knownBodies is { Count: > 0 } && !knownBodies.Contains(site.BodyNumber))
+            (
+                site.BodyNumber < -1
+                || (site.BodyNumber >= 0 && knownBodies is { Count: > 0 } && !knownBodies.Contains(site.BodyNumber))
+            ) && (access.Includes(site) || !baseline.Any(original => SitesEqual(site, original)))
         );
         if (invalidBody is not null)
         {
@@ -1201,7 +1220,8 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
     {
         ValidateLoadedSystem(record);
         string commander = context.CommanderName!.Trim();
-        if (await CanManageSystemAsync(record, commander, context.RavenApiKey, CancellationToken.None))
+        CancellationToken token = AccessToken;
+        if (await CanManageSystemAsync(record, commander, context.RavenApiKey, token))
         {
             return new EditorAccess(true, []);
         }
@@ -1213,7 +1233,8 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
                 .GroupBy(site => site.BuildId!)
         )
         {
-            ColonizationProject? project = await client.GetProjectAsync(sites.Key, CancellationToken.None);
+            token.ThrowIfCancellationRequested();
+            ColonizationProject? project = await client.GetProjectAsync(sites.Key, token);
             if (
                 project is { IsComplete: false }
                 && project.SystemAddress == record.SystemAddress
@@ -1245,19 +1266,32 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
             return false;
         }
 
-        foreach (ColonizationNexusSummary entry in await reader.GetCommanderNexusesAsync(commander, key, token))
+        try
         {
-            ColonizationNexus? nexus = await reader.GetNexusAsync(entry.Id, commander, key, token);
-            if (
-                nexus is not null
-                && nexus.Systems.Any(item => item.SystemAddress == record.SystemAddress)
-                && nexus
-                    .Commanders.Append(nexus.Owner)
-                    .Any(name => string.Equals(name?.Trim(), commander, StringComparison.OrdinalIgnoreCase))
-            )
+            foreach (ColonizationNexusSummary entry in await reader.GetCommanderNexusesAsync(commander, key, token))
             {
-                return true;
+                token.ThrowIfCancellationRequested();
+                ColonizationNexus? nexus = await reader.GetNexusAsync(entry.Id, commander, key, token);
+                if (
+                    nexus is not null
+                    && nexus.Systems.Any(item => item.SystemAddress == record.SystemAddress)
+                    && nexus
+                        .Commanders.Append(nexus.Owner)
+                        .Any(name => string.Equals(name?.Trim(), commander, StringComparison.OrdinalIgnoreCase))
+                )
+                {
+                    return true;
+                }
             }
+        }
+        catch (RavenColonialServiceException exception)
+            when (exception.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            return false;
+        }
+        catch (HttpRequestException exception)
+        {
+            throw new InvalidDataException("Raven Colonial could not verify Nexus membership. Try again.", exception);
         }
         return false;
     }
@@ -1330,7 +1364,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
 
     private static bool IsExpectedFailure(Exception exception)
     {
-        return exception is HttpRequestException or InvalidDataException or TaskCanceledException;
+        return exception is HttpRequestException or InvalidDataException or OperationCanceledException;
     }
 
     private static string? NormalizeOptional(string? value)
@@ -1375,18 +1409,17 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
             return false;
         }
 
-        return left.All(site =>
-            right.Any(candidate =>
-                string.Equals(site.Id, candidate.Id, StringComparison.Ordinal)
-                && string.Equals(site.Name, candidate.Name, StringComparison.Ordinal)
-                && site.BodyNumber == candidate.BodyNumber
-                && string.Equals(site.BuildType, candidate.BuildType, StringComparison.Ordinal)
-                && string.Equals(site.BuildId, candidate.BuildId, StringComparison.Ordinal)
-                && site.MarketId == candidate.MarketId
-                && site.Status == candidate.Status
-            )
-        );
+        return left.All(site => right.Any(candidate => SitesEqual(site, candidate)));
     }
+
+    private static bool SitesEqual(ColonizationSystemSite site, ColonizationSystemSite candidate) =>
+        string.Equals(site.Id, candidate.Id, StringComparison.Ordinal)
+        && string.Equals(site.Name, candidate.Name, StringComparison.Ordinal)
+        && site.BodyNumber == candidate.BodyNumber
+        && string.Equals(site.BuildType, candidate.BuildType, StringComparison.Ordinal)
+        && string.Equals(site.BuildId, candidate.BuildId, StringComparison.Ordinal)
+        && site.MarketId == candidate.MarketId
+        && site.Status == candidate.Status;
 }
 
 public sealed class ColonizationSystemSiteRowViewModel : INotifyPropertyChanged
