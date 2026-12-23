@@ -598,20 +598,20 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         try
         {
             ColonizationSystemRecord latest = await ReadBodyTargetAsync(system, CancellationToken.None);
-            if (version != contextVersion)
+            if (!CanApplyBodyImport(version))
             {
                 return;
             }
             ColonizationSystemRecord imported = latest.Bodies is not null
                 ? latest
                 : await client.ImportSystemBodiesAsync(GetSystemIdentifier(), CancellationToken.None);
-            if (version != contextVersion)
+            if (!CanApplyBodyImport(version))
             {
                 return;
             }
             IsBodyImportConfirmationPending = false;
             EditorAccess granted = await ResolveAccessAsync(imported);
-            if (version != contextVersion)
+            if (!CanApplyBodyImport(version))
             {
                 return;
             }
@@ -622,7 +622,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         }
         catch (Exception exception) when (IsExpectedFailure(exception))
         {
-            if (version != contextVersion)
+            if (!CanApplyBodyImport(version))
             {
                 return;
             }
@@ -640,6 +640,8 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
             IsBusy = false;
         }
     }
+
+    private bool CanApplyBodyImport(int version) => version == contextVersion && !HasLocalChanges;
 
     public void AddSite()
     {
@@ -1069,6 +1071,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
 
     private void MarkLocalChange(string message)
     {
+        IsBodyImportConfirmationPending = false;
         HasLocalChanges = true;
         ClearReview();
         StatusMessage = message + " Review and confirmation are required to publish.";
@@ -1271,7 +1274,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
             foreach (ColonizationNexusSummary entry in await reader.GetCommanderNexusesAsync(commander, key, token))
             {
                 token.ThrowIfCancellationRequested();
-                ColonizationNexus? nexus = await reader.GetNexusAsync(entry.Id, commander, key, token);
+                ColonizationNexus? nexus = await ReadAccessibleNexusAsync(reader, entry.Id, commander, key, token);
                 if (
                     nexus is not null
                     && nexus.Systems.Any(item => item.SystemAddress == record.SystemAddress)
@@ -1294,6 +1297,24 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
             throw new InvalidDataException("Raven Colonial could not verify Nexus membership. Try again.", exception);
         }
         return false;
+    }
+
+    private static async Task<ColonizationNexus?> ReadAccessibleNexusAsync(
+        IRavenColonialNexusReader reader,
+        string id,
+        string commander,
+        string key,
+        CancellationToken token
+    )
+    {
+        try
+        {
+            return await reader.GetNexusAsync(id, commander, key, token);
+        }
+        catch (RavenColonialServiceException exception) when (exception.StatusCode == HttpStatusCode.Forbidden)
+        {
+            return null;
+        }
     }
 
     private static void ValidateLoadedSystem(ColonizationSystemRecord loaded)
