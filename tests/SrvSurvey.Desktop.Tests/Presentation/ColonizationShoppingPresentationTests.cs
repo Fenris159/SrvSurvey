@@ -1165,6 +1165,7 @@ public sealed partial class ColonizationShoppingPresentationTests
                 block => block.Text == "Market age (days, 0 = any)"
             );
             Assert.True(ageLabel.IsEffectivelyVisible);
+            Assert.Equal(TextWrapping.Wrap, ageLabel.TextWrapping);
             TextBox ageBox = window.FindControl<TextBox>("ShoppingMaximumAge")!;
             TextBox arrivalBox = window.FindControl<TextBox>("ShoppingMaximumArrival")!;
             TextBlock error = window.FindControl<TextBlock>("ShoppingCriteriaValidationError")!;
@@ -1199,6 +1200,16 @@ public sealed partial class ColonizationShoppingPresentationTests
             SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
             Assert.True(model.ShowSearchCriteria);
             Assert.True(error.IsEffectivelyVisible);
+
+            model.RadiusText = "100";
+            arrivalBox.Text = "bad";
+            model.ShowSearchCriteria = false;
+            await model.SearchAsync();
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
+            Assert.True(model.ShowSearchCriteria);
+            Assert.True(error.IsEffectivelyVisible);
+            Assert.Contains("arrival distance", error.Text);
+            Assert.Single(search.Queries);
         }
         finally
         {

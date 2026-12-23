@@ -550,6 +550,13 @@ public sealed partial class ColonizationShoppingViewModel : WorkspaceObservable,
             return;
         }
         showBlankReferenceSystemError = false;
+        if (!TryParseMaximumArrival(MaximumArrivalText, out _))
+        {
+            ShowSearchCriteria = true;
+            Status = InvalidArrivalMessage;
+            NotifySearch();
+            return;
+        }
         IsBusy = true;
         ResetPlan();
         FilterResults();

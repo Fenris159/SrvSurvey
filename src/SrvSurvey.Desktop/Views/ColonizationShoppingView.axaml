@@ -180,7 +180,7 @@
             <ComboBox ItemsSource="{Binding PadOptions}" SelectedItem="{Binding MinimumPad, Mode=TwoWay}" HorizontalAlignment="Stretch" />
           </StackPanel>
           <StackPanel Spacing="2" Width="160" Margin="0,0,8,4">
-            <TextBlock FontSize="12" Text="Market age (days, 0 = any)" />
+            <TextBlock FontSize="12" Text="Market age (days, 0 = any)" TextWrapping="Wrap" />
             <TextBox x:Name="ShoppingMaximumAge" Text="{Binding MaximumAgeText, Mode=TwoWay}" IsEnabled="{Binding !IsBusy}"
                      ToolTip.Tip="Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0." />
           </StackPanel>

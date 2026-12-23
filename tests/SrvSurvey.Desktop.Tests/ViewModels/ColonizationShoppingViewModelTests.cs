@@ -301,6 +301,19 @@ public sealed class ColonizationShoppingViewModelTests
         model.MaximumAgeText = "3650";
         await model.SearchAsync();
         Assert.Equal(3650, search.LastQuery.MaximumAgeDays);
+
+        model.Results[0].ToggleWishListCommand.Execute(null);
+        Assert.NotEmpty(model.CaptureState().WishList);
+        int callsBeforeInvalidArrival = search.Calls;
+        model.MaximumArrivalText = "bad";
+        model.ShowSearchCriteria = false;
+        await model.SearchAsync();
+        Assert.Equal(callsBeforeInvalidArrival, search.Calls);
+        Assert.True(model.ShowSearchCriteria);
+        Assert.True(model.HasCriteriaValidationError);
+        Assert.Equal(model.CriteriaValidationError, model.Status);
+        Assert.Contains("arrival distance", model.Status);
+        Assert.NotEmpty(model.CaptureState().WishList);
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
