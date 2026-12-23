@@ -10953,8 +10953,8 @@
       "translation": "Betreten Sie ein System zum Durchsuchen biologischer Codex-Einträge."
     },
     {
-      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
-      "translation": "Geben Sie ein System, einen Radius von 1 bis 500 Ly und ein Marktalter von 1 bis 30 Tagen ein."
+      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
+      "translation": "Geben Sie ein System, einen Radius von 1 bis 500 Ly und ein Marktalter von 0 (beliebig) bis 3.650 Tage ein."
     },
     {
       "source": "Enter a system, optional body/ring and category; saving a new category makes it available to the category filter.",
@@ -10971,6 +10971,10 @@
     {
       "source": "Enter a valid generated system or boxel name.",
       "translation": "Geben Sie einen gültigen generierten System- oder Boxelnamen ein."
+    },
+    {
+      "source": "Enter an arrival distance of 0 (any) or greater in ls.",
+      "translation": "Geben Sie in ls eine Ankunftsentfernung von 0 (beliebig) oder größer ein."
     },
     {
       "source": "Enter at least 3 characters to search.",
@@ -17861,8 +17865,8 @@
       "translation": "Die Auswahlmöglichkeiten für die Marktsuche sind von der Auswahl „Anzeigen“ getrennt, die vom Shopping-Overlay und seiner Fokusaktion verwendet wird. Durch das Filtern der verfügbaren Projekte werden ausgewählte Einkaufsbedürfnisse nicht stillschweigend verworfen."
     },
     {
-      "source": "Market age (days)",
-      "translation": "Marktalter (Tage)"
+      "source": "Market age (days, 0 = any)",
+      "translation": "Marktalter (Tage, 0 = beliebig)"
     },
     {
       "source": "Market cargo",
@@ -18075,6 +18079,10 @@
     {
       "source": "Maximum distance to arrival (LS)",
       "translation": "Maximale Entfernung bis zur Ankunft (LS)"
+    },
+    {
+      "source": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+      "translation": "Maximales Marktalter in Tagen (0 = jedes Alter, bis zu 3.650). Märkte, die älter als 7 Tage sind, werden als „Veraltet“ markiert, wenn sie auf 0 gesetzt sind."
     },
     {
       "source": "Maximum minerals shown",
@@ -54619,8 +54627,8 @@
       "translation": "Ingrese a un sistema para explorar entradas del Codex biológico."
     },
     {
-      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
-      "translation": "Ingrese un sistema, un radio de 1 a 500 ly y una antigüedad de mercado de 1 a 30 días."
+      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
+      "translation": "Ingrese un sistema, un radio de 1 a 500 años y una edad de mercado de 0 (cualquiera) a 3650 días."
     },
     {
       "source": "Enter a system, optional body/ring and category; saving a new category makes it available to the category filter.",
@@ -54637,6 +54645,10 @@
     {
       "source": "Enter a valid generated system or boxel name.",
       "translation": "Ingrese un sistema generado válido o un nombre de caja."
+    },
+    {
+      "source": "Enter an arrival distance of 0 (any) or greater in ls.",
+      "translation": "Introduzca una distancia de llegada de 0 (cualquiera) o mayor en ls."
     },
     {
       "source": "Enter at least 3 characters to search.",
@@ -61527,8 +61539,8 @@
       "translation": "Las selecciones de Búsqueda de mercado son independientes de la selección Mostrar utilizada por la superposición de compras y su acción de Enfoque. Filtrar los proyectos disponibles no descarta silenciosamente las necesidades de compra seleccionadas."
     },
     {
-      "source": "Market age (days)",
-      "translation": "Edad del mercado (días)"
+      "source": "Market age (days, 0 = any)",
+      "translation": "Edad del mercado (días, 0 = cualquiera)"
     },
     {
       "source": "Market cargo",
@@ -61741,6 +61753,10 @@
     {
       "source": "Maximum distance to arrival (LS)",
       "translation": "Distancia máxima hasta la llegada (LS)"
+    },
+    {
+      "source": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+      "translation": "Edad máxima de mercado en días (0 = cualquier edad, hasta 3.650). Los mercados con más de 7 días se marcan como obsoletos cuando se establecen en 0."
     },
     {
       "source": "Maximum minerals shown",
@@ -98285,8 +98301,8 @@
       "translation": "Entrez dans un système pour parcourir les entrées du Codex biologique."
     },
     {
-      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
-      "translation": "Entrez un système, un rayon de 1 à 500 ly et un âge de marché de 1 à 30 jours."
+      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
+      "translation": "Entrez un système, un rayon de 1 à 500 ly et un âge de marché de 0 (n'importe lequel) à 3 650 jours."
     },
     {
       "source": "Enter a system, optional body/ring and category; saving a new category makes it available to the category filter.",
@@ -98303,6 +98319,10 @@
     {
       "source": "Enter a valid generated system or boxel name.",
       "translation": "Entrez un nom de système ou de boxel généré valide."
+    },
+    {
+      "source": "Enter an arrival distance of 0 (any) or greater in ls.",
+      "translation": "Entrez une distance d'arrivée de 0 (n'importe laquelle) ou supérieure en ls."
     },
     {
       "source": "Enter at least 3 characters to search.",
@@ -105193,8 +105213,8 @@
       "translation": "Les sélections de recherche de marché sont distinctes de la sélection Afficher utilisée par la superposition d'achats et son action Focus. Le filtrage des projets disponibles n'écarte pas silencieusement les besoins d'achat sélectionnés."
     },
     {
-      "source": "Market age (days)",
-      "translation": "Âge du marché (jours)"
+      "source": "Market age (days, 0 = any)",
+      "translation": "Âge du marché (jours, 0 = n'importe lequel)"
     },
     {
       "source": "Market cargo",
@@ -105407,6 +105427,10 @@
     {
       "source": "Maximum distance to arrival (LS)",
       "translation": "Distance maximale jusqu'à l'arrivée (LS)"
+    },
+    {
+      "source": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+      "translation": "Âge maximum du marché en jours (0 = tout âge, jusqu'à 3 650). Les marchés datant de plus de 7 jours sont marqués comme obsolètes lorsqu'ils sont définis sur 0."
     },
     {
       "source": "Maximum minerals shown",
@@ -141951,8 +141975,8 @@
       "translation": "Entre em um sistema para navegar pelas entradas biológicas do Codex."
     },
     {
-      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
-      "translation": "Insira um sistema, um raio de 1 a 500 anos e uma idade de mercado de 1 a 30 dias."
+      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
+      "translation": "Insira um sistema, um raio de 1 a 500 anos e uma idade de mercado de 0 (qualquer) a 3.650 dias."
     },
     {
       "source": "Enter a system, optional body/ring and category; saving a new category makes it available to the category filter.",
@@ -141969,6 +141993,10 @@
     {
       "source": "Enter a valid generated system or boxel name.",
       "translation": "Insira um sistema gerado válido ou nome de boxel."
+    },
+    {
+      "source": "Enter an arrival distance of 0 (any) or greater in ls.",
+      "translation": "Insira uma distância de chegada de 0 (qualquer) ou maior em ls."
     },
     {
       "source": "Enter at least 3 characters to search.",
@@ -148859,8 +148887,8 @@
       "translation": "As seleções de Pesquisa de Mercado são separadas da seleção Mostrar usada pela sobreposição de compras e sua ação Foco. Filtrar os projetos disponíveis não descarta silenciosamente as necessidades de compras selecionadas."
     },
     {
-      "source": "Market age (days)",
-      "translation": "Idade do mercado (dias)"
+      "source": "Market age (days, 0 = any)",
+      "translation": "Idade do mercado (dias, 0 = qualquer)"
     },
     {
       "source": "Market cargo",
@@ -149073,6 +149101,10 @@
     {
       "source": "Maximum distance to arrival (LS)",
       "translation": "Distância máxima até a chegada (LS)"
+    },
+    {
+      "source": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+      "translation": "Idade máxima do mercado em dias (0 = qualquer idade, até 3.650). Os mercados com mais de 7 dias são marcados como Desatualizados quando definidos como 0."
     },
     {
       "source": "Maximum minerals shown",
@@ -185617,8 +185649,8 @@
       "translation": "Войдите в систему, чтобы просмотреть биологические записи Кодекса."
     },
     {
-      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
-      "translation": "Введите систему, радиус от 1 до 500 св. лет и возраст рынка от 1 до 30 дней."
+      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
+      "translation": "Введите систему, радиус от 1 до 500 св. лет и возраст рынка от 0 (любой) до 3650 дней."
     },
     {
       "source": "Enter a system, optional body/ring and category; saving a new category makes it available to the category filter.",
@@ -185635,6 +185667,10 @@
     {
       "source": "Enter a valid generated system or boxel name.",
       "translation": "Введите допустимое сгенерированное имя системы или бокса."
+    },
+    {
+      "source": "Enter an arrival distance of 0 (any) or greater in ls.",
+      "translation": "Введите расстояние прибытия 0 (любое) или больше в ls."
     },
     {
       "source": "Enter at least 3 characters to search.",
@@ -192525,8 +192561,8 @@
       "translation": "Выбор «Поиск рынка» отделен от выбора «Показать», используемого наложением покупок и его действием «Фокус». Фильтрация доступных проектов не отменяет автоматически выбранные потребности в покупках."
     },
     {
-      "source": "Market age (days)",
-      "translation": "Возраст рынка (дни)"
+      "source": "Market age (days, 0 = any)",
+      "translation": "Возраст рынка (дни, 0 = любой)"
     },
     {
       "source": "Market cargo",
@@ -192739,6 +192775,10 @@
     {
       "source": "Maximum distance to arrival (LS)",
       "translation": "Максимальное расстояние до прибытия (LS)"
+    },
+    {
+      "source": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+      "translation": "Максимальный возраст рынка в днях (0 = любой возраст, до 3650). Рынки старше 7 дней помечаются как устаревшие, если установлено значение 0."
     },
     {
       "source": "Maximum minerals shown",
@@ -229283,8 +229323,8 @@
       "translation": "进入系统浏览生物法典条目。"
     },
     {
-      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
-      "translation": "输入一个系统，半径从 1 到 500 ly，市场年龄从 1 到 30 天。"
+      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
+      "translation": "输入一个系统，半径从 1 到 500 ly，市场年龄从 0（任意）到 3,650 天。"
     },
     {
       "source": "Enter a system, optional body/ring and category; saving a new category makes it available to the category filter.",
@@ -229301,6 +229341,10 @@
     {
       "source": "Enter a valid generated system or boxel name.",
       "translation": "输入有效的生成系统或 boxel 名称。"
+    },
+    {
+      "source": "Enter an arrival distance of 0 (any) or greater in ls.",
+      "translation": "在 ls 中输入 0（任意）或更大的到达距离。"
     },
     {
       "source": "Enter at least 3 characters to search.",
@@ -236191,8 +236235,8 @@
       "translation": "市场搜索选择与购物叠加层及其焦点操作使用的显示选择是分开的。过滤可用项目并不会默默地丢弃选定的购物需求。"
     },
     {
-      "source": "Market age (days)",
-      "translation": "上市年龄（天）"
+      "source": "Market age (days, 0 = any)",
+      "translation": "市场年龄（天，0 = 任意）"
     },
     {
       "source": "Market cargo",
@@ -236405,6 +236449,10 @@
     {
       "source": "Maximum distance to arrival (LS)",
       "translation": "最大到达距离 (LS)"
+    },
+    {
+      "source": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+      "translation": "最大市场年龄（以天为单位）（0 = 任何年龄，最多 3,650）。当设置为 0 时，超过 7 天的市场将被标记为“过时”。"
     },
     {
       "source": "Maximum minerals shown",
@@ -272949,8 +272997,8 @@
       "translation": "* ENTER A SYSTEM TO BROWSE BIOLOGICAL CODEX ENTRIES. >>>!"
     },
     {
-      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
-      "translation": "* ENTER A SYSTEM, A RADIUS FROM 1 TO 500 LY, AND A MARKET AGE FROM 1 TO 30 DAYS. >>>!"
+      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
+      "translation": "* ENTER A SYSTEM, A RADIUS FROM 1 TO 500 LY, AND A MARKET AGE FROM 0 (ANY) TO 3,650 DAYS. >>>!"
     },
     {
       "source": "Enter a system, optional body/ring and category; saving a new category makes it available to the category filter.",
@@ -272967,6 +273015,10 @@
     {
       "source": "Enter a valid generated system or boxel name.",
       "translation": "* ENTER A VALID GENERATED SYSTEM OR BOXEL NAME. >>>!"
+    },
+    {
+      "source": "Enter an arrival distance of 0 (any) or greater in ls.",
+      "translation": "* ENTER AN ARRIVAL DISTANCE OF 0 (ANY) OR GREATER IN LS. >>>!"
     },
     {
       "source": "Enter at least 3 characters to search.",
@@ -279857,8 +279909,8 @@
       "translation": "* MARKET SEARCH SELECTIONS ARE SEPARATE FROM THE SHOW SELECTION USED BY THE SHOPPING OVERLAY AND ITS FOCUS ACTION. FILTERING THE AVAILABLE PROJECTS DOES NOT SILENTLY DISCARD SELECTED SHOPPING NEEDS. >>>!"
     },
     {
-      "source": "Market age (days)",
-      "translation": "* MARKET AGE (DAYS) >>>!"
+      "source": "Market age (days, 0 = any)",
+      "translation": "* MARKET AGE (DAYS, 0 = ANY) >>>!"
     },
     {
       "source": "Market cargo",
@@ -280071,6 +280123,10 @@
     {
       "source": "Maximum distance to arrival (LS)",
       "translation": "* MAXIMUM DISTANCE TO ARRIVAL (LS) >>>!"
+    },
+    {
+      "source": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+      "translation": "* MAXIMUM MARKET AGE IN DAYS (0 = ANY AGE, UP TO 3,650). MARKETS OLDER THAN 7 DAYS ARE MARKED OUTDATED WHEN SET TO 0. >>>!"
     },
     {
       "source": "Maximum minerals shown",

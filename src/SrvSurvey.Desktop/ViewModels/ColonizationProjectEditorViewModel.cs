@@ -11,6 +11,7 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
     private readonly ColonizationProjectFactory projectFactory;
     private readonly ColonizationProjectPublisher projectPublisher;
     private readonly Func<ColonizationProject, IReadOnlyList<ColonizationFleetCarrier>, Task> onCreated;
+    private readonly Lock contextLock = new();
     private int contextVersion;
     private int publicationVersion;
     private readonly WorkspaceAsyncCommand prepareCommand;
@@ -107,17 +108,18 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
 
     public IReadOnlyList<ColonizationBuildLocation> Locations { get; }
 
-    public bool CanPrepare =>
-        !IsBusy
-        && context.IsExternalDataEnabled
-        && !string.IsNullOrWhiteSpace(context.CommanderName)
-        && !string.IsNullOrWhiteSpace(context.SystemName)
-        && context.StarPosition.Count == 3
-        && context.Dock is { IsConstructionSite: true }
-        && context.Depot is { IsComplete: false, IsFailed: false }
-        && context.Dock.MarketId == context.Depot.MarketId
-        && string.Equals(context.SystemName, context.Dock.SystemName, StringComparison.OrdinalIgnoreCase)
-        && context.Depot.Resources.Count > 0;
+    public bool CanPrepare => !IsBusy && CanPrepareContext(context);
+
+    private static bool CanPrepareContext(ColonizationProjectEditorContext value) =>
+        value.IsExternalDataEnabled
+        && !string.IsNullOrWhiteSpace(value.CommanderName)
+        && !string.IsNullOrWhiteSpace(value.SystemName)
+        && value.StarPosition.Count == 3
+        && value.Dock is { IsConstructionSite: true }
+        && value.Depot is { IsComplete: false, IsFailed: false }
+        && value.Dock.MarketId == value.Depot.MarketId
+        && string.Equals(value.SystemName, value.Dock.SystemName, StringComparison.OrdinalIgnoreCase)
+        && value.Depot.Resources.Count > 0;
 
     public bool IsPrepared
     {
@@ -413,14 +415,33 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
     public void UpdateContext(ColonizationProjectEditorContext updatedContext)
     {
         ArgumentNullException.ThrowIfNull(updatedContext);
-        string oldIdentity = GetContextIdentity(context);
-        int? previousBodyId = context.CurrentBodyId;
-        string? previousBodyName = context.CurrentBodyName;
-        bool identityChanged = oldIdentity != GetContextIdentity(updatedContext);
-        bool ownerChanged =
-            context.IsExternalDataEnabled != updatedContext.IsExternalDataEnabled
-            || !string.Equals(context.CommanderName, updatedContext.CommanderName, StringComparison.OrdinalIgnoreCase)
-            || context.RavenApiKey != updatedContext.RavenApiKey;
+        int? previousBodyId;
+        string? previousBodyName;
+        bool identityChanged;
+        bool ownerChanged;
+        bool nexusAccessInvalidated;
+        lock (contextLock)
+        {
+            string oldIdentity = GetContextIdentity(context);
+            previousBodyId = context.CurrentBodyId;
+            previousBodyName = context.CurrentBodyName;
+            identityChanged = oldIdentity != GetContextIdentity(updatedContext);
+            ownerChanged =
+                context.IsExternalDataEnabled != updatedContext.IsExternalDataEnabled
+                || !string.Equals(
+                    context.CommanderName,
+                    updatedContext.CommanderName,
+                    StringComparison.OrdinalIgnoreCase
+                )
+                || context.RavenApiKey != updatedContext.RavenApiKey;
+            bool apiKeyChanged = context.RavenApiKey != updatedContext.RavenApiKey;
+            nexusAccessInvalidated = apiKeyChanged && isNexusMember && !isSystemArchitect;
+            if (identityChanged || apiKeyChanged)
+            {
+                InvalidatePreparationLocked();
+            }
+            context = updatedContext;
+        }
         if (ownerChanged)
         {
             publicationVersion++;
@@ -429,14 +450,6 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
             OnPropertyChanged(nameof(CreatedProjectSummary));
             OnPropertyChanged(nameof(CreatedProjectId));
         }
-        bool apiKeyChanged = context.RavenApiKey != updatedContext.RavenApiKey;
-        bool nexusAccessInvalidated = apiKeyChanged && isNexusMember && !isSystemArchitect;
-        if (identityChanged || apiKeyChanged)
-        {
-            contextVersion++;
-            prepareCancellation?.Cancel();
-        }
-        context = updatedContext;
         if (identityChanged || nexusAccessInvalidated)
         {
             ResetCarrierLinkSelection();
@@ -491,12 +504,6 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
         try
         {
             await Task.Yield();
-            if (!CanPrepare)
-            {
-                StatusMessage = GetUnavailableReason(context);
-                return;
-            }
-
             await LoadPreparedContextAsync();
         }
         finally
@@ -508,24 +515,25 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
     /// <summary>Prepares project choices from a captured context and discards obsolete asynchronous results.</summary>
     private async Task LoadPreparedContextAsync()
     {
-        int version = contextVersion;
-        ColonizationProjectEditorContext preparedContext = context;
+        using var cancellation = new CancellationTokenSource();
+        if (!TryBeginPreparation(cancellation, out int version, out ColonizationProjectEditorContext preparedContext))
+        {
+            StatusMessage = GetUnavailableReason(preparedContext);
+            return;
+        }
+        ColonizationDockingSnapshot dock = preparedContext.Dock!;
+        string systemName = preparedContext.SystemName!;
         IsBusy = true;
         StatusMessage = "Loading planned sites and architect from Raven Colonial...";
-        using var cancellation = new CancellationTokenSource();
-        prepareCancellation = cancellation;
         try
         {
             Task<IReadOnlyList<ColonizationSystemSite>> sitesTask = client.GetSystemSitesAsync(
-                preparedContext.SystemName!,
+                systemName,
                 cancellation.Token
             );
-            Task<string?> architectTask = client.GetSystemArchitectAsync(
-                preparedContext.SystemName!,
-                cancellation.Token
-            );
+            Task<string?> architectTask = client.GetSystemArchitectAsync(systemName, cancellation.Token);
             await Task.WhenAll(sitesTask, architectTask);
-            if (version != contextVersion)
+            if (!IsVersionCurrent(version))
             {
                 return;
             }
@@ -536,8 +544,13 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
             );
             (bool nexusMatch, bool nexusCheckFailed) = architectMatch
                 ? (false, false)
-                : await TryCheckNexusMembershipAsync(preparedContext, cancellation.Token);
-            if (version != contextVersion)
+                : await TryCheckNexusMembershipAsync(
+                    dock.SystemAddress,
+                    preparedContext.CommanderName,
+                    preparedContext.RavenApiKey,
+                    cancellation.Token
+                );
+            if (!IsVersionCurrent(version))
             {
                 return;
             }
@@ -555,15 +568,15 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
             OnPropertyChanged(nameof(SelectedSystemSite));
             OnPropertyChanged(nameof(IsPlannedSiteSelected));
             OnPropertyChanged(nameof(IsBuildSelectionEnabled));
-            ProjectName = context.Dock!.DefaultProjectName;
+            ProjectName = dock.DefaultProjectName;
             bool fromRaven = !string.IsNullOrWhiteSpace(architect);
-            ArchitectName = fromRaven ? architect!.Trim() : context.CommanderName ?? string.Empty;
+            ArchitectName = fromRaven ? architect!.Trim() : preparedContext.CommanderName ?? string.Empty;
             SetArchitectFromRaven(fromRaven);
             Notes = string.Empty;
             bodyNumberFollowsContext = true;
             bodyNameFollowsContext = true;
             ApplyAutomaticBody(null);
-            selectedLocation = context.Dock.StationName.StartsWith(
+            selectedLocation = dock.StationName.StartsWith(
                 ColonizationDockingSnapshot.PlanetaryConstructionSite,
                 StringComparison.OrdinalIgnoreCase
             )
@@ -594,24 +607,67 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
         catch (Exception exception)
             when (exception is HttpRequestException or InvalidDataException or OperationCanceledException)
         {
-            if (version == contextVersion)
+            if (IsVersionCurrent(version))
             {
                 StatusMessage = "The new-project context could not be loaded: " + exception.Message;
             }
         }
         finally
         {
-            if (ReferenceEquals(prepareCancellation, cancellation))
-            {
-                prepareCancellation = null;
-            }
-
+            ReleasePreparationCancellation(cancellation);
             IsBusy = false;
         }
     }
 
+    private bool TryBeginPreparation(
+        CancellationTokenSource cancellation,
+        out int version,
+        out ColonizationProjectEditorContext preparedContext
+    )
+    {
+        lock (contextLock)
+        {
+            preparedContext = context;
+            version = contextVersion;
+            if (!CanPrepareContext(preparedContext))
+            {
+                return false;
+            }
+            prepareCancellation = cancellation;
+            return true;
+        }
+    }
+
+    private void ReleasePreparationCancellation(CancellationTokenSource cancellation)
+    {
+        lock (contextLock)
+        {
+            if (ReferenceEquals(prepareCancellation, cancellation))
+            {
+                prepareCancellation = null;
+            }
+        }
+    }
+
+    private void InvalidatePreparationLocked()
+    {
+        contextVersion++;
+        prepareCancellation?.Cancel();
+        prepareCancellation = null;
+    }
+
+    private bool IsVersionCurrent(int version)
+    {
+        lock (contextLock)
+        {
+            return version == contextVersion;
+        }
+    }
+
     private async Task<(bool IsMember, bool Failed)> TryCheckNexusMembershipAsync(
-        ColonizationProjectEditorContext preparedContext,
+        long systemAddress,
+        string? commanderName,
+        string? ravenApiKey,
         CancellationToken cancellationToken
     )
     {
@@ -619,9 +675,9 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
         {
             bool isMember = await ColonizationSiteVisibility.IsCommanderNexusMemberAsync(
                 client,
-                preparedContext.Dock!.SystemAddress,
-                preparedContext.CommanderName,
-                preparedContext.RavenApiKey,
+                systemAddress,
+                commanderName,
+                ravenApiKey,
                 cancellationToken
             );
             return (isMember, false);
@@ -949,8 +1005,10 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
 
     private void CancelPreparation()
     {
-        contextVersion++;
-        prepareCancellation?.Cancel();
+        lock (contextLock)
+        {
+            InvalidatePreparationLocked();
+        }
         ClearConfirmation();
         IsPrepared = false;
         selectedSystemSite = null;

@@ -1129,6 +1129,94 @@ public sealed partial class ColonizationShoppingPresentationTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task MarketAgeZeroIsAllowedAndInvalidCriteriaDisplayInlineAboveResults()
+    {
+        var search = new ColonizationLocalMarketTests.LocalSearch(
+            (_, _) =>
+                Task.FromResult(
+                    new ColonizationMarketSearchResult(
+                        [
+                            ColonizationLocalMarketTests.Quote(1, "steel", 100) with
+                            {
+                                System = "Sifi YP-I b9-2",
+                                Station = "Nightingale Gateway",
+                                Distance = 16.5,
+                                UpdatedAt = DateTimeOffset.UtcNow.AddDays(-20),
+                            },
+                        ],
+                        []
+                    )
+                )
+        );
+        using var model = new ColonizationShoppingViewModel(
+            ColonizationLocalMarketTests.Projects(),
+            () => "Sol",
+            search
+        );
+        var window = new ColonizationShoppingTestWindow(model) { Width = 1180 };
+        ApplySupplyTheme(window, RavenThemeCatalog.Get("monochrome-dark"));
+        try
+        {
+            window.Show();
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
+            TextBlock ageLabel = Assert.Single(
+                window.GetVisualDescendants().OfType<TextBlock>(),
+                block => block.Text == "Market age (days, 0 = any)"
+            );
+            Assert.True(ageLabel.IsEffectivelyVisible);
+            Assert.Equal(TextWrapping.Wrap, ageLabel.TextWrapping);
+            TextBox ageBox = window.FindControl<TextBox>("ShoppingMaximumAge")!;
+            TextBox arrivalBox = window.FindControl<TextBox>("ShoppingMaximumArrival")!;
+            TextBlock error = window.FindControl<TextBlock>("ShoppingCriteriaValidationError")!;
+            Assert.False(error.IsEffectivelyVisible);
+
+            ageBox.Text = "-1";
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
+            Assert.True(error.IsEffectivelyVisible);
+            Assert.Contains("0 (any)", error.Text);
+
+            ageBox.Text = "0";
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
+            Assert.False(error.IsEffectivelyVisible);
+
+            arrivalBox.Text = "bad";
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
+            Assert.True(error.IsEffectivelyVisible);
+            Assert.Contains("arrival distance", error.Text);
+
+            arrivalBox.Text = "0";
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
+            Assert.False(error.IsEffectivelyVisible);
+
+            await model.SearchAsync();
+            Assert.Equal(0, Assert.Single(search.Queries).MaximumAgeDays);
+            Assert.Equal("Nightingale Gateway", Assert.Single(model.Results).Station);
+            Assert.True(Assert.Single(model.Results).IsOutdated);
+
+            model.RadiusText = "0";
+            model.ShowSearchCriteria = false;
+            await model.SearchAsync();
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
+            Assert.True(model.ShowSearchCriteria);
+            Assert.True(error.IsEffectivelyVisible);
+
+            model.RadiusText = "100";
+            arrivalBox.Text = "bad";
+            model.ShowSearchCriteria = false;
+            await model.SearchAsync();
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
+            Assert.True(model.ShowSearchCriteria);
+            Assert.True(error.IsEffectivelyVisible);
+            Assert.Contains("arrival distance", error.Text);
+            Assert.Single(search.Queries);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData("blue-light")]
     [InlineData("blue-dark")]
