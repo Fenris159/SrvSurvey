@@ -75,6 +75,262 @@ public sealed partial class ColonizationSystemEditorViewModelTests
     }
 
     [Fact]
+    public async Task NexusMemberCanManageEverySiteInTheLinkedSystem()
+    {
+        var client = new StubClient { Current = PlannedSystem("Other Cmdr"), Nexuses = [Nexus(42, " TEST cmdr ")] };
+        using ColonizationSystemEditorViewModel editor = Create(client);
+        editor.UpdateContext(Context());
+
+        await editor.LoadAsync();
+
+        Assert.Equal("Nexus member", editor.AccessSummary);
+        Assert.Equal(["complete", "orbital-plan", "surface-plan"], editor.Sites.Select(row => row.Id));
+        editor.NewSiteName = "New Port";
+        Assert.True(editor.AddSiteCommand.CanExecute(null));
+        editor.SelectedSite = editor.Sites[2];
+        editor.RemoveSelectedSite();
+        await editor.ReviewAsync();
+        await editor.ConfirmPublishAsync();
+        Assert.Equal(["surface-plan"], client.LastUpdate!.DeletedSiteIds);
+    }
+
+    [Fact]
+    public async Task NexusMembershipAndSystemMustMatchOnTheSameNexus()
+    {
+        var client = new StubClient
+        {
+            Current = PlannedSystem("Other Cmdr"),
+            Nexuses = [Nexus(42, "Other Cmdr"), Nexus(84, "Test Cmdr")],
+        };
+        using ColonizationSystemEditorViewModel editor = Create(client);
+        editor.UpdateContext(Context());
+
+        await editor.LoadAsync();
+
+        Assert.False(editor.IsLoaded);
+        Assert.False(editor.CanEdit);
+        Assert.Empty(editor.Sites);
+    }
+
+    [Theory]
+    [InlineData(ColonizationSystemSiteStatus.Plan)]
+    [InlineData(ColonizationSystemSiteStatus.Build)]
+    public async Task ProjectMemberCanMoveOnlyTheLinkedSiteFromOrbitToSurface(ColonizationSystemSiteStatus status)
+    {
+        StubClient client = ProjectClient(status);
+        using var editor = new ColonizationSystemEditorViewModel(client, TinyCatalog());
+        editor.UpdateContext(Context());
+        await editor.LoadAsync();
+
+        ColonizationSystemSiteRowViewModel row = Assert.Single(editor.Sites);
+        Assert.Equal("orbital-plan", row.Id);
+        row.BodyNumber = 2;
+        row.SelectedBuildType = Assert.Single(row.AllowedBuildTypes, choice => choice.Value == "Hestia");
+        await editor.ReviewAsync();
+        await editor.ConfirmPublishAsync();
+
+        Assert.NotNull(client.LastUpdate);
+        ColonizationSystemSite update = Assert.Single(client.LastUpdate.UpdatedSites);
+        Assert.Equal("orbital-plan", update.Id);
+        Assert.Equal("port", update.BuildId);
+        Assert.Equal(2, update.BodyNumber);
+        Assert.Equal("Hestia", update.BuildType);
+        Assert.Equal(status, update.Status);
+        Assert.Empty(client.LastUpdate.DeletedSiteIds);
+    }
+
+    [Fact]
+    public async Task ProjectMemberCannotAddRemoveOrDemolishSites()
+    {
+        StubClient client = ProjectClient();
+        using ColonizationSystemEditorViewModel editor = Create(client);
+        editor.UpdateContext(Context());
+        await editor.LoadAsync();
+        editor.NewSiteName = "New Port";
+        editor.SelectedSite = Assert.Single(editor.Sites);
+
+        Assert.False(editor.AddSiteCommand.CanExecute(null));
+        Assert.False(editor.RemoveSiteCommand.CanExecute(null));
+        Assert.DoesNotContain(ColonizationSystemSiteStatus.Demolish, editor.SelectedSite.AllowedStatuses);
+        editor.AddSite();
+        editor.RemoveSelectedSite();
+        Assert.False(editor.HasLocalChanges);
+        Assert.Single(editor.Sites).Status = ColonizationSystemSiteStatus.Demolish;
+        await editor.ReviewAsync();
+        Assert.False(editor.IsPublishConfirmationPending);
+        await editor.ConfirmPublishAsync();
+        Assert.Equal(0, client.UpdateCount);
+    }
+
+    [Theory]
+    [InlineData("port", 42, true, "Test Cmdr")]
+    [InlineData("port", 42, false, "Other Cmdr")]
+    [InlineData("port", 84, false, "Test Cmdr")]
+    [InlineData("different", 42, false, "Test Cmdr")]
+    public async Task ProjectMustBeActiveAndLinkedToThisSiteSystemAndCommander(
+        string id,
+        long address,
+        bool complete,
+        string commander
+    )
+    {
+        StubClient client = ProjectClient();
+        client.Projects["port"] = new()
+        {
+            BuildId = id,
+            SystemAddress = address,
+            IsComplete = complete,
+            Commanders = new() { [commander] = [] },
+        };
+        using ColonizationSystemEditorViewModel editor = Create(client);
+        editor.UpdateContext(Context());
+
+        await editor.LoadAsync();
+
+        Assert.False(editor.IsLoaded);
+        Assert.Empty(editor.Sites);
+    }
+
+    [Fact]
+    public async Task ProjectMemberKeepsAutomaticDockingAndIndependentRavenChangesOnAnotherSite()
+    {
+        StubClient client = ProjectClient();
+        using ColonizationSystemEditorViewModel editor = Create(client);
+        editor.UpdateContext(Context());
+        await editor.LoadAsync();
+        const string json = """{"event":"Docked","SystemAddress":42,"StationName":"Surface Plan","MarketID":500}""";
+        Assert.True(JournalEventEnvelope.TryParse(json, out JournalEventEnvelope? docked, out string? error), error);
+
+        editor.ApplyJournalEvents([docked!]);
+        Assert.Equal("orbital-plan", Assert.Single(editor.Sites).Id);
+        await editor.ReviewAsync();
+        Assert.True(editor.IsPublishConfirmationPending);
+        client.Current.Sites[2] = client.Current.Sites[2] with { Name = "Renamed Settlement", BuildId = "new-project" };
+        await editor.ConfirmPublishAsync();
+
+        Assert.NotNull(client.LastUpdate);
+        ColonizationSystemSite update = Assert.Single(client.LastUpdate.UpdatedSites);
+        Assert.Equal("surface-plan", update.Id);
+        Assert.Equal("Renamed Settlement", update.Name);
+        Assert.Equal("new-project", update.BuildId);
+        Assert.Equal(500, update.MarketId);
+        Assert.Equal(ColonizationSystemSiteStatus.Complete, update.Status);
+        Assert.Empty(client.LastUpdate.DeletedSiteIds);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LosingOneProjectAfterReviewBlocksItsPublishEvenWithAnotherMembership(bool conflict)
+    {
+        StubClient client = ProjectClient();
+        client.Projects["settlement"] = client.Projects["port"] with { BuildId = "settlement" };
+        using ColonizationSystemEditorViewModel editor = Create(client);
+        editor.UpdateContext(Context());
+        await editor.LoadAsync();
+        Assert.Equal(["orbital-plan", "surface-plan"], editor.Sites.Select(row => row.Id));
+        editor.Sites[0].Name = "Edited";
+        await editor.ReviewAsync();
+        Assert.True(editor.IsPublishConfirmationPending);
+
+        client.Projects.Remove("port");
+        if (conflict)
+        {
+            client.Current.Sites[1] = client.Current.Sites[1] with { Name = "Changed remotely" };
+        }
+        await editor.ConfirmPublishAsync();
+
+        Assert.Equal(0, client.UpdateCount);
+        Assert.False(editor.CanEdit);
+        Assert.False(editor.IsPublishConfirmationPending);
+    }
+
+    [Fact]
+    public async Task ReloadWithOnlyProjectAccessTurnsOffOptionalSiteCapture()
+    {
+        StubClient client = ProjectClient();
+        ColonizationSystemRecord shared = client.Current;
+        client.Current = shared with { Architect = "Test Cmdr" };
+        using ColonizationSystemEditorViewModel editor = Create(client);
+        editor.UpdateContext(Context());
+        await editor.LoadAsync();
+        editor.CaptureUnknownSurfaceSites = true;
+
+        client.Current = shared;
+        await editor.LoadAsync();
+
+        Assert.True(editor.CanEdit);
+        Assert.False(editor.CanManageSystem);
+        Assert.False(editor.CaptureUnknownSurfaceSites);
+    }
+
+    [Fact]
+    public async Task PublishCannotKeepFullAccessAfterAnotherCommanderClaimsTheSystem()
+    {
+        var client = new StubClient { Current = System(architect: null) };
+        using ColonizationSystemEditorViewModel editor = Create(client);
+        editor.UpdateContext(Context());
+        await editor.LoadAsync();
+        editor.Sites[0].BodyNumber = 2;
+        await editor.ReviewAsync();
+
+        client.PendingUpdate = Task.FromResult(
+            System("Other Cmdr") with
+            {
+                Sites = [Site("site-1", "Orbital One", 2)],
+            }
+        );
+        await editor.ConfirmPublishAsync();
+
+        Assert.Equal(1, client.UpdateCount);
+        Assert.False(editor.CanEdit);
+        Assert.Empty(editor.Sites);
+    }
+
+    [Fact]
+    public async Task BodyImportCannotKeepFullAccessAfterTheArchitectChanges()
+    {
+        var client = new StubClient
+        {
+            Current = System() with { Bodies = null },
+            PendingImport = Task.FromResult(System("Other Cmdr")),
+        };
+        using ColonizationSystemEditorViewModel editor = Create(client);
+        editor.UpdateContext(Context());
+        await editor.LoadAsync();
+        editor.RequestBodyImport();
+
+        await editor.ConfirmBodyImportAsync();
+
+        Assert.Equal(1, client.BodyImportCount);
+        Assert.False(editor.CanEdit);
+        Assert.Empty(editor.Sites);
+    }
+
+    private static ColonizationNexus Nexus(long address, string commander) =>
+        new()
+        {
+            Id = address.ToString(CultureInfo.InvariantCulture),
+            Commanders = [commander],
+            Systems = [new() { SystemAddress = address }],
+        };
+
+    private static StubClient ProjectClient(ColonizationSystemSiteStatus status = ColonizationSystemSiteStatus.Plan)
+    {
+        var client = new StubClient { Current = PlannedSystem("Other Cmdr"), Nexuses = [Nexus(42, "Other Cmdr")] };
+        client.Current.Sites[0] = client.Current.Sites[0] with { BuildId = "port" };
+        client.Current.Sites[1] = client.Current.Sites[1] with { BuildId = "port", Status = status };
+        client.Current.Sites[2] = client.Current.Sites[2] with { BuildId = "settlement" };
+        client.Projects["port"] = new()
+        {
+            SystemAddress = 42,
+            BuildId = "port",
+            Commanders = new() { [" TEST cmdr "] = [] },
+        };
+        return client;
+    }
+
+    [Fact]
     public async Task MissingBodiesRequireExplicitConfirmationBeforeImport()
     {
         var client = new StubClient { Current = System() with { Bodies = null } };
@@ -621,8 +877,30 @@ public sealed partial class ColonizationSystemEditorViewModelTests
         };
     }
 
-    private sealed class StubClient : IRavenColonialClient, IRavenColonialArchitectSystemReader
+    private sealed class StubClient
+        : IRavenColonialClient,
+            IRavenColonialArchitectSystemReader,
+            IRavenColonialNexusReader
     {
+        public IReadOnlyList<ColonizationNexus> Nexuses { get; init; } = [];
+        public Dictionary<string, ColonizationProject> Projects { get; } = [];
+
+        public Task<IReadOnlyList<ColonizationNexusSummary>> GetCommanderNexusesAsync(
+            string commander,
+            string apiKey,
+            CancellationToken cancellationToken = default
+        ) =>
+            Task.FromResult<IReadOnlyList<ColonizationNexusSummary>>(
+                Nexuses.Select(nexus => new ColonizationNexusSummary { Id = nexus.Id }).ToArray()
+            );
+
+        public Task<ColonizationNexus?> GetNexusAsync(
+            string id,
+            string commander,
+            string apiKey,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(Nexuses.SingleOrDefault(nexus => nexus.Id == id));
+
         public IReadOnlyList<ColonizationArchitectSystem> CatalogSystems { get; set; } = [];
 
         public Func<Task<IReadOnlyList<ColonizationArchitectSystem>>>? CatalogRead { get; set; }
@@ -743,7 +1021,7 @@ public sealed partial class ColonizationSystemEditorViewModelTests
         public Task<ColonizationProject?> GetProjectAsync(
             string buildId,
             CancellationToken cancellationToken = default
-        ) => throw new NotSupportedException();
+        ) => Task.FromResult(Projects.GetValueOrDefault(buildId));
 
         public Task<ColonizationProject?> GetProjectAsync(
             long systemAddress,

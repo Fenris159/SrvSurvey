@@ -1,19 +1,18 @@
-# SrvSurvey-XP 2.1.3.0-rc.77.37
+# SrvSurvey-XP 2.1.3.0-rc.77.38
 
-This release candidate fixes missed and duplicate cargo updates when you
-use a fleet carrier for a Raven Colonial build.
+The Colonization system editor now checks your Raven Colonial Nexus and
+build project memberships when you load a system with another architect.
 
 ## What's changed
 
-- **Shared carriers** now report deposits and withdrawals when the carrier
-  is linked to one of your active builds, even if you don't own it.
-- **Disembarking** right after a transfer keeps that transfer on record.
-  Boarding again starts cargo tracking from the ship's current inventory.
-  Pending updates stay queued for recovery if Raven is unavailable.
-- **Squadron carriers** count a transfer once even when the ship's cargo
-  inventory updates before the journal records the transfer. Going on foot
-  no longer makes an empty cargo hold look like a deposit.
-- **Carrier inventory** ignores older market data that could undo a more
-  recent deposit or withdrawal.
-- **Diagnostics** now log why SrvSurvey sent, queued or skipped a carrier
-  cargo update.
+- **Nexus members** can edit all sites in a system linked to their Nexus.
+  Architects and commanders editing unassigned systems keep full access.
+- **Project members** without system-wide access can edit only the planned
+  sites and active builds linked to their commander. You can change the
+  site name, body, market ID and structure type. You can also switch
+  between orbital and surface structures.
+- **Project-only access** prevents you from manually adding, removing or
+  demolishing sites.
+  Automatic journal discoveries and docking updates continue as before.
+- **Review and publish** recheck your access. If you lose access to a
+  project while editing, reload the system to see which sites you can edit.

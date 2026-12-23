@@ -26008,6 +26008,14 @@
     "FirstSource": "src/SrvSurvey.Core/Routes/SpanshShipBuild.cs"
   },
   {
+    "Text": "Full access",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
+  },
+  {
     "Text": "Full commodity names",
     "IsFormat": false,
     "SourceKinds": [
@@ -39099,6 +39107,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationNexusViewModel.Privacy.cs"
   },
   {
+    "Text": "Nexus member",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
+  },
+  {
     "Text": "Nexus name",
     "IsFormat": false,
     "SourceKinds": [
@@ -47180,6 +47196,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.Focus.cs"
   },
   {
+    "Text": "Project member \u00B7 linked sites only",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
+  },
+  {
     "Text": "Project name",
     "IsFormat": false,
     "SourceKinds": [
@@ -48992,22 +49016,6 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.cs"
   },
   {
-    "Text": "Raven secured this system after it was loaded. No changes can be published.",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
-  },
-  {
-    "Text": "Raven secured this system after review. No changes were published.",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
-  },
-  {
     "Text": "Raven system sites",
     "IsFormat": false,
     "SourceKinds": [
@@ -49950,6 +49958,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JournalPostProcessorViewModel.cs"
+  },
+  {
+    "Text": "Read-only",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
   },
   {
     "Text": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -59748,6 +59764,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MeritSystemRowViewModel.cs"
+  },
+  {
+    "Text": "Site access changed. Reload the system before publishing.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
   },
   {
     "Text": "Site heading",
@@ -76826,7 +76850,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningWorkspaceViewModel.cs"
   },
   {
-    "Text": "You are not the architect of this system ({0}). The system was not loaded.",
+    "Text": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
     "IsFormat": true,
     "SourceKinds": [
       "csharp"
