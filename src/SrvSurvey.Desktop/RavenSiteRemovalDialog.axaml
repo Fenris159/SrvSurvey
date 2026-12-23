@@ -1,0 +1,23 @@
+<Window Classes="app-window"
+        xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SrvSurvey.Desktop.RavenSiteRemovalDialog"
+        Title="Remove selected sites?" Width="620" SizeToContent="Height" MaxHeight="700"
+        CanResize="True" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+  <Grid Margin="24" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="16">
+    <TextBlock Classes="page-title" FontSize="24" Text="Remove selected sites?" />
+    <TextBlock Grid.Row="1" x:Name="SystemText" TextWrapping="Wrap" />
+    <TextBlock Grid.Row="2" TextWrapping="Wrap"
+               Text="These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?" />
+    <ScrollViewer Grid.Row="3" MaxHeight="360" VerticalScrollBarVisibility="Auto">
+      <ItemsControl x:Name="RemovedSites">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,4" /></DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+      <Button x:Name="NoButton" Classes="secondary" Content="No" Click="No_Click" IsCancel="True" />
+      <Button x:Name="YesButton" Classes="danger" Content="Yes" Click="Yes_Click" />
+    </StackPanel>
+  </Grid>
+</Window>

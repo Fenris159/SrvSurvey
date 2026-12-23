@@ -40,6 +40,24 @@ public sealed class ColonizationSystemSiteJournalTrackerTests
     }
 
     [Fact]
+    public void UnrecognizedSignalTypeCreatesSiteWithEmptyBuildType()
+    {
+        ColonizationSystemSiteJournalTracker tracker = Tracker();
+        var sites = new List<ColonizationSystemSite>();
+
+        bool changed = tracker.ApplyJournalEvent(
+            sites,
+            Event(
+                """{"event":"FSSSignalDiscovered","SystemAddress":42,"SignalName":"Mystery Station","SignalType":"UnknownFutureType"}"""
+            )
+        );
+
+        Assert.True(changed);
+        ColonizationSystemSite site = Assert.Single(sites);
+        Assert.Equal(string.Empty, site.BuildType);
+    }
+
+    [Fact]
     public void OtherSystemEventsAreRejected()
     {
         ColonizationSystemSiteJournalTracker tracker = Tracker();

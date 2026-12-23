@@ -1176,6 +1176,7 @@ public sealed record ColonizationSystemSite
     public int BodyNumber { get; init; }
 
     [JsonPropertyName("bodyName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? BodyName { get; init; }
 
     [JsonPropertyName("buildType")]

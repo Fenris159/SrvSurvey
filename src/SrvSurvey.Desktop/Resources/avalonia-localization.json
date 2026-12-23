@@ -49,6 +49,10 @@
       "translation": "(nicht verfügbar)"
     },
     {
+      "source": "(unnamed site)",
+      "translation": "(unbenannte Seite)"
+    },
+    {
       "source": "**App Restart Required",
       "translation": "**App-Neustart erforderlich"
     },
@@ -4185,6 +4189,10 @@
       "translation": "Körperschutz"
     },
     {
+      "source": "Body Unknown",
+      "translation": "Körper unbekannt"
+    },
+    {
       "source": "Body availability follows the Surface Hunt location reference.",
       "translation": "Die Körperverfügbarkeit richtet sich nach der Standortreferenz von Surface Hunt."
     },
@@ -5921,8 +5929,8 @@
       "translation": "Wählen Sie ein Panel und Standard oder den aktuellen Fahrzeug-/Spielmodus. Das ausgewählte Bedienfeld zeigt Beispieldaten an, auch wenn sie im Gameplay ausgeblendet würden."
     },
     {
-      "source": "Choose a planned Raven site to link. Only the system architect can start a build without a plan.",
-      "translation": "Wählen Sie eine geplante Raven-Site zum Verlinken aus. Nur der Systemarchitekt kann einen Build ohne Plan starten."
+      "source": "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Wählen Sie eine geplante Raven-Site zum Verlinken aus. Nur der Systemarchitekt oder ein Nexus-Mitglied kann einen Build ohne Plan starten."
     },
     {
       "source": "Choose a planner and search to load its route into the itinerary.",
@@ -20049,8 +20057,8 @@
       "translation": "Keine Notizen"
     },
     {
-      "source": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
-      "translation": "Es sind keine orbital geplanten Raven-Standorte zum Verknüpfen verfügbar. Nur der Systemarchitekt kann einen Build ohne Plan starten."
+      "source": "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Es sind keine orbital geplanten Raven-Standorte zum Verknüpfen verfügbar. Nur der Systemarchitekt oder ein Nexus-Mitglied kann einen Build ohne Plan starten."
     },
     {
       "source": "No organism available",
@@ -20829,8 +20837,8 @@
       "translation": "Es werden nur die überprüften Updates und stabilen Löschungen gesendet. Gleichzeitige und Nur-Remote-Daten bleiben erhalten."
     },
     {
-      "source": "Only the system architect can start a build project without a planned Raven site.",
-      "translation": "Nur der Systemarchitekt kann ein Build-Projekt ohne geplante Raven-Site starten."
+      "source": "Only the system architect or a Nexus member can start a build project without a planned Raven site.",
+      "translation": "Nur der Systemarchitekt oder ein Nexus-Mitglied kann ein Build-Projekt ohne geplante Raven-Site starten."
     },
     {
       "source": "Only this system (rings / markets)",
@@ -24333,10 +24341,6 @@
       "translation": "Raven Colonial konnte nicht geöffnet werden: {0}"
     },
     {
-      "source": "Raven Colonial could not verify Nexus membership. Try again.",
-      "translation": "Raven Colonial konnte die Nexus-Mitgliedschaft nicht bestätigen. Versuchen Sie es erneut."
-    },
-    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial Zugriff verweigert. Überprüfen Sie den Raven-API-Schlüssel und die Nexus-Mitgliedschaft dieses Kommandanten."
     },
@@ -25645,6 +25649,10 @@
       "translation": "Ausgewähltes Etikett entfernen"
     },
     {
+      "source": "Remove selected sites?",
+      "translation": "Ausgewählte Websites entfernen?"
+    },
+    {
       "source": "Remove station from ShoppingList",
       "translation": "Station aus ShoppingList entfernen"
     },
@@ -25727,6 +25735,10 @@
     {
       "source": "Removed {0} from the route draft.",
       "translation": "{0} aus dem Routenentwurf entfernt."
+    },
+    {
+      "source": "Removed {0} sites locally.",
+      "translation": "{0}-Sites lokal entfernt."
     },
     {
       "source": "Removed {0} stale installation plans.",
@@ -28461,6 +28473,10 @@
       "translation": "Alles auswählen"
     },
     {
+      "source": "Select all sites for removal",
+      "translation": "Wählen Sie alle Websites zum Entfernen aus"
+    },
+    {
       "source": "Select an announcement preset to delete.",
       "translation": "Wählen Sie eine Ansagevoreinstellung zum Löschen aus."
     },
@@ -28513,6 +28529,10 @@
       "translation": "Wählen Sie eines der neuesten 120 Ereignisse aus und aktivieren Sie dann die Skalarfelder, die in einen Lua-Quest-Handler einbezogen werden sollen."
     },
     {
+      "source": "Select or clear all sites for removal",
+      "translation": "Wählen Sie alle Websites zum Entfernen aus oder löschen Sie sie"
+    },
+    {
       "source": "Select or type a system",
       "translation": "Wählen Sie ein System aus oder geben Sie es ein"
     },
@@ -28527,6 +28547,10 @@
     {
       "source": "Select projects above to load their commodity needs.",
       "translation": "Wählen Sie oben Projekte aus, um deren Warenbedarf zu laden."
+    },
+    {
+      "source": "Select site for removal",
+      "translation": "Wählen Sie die Website zum Entfernen aus"
     },
     {
       "source": "Select the Active Commander card to open the current Frontier profile. Overview remains at the top of the sidebar.",
@@ -29803,6 +29827,10 @@
     {
       "source": "Site origin",
       "translation": "Herkunft der Website"
+    },
+    {
+      "source": "Site removal cancelled.",
+      "translation": "Entfernung der Website abgebrochen."
     },
     {
       "source": "Site type choice",
@@ -31821,6 +31849,10 @@
       "translation": "Systemdateien konnten nicht analysiert werden: {0}"
     },
     {
+      "source": "System is secured on Raven Colonial",
+      "translation": "System ist gesichert auf Raven Colonial"
+    },
+    {
       "source": "System lookup unavailable: {0}",
       "translation": "Systemsuche nicht verfügbar: {0}"
     },
@@ -33193,6 +33225,10 @@
       "translation": "Das bestätigte Raven-Update wurde nicht veröffentlicht: {0}"
     },
     {
+      "source": "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.",
+      "translation": "Das bestätigte Raven-Update wurde abgelehnt, da dieses System gesichert ist. Bitten Sie den Systemarchitekten, die Sicherheit auf „Öffnen am“ Raven Colonial zu ändern, und versuchen Sie es erneut."
+    },
+    {
       "source": "The construction overlay preference could not be saved: {0}",
       "translation": "Die Konstruktions-Overlay-Einstellung konnte nicht gespeichert werden: {0}"
     },
@@ -33945,8 +33981,8 @@
       "translation": "Die optionale Erinnerung „Ladung voll“ wartet, bis die Ladung voll ist und die Sammlung eine Minute lang inaktiv ist."
     },
     {
-      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
-      "translation": "Der orbital geplante Raven-Standort konnte nicht mit dem lokalen Baukatalog abgeglichen werden. Nur der Systemarchitekt kann einen Build ohne Plan starten."
+      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Der orbital geplante Raven-Standort konnte nicht mit dem lokalen Baukatalog abgeglichen werden. Nur der Systemarchitekt oder ein Nexus-Mitglied kann einen Build ohne Plan starten."
     },
     {
       "source": "The organism is a first discovery for the current Commander. The same filled flag on compact FSS rows marks an undiscovered body.",
@@ -35041,6 +35077,10 @@
       "translation": "Diese Verknüpfungen zeichnen Standorte auf oder löschen sie. Sie setzen im Spiel keine Rigs ein und sammeln diese auch nicht."
     },
     {
+      "source": "These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?",
+      "translation": "Diese Websites werden aus Ihrem lokalen Arbeitsbereich entfernt. Überprüfen und bestätigen Sie anschließend die Änderungen, um die Löschung in Raven Colonial zu veröffentlichen. Möchten Sie fortfahren?"
+    },
+    {
       "source": "These switches control panel availability. See each panel's description for its visibility behavior. Assign shortcuts here or in Settings → Input.",
       "translation": "Diese Schalter steuern die Verfügbarkeit des Bedienfelds. Informationen zum Sichtbarkeitsverhalten finden Sie in der Beschreibung jedes Panels. Weisen Sie Verknüpfungen hier oder unter Einstellungen → Eingabe zu."
     },
@@ -35207,6 +35247,10 @@
     {
       "source": "This site survey",
       "translation": "Diese Site-Umfrage"
+    },
+    {
+      "source": "This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits.",
+      "translation": "Dieses System gehört einem anderen Architekten. Der Systemarchitekt muss die Sicherheit auf „Öffnen am“ Raven Colonial ändern, bevor Sie Änderungen veröffentlichen können."
     },
     {
       "source": "Thortveitite",
@@ -42381,12 +42425,20 @@
       "translation": "{0} ROUTE-SPRINGE"
     },
     {
+      "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
+      "translation": "{0} Raven Colonial konnte die Nexus-Mitgliedschaft nicht überprüfen; versuchen Sie es erneut."
+    },
+    {
       "source": "{0} Retry failed links from My build projects.",
       "translation": "{0} Versuchen Sie fehlgeschlagene Links von „Meine Build-Projekte“ erneut."
     },
     {
       "source": "{0} Review and confirmation are required to publish.",
       "translation": "{0} Für die Veröffentlichung sind eine Überprüfung und Bestätigung erforderlich."
+    },
+    {
+      "source": "{0} Save a Raven API key in Colonization settings to verify Nexus membership.",
+      "translation": "{0} Speichern Sie einen Raven-API-Schlüssel in den Kolonisierungseinstellungen, um die Nexus-Mitgliedschaft zu überprüfen."
     },
     {
       "source": "{0} Saved {1}; press Search to refresh.",
@@ -43661,6 +43713,10 @@
     {
       "source": "(unavailable)",
       "translation": "(indisponible)"
+    },
+    {
+      "source": "(unnamed site)",
+      "translation": "(sitio sin nombre)"
     },
     {
       "source": "**App Restart Required",
@@ -47799,6 +47855,10 @@
       "translation": "Protectorado del cuerpo"
     },
     {
+      "source": "Body Unknown",
+      "translation": "Cuerpo desconocido"
+    },
+    {
       "source": "Body availability follows the Surface Hunt location reference.",
       "translation": "La disponibilidad del cuerpo sigue la referencia de ubicación de Surface Hunt."
     },
@@ -49535,8 +49595,8 @@
       "translation": "Elija un panel y Predeterminado o el vehículo/modo de juego actual. El panel seleccionado muestra datos de muestra incluso cuando el juego los oculta."
     },
     {
-      "source": "Choose a planned Raven site to link. Only the system architect can start a build without a plan.",
-      "translation": "Elija un sitio Raven planificado para vincularlo. Sólo el arquitecto del sistema puede iniciar una construcción sin un plan."
+      "source": "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Elija un sitio Raven planificado para vincularlo. Sólo el arquitecto del sistema o un miembro de Nexus pueden iniciar una construcción sin un plan."
     },
     {
       "source": "Choose a planner and search to load its route into the itinerary.",
@@ -63663,8 +63723,8 @@
       "translation": "Sin notas"
     },
     {
-      "source": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
-      "translation": "No hay sitios Raven planificados orbitales disponibles para vincular. Sólo el arquitecto del sistema puede iniciar una construcción sin un plan."
+      "source": "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "No hay sitios Raven planificados orbitales disponibles para vincular. Sólo el arquitecto del sistema o un miembro de Nexus pueden iniciar una construcción sin un plan."
     },
     {
       "source": "No organism available",
@@ -64443,8 +64503,8 @@
       "translation": "Sólo se enviarán las actualizaciones revisadas y las eliminaciones estables. Se conservan los datos simultáneos y solo remotos."
     },
     {
-      "source": "Only the system architect can start a build project without a planned Raven site.",
-      "translation": "Sólo el arquitecto del sistema puede iniciar un proyecto de construcción sin un sitio Raven planificado."
+      "source": "Only the system architect or a Nexus member can start a build project without a planned Raven site.",
+      "translation": "Sólo el arquitecto del sistema o un miembro de Nexus pueden iniciar un proyecto de construcción sin un sitio Raven planificado."
     },
     {
       "source": "Only this system (rings / markets)",
@@ -67947,10 +68007,6 @@
       "translation": "Raven Colonial no se pudo abrir: {0}"
     },
     {
-      "source": "Raven Colonial could not verify Nexus membership. Try again.",
-      "translation": "Raven Colonial no pudo verificar tu pertenencia al Nexus. Vuelve a intentarlo."
-    },
-    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial acceso denegado. Verifique la clave API Raven de este comandante y la membresía Nexus."
     },
@@ -69259,6 +69315,10 @@
       "translation": "Eliminar etiqueta seleccionada"
     },
     {
+      "source": "Remove selected sites?",
+      "translation": "¿Eliminar sitios seleccionados?"
+    },
+    {
       "source": "Remove station from ShoppingList",
       "translation": "Eliminar estación de ShoppingList"
     },
@@ -69341,6 +69401,10 @@
     {
       "source": "Removed {0} from the route draft.",
       "translation": "Se eliminó {0} del borrador de ruta."
+    },
+    {
+      "source": "Removed {0} sites locally.",
+      "translation": "Se eliminaron los sitios {0} localmente."
     },
     {
       "source": "Removed {0} stale installation plans.",
@@ -72075,6 +72139,10 @@
       "translation": "Seleccionar todo"
     },
     {
+      "source": "Select all sites for removal",
+      "translation": "Seleccionar todos los sitios para eliminar"
+    },
+    {
       "source": "Select an announcement preset to delete.",
       "translation": "Seleccione un anuncio preestablecido para eliminar."
     },
@@ -72127,6 +72195,10 @@
       "translation": "Seleccione uno de los 120 eventos más nuevos, luego verifique los campos escalares para incluirlos en un controlador de misiones de Lua."
     },
     {
+      "source": "Select or clear all sites for removal",
+      "translation": "Seleccionar o borrar todos los sitios para eliminarlos"
+    },
+    {
       "source": "Select or type a system",
       "translation": "Seleccione o escriba un sistema"
     },
@@ -72141,6 +72213,10 @@
     {
       "source": "Select projects above to load their commodity needs.",
       "translation": "Seleccione los proyectos anteriores para satisfacer sus necesidades de productos básicos."
+    },
+    {
+      "source": "Select site for removal",
+      "translation": "Seleccionar sitio para eliminación"
     },
     {
       "source": "Select the Active Commander card to open the current Frontier profile. Overview remains at the top of the sidebar.",
@@ -73417,6 +73493,10 @@
     {
       "source": "Site origin",
       "translation": "Origen del sitio"
+    },
+    {
+      "source": "Site removal cancelled.",
+      "translation": "Eliminación del sitio cancelada."
     },
     {
       "source": "Site type choice",
@@ -75435,6 +75515,10 @@
       "translation": "No se pudieron analizar los archivos del sistema: {0}"
     },
     {
+      "source": "System is secured on Raven Colonial",
+      "translation": "El sistema está asegurado en Raven Colonial"
+    },
+    {
       "source": "System lookup unavailable: {0}",
       "translation": "Búsqueda del sistema no disponible: {0}"
     },
@@ -76807,6 +76891,10 @@
       "translation": "La actualización confirmada de Raven no fue publicada: {0}"
     },
     {
+      "source": "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.",
+      "translation": "La actualización confirmada de Raven fue rechazada porque este sistema es seguro. Pídale al arquitecto del sistema que cambie la seguridad a Abrir el Raven Colonial y vuelva a intentarlo."
+    },
+    {
       "source": "The construction overlay preference could not be saved: {0}",
       "translation": "No se pudo guardar la preferencia de superposición de construcción: {0}"
     },
@@ -77559,8 +77647,8 @@
       "translation": "El recordatorio de carga completa opcional espera hasta que la carga esté llena y la recolección esté inactiva durante un minuto."
     },
     {
-      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
-      "translation": "El sitio orbital planeado por Raven no pudo coincidir con el catálogo de construcción local. Sólo el arquitecto del sistema puede iniciar una construcción sin un plan."
+      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "El sitio orbital planeado por Raven no pudo coincidir con el catálogo de construcción local. Sólo el arquitecto del sistema o un miembro de Nexus pueden iniciar una construcción sin un plan."
     },
     {
       "source": "The organism is a first discovery for the current Commander. The same filled flag on compact FSS rows marks an undiscovered body.",
@@ -78655,6 +78743,10 @@
       "translation": "Estos atajos registran o borran ubicaciones; no despliegan ni recolectan plataformas en el juego."
     },
     {
+      "source": "These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?",
+      "translation": "Estos sitios se eliminarán de su espacio de trabajo local. Revise y confirme los cambios luego para publicar la eliminación en Raven Colonial. ¿Quieres continuar?"
+    },
+    {
       "source": "These switches control panel availability. See each panel's description for its visibility behavior. Assign shortcuts here or in Settings → Input.",
       "translation": "Estos interruptores controlan la disponibilidad del panel. Consulte la descripción de cada panel para conocer su comportamiento de visibilidad. Asigne accesos directos aquí o en Configuración → Entrada."
     },
@@ -78821,6 +78913,10 @@
     {
       "source": "This site survey",
       "translation": "Esta encuesta del sitio"
+    },
+    {
+      "source": "This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits.",
+      "translation": "Este sistema pertenece a otro arquitecto. El arquitecto del sistema debe cambiar la seguridad a Abrir el Raven Colonial antes de poder publicar ediciones."
     },
     {
       "source": "Thortveitite",
@@ -85995,12 +86091,20 @@
       "translation": "{0} SALTOS DE RUTA"
     },
     {
+      "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
+      "translation": "{0} Raven Colonial no pudo verificar la membresía de Nexus; intentar otra vez."
+    },
+    {
       "source": "{0} Retry failed links from My build projects.",
       "translation": "{0} Reintentar enlaces fallidos desde Mis proyectos de compilación."
     },
     {
       "source": "{0} Review and confirmation are required to publish.",
       "translation": "{0} Se requiere revisión y confirmación para publicar."
+    },
+    {
+      "source": "{0} Save a Raven API key in Colonization settings to verify Nexus membership.",
+      "translation": "{0} Guarde una clave API de Raven en la configuración de Colonización para verificar la membresía de Nexus."
     },
     {
       "source": "{0} Saved {1}; press Search to refresh.",
@@ -87275,6 +87379,10 @@
     {
       "source": "(unavailable)",
       "translation": "(indisponible)"
+    },
+    {
+      "source": "(unnamed site)",
+      "translation": "(site sans nom)"
     },
     {
       "source": "**App Restart Required",
@@ -91413,6 +91521,10 @@
       "translation": "Protectorat du corps"
     },
     {
+      "source": "Body Unknown",
+      "translation": "Corps inconnu"
+    },
+    {
       "source": "Body availability follows the Surface Hunt location reference.",
       "translation": "La disponibilité du corps suit la référence de localisation de Surface Hunt."
     },
@@ -93149,8 +93261,8 @@
       "translation": "Choisissez un panneau et par défaut ou le mode véhicule/jeu actuel. Le panneau sélectionné affiche des exemples de données même lorsque le jeu les masquerait."
     },
     {
-      "source": "Choose a planned Raven site to link. Only the system architect can start a build without a plan.",
-      "translation": "Choisissez un site Raven prévu à lier. Seul l'architecte système peut démarrer une construction sans plan."
+      "source": "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Choisissez un site Raven prévu à lier. Seul l'architecte système ou un membre Nexus peut démarrer une build sans plan."
     },
     {
       "source": "Choose a planner and search to load its route into the itinerary.",
@@ -107277,8 +107389,8 @@
       "translation": "Aucune note"
     },
     {
-      "source": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
-      "translation": "Aucun site orbital Raven prévu n’est disponible pour établir un lien. Seul l'architecte système peut démarrer une construction sans plan."
+      "source": "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Aucun site orbital Raven prévu n’est disponible pour établir un lien. Seul l'architecte système ou un membre Nexus peut démarrer une build sans plan."
     },
     {
       "source": "No organism available",
@@ -108057,8 +108169,8 @@
       "translation": "Seules les mises à jour examinées et les suppressions stables seront envoyées. Les données simultanées et distantes uniquement sont conservées."
     },
     {
-      "source": "Only the system architect can start a build project without a planned Raven site.",
-      "translation": "Seul l'architecte système peut démarrer un projet de construction sans site Raven planifié."
+      "source": "Only the system architect or a Nexus member can start a build project without a planned Raven site.",
+      "translation": "Seul l'architecte système ou un membre Nexus peut démarrer un projet de construction sans site Raven planifié."
     },
     {
       "source": "Only this system (rings / markets)",
@@ -111561,10 +111673,6 @@
       "translation": "Raven Colonial n'a pas pu être ouvert : {0}"
     },
     {
-      "source": "Raven Colonial could not verify Nexus membership. Try again.",
-      "translation": "Raven Colonial n'a pas pu vérifier votre appartenance au Nexus. Réessayez."
-    },
-    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial accès refusé. Vérifiez la clé API Raven et l'adhésion Nexus de ce commandant."
     },
@@ -112873,6 +112981,10 @@
       "translation": "Supprimer l'étiquette sélectionnée"
     },
     {
+      "source": "Remove selected sites?",
+      "translation": "Supprimer les sites sélectionnés ?"
+    },
+    {
       "source": "Remove station from ShoppingList",
       "translation": "Supprimer la station de la ShoppingList"
     },
@@ -112955,6 +113067,10 @@
     {
       "source": "Removed {0} from the route draft.",
       "translation": "{0} a été supprimé du brouillon d'itinéraire."
+    },
+    {
+      "source": "Removed {0} sites locally.",
+      "translation": "Sites {0} supprimés localement."
     },
     {
       "source": "Removed {0} stale installation plans.",
@@ -115689,6 +115805,10 @@
       "translation": "Tout sélectionner"
     },
     {
+      "source": "Select all sites for removal",
+      "translation": "Sélectionnez tous les sites à supprimer"
+    },
+    {
       "source": "Select an announcement preset to delete.",
       "translation": "Sélectionnez un préréglage d'annonce à supprimer."
     },
@@ -115741,6 +115861,10 @@
       "translation": "Sélectionnez l'un des 120 événements les plus récents, puis cochez les champs scalaires à inclure dans un gestionnaire de quête Lua."
     },
     {
+      "source": "Select or clear all sites for removal",
+      "translation": "Sélectionnez ou effacez tous les sites à supprimer"
+    },
+    {
       "source": "Select or type a system",
       "translation": "Sélectionnez ou saisissez un système"
     },
@@ -115755,6 +115879,10 @@
     {
       "source": "Select projects above to load their commodity needs.",
       "translation": "Sélectionnez les projets ci-dessus pour charger leurs besoins en matières premières."
+    },
+    {
+      "source": "Select site for removal",
+      "translation": "Sélectionnez le site à supprimer"
     },
     {
       "source": "Select the Active Commander card to open the current Frontier profile. Overview remains at the top of the sidebar.",
@@ -117031,6 +117159,10 @@
     {
       "source": "Site origin",
       "translation": "Origine du site"
+    },
+    {
+      "source": "Site removal cancelled.",
+      "translation": "Suppression du site annulée."
     },
     {
       "source": "Site type choice",
@@ -119049,6 +119181,10 @@
       "translation": "Les fichiers système n'ont pas pu être analysés : {0}"
     },
     {
+      "source": "System is secured on Raven Colonial",
+      "translation": "Le système est sécurisé sur Raven Colonial"
+    },
+    {
       "source": "System lookup unavailable: {0}",
       "translation": "Recherche de système indisponible : {0}"
     },
@@ -120421,6 +120557,10 @@
       "translation": "La mise à jour Raven confirmée n'a pas été publiée : {0}"
     },
     {
+      "source": "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.",
+      "translation": "La mise à jour confirmée de Raven a été rejetée car ce système est sécurisé. Demandez à l'architecte système de modifier la sécurité sur Ouvrir le Raven Colonial et réessayez."
+    },
+    {
       "source": "The construction overlay preference could not be saved: {0}",
       "translation": "La préférence de superposition de construction n'a pas pu être enregistrée : {0}"
     },
@@ -121173,8 +121313,8 @@
       "translation": "Le rappel optionnel de chargement plein attend que le chargement soit plein et que la collecte soit inactive pendant une minute."
     },
     {
-      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
-      "translation": "Le site orbital Raven prévu ne pouvait pas correspondre au catalogue de construction local. Seul l'architecte système peut démarrer une construction sans plan."
+      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Le site orbital Raven prévu ne pouvait pas correspondre au catalogue de construction local. Seul l'architecte système ou un membre Nexus peut démarrer une build sans plan."
     },
     {
       "source": "The organism is a first discovery for the current Commander. The same filled flag on compact FSS rows marks an undiscovered body.",
@@ -122269,6 +122409,10 @@
       "translation": "Ces raccourcis enregistrent ou effacent des emplacements ; ils ne déploient ni ne collectent de plates-formes dans le jeu."
     },
     {
+      "source": "These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?",
+      "translation": "Ces sites seront supprimés de votre espace de travail local. Examinez et confirmez ensuite les modifications pour publier la suppression dans Raven Colonial. Voulez-vous continuer ?"
+    },
+    {
       "source": "These switches control panel availability. See each panel's description for its visibility behavior. Assign shortcuts here or in Settings → Input.",
       "translation": "Ces commutateurs contrôlent la disponibilité du panneau de commande. Consultez la description de chaque panneau pour connaître son comportement en matière de visibilité. Attribuez des raccourcis ici ou dans Paramètres → Entrée."
     },
@@ -122435,6 +122579,10 @@
     {
       "source": "This site survey",
       "translation": "Cette étude de site"
+    },
+    {
+      "source": "This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits.",
+      "translation": "Ce système appartient à un autre architecte. L'architecte système doit modifier la sécurité sur Ouvrir le Raven Colonial avant que vous puissiez publier les modifications."
     },
     {
       "source": "Thortveitite",
@@ -129609,12 +129757,20 @@
       "translation": "{0} SAUTS D'ITINÉRAIRE"
     },
     {
+      "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
+      "translation": "{0} Raven Colonial n'a pas pu vérifier l'adhésion à Nexus ; essayer à nouveau."
+    },
+    {
       "source": "{0} Retry failed links from My build projects.",
       "translation": "{0} Réessayez les liens ayant échoué à partir de Mes projets de build."
     },
     {
       "source": "{0} Review and confirmation are required to publish.",
       "translation": "{0} Un examen et une confirmation sont nécessaires pour la publication."
+    },
+    {
+      "source": "{0} Save a Raven API key in Colonization settings to verify Nexus membership.",
+      "translation": "{0} Enregistrez une clé API Raven dans les paramètres de colonisation pour vérifier l'adhésion à Nexus."
     },
     {
       "source": "{0} Saved {1}; press Search to refresh.",
@@ -130889,6 +131045,10 @@
     {
       "source": "(unavailable)",
       "translation": "(indisponível)"
+    },
+    {
+      "source": "(unnamed site)",
+      "translation": "(site sem nome)"
     },
     {
       "source": "**App Restart Required",
@@ -135027,6 +135187,10 @@
       "translation": "Protetorado Corporal"
     },
     {
+      "source": "Body Unknown",
+      "translation": "Corpo Desconhecido"
+    },
+    {
       "source": "Body availability follows the Surface Hunt location reference.",
       "translation": "A disponibilidade do corpo segue a referência de localização do Surface Hunt."
     },
@@ -136763,8 +136927,8 @@
       "translation": "Escolha um painel e Padrão ou o modo de jogo/veículo atual. O painel selecionado mostra dados de amostra mesmo quando o jogo os oculta."
     },
     {
-      "source": "Choose a planned Raven site to link. Only the system architect can start a build without a plan.",
-      "translation": "Escolha um site Raven planejado para vincular. Somente o arquiteto do sistema pode iniciar uma construção sem um plano."
+      "source": "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Escolha um site Raven planejado para vincular. Somente o arquiteto do sistema ou um membro do Nexus pode iniciar uma construção sem um plano."
     },
     {
       "source": "Choose a planner and search to load its route into the itinerary.",
@@ -150891,8 +151055,8 @@
       "translation": "Sem notas"
     },
     {
-      "source": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
-      "translation": "Nenhum site Raven planejado orbital está disponível para link. Somente o arquiteto do sistema pode iniciar uma construção sem um plano."
+      "source": "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Nenhum site Raven planejado orbital está disponível para link. Somente o arquiteto do sistema ou um membro do Nexus pode iniciar uma construção sem um plano."
     },
     {
       "source": "No organism available",
@@ -151671,8 +151835,8 @@
       "translation": "Somente as atualizações revisadas e exclusões estáveis serão enviadas. Os dados simultâneos e remotos são retidos."
     },
     {
-      "source": "Only the system architect can start a build project without a planned Raven site.",
-      "translation": "Somente o arquiteto do sistema pode iniciar um projeto de construção sem um site Raven planejado."
+      "source": "Only the system architect or a Nexus member can start a build project without a planned Raven site.",
+      "translation": "Somente o arquiteto do sistema ou um membro do Nexus pode iniciar um projeto de construção sem um site Raven planejado."
     },
     {
       "source": "Only this system (rings / markets)",
@@ -155175,10 +155339,6 @@
       "translation": "Raven Colonial não pôde ser aberto: {0}"
     },
     {
-      "source": "Raven Colonial could not verify Nexus membership. Try again.",
-      "translation": "Raven Colonial não conseguiu verificar a associação ao Nexus. Tente novamente."
-    },
-    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial acesso negado. Verifique a chave Raven API deste comandante e a associação ao Nexus."
     },
@@ -156487,6 +156647,10 @@
       "translation": "Remover rótulo selecionado"
     },
     {
+      "source": "Remove selected sites?",
+      "translation": "Remover sites selecionados?"
+    },
+    {
       "source": "Remove station from ShoppingList",
       "translation": "Remover estação do ShoppingList"
     },
@@ -156569,6 +156733,10 @@
     {
       "source": "Removed {0} from the route draft.",
       "translation": "{0} removido do rascunho da rota."
+    },
+    {
+      "source": "Removed {0} sites locally.",
+      "translation": "Sites {0} removidos localmente."
     },
     {
       "source": "Removed {0} stale installation plans.",
@@ -159303,6 +159471,10 @@
       "translation": "Selecionar tudo"
     },
     {
+      "source": "Select all sites for removal",
+      "translation": "Selecione todos os sites para remoção"
+    },
+    {
       "source": "Select an announcement preset to delete.",
       "translation": "Selecione uma predefinição de anúncio para excluir."
     },
@@ -159355,6 +159527,10 @@
       "translation": "Selecione um dos 120 eventos mais recentes e verifique os campos escalares para incluir em um manipulador de missões Lua."
     },
     {
+      "source": "Select or clear all sites for removal",
+      "translation": "Selecione ou desmarque todos os sites para remoção"
+    },
+    {
       "source": "Select or type a system",
       "translation": "Selecione ou digite um sistema"
     },
@@ -159369,6 +159545,10 @@
     {
       "source": "Select projects above to load their commodity needs.",
       "translation": "Selecione os projetos acima para atender às suas necessidades de commodities."
+    },
+    {
+      "source": "Select site for removal",
+      "translation": "Selecione o site para remoção"
     },
     {
       "source": "Select the Active Commander card to open the current Frontier profile. Overview remains at the top of the sidebar.",
@@ -160645,6 +160825,10 @@
     {
       "source": "Site origin",
       "translation": "Origem do site"
+    },
+    {
+      "source": "Site removal cancelled.",
+      "translation": "Remoção do site cancelada."
     },
     {
       "source": "Site type choice",
@@ -162663,6 +162847,10 @@
       "translation": "Não foi possível analisar os arquivos do sistema: {0}"
     },
     {
+      "source": "System is secured on Raven Colonial",
+      "translation": "O sistema está protegido em Raven Colonial"
+    },
+    {
       "source": "System lookup unavailable: {0}",
       "translation": "Pesquisa do sistema indisponível: {0}"
     },
@@ -164035,6 +164223,10 @@
       "translation": "A atualização confirmada do Raven não foi publicada: {0}"
     },
     {
+      "source": "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.",
+      "translation": "A atualização confirmada do Raven foi rejeitada porque este sistema é seguro. Peça ao arquiteto do sistema para alterar a segurança para Abrir em Raven Colonial e tente novamente."
+    },
+    {
       "source": "The construction overlay preference could not be saved: {0}",
       "translation": "A preferência de sobreposição de construção não pôde ser salva: {0}"
     },
@@ -164787,8 +164979,8 @@
       "translation": "O lembrete opcional de carga cheia aguarda até que a carga esteja cheia e a coleta ociosa por um minuto."
     },
     {
-      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
-      "translation": "O local orbital planejado de Raven não pôde ser comparado ao catálogo de construção local. Somente o arquiteto do sistema pode iniciar uma construção sem um plano."
+      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "O local orbital planejado de Raven não pôde ser comparado ao catálogo de construção local. Somente o arquiteto do sistema ou um membro do Nexus pode iniciar uma construção sem um plano."
     },
     {
       "source": "The organism is a first discovery for the current Commander. The same filled flag on compact FSS rows marks an undiscovered body.",
@@ -165883,6 +166075,10 @@
       "translation": "Esses atalhos registram ou limpam locais; eles não implantam ou coletam plataformas no jogo."
     },
     {
+      "source": "These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?",
+      "translation": "Esses sites serão removidos do seu espaço de trabalho local. Revise e confirme as alterações posteriormente para publicar a exclusão em Raven Colonial. Você quer prosseguir?"
+    },
+    {
       "source": "These switches control panel availability. See each panel's description for its visibility behavior. Assign shortcuts here or in Settings → Input.",
       "translation": "Esses interruptores controlam a disponibilidade do painel. Veja a descrição de cada painel para saber seu comportamento de visibilidade. Atribua atalhos aqui ou em Configurações → Entrada."
     },
@@ -166049,6 +166245,10 @@
     {
       "source": "This site survey",
       "translation": "Esta pesquisa de site"
+    },
+    {
+      "source": "This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits.",
+      "translation": "Este sistema pertence a outro arquiteto. O arquiteto do sistema deve alterar a segurança para Abrir em Raven Colonial antes de poder publicar edições."
     },
     {
       "source": "Thortveitite",
@@ -173223,12 +173423,20 @@
       "translation": "{0} SALTOS DE ROTA"
     },
     {
+      "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
+      "translation": "{0} Raven Colonial não conseguiu verificar a associação ao Nexus; tente novamente."
+    },
+    {
       "source": "{0} Retry failed links from My build projects.",
       "translation": "{0} Tente novamente links com falha de Meus projetos de construção."
     },
     {
       "source": "{0} Review and confirmation are required to publish.",
       "translation": "{0} Revisão e confirmação são necessárias para publicar."
+    },
+    {
+      "source": "{0} Save a Raven API key in Colonization settings to verify Nexus membership.",
+      "translation": "{0} Salve uma chave de API Raven nas configurações de colonização para verificar a associação ao Nexus."
     },
     {
       "source": "{0} Saved {1}; press Search to refresh.",
@@ -174503,6 +174711,10 @@
     {
       "source": "(unavailable)",
       "translation": "(недоступно)"
+    },
+    {
+      "source": "(unnamed site)",
+      "translation": "(безымянный сайт)"
     },
     {
       "source": "**App Restart Required",
@@ -178641,6 +178853,10 @@
       "translation": "Протекторат тела"
     },
     {
+      "source": "Body Unknown",
+      "translation": "Тело неизвестно"
+    },
+    {
       "source": "Body availability follows the Surface Hunt location reference.",
       "translation": "Доступность кузова соответствует ссылке на местоположение Surface Hunt."
     },
@@ -180377,8 +180593,8 @@
       "translation": "Выберите панель и режим «По умолчанию» или текущий режим автомобиля/игры. На выбранной панели отображаются примеры данных, даже если игровой процесс скрывает их."
     },
     {
-      "source": "Choose a planned Raven site to link. Only the system architect can start a build without a plan.",
-      "translation": "Выберите планируемый сайт Raven для создания ссылки. Только системный архитектор может начать сборку без плана."
+      "source": "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Выберите планируемый сайт Raven для создания ссылки. Только системный архитектор или участник Nexus может начать сборку без плана."
     },
     {
       "source": "Choose a planner and search to load its route into the itinerary.",
@@ -194505,8 +194721,8 @@
       "translation": "Нет примечаний"
     },
     {
-      "source": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
-      "translation": "Никакие орбитальные запланированные объекты Ворона не доступны для связи. Только системный архитектор может начать сборку без плана."
+      "source": "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Никакие орбитальные запланированные объекты Ворона не доступны для связи. Только системный архитектор или участник Nexus может начать сборку без плана."
     },
     {
       "source": "No organism available",
@@ -195285,8 +195501,8 @@
       "translation": "Будут отправлены только проверенные обновления и стабильные удаления. Сохраняются одновременные и удаленные данные."
     },
     {
-      "source": "Only the system architect can start a build project without a planned Raven site.",
-      "translation": "Только системный архитектор может начать проект сборки без запланированной площадки Raven."
+      "source": "Only the system architect or a Nexus member can start a build project without a planned Raven site.",
+      "translation": "Только системный архитектор или участник Nexus может начать проект сборки без запланированной площадки Raven."
     },
     {
       "source": "Only this system (rings / markets)",
@@ -198789,10 +199005,6 @@
       "translation": "Raven Colonial не удалось открыть: {0}"
     },
     {
-      "source": "Raven Colonial could not verify Nexus membership. Try again.",
-      "translation": "Raven Colonial не удалось подтвердить членство в Nexus. Попробуйте еще раз."
-    },
-    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial доступ запрещен. Проверьте ключ API Raven этого командира и его членство в Nexus."
     },
@@ -200101,6 +200313,10 @@
       "translation": "Удалить выбранный ярлык"
     },
     {
+      "source": "Remove selected sites?",
+      "translation": "Удалить выбранные сайты?"
+    },
+    {
       "source": "Remove station from ShoppingList",
       "translation": "Удалить станцию ​​из списка покупок"
     },
@@ -200183,6 +200399,10 @@
     {
       "source": "Removed {0} from the route draft.",
       "translation": "Удален {0} из проекта маршрута."
+    },
+    {
+      "source": "Removed {0} sites locally.",
+      "translation": "Локально удалены сайты {0}."
     },
     {
       "source": "Removed {0} stale installation plans.",
@@ -202917,6 +203137,10 @@
       "translation": "Выбрать все"
     },
     {
+      "source": "Select all sites for removal",
+      "translation": "Выбрать все сайты для удаления"
+    },
+    {
       "source": "Select an announcement preset to delete.",
       "translation": "Выберите набор настроек объявлений, который нужно удалить."
     },
@@ -202969,6 +203193,10 @@
       "translation": "Выберите одно из 120 новейших событий, затем проверьте скалярные поля для включения в обработчик квестов Lua."
     },
     {
+      "source": "Select or clear all sites for removal",
+      "translation": "Выберите или очистите все сайты для удаления"
+    },
+    {
       "source": "Select or type a system",
       "translation": "Выберите или введите систему"
     },
@@ -202983,6 +203211,10 @@
     {
       "source": "Select projects above to load their commodity needs.",
       "translation": "Выберите проекты выше, чтобы загрузить их потребности в товарах."
+    },
+    {
+      "source": "Select site for removal",
+      "translation": "Выберите сайт для удаления"
     },
     {
       "source": "Select the Active Commander card to open the current Frontier profile. Overview remains at the top of the sidebar.",
@@ -204259,6 +204491,10 @@
     {
       "source": "Site origin",
       "translation": "Происхождение сайта"
+    },
+    {
+      "source": "Site removal cancelled.",
+      "translation": "Удаление сайта отменено."
     },
     {
       "source": "Site type choice",
@@ -206277,6 +206513,10 @@
       "translation": "Не удалось проанализировать системные файлы: {0}"
     },
     {
+      "source": "System is secured on Raven Colonial",
+      "translation": "Система защищена Raven Colonial"
+    },
+    {
       "source": "System lookup unavailable: {0}",
       "translation": "Поиск системы недоступен: {0}"
     },
@@ -207649,6 +207889,10 @@
       "translation": "Подтвержденное обновление Raven не опубликовано: {0}"
     },
     {
+      "source": "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.",
+      "translation": "Подтвержденное обновление Raven было отклонено, поскольку эта система защищена. Попросите системного архитектора изменить режим безопасности на «Открыть» Raven Colonial и повторите попытку."
+    },
+    {
       "source": "The construction overlay preference could not be saved: {0}",
       "translation": "Не удалось сохранить настройку наложения конструкции: {0}"
     },
@@ -208401,8 +208645,8 @@
       "translation": "Дополнительное напоминание о заполнении груза ожидает, пока груз не будет заполнен и сбор не будет приостановлен в течение одной минуты."
     },
     {
-      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
-      "translation": "Планируемая орбитальная площадка Ворона не могла быть сопоставлена ​​с местным каталогом построек. Только системный архитектор может начать сборку без плана."
+      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Планируемая орбитальная площадка Ворона не могла быть сопоставлена ​​с местным каталогом построек. Только системный архитектор или участник Nexus может начать сборку без плана."
     },
     {
       "source": "The organism is a first discovery for the current Commander. The same filled flag on compact FSS rows marks an undiscovered body.",
@@ -209497,6 +209741,10 @@
       "translation": "Эти ярлыки записывают или удаляют местоположения; они не развертывают и не собирают буровые установки в игре."
     },
     {
+      "source": "These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?",
+      "translation": "Эти сайты будут удалены из вашего локального рабочего пространства. После этого просмотрите и подтвердите изменения, чтобы опубликовать удаление в Raven Colonial. Хотите продолжить?"
+    },
+    {
       "source": "These switches control panel availability. See each panel's description for its visibility behavior. Assign shortcuts here or in Settings → Input.",
       "translation": "Эти переключатели контролируют доступность панели. См. описание каждой панели, чтобы узнать о ее видимости. Назначьте ярлыки здесь или в Настройках → Ввод."
     },
@@ -209663,6 +209911,10 @@
     {
       "source": "This site survey",
       "translation": "Этот опрос на сайте"
+    },
+    {
+      "source": "This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits.",
+      "translation": "Эта система принадлежит другому архитектору. Прежде чем вы сможете публиковать изменения, системный архитектор должен изменить режим безопасности на «Открыть» Raven Colonial."
     },
     {
       "source": "Thortveitite",
@@ -216837,12 +217089,20 @@
       "translation": "{0} ПРЫЖКИ МАРШРУТА"
     },
     {
+      "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
+      "translation": "{0} Raven Colonial не удалось подтвердить членство в Nexus; Попробуйте еще раз."
+    },
+    {
       "source": "{0} Retry failed links from My build projects.",
       "translation": "{0} Повторить неудачные ссылки из моих проектов сборки."
     },
     {
       "source": "{0} Review and confirmation are required to publish.",
       "translation": "{0} Для публикации требуется проверка и подтверждение."
+    },
+    {
+      "source": "{0} Save a Raven API key in Colonization settings to verify Nexus membership.",
+      "translation": "{0} Сохраните ключ API Raven в настройках колонизации, чтобы подтвердить членство в Nexus."
     },
     {
       "source": "{0} Saved {1}; press Search to refresh.",
@@ -218117,6 +218377,10 @@
     {
       "source": "(unavailable)",
       "translation": "（不可用）"
+    },
+    {
+      "source": "(unnamed site)",
+      "translation": "（未命名网站）"
     },
     {
       "source": "**App Restart Required",
@@ -222255,6 +222519,10 @@
       "translation": "身体保护"
     },
     {
+      "source": "Body Unknown",
+      "translation": "尸体未知"
+    },
+    {
       "source": "Body availability follows the Surface Hunt location reference.",
       "translation": "车身可用性遵循 Surface Hunt 位置参考。"
     },
@@ -223991,8 +224259,8 @@
       "translation": "选择一个面板和默认或当前车辆/游戏模式。即使游戏玩法会隐藏样本数据，所选面板也会显示样本数据。"
     },
     {
-      "source": "Choose a planned Raven site to link. Only the system architect can start a build without a plan.",
-      "translation": "选择要链接的计划 Raven 站点。只有系统架构师才能在没有计划的情况下开始构建。"
+      "source": "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "选择要链接的计划 Raven 站点。只有系统架构师或 Nexus 成员才能在没有计划的情况下开始构建。"
     },
     {
       "source": "Choose a planner and search to load its route into the itinerary.",
@@ -238119,8 +238387,8 @@
       "translation": "无注释"
     },
     {
-      "source": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
-      "translation": "没有可供链接的轨道计划 Raven 站点。只有系统架构师才能在没有计划的情况下开始构建。"
+      "source": "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "没有可供链接的轨道计划 Raven 站点。只有系统架构师或 Nexus 成员才能在没有计划的情况下开始构建。"
     },
     {
       "source": "No organism available",
@@ -238899,8 +239167,8 @@
       "translation": "仅发送经过审核的更新和稳定删除。保留并发数据和仅限远程数据。"
     },
     {
-      "source": "Only the system architect can start a build project without a planned Raven site.",
-      "translation": "只有系统架构师才能在没有规划 Raven 站点的情况下启动构建项目。"
+      "source": "Only the system architect or a Nexus member can start a build project without a planned Raven site.",
+      "translation": "只有系统架构师或 Nexus 成员才能在没有计划的 Raven 站点的情况下启动构建项目。"
     },
     {
       "source": "Only this system (rings / markets)",
@@ -242403,10 +242671,6 @@
       "translation": "Raven Colonial 无法打开：{0}"
     },
     {
-      "source": "Raven Colonial could not verify Nexus membership. Try again.",
-      "translation": "Raven Colonial 无法验证 Nexus 成员资格。再试一次。"
-    },
-    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial 拒绝访问。检查该指挥官的 Raven API 密钥和 Nexus 会员资格。"
     },
@@ -243715,6 +243979,10 @@
       "translation": "删除选定的标签"
     },
     {
+      "source": "Remove selected sites?",
+      "translation": "删除选定的站点？"
+    },
+    {
       "source": "Remove station from ShoppingList",
       "translation": "从购物列表中删除电台"
     },
@@ -243797,6 +244065,10 @@
     {
       "source": "Removed {0} from the route draft.",
       "translation": "从路线草案中删除了 {0}。"
+    },
+    {
+      "source": "Removed {0} sites locally.",
+      "translation": "本地删除了 {0} 站点。"
     },
     {
       "source": "Removed {0} stale installation plans.",
@@ -246531,6 +246803,10 @@
       "translation": "选择全部"
     },
     {
+      "source": "Select all sites for removal",
+      "translation": "选择所有要删除的网站"
+    },
+    {
       "source": "Select an announcement preset to delete.",
       "translation": "选择要删除的公告预设。"
     },
@@ -246583,6 +246859,10 @@
       "translation": "选择最新的 120 个事件之一，然后检查要包含在 Lua 任务处理程序中的标量字段。"
     },
     {
+      "source": "Select or clear all sites for removal",
+      "translation": "选择或清除所有要删除的网站"
+    },
+    {
       "source": "Select or type a system",
       "translation": "选择或输入系统"
     },
@@ -246597,6 +246877,10 @@
     {
       "source": "Select projects above to load their commodity needs.",
       "translation": "选择上面的项目来加载他们的商品需求。"
+    },
+    {
+      "source": "Select site for removal",
+      "translation": "选择要删除的站点"
     },
     {
       "source": "Select the Active Commander card to open the current Frontier profile. Overview remains at the top of the sidebar.",
@@ -247873,6 +248157,10 @@
     {
       "source": "Site origin",
       "translation": "网站起源"
+    },
+    {
+      "source": "Site removal cancelled.",
+      "translation": "网站删除已取消。"
     },
     {
       "source": "Site type choice",
@@ -249891,6 +250179,10 @@
       "translation": "无法分析系统文件：{0}"
     },
     {
+      "source": "System is secured on Raven Colonial",
+      "translation": "系统受保护 Raven Colonial"
+    },
+    {
       "source": "System lookup unavailable: {0}",
       "translation": "系统查找不可用：{0}"
     },
@@ -251263,6 +251555,10 @@
       "translation": "已确认的 Raven 更新未发布：{0}"
     },
     {
+      "source": "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.",
+      "translation": "已确认的 Raven 更新被拒绝，因为该系统是安全的。请系统架构师将安全性更改为“打开”Raven Colonial，然后重试。"
+    },
+    {
       "source": "The construction overlay preference could not be saved: {0}",
       "translation": "无法保存构造叠加首选项：{0}"
     },
@@ -252015,8 +252311,8 @@
       "translation": "可选的货物已满提醒会等待货物已满且收集空闲一分钟。"
     },
     {
-      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
-      "translation": "轨道计划的 Raven 站点无法与本地构建目录匹配。只有系统架构师才能在没有计划的情况下开始构建。"
+      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "轨道计划的 Raven 站点无法与本地构建目录匹配。只有系统架构师或 Nexus 成员才能在没有计划的情况下开始构建。"
     },
     {
       "source": "The organism is a first discovery for the current Commander. The same filled flag on compact FSS rows marks an undiscovered body.",
@@ -253111,6 +253407,10 @@
       "translation": "这些快捷方式记录或清除位置；他们不会在游戏中部署或收集装备。"
     },
     {
+      "source": "These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?",
+      "translation": "这些站点将从您的本地工作区中删除。随后查看并确认更改，将删除发布到 Raven Colonial。您想继续吗？"
+    },
+    {
       "source": "These switches control panel availability. See each panel's description for its visibility behavior. Assign shortcuts here or in Settings → Input.",
       "translation": "这些开关控制面板的可用性。请参阅每个面板的说明以了解其可见性行为。在此处或在“设置”→“输入”中分配快捷键。"
     },
@@ -253277,6 +253577,10 @@
     {
       "source": "This site survey",
       "translation": "本次现场调查"
+    },
+    {
+      "source": "This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits.",
+      "translation": "该系统属于另一位架构师。系统架构师必须将安全性更改为“打开于 Raven Colonial”，然后您才能发布编辑。"
     },
     {
       "source": "Thortveitite",
@@ -260451,12 +260755,20 @@
       "translation": "{0} 路线跳转"
     },
     {
+      "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
+      "translation": "{0} Raven Colonial 无法验证 Nexus 成员资格；再试一次。"
+    },
+    {
       "source": "{0} Retry failed links from My build projects.",
       "translation": "{0} 重试“我的构建项目”中的失败链接。"
     },
     {
       "source": "{0} Review and confirmation are required to publish.",
       "translation": "{0} 需要审核和确认才能发布。"
+    },
+    {
+      "source": "{0} Save a Raven API key in Colonization settings to verify Nexus membership.",
+      "translation": "{0} 在殖民设置中保存 Raven API 密钥以验证 Nexus 成员资格。"
     },
     {
       "source": "{0} Saved {1}; press Search to refresh.",
@@ -261731,6 +262043,10 @@
     {
       "source": "(unavailable)",
       "translation": "* (UNAVAILABLE) >>>!"
+    },
+    {
+      "source": "(unnamed site)",
+      "translation": "* (UNNAMED SITE) >>>!"
     },
     {
       "source": "**App Restart Required",
@@ -265869,6 +266185,10 @@
       "translation": "* BODY PROTECTORATE >>>!"
     },
     {
+      "source": "Body Unknown",
+      "translation": "* BODY UNKNOWN >>>!"
+    },
+    {
       "source": "Body availability follows the Surface Hunt location reference.",
       "translation": "* BODY AVAILABILITY FOLLOWS THE SURFACE HUNT LOCATION REFERENCE. >>>!"
     },
@@ -267605,8 +267925,8 @@
       "translation": "* CHOOSE A PANEL AND DEFAULT OR THE CURRENT VEHICLE/GAME MODE. THE SELECTED PANEL SHOWS SAMPLE DATA EVEN WHEN GAMEPLAY WOULD HIDE IT. >>>!"
     },
     {
-      "source": "Choose a planned Raven site to link. Only the system architect can start a build without a plan.",
-      "translation": "* CHOOSE A PLANNED RAVEN SITE TO LINK. ONLY THE SYSTEM ARCHITECT CAN START A BUILD WITHOUT A PLAN. >>>!"
+      "source": "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "* CHOOSE A PLANNED RAVEN SITE TO LINK. ONLY THE SYSTEM ARCHITECT OR A NEXUS MEMBER CAN START A BUILD WITHOUT A PLAN. >>>!"
     },
     {
       "source": "Choose a planner and search to load its route into the itinerary.",
@@ -281733,8 +282053,8 @@
       "translation": "* NO NOTES >>>!"
     },
     {
-      "source": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
-      "translation": "* NO ORBITAL PLANNED RAVEN SITES ARE AVAILABLE TO LINK. ONLY THE SYSTEM ARCHITECT CAN START A BUILD WITHOUT A PLAN. >>>!"
+      "source": "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "* NO ORBITAL PLANNED RAVEN SITES ARE AVAILABLE TO LINK. ONLY THE SYSTEM ARCHITECT OR A NEXUS MEMBER CAN START A BUILD WITHOUT A PLAN. >>>!"
     },
     {
       "source": "No organism available",
@@ -282513,8 +282833,8 @@
       "translation": "* ONLY THE REVIEWED UPDATES AND STABLE DELETIONS WILL BE SENT. CONCURRENT AND REMOTE-ONLY DATA IS RETAINED. >>>!"
     },
     {
-      "source": "Only the system architect can start a build project without a planned Raven site.",
-      "translation": "* ONLY THE SYSTEM ARCHITECT CAN START A BUILD PROJECT WITHOUT A PLANNED RAVEN SITE. >>>!"
+      "source": "Only the system architect or a Nexus member can start a build project without a planned Raven site.",
+      "translation": "* ONLY THE SYSTEM ARCHITECT OR A NEXUS MEMBER CAN START A BUILD PROJECT WITHOUT A PLANNED RAVEN SITE. >>>!"
     },
     {
       "source": "Only this system (rings / markets)",
@@ -286017,10 +286337,6 @@
       "translation": "* RAVEN COLONIAL COULD NOT BE OPENED: {0} >>>!"
     },
     {
-      "source": "Raven Colonial could not verify Nexus membership. Try again.",
-      "translation": "* RAVEN COLONIAL COULD NOT VERIFY NEXUS MEMBERSHIP. TRY AGAIN. >>>!"
-    },
-    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "* RAVEN COLONIAL DENIED ACCESS. CHECK THIS COMMANDER'S RAVEN API KEY AND NEXUS MEMBERSHIP. >>>!"
     },
@@ -287329,6 +287645,10 @@
       "translation": "* REMOVE SELECTED LABEL >>>!"
     },
     {
+      "source": "Remove selected sites?",
+      "translation": "* REMOVE SELECTED SITES? >>>!"
+    },
+    {
       "source": "Remove station from ShoppingList",
       "translation": "* REMOVE STATION FROM SHOPPINGLIST >>>!"
     },
@@ -287411,6 +287731,10 @@
     {
       "source": "Removed {0} from the route draft.",
       "translation": "* REMOVED {0} FROM THE ROUTE DRAFT. >>>!"
+    },
+    {
+      "source": "Removed {0} sites locally.",
+      "translation": "* REMOVED {0} SITES LOCALLY. >>>!"
     },
     {
       "source": "Removed {0} stale installation plans.",
@@ -290145,6 +290469,10 @@
       "translation": "* SELECT ALL >>>!"
     },
     {
+      "source": "Select all sites for removal",
+      "translation": "* SELECT ALL SITES FOR REMOVAL >>>!"
+    },
+    {
       "source": "Select an announcement preset to delete.",
       "translation": "* SELECT AN ANNOUNCEMENT PRESET TO DELETE. >>>!"
     },
@@ -290197,6 +290525,10 @@
       "translation": "* SELECT ONE OF THE NEWEST 120 EVENTS, THEN CHECK SCALAR FIELDS TO INCLUDE IN A LUA QUEST HANDLER. >>>!"
     },
     {
+      "source": "Select or clear all sites for removal",
+      "translation": "* SELECT OR CLEAR ALL SITES FOR REMOVAL >>>!"
+    },
+    {
       "source": "Select or type a system",
       "translation": "* SELECT OR TYPE A SYSTEM >>>!"
     },
@@ -290211,6 +290543,10 @@
     {
       "source": "Select projects above to load their commodity needs.",
       "translation": "* SELECT PROJECTS ABOVE TO LOAD THEIR COMMODITY NEEDS. >>>!"
+    },
+    {
+      "source": "Select site for removal",
+      "translation": "* SELECT SITE FOR REMOVAL >>>!"
     },
     {
       "source": "Select the Active Commander card to open the current Frontier profile. Overview remains at the top of the sidebar.",
@@ -291487,6 +291823,10 @@
     {
       "source": "Site origin",
       "translation": "* SITE ORIGIN >>>!"
+    },
+    {
+      "source": "Site removal cancelled.",
+      "translation": "* SITE REMOVAL CANCELLED. >>>!"
     },
     {
       "source": "Site type choice",
@@ -293505,6 +293845,10 @@
       "translation": "* SYSTEM FILES COULD NOT BE ANALYZED: {0} >>>!"
     },
     {
+      "source": "System is secured on Raven Colonial",
+      "translation": "* SYSTEM IS SECURED ON RAVEN COLONIAL >>>!"
+    },
+    {
       "source": "System lookup unavailable: {0}",
       "translation": "* SYSTEM LOOKUP UNAVAILABLE: {0} >>>!"
     },
@@ -294877,6 +295221,10 @@
       "translation": "* THE CONFIRMED RAVEN UPDATE WAS NOT PUBLISHED: {0} >>>!"
     },
     {
+      "source": "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.",
+      "translation": "* THE CONFIRMED RAVEN UPDATE WAS REJECTED BECAUSE THIS SYSTEM IS SECURED. ASK THE SYSTEM ARCHITECT TO CHANGE SECURITY TO OPEN ON RAVEN COLONIAL AND TRY AGAIN. >>>!"
+    },
+    {
       "source": "The construction overlay preference could not be saved: {0}",
       "translation": "* THE CONSTRUCTION OVERLAY PREFERENCE COULD NOT BE SAVED: {0} >>>!"
     },
@@ -295629,8 +295977,8 @@
       "translation": "* THE OPTIONAL CARGO-FULL REMINDER WAITS UNTIL CARGO HAS BEEN FULL AND COLLECTION IDLE FOR ONE MINUTE. >>>!"
     },
     {
-      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
-      "translation": "* THE ORBITAL PLANNED RAVEN SITE COULD NOT BE MATCHED TO THE LOCAL BUILD CATALOG. ONLY THE SYSTEM ARCHITECT CAN START A BUILD WITHOUT A PLAN. >>>!"
+      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "* THE ORBITAL PLANNED RAVEN SITE COULD NOT BE MATCHED TO THE LOCAL BUILD CATALOG. ONLY THE SYSTEM ARCHITECT OR A NEXUS MEMBER CAN START A BUILD WITHOUT A PLAN. >>>!"
     },
     {
       "source": "The organism is a first discovery for the current Commander. The same filled flag on compact FSS rows marks an undiscovered body.",
@@ -296725,6 +297073,10 @@
       "translation": "* THESE SHORTCUTS RECORD OR CLEAR LOCATIONS; THEY DO NOT DEPLOY OR COLLECT RIGS IN THE GAME. >>>!"
     },
     {
+      "source": "These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?",
+      "translation": "* THESE SITES WILL BE REMOVED FROM YOUR LOCAL WORKSPACE. REVIEW AND CONFIRM CHANGES AFTERWARD TO PUBLISH THE DELETION TO RAVEN COLONIAL. DO YOU WANT TO PROCEED? >>>!"
+    },
+    {
       "source": "These switches control panel availability. See each panel's description for its visibility behavior. Assign shortcuts here or in Settings → Input.",
       "translation": "* THESE SWITCHES CONTROL PANEL AVAILABILITY. SEE EACH PANEL'S DESCRIPTION FOR ITS VISIBILITY BEHAVIOR. ASSIGN SHORTCUTS HERE OR IN SETTINGS → INPUT. >>>!"
     },
@@ -296891,6 +297243,10 @@
     {
       "source": "This site survey",
       "translation": "* THIS SITE SURVEY >>>!"
+    },
+    {
+      "source": "This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits.",
+      "translation": "* THIS SYSTEM BELONGS TO ANOTHER ARCHITECT. THE SYSTEM ARCHITECT MUST CHANGE SECURITY TO OPEN ON RAVEN COLONIAL BEFORE YOU CAN PUBLISH EDITS. >>>!"
     },
     {
       "source": "Thortveitite",
@@ -304065,12 +304421,20 @@
       "translation": "* {0} ROUTE JUMPS >>>!"
     },
     {
+      "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
+      "translation": "* {0} RAVEN COLONIAL COULD NOT VERIFY NEXUS MEMBERSHIP; TRY AGAIN. >>>!"
+    },
+    {
       "source": "{0} Retry failed links from My build projects.",
       "translation": "* {0} RETRY FAILED LINKS FROM MY BUILD PROJECTS. >>>!"
     },
     {
       "source": "{0} Review and confirmation are required to publish.",
       "translation": "* {0} REVIEW AND CONFIRMATION ARE REQUIRED TO PUBLISH. >>>!"
+    },
+    {
+      "source": "{0} Save a Raven API key in Colonization settings to verify Nexus membership.",
+      "translation": "* {0} SAVE A RAVEN API KEY IN COLONIZATION SETTINGS TO VERIFY NEXUS MEMBERSHIP. >>>!"
     },
     {
       "source": "{0} Saved {1}; press Search to refresh.",
