@@ -912,6 +912,7 @@
                       <StackPanel Spacing="3">
                         <TextBlock Classes="colonization-field-label" Text="Architect" />
                         <TextBlock FontWeight="SemiBold" Text="{Binding Colonization.SystemEditor.Architect}" />
+                        <TextBlock Classes="muted" Text="{Binding Colonization.SystemEditor.AccessSummary}" TextWrapping="Wrap" />
                       </StackPanel>
                       <StackPanel Spacing="3">
                         <TextBlock Classes="colonization-field-label" Text="Journal coverage" />
@@ -921,7 +922,7 @@
                                 Content="Upload scanned bodies" />
                       </StackPanel>
                       <CheckBox VerticalAlignment="Center"
-                                IsEnabled="{Binding Colonization.SystemEditor.CanEdit}"
+                                IsEnabled="{Binding Colonization.SystemEditor.CanManageSystem}"
                                 IsChecked="{Binding Colonization.SystemEditor.CaptureUnknownSurfaceSites, Mode=TwoWay}"
                                 Content="Capture selected surface sites" />
                     </controls:ResponsiveColumnsPanel>
@@ -930,7 +931,7 @@
                         <TextBlock Text="System sites" Classes="card-title" TextWrapping="Wrap" />
                         <controls:ResponsiveColumnsPanel x:Name="EditorSiteEntry" MinimumColumnWidth="280" MaximumColumns="2" Spacing="16">
                           <TextBox Text="{Binding Colonization.SystemEditor.NewSiteName, Mode=TwoWay}"
-                                   IsEnabled="{Binding Colonization.SystemEditor.CanEdit}"
+                                   IsEnabled="{Binding Colonization.SystemEditor.CanManageSystem}"
                                    PlaceholderText="New site name"
                                    x:Name="EditorNewSiteName"
                                    MinWidth="200" />
@@ -945,7 +946,7 @@
                                     Margin="0,0,8,4" />
                           </WrapPanel>
                         </controls:ResponsiveColumnsPanel>
-                        <controls:ResponsiveScrollViewer x:Name="SystemSitesTableScroller" MinimumContentWidth="960" VerticalScrollBarVisibility="Disabled">
+                        <controls:ResponsiveScrollViewer x:Name="SystemSitesTableScroller" IsEnabled="{Binding !Colonization.SystemEditor.IsBusy}" MinimumContentWidth="960" VerticalScrollBarVisibility="Disabled">
                           <StackPanel Spacing="0" MinWidth="960">
                             <Grid ColumnSpacing="10" Margin="4,8" x:Name="SystemSitesHeaders">
                               <Grid.ColumnDefinitions>

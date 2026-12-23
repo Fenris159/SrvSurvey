@@ -12965,6 +12965,10 @@
       "translation": "Kraftstoffkapazität"
     },
     {
+      "source": "Full access",
+      "translation": "Vollzugriff"
+    },
+    {
       "source": "Full commodity names",
       "translation": "Vollständige Warennamen"
     },
@@ -19477,6 +19481,10 @@
       "translation": "Nexus ist jetzt öffentlich."
     },
     {
+      "source": "Nexus member",
+      "translation": "Nexus-Mitglied"
+    },
+    {
       "source": "Nexus name",
       "translation": "Nexus-Name"
     },
@@ -23505,6 +23513,10 @@
       "translation": "Der Projektfokus wurde gelöscht."
     },
     {
+      "source": "Project member · linked sites only",
+      "translation": "Projektmitglied · nur verknüpfte Standorte"
+    },
+    {
       "source": "Project name",
       "translation": "Projektname"
     },
@@ -24321,6 +24333,10 @@
       "translation": "Raven Colonial konnte nicht geöffnet werden: {0}"
     },
     {
+      "source": "Raven Colonial could not verify Nexus membership. Try again.",
+      "translation": "Raven Colonial konnte die Nexus-Mitgliedschaft nicht bestätigen. Versuchen Sie es erneut."
+    },
+    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial Zugriff verweigert. Überprüfen Sie den Raven-API-Schlüssel und die Nexus-Mitgliedschaft dieses Kommandanten."
     },
@@ -24365,6 +24381,10 @@
       "translation": "Raven hat sich nach der Überprüfung geändert. Laden Sie widersprüchliche Änderungen erneut und überprüfen Sie sie vor der Veröffentlichung."
     },
     {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven hat die Anfrage zum Himmelskörperkatalog abgeschlossen, der Zugriff konnte jedoch nicht aktualisiert werden. Laden Sie das System neu."
+    },
+    {
       "source": "Raven did not identify a project for the current construction depot.",
       "translation": "Raven hat kein Projekt für das aktuelle Baudepot identifiziert."
     },
@@ -24407,14 +24427,6 @@
     {
       "source": "Raven rejected this API key. The saved key was not changed.",
       "translation": "Raven hat diesen API-Schlüssel abgelehnt. Der gespeicherte Schlüssel wurde nicht geändert."
-    },
-    {
-      "source": "Raven secured this system after it was loaded. No changes can be published.",
-      "translation": "Raven hat dieses System nach dem Laden gesichert. Es können keine Änderungen veröffentlicht werden."
-    },
-    {
-      "source": "Raven secured this system after review. No changes were published.",
-      "translation": "Raven hat sich dieses System nach Überprüfung gesichert. Es wurden keine Änderungen veröffentlicht."
     },
     {
       "source": "Raven system sites",
@@ -24887,6 +24899,10 @@
     {
       "source": "Read {0} of {1} system file(s), {2} bodies, and {3} organisms; found {4} localized species.{5}",
       "translation": "Lesen Sie {0} von {1} Systemdateien, {2} Körpern und {3} Organismen; {4} lokalisierte Arten gefunden.{5}"
+    },
+    {
+      "source": "Read-only",
+      "translation": "Schreibgeschützt"
     },
     {
       "source": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -29771,6 +29787,10 @@
     {
       "source": "Single",
       "translation": "Einzel"
+    },
+    {
+      "source": "Site access changed. Reload the system before publishing.",
+      "translation": "Die Zugriffsrechte für Standorte haben sich geändert. Lade das System vor dem Veröffentlichen neu."
     },
     {
       "source": "Site heading",
@@ -38293,8 +38313,8 @@
       "translation": "Der Ertrag umfasst Schätzungen aus unvollständigen Ladungsmessungen."
     },
     {
-      "source": "You are not the architect of this system ({0}). The system was not loaded.",
-      "translation": "Sie sind nicht der Architekt dieses Systems ({0}). Das System wurde nicht geladen."
+      "source": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
+      "translation": "Du bist nicht der Architekt dieses Systems ({0}) und hast weder über einen Nexus noch über eine aktive Baustelle Zugriff."
     },
     {
       "source": "Your Power",
@@ -56559,6 +56579,10 @@
       "translation": "Capacidad de combustible"
     },
     {
+      "source": "Full access",
+      "translation": "Acceso completo"
+    },
+    {
       "source": "Full commodity names",
       "translation": "Nombres completos de los productos básicos"
     },
@@ -63071,6 +63095,10 @@
       "translation": "Nexus ahora es público."
     },
     {
+      "source": "Nexus member",
+      "translation": "Miembro del Nexus"
+    },
+    {
       "source": "Nexus name",
       "translation": "Nombre del nexo"
     },
@@ -67099,6 +67127,10 @@
       "translation": "Se borró el foco del proyecto."
     },
     {
+      "source": "Project member · linked sites only",
+      "translation": "Miembro del proyecto · solo sitios vinculados"
+    },
+    {
       "source": "Project name",
       "translation": "Nombre del proyecto"
     },
@@ -67915,6 +67947,10 @@
       "translation": "Raven Colonial no se pudo abrir: {0}"
     },
     {
+      "source": "Raven Colonial could not verify Nexus membership. Try again.",
+      "translation": "Raven Colonial no pudo verificar tu pertenencia al Nexus. Vuelve a intentarlo."
+    },
+    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial acceso denegado. Verifique la clave API Raven de este comandante y la membresía Nexus."
     },
@@ -67959,6 +67995,10 @@
       "translation": "Raven cambió después de la revisión. Vuelva a cargar y revise las ediciones conflictivas antes de publicarlas."
     },
     {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven completó la solicitud del catálogo de cuerpos celestes, pero no se pudo actualizar el acceso. Vuelva a cargar el sistema."
+    },
+    {
       "source": "Raven did not identify a project for the current construction depot.",
       "translation": "Raven no identificó un proyecto para el depósito de construcción actual."
     },
@@ -68001,14 +68041,6 @@
     {
       "source": "Raven rejected this API key. The saved key was not changed.",
       "translation": "Raven rechazó esta clave API. La clave guardada no fue cambiada."
-    },
-    {
-      "source": "Raven secured this system after it was loaded. No changes can be published.",
-      "translation": "Raven aseguró este sistema después de cargarlo. No se pueden publicar cambios."
-    },
-    {
-      "source": "Raven secured this system after review. No changes were published.",
-      "translation": "Raven aseguró este sistema después de la revisión. No se publicaron cambios."
     },
     {
       "source": "Raven system sites",
@@ -68481,6 +68513,10 @@
     {
       "source": "Read {0} of {1} system file(s), {2} bodies, and {3} organisms; found {4} localized species.{5}",
       "translation": "Leer {0} de {1} archivo(s) del sistema, {2} cuerpos y {3} organismos; encontradas {4} especies localizadas.{5}"
+    },
+    {
+      "source": "Read-only",
+      "translation": "Solo lectura"
     },
     {
       "source": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -73365,6 +73401,10 @@
     {
       "source": "Single",
       "translation": "Soltero"
+    },
+    {
+      "source": "Site access changed. Reload the system before publishing.",
+      "translation": "El acceso a los sitios ha cambiado. Vuelve a cargar el sistema antes de publicar."
     },
     {
       "source": "Site heading",
@@ -81887,8 +81927,8 @@
       "translation": "El rendimiento incluye estimaciones de lecturas de carga incompletas."
     },
     {
-      "source": "You are not the architect of this system ({0}). The system was not loaded.",
-      "translation": "Usted no es el arquitecto de este sistema ({0}). El sistema no estaba cargado."
+      "source": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
+      "translation": "No eres el arquitecto de este sistema ({0}) ni tienes acceso a través de un Nexus o de un sitio activo."
     },
     {
       "source": "Your Power",
@@ -100153,6 +100193,10 @@
       "translation": "Capacité de carburant"
     },
     {
+      "source": "Full access",
+      "translation": "Accès complet"
+    },
+    {
       "source": "Full commodity names",
       "translation": "Noms complets des produits"
     },
@@ -106665,6 +106709,10 @@
       "translation": "Nexus est désormais public."
     },
     {
+      "source": "Nexus member",
+      "translation": "Membre du Nexus"
+    },
+    {
       "source": "Nexus name",
       "translation": "Nom du Nexus"
     },
@@ -110693,6 +110741,10 @@
       "translation": "L'orientation du projet a été dégagée."
     },
     {
+      "source": "Project member · linked sites only",
+      "translation": "Membre du projet · sites liés uniquement"
+    },
+    {
       "source": "Project name",
       "translation": "Nom du projet"
     },
@@ -111509,6 +111561,10 @@
       "translation": "Raven Colonial n'a pas pu être ouvert : {0}"
     },
     {
+      "source": "Raven Colonial could not verify Nexus membership. Try again.",
+      "translation": "Raven Colonial n'a pas pu vérifier votre appartenance au Nexus. Réessayez."
+    },
+    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial accès refusé. Vérifiez la clé API Raven et l'adhésion Nexus de ce commandant."
     },
@@ -111553,6 +111609,10 @@
       "translation": "Raven a changé après examen. Rechargez et examinez les modifications conflictuelles avant de les publier."
     },
     {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven a traité la demande de catalogue des corps célestes, mais l'accès n'a pas pu être actualisé. Rechargez le système."
+    },
+    {
       "source": "Raven did not identify a project for the current construction depot.",
       "translation": "Raven n'a pas identifié de projet pour le dépôt de construction actuel."
     },
@@ -111595,14 +111655,6 @@
     {
       "source": "Raven rejected this API key. The saved key was not changed.",
       "translation": "Raven a rejeté cette clé API. La clé enregistrée n'a pas été modifiée."
-    },
-    {
-      "source": "Raven secured this system after it was loaded. No changes can be published.",
-      "translation": "Raven a sécurisé ce système après son chargement. Aucune modification ne peut être publiée."
-    },
-    {
-      "source": "Raven secured this system after review. No changes were published.",
-      "translation": "Raven a sécurisé ce système après examen. Aucun changement n'a été publié."
     },
     {
       "source": "Raven system sites",
@@ -112075,6 +112127,10 @@
     {
       "source": "Read {0} of {1} system file(s), {2} bodies, and {3} organisms; found {4} localized species.{5}",
       "translation": "Lire {0} de {1} fichier(s) système, {2} corps et {3} organismes ; trouvé {4} espèces localisées.{5}"
+    },
+    {
+      "source": "Read-only",
+      "translation": "Lecture seule"
     },
     {
       "source": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -116959,6 +117015,10 @@
     {
       "source": "Single",
       "translation": "Célibataire"
+    },
+    {
+      "source": "Site access changed. Reload the system before publishing.",
+      "translation": "Les droits d’accès aux sites ont changé. Rechargez le système avant de publier."
     },
     {
       "source": "Site heading",
@@ -125481,8 +125541,8 @@
       "translation": "Le rendement comprend des estimations basées sur des relevés de cargaison incomplets."
     },
     {
-      "source": "You are not the architect of this system ({0}). The system was not loaded.",
-      "translation": "Vous n'êtes pas l'architecte de ce système ({0}). Le système n'a pas été chargé."
+      "source": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
+      "translation": "Vous n’êtes pas l’architecte de ce système ({0}) et aucun Nexus ni chantier actif ne vous donne accès au système."
     },
     {
       "source": "Your Power",
@@ -143747,6 +143807,10 @@
       "translation": "Capacidade de Combustível"
     },
     {
+      "source": "Full access",
+      "translation": "Acesso total"
+    },
+    {
       "source": "Full commodity names",
       "translation": "Nomes completos de mercadorias"
     },
@@ -150259,6 +150323,10 @@
       "translation": "Nexus agora é público."
     },
     {
+      "source": "Nexus member",
+      "translation": "Membro do Nexus"
+    },
+    {
       "source": "Nexus name",
       "translation": "Nome do nexo"
     },
@@ -154287,6 +154355,10 @@
       "translation": "O foco do projeto foi liberado."
     },
     {
+      "source": "Project member · linked sites only",
+      "translation": "Membro do projeto · apenas locais vinculados"
+    },
+    {
       "source": "Project name",
       "translation": "Nome do projeto"
     },
@@ -155103,6 +155175,10 @@
       "translation": "Raven Colonial não pôde ser aberto: {0}"
     },
     {
+      "source": "Raven Colonial could not verify Nexus membership. Try again.",
+      "translation": "Raven Colonial não conseguiu verificar a associação ao Nexus. Tente novamente."
+    },
+    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial acesso negado. Verifique a chave Raven API deste comandante e a associação ao Nexus."
     },
@@ -155147,6 +155223,10 @@
       "translation": "Raven mudou após revisão. Recarregue e revise as edições conflitantes antes de publicar."
     },
     {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven concluiu a solicitação do catálogo de corpos celestes, mas o acesso não pôde ser atualizado. Recarregue o sistema."
+    },
+    {
       "source": "Raven did not identify a project for the current construction depot.",
       "translation": "Raven não identificou um projeto para o atual depósito de construção."
     },
@@ -155189,14 +155269,6 @@
     {
       "source": "Raven rejected this API key. The saved key was not changed.",
       "translation": "Raven rejeitou esta chave de API. A chave salva não foi alterada."
-    },
-    {
-      "source": "Raven secured this system after it was loaded. No changes can be published.",
-      "translation": "Raven protegeu este sistema depois que ele foi carregado. Nenhuma alteração pode ser publicada."
-    },
-    {
-      "source": "Raven secured this system after review. No changes were published.",
-      "translation": "Raven protegeu este sistema após revisão. Nenhuma alteração foi publicada."
     },
     {
       "source": "Raven system sites",
@@ -155669,6 +155741,10 @@
     {
       "source": "Read {0} of {1} system file(s), {2} bodies, and {3} organisms; found {4} localized species.{5}",
       "translation": "Leia {0} de {1} arquivo(s) de sistema, {2} corpos e {3} organismos; encontrou {4} espécies localizadas.{5}"
+    },
+    {
+      "source": "Read-only",
+      "translation": "Somente leitura"
     },
     {
       "source": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -160553,6 +160629,10 @@
     {
       "source": "Single",
       "translation": "Solteiro"
+    },
+    {
+      "source": "Site access changed. Reload the system before publishing.",
+      "translation": "O acesso aos locais mudou. Recarregue o sistema antes de publicar."
     },
     {
       "source": "Site heading",
@@ -169075,8 +169155,8 @@
       "translation": "O rendimento inclui estimativas de leituras de carga incompletas."
     },
     {
-      "source": "You are not the architect of this system ({0}). The system was not loaded.",
-      "translation": "Você não é o arquiteto deste sistema ({0}). O sistema não foi carregado."
+      "source": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
+      "translation": "Você não é o arquiteto deste sistema ({0}) e não tem acesso por meio de um Nexus ou de um local de construção ativo."
     },
     {
       "source": "Your Power",
@@ -187341,6 +187421,10 @@
       "translation": "ТопливоЕмкость"
     },
     {
+      "source": "Full access",
+      "translation": "Полный доступ"
+    },
+    {
       "source": "Full commodity names",
       "translation": "Полные товарные наименования"
     },
@@ -193853,6 +193937,10 @@
       "translation": "Nexus теперь общедоступен."
     },
     {
+      "source": "Nexus member",
+      "translation": "Участник Nexus"
+    },
+    {
       "source": "Nexus name",
       "translation": "Название нексуса"
     },
@@ -197881,6 +197969,10 @@
       "translation": "Фокус проекта был очищен."
     },
     {
+      "source": "Project member · linked sites only",
+      "translation": "Участник проекта · только связанные объекты"
+    },
+    {
       "source": "Project name",
       "translation": "Название проекта"
     },
@@ -198697,6 +198789,10 @@
       "translation": "Raven Colonial не удалось открыть: {0}"
     },
     {
+      "source": "Raven Colonial could not verify Nexus membership. Try again.",
+      "translation": "Raven Colonial не удалось подтвердить членство в Nexus. Попробуйте еще раз."
+    },
+    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial доступ запрещен. Проверьте ключ API Raven этого командира и его членство в Nexus."
     },
@@ -198741,6 +198837,10 @@
       "translation": "Ворон изменился после обзора. Перед публикацией перезагрузите и просмотрите конфликтующие изменения."
     },
     {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven выполнил запрос каталога небесных тел, но доступ не удалось обновить. Перезагрузите систему."
+    },
+    {
       "source": "Raven did not identify a project for the current construction depot.",
       "translation": "Рэйвен не назвала проект нынешнего строительного депо."
     },
@@ -198783,14 +198883,6 @@
     {
       "source": "Raven rejected this API key. The saved key was not changed.",
       "translation": "Raven отклонил этот ключ API. Сохраненный ключ не был изменен."
-    },
-    {
-      "source": "Raven secured this system after it was loaded. No changes can be published.",
-      "translation": "Рэйвен обеспечила безопасность этой системы после ее загрузки. Никакие изменения не могут быть опубликованы."
-    },
-    {
-      "source": "Raven secured this system after review. No changes were published.",
-      "translation": "После проверки Raven обеспечила безопасность этой системы. Никаких изменений опубликовано не было."
     },
     {
       "source": "Raven system sites",
@@ -199263,6 +199355,10 @@
     {
       "source": "Read {0} of {1} system file(s), {2} bodies, and {3} organisms; found {4} localized species.{5}",
       "translation": "Прочитайте {0} из {1} системных файлов, {2} тел и {3} организмов; найден {4} локализованный вид.{5}"
+    },
+    {
+      "source": "Read-only",
+      "translation": "Только чтение"
     },
     {
       "source": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -204147,6 +204243,10 @@
     {
       "source": "Single",
       "translation": "Одинокий"
+    },
+    {
+      "source": "Site access changed. Reload the system before publishing.",
+      "translation": "Права доступа к объектам изменились. Загрузите систему заново перед публикацией."
     },
     {
       "source": "Site heading",
@@ -212669,8 +212769,8 @@
       "translation": "Доходность включает оценки на основе неполных показаний груза."
     },
     {
-      "source": "You are not the architect of this system ({0}). The system was not loaded.",
-      "translation": "Вы не являетесь архитектором этой системы ({0}). Система не была загружена."
+      "source": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
+      "translation": "Вы не архитектор этой системы ({0}) и у вас нет доступа через Nexus или активную стройку."
     },
     {
       "source": "Your Power",
@@ -230935,6 +231035,10 @@
       "translation": "燃油容量"
     },
     {
+      "source": "Full access",
+      "translation": "完全访问权限"
+    },
+    {
       "source": "Full commodity names",
       "translation": "商品全名"
     },
@@ -237447,6 +237551,10 @@
       "translation": "Nexus 现已公开。"
     },
     {
+      "source": "Nexus member",
+      "translation": "Nexus 成员"
+    },
+    {
       "source": "Nexus name",
       "translation": "联系名称"
     },
@@ -241475,6 +241583,10 @@
       "translation": "项目重点明确。"
     },
     {
+      "source": "Project member · linked sites only",
+      "translation": "项目成员 · 仅限关联站点"
+    },
+    {
       "source": "Project name",
       "translation": "项目名称"
     },
@@ -242291,6 +242403,10 @@
       "translation": "Raven Colonial 无法打开：{0}"
     },
     {
+      "source": "Raven Colonial could not verify Nexus membership. Try again.",
+      "translation": "Raven Colonial 无法验证 Nexus 成员资格。再试一次。"
+    },
+    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "Raven Colonial 拒绝访问。检查该指挥官的 Raven API 密钥和 Nexus 会员资格。"
     },
@@ -242335,6 +242451,10 @@
       "translation": "乌鸦审核后改变了。在发布之前重新加载并检查冲突的编辑。"
     },
     {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven 已完成天体目录请求，但无法刷新访问权限。请重新加载星系。"
+    },
+    {
       "source": "Raven did not identify a project for the current construction depot.",
       "translation": "雷文没有确定当前建筑站的项目。"
     },
@@ -242377,14 +242497,6 @@
     {
       "source": "Raven rejected this API key. The saved key was not changed.",
       "translation": "Raven 拒绝了此 API 密钥。保存的密钥未更改。"
-    },
-    {
-      "source": "Raven secured this system after it was loaded. No changes can be published.",
-      "translation": "Raven 在加载该系统后对其进行了保护。无法发布任何更改。"
-    },
-    {
-      "source": "Raven secured this system after review. No changes were published.",
-      "translation": "Raven 经过审查后确保了该系统的安全。没有发布任何更改。"
     },
     {
       "source": "Raven system sites",
@@ -242857,6 +242969,10 @@
     {
       "source": "Read {0} of {1} system file(s), {2} bodies, and {3} organisms; found {4} localized species.{5}",
       "translation": "读取 {1} 系统文件的 {0}、{2} 主体和 {3} 生物体；发现了 {4} 本地化物种。{5}"
+    },
+    {
+      "source": "Read-only",
+      "translation": "只读"
     },
     {
       "source": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -247741,6 +247857,10 @@
     {
       "source": "Single",
       "translation": "单身的"
+    },
+    {
+      "source": "Site access changed. Reload the system before publishing.",
+      "translation": "站点访问权限已更改。请在发布前重新加载星系。"
     },
     {
       "source": "Site heading",
@@ -256263,8 +256383,8 @@
       "translation": "产量包括不完整的货物读数的估计值。"
     },
     {
-      "source": "You are not the architect of this system ({0}). The system was not loaded.",
-      "translation": "您不是这个系统的架构师（{0}）。系统未加载。"
+      "source": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
+      "translation": "你不是该星系的建筑师（{0}），也没有通过关联的 Nexus 或活跃工地获得访问权限。"
     },
     {
       "source": "Your Power",
@@ -274529,6 +274649,10 @@
       "translation": "* FUELCAPACITY >>>!"
     },
     {
+      "source": "Full access",
+      "translation": "* FULL ACCESS >>>!"
+    },
+    {
       "source": "Full commodity names",
       "translation": "* FULL COMMODITY NAMES >>>!"
     },
@@ -281041,6 +281165,10 @@
       "translation": "* NEXUS IS NOW PUBLIC. >>>!"
     },
     {
+      "source": "Nexus member",
+      "translation": "* NEXUS MEMBER >>>!"
+    },
+    {
       "source": "Nexus name",
       "translation": "* NEXUS NAME >>>!"
     },
@@ -285069,6 +285197,10 @@
       "translation": "* PROJECT FOCUS WAS CLEARED. >>>!"
     },
     {
+      "source": "Project member · linked sites only",
+      "translation": "* PROJECT MEMBER · LINKED SITES ONLY >>>!"
+    },
+    {
       "source": "Project name",
       "translation": "* PROJECT NAME >>>!"
     },
@@ -285885,6 +286017,10 @@
       "translation": "* RAVEN COLONIAL COULD NOT BE OPENED: {0} >>>!"
     },
     {
+      "source": "Raven Colonial could not verify Nexus membership. Try again.",
+      "translation": "* RAVEN COLONIAL COULD NOT VERIFY NEXUS MEMBERSHIP. TRY AGAIN. >>>!"
+    },
+    {
       "source": "Raven Colonial denied access. Check this commander's Raven API key and Nexus membership.",
       "translation": "* RAVEN COLONIAL DENIED ACCESS. CHECK THIS COMMANDER'S RAVEN API KEY AND NEXUS MEMBERSHIP. >>>!"
     },
@@ -285929,6 +286065,10 @@
       "translation": "* RAVEN CHANGED AFTER REVIEW. RELOAD AND REVIEW CONFLICTING EDITS BEFORE PUBLISHING. >>>!"
     },
     {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "* RAVEN COMPLETED THE BODY CATALOG REQUEST, BUT ACCESS COULD NOT BE REFRESHED. RELOAD THE SYSTEM. >>>!"
+    },
+    {
       "source": "Raven did not identify a project for the current construction depot.",
       "translation": "* RAVEN DID NOT IDENTIFY A PROJECT FOR THE CURRENT CONSTRUCTION DEPOT. >>>!"
     },
@@ -285971,14 +286111,6 @@
     {
       "source": "Raven rejected this API key. The saved key was not changed.",
       "translation": "* RAVEN REJECTED THIS API KEY. THE SAVED KEY WAS NOT CHANGED. >>>!"
-    },
-    {
-      "source": "Raven secured this system after it was loaded. No changes can be published.",
-      "translation": "* RAVEN SECURED THIS SYSTEM AFTER IT WAS LOADED. NO CHANGES CAN BE PUBLISHED. >>>!"
-    },
-    {
-      "source": "Raven secured this system after review. No changes were published.",
-      "translation": "* RAVEN SECURED THIS SYSTEM AFTER REVIEW. NO CHANGES WERE PUBLISHED. >>>!"
     },
     {
       "source": "Raven system sites",
@@ -286451,6 +286583,10 @@
     {
       "source": "Read {0} of {1} system file(s), {2} bodies, and {3} organisms; found {4} localized species.{5}",
       "translation": "* READ {0} OF {1} SYSTEM FILE(S), {2} BODIES, AND {3} ORGANISMS; FOUND {4} LOCALIZED SPECIES.{5} >>>!"
+    },
+    {
+      "source": "Read-only",
+      "translation": "* READ-ONLY >>>!"
     },
     {
       "source": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -291335,6 +291471,10 @@
     {
       "source": "Single",
       "translation": "* SINGLE >>>!"
+    },
+    {
+      "source": "Site access changed. Reload the system before publishing.",
+      "translation": "* SITE ACCESS CHANGED. RELOAD THE SYSTEM BEFORE PUBLISHING. >>>!"
     },
     {
       "source": "Site heading",
@@ -299857,8 +299997,8 @@
       "translation": "* YIELD INCLUDES ESTIMATES FROM INCOMPLETE CARGO READINGS. >>>!"
     },
     {
-      "source": "You are not the architect of this system ({0}). The system was not loaded.",
-      "translation": "* YOU ARE NOT THE ARCHITECT OF THIS SYSTEM ({0}). THE SYSTEM WAS NOT LOADED. >>>!"
+      "source": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
+      "translation": "* YOU ARE NOT THE ARCHITECT OF THIS SYSTEM ({0}) AND HAVE NO LINKED NEXUS OR ACTIVE SITE ACCESS. >>>!"
     },
     {
       "source": "Your Power",
