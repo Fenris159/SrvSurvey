@@ -14,10 +14,18 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class ReleaseSourceTests(unittest.TestCase):
-    def test_every_checkout_uses_the_workflow_commit(self):
+    def test_release_checkouts_use_the_workflow_commit_and_pinned_pege_revision(self):
         workflow = (ROOT / ".github/workflows/build-srvsurvey-xp.yml").read_text()
-        refs = re.findall(r"^\s+ref:\s*(.+)$", workflow, re.MULTILINE)
-        self.assertEqual(["${{ github.sha }}"] * 4, refs)
+        checkouts = []
+        for step in workflow.split("\n      - "):
+            if "uses: actions/checkout@" in step:
+                inputs = dict(re.findall(r"^ +(repository|ref): +(.+)$", step, re.MULTILINE))
+                checkouts.append((inputs.get("repository", "Fenris159/SrvSurvey"), inputs.get("ref")))
+        self.assertCountEqual(
+            [("Fenris159/SrvSurvey", "${{ github.sha }}")] * 5
+            + [("Fenris159/PEGE", "b948a947589cf802201973cedef6ec601853f269")],
+            checkouts,
+        )
 
     def test_conflicting_manual_source_is_rejected_before_checkout(self):
         workflow = (ROOT / ".github/workflows/build-srvsurvey-xp.yml").read_text()

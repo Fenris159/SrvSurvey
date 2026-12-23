@@ -343,6 +343,8 @@ public sealed record BoxelSearchSessionSearchSnapshot
 
     public required bool CurrentSystemsComplete { get; init; }
 
+    public bool? PredictionComplete { get; init; }
+
     public required IReadOnlyList<BoxelSystemState> Systems { get; init; }
 
     public required IReadOnlyList<BoxelAddress> Boxels { get; init; }
@@ -530,6 +532,8 @@ public sealed record BoxelSearchSessionOptions
 
 public sealed record BoxelSearchSessionServices
 {
+    public PegeBoxelPredictor? Predictor { get; init; }
+
     public IBoxelClipboard? Clipboard { get; init; }
 
     public IBoxelSearchDiagnosticSink? Diagnostics { get; init; }
