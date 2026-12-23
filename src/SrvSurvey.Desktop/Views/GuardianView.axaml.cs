@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform;
 using SrvSurvey.Desktop.Runtime;
 using SrvSurvey.Desktop.ViewModels;
@@ -194,11 +195,14 @@ public sealed partial class GuardianView : UserControl
         IStorageFile? file = await storage.SaveFilePickerAsync(
             new FilePickerSaveOptions
             {
-                Title = "Save Guardian map catalog",
+                Title = LocalizationCatalog.Translate("Save Guardian map catalog"),
                 SuggestedStartLocation = suggestedFolder,
                 SuggestedFileName = Path.GetFileName(defaultPath),
                 DefaultExtension = "json",
-                FileTypeChoices = [new FilePickerFileType("JSON catalog") { Patterns = ["*.json"] }],
+                FileTypeChoices =
+                [
+                    new FilePickerFileType(LocalizationCatalog.Translate("JSON catalog")) { Patterns = ["*.json"] },
+                ],
             }
         );
         string? path = file?.TryGetLocalPath();
@@ -233,12 +237,16 @@ public sealed partial class GuardianView : UserControl
         IReadOnlyList<IStorageFile> files = await storage.OpenFilePickerAsync(
             new FilePickerOpenOptions
             {
-                Title = "Choose Guardian map background",
+                Title = LocalizationCatalog.Translate("Choose Guardian map background"),
                 AllowMultiple = false,
                 SuggestedStartLocation = suggestedFolder,
                 FileTypeFilter =
                 [
-                    new FilePickerFileType("PNG image") { Patterns = ["*.png"], MimeTypes = ["image/png"] },
+                    new FilePickerFileType(LocalizationCatalog.Translate("PNG image"))
+                    {
+                        Patterns = ["*.png"],
+                        MimeTypes = ["image/png"],
+                    },
                 ],
             }
         );

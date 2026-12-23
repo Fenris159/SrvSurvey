@@ -90,6 +90,9 @@ public static class LocalizationCatalog
         IReadOnlyList<FormatTranslationPattern> FormatPatterns
     );
 
+    internal static string? FindExactTranslation(string source) =>
+        translations.GetValueOrDefault(source) ?? applicationTranslations.GetValueOrDefault(source);
+
     public static string Translate(string? source)
     {
         if (string.IsNullOrEmpty(source))

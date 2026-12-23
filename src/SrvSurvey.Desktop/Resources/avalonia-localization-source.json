@@ -1,5 +1,45 @@
 [
   {
+    "Text": "! \u2014 Set the active settlement\u0027s origin as the ground target.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "!! \u2014 Copy and log your offset from the ground target, with rotation relative to the settlement heading.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "# of bodies before scrolling:",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
+  },
+  {
+    "Text": "#1 Bacterium",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewFactories.cs"
+  },
+  {
+    "Text": "#2 Tussock",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewFactories.cs"
+  },
+  {
     "Text": "\u0027{0}\u0027 could not be copied for conversion.",
     "IsFormat": true,
     "SourceKinds": [
@@ -161,6 +201,22 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayPreviewSimulationState.cs"
   },
   {
+    "Text": "\u002B\u003Cname\u003E \u2014 Save your current surface position under that name. Example: \u002Bbacterium or \u002Bhelium. Repeat elsewhere to save multiple locations with the same name.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "\u002Bhelium or \u002Bthortveitite \u2014 Save a resource location at your current position.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": ", Ruins{0}",
     "IsFormat": true,
     "SourceKinds": [
@@ -175,6 +231,30 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Platform/ScreenshotProcessingService.cs"
+  },
+  {
+    "Text": "--- \u2014 Clear all six saved rigs and all surface bookmarks on this body, even if automatic boarding cleanup is disabled.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "--- \u2014 Clear all surface bookmarks and mining rigs on this body, including named resources, biology bookmarks, and numbered trackers.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "--\u003Cname\u003E \u2014 Remove every bookmark with that name on this body. Example: --helium.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "-1 prospect",
@@ -207,6 +287,382 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/TravelView.axaml"
+  },
+  {
+    "Text": "-\u003Cname\u003E \u2014 Remove the nearest matching bookmark to your current position. Example: -helium.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "-helium \u2014 Remove the nearest helium location; =helium removes the farthest; --helium removes all helium locations on this body.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".. \u2014 Copy and log your position relative to the active settlement origin.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".add \u003Ctype\u003E \u2014 Add a local survey point at your current site-map position. Example: .add Relic.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".aerial \u2014 Enter the appropriate alignment stage; an already mapped site returns to origin-alignment mode.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".alignment \u2014 Toggle a red guide at the exact center of the Elite window. Use the Rhino driving view to align a distant location circle, then read its bearing from the visible compass; turret mode does not show the required bearing.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".alphaflip \u2014 Rotate the saved site heading by 180 degrees.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".e \u2014 Mark the nearest eligible Orb, Casket, Tablet, Totem, or Urn point Empty.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".empty \u2014 Mark the nearest mapped point Empty, including a locally added point.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".ff \u003Cbody\u003E or .firstfoot \u003Cbody\u003E \u2014 Toggle a known body\u0027s state in the current system. Examples: .ff A 1 and .firstfoot A1.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".ff or .firstfoot \u2014 Toggle first-footfall state for the current known body.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".heading \u003Cdegrees\u003E \u2014 Set a numeric site heading. Example: .heading 90. Headings wrap into 0\u2013359 degrees.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".heading \u2014 Enter heading-alignment mode. Face the alignment feature and send .heading again to capture your current heading.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".imgs \u2014 Open the current system\u0027s folder beneath the configured processed-screenshot destination. The folder must already exist.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".kill \u2014 Request that the SrvSurvey desktop application close. Elite stays running.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".m \u2014 Mark the nearest eligible template point Absent.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".map \u2014 Request the map view for the active site.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".mine \u003Cbearing\u003E \u003Cmaterial\u003E \u003Cdistance km\u003E \u003Camount\u003E/\u003Cdensity\u003E \u2014 From anywhere inside the saved border, add a deposit using the true bearing and distance from your live position. Same-commodity placements within 100 m are declined as likely duplicates. Example: .mine 15 ruby 1.24 high/medium.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".mine \u003Cmaterial\u003E \u003Camount\u003E/\u003Cdensity\u003E here \u2014 Add a deposit at your current surface position, including an intentional overlap. Example: .mine ruby medium/low here.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".mine delete here \u2014 Remove the closest deposit marker within 0.5 km of your current position.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".mine move \u003Cmaterial\u003E here \u2014 Move the nearest matching marker within 200 m to your current surface position. Example: .mine move haematite here.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".mine rigs \u003Cnumber\u003E \u2014 Set the positive rig capacity on the mapped deposit nearest to your current surface position. The count appears in brackets even when marker names are hidden. Example: .mine rigs 4.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".mine splat \u2014 Center the Rhino chassis on the nearest mapped deposit edge, switch to turret mode, keep the mineral scanner active, and trace the full visible circuit. Returning within 12 m of the start after at least 50 m of travel closes the trace and adds square rig-position suggestions. The compact radar zooms automatically near the deposit and recommendations. Use .mine splat cancel to discard an unfinished trace.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".mining \u003Cbearing\u003E \u003Cborder radius km\u003E \u003Clocation number\u003E \u2014 From the orange border while facing the location marker, save the measured radius and calculated center. Example: .mining 120 6.44 4.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".mining center here \u2014 Move the selected map center to your live coordinates without moving its deposit markers.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".mining survey complete \u2014 Finish the active guided survey and show its final rig reminder.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".mining survey \u2014 Start the guided border, center, and surface-scanner workflow. Run it again before center setup is complete to restart at the border, or during the scan route to return to waypoint 1. The overlay keeps deposit commands visible while scanning and closes 10 seconds after its final rig reminder.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".mining waypoint next or .mining waypoint prev \u2014 Skip ahead or return to a guided survey waypoint after border and center setup. Previous can reopen the last waypoint after completion.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".note \u003Ctext\u003E \u2014 Append a note to the active site\u0027s saved survey. Example: .note Relic tower checked.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".os \u2014 Toggle the current obelisk\u0027s scanned state. Ram Tah checklist progress also changes when the mission is active and the required artifacts are carried.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".p \u2014 Mark the nearest eligible template point Present.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".p, .m, and .e do not change obelisks, broken obelisks, or empty-puddle points. Use .os for the current obelisk\u0027s scanned state.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".remove \u2014 Remove the nearest point if it is a locally added raw point; template points are retained.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".settlement \u2014 Request manual settlement alignment from your current on-foot position and heading.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".show requires a latest biology entry to have been identified.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".show \u2014 Open the in-app Codex entry for the latest known biology entry.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".site \u003Ctype\u003E \u2014 Set the site\u0027s template type. Example: .site Alpha. Short forms a, b, and g mean Alpha, Beta, and Gamma.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".stop \u2014 Complete the active settlement material survey.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".target here or @ \u2014 Set and activate the ground target at your current surface position.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".target off \u2014 Disable ground-target guidance while retaining the saved coordinates.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".target on \u2014 Re-enable guidance to the saved ground target.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".threat \u003Cinteger\u003E \u2014 Save the settlement material survey\u0027s threat level. Example: .threat 3.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".threat requires an active Commander and settlement. .stop also requires material-collection tracking to be enabled; it does not shut down SrvSurvey or disable all tracking.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".to \u003Cobelisk\u003E \u2014 Target an obelisk by its name. Example: .to A01. Send .to without a name to clear the target; an unmatched name also clears it.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".tower \u003Cdegrees\u003E \u2014 Set the nearest relic tower\u0027s heading and mark it present. Example: .tower 180.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": ".tower \u2014 At ruins, record your current heading as the site\u0027s relic-tower heading.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "// \u2014 Compare two settlement-offset calculations and write the results to the application log.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "0 CR",
@@ -1441,6 +1897,30 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
   },
   {
+    "Text": "=\u003Cname\u003E \u2014 Remove the farthest matching bookmark from your current position. Example: =helium.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "@@ requires a known current ship. The !!, .., and // commands require an active aligned settlement with a known heading.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "@@ \u2014 Capture the current ship\u0027s cockpit offset relative to the ground target, apply it for this session, and copy/log the calibration result.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "@im=ibus",
     "IsFormat": false,
     "SourceKinds": [
@@ -1873,6 +2353,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "A ground target is a separate latitude/longitude destination, not a named bookmark or mining rig.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "A ground target stores latitude and longitude for the current body and turns them into bearing, distance, and approach guidance.",
     "IsFormat": false,
     "SourceKinds": [
@@ -2241,6 +2729,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/ReleaseInstallationWorkflow.cs"
   },
   {
+    "Text": "A surface map JSON stores Commander, system, body, body type, arrival distance, signal number, ratings, center coordinates, and deposit markers. Commands require the current body and live surface coordinates.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "A target-radius circle marks quest geometry. Gold means outside the target; the active accent means within it.",
     "IsFormat": false,
     "SourceKinds": [
@@ -2294,7 +2790,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSearchViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "A01",
@@ -2367,6 +2863,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/GuardianStatusOverlayPresentation.axaml"
+  },
+  {
+    "Text": "AA-A h",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
   },
   {
     "Text": "ABC-123",
@@ -3234,6 +3738,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Controls/GuardianSiteMapControl.cs"
   },
   {
+    "Text": "Active projects: {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationNexusView.axaml"
+  },
+  {
     "Text": "Active quest geometry can add routes and target radii to a human-settlement map, while massacre missions track credited kills by mission giver.",
     "IsFormat": false,
     "SourceKinds": [
@@ -3715,12 +4227,28 @@
     "FirstSource": "src/SrvSurvey.Desktop/Configuration/OverlayVehicleCatalog.cs"
   },
   {
+    "Text": "Adding and removing individual locations needs live surface coordinates. A new location within 20 meters of an existing bookmark with the same name is ignored.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "Adding embedded banner to future screenshots",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/NotificationViewModel.cs"
+  },
+  {
+    "Text": "Adding points requires a measured site-map position; points too close to existing ones are rejected. These commands edit local survey data, not objects in the game.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Additional tritium needed: {0} t.",
@@ -3872,7 +4400,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Alarm",
@@ -3894,9 +4422,10 @@
     "Text": "Alexandrite",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Align the capture frame and numbered guides with the forward-facing Rhino HUD.",
@@ -3953,6 +4482,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BookmarksViewModel.cs"
+  },
+  {
+    "Text": "All Community Goals response data ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCommunityGoalsTabView.axaml"
   },
   {
     "Text": "All Fleet Carrier data points ({0})",
@@ -4027,6 +4564,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/PriorScansOverlayViewModel.cs"
   },
   {
+    "Text": "All market data points ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierMarketTabView.axaml"
+  },
+  {
     "Text": "All minerals are announced.",
     "IsFormat": false,
     "SourceKinds": [
@@ -4059,6 +4604,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSearchViewModel.cs"
   },
   {
+    "Text": "All profile data points ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCommanderTabView.axaml"
+  },
+  {
     "Text": "All publication remains off unless you explicitly enable it. Imported profiles retain the original choices.",
     "IsFormat": false,
     "SourceKinds": [
@@ -4081,6 +4634,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationNexusDetailViewModel.cs"
+  },
+  {
+    "Text": "All shipyard data points ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierShipyardTabView.axaml"
   },
   {
     "Text": "All signals analyzed with the first-footfall bonus applied.",
@@ -4289,7 +4850,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewFactories.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Always on top",
@@ -4346,7 +4907,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Presentation/RouteBodyAssetResolver.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
   },
   {
     "Text": "Amount",
@@ -4443,6 +5004,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "An exact existing bookmark name takes precedence over abbreviation expansion. Other names are kept as named bookmarks.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "An open chevron points toward a near or standard target. A double chevron marks a target beyond its defined far threshold; markers without one use 1 km.",
@@ -4909,6 +5478,22 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
   },
   {
+    "Text": "Appears in: {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/GuidesView.axaml"
+  },
+  {
+    "Text": "Append live completed trips, jump distance, ingress and egress timing, ship details, and departure cargo using the original CSV columns.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
+  },
+  {
     "Text": "Appended the Guardian site note.",
     "IsFormat": false,
     "SourceKinds": [
@@ -5051,6 +5636,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/DiagnosticsView.axaml"
+  },
+  {
+    "Text": "Application utilities \u2014 screenshots and exit",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Application window and focus",
@@ -5331,7 +5924,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Ardent",
@@ -5413,6 +6006,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/DeleteFiregroupDialog.axaml"
+  },
+  {
+    "Text": "Are you sure? The saved route will be removed from the library and the workspace will return to a new route.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/RouteWindow.axaml"
   },
   {
     "Text": "Are you sure? Unsaved changes in the workspace will be lost. Saved route files will not be deleted.",
@@ -5679,6 +6280,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "At the live site, add a measured master point from the Commander position and place or remove obelisk group labels using label, angle, and distance.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
     "Text": "Atmo",
     "IsFormat": false,
     "SourceKinds": [
@@ -5928,6 +6537,14 @@
   },
   {
     "Text": "Auto zoom map if within 30 m of obelisks",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
+  },
+  {
+    "Text": "Auto zoom map when using SRV turret",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
@@ -6255,6 +6872,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Input/KeyboardInputDiagnostics.cs"
   },
   {
+    "Text": "Automatic - using {0}.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GlobalInputSettingsViewModel.cs"
+  },
+  {
     "Text": "Automatic - waiting for a shortcut with Elite Dangerous focused.",
     "IsFormat": false,
     "SourceKinds": [
@@ -6277,6 +6902,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Automatic boarding cleanup affects rigs only. The --- command also clears regular trackers, resource bookmarks, and biology bookmarks.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Automatic commander switch: detected active journal for {0} (current: {1}).",
@@ -6365,6 +6998,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Automatic tracker changes pause while your surface position or heading changes and resume after one second of stillness. HUD movement or reacquisition also waits for one steady second. Stop before deploying. Once steady, a detected bar saves its rig tracker immediately; three continuous seconds empty removes that specific tracker. Unknown readings leave trackers unchanged and restart the removal delay. Calibration Test previews detection without changing trackers. Open Edit Overlay Positions and choose Mining. Move and resize the capture frame over all six HUD circles, then align the red dots with their centres. Size, Height and R adjust the circle outlines and curved bar guides; Gap adjusts bar spacing independently; Search adjusts movement allowance with a pixel readout and optional bounds. Select Test while looking forward, starting with rig 1 deployed first. No label learning is required. Use the editor\u0027s save or cancel button when finished. Choose the deployment bar color below (bright green by default). Matching colored groups are tracked relative to the calibrated rig positions; gray, white and black do not count as bars.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
   },
   {
     "Text": "Automatic updates are supported only on Windows and Linux.",
@@ -7410,6 +8051,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OverlayTypographyScale.cs"
   },
   {
+    "Text": "Bastnasite",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Battery",
     "IsFormat": false,
     "SourceKinds": [
@@ -7437,9 +8086,10 @@
     "Text": "Bauxite",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Beacon",
@@ -7509,9 +8159,10 @@
     "Text": "Benitoite",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Bernal",
@@ -7525,9 +8176,18 @@
     "Text": "Bertrandite",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Beryllium",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Best",
@@ -8148,6 +8808,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Configuration/BiologyRewardSettingsStore.cs"
   },
   {
+    "Text": "Bismuth",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Black Market",
     "IsFormat": false,
     "SourceKinds": [
@@ -8631,6 +9299,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/ExplorationPoiView.axaml"
   },
   {
+    "Text": "Bookmark commands apply to the current Commander\u0027s current body. Names can identify organisms, resources, or your own locations.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "Bookmark details",
     "IsFormat": false,
     "SourceKinds": [
@@ -8934,7 +9610,7 @@
       "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningMissionsOverlayViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Browse Codex",
@@ -9208,6 +9884,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierMarketTabView.axaml"
+  },
+  {
+    "Text": "Buy orders ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCarrierTabView.axaml"
   },
   {
     "Text": "Buy supplies",
@@ -10829,6 +11513,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectCarriers.cs"
   },
   {
+    "Text": "Carrier locker ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCarrierTabView.axaml"
+  },
+  {
     "Text": "Carrier name or callsign",
     "IsFormat": false,
     "SourceKinds": [
@@ -10907,6 +11599,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/RouteWindow.axaml"
+  },
+  {
+    "Text": "Carrier tritium restock required",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Routes/FleetCarrierFuelPlanner.cs"
   },
   {
     "Text": "Carrier type",
@@ -11180,6 +11880,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Changed subscriber",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchSession.cs"
   },
   {
     "Text": "Changes apply immediately.",
@@ -11566,6 +12274,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml.cs"
   },
   {
+    "Text": "Choose Elite VisitedStarsCache.dat",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/DiagnosticsView.axaml.cs"
+  },
+  {
     "Text": "Choose Elite\u0027s Steam 760/remote/359320/screenshots folder; other games are not imported.",
     "IsFormat": false,
     "SourceKinds": [
@@ -11855,12 +12571,28 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/JourneysView.axaml.cs"
   },
   {
+    "Text": "Choose a lower mass code from a through {0}.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
+  },
+  {
     "Text": "Choose a monitor and size for game overlays.",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
+  },
+  {
+    "Text": "Choose a numbered system in the current boxel.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
   },
   {
     "Text": "Choose a panel and Default or the current vehicle/game mode. The selected panel shows sample data even when gameplay would hide it.",
@@ -12287,6 +13019,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningWorkspaceViewModel.cs"
   },
   {
+    "Text": "Choose the AA-A h boxel for a sector search.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
+  },
+  {
     "Text": "Choose the Codex image cache folder",
     "IsFormat": false,
     "SourceKinds": [
@@ -12413,6 +13153,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
+  },
+  {
+    "Text": "Choose the search mode, enter a system name or id64 for the distance origin, and select an EDSM suggestion before using that origin.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
     "Text": "Choose the six-second messages shown after FSS completes a system. Timed messages also require the global passive notification overlay in Settings.",
@@ -12855,6 +13603,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/GuardianView.axaml"
   },
   {
+    "Text": "Clipboard and log output describe survey measurements. @@ changes the current session\u0027s cockpit calibration; it is not a rig-placement shortcut.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "Clipboard system names append to the draft, one per line. Spansh and file imports replace it. Use Save As... to keep route changes.",
     "IsFormat": false,
     "SourceKinds": [
@@ -13013,7 +13769,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Presentation/BiologyVariantColorConverter.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Cobra Mk III",
@@ -13592,9 +14348,10 @@
     "Text": "Coltan",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Combat",
@@ -14184,6 +14941,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/MineMapView.axaml"
   },
   {
+    "Text": "Commands change SrvSurvey\u0027s saved data, guidance, or application state. They do not deploy mining rigs or change discoveries in Elite.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "Commit building to draft",
     "IsFormat": false,
     "SourceKinds": [
@@ -14232,6 +14997,22 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/MiningSearchView.axaml"
+  },
+  {
+    "Text": "Commodity market ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierMarketTabView.axaml"
+  },
+  {
+    "Text": "Commodity names are case insensitive but must match an entry in Activities \u003E Surface Mining \u003E Hotspot List. Invalid bearings, ratings, distances, or commodity names are declined with an explanation in the status notification overlay.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Commodity row fill (colour \u002B alpha)",
@@ -14733,6 +15514,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml.cs"
   },
   {
+    "Text": "Configure body details, the FSS body feed, and compact system-completion overlays. These preserve the original survey rules while using the active Raven theme.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
+  },
+  {
     "Text": "Configure boxel search",
     "IsFormat": false,
     "SourceKinds": [
@@ -15180,6 +15969,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayThemeSettingsViewModel.cs"
+  },
+  {
+    "Text": "Confirmed update instance PID {0} using {1}.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/ApplicationInstanceManager.cs"
   },
   {
     "Text": "Confirmed; 5x reward applies",
@@ -15852,7 +16649,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewFactories.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Copperhead",
@@ -16085,6 +16882,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ColonizationWishListOverlayPresentation.axaml"
+  },
+  {
+    "Text": "Copy the next boxel-search system while using the Galaxy Map.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Input/GlobalInputActionCatalog.cs"
   },
   {
     "Text": "Copy the relevant log section when reporting a problem, including the first error and the operation that preceded it.",
@@ -16649,6 +17454,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
   },
   {
+    "Text": "Create a saved surface mining-location map from its measured border, then mark mineral or metal deposits from anywhere inside it.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "Create a ship configuration",
     "IsFormat": false,
     "SourceKinds": [
@@ -16809,6 +17622,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Cryolite",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Crystal",
     "IsFormat": false,
     "SourceKinds": [
@@ -16831,6 +17652,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Ctrl\u002BAlt\u002BF1\u2013F8 are separate configurable input chords, not chat messages. See Surface mining and Input settings for tracker/rig shortcuts.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Culture",
@@ -16928,6 +17757,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/NotificationViewModel.cs"
+  },
+  {
+    "Text": "Current cargo ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCurrentShipTabView.axaml"
   },
   {
     "Text": "Current commander offset is unavailable.",
@@ -17065,6 +17902,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JourneyWorkspaceSession.cs"
+  },
+  {
+    "Text": "Current system: {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ExplorationPoiView.axaml"
   },
   {
     "Text": "Current temperature {0} K is too cold.",
@@ -17466,6 +18311,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SystemSurveyViewModel.cs"
+  },
+  {
+    "Text": "DSS {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/FssInfoOverlayPresentation.axaml"
   },
   {
     "Text": "DST",
@@ -18291,7 +19144,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Departed",
@@ -18746,6 +19599,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningDetectionViewModel.cs"
   },
   {
+    "Text": "Deuterium",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Deutsch",
     "IsFormat": false,
     "SourceKinds": [
@@ -18960,6 +19821,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Diamond",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Diamondback Explorer",
@@ -19417,6 +20286,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Program.cs"
+  },
+  {
+    "Text": "Display placement, capture calibration, Wayland options and device choices stay with their original machine. Credentials, journal files and queued API reports are excluded. Google Drive access is limited to SrvSurvey\u0027s private app-data folder.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ProfileSyncView.axaml"
   },
   {
     "Text": "Displays target, route progress, discovery, traffic, services, Guardian sites, and followed-route notes while the FSD is charging or jumping.",
@@ -20272,6 +21149,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
   },
   {
+    "Text": "EDDN is a third-party community relay for public Elite Dangerous game-world data. Sharing is global for this SrvSurvey installation and remains off until you opt in below.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/EddnIntegrationDialog.axaml"
+  },
+  {
     "Text": "EDDN needs no personal account or API key. This release sends production-schema messages through the Live gateway.",
     "IsFormat": false,
     "SourceKinds": [
@@ -20699,6 +21584,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningMissionDestinationViewModel.cs"
   },
   {
+    "Text": "Earth",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
+  },
+  {
     "Text": "Earth masses",
     "IsFormat": false,
     "SourceKinds": [
@@ -20729,6 +21622,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SystemSurveyViewModel.cs"
+  },
+  {
+    "Text": "Earthlike body",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
   },
   {
     "Text": "Easy to bounce or flip if you tap down-thrust",
@@ -20836,6 +21737,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayInteractionViewModel.cs"
   },
   {
+    "Text": "Edit all as text / return to table",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ColonizationCarrierManifestWindow.axaml"
+  },
+  {
     "Text": "Edit all overlay positions",
     "IsFormat": false,
     "SourceKinds": [
@@ -20874,6 +21783,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/BoxelSearchLibraryWindow.axaml"
+  },
+  {
+    "Text": "Edit notes for {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/CarrierRouteDialogs.axaml"
   },
   {
     "Text": "Edit or remove a mapped deposit",
@@ -21001,7 +21918,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "EdsmApiKeyTextBox",
@@ -21462,6 +22379,14 @@
   },
   {
     "Text": "Enable SrvSurvey VR overlays below and use Adjust overlays, Reset VR orientation, or Toggle VR overlay interaction to place and click panels in your cockpit.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/VrPlatformProfileCatalog.cs"
+  },
+  {
+    "Text": "Enable SrvSurvey VR overlays below, then launch Elite Dangerous through WiVRn (for example using xrizer or OpenComposite in Steam launch options). SrvSurvey attaches once the game starts and releases WiVRn when the game exits.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -22004,7 +22929,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSearchViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
   },
   {
     "Text": "Enter at least 3 characters to search.",
@@ -22229,6 +23154,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuardianViewModel.cs"
+  },
+  {
+    "Text": "Equipped hardpoints, utilities, Surface Scanner and internal limpet controllers are listed with the ship\u0027s built-in scanners. Shield cell banks, shield boosters, point defence, power distributors, module reinforcement and cargo racks are excluded. Slots distinguish duplicate modules.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/FiregroupsWorkspaceViewModel.cs"
   },
   {
     "Text": "Equipped loadout updated.",
@@ -22533,6 +23466,22 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Exobiology \u2014 bookmark name abbreviations",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "Exobiology \u2014 first footfall and Codex",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Exp CSV",
@@ -23240,6 +24189,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
   },
   {
+    "Text": "Exported ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierMarketTabView.axaml"
+  },
+  {
     "Text": "Exported a copy of",
     "IsFormat": false,
     "SourceKinds": [
@@ -23462,6 +24419,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ColonizationProjectPreviewWindow.axaml"
+  },
+  {
+    "Text": "FC Diff",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationShoppingView.axaml"
   },
   {
     "Text": "FC Diff shows carrier surplus (\u002B) or shortage (\u2212). Surplus of one commodity cannot cover another.",
@@ -23689,7 +24654,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Platform/SteamScreenshotSource.History.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
   },
   {
     "Text": "FSDOptimalMass",
@@ -23945,7 +24910,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.Bodies.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
   },
   {
     "Text": "FSSBodySignals",
@@ -24169,7 +25134,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Female 1",
@@ -24775,6 +25740,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/BiologyCodexBingoWindow.axaml"
   },
   {
+    "Text": "First-footfall commands toggle the state rather than always setting it on. They update local exploration/biology tracking, not the game\u0027s discovery record.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "First-footfall detection",
     "IsFormat": false,
     "SourceKinds": [
@@ -25336,6 +26309,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "For SteamVR routes, start SteamVR and wait until it reports the headset ready before launching Elite Dangerous in VR. For VDXR, register the SrvSurvey OpenXR layer and restart Elite using your existing VDXR setup. For WiVRn or Monado on Linux, start wivrn-server or monado-service and confirm it is the active OpenXR runtime.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
     "Text": "For an active sample, warning color inside the radius means you are too close; success color outside the radius means the next sample is valid.",
     "IsFormat": false,
     "SourceKinds": [
@@ -25592,6 +26573,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/DiagnosticsView.axaml"
   },
   {
+    "Text": "Frontier ID: {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/OverviewView.axaml"
+  },
+  {
     "Text": "Frontier account",
     "IsFormat": false,
     "SourceKinds": [
@@ -25736,6 +26725,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MainWindowViewModel.cs"
   },
   {
+    "Text": "Frontier commander ID: {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/CommanderProfileView.axaml"
+  },
+  {
     "Text": "Frontier community-goal data could not be read: {0}",
     "IsFormat": true,
     "SourceKinds": [
@@ -25758,6 +26755,38 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierCredentialStore.cs"
+  },
+  {
+    "Text": "Frontier did not return a current ship for this commander.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCurrentShipTabView.axaml"
+  },
+  {
+    "Text": "Frontier did not return an access token.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierAccountService.cs"
+  },
+  {
+    "Text": "Frontier did not return an authorization code.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierAccountService.cs"
+  },
+  {
+    "Text": "Frontier did not return commander profile data.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierAccountService.cs"
   },
   {
     "Text": "Frontier fleet-carrier data could not be read: {0}",
@@ -26126,6 +27155,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewFactories.cs"
+  },
+  {
+    "Text": "GEC POIs: {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/JumpInfoOverlayPresentation.axaml"
   },
   {
     "Text": "GEC | CC BY-NC-SA 3.0",
@@ -26612,9 +27649,18 @@
     "Text": "Gallite",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Gallium",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Game",
@@ -26850,12 +27896,28 @@
     "FirstSource": "src/SrvSurvey.Desktop/Presentation/RouteBodyAssetResolver.cs"
   },
   {
+    "Text": "Gas giant with ammonia based life",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
+  },
+  {
     "Text": "Gas giant with ammonia life",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSurveyStatsViewModel.cs"
+  },
+  {
+    "Text": "Gas giant with water based life",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
   },
   {
     "Text": "Gas giant with water life",
@@ -26980,6 +28042,14 @@
   {
     "Text": "Global Shortcuts portal unavailable: {0}",
     "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Input/GlobalShortcutsPortalInput.cs"
+  },
+  {
+    "Text": "Global Shortcuts portal unavailable; using existing keyboard listeners.",
+    "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],
@@ -27161,7 +28231,7 @@
       "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Presentation/BiologyVariantColorConverter.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Gold highlights valuable biology, Guardian information, focused targets, or other high-interest rows depending on the overlay.",
@@ -27245,6 +28315,14 @@
   },
   {
     "Text": "Google Drive did not confirm the completed backup.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ProfileSync/GoogleDriveBackupClient.cs"
+  },
+  {
+    "Text": "Google Drive did not return an upload session.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -27372,6 +28450,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ProfileSync/GoogleDriveBackupClient.cs"
   },
   {
+    "Text": "Goslarite",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Grade {0}",
     "IsFormat": true,
     "SourceKinds": [
@@ -27391,9 +28477,10 @@
     "Text": "Grandidierite",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Gravity",
@@ -27726,6 +28813,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayPreviewSimulationState.cs"
   },
   {
+    "Text": "Guardian aerial images can be rotated and aligned using per-layout altitude guidance.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
     "Text": "Guardian artifact points",
     "IsFormat": false,
     "SourceKinds": [
@@ -28054,6 +29149,22 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Guardian survey \u2014 map and alignment",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "Guardian survey \u2014 objects, obelisks, and notes",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "Guardian system",
     "IsFormat": false,
     "SourceKinds": [
@@ -28253,6 +29364,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Core/Routes/SpanshPlannerCatalog.cs"
+  },
+  {
+    "Text": "Guided survey waypoints use no more than 2 km between samples and spiral turns so the 2 km surface scanner covers the saved map through its outer edge.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Guides",
@@ -28521,12 +29640,36 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningDetectionViewModel.cs"
   },
   {
+    "Text": "HUD not located \u2014 adjust alignment or return to the cockpit view.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningDetectionViewModel.cs"
+  },
+  {
     "Text": "HUMAN SETTLEMENT",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/HumanSiteOverlayPresentation.axaml"
+  },
+  {
+    "Text": "Haematite",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Hafnium 178",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Hardpoints",
@@ -28666,12 +29809,36 @@
     "FirstSource": "src/SrvSurvey.Desktop/MiningCalibrationWindow.cs"
   },
   {
+    "Text": "Helium",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
+  },
+  {
     "Text": "Helium gas giant",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSurveyStatsViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
+  },
+  {
+    "Text": "Helium rich gas giant",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
+  },
+  {
+    "Text": "Helium-3",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Helium-rich gas giant",
@@ -28680,6 +29847,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSurveyStatsViewModel.cs"
+  },
+  {
+    "Text": "Help EDAstro collect public exploration data. This installation-wide choice is off by default and applies to new live Commander sessions after you opt in.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/EdAstroIntegrationDialog.axaml"
   },
   {
     "Text": "Help documentation and overlay icon glossary",
@@ -29031,7 +30206,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/DesktopJournalProjectionAdapter.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
   },
   {
     "Text": "High metal content world",
@@ -29413,6 +30588,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Hover over a row\u0027s System actions button to Complete, Reopen, Defer, or Start Here. Deferred systems remain unfinished, move to the end of the table, and are skipped until you return to them.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
     "Text": "How VoxStellar uses the data",
     "IsFormat": false,
     "SourceKinds": [
@@ -29493,6 +30676,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationNexusView.axaml"
   },
   {
+    "Text": "Hubs: {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationNexusView.axaml"
+  },
+  {
     "Text": "Hull",
     "IsFormat": false,
     "SourceKinds": [
@@ -29557,6 +30748,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
+  },
+  {
+    "Text": "Human settlements \u2014 alignment and material surveys",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "HumanSite",
@@ -29831,7 +31030,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Presentation/RouteBodyAssetResolver.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
   },
   {
     "Text": "Icy body | 12,840 cr",
@@ -30373,6 +31572,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/RouteWindow.axaml"
   },
   {
+    "Text": "Imported ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierMarketTabView.axaml"
+  },
+  {
     "Text": "Imported data incomplete: inspect the import manifest and logs; do not modify or delete the untouched legacy source while investigating.",
     "IsFormat": false,
     "SourceKinds": [
@@ -30829,6 +32036,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SettingsWorkspaceViewModel.cs"
   },
   {
+    "Text": "Include Elite\u0027s Steam JPEG captures (F12 by default), using the same labels, original-file removal option, and Journey output folder below. Removing Steam originals also removes the local full-size images used by Steam.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
+  },
+  {
     "Text": "Include Legacy POIs",
     "IsFormat": false,
     "SourceKinds": [
@@ -30928,9 +32143,18 @@
     "Text": "Indite",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Indium",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Individual visibility settings suppress only that overlay. Toggle overlays hides or restores the detached overlay group.",
@@ -31118,6 +32342,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/VrPlatformProfileCatalog.cs"
   },
   {
+    "Text": "Install the SrvSurvey OpenXR layer, then start Elite using VDXR. Restart Elite after installing the layer.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OpenXrOverlayRuntime.cs"
+  },
+  {
     "Text": "Installation-plan cleanup retained an inaccessible directory: {0}",
     "IsFormat": true,
     "SourceKinds": [
@@ -31140,6 +32372,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/DiagnosticsView.axaml"
+  },
+  {
+    "Text": "Installed services ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCarrierTabView.axaml"
   },
   {
     "Text": "Instructions",
@@ -31270,12 +32510,28 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSearchViewModel.cs"
   },
   {
+    "Text": "Iridium",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Iron",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewCatalog.cs"
+  },
+  {
+    "Text": "Iron magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Iron \u00D73",
@@ -31423,12 +32679,20 @@
     "FirstSource": "src/SrvSurvey.Desktop/RouteWindow.axaml"
   },
   {
+    "Text": "Jadeite",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Jerome Archer",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Joined stream overlay",
@@ -32059,6 +33323,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayPreviewSimulationState.cs"
   },
   {
+    "Text": "K-class star | scoopable",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayPreviewSimulationState.cs"
+  },
+  {
     "Text": "KGBFOAM",
     "IsFormat": false,
     "SourceKinds": [
@@ -32131,6 +33403,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
   },
   {
+    "Text": "Keep SrvSurvey running with the correct Commander and journal folder selected.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "Keep application and desktop bindings consistent when switching between portal and raw input. Changed portal requests may need approval through the button.",
     "IsFormat": false,
     "SourceKinds": [
@@ -32186,6 +33466,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Keep discoveries private while exploring. Hold uploads to EDDN, Inara, EDAstro, and EDSM in persistent local queues until you dock. Raven and read-only lookups continue normally.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
   },
   {
     "Text": "Keep draft",
@@ -32823,6 +34111,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SettingsWorkspaceViewModel.cs"
   },
   {
+    "Text": "Lanthanum",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Large",
     "IsFormat": false,
     "SourceKinds": [
@@ -33137,6 +34433,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/OverviewView.axaml"
   },
   {
+    "Text": "Launch bays ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCurrentShipTabView.axaml"
+  },
+  {
     "Text": "Launch instance",
     "IsFormat": false,
     "SourceKinds": [
@@ -33240,6 +34544,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
+  },
+  {
+    "Text": "Left and Right correspond to Elite\u2019s external and internal panels. Main is the normal no-panel cockpit focus; unrestricted head-look direction is not reported by the game.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
     "Text": "Legacy",
@@ -33381,9 +34693,10 @@
     "Text": "Lepidolite",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Level with target",
@@ -33399,7 +34712,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Life Support",
@@ -33722,12 +35035,21 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/DiscordCarrierAnnouncementsViewModel.cs"
   },
   {
+    "Text": "Lithium",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Lithium Hydroxide",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Live / destination",
@@ -34834,9 +36156,10 @@
     "Text": "Low Temperature Diamonds",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Low, regular, High and Hazardous identify extraction sites with differing security presence and combat risk. Hazardous sites have no security response. Save RES categories in shared Mining bookmarks, then filter Hotspots with RES sites only. Multiple hotspots in a ring do not themselves prove an overlap.",
@@ -34863,22 +36186,6 @@
     "FirstSource": "src/SrvSurvey.Desktop/Configuration/OverlayVehicleCatalog.cs"
   },
   {
-    "Text": "M 0,-4 L 1.3,-1.3 L 4,0 L 1.3,1.3 L 0,4 L -1.3,1.3 L -4,0 L -1.3,-1.3 Z",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/Controls/JumpRouteProgressControl.cs"
-  },
-  {
-    "Text": "M 0,-7 L 7,0 L 0,7 L -7,0 Z",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/Controls/JumpRouteProgressControl.cs"
-  },
-  {
     "Text": "M 0,{0} H {1}",
     "IsFormat": true,
     "SourceKinds": [
@@ -34901,70 +36208,6 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/PowerplayAcquireSharedCluster.axaml.cs"
-  },
-  {
-    "Text": "M0,0 L20,34.26 40,0 Z",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningIcon.axaml.cs"
-  },
-  {
-    "Text": "M0,0 L40,0 20,34.26 Z",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningIcon.axaml.cs"
-  },
-  {
-    "Text": "M11.5,19.2 C6.38,19.2 2.21,23.37 2.21,28.49 S6.38,37.78 11.5,37.78 20.79,33.61 20.79,28.49 16.62,19.2 11.5,19.2 Z M19.28,14.17 L16.29,11.18 17.92,9.55 16.56,8.19 15.2,9.55 6.23,0.57 C5.8,0.15 3.98,0.02 3.98,0.02 C3.98,0.02 4.11,1.84 4.54,2.27 L13.96,11.69 12.6,13.05 13.96,14.41 15.59,12.78 18.58,15.77 Z",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningIcon.axaml.cs"
-  },
-  {
-    "Text": "M17.5,35 C7.85,35 0,27.15 0,17.5 S7.85,0 17.5,0 35,7.85 35,17.5 27.15,35 17.5,35 Z M17.5,3.37 C9.71,3.37 3.37,9.71 3.37,17.5 S9.71,31.63 17.5,31.63 31.63,25.29 31.63,17.5 25.29,3.37 17.5,3.37 Z",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningIcon.axaml.cs"
-  },
-  {
-    "Text": "M17.5,6.62c6,0,10.88,4.88,10.88,10.88s-4.88,10.88-10.88,10.88-10.88-4.88-10.88-10.88,4.88-10.88,10.88-10.88M17.5,4.94c-6.94,0-12.56,5.62-12.56,12.56s5.62,12.56,12.56,12.56,12.56-5.62,12.56-12.56-5.62-12.56-12.56-12.56z M17.5,35C7.85,35,0,27.15,0,17.5S7.85,0,17.5,0s17.5,7.85,17.5,17.5-7.85,17.5-17.5,17.5ZM17.5,3.37c-7.79,0-14.13,6.34-14.13,14.13s6.34,14.13,14.13,14.13,14.13-6.34,14.13-14.13S25.29,3.37,17.5,3.37Z",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningIcon.axaml.cs"
-  },
-  {
-    "Text": "M20,0 L25.61,14.39 40,20 25.61,25.61 20,40 14.39,25.61 0,20 14.39,14.39 Z",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningIcon.axaml.cs"
-  },
-  {
-    "Text": "M7,1 A6,6 0 1 1 6.99,1 Z",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningIcon.axaml.cs"
-  },
-  {
-    "Text": "M8,0C3.58,0,0,3.58,0,8s3.58,8,8,8,8-3.58,8-8S12.42,0,8,0ZM8.92,12.68l-.64.64h-1.02l-.64-.64v-.9l.64-.65h1.02l.64.65v.9ZM11.48,6.61l-2.73,2.64v1.21h-1.98v-1.84l2.7-2.61v-.67l-.77-.76h-1.96l-.71.71v.85h-2.01v-1.47l1.83-1.83h3.74l1.89,1.89v1.89Z",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningIcon.axaml.cs"
   },
   {
     "Text": "MANUAL - {0}x",
@@ -35296,6 +36539,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Presentation/BiologyVariantColorConverter.cs"
   },
   {
+    "Text": "Magnesite",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Main",
     "IsFormat": false,
     "SourceKinds": [
@@ -35376,6 +36627,30 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/MiningPowerplayView.axaml"
+  },
+  {
+    "Text": "Major Metallic Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Major Rocky Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Major Silicate Vapour Geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Make Focus",
@@ -35488,6 +36763,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BiologyCodexBingoViewModel.cs"
+  },
+  {
+    "Text": "Manual alignment requires an active settlement, an exterior on-foot position, valid surface coordinates, and the alignment position/direction appropriate to that settlement layout.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Manual count corrections",
@@ -36484,7 +37767,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/DesktopJournalProjectionAdapter.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
   },
   {
     "Text": "Metal-rich",
@@ -36500,7 +37783,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Presentation/RouteBodyAssetResolver.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Metal-rich rings",
@@ -36530,6 +37813,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/MiningPowerplayView.axaml"
   },
   {
+    "Text": "Metallic Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Metallic rings",
     "IsFormat": false,
     "SourceKinds": [
@@ -36549,17 +37840,19 @@
     "Text": "Methane Clathrate",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Methanol Monohydrate Crystals",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Microsoft Store profile ({0} files)",
@@ -37142,6 +38435,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Mining notifications, session progress, cargo, and missions appear aboard your main ship. Tracked missions remain visible during collection and return trips, including outside a mining session. Use the panel controls below to show or hide each overlay.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
+  },
+  {
     "Text": "Mining overlay readouts",
     "IsFormat": false,
     "SourceKinds": [
@@ -37335,6 +38636,30 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OverlayLayoutCatalog.cs"
   },
   {
+    "Text": "Minor Metallic Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Minor Rocky Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Minor Silicate Vapour Geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Missing",
     "IsFormat": false,
     "SourceKinds": [
@@ -37496,6 +38821,22 @@
     "FirstSource": "src/SrvSurvey.Core/Routes/SpanshShipBuild.cs"
   },
   {
+    "Text": "Modules and engineering ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCurrentShipTabView.axaml"
+  },
+  {
+    "Text": "Moissanite",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Mollusc",
     "IsFormat": false,
     "SourceKinds": [
@@ -37542,7 +38883,7 @@
       "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewCatalog.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Monitor",
@@ -37901,9 +39242,10 @@
     "Text": "Musgravite",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Music",
@@ -38268,7 +39610,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Name",
@@ -38318,6 +39660,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Named resource locations appear below the six rig slots. They are manually bookmarked; names are not automatically detected from the ground.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Named resources use the existing Commander/body surface bookmarks. Boarding your own ship clears the six rig slots but preserves these resource locations.",
@@ -39844,6 +41194,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuardianViewModel.cs"
   },
   {
+    "Text": "No current ship cargo was returned by Cargo.json.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCurrentShipTabView.axaml"
+  },
+  {
     "Text": "No deadline supplied",
     "IsFormat": false,
     "SourceKinds": [
@@ -40250,6 +41608,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSearchLibraryViewModel.cs"
+  },
+  {
+    "Text": "No on-foot materials are currently available from ShipLocker.json.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCurrentShipTabView.axaml"
   },
   {
     "Text": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
@@ -41264,6 +42630,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Input/KeyboardChordFormatter.cs"
   },
   {
+    "Text": "Numbered regular trackers use names such as #7: --#7 removes that tracker group. Mining rigs use their own store; use their rig chords or --- to clear them.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "OBELISK B04 | RELIC \u002B CASKET REQUIRED",
     "IsFormat": false,
     "SourceKinds": [
@@ -41561,7 +42935,31 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Olivine",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "On GNOME versions that open SrvSurvey\u2019s Applications page, choose its Global Shortcuts row. Other supported desktops may show their own shortcut dialog.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "On KDE or GNOME using X11/XWayland, SrvSurvey places and raises live panels and the position editor directly. This may keep overlays above fullscreen games without KDE window rules. Desktop placement and snapping are bypassed; visibility and editor focus can vary by compositor. With either choice, overlays use a tool window type to avoid KDE notification and popup animations. Applies to separate overlay windows, not native Wayland or the combined gamescope presenter. Restart SrvSurvey after changing this setting.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
+  },
+  {
+    "Text": "On KDE or GNOME using X11/XWayland, bypass can keep overlays above fullscreen games without KDE window rules. Desktop placement and snapping are bypassed, and visibility and editor focus depend on the compositor.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -41583,6 +42981,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationShoppingRows.cs"
+  },
+  {
+    "Text": "On VDXR, WiVRn, and Monado, release the controller buttons before enabling interaction, then point the cursor at a panel. Trigger clicks, grip right-clicks, thumbstick or trackpad press middle-clicks, and thumbstick or trackpad tilt scrolls on controller profiles with those bindings (KHR Simple Controller binds aim and primary select only unless the runtime supplies extra bindings). On VDXR, toggling off returns those controls to Elite; on WiVRn and Monado, controller input is read from a separate overlay session and is not intercepted from Elite, so inputs also bound in Elite may act in both apps while interaction is enabled. Adjust VR overlays opens the calibration panel in the headset as well as desktop settings.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
     "Text": "On Wayland, also enable Wayland screen capture and Surface Mining Rhino rig tracking in Settings \u003E Application. Select the display containing Elite.",
@@ -41752,6 +43158,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/EdAstroIntegrationDialog.axaml"
+  },
+  {
+    "Text": "Only future attributable Live activity is uploaded. Startup history, Legacy, alpha/beta, diagnostic replay and multicrew are excluded. Multiple Elite clients can upload when each commander is bound to a distinct physical journal folder. Captured reports survive restarts in a private local retry queue; API keys are not stored in retry files or normal logs.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
   },
   {
     "Text": "Only meaningful differences are included in a content-addressed ZIP. Packaging never clears the legacy staging folder or modifies the published catalogs.",
@@ -43130,7 +44544,7 @@
       "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningCargoOverlayViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Osseus Discus",
@@ -43212,6 +44626,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewFactories.cs"
+  },
+  {
+    "Text": "Outfitting modules ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierShipyardTabView.axaml"
   },
   {
     "Text": "Outpost",
@@ -44588,9 +46010,10 @@
     "Text": "Painite",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Paint job",
@@ -44628,9 +46051,10 @@
     "Text": "Palladium",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Panel / top",
@@ -44743,6 +46167,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GroundTargetViewModel.cs"
+  },
+  {
+    "Text": "Path to VisitedStarsCache.dat",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/DiagnosticsView.axaml"
   },
   {
     "Text": "Path to an SrvSurvey profile or application-data folder",
@@ -44873,6 +46305,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Configuration/ColonizationSettingsStore.cs"
   },
   {
+    "Text": "Periclase Dunite",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Permanently delete",
     "IsFormat": false,
     "SourceKinds": [
@@ -44992,6 +46432,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ExpectedSystemsInformationWindow.axaml.cs"
+  },
+  {
+    "Text": "Photographs are organized by system and body, so a system\u2019s list can include images from earlier return visits. Enable screenshot processing in Settings to create these PNGs.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
     "Text": "Pictures",
@@ -45119,7 +46567,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSearchViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "PlanetaryConstructionDepot",
@@ -45701,6 +47149,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/GuardianView.axaml"
   },
   {
+    "Text": "Point types for .add: Relic, Orb, Casket, Tablet, Totem, Urn, Component, Pylon, Obelisk, BrokenObelisk, DestructiblePanel, and Unknown. The legacy spellings brokeObelisk and destructablePanel are accepted. EmptyPuddle is not accepted.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "Pointer input is reserved for the HUD, including blank areas. Elite keeps keyboard input; Steam menus take priority.",
     "IsFormat": false,
     "SourceKinds": [
@@ -46092,7 +47548,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Praseodymium",
@@ -46101,7 +47557,7 @@
       "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningMissionsOverlayViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Pre-download all available biology images",
@@ -46209,6 +47665,14 @@
   },
   {
     "Text": "Predictions and bio signals",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Predictions narrow each unresolved biological signal using the body facts currently known.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -46939,6 +48403,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/VoxStellarInformationWindow.axaml"
   },
   {
+    "Text": "Private",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ColonizationNexusEditorWindow.axaml"
+  },
+  {
     "Text": "Private Nexus",
     "IsFormat": false,
     "SourceKinds": [
@@ -47164,10 +48636,26 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationProjectPreviewViewModel.cs"
   },
   {
+    "Text": "Progress: {0}%",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationNexusView.axaml"
+  },
+  {
     "Text": "Prohibited",
     "IsFormat": false,
     "SourceKinds": [
       "csharp",
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierMarketTabView.axaml"
+  },
+  {
+    "Text": "Prohibited ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierMarketTabView.axaml"
@@ -47405,6 +48893,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationCatalog.cs"
+  },
+  {
+    "Text": "Public",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ColonizationNexusEditorWindow.axaml"
   },
   {
     "Text": "Public Holiday",
@@ -47687,6 +49183,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayPreviewSimulationState.cs"
   },
   {
+    "Text": "Pyrophyllite",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Python",
     "IsFormat": false,
     "SourceKinds": [
@@ -47767,6 +49271,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/NotificationViewModel.cs"
   },
   {
+    "Text": "Quartz Pyroxenite",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "QueryFullProcessImageNameW",
     "IsFormat": false,
     "SourceKinds": [
@@ -47775,7 +49287,23 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/ApplicationProcessPathResolver.cs"
   },
   {
+    "Text": "Quest 1, 2, 3, 3S, and Pro using Virtual Desktop\u0027s SteamVR mode",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/VrPlatformProfileCatalog.cs"
+  },
+  {
     "Text": "Quest 2, 3, 3S, Pro, Rift, and Rift S on Windows",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/VrPlatformProfileCatalog.cs"
+  },
+  {
+    "Text": "Quest 2, 3, and Pro using Valve\u0027s wireless Steam Link app",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -47845,6 +49373,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/QuestDeveloperViewModel.cs"
+  },
+  {
+    "Text": "Quest headsets using the open-source ALVR SteamVR driver on Windows or Linux",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/VrPlatformProfileCatalog.cs"
   },
   {
     "Text": "Quest indicator",
@@ -48929,6 +50465,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
   },
   {
+    "Text": "Raven access is opt-in. A valid Commander API key is required before private project data or authenticated mutations are used.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
     "Text": "Raven architect update was not sent because the current system is unknown.",
     "IsFormat": false,
     "SourceKinds": [
@@ -49937,6 +51481,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSearchViewModel.cs"
   },
   {
+    "Text": "Raw endpoint fields ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCommunityGoalsTabView.axaml"
+  },
+  {
     "Text": "Raw event JSON",
     "IsFormat": false,
     "SourceKinds": [
@@ -50263,6 +51815,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.cs"
+  },
+  {
+    "Text": "Recognized commands report their result through the status notification overlay. Open Activities \u003E Surface Mining to search saved locations, filter by contained material or body type, and review the fixed-upright survey map. Surface maps are managed with the shared Navigation \u003E Bookmarks catalog; Contains and Body Type choices populate from those saved maps.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Recommended on Windows. SrvSurvey publishes through SteamVR\u0027s overlay compositor; SteamVR for Linux and Elite through Proton are experimental.",
@@ -51010,6 +52570,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Refreshed all open overlays and position previews with unsaved colours. Apply to keep them, or discard changes to restore theme.json.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayThemeSettingsViewModel.cs"
+  },
+  {
     "Text": "Refreshed {0} known systems in {1}.",
     "IsFormat": true,
     "SourceKinds": [
@@ -51747,6 +53315,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/BoxelSearchLibraryWindow.axaml"
   },
   {
+    "Text": "Rename {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/CarrierRouteDialogs.axaml"
+  },
+  {
     "Text": "Renamed route to {0}.",
     "IsFormat": true,
     "SourceKinds": [
@@ -52411,12 +53987,28 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/MiningView.axaml"
   },
   {
+    "Text": "Resource bookmarks also appear as 70-meter circles on the mining radar. Long lists scroll in the resource area using overlay interaction mode. Biological bookmarks and numbered quick trackers are excluded from these rows.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
     "Text": "Response sent to the quest script.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/QuestWorkspaceViewModel.cs"
+  },
+  {
+    "Text": "Response: {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/QuestView.axaml"
   },
   {
     "Text": "Restart SrvSurvey to apply",
@@ -52433,6 +54025,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/LocalizationViewModel.cs"
+  },
+  {
+    "Text": "Restart SrvSurvey to apply your language selection.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
   },
   {
     "Text": "Restart SrvSurvey to load the migrated profile.",
@@ -53183,9 +54783,10 @@
     "Text": "Rhodplumsite",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Rig 1",
@@ -53551,12 +55152,28 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MineMapViewModel.cs"
   },
   {
+    "Text": "Rocky Ice world",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Rocky Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Rocky body",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Presentation/RouteBodyAssetResolver.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
   },
   {
     "Text": "Rocky body | 18,220 cr",
@@ -53572,7 +55189,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Presentation/RouteBodyAssetResolver.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
   },
   {
     "Text": "Rocky rings",
@@ -53910,7 +55527,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MineMapViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Ruins",
@@ -53980,9 +55597,10 @@
     "Text": "Rutile",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "R\u2212",
@@ -54929,9 +56547,10 @@
     "Text": "Samarium",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Sample 1 of 3 recorded",
@@ -54996,6 +56615,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Sapphire",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Save",
@@ -55634,6 +57261,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ScreenshotProcessingViewModel.cs"
   },
   {
+    "Text": "Saved searches let one Commander pause several independent boxel surveys and return to each without replacing its progress.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
     "Text": "Saved surface mining locations and deposit maps",
     "IsFormat": false,
     "SourceKinds": [
@@ -56260,6 +57895,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
   },
   {
+    "Text": "Screenshot settings offer a game BMP source, optional Steam JPEG processing with automatic detection and a manual fallback, shared location labels, and optional original-file removal. The fixed Journey PNG folder is displayed beside Open folder. Steam captures are matched to journal locations by capture time; unmatched captures remain untouched. High-resolution game captures are identified using the Elite game client dimensions.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
     "Text": "Screenshot taken",
     "IsFormat": false,
     "SourceKinds": [
@@ -56307,6 +57950,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/JourneysView.axaml"
+  },
+  {
+    "Text": "Screenshots larger than 20 MB or unsupported formats are omitted from packaged images. Keep originals when using standalone bookmark JSON.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
     "Text": "Screenshots on another visit",
@@ -56372,6 +58023,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+  },
+  {
+    "Text": "Search at the top using a feature name, setting label, chat command, or symbol. All words must match, in any order. Select a result to read the full instructions.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
     "Text": "Search attractions",
@@ -56669,6 +58328,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OverlayThemeResources.cs"
+  },
+  {
+    "Text": "Secret Service did not return the Frontier authorization after storing it. Check that the default keyring is unlocked and writable, then retry Connect to Frontier.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierCredentialStore.cs"
   },
   {
     "Text": "Secure",
@@ -57208,6 +58875,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Select empty map space to return to the map summary. Zoom as far as 15x and pan at higher zoom when nearby markers overlap.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
     "Text": "Select exactly one Elite Dangerous window for screen capture.",
     "IsFormat": false,
     "SourceKinds": [
@@ -57246,6 +58921,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/DiagnosticsView.axaml"
+  },
+  {
+    "Text": "Select only deliveries you are ready to resolve using their checkboxes.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
     "Text": "Select or type a system",
@@ -57504,6 +59187,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSearchViewModel.cs"
   },
   {
+    "Text": "Sell orders ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCarrierTabView.axaml"
+  },
+  {
     "Text": "SellExplorationData",
     "IsFormat": false,
     "SourceKinds": [
@@ -57552,6 +59243,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Send .mining survey to start the compact guided workflow. Run it again before center setup is complete to restart at the border, or while following scan waypoints to return to waypoint 1. The fourth row keeps the deposit-marking commands visible while scanning.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
     "Text": "Send .target off or clear the target in Travel when finished.",
     "IsFormat": false,
     "SourceKinds": [
@@ -57574,6 +59273,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
+  },
+  {
+    "Text": "Send the command as a message in Elite Dangerous chat, then press Enter. SrvSurvey reads your sent message from the live journal; these are not keyboard shortcuts.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "SendText",
@@ -57611,9 +59318,18 @@
     "Text": "Serendibite",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Service crew ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCarrierTabView.axaml"
   },
   {
     "Text": "Service terms",
@@ -57906,6 +59622,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Input/GlobalInputActionCatalog.cs"
   },
   {
+    "Text": "Set or unset individual rigs with their configured Tracker/Mining Rig (1\u20136) chords, defaulting to Ctrl\u002BAlt\u002BF1\u2013F6 while aboard the Rhino. These are key chords, not chat commands.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "Set planetary coordinates and follow live distance, bearing, and approach guidance.",
     "IsFormat": false,
     "SourceKinds": [
@@ -57960,6 +59684,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/MineMapView.axaml"
+  },
+  {
+    "Text": "Setting a target at your location requires live surface coordinates and a known body. The ! command requires an active settlement.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Setting shortcut bindings",
@@ -58129,6 +59861,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/HumanSiteViewModel.cs"
+  },
+  {
+    "Text": "Settlement mapping \u2014 measurements and calibration",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Settlement material survey completed.",
@@ -58331,6 +60071,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Share supported live commander activity using the active commander\u0027s personal Inara API key.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
+  },
+  {
     "Text": "Share supported live journal and companion-file data with the Elite Dangerous Data Network.",
     "IsFormat": false,
     "SourceKinds": [
@@ -58353,6 +60101,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Shared bookmarks restored; previous catalog retained in bookmarks.json.before-restore.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BookmarksViewModel.cs"
   },
   {
     "Text": "Sharing a Guardian survey",
@@ -58516,6 +60272,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/FiregroupsWorkspaceViewModel.cs"
   },
   {
+    "Text": "Ship locker ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCurrentShipTabView.axaml"
+  },
+  {
     "Text": "Ship mining notifications and optional speech are independent of Rhino guidance and Firegroups.",
     "IsFormat": false,
     "SourceKinds": [
@@ -58586,6 +60350,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Configuration/HumanSiteSettingsStore.cs"
+  },
+  {
+    "Text": "Ships for sale ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierShipyardTabView.axaml"
   },
   {
     "Text": "Shipyard",
@@ -59039,6 +60811,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
   },
   {
+    "Text": "Show live Guardian maps, system-site summaries, and Ram Tah artifact guidance using the original game-mode rules.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
+  },
+  {
     "Text": "Show logs available at each site",
     "IsFormat": false,
     "SourceKinds": [
@@ -59181,6 +60961,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Input/GlobalInputActionCatalog.cs"
+  },
+  {
+    "Text": "Show personal system-nick-names.json labels first, then imported Raven Colonial public names, in Galaxy Map guidance overlays.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
   },
   {
     "Text": "Show project in cargo requirements",
@@ -59791,12 +61579,37 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
   },
   {
+    "Text": "Silicate Vapour Geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Silicate magma or Iron magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Silicate-vapour geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Silver",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Silver Legal Group",
@@ -59869,6 +61682,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/GuardianView.axaml"
+  },
+  {
+    "Text": "Sites loaded read-only from Raven. Confirm a body import before using body-aware editing.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
   },
   {
     "Text": "Sites, maps, and Ram Tah",
@@ -60361,6 +62182,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.Bodies.cs"
   },
   {
+    "Text": "Spansh audit failed for {0}: {1}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelCompletionAuditor.cs"
+  },
+  {
     "Text": "Spansh conflict progress",
     "IsFormat": false,
     "SourceKinds": [
@@ -60399,6 +62228,22 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/StationInfoViewModel.cs"
+  },
+  {
+    "Text": "Spansh did not return a valid route job ID.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Routes/SpanshPlannerClient.cs"
+  },
+  {
+    "Text": "Spansh did not return an address for the selected system.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/NearestSystemsViewModel.cs"
   },
   {
     "Text": "Spansh discovery location",
@@ -60503,6 +62348,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Core/Routes/SpanshPlannerClient.cs"
+  },
+  {
+    "Text": "Speak announcements using a local voice",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningView.axaml"
   },
   {
     "Text": "Species",
@@ -60979,6 +62832,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Input/GlobalShortcutsPortalInput.cs"
   },
   {
+    "Text": "SrvSurvey does not upload journal history read during startup or replay. Captured reports survive restarts in a private local retry queue. Turning the option off removes retained work, and multiple simultaneous Elite windows pause new VoxStellar publication to avoid attributing data to the wrong Commander.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
     "Text": "SrvSurvey downloads EDSM\u0027s current discard policy before uploading. Its current policy excludes chat, screenshot paths, Status.json, Market, Outfitting, Shipyard, NavRoute, and other unsupported events.",
     "IsFormat": false,
     "SourceKinds": [
@@ -61258,6 +63119,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "SrvSurvey received the Google response. You can close this page and return to SrvSurvey.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ProfileSync/LoopbackOAuthReceiver.cs"
   },
   {
     "Text": "SrvSurvey replay package",
@@ -61801,7 +63670,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Presentation/RouteBodyAssetResolver.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Star, body, or biological signal",
@@ -61817,7 +63686,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningWorkspaceViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
   },
   {
     "Text": "StarSystem",
@@ -61866,6 +63735,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Controls/BoxelSystemActionMenu.axaml"
+  },
+  {
+    "Text": "Start Here defers every unfinished system before the chosen row in the current sort direction. Use Show Only Deferred when you are ready to return to skipped systems.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
     "Text": "Start Mixed Reality Portal and complete the headset\u0027s normal connection setup.",
@@ -62197,12 +64074,36 @@
     "FirstSource": "src/SrvSurvey.Desktop/ProfileSync/ProfileSyncPolicy.cs"
   },
   {
+    "Text": "Starts guided survey mode. Run it again before center setup is complete to restart at the border, or during the scan route to return to waypoint 1. The compact top-center overlay keeps deposit commands visible while it advances through an outward spiral of scan waypoints. Waypoints stay no more than 2 km apart for complete surface-scanner coverage. The guide closes 10 seconds after its final rig-capacity reminder.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MineMapView.axaml"
+  },
+  {
+    "Text": "Starts tracing the nearest mapped deposit within 0.5 km from your current position. Drive the deposit edge and return within 12 m of the starting point after at least 50 m of travel. The compact Surface Mining radar draws the boundary as a dotted line and places separate square suggestions at least 78 m apart. Use .mine splat cancel to discard an unfinished trace.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MineMapView.axaml"
+  },
+  {
     "Text": "Startup failed at {0}.",
     "IsFormat": true,
     "SourceKinds": [
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Runtime/DesktopRuntime.cs"
+  },
+  {
+    "Text": "Startup history, Legacy, alpha/beta, diagnostic replay and multicrew are excluded. Multiple Elite clients can upload when each commander is bound to a distinct physical journal folder. Captured reports and their original game context survive restarts in a private local retry queue. API keys are not saved in retry files and events never cross Commander accounts.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
     "Text": "Startup history, Legacy/alpha/beta sessions, and multicrew activity are not uploaded. With multiple Elite clients, attributable journal activity continues for this instance\u0027s commander. Cargo.json, ShipLocker.json, and Status.json enrichment is allowed only when every client is bound to a distinct physical journal folder and commander.",
@@ -62309,6 +64210,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/StationInfoViewModel.cs"
+  },
+  {
+    "Text": "Station services ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierShipyardTabView.axaml"
   },
   {
     "Text": "Station types",
@@ -62744,6 +64653,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Stored cargo ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCarrierTabView.axaml"
+  },
+  {
     "Text": "Stored cargo from Frontier squadron data.",
     "IsFormat": false,
     "SourceKinds": [
@@ -62937,6 +64854,86 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SystemSurveyViewModel.cs"
   },
   {
+    "Text": "Sudarsky class I",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSurveyStatsViewModel.cs"
+  },
+  {
+    "Text": "Sudarsky class I gas giant",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
+  },
+  {
+    "Text": "Sudarsky class II",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSurveyStatsViewModel.cs"
+  },
+  {
+    "Text": "Sudarsky class II gas giant",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
+  },
+  {
+    "Text": "Sudarsky class III",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSurveyStatsViewModel.cs"
+  },
+  {
+    "Text": "Sudarsky class III gas giant",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
+  },
+  {
+    "Text": "Sudarsky class IV",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSurveyStatsViewModel.cs"
+  },
+  {
+    "Text": "Sudarsky class IV gas giant",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
+  },
+  {
+    "Text": "Sudarsky class V",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSurveyStatsViewModel.cs"
+  },
+  {
+    "Text": "Sudarsky class V gas giant",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
+  },
+  {
     "Text": "Suggestions are unavailable; manual entry still works.",
     "IsFormat": false,
     "SourceKinds": [
@@ -62991,6 +64988,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Platform/SteamScreenshotSource.History.cs"
+  },
+  {
+    "Text": "Superpower reputation ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCommanderTabView.axaml"
   },
   {
     "Text": "Supported Live journal events can update EDSM flight history, location, credits, ships and loadouts, cargo, materials, backpack and locker inventory, missions, engineering, community goals, statistics, social status, and discoveries.",
@@ -63186,6 +65191,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Surface Mining overlay settings has Clear rigs automatically when boarding your ship, enabled by default. Turning it off keeps rig markers after boarding; --- remains available for deliberate cleanup.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "Surface Mining overlay settings provides an independent visibility toggle and optional shortcut. Its initial placement copies your saved Flight Warning placement; you can move it separately in the overlay editor.",
     "IsFormat": false,
     "SourceKinds": [
@@ -63200,6 +65213,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/MiningDetectionCoordinator.cs"
+  },
+  {
+    "Text": "Surface Mining \u2014 locations and deposits",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Surface Navigation",
@@ -63346,12 +65367,28 @@
     "FirstSource": "src/SrvSurvey.Desktop/Input/GlobalInputActionCatalog.cs"
   },
   {
+    "Text": "Surface mining \u2014 resources and rig cleanup",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "Surface navigation",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/TravelView.axaml"
+  },
+  {
+    "Text": "Surface navigation \u2014 ground target",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Surface radar and bookmarks",
@@ -63400,6 +65437,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SurfaceSurveyViewModel.cs"
+  },
+  {
+    "Text": "Surface survey and exobiology \u2014 bookmarks",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Surface trackers could not be cleared: {0}",
@@ -64154,9 +66199,10 @@
     "Text": "System: {0}",
     "IsFormat": true,
     "SourceKinds": [
-      "csharp"
+      "csharp",
+      "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Platform/ScreenshotProcessingService.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ExplorationPoiOverlayPresentation.axaml"
   },
   {
     "Text": "SystemAccentColor",
@@ -64405,6 +66451,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
+  },
+  {
+    "Text": "Systems must be discovered or visited before completion can be changed.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
   },
   {
     "Text": "Systems recorded: {0}",
@@ -64706,6 +66760,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/RouteWindow.axaml"
   },
   {
+    "Text": "Taaffeite",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Tablet",
     "IsFormat": false,
     "SourceKinds": [
@@ -64728,6 +66790,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+  },
+  {
+    "Text": "Tantalum",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Target",
@@ -64951,7 +67021,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
   },
   {
     "Text": "Terraformable HMC | 682,100 cr",
@@ -65050,6 +67120,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/OverlayPositionEditorWindow.axaml"
   },
   {
+    "Text": "Thallium",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Thargoid",
     "IsFormat": false,
     "SourceKinds": [
@@ -65090,6 +67168,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/FiregroupsWorkspaceViewModel.cs"
   },
   {
+    "Text": "The --- bookmark command does not disable or delete the separate ground target.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "The --diagnostic-replay option requires a replay-session manifest path.",
     "IsFormat": false,
     "SourceKinds": [
@@ -65104,6 +67190,22 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JournalSettingsViewModel.cs"
+  },
+  {
+    "Text": "The .mine rating pair belongs to the individual deposit. The first rating is Mineral Amount and the second is Density; each may be low, medium, or high.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "The .mining command uses the current body\u0027s journal radius, your latitude/longitude, and the measured location radius to calculate the center.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "The /proc command line was empty.",
@@ -65128,6 +67230,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Platform/ApplicationProcessPathResolver.cs"
+  },
+  {
+    "Text": "The = command selects by distance, not by the order bookmarks were created. Clearing bookmarks does not erase biological scan history, sample history, ship/Rhino location guidance, or another body\u0027s bookmarks.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "The API key is stored only in this local Commander profile. Clearing it cancels active delivery and removes pending in-memory events.",
@@ -66002,6 +68112,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/WaylandPortalGameScreenCapture.cs"
   },
   {
+    "Text": "The Wayland portal did not return a screen capture stream.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/WaylandPortalGameScreenCapture.cs"
+  },
+  {
     "Text": "The Wayland portal response did not include {0}.",
     "IsFormat": true,
     "SourceKinds": [
@@ -66536,6 +68654,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GroundTargetViewModel.cs"
+  },
+  {
+    "Text": "The clipboard is not ready.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchSession.cs"
   },
   {
     "Text": "The clipboard is unavailable.",
@@ -67506,6 +69632,38 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.SupportDetails.cs"
   },
   {
+    "Text": "The internal update apply argument was repeated.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/ApplicationUpdateBootstrap.cs"
+  },
+  {
+    "Text": "The internal update argument \u0027{0}\u0027 has no plan path.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/ApplicationUpdateBootstrap.cs"
+  },
+  {
+    "Text": "The internal update confirmation argument was repeated.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/ApplicationUpdateBootstrap.cs"
+  },
+  {
+    "Text": "The internal update result argument was repeated.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/ApplicationUpdateBootstrap.cs"
+  },
+  {
     "Text": "The joined stream overlay could not update: {0}",
     "IsFormat": true,
     "SourceKinds": [
@@ -67704,6 +69862,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "The library action did not return a saved search.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSearchLibraryViewModel.cs"
   },
   {
     "Text": "The limit changed for this session but could not be saved: {0}",
@@ -68370,6 +70536,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayThemeSettingsViewModel.cs"
   },
   {
+    "Text": "The overlay utility-window type could not be applied; the overlay is using standard topmost behavior.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/X11OverlayPlatformService.cs"
+  },
+  {
     "Text": "The overlay window content cannot be scaled.",
     "IsFormat": false,
     "SourceKinds": [
@@ -68664,6 +70838,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.cs"
+  },
+  {
+    "Text": "The relevant activity must have live context: surface commands need a known body, Guardian commands need an active site, and settlement commands need an active settlement.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "The relic heading for {0} must be -1 or a whole number from 0 through 359.",
@@ -69224,6 +71406,22 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ProfileSync/ProfileSyncService.cs"
+  },
+  {
+    "Text": "The selected boxel is below the configured mass-code {0} limit.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
+  },
+  {
+    "Text": "The selected boxel is outside the configured search area.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
   },
   {
     "Text": "The selected carrier supplies the Galaxy Map copy.",
@@ -69842,6 +72040,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "The systems table shows ten rows per page. Use Next Jump Page to return to the page containing the next target, Previous or Next page to browse in order, or Select page to jump directly.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
     "Text": "The target changed for this session but could not be saved: {0}",
     "IsFormat": true,
     "SourceKinds": [
@@ -70275,6 +72481,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/RouteWorkspaceViewModel.cs"
   },
   {
+    "Text": "There is no next incomplete system to mark empty.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
+  },
+  {
     "Text": "These are bodies per recorded system, not the percentage of systems containing that body. A system containing four high-metal-content worlds adds four to the body count. The Nav Beacon setting affects only FSS-complete statistics and does not change averages.",
     "IsFormat": false,
     "SourceKinds": [
@@ -70307,6 +72521,38 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/ThemeView.axaml"
   },
   {
+    "Text": "These commands apply to the active settlement and its local survey record.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "These commands operate on SrvSurvey itself.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "These commands operate on the active Guardian site. Site type and heading commands change the saved survey alignment.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "These commands update your local first-footfall records or open information about the latest biology discovery.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "These filters only hide overlays; enabling a vehicle does not bypass the panel\u2019s normal game-state trigger, visibility switch or focus rules. Editor previews remain available.",
     "IsFormat": false,
     "SourceKinds": [
@@ -70329,6 +72575,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "These specialist commands support map surveying. Set the ground target first; measurements require live surface coordinates and a valid planet radius.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "These switches control panel availability. See each panel\u0027s description for its visibility behavior. Assign shortcuts here or in Settings \u2192 Input.",
@@ -70652,6 +72906,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/VrPlatformProfileCatalog.cs"
   },
   {
+    "Text": "This session is not using Linux Wayland screen sharing, so no capture source needs to be reset.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/WaylandCaptureSettingsViewModel.cs"
+  },
+  {
     "Text": "This shortcut does not open simulated previews or change which overlays are visible.",
     "IsFormat": false,
     "SourceKinds": [
@@ -70668,12 +72930,20 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/GuardianView.axaml"
   },
   {
+    "Text": "Thorium",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Thortveitite",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MineMapViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Threat level 0 \u00B7 empty shield",
@@ -70818,7 +73088,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewFactories.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Title",
@@ -71215,6 +73485,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationWishListViewModel.cs"
   },
   {
+    "Text": "Total haul: {0} t",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationNexusView.axaml"
+  },
+  {
     "Text": "Total reward:",
     "IsFormat": false,
     "SourceKinds": [
@@ -71373,6 +73651,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Track missions in the overlay using each card\u0027s checkbox. Cargo is shared in acceptance order; delivered tonnes are counted separately.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningMissionCardsView.axaml"
   },
   {
     "Text": "Track planned sites and active builds, choose which projects feed the cargo list, and inspect live construction requirements.",
@@ -71591,6 +73877,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/ReleaseInstallationWorkflow.cs"
   },
   {
+    "Text": "Transient failures retry with backoff. Multiple Elite clients can contribute when each commander is bound to a distinct physical journal folder; uncertain attribution pauses collection and delivery. Turning sharing off cancels pending requests and clears the queue. Captured reports survive restarts in a private local retry queue and are not included in backups.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/EdAstroIntegrationDialog.axaml"
+  },
+  {
     "Text": "Translated {0} legacy UI preferences.",
     "IsFormat": true,
     "SourceKinds": [
@@ -71621,6 +73915,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Travel history ({0})",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCarrierTabView.axaml"
   },
   {
     "Text": "Travel since previous sale",
@@ -71911,6 +74213,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSearchViewModel.cs"
+  },
+  {
+    "Text": "Type the command exactly as shown. Replace \u003Cname\u003E, \u003Cbody\u003E, \u003Cdegrees\u003E, and similar placeholders with your value; do not type the angle brackets.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Type to add minerals/metals...",
@@ -73334,9 +75644,18 @@
     "Text": "Uraninite",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "reference"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Resources/ReferenceData/ring-mining-compositions.json"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Uranium",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Urn",
@@ -73353,6 +75672,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayThemeSettingsViewModel.cs"
+  },
+  {
+    "Text": "Use .aerial for origin guidance while taking an aligned aerial screenshot, then .map to return to the live map.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
     "Text": "Use .tower to record the nearest relic tower state, .empty for an empty puddle, and .note followed by text to append a site note.",
@@ -73412,6 +75739,14 @@
   },
   {
     "Text": "Use Check connection after changing runtimes or repairing a headset connection.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Use Clear Focus to return to combined needs from projects checked under Show.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -73547,6 +75882,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Use Preview on overlays to inspect unsaved colors, then Apply colors to keep them or Discard changes to return to the saved palette.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
     "Text": "Use Refresh boxel to merge systems from the local Commander profile, the active route, and Spansh. Community databases contain only submitted observations, so an unknown system is not proof that it does not exist.",
     "IsFormat": false,
     "SourceKinds": [
@@ -73556,6 +75899,14 @@
   },
   {
     "Text": "Use Remove marker to delete the selected deposit, or left-click empty map space to deselect it.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Use Reset input detection to return to Automatic and clear the learned source and held-key state. Bindings and desktop approval are retained; no restart is required.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -73691,6 +76042,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
   },
   {
+    "Text": "Use Up one level to return to the parent. Navigation preserves the same search and does not discard progress from another branch.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
     "Text": "Use a full commodity name or its three-character code in any deposit command. Codes are case insensitive and match the material tags. Examples: .mine mon m/h here and .mine ltd l/h here. Codes also work with bearing-and-distance placement and .mine move \u003Ccommodity\u003E here.",
     "IsFormat": false,
     "SourceKinds": [
@@ -73698,6 +76057,22 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/MineMapView.axaml"
+  },
+  {
+    "Text": "Use a period for decimal values, such as z2.5. Use the lowercase spellings shown here.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "Use a template name available to the site map. Approach a relic tower before using .tower with a numeric heading.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Use automatic BMP detection or choose a source folder in Settings.",
@@ -73956,12 +76331,28 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Use the aerial guide to center and orient the site. Type .map to return to the survey map.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuardianOverlayPreviewState.cs"
+  },
+  {
     "Text": "Use the backup\u0027s conflicting values",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/ProfileSyncView.axaml"
+  },
+  {
+    "Text": "Use the body\u0027s local name or short name. If the supplied name is not found, the command falls back to the current body; check the resulting status message.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Use the check button to save every staged position, or X to close and restore the original layout.",
@@ -73994,6 +76385,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Use the normal desktop application for folder opening, clipboard commands, and application exit; these need the desktop services to be available.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Use the origin guidance to align an aerial screenshot. Type .map to return.",
@@ -74106,6 +76505,22 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayThemeSettingsViewModel.cs"
+  },
+  {
+    "Text": "Use these short names after \u002B, -, =, or --. For example, \u002Bbac saves Bacterium and --tus clears the Tussock bookmark group.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "Use these with an active Commander survey and the relevant nearby point or obelisk.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Use this shortcut to make existing live overlays clickable and draggable. Use it again to save positions and restore click-through mode; it never opens the full editor.",
@@ -74260,20 +76675,20 @@
     "FirstSource": "src/SrvSurvey.Desktop/Input/KeyboardInputDiagnostics.cs"
   },
   {
-    "Text": "Uses the original SrvSurvey translations where available. New port-only text falls back to English.",
-    "IsFormat": false,
-    "SourceKinds": [
-      "xaml"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
-  },
-  {
     "Text": "Uses unsold cartographic data from this commander\u0027s journals. Rejoining a surviving ship after a surface death does not clear this balance.",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/ExplorationView.axaml"
+  },
+  {
+    "Text": "Using chat commands",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "Using separate native overlay windows for the current desktop host.",
@@ -74725,6 +77140,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Configuration/ColonizationSettingsStore.cs"
   },
   {
+    "Text": "Version {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/QuestView.axaml"
+  },
+  {
     "Text": "Very unforgiving; small mistakes = hull damage or death",
     "IsFormat": false,
     "SourceKinds": [
@@ -74965,6 +77388,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Theming/OverlayThemePresetCatalog.cs"
   },
   {
+    "Text": "Void Opal",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Void Opals",
     "IsFormat": false,
     "SourceKinds": [
@@ -75023,6 +77454,14 @@
   },
   {
     "Text": "VoxStellar says it stores system names and coordinates, stars, planets and moons, exobiology discoveries, boxel classifications and metadata, discovery timestamps, and commander attribution for survey tracking, analysis, dashboards, and team collaboration.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/VoxStellarInformationWindow.axaml"
+  },
+  {
+    "Text": "VoxStellar states that it maintains its own boxel-focused database and does not submit this data to EDDN. Its privacy policy also covers account information and technical connection information collected when using its website.",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
@@ -75215,6 +77654,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Input/GlobalKeyboardHookService.cs"
   },
   {
+    "Text": "Waiting for Elite to write Cargo.json or ShipLocker.json.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+  },
+  {
     "Text": "Waiting for Elite\u0027s Rhino cockpit view.",
     "IsFormat": false,
     "SourceKinds": [
@@ -75253,6 +77700,22 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/LinuxVrRuntimeInspector.cs"
+  },
+  {
+    "Text": "Waiting for Status.json.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JournalInspectorViewModel.cs"
+  },
+  {
+    "Text": "Waiting for VDXR controller input (OpenXR error {0}). Update the OpenXR layer and restart Elite before using this shortcut. For EDVR, enable Experimental EDVR controller input in the VR settings.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OpenXrOverlayRuntime.cs"
   },
   {
     "Text": "Waiting for WiVRn. Start wivrn-server and connect your headset, then confirm WiVRn is the active OpenXR runtime.",
@@ -75661,7 +78124,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Presentation/RouteBodyAssetResolver.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
   },
   {
     "Text": "Water giant with life",
@@ -75669,7 +78132,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSurveyStatsViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
   },
   {
     "Text": "Water purifiers",
@@ -75685,7 +78148,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Presentation/RouteBodyAssetResolver.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelPlanetClassifier.cs"
   },
   {
     "Text": "Water world | 1.24 M cr",
@@ -75694,6 +78157,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayPreviewSimulationState.cs"
+  },
+  {
+    "Text": "WayVR launched this application on its private display; live VR panels render without desktop overlay windows.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OverlayPresentationMode.cs"
   },
   {
     "Text": "Wayland capture ({0}): PipeWire connected; attaching video stream on node {1}.",
@@ -76273,6 +78744,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
   },
   {
+    "Text": "While choosing a site type, the template name or a/b/g can be sent without .site. While in heading mode, an integer such as 90 can be sent without .heading.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "While mining, use .mine rigs \u003Cnumber\u003E to record each deposit\u0027s rig capacity.",
     "IsFormat": false,
     "SourceKinds": [
@@ -76297,12 +78776,28 @@
     "FirstSource": "src/SrvSurvey.Desktop/Presentation/BiologyVariantColorConverter.cs"
   },
   {
+    "Text": "White Dwarf",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "White dwarf",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Presentation/RouteBodyAssetResolver.cs"
+  },
+  {
+    "Text": "White-dwarf",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "WhiteText",
@@ -76386,7 +78881,23 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OverlayThemeResources.cs"
   },
   {
+    "Text": "Window management bypass could not be applied to {0}; using normal management.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OverlayWindowManagementSession.cs"
+  },
+  {
     "Text": "Window management bypass is enabled for X11/XWayland live panels and the position editor.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OverlayPresentationSession.cs"
+  },
+  {
+    "Text": "Window management bypass is unavailable on this display backend; using normal management.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -76706,6 +79217,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OverlayPlatformCapabilities.cs"
   },
   {
+    "Text": "X11 overlay cursor activation was unavailable; using the window-manager fallback: {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/X11OverlayPlatformService.cs"
+  },
+  {
     "Text": "X11 overlay interaction mode could not be changed: {0}",
     "IsFormat": true,
     "SourceKinds": [
@@ -76716,6 +79235,14 @@
   {
     "Text": "X11 overlay window policy: utility windows with standard topmost stacking.",
     "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/X11OverlayPlatformService.cs"
+  },
+  {
+    "Text": "X11 overlay window types could not be initialized; using standard topmost overlays: {0}",
+    "IsFormat": true,
     "SourceKinds": [
       "csharp"
     ],
@@ -76792,6 +79319,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OverlayPlatformCapabilities.cs"
+  },
+  {
+    "Text": "XWayland text input: using standard keyboard layouts directly.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Program.cs"
   },
   {
     "Text": "XWayland topmost transparency, XShape click-through, game-window tracking, and global keyboard input are available.",
@@ -76992,7 +79527,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "ZOOM",
@@ -77040,7 +79575,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Zoom",
@@ -77185,6 +79720,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Configuration/OverlayVehicleCatalog.cs"
+  },
+  {
+    "Text": "ale = Aleoida; amp = Amphora Plant; ane = Anemone; bac = Bacterium.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "algorithm",
@@ -77625,6 +80168,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OverlayThemeResources.cs"
+  },
+  {
+    "Text": "bar = Bark Mounds; bra = Brain Trees; cac = Cactoida; cly = Clypeus.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "bars pips confirmed solid filled empty border",
@@ -78555,6 +81106,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
   },
   {
+    "Text": "con = Concha; cry = Crystalline Shards; ele = Electricae; fon = Fonticulua.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "config",
     "IsFormat": false,
     "SourceKinds": [
@@ -78793,6 +81352,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Core/Routes/SpanshShipBuild.cs"
+  },
+  {
+    "Text": "day",
+    "IsFormat": false,
+    "SourceKinds": [
+      "template"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
   },
   {
     "Text": "dd MMM yyyy HH:mm",
@@ -79803,6 +82370,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierAccountService.cs"
   },
   {
+    "Text": "fru = Frutexa; fum = Fumerola; fun = Fungoida; oss = Osseus.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "fss-diagnostics",
     "IsFormat": false,
     "SourceKinds": [
@@ -80390,9 +82965,10 @@
     "Text": "id64 {0}",
     "IsFormat": true,
     "SourceKinds": [
-      "csharp"
+      "csharp",
+      "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/NearestSystemsViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/SystemNotesWindow.axaml"
   },
   {
     "Text": "id:{0}",
@@ -81315,6 +83891,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Controls/DiscordMessagePreview.cs"
   },
   {
+    "Text": "month",
+    "IsFormat": false,
+    "SourceKinds": [
+      "template"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
+  },
+  {
     "Text": "more than one imported profile has that name",
     "IsFormat": false,
     "SourceKinds": [
@@ -82187,6 +84771,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SettingsWorkspaceViewModel.cs"
   },
   {
+    "Text": "private discoveries queue persistent docking exploration EDDN Inara EDAstro EDSM Raven",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SettingsWorkspaceViewModel.cs"
+  },
+  {
     "Text": "profile",
     "IsFormat": false,
     "SourceKinds": [
@@ -82315,6 +84907,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
   },
   {
+    "Text": "raven colonial personal public names",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SettingsWorkspaceViewModel.cs"
+  },
+  {
     "Text": "re",
     "IsFormat": false,
     "SourceKinds": [
@@ -82329,6 +84929,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewCatalog.cs"
+  },
+  {
+    "Text": "rec = Recepta; sin = Sinuous Tubers; str = Stratum; tub = Tubus; tus = Tussock.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
   },
   {
     "Text": "recovery-{0}",
@@ -84612,6 +87220,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/LinuxVrRuntimeInspector.cs"
   },
   {
+    "Text": "year",
+    "IsFormat": false,
+    "SourceKinds": [
+      "template"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
+  },
+  {
     "Text": "yellow",
     "IsFormat": false,
     "SourceKinds": [
@@ -84660,6 +87276,22 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JourneyWorkspaceViewModel.cs"
   },
   {
+    "Text": "z \u2014 Restore automatic Guardian map zoom.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "z\u003Cnumber\u003E \u2014 Set manual zoom, limited to 0.1\u201320. Example: z2.5.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "guide"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
     "Text": "zip",
     "IsFormat": false,
     "SourceKinds": [
@@ -84706,6 +87338,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GlobalInputSettingsViewModel.cs"
+  },
+  {
+    "Text": "{0} (not connected; using primary monitor)",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/DesktopBehaviorViewModel.cs"
   },
   {
     "Text": "{0} (owner)",
@@ -84847,9 +87487,10 @@
     "Text": "{0} CR/t",
     "IsFormat": true,
     "SourceKinds": [
-      "csharp"
+      "csharp",
+      "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningSearchView.axaml"
   },
   {
     "Text": "{0} Cleanup also failed: {1}",
@@ -85018,6 +87659,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSearchViewModel.cs"
+  },
+  {
+    "Text": "{0} RESULTS",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/CodexSearchView.axaml"
   },
   {
     "Text": "{0} ROUTE JUMPS",
@@ -85332,6 +87981,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
   },
   {
+    "Text": "{0} commodities",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierMarketTabView.axaml"
+  },
+  {
     "Text": "{0} commodities covered by linked FCs",
     "IsFormat": true,
     "SourceKinds": [
@@ -85452,6 +88109,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JournalPostProcessorViewModel.cs"
   },
   {
+    "Text": "{0} found",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/BiologyCodexBingoWindow.axaml"
+  },
+  {
     "Text": "{0} g",
     "IsFormat": true,
     "SourceKinds": [
@@ -85460,12 +88125,28 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SystemSurveyViewModel.cs"
   },
   {
+    "Text": "{0} geological signals",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/BiologySurveyOverlayPresentation.axaml"
+  },
+  {
     "Text": "{0} geological signals unidentified",
     "IsFormat": true,
     "SourceKinds": [
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BiologySurveyViewModel.cs"
+  },
+  {
+    "Text": "{0} hex color",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ThemeView.axaml"
   },
   {
     "Text": "{0} hyperspace jumps, {1} ly travelled",
@@ -85500,6 +88181,30 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/VrOverlayCoordinator.cs"
   },
   {
+    "Text": "{0} is already complete or marked empty.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
+  },
+  {
+    "Text": "{0} is already deferred.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
+  },
+  {
+    "Text": "{0} is already marked empty.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
+  },
+  {
     "Text": "{0} is already registered as \u0027{1}\u0027, not \u0027{2}\u0027.",
     "IsFormat": true,
     "SourceKinds": [
@@ -85508,12 +88213,36 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OverlayWindowRegistry.cs"
   },
   {
+    "Text": "{0} is already wired to \u0027{1}\u0027 using a different overlay layout.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OverlayThemeResources.cs"
+  },
+  {
     "Text": "{0} is excluded from Firegroups; choose a replacement or remove this row.",
     "IsFormat": true,
     "SourceKinds": [
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/FiregroupsWorkspaceViewModel.cs"
+  },
+  {
+    "Text": "{0} is not deferred.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
+  },
+  {
+    "Text": "{0} is not marked empty.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/BoxelSearchState.cs"
   },
   {
     "Text": "{0} is not registered as an overlay.",
@@ -85655,17 +88384,19 @@
     "Text": "{0} ls",
     "IsFormat": true,
     "SourceKinds": [
-      "csharp"
+      "csharp",
+      "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationShoppingRows.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningSearchView.axaml"
   },
   {
     "Text": "{0} ly",
     "IsFormat": true,
     "SourceKinds": [
-      "csharp"
+      "csharp",
+      "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSearchViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MineMapView.axaml"
   },
   {
     "Text": "{0} ly around {1}",
@@ -86100,6 +88831,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BiologyCodexBingoViewModel.cs"
   },
   {
+    "Text": "{0} opacity",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ThemeView.axaml"
+  },
+  {
     "Text": "{0} opacity set to {1}%. Use the top \u2713 to save and close.",
     "IsFormat": true,
     "SourceKinds": [
@@ -86495,9 +89234,10 @@
     "Text": "{0} t",
     "IsFormat": true,
     "SourceKinds": [
-      "csharp"
+      "csharp",
+      "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationProjectPreviewViewModel.CarrierReadiness.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningSearchView.axaml"
   },
   {
     "Text": "{0} t delivered \u00B7 {1} t remaining \u00B7 Carrier cargo not reported",
@@ -86530,6 +89270,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/FleetCarrierWorkspaceViewModel.cs"
+  },
+  {
+    "Text": "{0} t refinery carryover",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningView.axaml"
   },
   {
     "Text": "{0} t remaining \u00B7 Carrier cargo not reported",
@@ -86572,6 +89320,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSessionOverlayViewModel.cs"
   },
   {
+    "Text": "{0} t/h",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningView.axaml"
+  },
+  {
     "Text": "{0} tonnes delivered",
     "IsFormat": true,
     "SourceKinds": [
@@ -86610,6 +89366,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Theming/OverlayTypographySettings.cs"
+  },
+  {
+    "Text": "{0} unique systems",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/CodexSearchView.axaml"
   },
   {
     "Text": "{0} unread message{1}",
@@ -87183,9 +89947,10 @@
     "Text": "{0}x",
     "IsFormat": true,
     "SourceKinds": [
-      "csharp"
+      "csharp",
+      "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MineMapViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Views/GuardianView.axaml"
   },
   {
     "Text": "{0}x{1} at ({2},{3})",
