@@ -1233,6 +1233,9 @@ public sealed partial class ColonizationProjectEditorViewModelTests
         /// <summary>Holds a site lookup open while the test changes the editor's owning context.</summary>
         public Task<IReadOnlyList<ColonizationSystemSite>>? PendingSites { get; set; }
 
+        /// <summary>Signals when GetSystemSitesAsync has started so context-change tests avoid scheduling races.</summary>
+        public TaskCompletionSource? SitesRequested { get; set; }
+
         public int SiteReadCount { get; private set; }
 
         public int ArchitectReadCount { get; private set; }
@@ -1318,6 +1321,7 @@ public sealed partial class ColonizationProjectEditorViewModelTests
         )
         {
             SiteReadCount++;
+            SitesRequested?.TrySetResult();
             return PendingSites ?? Task.FromResult(SiteResponses is { Count: > 0 } ? SiteResponses.Dequeue() : Sites);
         }
 
@@ -1467,15 +1471,23 @@ public sealed partial class ColonizationProjectEditorViewModelTests
     }
 
     /// <summary>Does not dereference an invalid dock or resurrect a form after an outstanding preparation request.</summary>
-    [Fact]
-    public async Task PreparationIgnoresUndockedContext()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PreparationIgnoresUndockedContext(bool waitForRemoteRead)
     {
-        var gate = new TaskCompletionSource<IReadOnlyList<ColonizationSystemSite>>();
-        var client = new StubRavenColonialClient { PendingSites = gate.Task };
+        var gate = new TaskCompletionSource<IReadOnlyList<ColonizationSystemSite>>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var sitesRequested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var client = new StubRavenColonialClient { PendingSites = gate.Task, SitesRequested = sitesRequested };
         ColonizationProjectEditorViewModel editor = Create(client);
         editor.UpdateContext(ReadyContext());
         Task prepare = editor.PrepareAsync();
-        await Task.Yield();
+        if (waitForRemoteRead)
+        {
+            await sitesRequested.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        }
         editor.UpdateContext(ColonizationProjectEditorContext.Unavailable);
         gate.SetResult([]);
         await prepare;

@@ -179,13 +179,14 @@
             <TextBlock FontSize="12" Text="Minimum pad" />
             <ComboBox ItemsSource="{Binding PadOptions}" SelectedItem="{Binding MinimumPad, Mode=TwoWay}" HorizontalAlignment="Stretch" />
           </StackPanel>
-          <StackPanel Spacing="2" Width="105" Margin="0,0,8,4">
-            <TextBlock FontSize="12" Text="Market age (days)" />
-            <TextBox Text="{Binding MaximumAgeText, Mode=TwoWay}" IsEnabled="{Binding !IsBusy}" />
+          <StackPanel Spacing="2" Width="160" Margin="0,0,8,4">
+            <TextBlock FontSize="12" Text="Market age (days, 0 = any)" />
+            <TextBox x:Name="ShoppingMaximumAge" Text="{Binding MaximumAgeText, Mode=TwoWay}" IsEnabled="{Binding !IsBusy}"
+                     ToolTip.Tip="Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0." />
           </StackPanel>
           <StackPanel Spacing="2" Width="130" Margin="0,0,8,4">
             <TextBlock FontSize="12" Text="Arrival ls (0 = any)" />
-            <TextBox Text="{Binding MaximumArrivalText, Mode=TwoWay}" />
+            <TextBox x:Name="ShoppingMaximumArrival" Text="{Binding MaximumArrivalText, Mode=TwoWay}" />
           </StackPanel>
           <StackPanel x:Name="MarketDataSources" Spacing="2" Margin="0,0,8,4">
             <TextBlock FontSize="12" Text="Data Source:" />
@@ -197,6 +198,8 @@
             </StackPanel>
           </StackPanel>
         </WrapPanel>
+        <TextBlock x:Name="ShoppingCriteriaValidationError" FontSize="12" Text="{Binding CriteriaValidationError}"
+                   IsVisible="{Binding HasCriteriaValidationError}" Foreground="{DynamicResource RavenDangerBrush}" TextWrapping="Wrap" />
       </StackPanel>
       <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="2" Margin="0,4,0,0" />
     </StackPanel>

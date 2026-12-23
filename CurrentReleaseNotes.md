@@ -1,30 +1,29 @@
-# SrvSurvey-XP 2.1.3.0-rc.77.39
+# SrvSurvey-XP 2.1.3.0-rc.77.40
 
-This release candidate fixes Colonization system editor site updates that
-could break Raven Colonial build pages, adds multi-site removal selection
-and layout fixes in the system editor, and lets Nexus members start
-unplanned build projects.
+This release candidate adds unrestricted and extended market-age filtering to
+Colonization Market Search, speeds up age-bounded Spansh searches, surfaces
+search validation errors inline, and fixes a race condition when undocking
+during Colonization project preparation.
 
 ## What's changed
 
-- **Raven Colonial build-page compatibility** — Adding or editing planned,
-  active or completed sites in the Colonization system editor now sends
-  lowercase canonical build types, sends an empty string instead of `null`
-  for unset build types, and omits empty `bodyName` fields so
-  `ravencolonial.com` loads the system without errors.
-- **Multi-select site removal** — The system editor table now includes a
-  leading checkbox column (with select-all in the header) so you can check
-  one or more sites and remove them together after confirming the list in a
-  modal dialog.
-- **System editor scrollbar layout** — The site list's vertical scrollbar
-  now sits outside the `STATUS` column with aligned column headers instead
-  of overlapping the status dropdown.
-- **Secured-system disclosure** — Loading another architect's secured
-  system now shows a banner noting that the architect must switch security
-  to **Open** on Raven Colonial before edits can be published, and reports
-  a clear message if Raven rejects a save with `401` or `403`.
-- **Nexus unplanned build creation** — Commanders who belong to a Raven
-  Colonial Nexus containing the system can now start an unplanned build
-  project from scratch with the system's architect preloaded read-only from
-  Raven Colonial. If Nexus verification fails, orbital planned-site linking
-  still works.
+- **Colonization Market Search any-age and extended age filtering** —
+  `Market age (days, 0 = any)` now accepts `0` for unrestricted market age as
+  well as values up to 3,650 days (previously capped at 1–30 days), so older
+  markets in quieter colonization corridors are no longer hidden. When set to
+  `0`, markets older than 7 days are clearly marked as **Outdated** estimates
+  with their observation date, and Ardent nearby queries use the extended age
+  window rather than sending `maxDaysAgo=0`.
+- **Faster age-bounded Spansh market searches** — When searching with a
+  positive market-age limit, Spansh queries now filter by `market_updated_at`
+  server-side to cut response sizes and load times. When **Include outdated
+  local markets** is also enabled for radii above 1 ly, a separate lightweight
+  local query preserves older estimates in the reference system.
+- **Inline Market Search criteria validation** — Invalid reference system,
+  radius, market age, or arrival distance values now display an error message
+  directly below the criteria inputs and re-expand collapsed criteria on
+  refresh instead of only updating the bottom status line.
+- **Colonization project preparation stability** — Capturing and validating
+  the live docking context atomically prevents a `NullReferenceException` if
+  the commander undocks or the active context changes while project
+  preparation is starting.

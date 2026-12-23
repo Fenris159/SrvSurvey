@@ -227,8 +227,8 @@ public sealed class ColonizationShoppingViewModelTests
     [InlineData("Sol", "0", "7")]
     [InlineData("Sol", "501", "7")]
     [InlineData("Sol", "bad", "7")]
-    [InlineData("Sol", "100", "0")]
-    [InlineData("Sol", "100", "31")]
+    [InlineData("Sol", "100", "-1")]
+    [InlineData("Sol", "100", "3651")]
     [InlineData("Sol", "100", "bad")]
     public async Task ValidatesEditableCriteriaBeforeCallingProviders(string system, string radius, string age)
     {
@@ -237,9 +237,75 @@ public sealed class ColonizationShoppingViewModelTests
         model.ReferenceSystem = system;
         model.RadiusText = radius;
         model.MaximumAgeText = age;
+        model.ShowSearchCriteria = false;
         await model.SearchAsync();
         Assert.Equal(0, search.Calls);
         Assert.Contains("Enter a system", model.Status);
+        Assert.True(model.HasCriteriaValidationError);
+        Assert.Equal(model.Status, model.CriteriaValidationError);
+        Assert.True(model.ShowSearchCriteria);
+    }
+
+    [Fact]
+    public async Task AllowsZeroAndExtendedMarketAgesAndSurfacesInlineValidationErrors()
+    {
+        DateTimeOffset now = new(2026, 12, 23, 12, 0, 0, TimeSpan.Zero);
+        var search = new SearchStub([
+            Quote(1, "steel", 100) with
+            {
+                System = "Sol",
+                Distance = 0,
+                UpdatedAt = now.AddDays(-25),
+            },
+            Quote(2, "steel", 200) with
+            {
+                System = "Sifi YP-I b9-2",
+                Station = "Nightingale Gateway",
+                Distance = 16.5,
+                UpdatedAt = now.AddDays(-14),
+            },
+            Quote(3, "steel", 300) with
+            {
+                System = "Sadr",
+                Distance = 88.8,
+                UpdatedAt = now.AddDays(-2),
+            },
+        ]);
+        using var model = new ColonizationShoppingViewModel(
+            Projects(),
+            () => null,
+            new ColonizationShoppingOptions { Search = search, TimeProvider = new FixedClock(now) }
+        );
+        Assert.False(model.HasCriteriaValidationError);
+        await model.SearchAsync();
+        Assert.True(model.HasCriteriaValidationError);
+        model.ReferenceSystem = "Sol";
+        Assert.False(model.HasCriteriaValidationError);
+
+        model.MaximumArrivalText = "invalid";
+        Assert.True(model.HasCriteriaValidationError);
+        Assert.Contains("arrival distance", model.CriteriaValidationError);
+        model.MaximumArrivalText = "0";
+        Assert.False(model.HasCriteriaValidationError);
+
+        model.MaximumAgeText = "0";
+        model.IncludeOutdatedLocalMarkets = false;
+        Assert.False(model.HasCriteriaValidationError);
+        await model.SearchAsync();
+        Assert.Equal(0, search.LastQuery!.MaximumAgeDays);
+        Assert.Equal(3, model.Results.Count);
+        Assert.True(model.Results.Single(row => row.System == "Sol").IsOutdated);
+        Assert.True(model.Results.Single(row => row.Station == "Nightingale Gateway").IsOutdated);
+        Assert.False(model.Results.Single(row => row.System == "Sadr").IsOutdated);
+
+        model.MaximumAgeText = "3650";
+        await model.SearchAsync();
+        Assert.Equal(3650, search.LastQuery.MaximumAgeDays);
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     [Fact]

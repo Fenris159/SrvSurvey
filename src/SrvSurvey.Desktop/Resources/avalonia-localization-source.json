@@ -21974,7 +21974,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BiologyCodexViewModel.cs"
   },
   {
-    "Text": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
+    "Text": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -22013,6 +22013,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSearchViewModel.cs"
+  },
+  {
+    "Text": "Enter an arrival distance of 0 (any) or greater in ls.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationShoppingViewModel.cs"
   },
   {
     "Text": "Enter at least 3 characters to search.",
@@ -35843,7 +35851,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
-    "Text": "Market age (days)",
+    "Text": "Market age (days, 0 = any)",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
@@ -36274,6 +36282,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Core/Routes/SpanshPlannerCatalog.cs"
+  },
+  {
+    "Text": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationShoppingView.axaml"
   },
   {
     "Text": "Maximum minerals shown",
