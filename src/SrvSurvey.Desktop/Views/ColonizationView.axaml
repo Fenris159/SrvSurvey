@@ -77,6 +77,9 @@
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Left" />
     </Style>
+    <Style Selector="ListBox#SystemSites /template/ ScrollViewer">
+      <Setter Property="AllowAutoHide" Value="False" />
+    </Style>
     <Style Selector="ListBox#SystemSites ListBoxItem">
       <Setter Property="Padding" Value="0" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -908,6 +911,20 @@
                     </StackPanel>
                   </Border>
                   <StackPanel Spacing="14" IsVisible="{Binding Colonization.SystemEditor.IsLoaded}" x:Name="SystemEditingArea">
+                    <Border x:Name="EditorOpenSystemDisclosure"
+                            BorderBrush="{DynamicResource RavenWarningBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            IsVisible="{Binding Colonization.SystemEditor.ShowOpenSystemDisclosure}"
+                            Padding="14">
+                      <StackPanel Spacing="4">
+                        <TextBlock FontWeight="Bold"
+                                   Foreground="{DynamicResource RavenWarningBrush}"
+                                   Text="System is secured on Raven Colonial" />
+                        <TextBlock TextWrapping="Wrap"
+                                   Text="This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits." />
+                      </StackPanel>
+                    </Border>
                     <controls:ResponsiveColumnsPanel x:Name="EditorSystemContext" MinimumColumnWidth="240" MaximumColumns="3" Spacing="16">
                       <StackPanel Spacing="3">
                         <TextBlock Classes="colonization-field-label" Text="Architect" />
@@ -946,50 +963,68 @@
                                     Margin="0,0,8,4" />
                           </WrapPanel>
                         </controls:ResponsiveColumnsPanel>
-                        <controls:ResponsiveScrollViewer x:Name="SystemSitesTableScroller" IsEnabled="{Binding !Colonization.SystemEditor.IsBusy}" MinimumContentWidth="960" VerticalScrollBarVisibility="Disabled">
-                          <StackPanel Spacing="0" MinWidth="960">
-                            <Grid ColumnSpacing="10" Margin="4,8" x:Name="SystemSitesHeaders">
+                        <controls:ResponsiveScrollViewer x:Name="SystemSitesTableScroller" IsEnabled="{Binding !Colonization.SystemEditor.IsBusy}" MinimumContentWidth="1030" VerticalScrollBarVisibility="Disabled">
+                          <StackPanel Spacing="0" MinWidth="1030">
+                            <Grid ColumnSpacing="10" Margin="4,8,28,8" x:Name="SystemSitesHeaders">
                               <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="36" />
                                 <ColumnDefinition Width="2*" MinWidth="0" />
                                 <ColumnDefinition Width="104" />
                                 <ColumnDefinition Width="2*" />
                                 <ColumnDefinition Width="160" />
                                 <ColumnDefinition Width="140" />
                               </Grid.ColumnDefinitions>
-                              <TextBlock Classes="muted" Text="SITE" />
-                              <TextBlock Grid.Column="1" Classes="muted" Text="BODY" />
-                              <TextBlock Grid.Column="2" Classes="muted" Text="BUILD TYPE" />
-                              <TextBlock Grid.Column="3" Classes="muted" Text="MARKET ID" />
-                              <TextBlock Grid.Column="4" Classes="muted" Text="STATUS" />
+                              <CheckBox x:Name="SelectAllSystemSites"
+                                        Padding="0"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        IsThreeState="False"
+                                        IsEnabled="{Binding Colonization.SystemEditor.CanSelectSitesForRemoval}"
+                                        IsChecked="{Binding Colonization.SystemEditor.AreAllSitesSelectedForRemoval, Mode=TwoWay}"
+                                        ToolTip.Tip="Select or clear all sites for removal"
+                                        AutomationProperties.Name="Select all sites for removal" />
+                              <TextBlock Grid.Column="1" Classes="muted" Text="SITE" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Classes="muted" Text="BODY" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="3" Classes="muted" Text="BUILD TYPE" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="4" Classes="muted" Text="MARKET ID" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="5" Classes="muted" Text="STATUS" VerticalAlignment="Center" />
                             </Grid>
                             <ListBox x:Name="SystemSites"
-                                     Padding="0"
+                                     Padding="0,0,8,0"
                                      BorderThickness="0"
                                      ItemsSource="{Binding Colonization.SystemEditor.Sites}"
                                      SelectedItem="{Binding Colonization.SystemEditor.SelectedSite, Mode=TwoWay}"
                                      IsEnabled="{Binding Colonization.SystemEditor.CanEdit}"
                                      MaxHeight="420"
+                                     ScrollViewer.AllowAutoHide="False"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                     ScrollViewer.VerticalScrollBarVisibility="Visible">
                               <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ColonizationSystemSiteRowViewModel">
                                   <Grid ColumnSpacing="10" Margin="4,3">
                                     <Grid.ColumnDefinitions>
+                                      <ColumnDefinition Width="36" />
                                       <ColumnDefinition Width="2*" MinWidth="0" />
                                       <ColumnDefinition Width="104" />
                                       <ColumnDefinition Width="2*" />
                                       <ColumnDefinition Width="160" />
                                       <ColumnDefinition Width="140" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBox Text="{Binding Name, Mode=TwoWay}" TextWrapping="NoWrap" />
-                                    <NumericUpDown Grid.Column="1"
+                                    <CheckBox Padding="0"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              IsEnabled="{Binding CanSelectForRemoval}"
+                                              IsChecked="{Binding IsSelectedForRemoval, Mode=TwoWay}"
+                                              AutomationProperties.Name="Select site for removal" />
+                                    <TextBox Grid.Column="1" Text="{Binding Name, Mode=TwoWay}" TextWrapping="NoWrap" />
+                                    <NumericUpDown Grid.Column="2"
                                                    Minimum="-1"
                                                    Maximum="10000"
                                                    Increment="1"
                                                    FormatString="0"
                                                    Width="104"
                                                    Value="{Binding BodyNumber, Mode=TwoWay}" />
-                                    <ComboBox Grid.Column="2"
+                                    <ComboBox Grid.Column="3"
                                               Classes="build-type"
                                               HorizontalAlignment="Stretch"
                                               PlaceholderText="Unknown"
@@ -1019,7 +1054,7 @@
                                         </DataTemplate>
                                       </ComboBox.SelectionBoxItemTemplate>
                                     </ComboBox>
-                                    <TextBox Grid.Column="3"
+                                    <TextBox Grid.Column="4"
                                              Classes="market-id"
                                              Classes.invalid="{Binding HasMarketIdWarning}"
                                              ToolTip.Tip="{Binding MarketIdWarning}"
@@ -1029,7 +1064,7 @@
                                              MaxLength="19"
                                              PlaceholderText="Unknown"
                                              Text="{Binding MarketIdText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    <ComboBox Grid.Column="4" ItemsSource="{Binding AllowedStatuses}" SelectedItem="{Binding Status, Mode=TwoWay}" />
+                                    <ComboBox Grid.Column="5" ItemsSource="{Binding AllowedStatuses}" SelectedItem="{Binding Status, Mode=TwoWay}" />
                                   </Grid>
                                 </DataTemplate>
                               </ListBox.ItemTemplate>

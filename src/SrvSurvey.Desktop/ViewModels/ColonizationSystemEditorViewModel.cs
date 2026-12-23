@@ -12,10 +12,18 @@ using SrvSurvey.Desktop.Configuration;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
+public sealed record RavenSiteRemovalConfirmation(
+    string SystemName,
+    long SystemAddress,
+    IReadOnlyList<string> SiteDescriptions
+);
+
 public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObservable, IDisposable
 {
     private const int MaximumBufferedJournalEvents = 2048;
     private int contextVersion;
+    private int loadedSystemVersion;
+    private bool updatingBulkSelection;
     private CancellationTokenSource? accessCancellation;
     private CancellationToken AccessToken => (accessCancellation ??= new()).Token;
     private int sessionVersion;
@@ -27,7 +35,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
     private readonly WorkspaceAsyncCommand confirmBodyImportCommand;
     private readonly WorkspaceCommand cancelBodyImportCommand;
     private readonly WorkspaceCommand addSiteCommand;
-    private readonly WorkspaceCommand removeSiteCommand;
+    private readonly WorkspaceAsyncCommand removeSiteCommand;
     private readonly WorkspaceAsyncCommand reviewCommand;
     private readonly WorkspaceAsyncCommand confirmPublishCommand;
     private readonly WorkspaceCommand cancelPublishCommand;
@@ -97,10 +105,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
             () => IsBodyImportConfirmationPending && !IsBusy
         );
         addSiteCommand = new WorkspaceCommand(AddSite, () => CanAddSite);
-        removeSiteCommand = new WorkspaceCommand(
-            RemoveSelectedSite,
-            () => CanManageSystem && SelectedSite is not null && !IsBusy
-        );
+        removeSiteCommand = new WorkspaceAsyncCommand(RemoveSelectedSitesAsync, () => CanRemoveSelectedSites);
         reviewCommand = new WorkspaceAsyncCommand(ReviewAsync, () => CanReview, preventReentrancy: false);
         confirmPublishCommand = new WorkspaceAsyncCommand(
             ConfirmPublishAsync,
@@ -120,6 +125,8 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
     }
 
     internal event Action<string, ColonizationSystemRecord>? SystemPublished;
+
+    public event Func<RavenSiteRemovalConfirmation, Task<bool>>? SiteRemovalConfirmationRequested;
 
     public ICommand LoadCommand { get; }
 
@@ -170,6 +177,12 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
 
     public bool IsOpenSystem => system?.IsOpen == true;
 
+    public bool ShowOpenSystemDisclosure =>
+        system is not null
+        && CanEdit
+        && !ColonizationSiteVisibility.CanLoadSystem(system.Architect, context.CommanderName)
+        && !IsOpenSystem;
+
     public bool CanEdit => access.Full || access.Linked.Count > 0;
 
     public bool CanManageSystem => access.Full;
@@ -191,9 +204,18 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         {
             CaptureUnknownSurfaceSites = false;
         }
+        foreach (ColonizationSystemSiteRowViewModel row in Sites)
+        {
+            row.CanSelectForRemoval = CanManageSystem;
+            if (!CanManageSystem)
+            {
+                row.IsSelectedForRemoval = false;
+            }
+        }
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(CanManageSystem));
         OnPropertyChanged(nameof(AccessSummary));
+        OnPropertyChanged(nameof(ShowOpenSystemDisclosure));
         OnPropertyChanged(nameof(NeedsBodyImport));
         OnPropertyChanged(nameof(CanAddSite));
         OnPropertyChanged(nameof(CanReview));
@@ -247,12 +269,53 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
     public ColonizationSystemSiteRowViewModel? SelectedSite
     {
         get => selectedSite;
+        set => SetField(ref selectedSite, value);
+    }
+
+    public bool CanSelectSitesForRemoval => CanManageSystem && Sites.Count > 0 && !IsBusy;
+
+    public bool CanRemoveSelectedSites => CanManageSystem && !IsBusy && Sites.Any(row => row.IsSelectedForRemoval);
+
+    public bool? AreAllSitesSelectedForRemoval
+    {
+        get
+        {
+            if (Sites.Count == 0)
+            {
+                return false;
+            }
+
+            int selectedCount = Sites.Count(row => row.IsSelectedForRemoval);
+            if (selectedCount == 0)
+            {
+                return false;
+            }
+
+            return selectedCount == Sites.Count ? true : null;
+        }
         set
         {
-            if (SetField(ref selectedSite, value))
+            if (!CanSelectSitesForRemoval)
             {
-                removeSiteCommand.Refresh();
+                OnPropertyChanged(nameof(AreAllSitesSelectedForRemoval));
+                return;
             }
+
+            bool selectAll = value == true;
+            updatingBulkSelection = true;
+            try
+            {
+                foreach (ColonizationSystemSiteRowViewModel row in Sites)
+                {
+                    row.IsSelectedForRemoval = selectAll;
+                }
+            }
+            finally
+            {
+                updatingBulkSelection = false;
+            }
+
+            RaiseRemovalSelectionProperties();
         }
     }
 
@@ -448,7 +511,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
             MarkLocalChange(
                 $"Journal data enriched {changed:N0} Raven site entr{(changed == 1 ? "y" : "ies")} locally."
             );
-            ReplaceRows(sites);
+            ReplaceRows(sites, preserveSelection: true);
         }
     }
 
@@ -479,7 +542,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         if (journalTracker.ApplyStatusDestination(sites, status, CaptureUnknownSurfaceSites))
         {
             MarkLocalChange("The selected Elite destination updated a Raven site locally.");
-            ReplaceRows(sites);
+            ReplaceRows(sites, preserveSelection: true);
         }
     }
 
@@ -664,30 +727,108 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
                 Id = id,
                 Name = name,
                 BodyNumber = -1,
+                BuildType = string.Empty,
                 Status = ColonizationSystemSiteStatus.Plan,
             },
             catalogBuildTypes,
-            buildCatalog
+            buildCatalog,
+            CanManageSystem
         );
         Subscribe(row);
         MarkLocalChange($"Added '{name}' locally.");
         Sites.Insert(0, row);
         SelectedSite = row;
         NewSiteName = string.Empty;
+        RaiseRemovalSelectionProperties();
     }
 
-    public void RemoveSelectedSite()
+    public async Task RemoveSelectedSitesAsync()
     {
-        if (!CanManageSystem || SelectedSite is null || IsBusy)
+        var targets = Sites.Where(row => row.IsSelectedForRemoval).ToList();
+        if (!CanManageSystem || IsBusy || targets.Count == 0 || system is not { } loaded)
         {
             return;
         }
 
-        ColonizationSystemSiteRowViewModel removed = SelectedSite;
-        MarkLocalChange($"Removed '{removed.Name}' locally.");
-        Unsubscribe(removed);
-        Sites.Remove(removed);
-        SelectedSite = null;
+        int version = contextVersion;
+        int loadedVersion = loadedSystemVersion;
+        var targetRows = new HashSet<ColonizationSystemSiteRowViewModel>(targets);
+        var targetIds = targets
+            .Where(row => !string.IsNullOrWhiteSpace(row.Id))
+            .Select(row => row.Id)
+            .ToHashSet(StringComparer.Ordinal);
+        var confirmation = new RavenSiteRemovalConfirmation(
+            loaded.Name,
+            loaded.SystemAddress,
+            targets.Select(FormatSiteRemovalDescription).ToArray()
+        );
+        Task<bool>? response = SiteRemovalConfirmationRequested?.Invoke(confirmation);
+        if (response is null || !await response)
+        {
+            if (version == contextVersion && loadedVersion == loadedSystemVersion)
+            {
+                StatusMessage = "Site removal cancelled.";
+            }
+            return;
+        }
+
+        if (version != contextVersion || loadedVersion != loadedSystemVersion || !CanManageSystem || IsBusy)
+        {
+            return;
+        }
+
+        var toRemove = Sites
+            .Where(row =>
+                targetRows.Contains(row) || (!string.IsNullOrWhiteSpace(row.Id) && targetIds.Contains(row.Id))
+            )
+            .ToList();
+        if (toRemove.Count == 0)
+        {
+            return;
+        }
+
+        RemoveSitesLocally(toRemove);
+    }
+
+    private void RemoveSitesLocally(List<ColonizationSystemSiteRowViewModel> toRemove)
+    {
+        IsReplacingSites = true;
+        try
+        {
+            foreach (ColonizationSystemSiteRowViewModel row in toRemove)
+            {
+                Unsubscribe(row);
+                Sites.Remove(row);
+                if (ReferenceEquals(SelectedSite, row))
+                {
+                    SelectedSite = null;
+                }
+            }
+
+            MarkLocalChange(
+                toRemove.Count == 1
+                    ? $"Removed '{toRemove[0].Name}' locally."
+                    : $"Removed {toRemove.Count:N0} sites locally."
+            );
+        }
+        finally
+        {
+            IsReplacingSites = false;
+        }
+
+        OnPropertyChanged(nameof(PlanningSnapshot));
+        RaiseRemovalSelectionProperties();
+    }
+
+    private static string FormatSiteRemovalDescription(ColonizationSystemSiteRowViewModel row)
+    {
+        string name = string.IsNullOrWhiteSpace(row.Name) ? "(unnamed site)" : row.Name.Trim();
+        string buildType =
+            row.SelectedBuildType?.SelectionLabel
+            ?? (string.IsNullOrWhiteSpace(row.BuildType) ? "Unknown" : row.BuildType.Trim());
+        string body =
+            row.BodyNumber >= 0 ? $"Body {row.BodyNumber.ToString(CultureInfo.InvariantCulture)}" : "Body Unknown";
+        return $"{name} — {buildType} ({body}, {row.Status})";
     }
 
     /// <summary>Reconciles local edits against current Raven sites and retains the edited snapshot for confirmation.</summary>
@@ -724,15 +865,13 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
             {
                 return;
             }
-            ColonizationSystemSiteReconciliationPlan plan = ColonizationSystemSiteReconciler.CreatePlan(
-                baseline,
-                latest.Sites,
-                edited
-            );
+            ColonizationSystemSiteReconciliationPlan plan = CreateReconciledPlan(latest, edited);
             if (!CanApplyUpdate(latest, granted, plan.Update))
             {
                 return;
             }
+
+            RefreshSystemMetadata(latest);
 
             Conflicts = plan.Conflicts;
             if (plan.Conflicts.Count > 0)
@@ -798,6 +937,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         int publishingSession = sessionVersion;
         int version = contextVersion;
         List<ColonizationSystemSite> localSites = SnapshotSites();
+        bool publishingSiteUpdate = false;
         IsBusy = true;
         StatusMessage = "Publishing the confirmed site changes to Raven Colonial...";
         try
@@ -815,16 +955,13 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
             {
                 return;
             }
-            ColonizationSystemSiteReconciliationPlan plan = ColonizationSystemSiteReconciler.CreatePlan(
-                baseline,
-                latest.Sites,
-                edited
-            );
+            ColonizationSystemSiteReconciliationPlan plan = CreateReconciledPlan(latest, edited);
             if (!CanApplyUpdate(latest, granted, plan.Update))
             {
                 return;
             }
 
+            RefreshSystemMetadata(latest);
             if (plan.Conflicts.Count > 0)
             {
                 ClearReview();
@@ -839,6 +976,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
                 StatusMessage = "The local workspace already matches Raven Colonial.";
                 return;
             }
+            publishingSiteUpdate = true;
             ColonizationSystemRecord updated = await client.UpdateSystemSitesAsync(
                 GetSystemIdentifier(),
                 plan.Update,
@@ -863,12 +1001,65 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
             {
                 return;
             }
-            StatusMessage = "The confirmed Raven update was not published: " + exception.Message;
+            HandlePublishFailure(exception, publishingSiteUpdate);
         }
         finally
         {
             IsBusy = false;
         }
+    }
+
+    private void RefreshSystemMetadata(ColonizationSystemRecord latest)
+    {
+        if (system is null)
+        {
+            return;
+        }
+
+        bool openChanged = system.IsOpen != latest.IsOpen;
+        bool architectChanged = !string.Equals(system.Architect, latest.Architect, StringComparison.Ordinal);
+        if (!openChanged && !architectChanged)
+        {
+            return;
+        }
+
+        system = system with { IsOpen = latest.IsOpen, Architect = latest.Architect };
+        if (openChanged)
+        {
+            OnPropertyChanged(nameof(IsOpenSystem));
+        }
+
+        if (architectChanged)
+        {
+            OnPropertyChanged(nameof(Architect));
+            OnPropertyChanged(nameof(AccessSummary));
+        }
+
+        OnPropertyChanged(nameof(ShowOpenSystemDisclosure));
+    }
+
+    private void HandlePublishFailure(Exception exception, bool publishingSiteUpdate)
+    {
+        if (
+            publishingSiteUpdate
+            && exception
+                is RavenColonialServiceException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden }
+            && system is not null
+            && !ColonizationSiteVisibility.CanLoadSystem(system.Architect, context.CommanderName)
+        )
+        {
+            if (system.IsOpen)
+            {
+                system = system with { IsOpen = false };
+                OnPropertyChanged(nameof(IsOpenSystem));
+                OnPropertyChanged(nameof(ShowOpenSystemDisclosure));
+            }
+            StatusMessage =
+                "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.";
+            return;
+        }
+
+        StatusMessage = "The confirmed Raven update was not published: " + exception.Message;
     }
 
     private void ApplyPublishedSystem(
@@ -896,6 +1087,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
     )
     {
         ValidateLoadedSystem(loaded);
+        loadedSystemVersion++;
         system = CloneSystem(loaded);
         bodies =
             system
@@ -930,12 +1122,14 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         OnPropertyChanged(nameof(SystemTitle));
         OnPropertyChanged(nameof(Architect));
         OnPropertyChanged(nameof(IsOpenSystem));
+        OnPropertyChanged(nameof(ShowOpenSystemDisclosure));
         OnPropertyChanged(nameof(Bodies));
         RaiseScanProperties();
     }
 
     private void ResetLoadedSystem()
     {
+        loadedSystemVersion++;
         ResetBodyCatalogWork();
         system = null;
         bodies = [];
@@ -951,12 +1145,20 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         OnPropertyChanged(nameof(SystemTitle));
         OnPropertyChanged(nameof(Architect));
         OnPropertyChanged(nameof(IsOpenSystem));
+        OnPropertyChanged(nameof(ShowOpenSystemDisclosure));
         OnPropertyChanged(nameof(Bodies));
         RaiseScanProperties();
     }
 
-    private void ReplaceRows(List<ColonizationSystemSite> sites)
+    private void ReplaceRows(List<ColonizationSystemSite> sites, bool preserveSelection = false)
     {
+        HashSet<string> previouslySelectedIds =
+            preserveSelection && CanManageSystem
+                ? Sites
+                    .Where(row => row.IsSelectedForRemoval && !string.IsNullOrWhiteSpace(row.Id))
+                    .Select(row => row.Id)
+                    .ToHashSet(StringComparer.Ordinal)
+                : [];
         withheldSites = sites.Where(site => !access.Includes(site)).ToList();
         IsReplacingSites = true;
         try
@@ -975,6 +1177,10 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
                     buildCatalog,
                     CanManageSystem
                 );
+                if (previouslySelectedIds.Contains(site.Id))
+                {
+                    row.IsSelectedForRemoval = true;
+                }
                 Subscribe(row);
                 Sites.Add(row);
             }
@@ -986,6 +1192,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
             IsReplacingSites = false;
         }
         OnPropertyChanged(nameof(PlanningSnapshot));
+        RaiseRemovalSelectionProperties();
     }
 
     private List<ColonizationSystemSite> SnapshotVisibleSites()
@@ -1042,7 +1249,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
                     {
                         Id = site.Id.Trim(),
                         Name = site.Name.Trim(),
-                        BuildType = NormalizeOptional(site.BuildType),
+                        BuildType = site.BuildType?.Trim(),
                         BuildId = NormalizeOptional(site.BuildId),
                     }
             )
@@ -1050,14 +1257,74 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         return true;
     }
 
+    private ColonizationSystemSiteReconciliationPlan CreateReconciledPlan(
+        ColonizationSystemRecord latest,
+        IReadOnlyList<ColonizationSystemSite> edited
+    )
+    {
+        ColonizationSystemSiteReconciliationPlan plan = ColonizationSystemSiteReconciler.CreatePlan(
+            baseline,
+            latest.Sites,
+            edited
+        );
+        if (plan.Update.UpdatedSites.Count == 0)
+        {
+            return plan;
+        }
+
+        return plan with
+        {
+            Update = plan.Update with
+            {
+                UpdatedSites = plan
+                    .Update.UpdatedSites.Select(site => site with { BuildType = NormalizeOutgoingBuildType(site) })
+                    .ToList(),
+            },
+        };
+    }
+
+    private string? NormalizeOutgoingBuildType(ColonizationSystemSite site)
+    {
+        if (site.BuildType is null)
+        {
+            return site.Status != ColonizationSystemSiteStatus.Demolish ? string.Empty : null;
+        }
+
+        string trimmed = site.BuildType.Trim();
+        if (trimmed.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        if (ColonizationBuildCatalog.IsProvisionalSiteBuildType(trimmed))
+        {
+            return trimmed.ToLowerInvariant();
+        }
+
+        return buildCatalog.TryResolveSiteBuildType(trimmed, out _, out string canonical)
+            ? canonical.ToLowerInvariant()
+            : trimmed;
+    }
+
     private void SitePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
+        if (eventArgs.PropertyName == nameof(ColonizationSystemSiteRowViewModel.IsSelectedForRemoval))
+        {
+            if (!updatingBulkSelection)
+            {
+                RaiseRemovalSelectionProperties();
+            }
+
+            return;
+        }
+
         if (
             eventArgs.PropertyName
             is nameof(ColonizationSystemSiteRowViewModel.MarketIdText)
                 or nameof(ColonizationSystemSiteRowViewModel.MarketIdWarning)
                 or nameof(ColonizationSystemSiteRowViewModel.HasMarketIdWarning)
                 or nameof(ColonizationSystemSiteRowViewModel.SelectedBuildType)
+                or nameof(ColonizationSystemSiteRowViewModel.CanSelectForRemoval)
         )
         {
             return;
@@ -1144,8 +1411,16 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         OnPropertyChanged(nameof(CanUseCurrentSystem));
         RequestBodyImportCommandState();
         addSiteCommand.Refresh();
-        removeSiteCommand.Refresh();
+        RaiseRemovalSelectionProperties();
         RaiseReviewProperties();
+    }
+
+    private void RaiseRemovalSelectionProperties()
+    {
+        OnPropertyChanged(nameof(CanSelectSitesForRemoval));
+        OnPropertyChanged(nameof(CanRemoveSelectedSites));
+        OnPropertyChanged(nameof(AreAllSitesSelectedForRemoval));
+        removeSiteCommand.Refresh();
     }
 
     private string GetSystemIdentifier()
@@ -1258,64 +1533,15 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         string commander,
         string? key,
         CancellationToken token
-    )
-    {
-        if (ColonizationSiteVisibility.CanLoadSystem(record.Architect, commander))
-        {
-            return true;
-        }
-        if (client is not IRavenColonialNexusReader reader || string.IsNullOrWhiteSpace(key))
-        {
-            return false;
-        }
-
-        try
-        {
-            foreach (ColonizationNexusSummary entry in await reader.GetCommanderNexusesAsync(commander, key, token))
-            {
-                token.ThrowIfCancellationRequested();
-                ColonizationNexus? nexus = await ReadAccessibleNexusAsync(reader, entry.Id, commander, key, token);
-                if (
-                    nexus is not null
-                    && nexus.Systems.Any(item => item.SystemAddress == record.SystemAddress)
-                    && nexus
-                        .Commanders.Append(nexus.Owner)
-                        .Any(name => string.Equals(name?.Trim(), commander, StringComparison.OrdinalIgnoreCase))
-                )
-                {
-                    return true;
-                }
-            }
-        }
-        catch (RavenColonialServiceException exception)
-            when (exception.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-        {
-            return false;
-        }
-        catch (HttpRequestException exception)
-        {
-            throw new InvalidDataException("Raven Colonial could not verify Nexus membership. Try again.", exception);
-        }
-        return false;
-    }
-
-    private static async Task<ColonizationNexus?> ReadAccessibleNexusAsync(
-        IRavenColonialNexusReader reader,
-        string id,
-        string commander,
-        string key,
-        CancellationToken token
-    )
-    {
-        try
-        {
-            return await reader.GetNexusAsync(id, commander, key, token);
-        }
-        catch (RavenColonialServiceException exception) when (exception.StatusCode == HttpStatusCode.Forbidden)
-        {
-            return null;
-        }
-    }
+    ) =>
+        ColonizationSiteVisibility.CanLoadSystem(record.Architect, commander)
+        || await ColonizationSiteVisibility.IsCommanderNexusMemberAsync(
+            client,
+            record.SystemAddress,
+            commander,
+            key,
+            token
+        );
 
     private static void ValidateLoadedSystem(ColonizationSystemRecord loaded)
     {
@@ -1457,6 +1683,8 @@ public sealed class ColonizationSystemSiteRowViewModel : INotifyPropertyChanged
     private readonly ColonizationBuildCatalog? buildCatalog;
     private ColonizationSystemSiteStatus status;
     private bool hasExplicitStatus;
+    private bool canSelectForRemoval;
+    private bool isSelectedForRemoval;
 
     public ColonizationSystemSiteRowViewModel(
         ColonizationSystemSite site,
@@ -1467,6 +1695,7 @@ public sealed class ColonizationSystemSiteRowViewModel : INotifyPropertyChanged
     {
         ArgumentNullException.ThrowIfNull(site);
         this.buildCatalog = buildCatalog;
+        canSelectForRemoval = canManageSystem;
         if (!canManageSystem)
         {
             AllowedStatuses =
@@ -1499,6 +1728,18 @@ public sealed class ColonizationSystemSiteRowViewModel : INotifyPropertyChanged
         Enum.GetValues<ColonizationSystemSiteStatus>();
 
     public IReadOnlyList<ColonizationSiteBuildTypeChoice> AllowedBuildTypes { get; }
+
+    public bool CanSelectForRemoval
+    {
+        get => canSelectForRemoval;
+        internal set => SetField(ref canSelectForRemoval, value);
+    }
+
+    public bool IsSelectedForRemoval
+    {
+        get => isSelectedForRemoval;
+        set => SetField(ref isSelectedForRemoval, value && canSelectForRemoval);
+    }
 
     public string Id
     {
@@ -1789,15 +2030,20 @@ public sealed record ColonizationSiteBuildTypeChoice(
         return new ColonizationSiteBuildTypeChoice(displayName, displayName, null, true);
     }
 
-    public static ColonizationSiteBuildTypeChoice Option(string value, string? buildDisplayName)
+    public static ColonizationSiteBuildTypeChoice Option(
+        string displayName,
+        string? buildDisplayName,
+        string? value = null
+    )
     {
-        string trimmed = value.Trim();
+        string label = displayName.Trim();
+        string wireValue = (value ?? label).Trim();
         string selection =
             string.IsNullOrWhiteSpace(buildDisplayName)
-            || string.Equals(trimmed, buildDisplayName, StringComparison.OrdinalIgnoreCase)
-                ? trimmed
-                : trimmed + " — " + buildDisplayName;
-        return new ColonizationSiteBuildTypeChoice(trimmed, selection, trimmed, false);
+            || string.Equals(label, buildDisplayName, StringComparison.OrdinalIgnoreCase)
+                ? label
+                : label + " — " + buildDisplayName;
+        return new ColonizationSiteBuildTypeChoice(label, selection, wireValue, false);
     }
 
     public static IReadOnlyList<ColonizationSiteBuildTypeChoice> FromCatalog(ColonizationBuildCatalog catalog)
@@ -1843,7 +2089,7 @@ public sealed record ColonizationSiteBuildTypeChoice(
                 choices.Add(Category($"{location} · Tier {build.Tier}: {build.DisplayName}"));
                 foreach (string layout in unused)
                 {
-                    choices.Add(Option(layout, build.DisplayName));
+                    choices.Add(Option(layout, build.DisplayName, layout.ToLowerInvariant()));
                 }
             }
         }

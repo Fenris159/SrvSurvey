@@ -935,6 +935,182 @@ public sealed partial class ColonizationProjectEditorViewModelTests
     }
 
     [Fact]
+    public async Task NexusMemberCanCreateAnUnplannedBuildWithRavenArchitectPreloaded()
+    {
+        var client = new StubRavenColonialClient
+        {
+            Architect = "System Owner",
+            Sites =
+            [
+                new ColonizationSystemSite
+                {
+                    Id = "surface-plan",
+                    Name = "Surface Plan",
+                    BodyNumber = 2,
+                    BuildType = "hestia",
+                    Status = ColonizationSystemSiteStatus.Plan,
+                },
+            ],
+            Nexuses =
+            [
+                new ColonizationNexus
+                {
+                    Id = "nx-1",
+                    Commanders = [" TEST cmdr "],
+                    Systems = [new() { SystemAddress = 99 }],
+                },
+            ],
+        };
+        ColonizationProjectEditorViewModel editor = Create(client);
+        editor.UpdateContext(ReadyContext() with { RavenApiKey = "secret-key" });
+
+        await editor.PrepareAsync();
+
+        Assert.True(editor.IsPrepared);
+        Assert.Equal("System Owner", editor.ArchitectName);
+        Assert.True(editor.IsArchitectReadOnly);
+        Assert.False(editor.ShowArchitectWarning);
+        Assert.Equal(2, editor.SystemSites.Count);
+        Assert.Null(editor.SystemSites[0].Site);
+        Assert.Equal("Surface Plan", editor.SystemSites[1].Site!.Name);
+
+        editor.SelectedSystemSite = ColonizationSystemSiteOptionViewModel.None;
+        Assert.True(editor.IsBuildSelectionEnabled);
+        editor.SelectedBuild = editor.BuildOptions.Single(option => option.Build.BuildType == "no_truss");
+        editor.SelectedLayout = "no_truss";
+        editor.BodyName = "Peralta 4 a";
+
+        await editor.ReviewAsync();
+        Assert.True(editor.IsConfirmationPending);
+        await editor.ConfirmCreateAsync();
+
+        Assert.Equal(1, client.CreateCount);
+        Assert.NotNull(client.LastCreated);
+        Assert.Null(client.LastCreated.SystemSiteId);
+        Assert.Equal("System Owner", client.LastCreated.ArchitectName);
+        Assert.Equal("Test Cmdr", Assert.Single(client.LastCreated.Commanders.Keys));
+        Assert.Equal("no_truss", client.LastCreated.BuildType);
+    }
+
+    [Fact]
+    public async Task ChangingApiKeyInvalidatesPreparedNexusBuildAccessAndUnrelatedNexusIsDenied()
+    {
+        var client = new StubRavenColonialClient
+        {
+            Architect = "System Owner",
+            Nexuses =
+            [
+                new ColonizationNexus
+                {
+                    Id = "nx-1",
+                    Commanders = ["Test Cmdr"],
+                    Systems = [new() { SystemAddress = 99 }],
+                },
+            ],
+        };
+        ColonizationProjectEditorViewModel editor = Create(client);
+        editor.UpdateContext(ReadyContext() with { RavenApiKey = "secret-key" });
+        await editor.PrepareAsync();
+        Assert.True(editor.IsPrepared);
+        Assert.True(editor.IsBuildSelectionEnabled);
+
+        editor.UpdateContext(ReadyContext() with { RavenApiKey = null });
+        Assert.False(editor.IsPrepared);
+        Assert.False(editor.IsBuildSelectionEnabled);
+
+        client.Nexuses =
+        [
+            new ColonizationNexus
+            {
+                Id = "nx-other",
+                Commanders = ["Test Cmdr"],
+                Systems = [new() { SystemAddress = 888 }],
+            },
+        ];
+        editor.UpdateContext(ReadyContext() with { RavenApiKey = "secret-key" });
+        await editor.PrepareAsync();
+        Assert.True(editor.IsPrepared);
+        Assert.False(editor.IsBuildSelectionEnabled);
+        Assert.Contains("Nexus member", editor.StatusMessage);
+    }
+
+    [Fact]
+    public async Task NexusFailureFallsBackToOrbitalPlannedSitesAndMissingApiKeyExplainsNexusVerification()
+    {
+        var client = new StubRavenColonialClient
+        {
+            Architect = "System Owner",
+            NexusFailure = new HttpRequestException("nexus offline"),
+            Sites =
+            [
+                new ColonizationSystemSite
+                {
+                    Id = "orb-1",
+                    Name = "Hope",
+                    BodyNumber = 3,
+                    BuildType = "vesta",
+                    Status = ColonizationSystemSiteStatus.Plan,
+                },
+            ],
+        };
+        ColonizationProjectEditorViewModel editor = Create(client);
+        editor.UpdateContext(ReadyContext() with { RavenApiKey = "secret-key" });
+
+        // Orbital planned site linking still works even if Nexus lookup fails or times out.
+        await editor.PrepareAsync();
+        Assert.True(editor.IsPrepared);
+        Assert.True(editor.IsPlannedSiteSelected);
+        Assert.Equal("orb-1", editor.SelectedSystemSite?.Site?.Id);
+
+        client.NexusFailure = new TaskCanceledException("nexus timeout");
+        ColonizationProjectEditorContext timeoutSystem = ReadyContext();
+        editor.UpdateContext(
+            timeoutSystem with
+            {
+                SystemName = "Timeout System",
+                Dock = timeoutSystem.Dock! with { SystemName = "Timeout System" },
+                RavenApiKey = "secret-key",
+            }
+        );
+        await editor.PrepareAsync();
+        Assert.True(editor.IsPrepared);
+        Assert.True(editor.IsPlannedSiteSelected);
+        Assert.Equal("orb-1", editor.SelectedSystemSite?.Site?.Id);
+
+        // When no orbital planned site is available, a Nexus lookup failure is clearly reported.
+        client.NexusFailure = new HttpRequestException("nexus offline");
+        client.Sites = [];
+        ColonizationProjectEditorContext otherSystem = ReadyContext();
+        editor.UpdateContext(
+            otherSystem with
+            {
+                SystemName = "Other System",
+                Dock = otherSystem.Dock! with { SystemName = "Other System" },
+                RavenApiKey = "secret-key",
+            }
+        );
+        await editor.PrepareAsync();
+        Assert.True(editor.IsPrepared);
+        Assert.False(editor.IsBuildSelectionEnabled);
+        Assert.Contains("could not verify Nexus membership", editor.StatusMessage);
+
+        // Without a saved API key, explain how to verify Nexus membership.
+        client.NexusFailure = null;
+        editor.UpdateContext(
+            otherSystem with
+            {
+                SystemName = "Third System",
+                Dock = otherSystem.Dock with { SystemName = "Third System" },
+                RavenApiKey = null,
+            }
+        );
+        await editor.PrepareAsync();
+        Assert.True(editor.IsPrepared);
+        Assert.False(editor.IsBuildSelectionEnabled);
+        Assert.Contains("Save a Raven API key", editor.StatusMessage);
+    }
+
+    [Fact]
     public async Task ContextChangeDiscardsStaleConfirmation()
     {
         var client = new StubRavenColonialClient { Architect = "Test Cmdr" };
@@ -1025,8 +1201,29 @@ public sealed partial class ColonizationProjectEditorViewModelTests
         );
     }
 
-    private sealed partial class StubRavenColonialClient : IRavenColonialClient
+    private sealed partial class StubRavenColonialClient : IRavenColonialClient, IRavenColonialNexusReader
     {
+        public IReadOnlyList<ColonizationNexus> Nexuses { get; set; } = [];
+        public Exception? NexusFailure { get; set; }
+
+        public Task<IReadOnlyList<ColonizationNexusSummary>> GetCommanderNexusesAsync(
+            string commander,
+            string apiKey,
+            CancellationToken cancellationToken = default
+        ) =>
+            NexusFailure is not null
+                ? Task.FromException<IReadOnlyList<ColonizationNexusSummary>>(NexusFailure)
+                : Task.FromResult<IReadOnlyList<ColonizationNexusSummary>>(
+                    Nexuses.Select(nexus => new ColonizationNexusSummary { Id = nexus.Id }).ToArray()
+                );
+
+        public Task<ColonizationNexus?> GetNexusAsync(
+            string id,
+            string commander,
+            string apiKey,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(Nexuses.SingleOrDefault(nexus => nexus.Id == id));
+
         public IReadOnlyList<ColonizationSystemSite> Sites { get; set; } = [];
 
         public Queue<IReadOnlyList<ColonizationSystemSite>>? SiteResponses { get; init; }

@@ -84,11 +84,13 @@ public sealed partial class ColonizationSystemEditorViewModelTests
         await editor.LoadAsync();
 
         Assert.Equal("Nexus member", editor.AccessSummary);
+        Assert.True(editor.ShowOpenSystemDisclosure);
         Assert.Equal(["complete", "orbital-plan", "surface-plan"], editor.Sites.Select(row => row.Id));
         editor.NewSiteName = "New Port";
         Assert.True(editor.AddSiteCommand.CanExecute(null));
-        editor.SelectedSite = editor.Sites[2];
-        editor.RemoveSelectedSite();
+        editor.SiteRemovalConfirmationRequested += _ => Task.FromResult(true);
+        editor.Sites[2].IsSelectedForRemoval = true;
+        await editor.RemoveSelectedSitesAsync();
         await editor.ReviewAsync();
         await editor.ConfirmPublishAsync();
         Assert.Equal(["surface-plan"], client.LastUpdate!.DeletedSiteIds);
@@ -125,7 +127,7 @@ public sealed partial class ColonizationSystemEditorViewModelTests
         ColonizationSystemSiteRowViewModel row = Assert.Single(editor.Sites);
         Assert.Equal("orbital-plan", row.Id);
         row.BodyNumber = 2;
-        row.SelectedBuildType = Assert.Single(row.AllowedBuildTypes, choice => choice.Value == "Hestia");
+        row.SelectedBuildType = Assert.Single(row.AllowedBuildTypes, choice => choice.Value == "hestia");
         await editor.ReviewAsync();
         await editor.ConfirmPublishAsync();
 
@@ -134,7 +136,7 @@ public sealed partial class ColonizationSystemEditorViewModelTests
         Assert.Equal("orbital-plan", update.Id);
         Assert.Equal("port", update.BuildId);
         Assert.Equal(2, update.BodyNumber);
-        Assert.Equal("Hestia", update.BuildType);
+        Assert.Equal("hestia", update.BuildType);
         Assert.Equal(status, update.Status);
         Assert.Empty(client.LastUpdate.DeletedSiteIds);
     }
@@ -147,13 +149,20 @@ public sealed partial class ColonizationSystemEditorViewModelTests
         editor.UpdateContext(Context());
         await editor.LoadAsync();
         editor.NewSiteName = "New Port";
-        editor.SelectedSite = Assert.Single(editor.Sites);
+        ColonizationSystemSiteRowViewModel row = Assert.Single(editor.Sites);
+        editor.SelectedSite = row;
 
         Assert.False(editor.AddSiteCommand.CanExecute(null));
         Assert.False(editor.RemoveSiteCommand.CanExecute(null));
-        Assert.DoesNotContain(ColonizationSystemSiteStatus.Demolish, editor.SelectedSite.AllowedStatuses);
+        Assert.False(editor.CanSelectSitesForRemoval);
+        Assert.False(row.CanSelectForRemoval);
+        row.IsSelectedForRemoval = true;
+        Assert.False(row.IsSelectedForRemoval);
+        editor.AreAllSitesSelectedForRemoval = true;
+        Assert.Equal(false, editor.AreAllSitesSelectedForRemoval);
+        Assert.DoesNotContain(ColonizationSystemSiteStatus.Demolish, row.AllowedStatuses);
         editor.AddSite();
-        editor.RemoveSelectedSite();
+        await editor.RemoveSelectedSitesAsync();
         Assert.False(editor.HasLocalChanges);
         Assert.Single(editor.Sites).Status = ColonizationSystemSiteStatus.Demolish;
         await editor.ReviewAsync();
@@ -542,7 +551,8 @@ public sealed partial class ColonizationSystemEditorViewModelTests
 
         Assert.DoesNotContain(row.AllowedBuildTypes, choice => choice.DisplayName == "Original");
         Assert.Equal("Vesta", row.BuildType);
-        Assert.Equal("Vesta", row.SelectedBuildType?.Value);
+        Assert.Equal("vesta", row.SelectedBuildType?.Value);
+        Assert.Equal("Vesta", row.SelectedBuildType?.DisplayName);
         Assert.Single(
             row.AllowedBuildTypes,
             choice => string.Equals(choice.Value, "vesta", StringComparison.OrdinalIgnoreCase)
@@ -559,7 +569,8 @@ public sealed partial class ColonizationSystemEditorViewModelTests
         Assert.Equal("Orbital · Tier 1: Civilian Outpost", choices[0].DisplayName);
         Assert.True(choices[0].IsCategory);
         Assert.False(choices[0].IsSelectable);
-        Assert.Equal("Vesta", choices[1].Value);
+        Assert.Equal("vesta", choices[1].Value);
+        Assert.Equal("Vesta", choices[1].DisplayName);
         Assert.Equal("Vesta — Civilian Outpost", choices[1].SelectionLabel);
         Assert.Contains(
             choices,
@@ -587,14 +598,101 @@ public sealed partial class ColonizationSystemEditorViewModelTests
 
         Assert.Equal(
             "Tellus_e — Exploration Hub",
-            Assert.Single(choices, choice => choice.Value == "Tellus_e").SelectionLabel
+            Assert.Single(choices, choice => choice.Value == "tellus_e").SelectionLabel
         );
         Assert.Equal(
             "Tellus_i — Industrial Hub",
-            Assert.Single(choices, choice => choice.Value == "Tellus_i").SelectionLabel
+            Assert.Single(choices, choice => choice.Value == "tellus_i").SelectionLabel
         );
         string[] aliases = ["tellus", "comos", "coriolis", "no truss", "orbis"];
         Assert.DoesNotContain(choices, choice => aliases.Contains(choice.Value, StringComparer.OrdinalIgnoreCase));
+        Assert.All(
+            choices.Where(choice => choice.IsSelectable),
+            choice => Assert.Equal(choice.Value!.ToLowerInvariant(), choice.Value)
+        );
+    }
+
+    [Fact]
+    public async Task AddingAndEditingSitesPublishesLowercaseBuildTypesAndEmptyStringForUnsetPlan()
+    {
+        var client = new StubClient
+        {
+            Current = System() with
+            {
+                Sites =
+                [
+                    Site("site-1", "Untouched Null", 1),
+                    Site("site-2", "Legacy Upper", 1) with
+                    {
+                        BuildType = "Soter",
+                    },
+                    Site("site-3", "Null Turning Plan", 1),
+                    Site("site-4", "Custom Future", 1) with
+                    {
+                        BuildType = "FutureCustomType",
+                    },
+                    Site("site-5", "Provisional Upper", 1) with
+                    {
+                        BuildType = "Outpost?",
+                    },
+                    Site("site-6", "Edited Complete Null", 1) with
+                    {
+                        Status = ColonizationSystemSiteStatus.Complete,
+                    },
+                    Site("site-7", "Alias Space", 1) with
+                    {
+                        BuildType = "No Truss",
+                    },
+                    Site("site-8", "Concurrent Null", 1),
+                ],
+            },
+        };
+        using ColonizationSystemEditorViewModel editor = Create(client);
+        editor.UpdateContext(Context());
+        await editor.LoadAsync();
+
+        editor.NewSiteName = "test2";
+        editor.AddSite();
+        ColonizationSystemSiteRowViewModel addedSoter = editor.Sites[0];
+        Assert.Equal(string.Empty, addedSoter.BuildType);
+        addedSoter.SelectedBuildType = Assert.Single(addedSoter.AllowedBuildTypes, choice => choice.Value == "soter");
+
+        editor.NewSiteName = "Blank Plan";
+        editor.AddSite();
+
+        editor.Sites.Single(row => row.Id == "site-2").BodyNumber = 2;
+        editor.Sites.Single(row => row.Id == "site-3").Status = ColonizationSystemSiteStatus.Plan;
+        editor.Sites.Single(row => row.Id == "site-4").BodyNumber = 2;
+        editor.Sites.Single(row => row.Id == "site-5").BodyNumber = 2;
+        editor.Sites.Single(row => row.Id == "site-6").BodyNumber = 2;
+        editor.Sites.Single(row => row.Id == "site-7").BodyNumber = 2;
+        editor.Sites.Single(row => row.Id == "site-8").Name = "Concurrent Renamed";
+
+        // Raven independently assigns a buildType to site-8 while we rename it locally.
+        client.Current = client.Current with
+        {
+            Sites = client
+                .Current.Sites.Select(site => site.Id == "site-8" ? site with { BuildType = "vesta" } : site)
+                .ToList(),
+        };
+
+        await editor.ReviewAsync();
+        Assert.Empty(editor.Conflicts);
+        await editor.ConfirmPublishAsync();
+
+        Assert.NotNull(client.LastUpdate);
+        var byName = client.LastUpdate.UpdatedSites.ToDictionary(site => site.Name, StringComparer.Ordinal);
+        Assert.DoesNotContain("Untouched Null", byName.Keys);
+        Assert.Equal("soter", byName["test2"].BuildType);
+        Assert.Equal(ColonizationSystemSiteStatus.Plan, byName["test2"].Status);
+        Assert.Equal(string.Empty, byName["Blank Plan"].BuildType);
+        Assert.Equal("soter", byName["Legacy Upper"].BuildType);
+        Assert.Equal(string.Empty, byName["Null Turning Plan"].BuildType);
+        Assert.Equal("FutureCustomType", byName["Custom Future"].BuildType);
+        Assert.Equal("outpost?", byName["Provisional Upper"].BuildType);
+        Assert.Equal(string.Empty, byName["Edited Complete Null"].BuildType);
+        Assert.Equal("no_truss", byName["Alias Space"].BuildType);
+        Assert.Equal("vesta", byName["Concurrent Renamed"].BuildType);
     }
 
     [Fact]
@@ -620,23 +718,23 @@ public sealed partial class ColonizationSystemEditorViewModelTests
             row.AllowedBuildTypes,
             choice => string.Equals(choice.Value, "orbis", StringComparison.OrdinalIgnoreCase)
         );
-        Assert.Equal("Apollo", row.SelectedBuildType?.Value);
+        Assert.Equal("apollo", row.SelectedBuildType?.Value);
         Assert.Equal("Apollo — Orbis Starport", row.SelectedBuildType?.SelectionLabel);
         Assert.False(editor.HasLocalChanges);
         Assert.Equal("orbis", row.ToSite().BuildType);
 
         // Re-binding the already-displayed canonical option must not dirty an untouched alias row.
-        row.SelectedBuildType = row.AllowedBuildTypes.Single(choice => choice.Value == "Apollo");
+        row.SelectedBuildType = row.AllowedBuildTypes.Single(choice => choice.Value == "apollo");
         Assert.False(editor.HasLocalChanges);
         Assert.Equal("orbis", row.ToSite().BuildType);
 
         // Explicitly changing the type writes canonical layout values and prevents reselecting the alias.
-        row.SelectedBuildType = row.AllowedBuildTypes.Single(choice => choice.Value == "Artemis");
+        row.SelectedBuildType = row.AllowedBuildTypes.Single(choice => choice.Value == "artemis");
         Assert.True(editor.HasLocalChanges);
-        Assert.Equal("Artemis", row.ToSite().BuildType);
+        Assert.Equal("artemis", row.ToSite().BuildType);
 
-        row.SelectedBuildType = row.AllowedBuildTypes.Single(choice => choice.Value == "Apollo");
-        Assert.Equal("Apollo", row.ToSite().BuildType);
+        row.SelectedBuildType = row.AllowedBuildTypes.Single(choice => choice.Value == "apollo");
+        Assert.Equal("apollo", row.ToSite().BuildType);
     }
 
     [Fact]
@@ -662,9 +760,9 @@ public sealed partial class ColonizationSystemEditorViewModelTests
         Assert.Equal("orbis?", row.SelectedBuildType?.Value);
         Assert.False(editor.HasLocalChanges);
 
-        row.SelectedBuildType = row.AllowedBuildTypes.Single(choice => choice.Value == "Apollo");
+        row.SelectedBuildType = row.AllowedBuildTypes.Single(choice => choice.Value == "apollo");
         Assert.True(editor.HasLocalChanges);
-        Assert.Equal("Apollo", row.ToSite().BuildType);
+        Assert.Equal("apollo", row.ToSite().BuildType);
     }
 
     [Fact]
@@ -743,8 +841,10 @@ public sealed partial class ColonizationSystemEditorViewModelTests
         ColonizationSystemEditorViewModel editor = Create(client);
         editor.UpdateContext(Context());
         await editor.LoadAsync();
+        editor.SiteRemovalConfirmationRequested += _ => Task.FromResult(true);
         editor.SelectedSite = editor.Sites[0];
-        editor.RemoveSelectedSite();
+        editor.Sites[0].IsSelectedForRemoval = true;
+        await editor.RemoveSelectedSitesAsync();
 
         await editor.ReviewAsync();
 
@@ -755,6 +855,200 @@ public sealed partial class ColonizationSystemEditorViewModelTests
 
         Assert.Equal(["site-1"], client.LastUpdate!.DeletedSiteIds);
         Assert.Empty(client.LastUpdate.UpdatedSites);
+    }
+
+    [Fact]
+    public async Task CheckboxSelectionSupportsMultipleRemovalsConfirmationCancellationAndJournalPreservation()
+    {
+        var client = new StubClient { Current = PlannedSystem() };
+        using ColonizationSystemEditorViewModel editor = Create(client);
+        editor.UpdateContext(Context());
+        await editor.LoadAsync();
+
+        Assert.True(editor.CanSelectSitesForRemoval);
+        Assert.False(editor.CanRemoveSelectedSites);
+        Assert.Equal(false, editor.AreAllSitesSelectedForRemoval);
+
+        editor.Sites[1].IsSelectedForRemoval = true;
+        Assert.False(editor.HasLocalChanges);
+        Assert.True(editor.CanRemoveSelectedSites);
+        Assert.Null(editor.AreAllSitesSelectedForRemoval);
+
+        // Live journal enrichment preserves checked rows.
+        const string dockedJson =
+            """{"event":"Docked","SystemAddress":42,"StationName":"Done","MarketID":500,"StationType":"Outpost","LandingPads":{"Small":4,"Medium":1,"Large":0}}""";
+        Assert.True(
+            JournalEventEnvelope.TryParse(dockedJson, out JournalEventEnvelope? docked, out string? error),
+            error
+        );
+        editor.ApplyJournalEvents([docked!]);
+        Assert.True(editor.Sites.Single(row => row.Id == "orbital-plan").IsSelectedForRemoval);
+
+        // Select-all toggles every row on and off.
+        editor.AreAllSitesSelectedForRemoval = true;
+        Assert.Equal(true, editor.AreAllSitesSelectedForRemoval);
+        Assert.All(editor.Sites, row => Assert.True(row.IsSelectedForRemoval));
+        editor.AreAllSitesSelectedForRemoval = false;
+        Assert.Equal(false, editor.AreAllSitesSelectedForRemoval);
+        Assert.False(editor.CanRemoveSelectedSites);
+
+        // No confirmation handler fails closed.
+        editor.Sites[1].IsSelectedForRemoval = true;
+        editor.Sites[2].IsSelectedForRemoval = true;
+        await editor.RemoveSelectedSitesAsync();
+        Assert.Equal(3, editor.Sites.Count);
+        Assert.Equal("Site removal cancelled.", editor.StatusMessage);
+
+        // Declining the confirmation dialog keeps every site intact.
+        RavenSiteRemovalConfirmation? seen = null;
+        bool approve = false;
+        editor.SiteRemovalConfirmationRequested += confirmation =>
+        {
+            seen = confirmation;
+            return Task.FromResult(approve);
+        };
+        await editor.RemoveSelectedSitesAsync();
+        Assert.NotNull(seen);
+        Assert.Equal("Test System", seen.SystemName);
+        Assert.Equal(42, seen.SystemAddress);
+        Assert.Equal(2, seen.SiteDescriptions.Count);
+        Assert.Contains("Orbital Plan", seen.SiteDescriptions[0]);
+        Assert.Contains("Surface Plan", seen.SiteDescriptions[1]);
+        Assert.Equal(3, editor.Sites.Count);
+        Assert.Equal("Site removal cancelled.", editor.StatusMessage);
+
+        // Confirming removes all checked sites together and publishes their deletions.
+        approve = true;
+        await editor.RemoveSelectedSitesAsync();
+        Assert.Equal("complete", Assert.Single(editor.Sites).Id);
+        Assert.Equal(false, editor.AreAllSitesSelectedForRemoval);
+        Assert.Contains("Removed 2 sites locally.", editor.StatusMessage);
+
+        await editor.ReviewAsync();
+        await editor.ConfirmPublishAsync();
+        Assert.Equal(["orbital-plan", "surface-plan"], client.LastUpdate!.DeletedSiteIds);
+    }
+
+    [Fact]
+    public async Task StaleRemovalConfirmationAfterReloadDoesNotDeleteReloadedSites()
+    {
+        var client = new StubClient { Current = PlannedSystem() };
+        using ColonizationSystemEditorViewModel editor = Create(client);
+        editor.UpdateContext(Context());
+        await editor.LoadAsync();
+        editor.Sites[1].IsSelectedForRemoval = true;
+
+        var decision = new TaskCompletionSource<bool>();
+        editor.SiteRemovalConfirmationRequested += _ => decision.Task;
+        Task pending = editor.RemoveSelectedSitesAsync();
+
+        await editor.LoadAsync();
+        decision.SetResult(true);
+        await pending;
+
+        Assert.Equal(3, editor.Sites.Count);
+        Assert.False(editor.HasLocalChanges);
+    }
+
+    [Fact]
+    public async Task OpenSystemDisclosureReflectsOwnershipSecurityAndUnauthorizedRejection()
+    {
+        var client = new StubClient { Current = PlannedSystem("Test Cmdr", isOpen: false) };
+        using ColonizationSystemEditorViewModel editor = Create(client);
+        editor.UpdateContext(Context());
+
+        // Architect never sees the disclosure even when secured.
+        await editor.LoadAsync();
+        Assert.False(editor.ShowOpenSystemDisclosure);
+
+        // Unassigned system never sees the disclosure.
+        client.Current = PlannedSystem(architect: null, isOpen: false);
+        await editor.LoadAsync();
+        Assert.False(editor.ShowOpenSystemDisclosure);
+
+        // Nexus member on an open system sees no disclosure.
+        var nexusClient = new StubClient
+        {
+            Current = PlannedSystem("Other Cmdr", isOpen: true),
+            Nexuses = [Nexus(42, "Test Cmdr")],
+        };
+        using ColonizationSystemEditorViewModel nexusEditor = Create(nexusClient);
+        nexusEditor.UpdateContext(Context());
+        await nexusEditor.LoadAsync();
+        Assert.False(nexusEditor.ShowOpenSystemDisclosure);
+
+        // Nexus member on a secured system sees the disclosure, which updates live on review and 401 publish.
+        nexusClient.Current = PlannedSystem("Other Cmdr", isOpen: false);
+        await nexusEditor.LoadAsync();
+        Assert.True(nexusEditor.ShowOpenSystemDisclosure);
+
+        nexusEditor.Sites[0].BodyNumber = 2;
+        nexusClient.Current = nexusClient.Current with { IsOpen = true };
+        await nexusEditor.ReviewAsync();
+        Assert.False(nexusEditor.ShowOpenSystemDisclosure);
+
+        nexusClient.PendingUpdate = Task.FromException<ColonizationSystemRecord>(
+            new RavenColonialServiceException(
+                global::System.Net.HttpStatusCode.Unauthorized,
+                "update colonisation system sites",
+                "Edit permission is denied."
+            )
+        );
+        await nexusEditor.ConfirmPublishAsync();
+        Assert.True(nexusEditor.ShowOpenSystemDisclosure);
+        Assert.Contains("change security to Open", nexusEditor.StatusMessage);
+
+        // 403 Forbidden on site PUT also triggers the secured-system disclosure and tailored message.
+        nexusClient.Current = nexusClient.Current with
+        {
+            IsOpen = true,
+        };
+        await nexusEditor.ReviewAsync();
+        Assert.False(nexusEditor.ShowOpenSystemDisclosure);
+        nexusClient.PendingUpdate = Task.FromException<ColonizationSystemRecord>(
+            new RavenColonialServiceException(
+                global::System.Net.HttpStatusCode.Forbidden,
+                "update colonisation system sites",
+                "Forbidden."
+            )
+        );
+        await nexusEditor.ConfirmPublishAsync();
+        Assert.True(nexusEditor.ShowOpenSystemDisclosure);
+        Assert.Contains("change security to Open", nexusEditor.StatusMessage);
+
+        // A 401/403 during preflight read does not misreport an open system as secured.
+        nexusClient.PendingUpdate = null;
+        nexusClient.Current = nexusClient.Current with { IsOpen = true };
+        await nexusEditor.ReviewAsync();
+        Assert.False(nexusEditor.ShowOpenSystemDisclosure);
+        nexusClient.PendingRead = Task.FromException<ColonizationSystemRecord>(
+            new RavenColonialServiceException(
+                global::System.Net.HttpStatusCode.Unauthorized,
+                "load colonisation system",
+                "Read unauthorized."
+            )
+        );
+        await nexusEditor.ConfirmPublishAsync();
+        Assert.False(nexusEditor.ShowOpenSystemDisclosure);
+        Assert.DoesNotContain("change security to Open", nexusEditor.StatusMessage);
+        nexusClient.PendingRead = null;
+
+        // If an unassigned secured system is claimed by another architect before review, the disclosure appears.
+        nexusClient.Current = PlannedSystem(architect: null, isOpen: false);
+        await nexusEditor.LoadAsync();
+        Assert.False(nexusEditor.ShowOpenSystemDisclosure);
+        nexusEditor.Sites[0].BodyNumber = 2;
+        nexusClient.Current = PlannedSystem("Other Cmdr", isOpen: false);
+        await nexusEditor.ReviewAsync();
+        Assert.Equal("Other Cmdr", nexusEditor.Architect);
+        Assert.True(nexusEditor.ShowOpenSystemDisclosure);
+
+        // Project member on a secured system also sees the disclosure.
+        StubClient projectClient = ProjectClient();
+        using ColonizationSystemEditorViewModel projectEditor = Create(projectClient);
+        projectEditor.UpdateContext(Context());
+        await projectEditor.LoadAsync();
+        Assert.True(projectEditor.ShowOpenSystemDisclosure);
     }
 
     [Fact]
@@ -1487,8 +1781,9 @@ public sealed partial class ColonizationViewModelTests
             await model.SystemEditor.LoadAsync();
             if (mutation == "remove")
             {
-                model.SystemEditor.SelectedSite = model.SystemEditor.Sites[0];
-                model.SystemEditor.RemoveSelectedSite();
+                model.SystemEditor.SiteRemovalConfirmationRequested += _ => Task.FromResult(true);
+                model.SystemEditor.Sites[0].IsSelectedForRemoval = true;
+                await model.SystemEditor.RemoveSelectedSitesAsync();
             }
             else if (mutation == "add")
             {

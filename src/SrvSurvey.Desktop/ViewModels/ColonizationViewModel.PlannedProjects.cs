@@ -107,7 +107,19 @@ public sealed partial class ColonizationViewModel
         }
     }
 
-    private void OnPlanningSiteChanged(object? sender, PropertyChangedEventArgs args) => ApplyEditorPlans();
+    private void OnPlanningSiteChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (
+            args.PropertyName
+            is nameof(ColonizationSystemSiteRowViewModel.IsSelectedForRemoval)
+                or nameof(ColonizationSystemSiteRowViewModel.CanSelectForRemoval)
+        )
+        {
+            return;
+        }
+
+        ApplyEditorPlans();
+    }
 
     private void OnPlanningEditorChanged(object? sender, PropertyChangedEventArgs args)
     {
