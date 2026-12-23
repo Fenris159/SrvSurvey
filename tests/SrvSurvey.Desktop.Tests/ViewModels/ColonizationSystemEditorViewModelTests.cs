@@ -639,6 +639,11 @@ public sealed partial class ColonizationSystemEditorViewModelTests
                     {
                         Status = ColonizationSystemSiteStatus.Complete,
                     },
+                    Site("site-7", "Alias Space", 1) with
+                    {
+                        BuildType = "No Truss",
+                    },
+                    Site("site-8", "Concurrent Null", 1),
                 ],
             },
         };
@@ -660,8 +665,19 @@ public sealed partial class ColonizationSystemEditorViewModelTests
         editor.Sites.Single(row => row.Id == "site-4").BodyNumber = 2;
         editor.Sites.Single(row => row.Id == "site-5").BodyNumber = 2;
         editor.Sites.Single(row => row.Id == "site-6").BodyNumber = 2;
+        editor.Sites.Single(row => row.Id == "site-7").BodyNumber = 2;
+        editor.Sites.Single(row => row.Id == "site-8").Name = "Concurrent Renamed";
+
+        // Raven independently assigns a buildType to site-8 while we rename it locally.
+        client.Current = client.Current with
+        {
+            Sites = client
+                .Current.Sites.Select(site => site.Id == "site-8" ? site with { BuildType = "vesta" } : site)
+                .ToList(),
+        };
 
         await editor.ReviewAsync();
+        Assert.Empty(editor.Conflicts);
         await editor.ConfirmPublishAsync();
 
         Assert.NotNull(client.LastUpdate);
@@ -675,6 +691,8 @@ public sealed partial class ColonizationSystemEditorViewModelTests
         Assert.Equal("FutureCustomType", byName["Custom Future"].BuildType);
         Assert.Equal("outpost?", byName["Provisional Upper"].BuildType);
         Assert.Equal(string.Empty, byName["Edited Complete Null"].BuildType);
+        Assert.Equal("no_truss", byName["Alias Space"].BuildType);
+        Assert.Equal("vesta", byName["Concurrent Renamed"].BuildType);
     }
 
     [Fact]
@@ -980,7 +998,7 @@ public sealed partial class ColonizationSystemEditorViewModelTests
         Assert.True(nexusEditor.ShowOpenSystemDisclosure);
         Assert.Contains("change security to Open", nexusEditor.StatusMessage);
 
-        // 403 Forbidden also triggers the secured-system disclosure and tailored message.
+        // 403 Forbidden on site PUT also triggers the secured-system disclosure and tailored message.
         nexusClient.Current = nexusClient.Current with
         {
             IsOpen = true,
@@ -997,6 +1015,33 @@ public sealed partial class ColonizationSystemEditorViewModelTests
         await nexusEditor.ConfirmPublishAsync();
         Assert.True(nexusEditor.ShowOpenSystemDisclosure);
         Assert.Contains("change security to Open", nexusEditor.StatusMessage);
+
+        // A 401/403 during preflight read does not misreport an open system as secured.
+        nexusClient.PendingUpdate = null;
+        nexusClient.Current = nexusClient.Current with { IsOpen = true };
+        await nexusEditor.ReviewAsync();
+        Assert.False(nexusEditor.ShowOpenSystemDisclosure);
+        nexusClient.PendingRead = Task.FromException<ColonizationSystemRecord>(
+            new RavenColonialServiceException(
+                global::System.Net.HttpStatusCode.Unauthorized,
+                "load colonisation system",
+                "Read unauthorized."
+            )
+        );
+        await nexusEditor.ConfirmPublishAsync();
+        Assert.False(nexusEditor.ShowOpenSystemDisclosure);
+        Assert.DoesNotContain("change security to Open", nexusEditor.StatusMessage);
+        nexusClient.PendingRead = null;
+
+        // If an unassigned secured system is claimed by another architect before review, the disclosure appears.
+        nexusClient.Current = PlannedSystem(architect: null, isOpen: false);
+        await nexusEditor.LoadAsync();
+        Assert.False(nexusEditor.ShowOpenSystemDisclosure);
+        nexusEditor.Sites[0].BodyNumber = 2;
+        nexusClient.Current = PlannedSystem("Other Cmdr", isOpen: false);
+        await nexusEditor.ReviewAsync();
+        Assert.Equal("Other Cmdr", nexusEditor.Architect);
+        Assert.True(nexusEditor.ShowOpenSystemDisclosure);
 
         // Project member on a secured system also sees the disclosure.
         StubClient projectClient = ProjectClient();

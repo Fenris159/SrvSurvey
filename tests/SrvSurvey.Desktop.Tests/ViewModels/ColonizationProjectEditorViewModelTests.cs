@@ -1056,13 +1056,29 @@ public sealed partial class ColonizationProjectEditorViewModelTests
         ColonizationProjectEditorViewModel editor = Create(client);
         editor.UpdateContext(ReadyContext() with { RavenApiKey = "secret-key" });
 
-        // Orbital planned site linking still works even if Nexus lookup fails.
+        // Orbital planned site linking still works even if Nexus lookup fails or times out.
         await editor.PrepareAsync();
         Assert.True(editor.IsPrepared);
         Assert.True(editor.IsPlannedSiteSelected);
-        Assert.Equal("orb-1", editor.SelectedSystemSite!.Site!.Id);
+        Assert.Equal("orb-1", editor.SelectedSystemSite?.Site?.Id);
+
+        client.NexusFailure = new TaskCanceledException("nexus timeout");
+        ColonizationProjectEditorContext timeoutSystem = ReadyContext();
+        editor.UpdateContext(
+            timeoutSystem with
+            {
+                SystemName = "Timeout System",
+                Dock = timeoutSystem.Dock! with { SystemName = "Timeout System" },
+                RavenApiKey = "secret-key",
+            }
+        );
+        await editor.PrepareAsync();
+        Assert.True(editor.IsPrepared);
+        Assert.True(editor.IsPlannedSiteSelected);
+        Assert.Equal("orb-1", editor.SelectedSystemSite?.Site?.Id);
 
         // When no orbital planned site is available, a Nexus lookup failure is clearly reported.
+        client.NexusFailure = new HttpRequestException("nexus offline");
         client.Sites = [];
         ColonizationProjectEditorContext otherSystem = ReadyContext();
         editor.UpdateContext(

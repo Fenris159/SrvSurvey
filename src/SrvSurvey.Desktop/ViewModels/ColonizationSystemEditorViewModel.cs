@@ -865,22 +865,13 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
             {
                 return;
             }
-            ColonizationSystemSiteReconciliationPlan plan = ColonizationSystemSiteReconciler.CreatePlan(
-                baseline,
-                latest.Sites,
-                edited
-            );
+            ColonizationSystemSiteReconciliationPlan plan = CreateReconciledPlan(latest, edited);
             if (!CanApplyUpdate(latest, granted, plan.Update))
             {
                 return;
             }
 
-            if (system is not null && system.IsOpen != latest.IsOpen)
-            {
-                system = system with { IsOpen = latest.IsOpen };
-                OnPropertyChanged(nameof(IsOpenSystem));
-                OnPropertyChanged(nameof(ShowOpenSystemDisclosure));
-            }
+            RefreshSystemMetadata(latest);
 
             Conflicts = plan.Conflicts;
             if (plan.Conflicts.Count > 0)
@@ -946,6 +937,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         int publishingSession = sessionVersion;
         int version = contextVersion;
         List<ColonizationSystemSite> localSites = SnapshotSites();
+        bool publishingSiteUpdate = false;
         IsBusy = true;
         StatusMessage = "Publishing the confirmed site changes to Raven Colonial...";
         try
@@ -963,16 +955,13 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
             {
                 return;
             }
-            ColonizationSystemSiteReconciliationPlan plan = ColonizationSystemSiteReconciler.CreatePlan(
-                baseline,
-                latest.Sites,
-                edited
-            );
+            ColonizationSystemSiteReconciliationPlan plan = CreateReconciledPlan(latest, edited);
             if (!CanApplyUpdate(latest, granted, plan.Update))
             {
                 return;
             }
 
+            RefreshSystemMetadata(latest);
             if (plan.Conflicts.Count > 0)
             {
                 ClearReview();
@@ -987,6 +976,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
                 StatusMessage = "The local workspace already matches Raven Colonial.";
                 return;
             }
+            publishingSiteUpdate = true;
             ColonizationSystemRecord updated = await client.UpdateSystemSitesAsync(
                 GetSystemIdentifier(),
                 plan.Update,
@@ -1011,7 +1001,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
             {
                 return;
             }
-            HandlePublishFailure(exception);
+            HandlePublishFailure(exception, publishingSiteUpdate);
         }
         finally
         {
@@ -1019,10 +1009,40 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         }
     }
 
-    private void HandlePublishFailure(Exception exception)
+    private void RefreshSystemMetadata(ColonizationSystemRecord latest)
+    {
+        if (system is null)
+        {
+            return;
+        }
+
+        bool openChanged = system.IsOpen != latest.IsOpen;
+        bool architectChanged = !string.Equals(system.Architect, latest.Architect, StringComparison.Ordinal);
+        if (!openChanged && !architectChanged)
+        {
+            return;
+        }
+
+        system = system with { IsOpen = latest.IsOpen, Architect = latest.Architect };
+        if (openChanged)
+        {
+            OnPropertyChanged(nameof(IsOpenSystem));
+        }
+
+        if (architectChanged)
+        {
+            OnPropertyChanged(nameof(Architect));
+            OnPropertyChanged(nameof(AccessSummary));
+        }
+
+        OnPropertyChanged(nameof(ShowOpenSystemDisclosure));
+    }
+
+    private void HandlePublishFailure(Exception exception, bool publishingSiteUpdate)
     {
         if (
-            exception
+            publishingSiteUpdate
+            && exception
                 is RavenColonialServiceException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden }
             && system is not null
             && !ColonizationSiteVisibility.CanLoadSystem(system.Architect, context.CommanderName)
@@ -1229,7 +1249,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
                     {
                         Id = site.Id.Trim(),
                         Name = site.Name.Trim(),
-                        BuildType = NormalizeSiteBuildType(site),
+                        BuildType = site.BuildType?.Trim(),
                         BuildId = NormalizeOptional(site.BuildId),
                     }
             )
@@ -1237,12 +1257,37 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         return true;
     }
 
-    private string? NormalizeSiteBuildType(ColonizationSystemSite site)
+    private ColonizationSystemSiteReconciliationPlan CreateReconciledPlan(
+        ColonizationSystemRecord latest,
+        IReadOnlyList<ColonizationSystemSite> edited
+    )
     {
-        bool unchanged = baseline.Any(original => SitesEqual(site, original));
+        ColonizationSystemSiteReconciliationPlan plan = ColonizationSystemSiteReconciler.CreatePlan(
+            baseline,
+            latest.Sites,
+            edited
+        );
+        if (plan.Update.UpdatedSites.Count == 0)
+        {
+            return plan;
+        }
+
+        return plan with
+        {
+            Update = plan.Update with
+            {
+                UpdatedSites = plan
+                    .Update.UpdatedSites.Select(site => site with { BuildType = NormalizeOutgoingBuildType(site) })
+                    .ToList(),
+            },
+        };
+    }
+
+    private string? NormalizeOutgoingBuildType(ColonizationSystemSite site)
+    {
         if (site.BuildType is null)
         {
-            return !unchanged && site.Status != ColonizationSystemSiteStatus.Demolish ? string.Empty : null;
+            return site.Status != ColonizationSystemSiteStatus.Demolish ? string.Empty : null;
         }
 
         string trimmed = site.BuildType.Trim();
@@ -1251,15 +1296,13 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
             return string.Empty;
         }
 
-        if (unchanged)
+        if (ColonizationBuildCatalog.IsProvisionalSiteBuildType(trimmed))
         {
-            return trimmed;
+            return trimmed.ToLowerInvariant();
         }
 
-        return
-            buildCatalog.TryResolveSiteBuildType(trimmed, out _, out _)
-            || ColonizationBuildCatalog.IsProvisionalSiteBuildType(trimmed)
-            ? trimmed.ToLowerInvariant()
+        return buildCatalog.TryResolveSiteBuildType(trimmed, out _, out string canonical)
+            ? canonical.ToLowerInvariant()
             : trimmed;
     }
 

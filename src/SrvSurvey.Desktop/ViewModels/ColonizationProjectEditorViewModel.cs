@@ -626,7 +626,10 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
             );
             return (isMember, false);
         }
-        catch (Exception exception) when (exception is HttpRequestException or InvalidDataException)
+        catch (Exception exception)
+            when (exception is HttpRequestException or InvalidDataException
+                || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+            )
         {
             return (false, true);
         }
