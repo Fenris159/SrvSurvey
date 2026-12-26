@@ -39,7 +39,7 @@
       <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="18">
         <StackPanel Spacing="6">
           <TextBlock Classes="eyebrow" Text="RAVEN BUILD PREVIEW" />
-          <TextBlock Classes="page-title" FontSize="26" Text="{Binding Title}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
+          <TextBlock Classes="page-title" FontSize="26" Text="{Binding Title}" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
         </StackPanel>
         <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0">
         <ScrollViewer x:Name="PreviewSubtitleScroller"

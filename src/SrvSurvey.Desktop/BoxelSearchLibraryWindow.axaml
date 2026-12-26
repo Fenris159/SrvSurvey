@@ -184,7 +184,7 @@
                         <TextBlock FontWeight="SemiBold"
                                    Text="{Binding Name}"
                                    TextTrimming="CharacterEllipsis"
-                                   localization:LocalizationBehavior.IsName="True" />
+                                   localization:LocalizationBehavior.IsUserText="True" />
                         <Button Grid.Column="1"
                                 Classes="link"
                                 Width="28"
@@ -217,7 +217,7 @@
                                  VerticalAlignment="Center"
                                  Text="{Binding NotesDisplay}"
                                  TextTrimming="CharacterEllipsis"
-                                 localization:LocalizationBehavior.IsName="True" />
+                                 localization:LocalizationBehavior.IsUserText="True" />
                       <Button Grid.Column="7"
                               Classes="secondary"
                               HorizontalAlignment="Center"
@@ -285,7 +285,7 @@
                 IsVisible="{Binding IsNotesVisible}">
           <StackPanel Spacing="14">
             <TextBlock Classes="page-title" FontSize="21" Text="Edit notes" />
-            <TextBlock Classes="muted" Text="{Binding EditingSearchName}" localization:LocalizationBehavior.IsName="True" />
+            <TextBlock Classes="muted" Text="{Binding EditingSearchName}" localization:LocalizationBehavior.IsUserText="True" />
             <TextBox x:Name="NotesTextBox"
                      Height="190"
                      AcceptsReturn="True"

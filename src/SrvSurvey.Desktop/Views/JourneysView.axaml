@@ -45,7 +45,7 @@
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
       <StackPanel Spacing="3">
         <TextBlock Classes="page-title" Text="Journeys" />
-        <TextBlock Classes="muted" Text="{Binding ActiveJourneyName}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
+        <TextBlock Classes="muted" Text="{Binding ActiveJourneyName}" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
       </StackPanel>
       <WrapPanel Grid.Column="1" VerticalAlignment="Center">
         <Button Classes="secondary" Margin="0,0,8,0" Command="{Binding RefreshCommand}" Content="Refresh" />
@@ -69,7 +69,7 @@
               <DataTemplate x:DataType="vm:JourneyListItemViewModel">
                 <Border BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="0,0,0,1" Padding="4,12">
                   <StackPanel Spacing="5">
-                    <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
+                    <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
                     <TextBlock Text="{Binding State}" Foreground="{DynamicResource RavenAccentBrush}" FontSize="12" />
                     <TextBlock Classes="muted" Text="{Binding Started}" FontSize="12" />
                     <TextBlock Classes="muted" Text="{Binding VisitSummary}" FontSize="12" />
@@ -87,7 +87,7 @@
         <Grid RowDefinitions="Auto,Auto,*" RowSpacing="16" IsVisible="{Binding HasSelectedJourney}">
           <StackPanel Spacing="8">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-              <TextBlock Classes="journey-title" Text="{Binding JourneyName}" TextWrapping="Wrap" MaxLines="2" localization:LocalizationBehavior.IsName="True" />
+              <TextBlock Classes="journey-title" Text="{Binding JourneyName}" TextWrapping="Wrap" MaxLines="2" localization:LocalizationBehavior.IsUserText="True" />
               <TextBlock Grid.Column="1" Text="{Binding SelectedJourneyState}" VerticalAlignment="Center"
                          Foreground="{DynamicResource RavenAccentBrush}" />
             </Grid>
@@ -404,7 +404,7 @@
       <Border Classes="card raised" MaxWidth="520" Margin="24" Padding="26" HorizontalAlignment="Stretch" VerticalAlignment="Center">
         <StackPanel Spacing="16">
           <TextBlock Classes="page-title" FontSize="22" Text="Delete this journey?" />
-          <TextBlock FontWeight="SemiBold" Text="{Binding JourneyName}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
+          <TextBlock FontWeight="SemiBold" Text="{Binding JourneyName}" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
           <TextBlock Classes="muted" TextWrapping="Wrap" Text="This permanently removes the saved journey record. Journals, system notes, and screenshots stay available." />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button Classes="secondary" Command="{Binding CancelDeleteCommand}" Content="Cancel" />

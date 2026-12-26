@@ -146,11 +146,21 @@ public sealed class MiningChipBoxViewModel : WorkspaceObservable
             ?? choices.FirstOrDefault(choice =>
                 LocalizationCatalog.Translate(choice).Equals(requested, StringComparison.OrdinalIgnoreCase)
             );
-        string? choice = exact ?? (Suggestions.Count == 1 ? Suggestions[0] : null);
+        string? choice = exact ?? FindByShortLabel(requested) ?? (Suggestions.Count == 1 ? Suggestions[0] : null);
         if (choice is not null || (allowCustom && Suggestions.Count == 0))
         {
             Add(choice ?? requested);
         }
+    }
+
+    /// <summary>Finds the choice shown under a short label, such as PLA for Platinum, unless several share it.</summary>
+    private string? FindByShortLabel(string label)
+    {
+        string[] matches = choices
+            .Where(choice => ChipLabel(choice).Equals(label, StringComparison.OrdinalIgnoreCase))
+            .Take(2)
+            .ToArray();
+        return matches.Length == 1 ? matches[0] : null;
     }
 
     public void ReplaceChoices(IReadOnlyList<string> next, string nextFallback)

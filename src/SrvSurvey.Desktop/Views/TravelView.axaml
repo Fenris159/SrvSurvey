@@ -52,11 +52,11 @@
                     <TextBlock Classes="card-title"
                                Text="{Binding Route.RouteName}"
                                TextTrimming="CharacterEllipsis"
-                               localization:LocalizationBehavior.IsName="True" />
+                               localization:LocalizationBehavior.IsUserText="True" />
                     <TextBlock Classes="muted"
                                Text="{Binding Route.RouteFileName}"
                                TextTrimming="CharacterEllipsis"
-                               localization:LocalizationBehavior.IsName="True" />
+                               localization:LocalizationBehavior.IsUserText="True" />
                   </StackPanel>
                   <Grid Grid.Column="1"
                         ColumnDefinitions="*,Auto"
@@ -258,7 +258,7 @@
                                            VerticalAlignment="Center"
                                            Text="{Binding Name}"
                                            TextTrimming="CharacterEllipsis"
-                                           localization:LocalizationBehavior.IsName="True" />
+                                           localization:LocalizationBehavior.IsUserText="True" />
                                 <Button Grid.Column="1"
                                         Classes="link"
                                         Width="28"
@@ -278,7 +278,7 @@
                                            FontSize="10"
                                            Text="{Binding FileName}"
                                            TextTrimming="CharacterEllipsis"
-                                           localization:LocalizationBehavior.IsName="True" />
+                                           localization:LocalizationBehavior.IsUserText="True" />
                               </Grid>
                               <TextBlock Grid.Column="3"
                                          Classes="muted"
@@ -291,7 +291,7 @@
                                          Text="{Binding NotesPreview}"
                                          TextTrimming="CharacterEllipsis"
                                          TextWrapping="Wrap"
-                                         localization:LocalizationBehavior.IsName="True" />
+                                         localization:LocalizationBehavior.IsUserText="True" />
                               <Button Grid.Column="5"
                                       Classes="secondary"
                                       HorizontalAlignment="Center"
@@ -488,7 +488,7 @@
                 <TextBlock Classes="card-title" Text="Commander journeys" />
                 <TextBlock Classes="muted"
                            Text="{Binding Journey.ActiveJourneyName}"
-                           localization:LocalizationBehavior.IsName="True" />
+                           localization:LocalizationBehavior.IsUserText="True" />
               </StackPanel>
               <TextBlock Grid.Row="1"
                          Classes="muted"

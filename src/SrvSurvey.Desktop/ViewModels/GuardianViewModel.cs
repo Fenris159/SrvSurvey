@@ -10,6 +10,7 @@ using SrvSurvey.Core.Network;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Core.Settlements;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -5560,8 +5561,8 @@ public sealed class GuardianSiteRowViewModel(
             }
 
             return Reference.RelatedStructure is null
-                ? "No commander notes."
-                : $"Related structure: {Reference.RelatedStructure}";
+                ? LocalizationCatalog.Translate("No commander notes.")
+                : LocalizationCatalog.Translate($"Related structure: {Reference.RelatedStructure}");
         }
     }
 

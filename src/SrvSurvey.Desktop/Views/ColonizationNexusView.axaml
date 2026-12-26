@@ -84,7 +84,7 @@
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="core:ColonizationNexusSummary">
                   <StackPanel Spacing="2">
-                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True" />
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsUserText="True" />
                     <TextBlock Classes="muted" FontSize="11" Text="{Binding Owner}" localization:LocalizationBehavior.IsName="True" />
                   </StackPanel>
                 </DataTemplate>
@@ -188,7 +188,7 @@
               <Border x:Name="NexusHubDetails" Classes="card">
                 <StackPanel Spacing="14">
                   <TextBlock Classes="card-title" Text="Hub Details" />
-                  <TextBlock Classes="nexus-stat" Text="{Binding Nexus.Notes}" IsVisible="{Binding HasNotes}" localization:LocalizationBehavior.IsName="True" />
+                  <TextBlock Classes="nexus-stat" Text="{Binding Nexus.Notes}" IsVisible="{Binding HasNotes}" localization:LocalizationBehavior.IsUserText="True" />
                   <TextBlock Classes="muted nexus-stat" IsVisible="{Binding !HasSelectedSystem}" Text="Add a system to view its hub details." />
                   <ContentControl x:Name="NexusSelectedHub" Content="{Binding SelectedSystem}" HorizontalContentAlignment="Stretch">
                     <ContentControl.ContentTemplate>
@@ -207,7 +207,7 @@
                                       </Button>
                                       <WrapPanel Grid.Column="1">
                                         <Button Classes="nexus-build nexus-project-name" Command="{Binding OpenCommand}" ToolTip.Tip="Open build project report">
-                                          <TextBlock Text="{Binding Project.BuildName}" Foreground="{DynamicResource RavenAccentBrush}" FontWeight="SemiBold" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
+                                          <TextBlock Text="{Binding Project.BuildName}" Foreground="{DynamicResource RavenAccentBrush}" FontWeight="SemiBold" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
                                         </Button>
                                         <TextBlock Classes="muted nexus-stat" FontSize="12" Text="{Binding Type}" VerticalAlignment="Center" Margin="8,0,0,0" />
                                       </WrapPanel>
@@ -286,7 +286,7 @@
                                           <DataTemplate x:DataType="vm:ColonizationNexusBuildRow">
                                             <Button Classes="nexus-assigned-build" Command="{Binding OpenCommand}" ToolTip.Tip="Open build project report" Padding="8,3" Margin="0,0,8,4" CornerRadius="4"
                                                     Foreground="{DynamicResource RavenAccentBrush}" Background="{DynamicResource RavenSecondaryFillBrush}" BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="1">
-                                              <TextBlock Text="{Binding Project.BuildName}" MaxWidth="320" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True" />
+                                              <TextBlock Text="{Binding Project.BuildName}" MaxWidth="320" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsUserText="True" />
                                             </Button>
                                           </DataTemplate>
                                         </ItemsControl.ItemTemplate>

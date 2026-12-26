@@ -187,6 +187,39 @@ public sealed class LocalizationBehaviorTests : IDisposable
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData("No notes")]
+    [InlineData("Human settlement")]
+    [InlineData("Silver")]
+    public void UserTextIsNeverTranslated(string words)
+    {
+        LocalizationCatalog.Initialize("de");
+        Assert.NotEqual(words, LocalizationCatalog.Translate(words));
+        var text = new TextBlock { Tag = words };
+        text.Bind(TextBlock.TextProperty, new Binding(nameof(Control.Tag)) { Source = text });
+        LocalizationBehavior.SetIsUserText(text, true);
+        var list = new ListBox { ItemsSource = new[] { words } };
+        ToolTip.SetTip(list, "Open category overlay settings");
+        LocalizationBehavior.SetIsUserText(list, true);
+        var entry = new AutoCompleteBox { PlaceholderText = "Select or type a system" };
+        LocalizationBehavior.SetIsUserText(entry, true);
+        var window = new Window { Content = new StackPanel { Children = { text, list, entry } } };
+        try
+        {
+            window.Show();
+            Assert.True(LocalizationBehavior.GetIsUserText(text));
+            Assert.Equal(words, text.Text);
+            Assert.Equal([words], VisibleText(list));
+            Assert.Equal("Öffnen Sie die Kategorie-Overlay-Einstellungen", ToolTip.GetTip(list));
+            TextBox input = Assert.Single(entry.GetVisualDescendants().OfType<TextBox>());
+            Assert.Equal(LocalizationCatalog.Translate("Select or type a system"), input.PlaceholderText);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public void PartsOfANameControlKeepTheNameTheyRepeat()
     {

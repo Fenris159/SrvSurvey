@@ -54,7 +54,7 @@
      </ItemsControl.ItemTemplate>
     </ItemsControl>
    </StackPanel>
-   <TextBlock Classes="type-caption" Text="{Binding Notes}" IsVisible="{Binding HasNotes}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
+   <TextBlock Classes="type-caption" Text="{Binding Notes}" IsVisible="{Binding HasNotes}" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
   </StackPanel>
    </ScrollViewer>
   </Grid>

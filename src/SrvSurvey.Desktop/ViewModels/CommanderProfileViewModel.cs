@@ -8,6 +8,7 @@ using SrvSurvey.Core.Frontier;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Frontier;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -1100,7 +1101,7 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
             Carrier
                 ?.ServiceCrew?.Select(item => new FrontierCarrierCrewRowViewModel(
                     item.Service,
-                    FirstNonEmpty(item.Name, "Unassigned"),
+                    FirstNonEmpty(item.Name, LocalizationCatalog.Translate("Unassigned")),
                     FirstNonEmpty(item.Faction, "Unknown faction"),
                     FormatCredits(item.Salary),
                     item.Enabled ? "ACTIVE" : "SUSPENDED",

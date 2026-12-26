@@ -5,6 +5,7 @@ using System.Windows.Input;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Routes;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Presentation;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -696,7 +697,7 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
             : (HasSavedRoute) switch
             {
                 true => Path.GetFileName(loadedRoute.FilePath),
-                false => "Not saved",
+                false => LocalizationCatalog.Translate("Not saved"),
             };
 
     public string RouteName =>
@@ -706,8 +707,8 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
                 ? Path.GetFileNameWithoutExtension(RouteFileName)
                 : (HasRoute) switch
                 {
-                    true => "New route",
-                    false => "No active route",
+                    true => LocalizationCatalog.Translate("New route"),
+                    false => LocalizationCatalog.Translate("No active route"),
                 }
         );
 

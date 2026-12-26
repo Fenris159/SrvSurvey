@@ -2,6 +2,7 @@ using System.ComponentModel;
 using SrvSurvey.Core.Discord;
 using SrvSurvey.Core.Frontier;
 using SrvSurvey.Core.Routes;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -133,7 +134,9 @@ public sealed class DiscordCarrierMessageEditorViewModel : INotifyPropertyChange
     public void ResetImageCrop() => ImageCrop = new();
 
     public string ImageName =>
-        string.IsNullOrWhiteSpace(ImagePath) ? "No carrier image selected" : Path.GetFileName(ImagePath);
+        string.IsNullOrWhiteSpace(ImagePath)
+            ? LocalizationCatalog.Translate("No carrier image selected")
+            : Path.GetFileName(ImagePath);
     public string? ValidationMessage =>
         Enum.GetValues<CarrierAnnouncementKind>()
             .Select(kind => DiscordCarrierMessageFormatter.Validate(settings.ForEvent(kind)))

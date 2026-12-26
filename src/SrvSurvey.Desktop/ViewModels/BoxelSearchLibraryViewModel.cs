@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -757,7 +758,7 @@ public sealed class BoxelSearchLibraryItemViewModel : WorkspaceObservable
 
     public string? Notes => notes;
 
-    public string NotesDisplay => string.IsNullOrWhiteSpace(Notes) ? "No notes" : Notes;
+    public string NotesDisplay => string.IsNullOrWhiteSpace(Notes) ? LocalizationCatalog.Translate("No notes") : Notes;
 
     public bool IsFavorite => isFavorite;
 

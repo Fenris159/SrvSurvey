@@ -441,7 +441,7 @@
                                 MinHeight="40">
                         <ComboBox.ItemTemplate>
                           <DataTemplate x:DataType="vm:ColonizationProjectBuildOption">
-                            <TextBlock Text="{Binding Label}" localization:LocalizationBehavior.IsName="True" />
+                            <TextBlock Text="{Binding Label}" />
                           </DataTemplate>
                         </ComboBox.ItemTemplate>
                       </ComboBox>
@@ -625,7 +625,7 @@
                                         HorizontalAlignment="Left"
                                         Click="OpenProjectPreview_Click"
                                         ToolTip.Tip="{Binding ProjectPreviewHint}">
-                                  <TextBlock FontWeight="SemiBold" Text="{Binding BuildName}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
+                                  <TextBlock FontWeight="SemiBold" Text="{Binding BuildName}" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
                                 </Button>
                                 <TextBlock Foreground="{DynamicResource RavenAccentBrush}"
                                            FontSize="10"
@@ -727,7 +727,7 @@
                     <ToggleButton Classes="colonization-tag colonization-project-tag" Content="{Binding BuildName}"
                                   IsChecked="{Binding IsShoppingSelected, Mode=TwoWay}"
                                   ToolTip.Tip="{Binding BuildName}"
-                                  localization:LocalizationBehavior.IsName="True" />
+                                  localization:LocalizationBehavior.IsUserText="True" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
@@ -744,7 +744,7 @@
                     <DataTemplate x:DataType="vm:ColonizationProjectRowViewModel">
                       <ToggleButton Classes="colonization-tag colonization-project-tag" Content="{Binding BuildName}"
                                     IsChecked="{Binding IsShoppingSelected, Mode=TwoWay}"
-                                    localization:LocalizationBehavior.IsName="True" />
+                                    localization:LocalizationBehavior.IsUserText="True" />
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>

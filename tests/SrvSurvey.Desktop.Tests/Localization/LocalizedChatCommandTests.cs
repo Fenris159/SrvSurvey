@@ -15,8 +15,13 @@ public sealed class LocalizedChatCommandTests
         @"(?<![\w.*/])\.[a-z]+(?: (?:here|off|on|delete|move|rigs|splat|cancel|center|survey|complete|waypoint|next|prev"
             + @"|<[^>]+>(?:/<[^>]+>)?|\d+(?:\.\d+)?|(?:[lmh]|low|medium|high)/(?:[lmh]|low|medium|high)"
             + @"|ruby|haematite|jadeite|monazite|mon|ltd|A1|A 1|A01|Relic|Alpha)(?![\w/]))*"
-            + @"|(?<![\w-])(?:--?|[=+])(?:<name>|helium|bac|tus)\b",
+            + @"|(?<![\w-])(?:--?|[=+])(?:<name>|helium|bacterium|bac|tus)(?!\w)",
         RegexOptions.CultureInvariant,
+        TimeSpan.FromSeconds(1)
+    );
+    private static readonly Regex Grades = new(
+        "l, m, or h|low, medium, or high",
+        RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
         TimeSpan.FromSeconds(1)
     );
     private static readonly Regex Argument = new("<[^<>]+>", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
@@ -29,14 +34,16 @@ public sealed class LocalizedChatCommandTests
     public void TranslationsKeepEveryWordThatAPlayerTypes(string language)
     {
         (string Source, string Translation)[] commands = ReadCatalog(language)
-            .Where(entry => Command.IsMatch(entry.Source) && !entry.Source.Contains(".csv", StringComparison.Ordinal))
+            .Where(entry => Command.IsMatch(entry.Source) || Grades.IsMatch(entry.Source))
+            .Where(entry => !entry.Source.Contains(".csv", StringComparison.Ordinal))
             .ToArray();
 
         Assert.True(commands.Length > 90);
+        Assert.Contains(commands, entry => entry.Source.StartsWith("-<name> —", StringComparison.Ordinal));
+        Assert.True(commands.Count(entry => Grades.IsMatch(entry.Source)) >= 6);
         Assert.Empty(
             commands.SelectMany(entry =>
-                RequiredWords(entry.Source)
-                    .Where(required => !Contains(Normalize(entry.Translation), required))
+                MissingWords(entry.Source, entry.Translation)
                     .Select(required => $"{required} is missing from: {entry.Translation}")
             )
         );
@@ -52,6 +59,23 @@ public sealed class LocalizedChatCommandTests
         );
     }
 
+    /// <summary>One dash removes the nearest bookmark and two remove them all, so neither may stand for the other.</summary>
+    [Theory]
+    [InlineData("-<name> — Remove. Example: -helium.", "-<name> — Entfernen. Beispiel: --helium.", "-helium")]
+    [InlineData("--<name> — Remove. Example: --helium.", "--<name> — Entfernen. Beispiel: -helium.", "--helium")]
+    [InlineData("-<name> — Remove.", "--<name> — Entfernen.", "-<>")]
+    [InlineData("-<name> — Remove.", "-<Name> — Entfernen.", null)]
+    [InlineData("Each may be low, medium, or high.", "Jeweils low, mittel oder high.", "medium")]
+    public void ChangedCommandsAreReported(string source, string translation, string? missing)
+    {
+        string[] reported = MissingWords(source, translation).ToArray();
+
+        Assert.Equal(missing is null ? [] : [missing], reported);
+    }
+
+    private static IEnumerable<string> MissingWords(string source, string translation) =>
+        RequiredWords(source).Where(required => !Contains(Normalize(translation), required));
+
     private static IEnumerable<string> RequiredWords(string source)
     {
         IEnumerable<string> required = Command.Matches(source).Select(match => Normalize(match.Value));
@@ -64,7 +88,7 @@ public sealed class LocalizedChatCommandTests
                     .Where(word => word is not "The")
             );
         }
-        if (source.Contains("l, m, or h", StringComparison.Ordinal))
+        if (Grades.IsMatch(source))
         {
             required = required.Concat(["low", "medium", "high"]);
         }
@@ -75,7 +99,7 @@ public sealed class LocalizedChatCommandTests
     {
         return Regex.IsMatch(
             translation,
-            $"(?<![A-Za-z]){Regex.Escape(required)}(?![A-Za-z])",
+            $"(?<!{(char.IsLetter(required[0]) ? "[A-Za-z]" : "[A-Za-z=+-]")}){Regex.Escape(required)}(?![A-Za-z])",
             RegexOptions.CultureInvariant,
             TimeSpan.FromSeconds(1)
         );

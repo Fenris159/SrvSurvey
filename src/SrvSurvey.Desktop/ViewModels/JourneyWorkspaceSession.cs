@@ -4,6 +4,7 @@ using System.Windows.Input;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Journeys;
 using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -163,7 +164,7 @@ internal sealed partial class JourneyWorkspaceSession : WorkspaceObservable
 
     private JourneyDocument? CurrentActiveJourney => HasActiveJourney ? journeyService.ActiveJourney : null;
 
-    public string ActiveJourneyName => CurrentActiveJourney?.Name ?? "No active journey";
+    public string ActiveJourneyName => CurrentActiveJourney?.Name ?? LocalizationCatalog.Translate("No active journey");
 
     public string ActiveJourneySummary =>
         CurrentActiveJourney is { } active

@@ -7893,6 +7893,7 @@
     "Text": "Backup \u0026 sync with Google Drive",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/ProfileSyncView.axaml"
@@ -19271,6 +19272,7 @@
     "Text": "Desktop behavior",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
@@ -19594,6 +19596,7 @@
     "Text": "Detected source",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
@@ -32574,6 +32577,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBehavior.cs"
   },
   {
+    "Text": "IsUserText",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBehavior.cs"
+  },
+  {
     "Text": "Italic",
     "IsFormat": false,
     "SourceKinds": [
@@ -33671,6 +33682,7 @@
     "Text": "Keyboard hook",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"
@@ -57938,6 +57950,7 @@
     "Text": "Screenshot processor",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/SettingsView.axaml"

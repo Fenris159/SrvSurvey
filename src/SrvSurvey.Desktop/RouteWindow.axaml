@@ -171,7 +171,7 @@
               <TextBlock Classes="muted"
                          FontSize="11"
                          Text="{Binding RouteFileName}"
-                         localization:LocalizationBehavior.IsName="True" />
+                         localization:LocalizationBehavior.IsUserText="True" />
             </StackPanel>
           </StackPanel>
         </ScrollViewer>
@@ -320,7 +320,7 @@
                                    IsVisible="{Binding HasNotes}"
                                    Text="{Binding RouteNotes}"
                                    TextWrapping="Wrap"
-                                   localization:LocalizationBehavior.IsName="True" />
+                                   localization:LocalizationBehavior.IsUserText="True" />
                         <TextBlock IsVisible="{Binding HasPois}" Classes="muted"
                                    Text="{Binding PoiText, StringFormat='GEC POIs: {0}'}" TextWrapping="Wrap" />
                         <TextBlock Classes="muted"

@@ -240,7 +240,8 @@ public sealed class SettingsWorkspaceViewModel : INotifyPropertyChanged
                 DesktopCategoryKey,
                 "FocusGameOnStartCheckBox",
                 "DesktopBehaviorCard",
-                "monitor scale minimize tray game elite focus startup jump reduce motion animation"
+                "monitor scale minimize tray game elite focus startup jump reduce motion animation",
+                "Desktop behavior"
             ),
             new(
                 "Discord carrier announcements",
@@ -261,14 +262,16 @@ public sealed class SettingsWorkspaceViewModel : INotifyPropertyChanged
                 GlobalOverlaysCategoryKey,
                 "OpenThemeWorkspaceButton",
                 "GlobalOverlaysCard",
-                "overlay theme appearance opacity layout typography colors"
+                "overlay theme appearance opacity layout typography colors",
+                "Global overlays"
             ),
             new(
                 "Keyboard shortcuts",
                 InputCategoryKey,
                 "KeyboardEnabledCheckBox",
                 "KeyboardHookCard",
-                "hotkey key chord global keyboard hook"
+                "hotkey key chord global keyboard hook",
+                "Keyboard hook"
             ),
             new(
                 "Shortcut bindings",
@@ -324,7 +327,8 @@ public sealed class SettingsWorkspaceViewModel : INotifyPropertyChanged
                 ScreenshotsCategoryKey,
                 "ScreenshotEnabledCheckBox",
                 "ScreenshotProcessingCard",
-                "image convert source target folder graphics"
+                "image convert source target folder graphics",
+                "Screenshot processor"
             ),
             new(
                 "Codex reference images",
@@ -345,7 +349,8 @@ public sealed class SettingsWorkspaceViewModel : INotifyPropertyChanged
                 DataCategoryKey,
                 "ProfileSyncCard",
                 "ProfileSyncCard",
-                "backup restore synchronize sync cloud machine google drive computer profile"
+                "backup restore synchronize sync cloud machine google drive computer profile",
+                "Backup & sync with Google Drive"
             ),
             new(
                 "Elite journal source",
@@ -359,7 +364,8 @@ public sealed class SettingsWorkspaceViewModel : INotifyPropertyChanged
                 DataCategoryKey,
                 "LegacyProfilePathTextBox",
                 "LegacyImportSection",
-                "legacy migrate migration old profile backup restore"
+                "legacy migrate migration old profile backup restore",
+                "Detected source"
             ),
         ];
 
@@ -416,9 +422,20 @@ public sealed record SettingsSearchEntry(
     string CategoryKey,
     string TargetControlName,
     string HighlightControlName,
-    string Keywords
+    string Keywords,
+    string? CardHeading = null
 )
 {
-    /// <summary>Keeps the English words and adds the title as shown, so either can be typed.</summary>
-    public string SearchText => $"{Title} {LocalizationCatalog.Translate(Title)} {Keywords}";
+    /// <summary>
+    /// Keeps the English words and adds the title and the card's own heading as shown, so any of them can be typed.
+    /// </summary>
+    public string SearchText =>
+        string.Join(
+            ' ',
+            Title,
+            LocalizationCatalog.Translate(Title),
+            CardHeading,
+            LocalizationCatalog.Translate(CardHeading),
+            Keywords
+        );
 }

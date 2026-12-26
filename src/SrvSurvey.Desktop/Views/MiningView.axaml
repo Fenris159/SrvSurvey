@@ -828,7 +828,7 @@
                           <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:MiningAnnouncementPresetRowViewModel">
                               <Grid ColumnDefinitions="160,*" ColumnSpacing="12" Margin="8,5">
-                                <TextBlock Classes="type-value" Text="{Binding Name}" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True"/>
+                                <TextBlock Classes="type-value" Text="{Binding Name}" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsUserText="True"/>
                                 <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Summary}" TextTrimming="CharacterEllipsis"/>
                               </Grid>
                             </DataTemplate>

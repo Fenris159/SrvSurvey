@@ -92,6 +92,38 @@ public sealed class LocalizedMiningNamesTests : IDisposable
     }
 
     [Theory]
+    [InlineData("PLA", "Platinum")]
+    [InlineData("pla", "Platinum")]
+    [InlineData("Plata", "Silver")]
+    public void MineralPickerAcceptsTheShortLabelOnTheChip(string query, string expected)
+    {
+        LocalizationCatalog.Initialize("es");
+        var chips = new MiningChipBoxViewModel("Mineral / metal", ["Any", "Silver", "Platinum"], "Any", ["Any"])
+        {
+            Query = query,
+        };
+        Assert.Equal("PLA", chips.ChipLabel("Platinum"));
+
+        chips.AddQuery();
+
+        Assert.Equal([expected], chips.Selected);
+    }
+
+    [Fact]
+    public void MineralPickerDoesNotGuessBetweenChoicesWithTheSameShortLabel()
+    {
+        var chips = new MiningChipBoxViewModel("Mineral / metal", ["Any", "Platinum", "platinum "], "Any", ["Any"])
+        {
+            Query = "PLA",
+        };
+        Assert.Equal(chips.ChipLabel("Platinum"), chips.ChipLabel("platinum "));
+
+        chips.AddQuery();
+
+        Assert.Equal(["Any"], chips.Selected);
+    }
+
+    [Theory]
     [InlineData("raccourcis")]
     [InlineData("hotkey")]
     [InlineData("Keyboard shortcuts")]

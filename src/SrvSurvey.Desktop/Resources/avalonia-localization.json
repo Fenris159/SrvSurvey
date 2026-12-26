@@ -4882,7 +4882,7 @@
     },
     {
       "source": "Building",
-      "translation": "Gebäude"
+      "translation": "Im Bau"
     },
     {
       "source": "Building a map draft",
@@ -16233,6 +16233,10 @@
       "translation": "IsName"
     },
     {
+      "source": "IsUserText",
+      "translation": "IsUserText"
+    },
+    {
       "source": "Italic",
       "translation": "Kursiv"
     },
@@ -17766,7 +17770,7 @@
     },
     {
       "source": "Loading",
-      "translation": "Laden"
+      "translation": "Beladung"
     },
     {
       "source": "Loading Canonn signals for {0}…",
@@ -23242,7 +23246,7 @@
     },
     {
       "source": "Planning",
-      "translation": "Planung"
+      "translation": "In Planung"
     },
     {
       "source": "PlanningCarrierSelectionRevisions",
@@ -49940,7 +49944,7 @@
     },
     {
       "source": "Building",
-      "translation": "Edificio"
+      "translation": "En construcción"
     },
     {
       "source": "Building a map draft",
@@ -61291,6 +61295,10 @@
       "translation": "IsName"
     },
     {
+      "source": "IsUserText",
+      "translation": "IsUserText"
+    },
+    {
       "source": "Italic",
       "translation": "Itálico"
     },
@@ -62824,7 +62832,7 @@
     },
     {
       "source": "Loading",
-      "translation": "Cargando"
+      "translation": "En carga"
     },
     {
       "source": "Loading Canonn signals for {0}…",
@@ -68300,7 +68308,7 @@
     },
     {
       "source": "Planning",
-      "translation": "Planificación"
+      "translation": "En planificación"
     },
     {
       "source": "PlanningCarrierSelectionRevisions",
@@ -94998,7 +95006,7 @@
     },
     {
       "source": "Building",
-      "translation": "Bâtiment"
+      "translation": "En construction"
     },
     {
       "source": "Building a map draft",
@@ -106349,6 +106357,10 @@
       "translation": "IsName"
     },
     {
+      "source": "IsUserText",
+      "translation": "IsUserText"
+    },
+    {
       "source": "Italic",
       "translation": "Italique"
     },
@@ -107882,7 +107894,7 @@
     },
     {
       "source": "Loading",
-      "translation": "Chargement"
+      "translation": "En chargement"
     },
     {
       "source": "Loading Canonn signals for {0}…",
@@ -113358,7 +113370,7 @@
     },
     {
       "source": "Planning",
-      "translation": "Planification"
+      "translation": "En planification"
     },
     {
       "source": "PlanningCarrierSelectionRevisions",
@@ -140056,7 +140068,7 @@
     },
     {
       "source": "Building",
-      "translation": "Prédio"
+      "translation": "Em construção"
     },
     {
       "source": "Building a map draft",
@@ -151407,6 +151419,10 @@
       "translation": "IsName"
     },
     {
+      "source": "IsUserText",
+      "translation": "IsUserText"
+    },
+    {
       "source": "Italic",
       "translation": "Itálico"
     },
@@ -152940,7 +152956,7 @@
     },
     {
       "source": "Loading",
-      "translation": "Carregando"
+      "translation": "Em carregamento"
     },
     {
       "source": "Loading Canonn signals for {0}…",
@@ -158416,7 +158432,7 @@
     },
     {
       "source": "Planning",
-      "translation": "Planejamento"
+      "translation": "Em planejamento"
     },
     {
       "source": "PlanningCarrierSelectionRevisions",
@@ -185114,7 +185130,7 @@
     },
     {
       "source": "Building",
-      "translation": "Здание"
+      "translation": "Строится"
     },
     {
       "source": "Building a map draft",
@@ -196465,6 +196481,10 @@
       "translation": "IsName"
     },
     {
+      "source": "IsUserText",
+      "translation": "IsUserText"
+    },
+    {
       "source": "Italic",
       "translation": "Курсив"
     },
@@ -197998,7 +198018,7 @@
     },
     {
       "source": "Loading",
-      "translation": "Загрузка"
+      "translation": "Загружается"
     },
     {
       "source": "Loading Canonn signals for {0}…",
@@ -203474,7 +203494,7 @@
     },
     {
       "source": "Planning",
-      "translation": "Планирование"
+      "translation": "Планируется"
     },
     {
       "source": "PlanningCarrierSelectionRevisions",
@@ -230172,7 +230192,7 @@
     },
     {
       "source": "Building",
-      "translation": "建筑"
+      "translation": "建设中"
     },
     {
       "source": "Building a map draft",
@@ -241523,6 +241543,10 @@
       "translation": "IsName"
     },
     {
+      "source": "IsUserText",
+      "translation": "IsUserText"
+    },
+    {
       "source": "Italic",
       "translation": "斜体"
     },
@@ -243056,7 +243080,7 @@
     },
     {
       "source": "Loading",
-      "translation": "加载中"
+      "translation": "装载中"
     },
     {
       "source": "Loading Canonn signals for {0}…",
@@ -248532,7 +248556,7 @@
     },
     {
       "source": "Planning",
-      "translation": "规划"
+      "translation": "规划中"
     },
     {
       "source": "PlanningCarrierSelectionRevisions",
@@ -286579,6 +286603,10 @@
     {
       "source": "IsName",
       "translation": "* ISNAME >>>!"
+    },
+    {
+      "source": "IsUserText",
+      "translation": "* ISUSERTEXT >>>!"
     },
     {
       "source": "Italic",

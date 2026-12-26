@@ -56,7 +56,7 @@
     <ItemsControl ItemsSource="{Binding SavedProfiles}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:FiregroupSavedRow">
      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,4">
      <Expander HorizontalAlignment="Stretch">
-      <Expander.Header><StackPanel><Button Classes="link" Content="{Binding Name}" Command="{Binding EditCommand}" HorizontalAlignment="Left" localization:LocalizationBehavior.IsName="True"/><TextBlock Classes="muted" Text="{Binding ShipName}" localization:LocalizationBehavior.IsName="True"/></StackPanel></Expander.Header>
+      <Expander.Header><StackPanel><Button Classes="link" Content="{Binding Name}" Command="{Binding EditCommand}" HorizontalAlignment="Left" localization:LocalizationBehavior.IsUserText="True"/><TextBlock Classes="muted" Text="{Binding ShipName}" localization:LocalizationBehavior.IsUserText="True"/></StackPanel></Expander.Header>
       <TreeView ItemsSource="{Binding Preview}" ItemTemplate="{StaticResource GroupTree}"/>
      </Expander>
      <Button Grid.Column="1" Click="DeleteConfiguration_Click" ToolTip.Tip="{Binding DeleteLabel}" AutomationProperties.Name="{Binding DeleteLabel}"

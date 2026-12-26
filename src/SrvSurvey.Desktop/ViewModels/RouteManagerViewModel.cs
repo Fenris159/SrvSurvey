@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Windows.Input;
 using SrvSurvey.Core.Routes;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -1058,7 +1059,7 @@ public sealed class RouteManagerItemViewModel : WorkspaceObservable
 
     public string NotesPreview =>
         string.IsNullOrWhiteSpace(Notes)
-            ? "No notes"
+            ? LocalizationCatalog.Translate("No notes")
             : string.Join(
                 " ",
                 Notes.Split(['\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

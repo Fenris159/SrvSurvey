@@ -346,7 +346,7 @@
                       <TextBlock Grid.Column="10" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                  Text="{Binding RamTahLogsText}" />
                       <TextBlock Grid.Column="11" Classes="muted" VerticalAlignment="Center"
-                                 TextTrimming="CharacterEllipsis" Text="{Binding Notes}" localization:LocalizationBehavior.IsName="True" />
+                                 TextTrimming="CharacterEllipsis" Text="{Binding Notes}" localization:LocalizationBehavior.IsUserText="True" />
                     </Grid>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
@@ -491,7 +491,7 @@
                     </StackPanel>
                     <StackPanel Spacing="4">
                       <TextBlock Classes="muted" Text="NOTES / RELATED SITE" />
-                      <TextBlock TextWrapping="Wrap" Text="{Binding Notes}" localization:LocalizationBehavior.IsName="True" />
+                      <TextBlock TextWrapping="Wrap" Text="{Binding Notes}" localization:LocalizationBehavior.IsUserText="True" />
                     </StackPanel>
                   </StackPanel>
                 </DataTemplate>
@@ -926,7 +926,7 @@
                     <ContentControl Content="{Binding Guardian.SelectedSite}">
                       <ContentControl.ContentTemplate>
                         <DataTemplate x:DataType="vm:GuardianSiteRowViewModel">
-                          <TextBlock Text="{Binding Notes}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
+                          <TextBlock Text="{Binding Notes}" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
                         </DataTemplate>
                       </ContentControl.ContentTemplate>
                     </ContentControl>

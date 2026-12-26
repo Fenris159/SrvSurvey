@@ -160,8 +160,8 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Spacing="5" IsVisible="{Binding IsPaid}" ToolTip.Tip="{Binding ReceiptSystems}" localization:LocalizationBehavior.IsName="True">
                       <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True"/>
-                      <TextBlock Classes="muted" FontSize="12" Text="{Binding ReceiptTravel}" TextWrapping="Wrap" ToolTip.Tip="Travel since the previous exploration sale, independent of manual odometer resets."/>
-                      <TextBlock Classes="muted" FontSize="12" Text="{Binding Contents}" TextWrapping="Wrap" ToolTip.Tip="Body totals from identified sold systems in the available journals."/>
+                      <TextBlock Classes="muted" FontSize="12" Text="{Binding ReceiptTravel}" localization:LocalizationBehavior.IsName="False" TextWrapping="Wrap" ToolTip.Tip="Travel since the previous exploration sale, independent of manual odometer resets."/>
+                      <TextBlock Classes="muted" FontSize="12" Text="{Binding Contents}" localization:LocalizationBehavior.IsName="False" TextWrapping="Wrap" ToolTip.Tip="Body totals from identified sold systems in the available journals."/>
                     </StackPanel>
                     <StackPanel Grid.Column="2" IsVisible="{Binding IsCollection}">
                       <ItemsControl x:Name="HistoryNotableTags" ItemsSource="{Binding NotableTags}">

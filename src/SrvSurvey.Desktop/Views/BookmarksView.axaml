@@ -29,7 +29,7 @@
               <TextBlock Grid.Column="2" Text="{Binding DisplayRing}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayRing}" localization:LocalizationBehavior.IsName="True"/>
               <TextBlock Grid.Column="3" Text="{Binding CategoryDisplay}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CategoryDisplay}"/>
               <TextBlock Grid.Column="4" Classes="muted" Text="{Binding DisplayDetails}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayDetails}"/>
-              <TextBlock Grid.Column="5" Width="180" Classes="muted" Text="{Binding Notes}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Notes}" localization:LocalizationBehavior.IsName="True"/>
+              <TextBlock Grid.Column="5" Width="180" Classes="muted" Text="{Binding Notes}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Notes}" localization:LocalizationBehavior.IsUserText="True"/>
             </Grid>
           </DataTemplate>
         </ListBox.ItemTemplate>

@@ -71,8 +71,7 @@
         <StackPanel Spacing="4" IsEnabled="{Binding CanEdit}">
           <TextBlock Text="System name:" FontWeight="SemiBold" />
           <controls:SystemNameEntry x:Name="CarrierSystem" Text="{Binding SystemName, Mode=TwoWay}"
-                                    PlaceholderText="Enter a system name"
-                                    localization:LocalizationBehavior.IsName="True" />
+                                    PlaceholderText="Enter a system name" />
         </StackPanel>
         <StackPanel IsEnabled="{Binding CanEdit}" Spacing="5">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">

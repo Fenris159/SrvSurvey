@@ -9,6 +9,7 @@ using System.Windows.Input;
 using SrvSurvey.Core.Colonization;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -173,7 +174,8 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
     public string SystemTitle =>
         system is null ? context.SystemName ?? "No live system" : $"{system.Name} ({system.SystemAddress})";
 
-    public string Architect => string.IsNullOrWhiteSpace(system?.Architect) ? "Unassigned" : system.Architect;
+    public string Architect =>
+        string.IsNullOrWhiteSpace(system?.Architect) ? LocalizationCatalog.Translate("Unassigned") : system.Architect;
 
     public bool IsOpenSystem => system?.IsOpen == true;
 

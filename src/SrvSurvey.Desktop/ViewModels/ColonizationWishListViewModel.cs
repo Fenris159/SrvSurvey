@@ -1,5 +1,6 @@
 using SrvSurvey.Core.Colonization;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -67,7 +68,7 @@ public sealed class ColonizationWishListViewModel(Action<IReadOnlyList<Colonizat
                 group
                     .OrderBy(item => DisplayName(item.Commodity), StringComparer.OrdinalIgnoreCase)
                     .Select(item => new ColonizationWishListNode(
-                        $"{DisplayName(item.Commodity)}: {item.Quantity:N0}",
+                        $"{LocalizationCatalog.Translate(DisplayName(item.Commodity))}: {item.Quantity:N0}",
                         string.Empty,
                         [],
                         new WorkspaceCommand(() => removeItems?.Invoke([item]))

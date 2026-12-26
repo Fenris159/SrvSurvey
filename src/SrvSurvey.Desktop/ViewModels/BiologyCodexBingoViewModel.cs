@@ -4,6 +4,7 @@ using SrvSurvey.Core.Exobiology;
 using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Network;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -782,7 +783,7 @@ public sealed class BiologyCodexBingoViewModel : WorkspaceObservable, IDisposabl
             return;
         }
 
-        DiscoveryBody = $"{first.SystemAddress} / body {first.BodyId}";
+        DiscoveryBody = LocalizationCatalog.Translate($"{first.SystemAddress} / body {first.BodyId}");
         DiscoveryRegion = "Resolving galactic region…";
     }
 

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using SrvSurvey.Core.Colonization;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -81,10 +82,12 @@ public sealed partial class ColonizationProjectPreviewViewModel : INotifyPropert
             if (isCombined)
             {
                 return nexusSnapshot is null
-                    ? "Combined Build Report"
-                    : $"{nexusSnapshot.Name} · {selectedSystem.Label}";
+                    ? LocalizationCatalog.Translate("Combined Build Report")
+                    : $"{nexusSnapshot.Name} · {LocalizationCatalog.TranslateNamePlaceholder(selectedSystem.Label)}";
             }
-            return Snapshot?.Project.BuildName is { } name && !string.IsNullOrWhiteSpace(name) ? name : "Build preview";
+            return Snapshot?.Project.BuildName is { } name && !string.IsNullOrWhiteSpace(name)
+                ? name
+                : LocalizationCatalog.Translate("Build preview");
         }
     }
     public string WindowTitle => $"{Title} - Raven build preview";

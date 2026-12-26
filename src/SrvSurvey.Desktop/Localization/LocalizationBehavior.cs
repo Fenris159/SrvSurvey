@@ -28,6 +28,16 @@ public static class LocalizationBehavior
         bool
     >("IsName", defaultValue: false, inherits: true);
 
+    /// <summary>
+    /// Marks a control whose bound text the user wrote, such as notes or the name of a preset. Any wording is possible
+    /// there, so nothing bound is translated: the view model translates the text it supplies in place of a missing one.
+    /// </summary>
+    public static readonly AttachedProperty<bool> IsUserTextProperty = AvaloniaProperty.RegisterAttached<
+        AvaloniaObject,
+        AvaloniaObject,
+        bool
+    >("IsUserText", defaultValue: false, inherits: true);
+
     static LocalizationBehavior()
     {
         EnabledProperty.Changed.AddClassHandler<AvaloniaObject>(
@@ -68,6 +78,16 @@ public static class LocalizationBehavior
     public static bool GetIsName(AvaloniaObject target)
     {
         return target.GetValue(IsNameProperty);
+    }
+
+    public static void SetIsUserText(AvaloniaObject target, bool value)
+    {
+        target.SetValue(IsUserTextProperty, value);
+    }
+
+    public static bool GetIsUserText(AvaloniaObject target)
+    {
+        return target.GetValue(IsUserTextProperty);
     }
 
     internal static void TranslateLiteralProperties(AvaloniaObject target)
@@ -187,7 +207,7 @@ public static class LocalizationBehavior
             return;
         }
 
-        string translated = TranslateValue(target, property, current);
+        string? translated = TranslateValue(target, property, current);
         if (!string.Equals(current, translated, StringComparison.Ordinal))
         {
             state.IsApplying = true;
@@ -202,23 +222,27 @@ public static class LocalizationBehavior
         }
     }
 
-    private static string TranslateValue(AvaloniaObject target, AvaloniaProperty property, string? current)
+    private static string? TranslateValue(AvaloniaObject target, AvaloniaProperty property, string? current)
     {
-        return ShowsName(target, property)
+        if (ShowsMarkedText(target, property, IsUserTextProperty))
+        {
+            return current;
+        }
+
+        return ShowsMarkedText(target, property, IsNameProperty)
             ? LocalizationCatalog.TranslateNamePlaceholder(current)
             : LocalizationCatalog.Translate(current);
     }
 
-    private static bool ShowsName(AvaloniaObject target, AvaloniaProperty property)
+    private static bool ShowsMarkedText(AvaloniaObject target, AvaloniaProperty property, AttachedProperty<bool> mark)
     {
-        if (!GetIsName(target) || property == TextBox.PlaceholderTextProperty)
+        if (!target.GetValue(mark) || property == TextBox.PlaceholderTextProperty)
         {
             return false;
         }
 
         // Parts that inherit the mark, such as list items and tooltips, only repeat the marked control's text.
-        return !target.IsSet(IsNameProperty)
-            || BindingOperations.GetBindingExpressionBase(target, property) is not null;
+        return !target.IsSet(mark) || BindingOperations.GetBindingExpressionBase(target, property) is not null;
     }
 
     private static bool IsInvariantOverlayWindowTitle(
@@ -246,7 +270,7 @@ public static class LocalizationBehavior
             return;
         }
 
-        string translated = TranslateValue(target, property, current);
+        string? translated = TranslateValue(target, property, current);
         if (!string.Equals(current, translated, StringComparison.Ordinal))
         {
             state.IsApplying = true;
