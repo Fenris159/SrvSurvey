@@ -150,10 +150,13 @@ public sealed class EmptyBoxelStore : IBoxelEmptyStore
                 16 * 1024,
                 FileOptions.Asynchronous | FileOptions.SequentialScan
             );
-            return await JsonSerializer
+            HashSet<string> emptyBoxels =
+                await JsonSerializer
                     .DeserializeAsync<HashSet<string>>(stream, cancellationToken: cancellationToken)
                     .ConfigureAwait(false)
                 ?? throw new JsonException("The empty-boxel file contained no JSON value.");
+            emptyBoxels.RemoveWhere(string.IsNullOrWhiteSpace);
+            return emptyBoxels;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
