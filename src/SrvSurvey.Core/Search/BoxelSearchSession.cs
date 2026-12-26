@@ -2192,10 +2192,15 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
 
     private bool IsCurrentSystemInsideSearchLocked()
     {
-        return state.TopBoxel is not null
-            && BoxelAddress.TryParse(currentSystemName, out BoxelAddress? currentSystem)
-            && currentSystem is not null
-            && state.TopBoxel.Contains(currentSystem);
+        if (state.TopBoxel is not { } top)
+        {
+            return false;
+        }
+
+        // Named systems, and systems in named sectors, can only be placed by their id64.
+        return BoxelAddress.TryParse(currentSystemName, out BoxelAddress? named) && top.Contains(named)
+            || BoxelAddress.TryFromSystemAddress(currentSystemAddress ?? 0, null, out BoxelAddress? located)
+                && top.Contains(located);
     }
 
     private bool IsRequestCurrentLocked(long generation, string? topPrefix, string? currentPrefix)
