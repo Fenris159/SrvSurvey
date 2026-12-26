@@ -12,15 +12,32 @@ public interface IPegeRuntime : IDisposable
 public sealed class PegeBoxelPredictor(IPegeRuntime runtime) : IDisposable
 {
     private readonly Lock sync = new();
-    private bool disposed;
+    private volatile bool disposed;
 
     public PegeBoxelPredictor()
         : this(new NativePegeRuntime()) { }
 
+    /// <summary>
+    /// Predicts a boxel's systems. A dense boxel can keep the engine busy for many seconds, so
+    /// cancelling returns at once and leaves the engine to finish on its own.
+    /// </summary>
     public Task<BoxelPrediction?> PredictAsync(BoxelAddress boxel, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(boxel);
-        return Task.Run(() => Predict(boxel, cancellationToken), cancellationToken);
+        return Task.Run(() => PredictAndRelease(boxel, cancellationToken), cancellationToken)
+            .WaitAsync(cancellationToken);
+    }
+
+    private BoxelPrediction? PredictAndRelease(BoxelAddress boxel, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Predict(boxel, cancellationToken);
+        }
+        finally
+        {
+            ReleaseDisposedRuntime();
+        }
     }
 
     private BoxelPrediction? Predict(BoxelAddress boxel, CancellationToken cancellationToken)
@@ -89,13 +106,25 @@ public sealed class PegeBoxelPredictor(IPegeRuntime runtime) : IDisposable
 
     public void Dispose()
     {
-        lock (sync)
+        disposed = true;
+        ReleaseDisposedRuntime();
+    }
+
+    /// <summary>Closes the engine, unless a prediction is still using it and will close it afterwards.</summary>
+    private void ReleaseDisposedRuntime()
+    {
+        if (!disposed || !sync.TryEnter())
         {
-            if (!disposed)
-            {
-                disposed = true;
-                runtime.Dispose();
-            }
+            return;
+        }
+
+        try
+        {
+            runtime.Dispose();
+        }
+        finally
+        {
+            sync.Exit();
         }
     }
 

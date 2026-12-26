@@ -1887,6 +1887,36 @@ public sealed record BoxelSearchSnapshot
     public string? SavedSearchFileName { get; init; }
 
     public static BoxelSearchSnapshot Empty { get; } = new();
+
+    /// <summary>Returns each finished system once, followed by those only marked empty.</summary>
+    /// <param name="prefix">Skips names that do not start with this, which is much faster than reading them.</param>
+    internal IEnumerable<BoxelHandledSystem> GetHandledSystems(string prefix = "")
+    {
+        string[] finished = [.. Select(CompletedSystems).Distinct(StringComparer.Ordinal)];
+        IEnumerable<string> markedEmpty = Select(EmptySystems).Except(finished, StringComparer.Ordinal);
+        return Parse(finished, isMarkedEmpty: false).Concat(Parse(markedEmpty, isMarkedEmpty: true));
+
+        IEnumerable<string> Select(IEnumerable<string> systemNames) =>
+            systemNames.Where(name => name.StartsWith(prefix, StringComparison.Ordinal));
+
+        static IEnumerable<BoxelHandledSystem> Parse(IEnumerable<string> systemNames, bool isMarkedEmpty) =>
+            systemNames
+                .Select(name => BoxelAddress.TryParse(name, out BoxelAddress? boxel) ? boxel : null)
+                .OfType<BoxelAddress>()
+                .Select(boxel => new BoxelHandledSystem(boxel, isMarkedEmpty));
+    }
+}
+
+internal readonly record struct BoxelHandledSystem(BoxelAddress Boxel, bool IsMarkedEmpty)
+{
+    /// <summary>
+    /// A predicted boxel counts only its known systems, not gaps marked before the prediction. In
+    /// other boxels, an empty marker beyond the last expected system must not replace a missing one.
+    /// </summary>
+    internal bool CountsToward(BoxelTargetSnapshot? prediction, int expectedSystemCount)
+    {
+        return prediction?.Contains(Boxel.N2) ?? (!IsMarkedEmpty || Boxel.N2 < expectedSystemCount);
+    }
 }
 
 public sealed record BoxelDeferredRangeSnapshot

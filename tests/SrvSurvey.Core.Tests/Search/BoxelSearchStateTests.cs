@@ -1596,6 +1596,46 @@ public sealed class BoxelSearchStateTests
         Assert.Equal(0, state.GetProgress(sector.TopBoxel.Children[1]).ExpectedSystemCount);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(false)]
+    public void ScreensAndSavedSearchesCountSystemsLikeTheSurvey(bool? predictionComplete)
+    {
+        BoxelSearchState sector = CreateSectorState();
+        BoxelAddress top = sector.TopBoxel!;
+        BoxelAddress child = top.Children[0];
+        var state = new BoxelSearchState(
+            sector.CreateSnapshot() with
+            {
+                Current = child,
+                CompletedSystems = [top.Prefix + "2"],
+                EmptySystems = [top.Prefix + "1", top.Prefix + "2", top.Prefix + "7", child.Prefix + "9"],
+                ProgressByPrefix = new Dictionary<string, int> { [top.Prefix] = 3, [child.Prefix] = 1 },
+                Targets = predictionComplete is null
+                    ? []
+                    :
+                    [
+                        new BoxelTargetSnapshot
+                        {
+                            Prefix = top.Prefix,
+                            Complete = predictionComplete,
+                            Predicted = [2, 7, 8],
+                        },
+                    ],
+            }
+        );
+
+        BoxelSearchSnapshot saved = state.CreateSnapshot();
+        BoxelSearchSessionSearchSnapshot screen = BoxelSearchSessionSearchSnapshot.Empty with { Persistence = saved };
+
+        Assert.Equal(new BoxelProgress(3, 2, false, false), state.GetProgress(top));
+        Assert.Equal(new BoxelProgress(1, 0, false, false), state.GetProgress(child));
+        Assert.Equal(state.GetProgress(top), screen.GetProgress(top));
+        Assert.Equal(state.GetProgress(child), screen.GetProgress(child));
+        Assert.Equal(2, state.TotalCompletedSystemCount);
+        Assert.Equal((2, 4), SavedBoxelSearchStore.CalculateProgress(saved));
+    }
+
     [Fact]
     public void EmptyMarkersBeyondTheLastSystemDoNotCompleteABoxel()
     {
