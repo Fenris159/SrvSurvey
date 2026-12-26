@@ -91,23 +91,29 @@ public sealed class LocalizedViewNamesTests : IDisposable
         var view = new SettingsView();
         var settings = new SettingsWorkspaceViewModel();
 
-        foreach (SettingsSearchEntry entry in settings.SearchCatalog)
-        {
-            TextBlock? heading = view.FindControl<Control>(entry.HighlightControlName)!
-                .GetLogicalDescendants()
-                .OfType<TextBlock>()
-                .FirstOrDefault(text => text.Classes.Contains("card-title"));
-            if (heading?.Text is not { } shown)
+        // Start from the view, so that a card without a search entry fails too.
+        TextBlock[] headings = view.GetLogicalDescendants()
+            .OfType<TextBlock>()
+            .Where(text => text.Classes.Contains("card-title") && !string.IsNullOrEmpty(text.Text))
+            .ToArray();
+        Assert.True(headings.Length > 20);
+        Assert.All(
+            headings,
+            heading =>
             {
-                continue;
-            }
+                string card = heading
+                    .GetLogicalAncestors()
+                    .OfType<Control>()
+                    .Select(control => control.Name)
+                    .First(name => !string.IsNullOrEmpty(name))!;
+                settings.SearchQuery = LocalizationCatalog.Translate(heading.Text);
 
-            settings.SearchQuery = LocalizationCatalog.Translate(shown);
-            Assert.Contains(
-                settings.GroupedSearchResults.SelectMany(group => group.Results),
-                result => result.Title == entry.Title
-            );
-        }
+                Assert.Contains(
+                    settings.GroupedSearchResults.SelectMany(group => group.Results),
+                    result => result.HighlightControlName == card
+                );
+            }
+        );
     }
 
     public void Dispose()
@@ -128,6 +134,7 @@ public sealed class LocalizedViewNamesTests : IDisposable
             return window
                 .GetVisualDescendants()
                 .OfType<TextBlock>()
+                .Where(text => text.IsEffectivelyVisible)
                 .Select(text => text.Text ?? string.Empty)
                 .ToArray();
         }

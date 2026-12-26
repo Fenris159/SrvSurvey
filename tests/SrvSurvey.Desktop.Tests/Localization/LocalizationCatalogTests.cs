@@ -145,6 +145,32 @@ public sealed class LocalizationCatalogTests : IDisposable
         Assert.NotEqual(source, translated);
     }
 
+    /// <summary>The game writes a journal of events, which is not a magazine.</summary>
+    [Theory]
+    [InlineData("de", "Journale", "zeitschrift")]
+    [InlineData("es", "diarios", " revista")]
+    [InlineData("fr", "journaux", "les revues")]
+    [InlineData("pt-BR", "diários", "periódico")]
+    public void GameJournalsAreNotCalledMagazines(string language, string expected, string magazine)
+    {
+        LocalizationCatalog.Initialize(language);
+
+        string analyze = LocalizationCatalog.Translate(
+            "Analyze journals, review the candidate count, and confirm historical publication first."
+        );
+
+        Assert.Contains(expected, analyze, StringComparison.Ordinal);
+        using Stream stream = typeof(LocalizationCatalog).Assembly.GetManifestResourceStream(
+            "SrvSurvey.Desktop.Resources.avalonia-localization.json"
+        )!;
+        using var catalog = System.Text.Json.JsonDocument.Parse(stream);
+        Assert.DoesNotContain(
+            catalog.RootElement.GetProperty(language).EnumerateArray(),
+            entry =>
+                entry.GetProperty("translation").GetString()!.Contains(magazine, StringComparison.OrdinalIgnoreCase)
+        );
+    }
+
     [Fact]
     public void UnknownTextStillFallsBackWithoutGuessing()
     {

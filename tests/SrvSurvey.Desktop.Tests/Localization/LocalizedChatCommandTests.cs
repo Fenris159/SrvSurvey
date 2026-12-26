@@ -10,6 +10,7 @@ namespace SrvSurvey.Desktop.Tests.Localization;
 public sealed class LocalizedChatCommandTests
 {
     private const string PointTypes = "Point types for .add:";
+    private const string ShortGradeList = "l, m, h";
 
     private static readonly Regex Command = new(
         @"(?<![\w.*/])\.[a-z]+(?: (?:here|off|on|delete|move|rigs|splat|cancel|center|survey|complete|waypoint|next|prev"
@@ -21,6 +22,13 @@ public sealed class LocalizedChatCommandTests
     );
     private static readonly Regex Grades = new(
         "l, m, or h|low, medium, or high",
+        RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+        TimeSpan.FromSeconds(1)
+    );
+
+    /// <summary>Matches the list in any language, such as "l, m ou h", but not other letters.</summary>
+    private static readonly Regex ShortGrades = new(
+        @"(?<![A-Za-z])l[,、] ?m,? [^\s,]+ h(?![A-Za-z])",
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
         TimeSpan.FromSeconds(1)
     );
@@ -41,6 +49,7 @@ public sealed class LocalizedChatCommandTests
         Assert.True(commands.Length > 90);
         Assert.Contains(commands, entry => entry.Source.StartsWith("-<name> —", StringComparison.Ordinal));
         Assert.True(commands.Count(entry => Grades.IsMatch(entry.Source)) >= 6);
+        Assert.True(commands.Count(entry => ShortGrades.IsMatch(entry.Source)) >= 5);
         Assert.Empty(
             commands.SelectMany(entry =>
                 MissingWords(entry.Source, entry.Translation)
@@ -66,6 +75,9 @@ public sealed class LocalizedChatCommandTests
     [InlineData("-<name> — Remove.", "--<name> — Entfernen.", "-<>")]
     [InlineData("-<name> — Remove.", "-<Name> — Entfernen.", null)]
     [InlineData("Each may be low, medium, or high.", "Jeweils low, mittel oder high.", "medium")]
+    [InlineData("Use l, m, or h for low, medium, or high.", "Utilisez l, m ou h pour low, medium ou high.", null)]
+    [InlineData("Use l, m, or h for low, medium, or high.", "使用 l、m 或 h 表示 low、medium 或 high。", null)]
+    [InlineData("Use l, m, or h for low, medium, or high.", "Utilisez f, m ou e pour low, medium ou high.", "l, m, h")]
     public void ChangedCommandsAreReported(string source, string translation, string? missing)
     {
         string[] reported = MissingWords(source, translation).ToArray();
@@ -92,6 +104,10 @@ public sealed class LocalizedChatCommandTests
         {
             required = required.Concat(["low", "medium", "high"]);
         }
+        if (ShortGrades.IsMatch(source))
+        {
+            required = required.Append(ShortGradeList);
+        }
         return required.Distinct(StringComparer.Ordinal);
     }
 
@@ -105,10 +121,14 @@ public sealed class LocalizedChatCommandTests
         );
     }
 
-    /// <summary>Argument names such as &lt;bearing&gt; may be translated, and French puts special spaces around marks.</summary>
+    /// <summary>
+    /// Argument names such as &lt;bearing&gt; and the word before the last grade may be translated, and French puts
+    /// special spaces around marks.
+    /// </summary>
     private static string Normalize(string value)
     {
-        return Argument.Replace(value.Replace('\u00a0', ' ').Replace('\u202f', ' '), "<>");
+        string spaced = value.Replace('\u00a0', ' ').Replace('\u202f', ' ');
+        return ShortGrades.Replace(Argument.Replace(spaced, "<>"), ShortGradeList);
     }
 
     private static (string Source, string Translation)[] ReadCatalog(string language)

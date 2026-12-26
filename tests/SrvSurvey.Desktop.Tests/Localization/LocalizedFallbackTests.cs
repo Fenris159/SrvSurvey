@@ -192,20 +192,7 @@ public sealed class LocalizedFallbackTests : IDisposable
     [Fact]
     public void ShoppingListTranslatesCommoditiesAndKeepsStations()
     {
-        var quote = new ColonizationMarketQuote(
-            "Sol",
-            "Steel",
-            1,
-            "Coriolis",
-            3,
-            0,
-            0,
-            "steel",
-            60,
-            1,
-            DateTimeOffset.UnixEpoch,
-            "Spansh"
-        );
+        ColonizationMarketQuote quote = CreateQuote("Steel", "steel");
         var list = new ColonizationWishListViewModel();
         list.Apply(
             new ColonizationShoppingState
@@ -224,6 +211,41 @@ public sealed class LocalizedFallbackTests : IDisposable
         Assert.NotEqual("Steel", LocalizationCatalog.Translate("Steel"));
     }
 
+    [Fact]
+    public void ShoppingListSortsCommoditiesByTheirTranslatedNames()
+    {
+        LocalizationCatalog.Initialize("es");
+        ColonizationMarketQuote[] quotes =
+        [
+            CreateQuote("Abraham Lincoln", "aluminium"),
+            CreateQuote("Abraham Lincoln", "steel"),
+        ];
+        var removed = new List<string>();
+        var list = new ColonizationWishListViewModel(items => removed.AddRange(items.Select(item => item.Commodity)));
+        list.Apply(
+            new ColonizationShoppingState
+            {
+                IsWishListLocked = true,
+                Quotes = quotes,
+                WishListQuotes = quotes,
+                WishList =
+                [
+                    .. quotes.Select(quote => new ColonizationWishListItem(
+                        ColonizationShopping.MarketKey(quote),
+                        quote.Commodity,
+                        60
+                    )),
+                ],
+            },
+            [new("aluminium", "Aluminium", 100), new("steel", "Steel", 100)]
+        );
+
+        IReadOnlyList<ColonizationWishListNode> commodities = Assert.Single(list.Stations).Children;
+        Assert.Equal(["Acero: 60", "Aluminio: 60"], commodities.Select(commodity => commodity.Label));
+        commodities[0].RemoveCommand.Execute(null);
+        Assert.Equal(["steel"], removed);
+    }
+
     public void Dispose()
     {
         LocalizationCatalog.Initialize("en");
@@ -231,6 +253,24 @@ public sealed class LocalizedFallbackTests : IDisposable
         {
             Directory.Delete(directory, true);
         }
+    }
+
+    private static ColonizationMarketQuote CreateQuote(string station, string commodity)
+    {
+        return new ColonizationMarketQuote(
+            "Sol",
+            station,
+            1,
+            "Coriolis",
+            3,
+            0,
+            0,
+            commodity,
+            60,
+            1,
+            DateTimeOffset.UnixEpoch,
+            "Spansh"
+        );
     }
 
     private static void AssertTranslated(string source, string actual)

@@ -302,11 +302,39 @@ public sealed class SettingsWorkspaceViewModel : INotifyPropertyChanged
                 "private discoveries queue persistent docking exploration EDDN Inara EDAstro EDSM Raven"
             ),
             new(
+                "Spansh lookup",
+                PrivacyCategoryKey,
+                "SpanshLastUpdatedCheckBox",
+                "NetworkPrivacyCard",
+                "jump info galaxy map edsm timestamp last updated"
+            ),
+            new(
+                "Green Gas Giants",
+                PrivacyCategoryKey,
+                "UploadGreenGasGiantsCheckBox",
+                "NetworkPrivacyCard",
+                "ggg candidates scan upload"
+            ),
+            new(
+                "Human settlements",
+                PrivacyCategoryKey,
+                "UploadHumanSettlementsCheckBox",
+                "NetworkPrivacyCard",
+                "canonn settlement geometry landing pad heading upload"
+            ),
+            new(
                 "EDDN sharing",
                 PrivacyCategoryKey,
                 "ConfigureEddnSharingButton",
                 "EddnCard",
                 "network publication journal upload privacy consent"
+            ),
+            new(
+                "EDAstro",
+                PrivacyCategoryKey,
+                "ConfigureEdAstroSharingButton",
+                "EdAstroCard",
+                "fleet carrier exploration journal upload sharing privacy consent"
             ),
             new(
                 "Inara API key",

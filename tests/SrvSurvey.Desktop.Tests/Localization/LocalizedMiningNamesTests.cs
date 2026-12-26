@@ -109,6 +109,49 @@ public sealed class LocalizedMiningNamesTests : IDisposable
         Assert.Equal([expected], chips.Selected);
     }
 
+    [Theory]
+    [InlineData("PLA", "Platinum")]
+    [InlineData("gld", "Gold")]
+    public void SingleMineralPickersAcceptCodesWhileShowingFullNames(string query, string expected)
+    {
+        LocalizationCatalog.Initialize("es");
+        var chips = new MiningChipBoxViewModel(
+            "Ring mineral",
+            ["Any", "Gold", "Silver", "Platinum"],
+            "Platinum",
+            options: new(MaximumSelections: 1, ShowFullNames: true)
+        )
+        {
+            Query = query,
+        };
+
+        chips.AddQuery();
+
+        Assert.Equal([expected], chips.Selected);
+        Assert.Equal(expected, Assert.Single(chips.Tags).Label);
+    }
+
+    [Theory]
+    [InlineData("Station types")]
+    [InlineData("Commodity category")]
+    public void PickersWithoutCommoditiesHaveNoCodes(string title)
+    {
+        var chips = new MiningChipBoxViewModel(
+            title,
+            ["Coriolis", "Orbis"],
+            "",
+            options: new(ShowFullNames: true, AllowEmpty: true)
+        )
+        {
+            Query = "ORB",
+        };
+        Assert.Equal(["Orbis"], chips.Suggestions);
+
+        chips.Query = "CRL";
+        Assert.Empty(chips.Suggestions);
+        Assert.Equal("Coriolis", chips.ChipLabel("Coriolis"));
+    }
+
     [Fact]
     public void MineralPickerDoesNotGuessBetweenChoicesWithTheSameShortLabel()
     {

@@ -1038,7 +1038,7 @@
     },
     {
       "source": "A balance could not be derived from available journals. The saved estimate is shown.",
-      "translation": "Eine Bilanz konnte aus den verfügbaren Zeitschriften nicht abgeleitet werden. Der gespeicherte Kostenvoranschlag wird angezeigt."
+      "translation": "Eine Bilanz konnte aus den verfügbaren Journalen nicht abgeleitet werden. Der gespeicherte Kostenvoranschlag wird angezeigt."
     },
     {
       "source": "A binding is reported as unavailable when the current operating system cannot provide the required global input capability.",
@@ -2554,15 +2554,15 @@
     },
     {
       "source": "Analyze journals",
-      "translation": "Analysieren Sie Zeitschriften"
+      "translation": "Analysieren Sie Journale"
     },
     {
       "source": "Analyze journals to find historical Green Gas Giant candidates. Analysis never publishes them.",
-      "translation": "Analysieren Sie Fachzeitschriften, um historische Kandidaten für den Green Gas Giant zu finden. Analysis veröffentlicht sie niemals."
+      "translation": "Analysieren Sie Journale, um historische Kandidaten für grüne Gasriesen zu finden. Die Analyse veröffentlicht sie niemals."
     },
     {
       "source": "Analyze journals, review the candidate count, and confirm historical publication first.",
-      "translation": "Analysieren Sie Zeitschriften, überprüfen Sie die Anzahl der Kandidaten und bestätigen Sie zunächst die historische Veröffentlichung."
+      "translation": "Analysieren Sie Journale, überprüfen Sie die Anzahl der Kandidaten und bestätigen Sie zunächst die historische Veröffentlichung."
     },
     {
       "source": "Analyze system files",
@@ -7801,6 +7801,10 @@
       "translation": "Konfigurieren Sie Ihre Firegroup-Referenz"
     },
     {
+      "source": "ConfigureEdAstroSharingButton",
+      "translation": "ConfigureEdAstroSharingButton"
+    },
+    {
       "source": "ConfigureEddnSharingButton",
       "translation": "Konfigurieren SieEddnSharingButton"
     },
@@ -8010,7 +8014,7 @@
     },
     {
       "source": "Connect a commander before importing journals.",
-      "translation": "Schließen Sie einen Commander an, bevor Sie Zeitschriften importieren."
+      "translation": "Schließen Sie einen Commander an, bevor Sie Journale importieren."
     },
     {
       "source": "Connect a commander before importing reports.",
@@ -8918,7 +8922,7 @@
     },
     {
       "source": "Current system is not available from the journal yet.",
-      "translation": "Das aktuelle System ist in der Zeitschrift noch nicht verfügbar."
+      "translation": "Das aktuelle System ist im Journal noch nicht verfügbar."
     },
     {
       "source": "Current system is outside the limit",
@@ -9866,7 +9870,7 @@
     },
     {
       "source": "Diagnostics can analyze older journals by Commander and date without changing profile data.",
-      "translation": "Diagnostics kann ältere Zeitschriften nach Commander und Datum analysieren, ohne die Profildaten zu ändern."
+      "translation": "Diagnostics kann ältere Journale nach Commander und Datum analysieren, ohne die Profildaten zu ändern."
     },
     {
       "source": "Diagnostics can refresh the catalogs manually and reports when a restart is required.",
@@ -10066,7 +10070,7 @@
     },
     {
       "source": "Discoveries recorded for this system across its journal history. Tags do not add to the credit estimate.",
-      "translation": "Entdeckungen, die für dieses System im Laufe seiner Zeitschriftengeschichte aufgezeichnet wurden. Tags werden nicht zur Bonitätsschätzung hinzugefügt."
+      "translation": "Entdeckungen, die für dieses System in seinem Journalverlauf aufgezeichnet wurden. Tags werden nicht zur Bonitätsschätzung hinzugefügt."
     },
     {
       "source": "Discovering journal: {0}",
@@ -10518,7 +10522,7 @@
     },
     {
       "source": "EDAstro catalogue and journal sharing",
-      "translation": "EDAstro-Katalog und Zeitschriftenfreigabe"
+      "translation": "EDAstro-Katalog und Journalfreigabe"
     },
     {
       "source": "EDAstro exploration POIs",
@@ -10799,6 +10803,10 @@
     {
       "source": "Economy",
       "translation": "Wirtschaft"
+    },
+    {
+      "source": "EdAstroCard",
+      "translation": "EdAstroCard"
     },
     {
       "source": "EdAstroUploadEnabled",
@@ -11886,7 +11894,7 @@
     },
     {
       "source": "Exploration sale receipt. Body totals cover identified sold systems; travel covers the available journals since the previous sale.",
-      "translation": "Quittung für den Explorationsverkauf. Die Gesamtsummen umfassen identifizierte verkaufte Systeme; Der Reisepreis umfasst die verfügbaren Zeitschriften seit dem letzten Verkauf."
+      "translation": "Quittung für den Explorationsverkauf. Die Gesamtsummen umfassen identifizierte verkaufte Systeme; Der Reisepreis umfasst die verfügbaren Journale seit dem letzten Verkauf."
     },
     {
       "source": "Exploration screenshots",
@@ -13186,7 +13194,7 @@
     },
     {
       "source": "Found {0} historical Green Gas Giant candidate(s). Publishing sends only the original matching Scan event, commander name, tag, and journal StarPos.",
-      "translation": "Gefunden {0} historische(n) Green Gas Giant(s)-Kandidaten. Beim Veröffentlichen werden nur die ursprünglichen übereinstimmenden Scan-Ereignisse, Kommandantennamen, Tags und Journal-StarPos gesendet."
+      "translation": "Gefunden {0} historische(n) Kandidaten für grüne Gasriesen. Beim Veröffentlichen werden nur die ursprünglichen übereinstimmenden Scan-Ereignisse, Kommandantennamen, Tags und Journal-StarPos gesendet."
     },
     {
       "source": "Found {0} legacy profile source(s). Import creates checksum-verified backups, preserves current-only files, records collisions, and activates the merged copy transactionally.",
@@ -13382,7 +13390,7 @@
     },
     {
       "source": "Frontier journal · {0}",
-      "translation": "Frontier Zeitschrift · {0}"
+      "translation": "Frontier-Journal · {0}"
     },
     {
       "source": "Frontier linking provides Commander, ship, market, and Fleet Carrier information for the active profile.",
@@ -15142,15 +15150,15 @@
     },
     {
       "source": "Historical journal analysis was cancelled; no profile data changed.",
-      "translation": "Die Analyse historischer Zeitschriften wurde abgebrochen; Es wurden keine Profildaten geändert."
+      "translation": "Die Analyse historischer Journale wurde abgebrochen; Es wurden keine Profildaten geändert."
     },
     {
       "source": "Historical journal processor",
-      "translation": "Prozessor für historische Zeitschriften"
+      "translation": "Prozessor für historische Journale"
     },
     {
       "source": "Historical journals could not be analyzed: {0}",
-      "translation": "Historische Zeitschriften konnten nicht analysiert werden: {0}"
+      "translation": "Historische Journale konnten nicht analysiert werden: {0}"
     },
     {
       "source": "Historical reconstruction",
@@ -15718,7 +15726,7 @@
     },
     {
       "source": "Import earlier journals…",
-      "translation": "Frühere Zeitschriften importieren…"
+      "translation": "Frühere Journale importieren…"
     },
     {
       "source": "Import folder",
@@ -15986,7 +15994,7 @@
     },
     {
       "source": "Include journals from",
-      "translation": "Fügen Sie Zeitschriften von hinzu"
+      "translation": "Journale einschließen von"
     },
     {
       "source": "Include outdated local markets",
@@ -16334,7 +16342,7 @@
     },
     {
       "source": "Journal coverage",
-      "translation": "Zeitschriftenberichterstattung"
+      "translation": "Journalabdeckung"
     },
     {
       "source": "Journal data enriched {0} Raven site entr{1} locally.",
@@ -16342,7 +16350,7 @@
     },
     {
       "source": "Journal events",
-      "translation": "Zeitschriftenveranstaltungen"
+      "translation": "Journalereignisse"
     },
     {
       "source": "Journal folder changed",
@@ -16370,7 +16378,7 @@
     },
     {
       "source": "Journal history",
-      "translation": "Zeitschriftengeschichte"
+      "translation": "Journalverlauf"
     },
     {
       "source": "Journal history could not be loaded.",
@@ -16386,7 +16394,7 @@
     },
     {
       "source": "Journal inspector",
-      "translation": "Zeitschrifteninspektor"
+      "translation": "Journalinspektor"
     },
     {
       "source": "Journal monitor shutdown failed: {0}",
@@ -16426,11 +16434,11 @@
     },
     {
       "source": "Journal source",
-      "translation": "Zeitschriftenquelle"
+      "translation": "Journalquelle"
     },
     {
       "source": "Journal source and inspector",
-      "translation": "Zeitschriftenquelle und Inspektor"
+      "translation": "Journalquelle und Inspektor"
     },
     {
       "source": "Journal source and parsed state",
@@ -17874,7 +17882,7 @@
     },
     {
       "source": "Local discoveries / import journals",
-      "translation": "Lokale Entdeckungen / Importzeitschriften"
+      "translation": "Lokale Entdeckungen / Journale importieren"
     },
     {
       "source": "Local flora reference image",
@@ -17886,7 +17894,7 @@
     },
     {
       "source": "Local journal · {0}",
-      "translation": "Lokale Zeitschrift · {0}"
+      "translation": "Lokales Journal · {0}"
     },
     {
       "source": "Local market check failed. Commodity selections were kept; try again.",
@@ -19949,6 +19957,10 @@
       "translation": "NetzwerkPrivatsphäre"
     },
     {
+      "source": "NetworkPrivacyCard",
+      "translation": "NetworkPrivacyCard"
+    },
+    {
       "source": "Neutron Plotter",
       "translation": "Neutronenplotter"
     },
@@ -20742,7 +20754,7 @@
     },
     {
       "source": "No notable discoveries recorded in available journals.",
-      "translation": "In den verfügbaren Zeitschriften sind keine nennenswerten Entdeckungen verzeichnet."
+      "translation": "In den verfügbaren Journalen sind keine nennenswerten Entdeckungen verzeichnet."
     },
     {
       "source": "No notes",
@@ -21714,7 +21726,7 @@
     },
     {
       "source": "Open Settings > Privacy & sharing > Configure EDAstro Sharing to review and enable optional journal contributions.",
-      "translation": "Öffnen Sie Einstellungen > Datenschutz und Freigabe > EDAstro-Freigabe konfigurieren, um optionale Zeitschriftenbeiträge zu überprüfen und zu aktivieren."
+      "translation": "Öffnen Sie Einstellungen > Datenschutz und Freigabe > EDAstro-Freigabe konfigurieren, um optionale Journalbeiträge zu überprüfen und zu aktivieren."
     },
     {
       "source": "Open Settings > Privacy & sharing, confirm that the active Commander shown in the EDSM card matches the Commander registered with EDSM, enter its personal API key, then select Save and enable.",
@@ -22742,7 +22754,7 @@
     },
     {
       "source": "Overview and journals",
-      "translation": "Übersicht und Zeitschriften"
+      "translation": "Übersicht und Journale"
     },
     {
       "source": "Overview is the quickest health check for the active journal session.",
@@ -23130,11 +23142,11 @@
     },
     {
       "source": "Personal progress not supplied by Frontier or local journals",
-      "translation": "Persönlicher Fortschritt wird nicht von Frontier oder lokalen Zeitschriften bereitgestellt"
+      "translation": "Persönlicher Fortschritt wird nicht von Frontier oder lokalen Journalen bereitgestellt"
     },
     {
       "source": "Personal progress restored from local journals · recorded {0}",
-      "translation": "Persönlicher Fortschritt aus lokalen Zeitschriften wiederhergestellt · aufgezeichnet {0}"
+      "translation": "Persönlicher Fortschritt aus lokalen Journalen wiederhergestellt · aufgezeichnet {0}"
     },
     {
       "source": "Personal, squadron, and linked carriers",
@@ -24462,7 +24474,7 @@
     },
     {
       "source": "Published {0} historical Green Gas Giant candidate(s).{1}{2}",
-      "translation": "Veröffentlichte {0} historische(n) Kandidaten für den Green Gas Giant.{1}{2}"
+      "translation": "Veröffentlichte {0} historische(n) Kandidaten für grüne Gasriesen.{1}{2}"
     },
     {
       "source": "Published {0} ship cargo entries to Raven Colonial.",
@@ -25726,7 +25738,7 @@
     },
     {
       "source": "Reading selected journals…",
-      "translation": "Ausgewählte Zeitschriften lesen…"
+      "translation": "Ausgewählte Journale lesen…"
     },
     {
       "source": "Reading system file {0} of {1}: {2}",
@@ -25758,7 +25770,7 @@
     },
     {
       "source": "Ready to read journals for {0}.",
-      "translation": "Bereit zum Lesen von Zeitschriften für {0}."
+      "translation": "Bereit zum Lesen von Journalen für {0}."
     },
     {
       "source": "Ready to read the newest Journal.*.log file.",
@@ -25806,7 +25818,7 @@
     },
     {
       "source": "Recent active journals are excluded from destructive historical reconstruction paths.",
-      "translation": "Kürzlich aktive Zeitschriften sind von destruktiven historischen Rekonstruktionspfaden ausgeschlossen."
+      "translation": "Kürzlich aktive Journale sind von destruktiven historischen Rekonstruktionspfaden ausgeschlossen."
     },
     {
       "source": "Recent events",
@@ -26062,7 +26074,7 @@
     },
     {
       "source": "Refinery bins are not reported by the journal. Enter pending contents manually; reports keep these estimates separate from refined tonnage.",
-      "translation": "Raffineriebehälter werden von der Zeitschrift nicht gemeldet. Ausstehende Inhalte manuell eingeben; Berichte halten diese Schätzungen getrennt von der raffinierten Tonnage."
+      "translation": "Raffineriebehälter werden vom Journal nicht gemeldet. Ausstehende Inhalte manuell eingeben; Berichte halten diese Schätzungen getrennt von der raffinierten Tonnage."
     },
     {
       "source": "Refinery contents (manual)",
@@ -28686,7 +28698,7 @@
     },
     {
       "source": "Scan old journals",
-      "translation": "Scannen Sie alte Zeitschriften"
+      "translation": "Scannen Sie alte Journale"
     },
     {
       "source": "Scan the first specimen with the Genetic Sampler.",
@@ -28754,7 +28766,7 @@
     },
     {
       "source": "Scanning historical journals without changing profile data...",
-      "translation": "Historische Zeitschriften scannen, ohne Profildaten zu ändern..."
+      "translation": "Historische Journale scannen, ohne Profildaten zu ändern..."
     },
     {
       "source": "Scanning journal {0} of {1}: {2}",
@@ -31103,6 +31115,10 @@
     {
       "source": "Spansh: {0}",
       "translation": "Spansh: {0}"
+    },
+    {
+      "source": "SpanshLastUpdatedCheckBox",
+      "translation": "SpanshLastUpdatedCheckBox"
     },
     {
       "source": "Speak announcements using a local voice",
@@ -34706,7 +34722,7 @@
     },
     {
       "source": "The imported commander preference '{0}' was not applied because {1}. Automatic newest-journal selection remains active.",
-      "translation": "Die importierte Kommandanteneinstellung „{0}“ wurde nicht angewendet, weil {1}. Die automatische Auswahl der neuesten Zeitschrift bleibt aktiv."
+      "translation": "Die importierte Kommandanteneinstellung „{0}“ wurde nicht angewendet, weil {1}. Die automatische Auswahl des neuesten Journals bleibt aktiv."
     },
     {
       "source": "The imported known-system address catalog was incompatible and ignored safely; see logs.",
@@ -37721,8 +37737,16 @@
       "translation": "Laden Sie GreenGasGiantCandidates hoch"
     },
     {
+      "source": "UploadGreenGasGiantsCheckBox",
+      "translation": "UploadGreenGasGiantsCheckBox"
+    },
+    {
       "source": "UploadHumanSettlementGeometry",
       "translation": "HochladenHumanSettlementGeometry"
+    },
+    {
+      "source": "UploadHumanSettlementsCheckBox",
+      "translation": "UploadHumanSettlementsCheckBox"
     },
     {
       "source": "Uploaded a {0} Green Gas Giant candidate.",
@@ -40257,6 +40281,10 @@
       "translation": "canonn externe bekannte Signale Pips früherer Scans"
     },
     {
+      "source": "canonn settlement geometry landing pad heading upload",
+      "translation": "Canonn Siedlung Geometrie Landeplatz Kurs Upload"
+    },
+    {
       "source": "canvas",
       "translation": "Leinwand"
     },
@@ -41049,6 +41077,10 @@
       "translation": "fit"
     },
     {
+      "source": "fleet carrier exploration journal upload sharing privacy consent",
+      "translation": "Flottenträger Erkundung Journal Upload Freigabe Datenschutz Zustimmung"
+    },
+    {
       "source": "fleet-carrier",
       "translation": "Flottenträger"
     },
@@ -41199,6 +41231,10 @@
     {
       "source": "getting-started",
       "translation": "Erste Schritte"
+    },
+    {
+      "source": "ggg candidates scan upload",
+      "translation": "GGG Kandidaten Scan Upload"
     },
     {
       "source": "glide",
@@ -41522,7 +41558,7 @@
     },
     {
       "source": "journals",
-      "translation": "Zeitschriften"
+      "translation": "Journale"
     },
     {
       "source": "journey",
@@ -41539,6 +41575,10 @@
     {
       "source": "json",
       "translation": "json"
+    },
+    {
+      "source": "jump info galaxy map edsm timestamp last updated",
+      "translation": "Sprunginfo Galaxiekarte EDSM Zeitstempel zuletzt aktualisiert"
     },
     {
       "source": "jump-info",
@@ -42194,7 +42234,7 @@
     },
     {
       "source": "overview-journals",
-      "translation": "Übersichtszeitschriften"
+      "translation": "overview-journals"
     },
     {
       "source": "paintjob",
@@ -44806,7 +44846,7 @@
     },
     {
       "source": "{0}: {1} to next rank. Last reported by local journals.",
-      "translation": "{0}: {1} zum nächsten Rang. Zuletzt von lokalen Fachzeitschriften berichtet."
+      "translation": "{0}: {1} zum nächsten Rang. Zuletzt von lokalen Journalen berichtet."
     },
     {
       "source": "{0}: {1} units for {2}: {3} (unconfirmed).",
@@ -46100,7 +46140,7 @@
     },
     {
       "source": "A balance could not be derived from available journals. The saved estimate is shown.",
-      "translation": "No se pudo derivar un saldo de las revistas disponibles. Se muestra la estimación guardada."
+      "translation": "No se pudo derivar un saldo de los diarios disponibles. Se muestra la estimación guardada."
     },
     {
       "source": "A binding is reported as unavailable when the current operating system cannot provide the required global input capability.",
@@ -46232,7 +46272,7 @@
     },
     {
       "source": "A first-discovery flag means the body was not previously discovered according to the journal data.",
-      "translation": "Una señal de primer descubrimiento significa que el cuerpo no fue descubierto previamente según los datos de la revista."
+      "translation": "Una señal de primer descubrimiento significa que el cuerpo no fue descubierto previamente según los datos del diario."
     },
     {
       "source": "A gold target circle means the Commander is outside the objective radius; the accent color means the Commander is inside it.",
@@ -46976,7 +47016,7 @@
     },
     {
       "source": "Activities → Mining combines ship mining tools with the existing cargo and journal feed.",
-      "translation": "Actividades → Minería combina herramientas de minería de naves con la carga existente y la alimentación de revistas."
+      "translation": "Actividades → Minería combina herramientas de minería de naves con la carga existente y los datos del diario."
     },
     {
       "source": "Activity",
@@ -47612,19 +47652,19 @@
     },
     {
       "source": "Analyze historical journals and system files without changing saved profile data. Choose a commander and the earliest date to include.",
-      "translation": "Analice revistas históricas y archivos del sistema sin cambiar los datos de perfil guardados. Elija un comandante y la fecha más temprana para incluir."
+      "translation": "Analice diarios históricos y archivos del sistema sin cambiar los datos de perfil guardados. Elija un comandante y la fecha más temprana para incluir."
     },
     {
       "source": "Analyze journals",
-      "translation": "Analizar revistas"
+      "translation": "Analizar diarios"
     },
     {
       "source": "Analyze journals to find historical Green Gas Giant candidates. Analysis never publishes them.",
-      "translation": "Analice revistas para encontrar candidatos históricos a Gigantes del Gas Verde. El análisis nunca los publica."
+      "translation": "Analice diarios para encontrar candidatos históricos a gigantes gaseosos verdes. El análisis nunca los publica."
     },
     {
       "source": "Analyze journals, review the candidate count, and confirm historical publication first.",
-      "translation": "Analice las revistas, revise el recuento de candidatos y confirme primero la publicación histórica."
+      "translation": "Analice los diarios, revise el recuento de candidatos y confirme primero la publicación histórica."
     },
     {
       "source": "Analyze system files",
@@ -49652,7 +49692,7 @@
     },
     {
       "source": "Body totals from identified sold systems in the available journals.",
-      "translation": "Totales corporales de sistemas vendidos identificados en las revistas disponibles."
+      "translation": "Totales corporales de sistemas vendidos identificados en los diarios disponibles."
     },
     {
       "source": "Body totals unavailable",
@@ -50940,7 +50980,7 @@
     },
     {
       "source": "Cataloging journal {0} of {1}: {2}",
-      "translation": "Revista de catalogación {0} de {1}: {2}"
+      "translation": "Catalogando el diario {0} de {1}: {2}"
     },
     {
       "source": "Catalogs updated this session:",
@@ -52380,7 +52420,7 @@
     },
     {
       "source": "Commander identity, journal health, and companion status.",
-      "translation": "Identidad del comandante, estado de la revista y estado del compañero."
+      "translation": "Identidad del comandante, estado del diario y estado del compañero."
     },
     {
       "source": "Commander journeys",
@@ -52863,6 +52903,10 @@
       "translation": "Configura la referencia de tu grupo de fuego"
     },
     {
+      "source": "ConfigureEdAstroSharingButton",
+      "translation": "ConfigureEdAstroSharingButton"
+    },
+    {
       "source": "ConfigureEddnSharingButton",
       "translation": "Configurar el botón EddnSharing"
     },
@@ -52948,7 +52992,7 @@
     },
     {
       "source": "Confirm publication of the listed historical Green Gas Giant candidates",
-      "translation": "Confirmar la publicación de los candidatos históricos enumerados a Gigante del Gas Verde"
+      "translation": "Confirmar la publicación de los candidatos históricos enumerados a gigante gaseoso verde"
     },
     {
       "source": "Confirm publish",
@@ -53072,7 +53116,7 @@
     },
     {
       "source": "Connect a commander before importing journals.",
-      "translation": "Conecte un comandante antes de importar revistas."
+      "translation": "Conecte un comandante antes de importar diarios."
     },
     {
       "source": "Connect a commander before importing reports.",
@@ -53980,7 +54024,7 @@
     },
     {
       "source": "Current system is not available from the journal yet.",
-      "translation": "El sistema actual aún no está disponible en la revista."
+      "translation": "El sistema actual aún no está disponible en el diario."
     },
     {
       "source": "Current system is outside the limit",
@@ -54928,7 +54972,7 @@
     },
     {
       "source": "Diagnostics can analyze older journals by Commander and date without changing profile data.",
-      "translation": "Los diagnósticos pueden analizar revistas más antiguas por Commander y fecha sin cambiar los datos del perfil."
+      "translation": "Los diagnósticos pueden analizar diarios más antiguos por Commander y fecha sin cambiar los datos del perfil."
     },
     {
       "source": "Diagnostics can refresh the catalogs manually and reports when a restart is required.",
@@ -55128,7 +55172,7 @@
     },
     {
       "source": "Discoveries recorded for this system across its journal history. Tags do not add to the credit estimate.",
-      "translation": "Descubrimientos registrados para este sistema a lo largo de la historia de su revista. Las etiquetas no se suman a la estimación de crédito."
+      "translation": "Descubrimientos registrados para este sistema a lo largo de la historia de su diario. Las etiquetas no se suman a la estimación de crédito."
     },
     {
       "source": "Discovering journal: {0}",
@@ -55440,7 +55484,7 @@
     },
     {
       "source": "Downloading EDAstro exploration points of interest and contributing journal events are separate options.",
-      "translation": "Descargar los puntos de interés de exploración de EDAstro y contribuir con eventos de revistas son opciones independientes."
+      "translation": "Descargar los puntos de interés de exploración de EDAstro y contribuir con eventos de diarios son opciones independientes."
     },
     {
       "source": "Downloading a Google Drive backup for comparison...",
@@ -55580,7 +55624,7 @@
     },
     {
       "source": "EDAstro catalogue and journal sharing",
-      "translation": "Catálogo EDAstro y uso compartido de revistas"
+      "translation": "Catálogo EDAstro y uso compartido de diarios"
     },
     {
       "source": "EDAstro exploration POIs",
@@ -55624,7 +55668,7 @@
     },
     {
       "source": "EDDN publication, Inara publication, direct EDSM synchronization, human-settlement geometry, Green Gas Giant candidates, Raven cargo, Fleet Carrier data, system updates, and quest publication each require the corresponding setting, credential, or explicit confirmation.",
-      "translation": "La publicación EDDN, la publicación Inara, la sincronización directa EDSM, la geometría de los asentamientos humanos, los candidatos a Gigante Gas Verde, la carga de Raven, los datos de Fleet Carrier, las actualizaciones del sistema y la publicación de misiones requieren la configuración, credencial o confirmación explícita correspondiente."
+      "translation": "La publicación EDDN, la publicación Inara, la sincronización directa EDSM, la geometría de los asentamientos humanos, los candidatos a gigante gaseoso verde, la carga de Raven, los datos de Fleet Carrier, las actualizaciones del sistema y la publicación de misiones requieren la configuración, credencial o confirmación explícita correspondiente."
     },
     {
       "source": "EDDN requires no account, personal API key, OAuth flow, access token, or Authorization header.",
@@ -55668,7 +55712,7 @@
     },
     {
       "source": "EDSM accepted {0} journal event(s).",
-      "translation": "EDSM evento(s) de revista {0} aceptados."
+      "translation": "EDSM aceptó {0} evento(s) del diario."
     },
     {
       "source": "EDSM and Spansh body lookups wait for an active Elite session and a confirmed visit to the current system. If newly discovered body data is not indexed yet, SrvSurvey allows up to three retries after the initial lookup and remembers the current-visit budget across application restarts.",
@@ -55861,6 +55905,10 @@
     {
       "source": "Economy",
       "translation": "Economía"
+    },
+    {
+      "source": "EdAstroCard",
+      "translation": "EdAstroCard"
     },
     {
       "source": "EdAstroUploadEnabled",
@@ -56072,7 +56120,7 @@
     },
     {
       "source": "Elite journal source",
-      "translation": "Fuente de la revista Elite"
+      "translation": "Fuente del diario Elite"
     },
     {
       "source": "Elite must remain visible and foreground while first-footfall notification detection is active.",
@@ -58236,7 +58284,7 @@
     },
     {
       "source": "Found {0} Green Gas Giant candidate(s); no candidate was published.",
-      "translation": "Se encontraron {0} candidatos a Gigante del Gas Verde; no se publicó ningún candidato."
+      "translation": "Se encontraron {0} candidatos a gigante gaseoso verde; no se publicó ningún candidato."
     },
     {
       "source": "Found {0} commander profile(s). {1}",
@@ -58248,7 +58296,7 @@
     },
     {
       "source": "Found {0} historical Green Gas Giant candidate(s). Publishing sends only the original matching Scan event, commander name, tag, and journal StarPos.",
-      "translation": "Se encontraron {0} candidatos históricos a Gigante del Gas Verde. La publicación envía solo el evento de escaneo, el nombre del comandante, la etiqueta y el diario StarPos originales coincidentes."
+      "translation": "Se encontraron {0} candidatos históricos a gigante gaseoso verde. La publicación envía solo el evento de escaneo, el nombre del comandante, la etiqueta y el diario StarPos originales coincidentes."
     },
     {
       "source": "Found {0} legacy profile source(s). Import creates checksum-verified backups, preserves current-only files, records collisions, and activates the merged copy transactionally.",
@@ -59296,7 +59344,7 @@
     },
     {
       "source": "Green Gas Giants",
-      "translation": "Gigantes del gas verde"
+      "translation": "Gigantes gaseosos verdes"
     },
     {
       "source": "Green gas giant",
@@ -59988,7 +60036,7 @@
     },
     {
       "source": "Hide PlotPulse (journal activity and SCO status) →→→",
-      "translation": "Ocultar PlotPulse (actividad de la revista y estado de SCO) →→→"
+      "translation": "Ocultar PlotPulse (actividad del diario y estado de SCO) →→→"
     },
     {
       "source": "Hide body materials",
@@ -60204,7 +60252,7 @@
     },
     {
       "source": "Historical journal analysis was cancelled; no profile data changed.",
-      "translation": "Se canceló el análisis de la revista histórica; No se cambiaron datos de perfil."
+      "translation": "Se canceló el análisis del diario histórico; No se cambiaron datos de perfil."
     },
     {
       "source": "Historical journal processor",
@@ -60212,7 +60260,7 @@
     },
     {
       "source": "Historical journals could not be analyzed: {0}",
-      "translation": "No se pudieron analizar las revistas históricas: {0}"
+      "translation": "No se pudieron analizar los diarios históricos: {0}"
     },
     {
       "source": "Historical reconstruction",
@@ -60780,7 +60828,7 @@
     },
     {
       "source": "Import earlier journals…",
-      "translation": "Importar revistas anteriores..."
+      "translation": "Importar diarios anteriores..."
     },
     {
       "source": "Import folder",
@@ -61048,7 +61096,7 @@
     },
     {
       "source": "Include journals from",
-      "translation": "Incluye revistas de"
+      "translation": "Incluye diarios de"
     },
     {
       "source": "Include outdated local markets",
@@ -61396,7 +61444,7 @@
     },
     {
       "source": "Journal coverage",
-      "translation": "Cobertura de revista"
+      "translation": "Cobertura de diario"
     },
     {
       "source": "Journal data enriched {0} Raven site entr{1} locally.",
@@ -61404,7 +61452,7 @@
     },
     {
       "source": "Journal events",
-      "translation": "Eventos de la revista"
+      "translation": "Eventos del diario"
     },
     {
       "source": "Journal folder changed",
@@ -61432,15 +61480,15 @@
     },
     {
       "source": "Journal history",
-      "translation": "Historia de la revista"
+      "translation": "Historia del diario"
     },
     {
       "source": "Journal history could not be loaded.",
-      "translation": "No se pudo cargar el historial de la revista."
+      "translation": "No se pudo cargar el historial del diario."
     },
     {
       "source": "Journal history has not been loaded.",
-      "translation": "El historial de la revista no se ha cargado."
+      "translation": "El historial del diario no se ha cargado."
     },
     {
       "source": "Journal import failed: {0}",
@@ -61448,7 +61496,7 @@
     },
     {
       "source": "Journal inspector",
-      "translation": "Inspector de revista"
+      "translation": "Inspector de diario"
     },
     {
       "source": "Journal monitor shutdown failed: {0}",
@@ -61488,19 +61536,19 @@
     },
     {
       "source": "Journal source",
-      "translation": "Fuente de la revista"
+      "translation": "Fuente del diario"
     },
     {
       "source": "Journal source and inspector",
-      "translation": "Fuente e inspector de la revista."
+      "translation": "Fuente e inspector del diario."
     },
     {
       "source": "Journal source and parsed state",
-      "translation": "Fuente de la revista y estado analizado"
+      "translation": "Fuente del diario y estado analizado"
     },
     {
       "source": "Journal status",
-      "translation": "Estado de la revista"
+      "translation": "Estado del diario"
     },
     {
       "source": "Journal touchdowns",
@@ -61520,7 +61568,7 @@
     },
     {
       "source": "JournalSourceCard",
-      "translation": "RevistaFuenteCard"
+      "translation": "JournalSourceCard"
     },
     {
       "source": "JournalUploadEnabled",
@@ -62936,7 +62984,7 @@
     },
     {
       "source": "Local discoveries / import journals",
-      "translation": "Descubrimientos locales / revistas de importación"
+      "translation": "Descubrimientos locales / importar diarios"
     },
     {
       "source": "Local flora reference image",
@@ -62948,7 +62996,7 @@
     },
     {
       "source": "Local journal · {0}",
-      "translation": "Revista local · {0}"
+      "translation": "Diario local · {0}"
     },
     {
       "source": "Local market check failed. Commodity selections were kept; try again.",
@@ -63840,7 +63888,7 @@
     },
     {
       "source": "Merging Commander Codex first discoveries from journal history...",
-      "translation": "Fusionando los primeros descubrimientos del Commander Codex de la historia de la revista..."
+      "translation": "Fusionando los primeros descubrimientos del Commander Codex de la historia del diario..."
     },
     {
       "source": "Message",
@@ -65011,6 +65059,10 @@
       "translation": "RedPrivacidad"
     },
     {
+      "source": "NetworkPrivacyCard",
+      "translation": "NetworkPrivacyCard"
+    },
+    {
       "source": "Neutron Plotter",
       "translation": "Trazador de neutrones"
     },
@@ -65672,11 +65724,11 @@
     },
     {
       "source": "No journal events are available. Check the journal folder in Source, then refresh this archive.",
-      "translation": "No hay eventos de revista disponibles. Verifique la carpeta del diario en Fuente, luego actualice este archivo."
+      "translation": "No hay eventos de diario disponibles. Verifique la carpeta del diario en Fuente, luego actualice este archivo."
     },
     {
       "source": "No journal events were found in {0}.",
-      "translation": "No se encontraron eventos de revista en {0}."
+      "translation": "No se encontraron eventos de diario en {0}."
     },
     {
       "source": "No journal location is configured.",
@@ -65804,7 +65856,7 @@
     },
     {
       "source": "No notable discoveries recorded in available journals.",
-      "translation": "No hay descubrimientos notables registrados en las revistas disponibles."
+      "translation": "No hay descubrimientos notables registrados en los diarios disponibles."
     },
     {
       "source": "No notes",
@@ -66468,7 +66520,7 @@
     },
     {
       "source": "Old journals or the Canonn Codex Challenge can be imported into the Commander Codex without replacing unrelated profile data.",
-      "translation": "Las revistas antiguas o el Canonn Codex Challenge se pueden importar al Commander Codex sin reemplazar datos de perfil no relacionados."
+      "translation": "Los diarios antiguos o el Canonn Codex Challenge se pueden importar al Commander Codex sin reemplazar datos de perfil no relacionados."
     },
     {
       "source": "Olivine",
@@ -66712,7 +66764,7 @@
     },
     {
       "source": "Open Green Gas Giant guide",
-      "translation": "Guía abierta del Gigante del Gas Verde"
+      "translation": "Abrir la guía de gigantes gaseosos verdes"
     },
     {
       "source": "Open Guardian Science Corps on Discord",
@@ -66776,7 +66828,7 @@
     },
     {
       "source": "Open Settings > Privacy & sharing > Configure EDAstro Sharing to review and enable optional journal contributions.",
-      "translation": "Abra Configuración > Privacidad y uso compartido > Configurar EDAstro Sharing para revisar y habilitar contribuciones de revistas opcionales."
+      "translation": "Abra Configuración > Privacidad y uso compartido > Configurar EDAstro Sharing para revisar y habilitar contribuciones de diarios opcionales."
     },
     {
       "source": "Open Settings > Privacy & sharing, confirm that the active Commander shown in the EDSM card matches the Commander registered with EDSM, enter its personal API key, then select Save and enable.",
@@ -67804,7 +67856,7 @@
     },
     {
       "source": "Overview and journals",
-      "translation": "Resumen y revistas"
+      "translation": "Resumen y diarios"
     },
     {
       "source": "Overview is the quickest health check for the active journal session.",
@@ -68192,11 +68244,11 @@
     },
     {
       "source": "Personal progress not supplied by Frontier or local journals",
-      "translation": "Progreso personal no proporcionado por Frontier o revistas locales"
+      "translation": "Progreso personal no proporcionado por Frontier o diarios locales"
     },
     {
       "source": "Personal progress restored from local journals · recorded {0}",
-      "translation": "Progreso personal restaurado de las revistas locales · registrado {0}"
+      "translation": "Progreso personal restaurado de los diarios locales · registrado {0}"
     },
     {
       "source": "Personal, squadron, and linked carriers",
@@ -69228,7 +69280,7 @@
     },
     {
       "source": "Process historical journals and maintain supporting reference data.",
-      "translation": "Procesar revistas históricas y mantener datos de referencia de respaldo."
+      "translation": "Procesar diarios históricos y mantener datos de referencia de respaldo."
     },
     {
       "source": "Process.MainModule",
@@ -69524,7 +69576,7 @@
     },
     {
       "source": "Published {0} historical Green Gas Giant candidate(s).{1}{2}",
-      "translation": "Publicado(s) {0} candidato(s) histórico(s) a Gigante del Gas Verde.{1}{2}"
+      "translation": "Publicado(s) {0} candidato(s) histórico(s) a gigante gaseoso verde.{1}{2}"
     },
     {
       "source": "Published {0} ship cargo entries to Raven Colonial.",
@@ -69540,7 +69592,7 @@
     },
     {
       "source": "Publishing historical Green Gas Giant candidate {0} of {1}...",
-      "translation": "Publicando el histórico candidato a Gigante del Gas Verde {0} de {1}..."
+      "translation": "Publicando el candidato histórico a gigante gaseoso verde {0} de {1}..."
     },
     {
       "source": "Publishing the confirmed site changes to Raven Colonial...",
@@ -70788,7 +70840,7 @@
     },
     {
       "source": "Reading selected journals…",
-      "translation": "Leyendo revistas seleccionadas..."
+      "translation": "Leyendo diarios seleccionados..."
     },
     {
       "source": "Reading system file {0} of {1}: {2}",
@@ -70820,7 +70872,7 @@
     },
     {
       "source": "Ready to read journals for {0}.",
-      "translation": "Listo para leer revistas para {0}."
+      "translation": "Listo para leer diarios para {0}."
     },
     {
       "source": "Ready to read the newest Journal.*.log file.",
@@ -70868,7 +70920,7 @@
     },
     {
       "source": "Recent active journals are excluded from destructive historical reconstruction paths.",
-      "translation": "Las revistas activas recientes quedan excluidas de los caminos destructivos de reconstrucción histórica."
+      "translation": "Los diarios activos recientes quedan excluidos de los caminos destructivos de reconstrucción histórica."
     },
     {
       "source": "Recent events",
@@ -70876,7 +70928,7 @@
     },
     {
       "source": "Recent journal organic-scan history could not be backfilled for the current system: {0}",
-      "translation": "No se pudo completar el historial reciente de escaneo orgánico de la revista para el sistema actual: {0}"
+      "translation": "No se pudo completar el historial reciente de escaneo orgánico del diario para el sistema actual: {0}"
     },
     {
       "source": "Recent notifications",
@@ -71124,7 +71176,7 @@
     },
     {
       "source": "Refinery bins are not reported by the journal. Enter pending contents manually; reports keep these estimates separate from refined tonnage.",
-      "translation": "La revista no informa sobre los contenedores de refinería. Ingrese los contenidos pendientes manualmente; Los informes mantienen estas estimaciones separadas del tonelaje refinado."
+      "translation": "El diario no informa sobre los contenedores de refinería. Ingrese los contenidos pendientes manualmente; Los informes mantienen estas estimaciones separadas del tonelaje refinado."
     },
     {
       "source": "Refinery contents (manual)",
@@ -71184,7 +71236,7 @@
     },
     {
       "source": "Refresh commanders to prepare historical journal analysis.",
-      "translation": "Actualizar a los comandantes para preparar análisis de revistas históricas."
+      "translation": "Actualizar a los comandantes para preparar análisis de diarios históricos."
     },
     {
       "source": "Refresh construction data",
@@ -71248,7 +71300,7 @@
     },
     {
       "source": "Refresh reloads current statistics. Rebuild imports historical journals when older visits are missing; ordinary live journal updates do not require a rebuild.",
-      "translation": "Actualizar recarga las estadísticas actuales. Reconstruir importa revistas históricas cuando faltan visitas más antiguas; Las actualizaciones ordinarias del diario en vivo no requieren una reconstrucción."
+      "translation": "Actualizar recarga las estadísticas actuales. Reconstruir importa diarios históricos cuando faltan visitas más antiguas; Las actualizaciones ordinarias del diario en vivo no requieren una reconstrucción."
     },
     {
       "source": "Refresh sites",
@@ -73748,7 +73800,7 @@
     },
     {
       "source": "Scan old journals",
-      "translation": "Escanear revistas antiguas"
+      "translation": "Escanear diarios antiguos"
     },
     {
       "source": "Scan the first specimen with the Genetic Sampler.",
@@ -73792,11 +73844,11 @@
     },
     {
       "source": "Scanned {0} journal(s) and {1} Codex event(s); merged {2} earlier global/regional first(s).{3}{4}",
-      "translation": "{0} revista(s) escaneada(s) y {1} evento(s) del Codex; {2} fusionó los primeros globales/regionales anteriores.{3}{4}"
+      "translation": "{0} diario(s) escaneado(s) y {1} evento(s) del Codex; {2} fusionó los primeros globales/regionales anteriores.{3}{4}"
     },
     {
       "source": "Scanned {0} journals and {1} Codex events; added {2} global/regional firsts.{3}{4}",
-      "translation": "{0} revistas escaneadas y {1} eventos del Codex escaneados; se agregaron {2} primicias globales/regionales.{3}{4}"
+      "translation": "{0} diarios escaneados y {1} eventos del Codex escaneados; se agregaron {2} primicias globales/regionales.{3}{4}"
     },
     {
       "source": "Scanned {0} of {1} bodies",
@@ -73816,7 +73868,7 @@
     },
     {
       "source": "Scanning historical journals without changing profile data...",
-      "translation": "Escaneando revistas históricas sin cambiar los datos del perfil..."
+      "translation": "Escaneando diarios históricos sin cambiar los datos del perfil..."
     },
     {
       "source": "Scanning journal {0} of {1}: {2}",
@@ -73932,7 +73984,7 @@
     },
     {
       "source": "Screenshot settings offer a game BMP source, optional Steam JPEG processing with automatic detection and a manual fallback, shared location labels, and optional original-file removal. The fixed Journey PNG folder is displayed beside Open folder. Steam captures are matched to journal locations by capture time; unmatched captures remain untouched. High-resolution game captures are identified using the Elite game client dimensions.",
-      "translation": "La configuración de captura de pantalla ofrece una fuente BMP del juego, procesamiento JPEG Steam opcional con detección automática y respaldo manual, etiquetas de ubicación compartida y eliminación opcional de archivos originales. La carpeta fija Journey PNG se muestra junto a Abrir carpeta. Las capturas Steam se relacionan con las ubicaciones de las revistas por hora de captura; capturas inigualables permanecen intactas. Las capturas de juegos de alta resolución se identifican mediante las dimensiones del cliente de juegos Elite."
+      "translation": "La configuración de captura de pantalla ofrece una fuente BMP del juego, procesamiento JPEG Steam opcional con detección automática y respaldo manual, etiquetas de ubicación compartida y eliminación opcional de archivos originales. La carpeta fija Journey PNG se muestra junto a Abrir carpeta. Las capturas Steam se relacionan con las ubicaciones de los diarios por hora de captura; capturas inigualables permanecen intactas. Las capturas de juegos de alta resolución se identifican mediante las dimensiones del cliente de juegos Elite."
     },
     {
       "source": "Screenshot taken",
@@ -74864,7 +74916,7 @@
     },
     {
       "source": "Settings apply immediately. Rebuild is only needed to import historical journals.",
-      "translation": "La configuración se aplica inmediatamente. La reconstrucción solo es necesaria para importar revistas históricas."
+      "translation": "La configuración se aplica inmediatamente. La reconstrucción solo es necesaria para importar diarios históricos."
     },
     {
       "source": "Settings is divided into Application, Desktop, Global overlays, Input, Privacy & sharing, Screenshots, and Data & migration. Search settings to jump directly to a matching control.",
@@ -75976,7 +76028,7 @@
     },
     {
       "source": "Sold systems not identified in the journal",
-      "translation": "Sistemas vendidos no identificados en la revista."
+      "translation": "Sistemas vendidos no identificados en el diario."
     },
     {
       "source": "Some Canonn settlement data was ignored: {0}",
@@ -76165,6 +76217,10 @@
     {
       "source": "Spansh: {0}",
       "translation": "Spansh: {0}"
+    },
+    {
+      "source": "SpanshLastUpdatedCheckBox",
+      "translation": "SpanshLastUpdatedCheckBox"
     },
     {
       "source": "Speak announcements using a local voice",
@@ -77188,7 +77244,7 @@
     },
     {
       "source": "Steam JPEGs are matched by capture time to journal locations. Captures without a matching session are left untouched.",
-      "translation": "Los archivos JPEG de Steam se relacionan por tiempo de captura con las ubicaciones de las revistas. Las capturas sin una sesión coincidente no se modifican."
+      "translation": "Los archivos JPEG de Steam se relacionan por tiempo de captura con las ubicaciones de los diarios. Las capturas sin una sesión coincidente no se modifican."
     },
     {
       "source": "Steam Link and Meta Horizon Link are Windows routes. Virtual Desktop's PC-VR streaming also requires Windows.",
@@ -77396,7 +77452,7 @@
     },
     {
       "source": "Success logging is consolidated into fifteen-minute activity summaries. POI catalogue downloads and bookmarks use their separate exploration settings; journal reports do not create curated POIs.",
-      "translation": "El registro de éxito se consolida en resúmenes de actividades de quince minutos. Las descargas y marcadores del catálogo de puntos de interés utilizan sus configuraciones de exploración independientes; Los informes de revistas no crean puntos de interés seleccionados."
+      "translation": "El registro de éxito se consolida en resúmenes de actividades de quince minutos. Las descargas y marcadores del catálogo de puntos de interés utilizan sus configuraciones de exploración independientes; Los informes de diarios no crean puntos de interés seleccionados."
     },
     {
       "source": "SuccessDim",
@@ -77492,7 +77548,7 @@
     },
     {
       "source": "Supported new journal events, including organic Log and Sample scans with verified body coordinates, and validated Market, Outfitting, Shipyard, Fleet Carrier Materials, and NavRoute companion-file data. Outfitting includes module prices when available. Startup journal history and multicrew activity are not uploaded.",
-      "translation": "Se admitieron nuevos eventos de revistas, incluidos escaneos orgánicos de registros y muestras con coordenadas corporales verificadas y datos validados de archivos complementarios de mercado, equipamiento, astilleros, flotas y archivos complementarios de NavRoute. El equipamiento incluye los precios de los módulos cuando estén disponibles. El historial del diario de inicio y la actividad multitripulación no se cargan."
+      "translation": "Se admitieron nuevos eventos de diarios, incluidos escaneos orgánicos de registros y muestras con coordenadas corporales verificadas y datos validados de archivos complementarios de mercado, equipamiento, astilleros, flotas y archivos complementarios de NavRoute. El equipamiento incluye los precios de los módulos cuando estén disponibles. El historial del diario de inicio y la actividad multitripulación no se cargan."
     },
     {
       "source": "Supported on Windows 10 or newer. This free wireless route requires the PC to run Steam and SteamVR on the same local network.",
@@ -79460,7 +79516,7 @@
     },
     {
       "source": "The current location could not be found. Load the current journal or choose a previous visit.{0}",
-      "translation": "No se pudo encontrar la ubicación actual. Cargue la revista actual o elija una visita anterior.{0}"
+      "translation": "No se pudo encontrar la ubicación actual. Cargue el diario actual o elija una visita anterior.{0}"
     },
     {
       "source": "The current market is not a Fleet Carrier market.",
@@ -79768,7 +79824,7 @@
     },
     {
       "source": "The imported commander preference '{0}' was not applied because {1}. Automatic newest-journal selection remains active.",
-      "translation": "La preferencia del comandante importado '{0}' no se aplicó porque {1}. La selección automática de revistas más recientes permanece activa."
+      "translation": "La preferencia del comandante importado '{0}' no se aplicó porque {1}. La selección automática de diarios más recientes permanece activa."
     },
     {
       "source": "The imported known-system address catalog was incompatible and ignored safely; see logs.",
@@ -79832,7 +79888,7 @@
     },
     {
       "source": "The journal does not report refinery bins. Pending tons are manual estimates, separate from refined cargo and efficiency. Set zero to remove an estimate.",
-      "translation": "La revista no informa sobre los contenedores de refinería. Las toneladas pendientes son estimaciones manuales, separadas de la carga refinada y la eficiencia. Establezca cero para eliminar una estimación."
+      "translation": "El diario no informa sobre los contenedores de refinería. Las toneladas pendientes son estimaciones manuales, separadas de la carga refinada y la eficiencia. Establezca cero para eliminar una estimación."
     },
     {
       "source": "The journal event was not replayed: {0}",
@@ -79852,7 +79908,7 @@
     },
     {
       "source": "The journal-backed discovery was left unchanged.",
-      "translation": "El descubrimiento respaldado por la revista se mantuvo sin cambios."
+      "translation": "El descubrimiento respaldado por el diario se mantuvo sin cambios."
     },
     {
       "source": "The journey could not be deleted: {0}",
@@ -81568,7 +81624,7 @@
     },
     {
       "source": "To recover missions accepted in older sessions, use Mining > Find > Local discoveries / import journals > Import earlier journals. Select the journals containing the original acceptance and subsequent mission updates.",
-      "translation": "Para recuperar misiones aceptadas en sesiones anteriores, use Minería > Buscar > Descubrimientos locales/importar diarios > Importar diarios anteriores. Seleccione las revistas que contienen la aceptación original y las actualizaciones posteriores de la misión."
+      "translation": "Para recuperar misiones aceptadas en sesiones anteriores, use Minería > Buscar > Descubrimientos locales/importar diarios > Importar diarios anteriores. Seleccione los diarios que contienen la aceptación original y las actualizaciones posteriores de la misión."
     },
     {
       "source": "Toggle FSS information",
@@ -82783,12 +82839,20 @@
       "translation": "SubirGreenGasGiantCandidatos"
     },
     {
+      "source": "UploadGreenGasGiantsCheckBox",
+      "translation": "UploadGreenGasGiantsCheckBox"
+    },
+    {
       "source": "UploadHumanSettlementGeometry",
       "translation": "SubirAsentamiento HumanoGeometría"
     },
     {
+      "source": "UploadHumanSettlementsCheckBox",
+      "translation": "UploadHumanSettlementsCheckBox"
+    },
+    {
       "source": "Uploaded a {0} Green Gas Giant candidate.",
-      "translation": "Subimos un {0} candidato a Gigante del Gas Verde."
+      "translation": "Subimos un {0} candidato a gigante gaseoso verde."
     },
     {
       "source": "Uploaded newly calculated settlement geometry to Canonn.",
@@ -82800,7 +82864,7 @@
     },
     {
       "source": "Uploaded {0} Green Gas Giant candidates.",
-      "translation": "Se subieron {0} candidatos a Gigante del Gas Verde."
+      "translation": "Se subieron {0} candidatos a gigante gaseoso verde."
     },
     {
       "source": "Uploading backup to Google Drive ({0} MiB)...",
@@ -83324,7 +83388,7 @@
     },
     {
       "source": "Uses the Spansh system timestamp instead of the newest EDSM body timestamp in Jump Info and Galaxy Map summaries. This is a read-only lookup and does not publish journal data.",
-      "translation": "Utiliza la marca de tiempo del sistema Spansh en lugar de la marca de tiempo más reciente del cuerpo EDSM en los resúmenes de Jump Info y Galaxy Map. Esta es una búsqueda de solo lectura y no publica datos de revistas."
+      "translation": "Utiliza la marca de tiempo del sistema Spansh en lugar de la marca de tiempo más reciente del cuerpo EDSM en los resúmenes de Jump Info y Galaxy Map. Esta es una búsqueda de solo lectura y no publica datos de diarios."
     },
     {
       "source": "Uses the desktop keyboard listener. A separate game display or native Wayland game may not deliver input to this listener.",
@@ -85319,6 +85383,10 @@
       "translation": "canonn señales externas conocidas pips escaneos anteriores"
     },
     {
+      "source": "canonn settlement geometry landing pad heading upload",
+      "translation": "Canonn asentamiento geometría plataforma de aterrizaje rumbo subida"
+    },
+    {
       "source": "canvas",
       "translation": "lienzo"
     },
@@ -86111,6 +86179,10 @@
       "translation": "adaptar"
     },
     {
+      "source": "fleet carrier exploration journal upload sharing privacy consent",
+      "translation": "portanaves exploración diario subida uso compartido privacidad consentimiento"
+    },
+    {
       "source": "fleet-carrier",
       "translation": "portanaves de flota"
     },
@@ -86261,6 +86333,10 @@
     {
       "source": "getting-started",
       "translation": "empezando"
+    },
+    {
+      "source": "ggg candidates scan upload",
+      "translation": "GGG candidatos escaneo subida"
     },
     {
       "source": "glide",
@@ -86584,7 +86660,7 @@
     },
     {
       "source": "journals",
-      "translation": "revistas"
+      "translation": "diarios"
     },
     {
       "source": "journey",
@@ -86601,6 +86677,10 @@
     {
       "source": "json",
       "translation": "json"
+    },
+    {
+      "source": "jump info galaxy map edsm timestamp last updated",
+      "translation": "información de salto mapa de la galaxia EDSM marca de tiempo última actualización"
     },
     {
       "source": "jump-info",
@@ -87256,7 +87336,7 @@
     },
     {
       "source": "overview-journals",
-      "translation": "revistas-de-resumen"
+      "translation": "overview-journals"
     },
     {
       "source": "paintjob",
@@ -88040,7 +88120,7 @@
     },
     {
       "source": "the Raven Colonial Green Gas Giant guide",
-      "translation": "la guía del Raven Colonial Gigante del Gas Verde"
+      "translation": "la guía de gigantes gaseosos verdes de Raven Colonial"
     },
     {
       "source": "the cargo scoop",
@@ -89868,7 +89948,7 @@
     },
     {
       "source": "{0}: {1} to next rank. Last reported by local journals.",
-      "translation": "{0}: {1} al siguiente rango. Último reportado por revistas locales."
+      "translation": "{0}: {1} al siguiente rango. Último reportado por diarios locales."
     },
     {
       "source": "{0}: {1} units for {2}: {3} (unconfirmed).",
@@ -92682,11 +92762,11 @@
     },
     {
       "source": "Analyze journals to find historical Green Gas Giant candidates. Analysis never publishes them.",
-      "translation": "Analysez les revues pour trouver des candidats historiques aux géants du gaz vert. Analysis ne les publie jamais."
+      "translation": "Analysez les journaux pour trouver des candidats historiques de géantes gazeuses vertes. L’analyse ne les publie jamais."
     },
     {
       "source": "Analyze journals, review the candidate count, and confirm historical publication first.",
-      "translation": "Analysez les revues, examinez le nombre de candidats et confirmez d'abord la publication historique."
+      "translation": "Analysez les journaux, examinez le nombre de candidats et confirmez d'abord la publication historique."
     },
     {
       "source": "Analyze system files",
@@ -97925,6 +98005,10 @@
       "translation": "Configurez votre référence de groupe de tir"
     },
     {
+      "source": "ConfigureEdAstroSharingButton",
+      "translation": "ConfigureEdAstroSharingButton"
+    },
+    {
       "source": "ConfigureEddnSharingButton",
       "translation": "ConfigureEddnSharingButton"
     },
@@ -98010,7 +98094,7 @@
     },
     {
       "source": "Confirm publication of the listed historical Green Gas Giant candidates",
-      "translation": "Confirmer la publication des candidats historiques répertoriés pour les géants du gaz vert"
+      "translation": "Confirmer la publication des candidats historiques répertoriés de géantes gazeuses vertes"
     },
     {
       "source": "Confirm publish",
@@ -100925,6 +101009,10 @@
       "translation": "Économie"
     },
     {
+      "source": "EdAstroCard",
+      "translation": "EdAstroCard"
+    },
+    {
       "source": "EdAstroUploadEnabled",
       "translation": "EdAstroUploadEnabled"
     },
@@ -102010,7 +102098,7 @@
     },
     {
       "source": "Exploration sale receipt. Body totals cover identified sold systems; travel covers the available journals since the previous sale.",
-      "translation": "Reçu de vente d’exploration. Les totaux des corps célestes couvrent les systèmes vendus identifiés ; travel couvre les revues disponibles depuis la vente précédente."
+      "translation": "Reçu de vente d’exploration. Les totaux des corps célestes couvrent les systèmes vendus identifiés ; les déplacements couvrent les journaux disponibles depuis la vente précédente."
     },
     {
       "source": "Exploration screenshots",
@@ -103298,7 +103386,7 @@
     },
     {
       "source": "Found {0} Green Gas Giant candidate(s); no candidate was published.",
-      "translation": "{0} candidat(s) à la géante du gaz vert ; aucun candidat n'a été publié."
+      "translation": "{0} candidat(s) de géante gazeuse verte ; aucun candidat n'a été publié."
     },
     {
       "source": "Found {0} commander profile(s). {1}",
@@ -103310,7 +103398,7 @@
     },
     {
       "source": "Found {0} historical Green Gas Giant candidate(s). Publishing sends only the original matching Scan event, commander name, tag, and journal StarPos.",
-      "translation": "{0} candidat(s) historique(s) à la géante du gaz vert trouvé(s). La publication envoie uniquement l'événement Scan, le nom du commandant, la balise et le journal StarPos correspondants."
+      "translation": "{0} candidat(s) historique(s) de géante gazeuse verte trouvé(s). La publication envoie uniquement l'événement Scan, le nom du commandant, la balise et le journal StarPos correspondants."
     },
     {
       "source": "Found {0} legacy profile source(s). Import creates checksum-verified backups, preserves current-only files, records collisions, and activates the merged copy transactionally.",
@@ -104358,11 +104446,11 @@
     },
     {
       "source": "Green Gas Giants",
-      "translation": "Géants du gaz vert"
+      "translation": "Géantes gazeuses vertes"
     },
     {
       "source": "Green gas giant",
-      "translation": "Géant du gaz vert"
+      "translation": "Géante gazeuse verte"
     },
     {
       "source": "Grey",
@@ -105274,7 +105362,7 @@
     },
     {
       "source": "Historical journals could not be analyzed: {0}",
-      "translation": "Les revues historiques n'ont pas pu être analysées : {0}"
+      "translation": "Les journaux historiques n'ont pas pu être analysés : {0}"
     },
     {
       "source": "Historical reconstruction",
@@ -107998,7 +108086,7 @@
     },
     {
       "source": "Local discoveries / import journals",
-      "translation": "Découvertes locales / revues d'importation"
+      "translation": "Découvertes locales / importer les journaux"
     },
     {
       "source": "Local flora reference image",
@@ -110073,6 +110161,10 @@
       "translation": "RéseauConfidentialité"
     },
     {
+      "source": "NetworkPrivacyCard",
+      "translation": "NetworkPrivacyCard"
+    },
+    {
       "source": "Neutron Plotter",
       "translation": "Traceur de neutrons"
     },
@@ -110866,7 +110958,7 @@
     },
     {
       "source": "No notable discoveries recorded in available journals.",
-      "translation": "Aucune découverte notable enregistrée dans les revues disponibles."
+      "translation": "Aucune découverte notable enregistrée dans les journaux disponibles."
     },
     {
       "source": "No notes",
@@ -111774,7 +111866,7 @@
     },
     {
       "source": "Open Green Gas Giant guide",
-      "translation": "Ouvrir le guide du géant du gaz vert"
+      "translation": "Ouvrir le guide des géantes gazeuses vertes"
     },
     {
       "source": "Open Guardian Science Corps on Discord",
@@ -112866,7 +112958,7 @@
     },
     {
       "source": "Overview and journals",
-      "translation": "Aperçu et revues"
+      "translation": "Aperçu et journaux"
     },
     {
       "source": "Overview is the quickest health check for the active journal session.",
@@ -114586,7 +114678,7 @@
     },
     {
       "source": "Published {0} historical Green Gas Giant candidate(s).{1}{2}",
-      "translation": "{0} candidat(s) historique(s) à la géante du gaz vert.{1}{2}"
+      "translation": "{0} candidat(s) historique(s) de géante gazeuse verte.{1}{2}"
     },
     {
       "source": "Published {0} ship cargo entries to Raven Colonial.",
@@ -114602,7 +114694,7 @@
     },
     {
       "source": "Publishing historical Green Gas Giant candidate {0} of {1}...",
-      "translation": "Publication du candidat historique du géant du gaz vert {0} de {1}..."
+      "translation": "Publication du candidat historique de géante gazeuse verte {0} sur {1}..."
     },
     {
       "source": "Publishing the confirmed site changes to Raven Colonial...",
@@ -115850,7 +115942,7 @@
     },
     {
       "source": "Reading selected journals…",
-      "translation": "Lecture de revues sélectionnées…"
+      "translation": "Lecture des journaux sélectionnés…"
     },
     {
       "source": "Reading system file {0} of {1}: {2}",
@@ -115930,7 +116022,7 @@
     },
     {
       "source": "Recent active journals are excluded from destructive historical reconstruction paths.",
-      "translation": "Les revues actives récentes sont exclues des voies de reconstruction historique destructrices."
+      "translation": "Les journaux actifs récents sont exclus des voies de reconstruction historique destructrices."
     },
     {
       "source": "Recent events",
@@ -121227,6 +121319,10 @@
     {
       "source": "Spansh: {0}",
       "translation": "Spansh : {0}"
+    },
+    {
+      "source": "SpanshLastUpdatedCheckBox",
+      "translation": "SpanshLastUpdatedCheckBox"
     },
     {
       "source": "Speak announcements using a local voice",
@@ -127845,12 +127941,20 @@
       "translation": "TéléchargerGreenGasGiantCandidates"
     },
     {
+      "source": "UploadGreenGasGiantsCheckBox",
+      "translation": "UploadGreenGasGiantsCheckBox"
+    },
+    {
       "source": "UploadHumanSettlementGeometry",
       "translation": "TéléchargerHumanSettlementGeometry"
     },
     {
+      "source": "UploadHumanSettlementsCheckBox",
+      "translation": "UploadHumanSettlementsCheckBox"
+    },
+    {
       "source": "Uploaded a {0} Green Gas Giant candidate.",
-      "translation": "Nous avons téléchargé un candidat {0} Géant du gaz vert."
+      "translation": "Un candidat {0} de géante gazeuse verte a été envoyé."
     },
     {
       "source": "Uploaded newly calculated settlement geometry to Canonn.",
@@ -127862,7 +127966,7 @@
     },
     {
       "source": "Uploaded {0} Green Gas Giant candidates.",
-      "translation": "Les candidats {0} géants du gaz vert ont été téléchargés."
+      "translation": "{0} candidats de géante gazeuse verte ont été envoyés."
     },
     {
       "source": "Uploading backup to Google Drive ({0} MiB)...",
@@ -130381,6 +130485,10 @@
       "translation": "canonn les signaux externes connus indiquent les analyses précédentes"
     },
     {
+      "source": "canonn settlement geometry landing pad heading upload",
+      "translation": "Canonn colonie géométrie plateforme d'atterrissage cap envoi"
+    },
+    {
       "source": "canvas",
       "translation": "toile"
     },
@@ -131173,6 +131281,10 @@
       "translation": "ajuster"
     },
     {
+      "source": "fleet carrier exploration journal upload sharing privacy consent",
+      "translation": "porte-vaisseaux exploration journal envoi partage confidentialité consentement"
+    },
+    {
       "source": "fleet-carrier",
       "translation": "porte-vaisseaux"
     },
@@ -131323,6 +131435,10 @@
     {
       "source": "getting-started",
       "translation": "commencer"
+    },
+    {
+      "source": "ggg candidates scan upload",
+      "translation": "GGG candidats scan envoi"
     },
     {
       "source": "glide",
@@ -131663,6 +131779,10 @@
     {
       "source": "json",
       "translation": "json"
+    },
+    {
+      "source": "jump info galaxy map edsm timestamp last updated",
+      "translation": "infos de saut carte de la galaxie EDSM horodatage dernière mise à jour"
     },
     {
       "source": "jump-info",
@@ -132318,7 +132438,7 @@
     },
     {
       "source": "overview-journals",
-      "translation": "revues-de-vue d'ensemble"
+      "translation": "overview-journals"
     },
     {
       "source": "paintjob",
@@ -133102,7 +133222,7 @@
     },
     {
       "source": "the Raven Colonial Green Gas Giant guide",
-      "translation": "le guide du Raven Colonial Géant du gaz vert"
+      "translation": "le guide Raven Colonial des géantes gazeuses vertes"
     },
     {
       "source": "the cargo scoop",
@@ -137744,11 +137864,11 @@
     },
     {
       "source": "Analyze journals to find historical Green Gas Giant candidates. Analysis never publishes them.",
-      "translation": "Analise diários para encontrar candidatos históricos ao Gigante do Gás Verde. A análise nunca os publica."
+      "translation": "Analise diários para encontrar candidatos históricos a gigante gasoso verde. A análise nunca os publica."
     },
     {
       "source": "Analyze journals, review the candidate count, and confirm historical publication first.",
-      "translation": "Analise os periódicos, revise a contagem de candidatos e confirme primeiro a publicação histórica."
+      "translation": "Analise os diários, revise a contagem de candidatos e confirme primeiro a publicação histórica."
     },
     {
       "source": "Analyze system files",
@@ -139776,7 +139896,7 @@
     },
     {
       "source": "Body totals from identified sold systems in the available journals.",
-      "translation": "Totais de corpos de sistemas vendidos identificados nos periódicos disponíveis."
+      "translation": "Totais de corpos de sistemas vendidos identificados nos diários disponíveis."
     },
     {
       "source": "Body totals unavailable",
@@ -142987,6 +143107,10 @@
       "translation": "Configure sua referência de firegroup"
     },
     {
+      "source": "ConfigureEdAstroSharingButton",
+      "translation": "ConfigureEdAstroSharingButton"
+    },
+    {
       "source": "ConfigureEddnSharingButton",
       "translation": "ConfigurarEddnSharingButton"
     },
@@ -143072,7 +143196,7 @@
     },
     {
       "source": "Confirm publication of the listed historical Green Gas Giant candidates",
-      "translation": "Confirmar a publicação dos candidatos históricos listados ao Gigante do Gás Verde"
+      "translation": "Confirmar a publicação dos candidatos históricos listados a gigante gasoso verde"
     },
     {
       "source": "Confirm publish",
@@ -144104,7 +144228,7 @@
     },
     {
       "source": "Current system is not available from the journal yet.",
-      "translation": "O sistema atual ainda não está disponível na revista."
+      "translation": "O sistema atual ainda não está disponível no diário."
     },
     {
       "source": "Current system is outside the limit",
@@ -145704,7 +145828,7 @@
     },
     {
       "source": "EDAstro catalogue and journal sharing",
-      "translation": "Catálogo EDAstro e compartilhamento de periódicos"
+      "translation": "Catálogo EDAstro e compartilhamento de diários"
     },
     {
       "source": "EDAstro exploration POIs",
@@ -145748,7 +145872,7 @@
     },
     {
       "source": "EDDN publication, Inara publication, direct EDSM synchronization, human-settlement geometry, Green Gas Giant candidates, Raven cargo, Fleet Carrier data, system updates, and quest publication each require the corresponding setting, credential, or explicit confirmation.",
-      "translation": "Publicação EDDN, publicação Inara, sincronização direta EDSM, geometria de assentamento humano, candidatos a Gigante de Gás Verde, carga Raven, dados de Fleet Carrier, atualizações de sistema e publicação de missão exigem, cada um, a configuração correspondente, credencial ou confirmação explícita."
+      "translation": "Publicação EDDN, publicação Inara, sincronização direta EDSM, geometria de assentamento humano, candidatos a gigante gasoso verde, carga Raven, dados de Fleet Carrier, atualizações de sistema e publicação de missão exigem, cada um, a configuração correspondente, credencial ou confirmação explícita."
     },
     {
       "source": "EDDN requires no account, personal API key, OAuth flow, access token, or Authorization header.",
@@ -145985,6 +146109,10 @@
     {
       "source": "Economy",
       "translation": "Economia"
+    },
+    {
+      "source": "EdAstroCard",
+      "translation": "EdAstroCard"
     },
     {
       "source": "EdAstroUploadEnabled",
@@ -148360,7 +148488,7 @@
     },
     {
       "source": "Found {0} Green Gas Giant candidate(s); no candidate was published.",
-      "translation": "Encontrados {0} candidatos a Gigante de Gás Verde; nenhum candidato foi publicado."
+      "translation": "Encontrados {0} candidatos a gigante gasoso verde; nenhum candidato foi publicado."
     },
     {
       "source": "Found {0} commander profile(s). {1}",
@@ -148372,7 +148500,7 @@
     },
     {
       "source": "Found {0} historical Green Gas Giant candidate(s). Publishing sends only the original matching Scan event, commander name, tag, and journal StarPos.",
-      "translation": "Encontrados {0} candidatos históricos de Gigante de Gás Verde. A publicação envia apenas o evento Scan original correspondente, o nome do comandante, a tag e o diário StarPos."
+      "translation": "Encontrados {0} candidatos históricos de gigante gasoso verde. A publicação envia apenas o evento Scan original correspondente, o nome do comandante, a tag e o diário StarPos."
     },
     {
       "source": "Found {0} legacy profile source(s). Import creates checksum-verified backups, preserves current-only files, records collisions, and activates the merged copy transactionally.",
@@ -149420,11 +149548,11 @@
     },
     {
       "source": "Green Gas Giants",
-      "translation": "Gigantes do Gás Verde"
+      "translation": "Gigantes gasosos verdes"
     },
     {
       "source": "Green gas giant",
-      "translation": "Gigante do gás verde"
+      "translation": "Gigante gasoso verde"
     },
     {
       "source": "Grey",
@@ -155135,6 +155263,10 @@
       "translation": "Privacidade da rede"
     },
     {
+      "source": "NetworkPrivacyCard",
+      "translation": "NetworkPrivacyCard"
+    },
+    {
       "source": "Neutron Plotter",
       "translation": "Plotador de nêutrons"
     },
@@ -155928,7 +156060,7 @@
     },
     {
       "source": "No notable discoveries recorded in available journals.",
-      "translation": "Nenhuma descoberta notável registrada em periódicos disponíveis."
+      "translation": "Nenhuma descoberta notável registrada em diários disponíveis."
     },
     {
       "source": "No notes",
@@ -156836,7 +156968,7 @@
     },
     {
       "source": "Open Green Gas Giant guide",
-      "translation": "Guia aberto do Gigante do Gás Verde"
+      "translation": "Abrir o guia de gigantes gasosos verdes"
     },
     {
       "source": "Open Guardian Science Corps on Discord",
@@ -156900,7 +157032,7 @@
     },
     {
       "source": "Open Settings > Privacy & sharing > Configure EDAstro Sharing to review and enable optional journal contributions.",
-      "translation": "Abra Configurações > Privacidade e compartilhamento > Configurar compartilhamento EDAstro para revisar e ativar contribuições opcionais de periódicos."
+      "translation": "Abra Configurações > Privacidade e compartilhamento > Configurar compartilhamento EDAstro para revisar e ativar contribuições opcionais de diários."
     },
     {
       "source": "Open Settings > Privacy & sharing, confirm that the active Commander shown in the EDSM card matches the Commander registered with EDSM, enter its personal API key, then select Save and enable.",
@@ -158316,7 +158448,7 @@
     },
     {
       "source": "Personal progress not supplied by Frontier or local journals",
-      "translation": "Progresso pessoal não fornecido por Frontier ou periódicos locais"
+      "translation": "Progresso pessoal não fornecido por Frontier ou diários locais"
     },
     {
       "source": "Personal progress restored from local journals · recorded {0}",
@@ -159648,7 +159780,7 @@
     },
     {
       "source": "Published {0} historical Green Gas Giant candidate(s).{1}{2}",
-      "translation": "Publicado {0} candidato(s) histórico(s) de Gigante de Gás Verde.{1}{2}"
+      "translation": "Publicado {0} candidato(s) histórico(s) de gigante gasoso verde.{1}{2}"
     },
     {
       "source": "Published {0} ship cargo entries to Raven Colonial.",
@@ -159664,7 +159796,7 @@
     },
     {
       "source": "Publishing historical Green Gas Giant candidate {0} of {1}...",
-      "translation": "Publicando candidato histórico ao Gigante do Gás Verde {0} de {1}..."
+      "translation": "Publicando candidato histórico a gigante gasoso verde {0} de {1}..."
     },
     {
       "source": "Publishing the confirmed site changes to Raven Colonial...",
@@ -160912,7 +161044,7 @@
     },
     {
       "source": "Reading selected journals…",
-      "translation": "Lendo revistas selecionadas…"
+      "translation": "Lendo diários selecionados…"
     },
     {
       "source": "Reading system file {0} of {1}: {2}",
@@ -160944,7 +161076,7 @@
     },
     {
       "source": "Ready to read journals for {0}.",
-      "translation": "Pronto para ler periódicos de {0}."
+      "translation": "Pronto para ler diários de {0}."
     },
     {
       "source": "Ready to read the newest Journal.*.log file.",
@@ -160992,7 +161124,7 @@
     },
     {
       "source": "Recent active journals are excluded from destructive historical reconstruction paths.",
-      "translation": "Os periódicos ativos recentes são excluídos dos caminhos destrutivos da reconstrução histórica."
+      "translation": "Os diários ativos recentes são excluídos dos caminhos destrutivos da reconstrução histórica."
     },
     {
       "source": "Recent events",
@@ -166289,6 +166421,10 @@
     {
       "source": "Spansh: {0}",
       "translation": "Spansh: {0}"
+    },
+    {
+      "source": "SpanshLastUpdatedCheckBox",
+      "translation": "SpanshLastUpdatedCheckBox"
     },
     {
       "source": "Speak announcements using a local voice",
@@ -172907,12 +173043,20 @@
       "translation": "CarregarGreenGasGiantCandidatos"
     },
     {
+      "source": "UploadGreenGasGiantsCheckBox",
+      "translation": "UploadGreenGasGiantsCheckBox"
+    },
+    {
       "source": "UploadHumanSettlementGeometry",
       "translation": "UploadHumanSettlementGeometry"
     },
     {
+      "source": "UploadHumanSettlementsCheckBox",
+      "translation": "UploadHumanSettlementsCheckBox"
+    },
+    {
       "source": "Uploaded a {0} Green Gas Giant candidate.",
-      "translation": "Carregou um {0} candidato a Gigante de Gás Verde."
+      "translation": "Carregou um {0} candidato a gigante gasoso verde."
     },
     {
       "source": "Uploaded newly calculated settlement geometry to Canonn.",
@@ -172924,7 +173068,7 @@
     },
     {
       "source": "Uploaded {0} Green Gas Giant candidates.",
-      "translation": "Carregado {0} candidatos a Gigante de Gás Verde."
+      "translation": "Carregado {0} candidatos a gigante gasoso verde."
     },
     {
       "source": "Uploading backup to Google Drive ({0} MiB)...",
@@ -173448,7 +173592,7 @@
     },
     {
       "source": "Uses the Spansh system timestamp instead of the newest EDSM body timestamp in Jump Info and Galaxy Map summaries. This is a read-only lookup and does not publish journal data.",
-      "translation": "Usa o carimbo de data/hora do sistema Spansh em vez do carimbo de data/hora do corpo EDSM mais recente nos resumos do Jump Info e do Galaxy Map. Esta é uma pesquisa somente leitura e não publica dados de periódicos."
+      "translation": "Usa o carimbo de data/hora do sistema Spansh em vez do carimbo de data/hora do corpo EDSM mais recente nos resumos do Jump Info e do Galaxy Map. Esta é uma pesquisa somente leitura e não publica dados de diários."
     },
     {
       "source": "Uses the desktop keyboard listener. A separate game display or native Wayland game may not deliver input to this listener.",
@@ -175443,6 +175587,10 @@
       "translation": "canonn sinais externos conhecidos pips varreduras anteriores"
     },
     {
+      "source": "canonn settlement geometry landing pad heading upload",
+      "translation": "Canonn assentamento geometria plataforma de pouso rumo envio"
+    },
+    {
       "source": "canvas",
       "translation": "tela"
     },
@@ -176235,6 +176383,10 @@
       "translation": "ajustar"
     },
     {
+      "source": "fleet carrier exploration journal upload sharing privacy consent",
+      "translation": "porta-frotas exploração diário envio compartilhamento privacidade consentimento"
+    },
+    {
       "source": "fleet-carrier",
       "translation": "porta-frotas de frota"
     },
@@ -176385,6 +176537,10 @@
     {
       "source": "getting-started",
       "translation": "primeiros passos"
+    },
+    {
+      "source": "ggg candidates scan upload",
+      "translation": "GGG candidatos escaneamento envio"
     },
     {
       "source": "glide",
@@ -176725,6 +176881,10 @@
     {
       "source": "json",
       "translation": "JSON"
+    },
+    {
+      "source": "jump info galaxy map edsm timestamp last updated",
+      "translation": "informações de salto mapa da galáxia EDSM data e hora última atualização"
     },
     {
       "source": "jump-info",
@@ -177380,7 +177540,7 @@
     },
     {
       "source": "overview-journals",
-      "translation": "revistas de visão geral"
+      "translation": "overview-journals"
     },
     {
       "source": "paintjob",
@@ -178164,7 +178324,7 @@
     },
     {
       "source": "the Raven Colonial Green Gas Giant guide",
-      "translation": "o guia Raven Colonial Gigante do Gás Verde"
+      "translation": "o guia de gigantes gasosos verdes da Raven Colonial"
     },
     {
       "source": "the cargo scoop",
@@ -182806,7 +182966,7 @@
     },
     {
       "source": "Analyze journals to find historical Green Gas Giant candidates. Analysis never publishes them.",
-      "translation": "Проанализируйте журналы, чтобы найти исторических кандидатов в гиганты зеленого газа. Анализ никогда их не публикует."
+      "translation": "Проанализируйте журналы, чтобы найти исторических кандидатов в зелёные газовые гиганты. Анализ никогда их не публикует."
     },
     {
       "source": "Analyze journals, review the candidate count, and confirm historical publication first.",
@@ -188049,6 +188209,10 @@
       "translation": "Настройте ссылку на свою огневую группу"
     },
     {
+      "source": "ConfigureEdAstroSharingButton",
+      "translation": "ConfigureEdAstroSharingButton"
+    },
+    {
       "source": "ConfigureEddnSharingButton",
       "translation": "НастройкаEddnSharingButton"
     },
@@ -188134,7 +188298,7 @@
     },
     {
       "source": "Confirm publication of the listed historical Green Gas Giant candidates",
-      "translation": "Подтвердить публикацию перечисленных исторических кандидатов в гиганты зеленого газа."
+      "translation": "Подтвердить публикацию перечисленных исторических кандидатов в зелёные газовые гиганты."
     },
     {
       "source": "Confirm publish",
@@ -190746,7 +190910,7 @@
     },
     {
       "source": "EDAstro",
-      "translation": "ЭДАстро"
+      "translation": "EDAstro"
     },
     {
       "source": "EDAstro Codex map",
@@ -190754,7 +190918,7 @@
     },
     {
       "source": "EDAstro GEC | CC BY-NC-SA 3.0",
-      "translation": "ЭДАстро ГЭК | CC BY-NC-SA 3.0"
+      "translation": "EDAstro GEC | CC BY-NC-SA 3.0"
     },
     {
       "source": "EDAstro GEC · CC BY-NC-SA 3.0",
@@ -190762,7 +190926,7 @@
     },
     {
       "source": "EDAstro POIs",
-      "translation": "POI ЭДАстро"
+      "translation": "POI EDAstro"
     },
     {
       "source": "EDAstro catalogue and journal sharing",
@@ -190774,7 +190938,7 @@
     },
     {
       "source": "EDAstro map",
-      "translation": "Карта ЭДАстро"
+      "translation": "Карта EDAstro"
     },
     {
       "source": "EDAstro processing was isolated from journal tracking: {0}",
@@ -190810,7 +190974,7 @@
     },
     {
       "source": "EDDN publication, Inara publication, direct EDSM synchronization, human-settlement geometry, Green Gas Giant candidates, Raven cargo, Fleet Carrier data, system updates, and quest publication each require the corresponding setting, credential, or explicit confirmation.",
-      "translation": "Публикация EDDN, публикация Inara, прямая синхронизация EDSM, геометрия населенных пунктов, кандидаты на гигантов зеленого газа, груз Ворона, данные авианосца флота, обновления системы и публикация квестов требуют соответствующих настроек, учетных данных или явного подтверждения."
+      "translation": "Публикация EDDN, публикация Inara, прямая синхронизация EDSM, геометрия населенных пунктов, кандидаты в зелёные газовые гиганты, груз Ворона, данные авианосца флота, обновления системы и публикация квестов требуют соответствующих настроек, учетных данных или явного подтверждения."
     },
     {
       "source": "EDDN requires no account, personal API key, OAuth flow, access token, or Authorization header.",
@@ -191047,6 +191211,10 @@
     {
       "source": "Economy",
       "translation": "Экономика"
+    },
+    {
+      "source": "EdAstroCard",
+      "translation": "EdAstroCard"
     },
     {
       "source": "EdAstroUploadEnabled",
@@ -193422,7 +193590,7 @@
     },
     {
       "source": "Found {0} Green Gas Giant candidate(s); no candidate was published.",
-      "translation": "Найден {0} кандидат(ы) на гигантов зеленого газа; ни один кандидат не был опубликован."
+      "translation": "Найден {0} кандидат(ы) в зелёные газовые гиганты; ни один кандидат не был опубликован."
     },
     {
       "source": "Found {0} commander profile(s). {1}",
@@ -193434,7 +193602,7 @@
     },
     {
       "source": "Found {0} historical Green Gas Giant candidate(s). Publishing sends only the original matching Scan event, commander name, tag, and journal StarPos.",
-      "translation": "Найдено {0} исторических кандидатов на создание гигантов зеленого газа. Публикация отправляет только исходное соответствующее событие сканирования, имя командира, тег и журнал StarPos."
+      "translation": "Найдено {0} исторических кандидатов в зелёные газовые гиганты. Публикация отправляет только исходное соответствующее событие сканирования, имя командира, тег и журнал StarPos."
     },
     {
       "source": "Found {0} legacy profile source(s). Import creates checksum-verified backups, preserves current-only files, records collisions, and activates the merged copy transactionally.",
@@ -194482,7 +194650,7 @@
     },
     {
       "source": "Green Gas Giants",
-      "translation": "Гиганты зеленого газа"
+      "translation": "Зелёные газовые гиганты"
     },
     {
       "source": "Green gas giant",
@@ -195382,7 +195550,7 @@
     },
     {
       "source": "Historical Green Gas Giant publication stopped after {0} successful upload(s); {1} candidate(s) remain.",
-      "translation": "Публикация «Исторического гиганта зеленого газа» остановлена после успешной загрузки {0}; {1} кандидат(ы) остаются."
+      "translation": "Публикация исторических зелёных газовых гигантов остановлена после успешной загрузки {0}; {1} кандидат(ы) остаются."
     },
     {
       "source": "Historical biology scan",
@@ -196706,7 +196874,7 @@
     },
     {
       "source": "JournalSourceCard",
-      "translation": "ЖурналИсточникКарта"
+      "translation": "JournalSourceCard"
     },
     {
       "source": "JournalUploadEnabled",
@@ -200197,6 +200365,10 @@
       "translation": "СетьКонфиденциальность"
     },
     {
+      "source": "NetworkPrivacyCard",
+      "translation": "NetworkPrivacyCard"
+    },
+    {
       "source": "Neutron Plotter",
       "translation": "Нейтронный плоттер"
     },
@@ -201898,7 +202070,7 @@
     },
     {
       "source": "Open Green Gas Giant guide",
-      "translation": "Открыть руководство по гигантам зеленого газа"
+      "translation": "Открыть руководство по зелёным газовым гигантам"
     },
     {
       "source": "Open Guardian Science Corps on Discord",
@@ -204710,7 +204882,7 @@
     },
     {
       "source": "Published {0} historical Green Gas Giant candidate(s).{1}{2}",
-      "translation": "Опубликован {0} исторический кандидат(ы) на создание зелёного газового гиганта.{1}{2}"
+      "translation": "Опубликован {0} исторический кандидат(ы) в зелёные газовые гиганты.{1}{2}"
     },
     {
       "source": "Published {0} ship cargo entries to Raven Colonial.",
@@ -204726,7 +204898,7 @@
     },
     {
       "source": "Publishing historical Green Gas Giant candidate {0} of {1}...",
-      "translation": "Публикация исторического кандидата на звание гиганта зеленого газа {0} из {1}..."
+      "translation": "Публикация исторического кандидата в зелёные газовые гиганты {0} из {1}..."
     },
     {
       "source": "Publishing the confirmed site changes to Raven Colonial...",
@@ -210066,7 +210238,7 @@
     },
     {
       "source": "Settlement",
-      "translation": "Урегулирование"
+      "translation": "Поселение"
     },
     {
       "source": "Settlement Commander",
@@ -211351,6 +211523,10 @@
     {
       "source": "Spansh: {0}",
       "translation": "Spansh: {0}"
+    },
+    {
+      "source": "SpanshLastUpdatedCheckBox",
+      "translation": "SpanshLastUpdatedCheckBox"
     },
     {
       "source": "Speak announcements using a local voice",
@@ -217969,8 +218145,16 @@
       "translation": "ЗагрузитьЗеленыйГазГигантКандидаты"
     },
     {
+      "source": "UploadGreenGasGiantsCheckBox",
+      "translation": "UploadGreenGasGiantsCheckBox"
+    },
+    {
       "source": "UploadHumanSettlementGeometry",
       "translation": "ЗагрузитьЧеловекПоселениеГеометрия"
+    },
+    {
+      "source": "UploadHumanSettlementsCheckBox",
+      "translation": "UploadHumanSettlementsCheckBox"
     },
     {
       "source": "Uploaded a {0} Green Gas Giant candidate.",
@@ -217986,7 +218170,7 @@
     },
     {
       "source": "Uploaded {0} Green Gas Giant candidates.",
-      "translation": "Загружены кандидаты на {0} гигантов зеленого газа."
+      "translation": "Загружено кандидатов в зелёные газовые гиганты: {0}."
     },
     {
       "source": "Uploading backup to Google Drive ({0} MiB)...",
@@ -220505,6 +220689,10 @@
       "translation": "canonn внешние известные сигналы в пунктах до сканирования"
     },
     {
+      "source": "canonn settlement geometry landing pad heading upload",
+      "translation": "Canonn поселение геометрия посадочная площадка курс отправка"
+    },
+    {
       "source": "canvas",
       "translation": "холст"
     },
@@ -221297,6 +221485,10 @@
       "translation": "соответствовать"
     },
     {
+      "source": "fleet carrier exploration journal upload sharing privacy consent",
+      "translation": "авианосец исследование журнал отправка обмен конфиденциальность согласие"
+    },
+    {
       "source": "fleet-carrier",
       "translation": "авианосец"
     },
@@ -221447,6 +221639,10 @@
     {
       "source": "getting-started",
       "translation": "начало работы"
+    },
+    {
+      "source": "ggg candidates scan upload",
+      "translation": "GGG кандидаты сканирование отправка"
     },
     {
       "source": "glide",
@@ -221787,6 +221983,10 @@
     {
       "source": "json",
       "translation": "JSON"
+    },
+    {
+      "source": "jump info galaxy map edsm timestamp last updated",
+      "translation": "сведения о прыжке карта галактики EDSM отметка времени последнее обновление"
     },
     {
       "source": "jump-info",
@@ -222442,7 +222642,7 @@
     },
     {
       "source": "overview-journals",
-      "translation": "обзорные журналы"
+      "translation": "overview-journals"
     },
     {
       "source": "paintjob",
@@ -227868,7 +228068,7 @@
     },
     {
       "source": "Analyze journals to find historical Green Gas Giant candidates. Analysis never publishes them.",
-      "translation": "分析日志以寻找历史上的绿色气体巨头候选者。分析从未公布过它们。"
+      "translation": "分析日志以寻找历史上的绿色气态巨行星候选者。分析从未公布过它们。"
     },
     {
       "source": "Analyze journals, review the candidate count, and confirm historical publication first.",
@@ -228808,7 +229008,7 @@
     },
     {
       "source": "Automatic ship cargo publishing, Fleet Carrier publishing, system updates, and Green Gas Giant publication each have their own gates.",
-      "translation": "自动飞船货物发布、舰队航母发布、系统更新和绿色气体巨人发布各有其自己的大门。"
+      "translation": "自动飞船货物发布、舰队航母发布、系统更新和绿色气态巨行星发布各有其自己的大门。"
     },
     {
       "source": "Automatic tracker changes pause while your surface position or heading changes and resume after one second of stillness. HUD movement or reacquisition also waits for one steady second. Stop before deploying. Once steady, a detected bar saves its rig tracker immediately; three continuous seconds empty removes that specific tracker. Unknown readings leave trackers unchanged and restart the removal delay. Calibration Test previews detection without changing trackers. Open Edit Overlay Positions and choose Mining. Move and resize the capture frame over all six HUD circles, then align the red dots with their centres. Size, Height and R adjust the circle outlines and curved bar guides; Gap adjusts bar spacing independently; Search adjusts movement allowance with a pixel readout and optional bounds. Select Test while looking forward, starting with rig 1 deployed first. No label learning is required. Use the editor's save or cancel button when finished. Choose the deployment bar color below (bright green by default). Matching colored groups are tracked relative to the calibrated rig positions; gray, white and black do not count as bars.",
@@ -233111,6 +233311,10 @@
       "translation": "配置您的火组参考"
     },
     {
+      "source": "ConfigureEdAstroSharingButton",
+      "translation": "ConfigureEdAstroSharingButton"
+    },
+    {
       "source": "ConfigureEddnSharingButton",
       "translation": "配置EddnSharingButton"
     },
@@ -233196,7 +233400,7 @@
     },
     {
       "source": "Confirm publication of the listed historical Green Gas Giant candidates",
-      "translation": "确认公布历史上的绿色气体巨头候选者"
+      "translation": "确认公布历史上的绿色气态巨行星候选者"
     },
     {
       "source": "Confirm publish",
@@ -235808,7 +236012,7 @@
     },
     {
       "source": "EDAstro",
-      "translation": "埃达斯特罗"
+      "translation": "EDAstro"
     },
     {
       "source": "EDAstro Codex map",
@@ -235836,7 +236040,7 @@
     },
     {
       "source": "EDAstro map",
-      "translation": "EDAastro地图"
+      "translation": "EDAstro 地图"
     },
     {
       "source": "EDAstro processing was isolated from journal tracking: {0}",
@@ -235872,7 +236076,7 @@
     },
     {
       "source": "EDDN publication, Inara publication, direct EDSM synchronization, human-settlement geometry, Green Gas Giant candidates, Raven cargo, Fleet Carrier data, system updates, and quest publication each require the corresponding setting, credential, or explicit confirmation.",
-      "translation": "EDDN 发布、Inara 发布、直接 EDSM 同步、人类住区几何、绿色气体巨人候选者、乌鸦货物、航母数据、系统更新和任务发布均需要相应的设置、凭证或明确确认。"
+      "translation": "EDDN 发布、Inara 发布、直接 EDSM 同步、人类住区几何、绿色气态巨行星候选者、乌鸦货物、航母数据、系统更新和任务发布均需要相应的设置、凭证或明确确认。"
     },
     {
       "source": "EDDN requires no account, personal API key, OAuth flow, access token, or Authorization header.",
@@ -236109,6 +236313,10 @@
     {
       "source": "Economy",
       "translation": "经济"
+    },
+    {
+      "source": "EdAstroCard",
+      "translation": "EdAstroCard"
     },
     {
       "source": "EdAstroUploadEnabled",
@@ -236408,7 +236616,7 @@
     },
     {
       "source": "Enable Green Gas Giant uploads in Settings before publishing historical candidates.",
-      "translation": "在发布历史候选人之前，请在“设置”中启用“绿色气体巨人”上传。"
+      "translation": "在发布历史候选人之前，请在“设置”中启用“绿色气态巨行星”上传。"
     },
     {
       "source": "Enable Guardian Ruins features",
@@ -238484,7 +238692,7 @@
     },
     {
       "source": "Found {0} Green Gas Giant candidate(s); no candidate was published.",
-      "translation": "找到{0}绿色气体巨星候选者；没有公布任何候选人。"
+      "translation": "找到{0}绿色气态巨行星候选者；没有公布任何候选人。"
     },
     {
       "source": "Found {0} commander profile(s). {1}",
@@ -238496,7 +238704,7 @@
     },
     {
       "source": "Found {0} historical Green Gas Giant candidate(s). Publishing sends only the original matching Scan event, commander name, tag, and journal StarPos.",
-      "translation": "找到了 {0} 历史上的绿色气体巨人候选者。发布仅发送原始匹配的扫描事件、指挥官姓名、标签和日志 StarPos。"
+      "translation": "找到了 {0} 历史上的绿色气态巨行星候选者。发布仅发送原始匹配的扫描事件、指挥官姓名、标签和日志 StarPos。"
     },
     {
       "source": "Found {0} legacy profile source(s). Import creates checksum-verified backups, preserves current-only files, records collisions, and activates the merged copy transactionally.",
@@ -239232,7 +239440,7 @@
     },
     {
       "source": "Gas giant with ammonia life",
-      "translation": "具有氨生命的气态巨星"
+      "translation": "具有氨生命的气态巨行星"
     },
     {
       "source": "Gas giant with water based life",
@@ -239544,11 +239752,11 @@
     },
     {
       "source": "Green Gas Giants",
-      "translation": "绿色气体巨头"
+      "translation": "绿色气态巨行星"
     },
     {
       "source": "Green gas giant",
-      "translation": "绿色气体巨星"
+      "translation": "绿色气态巨行星"
     },
     {
       "source": "Grey",
@@ -240444,7 +240652,7 @@
     },
     {
       "source": "Historical Green Gas Giant publication stopped after {0} successful upload(s); {1} candidate(s) remain.",
-      "translation": "历史绿色气体巨人出版物在 {0} 成功上传后停止；剩余 {1} 个候选者。"
+      "translation": "历史绿色气态巨行星出版物在 {0} 成功上传后停止；剩余 {1} 个候选者。"
     },
     {
       "source": "Historical biology scan",
@@ -241768,7 +241976,7 @@
     },
     {
       "source": "JournalSourceCard",
-      "translation": "日志来源卡"
+      "translation": "JournalSourceCard"
     },
     {
       "source": "JournalUploadEnabled",
@@ -245259,6 +245467,10 @@
       "translation": "网络隐私"
     },
     {
+      "source": "NetworkPrivacyCard",
+      "translation": "NetworkPrivacyCard"
+    },
+    {
       "source": "Neutron Plotter",
       "translation": "中子绘图仪"
     },
@@ -246960,7 +247172,7 @@
     },
     {
       "source": "Open Green Gas Giant guide",
-      "translation": "打开绿色气体巨头指南"
+      "translation": "打开绿色气态巨行星指南"
     },
     {
       "source": "Open Guardian Science Corps on Discord",
@@ -249772,7 +249984,7 @@
     },
     {
       "source": "Published {0} historical Green Gas Giant candidate(s).{1}{2}",
-      "translation": "已发布 {0} 历史绿色气体巨星候选者。{1}{2}"
+      "translation": "已发布 {0} 历史绿色气态巨行星候选者。{1}{2}"
     },
     {
       "source": "Published {0} ship cargo entries to Raven Colonial.",
@@ -249788,7 +250000,7 @@
     },
     {
       "source": "Publishing historical Green Gas Giant candidate {0} of {1}...",
-      "translation": "正在发布 {1} 的历史绿色天然气巨头候选者 {0}..."
+      "translation": "正在发布 {1} 的历史绿色气态巨行星候选者 {0}..."
     },
     {
       "source": "Publishing the confirmed site changes to Raven Colonial...",
@@ -256415,6 +256627,10 @@
       "translation": "Spansh：{0}"
     },
     {
+      "source": "SpanshLastUpdatedCheckBox",
+      "translation": "SpanshLastUpdatedCheckBox"
+    },
+    {
       "source": "Speak announcements using a local voice",
       "translation": "使用本地语音播报公告"
     },
@@ -257652,7 +257868,7 @@
     },
     {
       "source": "Successful Green Gas Giant uploads and the screenshot-banner shortcut use this overlay when it is enabled.",
-      "translation": "成功的绿色气体巨人上传和屏幕截图横幅快捷方式在启用时使用此叠加层。"
+      "translation": "成功的绿色气态巨行星上传和屏幕截图横幅快捷方式在启用时使用此叠加层。"
     },
     {
       "source": "Successful repairs are kept in a persistent 50-location guard, preventing repeat API calls on routine revisits.",
@@ -263031,12 +263247,20 @@
       "translation": "上传GreenGasGiant候选人"
     },
     {
+      "source": "UploadGreenGasGiantsCheckBox",
+      "translation": "UploadGreenGasGiantsCheckBox"
+    },
+    {
       "source": "UploadHumanSettlementGeometry",
       "translation": "上传人类住区几何"
     },
     {
+      "source": "UploadHumanSettlementsCheckBox",
+      "translation": "UploadHumanSettlementsCheckBox"
+    },
+    {
       "source": "Uploaded a {0} Green Gas Giant candidate.",
-      "translation": "上传了 {0} 绿色气体巨星候选者。"
+      "translation": "上传了 {0} 绿色气态巨行星候选者。"
     },
     {
       "source": "Uploaded newly calculated settlement geometry to Canonn.",
@@ -263048,7 +263272,7 @@
     },
     {
       "source": "Uploaded {0} Green Gas Giant candidates.",
-      "translation": "已上传 {0} 绿色气体巨星候选者。"
+      "translation": "已上传 {0} 绿色气态巨行星候选者。"
     },
     {
       "source": "Uploading backup to Google Drive ({0} MiB)...",
@@ -265567,6 +265791,10 @@
       "translation": "canonn 外部已知信号与先前扫描相比"
     },
     {
+      "source": "canonn settlement geometry landing pad heading upload",
+      "translation": "Canonn 定居点 几何 着陆平台 航向 上传"
+    },
+    {
       "source": "canvas",
       "translation": "画布"
     },
@@ -266359,6 +266587,10 @@
       "translation": "合身"
     },
     {
+      "source": "fleet carrier exploration journal upload sharing privacy consent",
+      "translation": "舰队航母 探索 日志 上传 共享 隐私 同意"
+    },
+    {
       "source": "fleet-carrier",
       "translation": "舰队航母"
     },
@@ -266509,6 +266741,10 @@
     {
       "source": "getting-started",
       "translation": "入门"
+    },
+    {
+      "source": "ggg candidates scan upload",
+      "translation": "GGG 候选 扫描 上传"
     },
     {
       "source": "glide",
@@ -266849,6 +267085,10 @@
     {
       "source": "json",
       "translation": "json"
+    },
+    {
+      "source": "jump info galaxy map edsm timestamp last updated",
+      "translation": "跃迁信息 星系图 EDSM 时间戳 最后更新"
     },
     {
       "source": "jump-info",
@@ -267504,7 +267744,7 @@
     },
     {
       "source": "overview-journals",
-      "translation": "概述日志"
+      "translation": "overview-journals"
     },
     {
       "source": "paintjob",
@@ -268288,7 +268528,7 @@
     },
     {
       "source": "the Raven Colonial Green Gas Giant guide",
-      "translation": "Raven Colonial 绿色气体巨头指南"
+      "translation": "Raven Colonial 绿色气态巨行星指南"
     },
     {
       "source": "the cargo scoop",
@@ -278173,6 +278413,10 @@
       "translation": "* CONFIGURE YOUR FIREGROUP REFERENCE >>>!"
     },
     {
+      "source": "ConfigureEdAstroSharingButton",
+      "translation": "* CONFIGUREEDASTROSHARINGBUTTON >>>!"
+    },
+    {
       "source": "ConfigureEddnSharingButton",
       "translation": "* CONFIGUREEDDNSHARINGBUTTON >>>!"
     },
@@ -281171,6 +281415,10 @@
     {
       "source": "Economy",
       "translation": "* ECONOMY >>>!"
+    },
+    {
+      "source": "EdAstroCard",
+      "translation": "* EDASTROCARD >>>!"
     },
     {
       "source": "EdAstroUploadEnabled",
@@ -290319,6 +290567,10 @@
     {
       "source": "NetworkPrivacy",
       "translation": "* NETWORKPRIVACY >>>!"
+    },
+    {
+      "source": "NetworkPrivacyCard",
+      "translation": "* NETWORKPRIVACYCARD >>>!"
     },
     {
       "source": "Neutron Plotter",
@@ -301477,6 +301729,10 @@
       "translation": "* SPANSH: {0} >>>!"
     },
     {
+      "source": "SpanshLastUpdatedCheckBox",
+      "translation": "* SPANSHLASTUPDATEDCHECKBOX >>>!"
+    },
+    {
       "source": "Speak announcements using a local voice",
       "translation": "* SPEAK ANNOUNCEMENTS USING A LOCAL VOICE >>>!"
     },
@@ -308093,8 +308349,16 @@
       "translation": "* UPLOADGREENGASGIANTCANDIDATES >>>!"
     },
     {
+      "source": "UploadGreenGasGiantsCheckBox",
+      "translation": "* UPLOADGREENGASGIANTSCHECKBOX >>>!"
+    },
+    {
       "source": "UploadHumanSettlementGeometry",
       "translation": "* UPLOADHUMANSETTLEMENTGEOMETRY >>>!"
+    },
+    {
+      "source": "UploadHumanSettlementsCheckBox",
+      "translation": "* UPLOADHUMANSETTLEMENTSCHECKBOX >>>!"
     },
     {
       "source": "Uploaded a {0} Green Gas Giant candidate.",
@@ -310629,6 +310893,10 @@
       "translation": "* CANONN EXTERNAL KNOWN SIGNALS PIPS PRIOR SCANS >>>!"
     },
     {
+      "source": "canonn settlement geometry landing pad heading upload",
+      "translation": "* CANONN SETTLEMENT GEOMETRY LANDING PAD HEADING UPLOAD >>>!"
+    },
+    {
       "source": "canvas",
       "translation": "* CANVAS >>>!"
     },
@@ -311421,6 +311689,10 @@
       "translation": "* FIT >>>!"
     },
     {
+      "source": "fleet carrier exploration journal upload sharing privacy consent",
+      "translation": "* FLEET CARRIER EXPLORATION JOURNAL UPLOAD SHARING PRIVACY CONSENT >>>!"
+    },
+    {
       "source": "fleet-carrier",
       "translation": "* FLEET-CARRIER >>>!"
     },
@@ -311571,6 +311843,10 @@
     {
       "source": "getting-started",
       "translation": "* GETTING-STARTED >>>!"
+    },
+    {
+      "source": "ggg candidates scan upload",
+      "translation": "* GGG CANDIDATES SCAN UPLOAD >>>!"
     },
     {
       "source": "glide",
@@ -311911,6 +312187,10 @@
     {
       "source": "json",
       "translation": "* JSON >>>!"
+    },
+    {
+      "source": "jump info galaxy map edsm timestamp last updated",
+      "translation": "* JUMP INFO GALAXY MAP EDSM TIMESTAMP LAST UPDATED >>>!"
     },
     {
       "source": "jump-info",
