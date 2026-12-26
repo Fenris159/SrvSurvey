@@ -242,6 +242,38 @@ public sealed class BoxelSearchSessionTests : IDisposable
         Assert.Equal(["Praea Euq IL-P c5-0"], clipboard.Writes);
     }
 
+    [Theory]
+    [InlineData("Col 173 Sector JX-K b24-0", 684107179361, true)]
+    [InlineData("A named system", 684107179361, true)]
+    [InlineData("A named system", 10477373803, false)]
+    [InlineData("A named system", null, false)]
+    public async Task AutomaticCopyRecognizesNamedSystemsInsideTheSearchByAddress(
+        string systemName,
+        long? systemAddress,
+        bool copies
+    )
+    {
+        Assert.True(BoxelAddress.TryFromSystemAddress(684107179361, null, out BoxelAddress? inside));
+        var clipboard = new RecordingClipboard { IsReady = true };
+        await using BoxelSearchSession session = CreateSession(new RecordingProfileStore(), clipboard: clipboard);
+        await session.SwitchProfileAsync(Profile(BoxelSearchSnapshot.Empty));
+        await session.ExecuteAsync(
+            new ActivateBoxelSearch(Activation(inside!.GeneratedName, autoCopy: true, lowMassCode: 'b'))
+        );
+        await session.ApplyAsync(
+            new BoxelSearchUpdate
+            {
+                HasCurrentSystem = true,
+                CurrentSystemName = systemName,
+                CurrentSystemAddress = systemAddress,
+            }
+        );
+
+        await session.ApplyAsync(new BoxelSearchUpdate { HasStatus = true, IsGalaxyMapOpen = true });
+
+        Assert.Equal(copies ? [inside.GeneratedName] : [], clipboard.Writes);
+    }
+
     [Fact]
     public async Task CommandsWithoutAProfileReturnStableRejectedOutcomes()
     {
@@ -625,12 +657,12 @@ public sealed class BoxelSearchSessionTests : IDisposable
         return new BoxelSearchProfile("F123", "Drew", true, snapshot);
     }
 
-    private static BoxelSearchActivationRequest Activation(string name, bool autoCopy = false)
+    private static BoxelSearchActivationRequest Activation(string name, bool autoCopy = false, char lowMassCode = 'c')
     {
         return new BoxelSearchActivationRequest
         {
             TopBoxel = BoxelAddress.Parse(name),
-            LowMassCode = 'c',
+            LowMassCode = lowMassCode,
             StartedOn = DateTimeOffset.Parse(
                 "2026-08-20T00:00:00Z",
                 global::System.Globalization.CultureInfo.InvariantCulture
