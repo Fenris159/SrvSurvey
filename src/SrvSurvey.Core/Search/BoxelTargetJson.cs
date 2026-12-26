@@ -3,30 +3,63 @@ using System.Text.Json.Nodes;
 
 namespace SrvSurvey.Core.Search;
 
+/// <summary>
+/// Reads and writes what a survey knows from predictions. The next refresh or
+/// audit rebuilds most of it, so damaged entries are skipped one at a time.
+/// </summary>
 internal static class BoxelTargetJson
 {
-    public const string PropertyName = "targets";
+    private const string TargetsProperty = "targets";
+    private const string CompletedRangesProperty = "completedRanges";
 
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
         RespectNullableAnnotations = true,
     };
 
-    public static BoxelTargetSnapshot[] Read(JsonObject root)
+    public static BoxelSearchSnapshot Read(JsonObject node, BoxelSearchSnapshot search)
+    {
+        return search with { Targets = ReadTargets(node), CompletedRanges = ReadCompletedRanges(node) };
+    }
+
+    public static void Write(JsonObject node, BoxelSearchSnapshot search)
+    {
+        node[TargetsProperty] = JsonSerializer.SerializeToNode(search.Targets, Options);
+        node[CompletedRangesProperty] = JsonSerializer.SerializeToNode(search.CompletedRanges, Options);
+    }
+
+    private static BoxelTargetSnapshot[] ReadTargets(JsonObject node)
+    {
+        return node[TargetsProperty] is JsonArray entries
+            ? entries.Select(ReadTarget).OfType<BoxelTargetSnapshot>().ToArray()
+            : [];
+    }
+
+    private static BoxelTargetSnapshot? ReadTarget(JsonNode? entry)
     {
         try
         {
-            return root[PropertyName].Deserialize<BoxelTargetSnapshot[]>(Options) ?? [];
+            return entry.Deserialize<BoxelTargetSnapshot>(Options);
         }
         catch (JsonException)
         {
-            // Predictions are rebuilt by the next refresh, so a damaged list must not block the search.
-            return [];
+            return null;
         }
     }
 
-    public static JsonNode? Write(IReadOnlyList<BoxelTargetSnapshot> targets)
+    private static Dictionary<string, int> ReadCompletedRanges(JsonObject node)
     {
-        return JsonSerializer.SerializeToNode(targets, Options);
+        var result = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (node[CompletedRangesProperty] is JsonObject entries)
+        {
+            foreach (KeyValuePair<string, JsonNode?> entry in entries)
+            {
+                if (entry.Value is JsonValue value && value.TryGetValue(out int systemCount))
+                {
+                    result[entry.Key] = systemCount;
+                }
+            }
+        }
+        return result;
     }
 }

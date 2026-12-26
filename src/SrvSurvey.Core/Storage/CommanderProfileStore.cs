@@ -650,22 +650,19 @@ public sealed class CommanderProfileStore(string profileDirectory) : IBoxelSearc
 
         _ = BoxelAddress.TryParse(GetString(boxelSearch, "boxel"), out BoxelAddress? topBoxel);
         _ = BoxelAddress.TryParse(GetString(boxelSearch, "current"), out BoxelAddress? current);
-        string? lowMassCodeText = GetString(boxelSearch, "lowMassCode");
-        char lowMassCode = string.IsNullOrWhiteSpace(lowMassCodeText) ? 'c' : char.ToLowerInvariant(lowMassCodeText[0]);
-        return new BoxelSearchSnapshot
+        var search = new BoxelSearchSnapshot
         {
             Active = GetBoolean(boxelSearch, ActiveProperty) ?? false,
             TopBoxel = topBoxel,
             StartedOn = GetDateTimeOffset(boxelSearch, "startedOn") ?? DateTimeOffset.MinValue,
             Current = current,
             CurrentCount = GetInt32(boxelSearch, "currentCount") ?? 0,
-            LowMassCode = lowMassCode,
+            LowMassCode = BoxelAddress.ParseLowMassCode(GetString(boxelSearch, "lowMassCode")),
             CompletedPrefixes = ReadStringArray(boxelSearch, "completed"),
             CompletedSystems = ReadStringArray(boxelSearch, "completedSystems"),
             EmptySystems = ReadStringArray(boxelSearch, "emptySystems"),
             DeferredSystems = ReadStringArray(boxelSearch, "deferredSystems"),
             DeferredRanges = BoxelDeferredRangeJson.Read(boxelSearch, "deferredRanges"),
-            Targets = BoxelTargetJson.Read(boxelSearch),
             ProgressByPrefix = ReadBoxelProgress(boxelSearch),
             AutoCopy = GetBoolean(boxelSearch, "autoCopy") ?? false,
             SortDescending = GetBoolean(boxelSearch, "sortDescending") ?? false,
@@ -678,6 +675,7 @@ public sealed class CommanderProfileStore(string profileDirectory) : IBoxelSearc
                     : BoxelCompletionMode.EnterSystem,
             SavedSearchFileName = GetString(boxelSearch, "savedSearchFileName"),
         };
+        return BoxelTargetJson.Read(boxelSearch, search);
     }
 
     private static RamTahSnapshot ReadRamTah(JsonObject root)
@@ -787,7 +785,7 @@ public sealed class CommanderProfileStore(string profileDirectory) : IBoxelSearc
         node["emptySystems"] = WriteStringArray(boxelSearch.EmptySystems, excludeBlankValues: true);
         node["deferredSystems"] = WriteStringArray(boxelSearch.DeferredSystems, excludeBlankValues: true);
         node["deferredRanges"] = BoxelDeferredRangeJson.Write(boxelSearch.DeferredRanges);
-        node[BoxelTargetJson.PropertyName] = BoxelTargetJson.Write(boxelSearch.Targets);
+        BoxelTargetJson.Write(node, boxelSearch);
         var progress = new JsonObject();
         foreach (
             KeyValuePair<string, int> entry in boxelSearch.ProgressByPrefix.OrderBy(

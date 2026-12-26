@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.ViewModels;
 using static SrvSurvey.Desktop.Tests.JournalEventEnvelopeTestParser;
@@ -189,6 +190,69 @@ public sealed class BoxelSurveyStatsViewModelTests : IDisposable
             viewModel.StatisticsScopeDescription,
             StringComparison.Ordinal
         );
+    }
+
+    [AvaloniaFact]
+    public async Task SavedSearchOpensOnTheFirstBoxelWithStatistics()
+    {
+        using BoxelSurveyStatsCoordinator coordinator = await CreateCoordinatorWithSystemAsync();
+        using BoxelSurveyStatsViewModel viewModel = CreateViewModel(coordinator);
+
+        await viewModel.FocusPrefixesAsync(["Praea Euq AA-A h", "Praea Euq IL-P c5-"], 'c');
+
+        Assert.Equal("Praea Euq IL-P c5-", viewModel.SelectedPrefix);
+        Assert.Equal("Praea Euq IL-P c5-", viewModel.DetailTitle);
+        Assert.Equal("Entire saved search (2 boxels)", viewModel.EntireSavedSearchScopeText);
+
+        await viewModel.FocusPrefixesAsync(["Praea Euq AA-A h", "Wregoe BU-Y b2-"], 'b');
+
+        Assert.Equal("Praea Euq AA-A h", viewModel.SelectedPrefix);
+    }
+
+    [AvaloniaFact]
+    public async Task RecordingAnUnopenedChildEnablesTheSectorRollup()
+    {
+        using BoxelSurveyStatsCoordinator coordinator = await CreateCoordinatorWithSystemAsync();
+        var top = BoxelAddress.Parse("Dryio Flyuae AA-A h0");
+        BoxelSearchViewModel search = BoxelSearchViewModelTestFactory.Create(
+            new CommanderProfileStore(temporaryDirectory),
+            new LegacySystemDataReader(temporaryDirectory),
+            new EmptyBoxelStore(temporaryDirectory),
+            new EmptyResolver(),
+            out BoxelSearchSession session,
+            surveyStats: coordinator
+        );
+        await using BoxelSearchSession ownedSession = session;
+        await search.LoadProfileAsync(
+            "F123",
+            "Drew",
+            true,
+            new BoxelSearchSnapshot
+            {
+                Active = true,
+                TopBoxel = top,
+                Current = top,
+                CurrentCount = 1,
+                LowMassCode = 'g',
+                ProgressByPrefix = new Dictionary<string, int> { [top.Prefix] = 1 },
+            }
+        );
+        using BoxelSurveyStatsViewModel viewModel = CreateViewModel(coordinator, search);
+        Assert.False(viewModel.CanShowSearchRollup);
+        var changes = new HashSet<string?>();
+        viewModel.PropertyChanged += (_, eventArgs) => changes.Add(eventArgs.PropertyName);
+
+        await coordinator.ApplyJournalEventsAsync([
+            Parse(
+                $$"""{"timestamp":"2026-07-10T13:00:00Z","event":"FSDJump","StarSystem":"{{top.Children[0].GeneratedName}}","SystemAddress":2002}"""
+            ),
+        ]);
+        await viewModel.RefreshAsync();
+
+        Assert.True(viewModel.CanShowSearchRollup);
+        Assert.Contains(nameof(viewModel.CanShowSearchRollup), changes);
+        Assert.Contains(nameof(viewModel.EntireSavedSearchScopeText), changes);
+        Assert.Contains(nameof(viewModel.StatisticsScopeDescription), changes);
     }
 
     [AvaloniaFact]
@@ -444,11 +508,14 @@ public sealed class BoxelSurveyStatsViewModelTests : IDisposable
         }
     }
 
-    private BoxelSurveyStatsViewModel CreateViewModel(BoxelSurveyStatsCoordinator coordinator)
+    private BoxelSurveyStatsViewModel CreateViewModel(
+        BoxelSurveyStatsCoordinator coordinator,
+        BoxelSearchViewModel? search = null
+    )
     {
         Directory.CreateDirectory(temporaryDirectory);
         string settingsPath = Path.Combine(temporaryDirectory, "cross-platform-ui.json");
-        return new BoxelSurveyStatsViewModel(coordinator, new BoxelSurveyStatsSettingsStore(settingsPath));
+        return new BoxelSurveyStatsViewModel(coordinator, new BoxelSurveyStatsSettingsStore(settingsPath), search);
     }
 
     private async Task<BoxelSurveyStatsCoordinator> CreateCoordinatorWithSystemAsync()
@@ -469,5 +536,16 @@ public sealed class BoxelSurveyStatsViewModelTests : IDisposable
         ]);
         await coordinator.FlushAsync();
         return coordinator;
+    }
+
+    private sealed class EmptyResolver : IBoxelSystemResolver
+    {
+        public Task<IReadOnlyList<BoxelSystemObservation>> SearchAsync(
+            BoxelAddress boxel,
+            CancellationToken cancellationToken = default
+        )
+        {
+            return Task.FromResult<IReadOnlyList<BoxelSystemObservation>>([]);
+        }
     }
 }

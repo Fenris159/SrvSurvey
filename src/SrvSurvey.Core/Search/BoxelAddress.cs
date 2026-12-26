@@ -15,6 +15,7 @@ public sealed partial record BoxelAddress(
 {
     public const char MinimumMassCode = 'a';
     public const char MaximumMassCode = 'h';
+    private const char DefaultLowMassCode = 'c';
 
     public string Id => N1 == 0 ? $"{Letters} {MassCode}" : $"{Letters} {MassCode}{N1}";
 
@@ -308,6 +309,19 @@ public sealed partial record BoxelAddress(
     public static bool IsValidMassCode(char massCode)
     {
         return massCode is >= MinimumMassCode and <= MaximumMassCode;
+    }
+
+    /// <summary>Returns how far an id64 shifts its system number. All systems in a boxel share the lower bits.</summary>
+    internal static int GetSystemNumberShift(char massCode)
+    {
+        return 44 - 3 * (massCode - MinimumMassCode);
+    }
+
+    /// <summary>Reads a saved lower mass code, falling back to the default when it is missing or damaged.</summary>
+    internal static char ParseLowMassCode(string? text)
+    {
+        char massCode = string.IsNullOrWhiteSpace(text) ? DefaultLowMassCode : char.ToLowerInvariant(text[0]);
+        return IsValidMassCode(massCode) ? massCode : DefaultLowMassCode;
     }
 
     public static int GetCubeSize(char massCode)

@@ -63,11 +63,149 @@ public sealed class BoxelCompletionAuditorTests : IDisposable
                 []
             )
             {
-                HandledSystems = new HashSet<string>(StringComparer.Ordinal) { top.GeneratedName, last.GeneratedName },
+                CompletedSystems = new HashSet<string>(StringComparer.Ordinal) { top.GeneratedName },
+                EmptySystems = new HashSet<string>(StringComparer.Ordinal) { last.GeneratedName },
             }
         );
 
         Assert.Equal(complete, Assert.Single(result.Entries).IsComplete);
+    }
+
+    [Fact]
+    public async Task AuditKeepsAnUnfinishedTargetTheCommanderAdded()
+    {
+        var top = BoxelAddress.Parse("Bleia Dryiae AA-A h0");
+        BoxelAddress predicted = top.WithSystemNumber(2);
+
+        BoxelCompletionAuditEntry entry = Assert.Single(
+            (
+                await AuditAsync(
+                    top,
+                    new BoxelPrediction(true, [predicted]),
+                    request =>
+                        request with
+                        {
+                            CompletedSystems = new HashSet<string>(StringComparer.Ordinal) { predicted.GeneratedName },
+                            SavedTargets = SavedTargets(top, complete: true, predicted: [2], observed: [34]),
+                        }
+                )
+            ).Entries
+        );
+
+        Assert.Equal(2, entry.SystemCount);
+        Assert.False(entry.IsComplete);
+        Assert.True(entry.Targets!.Complete);
+        Assert.Equal([2], entry.Targets.Predicted);
+        Assert.Equal([34], entry.Targets.Observed);
+    }
+
+    [Fact]
+    public async Task AuditWithoutAPredictionUsesTheSavedTargets()
+    {
+        var top = BoxelAddress.Parse("Bleia Dryiae AA-A h0");
+        await WriteLocalSystemAsync(top.WithSystemNumber(2), DateTimeOffset.UnixEpoch.AddDays(1));
+
+        BoxelCompletionAuditEntry entry = Assert.Single(
+            (
+                await AuditAsync(
+                    top,
+                    prediction: null,
+                    request =>
+                        request with
+                        {
+                            SavedTargets = SavedTargets(top, complete: false, predicted: [2, 7], observed: []),
+                        }
+                )
+            ).Entries
+        );
+
+        Assert.Equal(2, entry.SystemCount);
+        Assert.False(entry.IsComplete);
+        Assert.False(entry.Targets!.Complete);
+        Assert.Equal([7], entry.Targets.Predicted);
+        Assert.Equal([2], entry.Targets.Observed);
+    }
+
+    [Fact]
+    public async Task AuditWithoutAnyPredictionUsesObservations()
+    {
+        var top = BoxelAddress.Parse("Bleia Dryiae AA-A h0");
+        await WriteLocalSystemAsync(top.WithSystemNumber(2), DateTimeOffset.UnixEpoch.AddDays(1));
+
+        BoxelCompletionAuditResult result = await AuditAsync(
+            top,
+            prediction: null,
+            request =>
+                request with
+                {
+                    // The commander entered a suffix, but no prediction ever arrived.
+                    SavedTargets = SavedTargets(top, complete: null, predicted: [], observed: [34]),
+                }
+        );
+
+        BoxelCompletionAuditEntry entry = Assert.Single(result.Entries);
+        Assert.Equal(3, entry.SystemCount);
+        Assert.True(entry.IsComplete);
+        Assert.Null(entry.Targets);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task AuditIgnoresAnEmptyMarkerOnlyWhenTheSystemWasSeen(bool onSpansh, bool onRoute)
+    {
+        var top = BoxelAddress.Parse("Bleia Dryiae AA-A h0");
+        BoxelAddress target = top.WithSystemNumber(2);
+        // The game reports this id64 under another sector's name.
+        BoxelAddress routed = BoxelAddress.Parse("Col 173 Sector JX-K b24-0") with
+        {
+            SystemAddress = target.SystemAddress,
+        };
+
+        BoxelCompletionAuditResult result = await AuditAsync(
+            top,
+            new BoxelPrediction(true, [target]),
+            request =>
+                request with
+                {
+                    EmptySystems = new HashSet<string>(StringComparer.Ordinal) { target.GeneratedName },
+                    RouteSystems = onRoute ? [Observation(routed)] : [],
+                },
+            onSpansh ? [Observation(target)] : []
+        );
+
+        BoxelCompletionAuditEntry entry = Assert.Single(result.Entries);
+        Assert.Equal(1, entry.SystemCount);
+        Assert.Equal(!onSpansh && !onRoute, entry.IsComplete);
+    }
+
+    [Fact]
+    public async Task AuditDoesNotMatchVisitsThatHaveNoAddressToOtherSystems()
+    {
+        var target = BoxelAddress.Parse("Bleia Dryiae AA-A h2");
+        Assert.Equal(0, target.SystemAddress);
+        await WriteLocalSystemAsync(BoxelAddress.Parse("Praea Euq IL-P c5-0"), DateTimeOffset.UnixEpoch.AddDays(1));
+
+        BoxelCompletionAuditResult result = await AuditAsync(target, new BoxelPrediction(true, [target]));
+
+        Assert.False(Assert.Single(result.Entries).IsComplete);
+    }
+
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(2, false)]
+    public async Task AuditKeepsTheRangeAnOlderSaveCompleted(int completedRange, bool isComplete)
+    {
+        var top = BoxelAddress.Parse("Bleia Dryiae AA-A h0");
+
+        BoxelCompletionAuditResult result = await AuditAsync(
+            top,
+            new BoxelPrediction(true, [top, top.WithSystemNumber(2)]),
+            request => request with { CompletedRanges = new Dictionary<string, int> { [top.Prefix] = completedRange } }
+        );
+
+        Assert.Equal(isComplete, Assert.Single(result.Entries).IsComplete);
     }
 
     [Fact]
@@ -379,6 +517,51 @@ public sealed class BoxelCompletionAuditorTests : IDisposable
         );
 
         Assert.True(Assert.Single(result.Entries).IsComplete);
+    }
+
+    private Task<BoxelCompletionAuditResult> AuditAsync(
+        BoxelAddress boxel,
+        BoxelPrediction? prediction,
+        Func<BoxelCompletionAuditRequest, BoxelCompletionAuditRequest>? configure = null,
+        IReadOnlyList<BoxelSystemObservation>? spanshSystems = null
+    )
+    {
+        var auditor = new BoxelCompletionAuditor(
+            new LegacySystemDataReader(temporaryDirectory),
+            new StubResolver(_ => spanshSystems ?? []),
+            (_, _) => Task.FromResult(prediction)
+        );
+        var request = new BoxelCompletionAuditRequest(
+            "F123",
+            [boxel],
+            new HashSet<string>(StringComparer.Ordinal),
+            null,
+            DateTimeOffset.UnixEpoch,
+            false,
+            false,
+            BoxelCompletionMode.EnterSystem,
+            []
+        );
+        return auditor.AuditAsync(configure?.Invoke(request) ?? request);
+    }
+
+    private static Dictionary<string, BoxelTargetSnapshot> SavedTargets(
+        BoxelAddress boxel,
+        bool? complete,
+        int[] predicted,
+        int[] observed
+    )
+    {
+        return new Dictionary<string, BoxelTargetSnapshot>(StringComparer.Ordinal)
+        {
+            [boxel.Prefix] = new BoxelTargetSnapshot
+            {
+                Prefix = boxel.Prefix,
+                Complete = complete,
+                Predicted = predicted,
+                Observed = observed,
+            },
+        };
     }
 
     private async Task WriteLocalSystemAsync(BoxelAddress boxel, DateTimeOffset visitedAt, bool fssAllBodies = false)

@@ -527,10 +527,10 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
             RefreshMassCodes();
         }
 
-        OnPropertyChanged(nameof(CanShowSearchRollup));
-        OnPropertyChanged(nameof(EntireSavedSearchScopeText));
-        OnPropertyChanged(nameof(StatisticsScopeDescription));
-        string? first = focusedPrefixes.FirstOrDefault();
+        NotifySearchScopeChanged();
+        // The first boxel of a sector search is its root, which may have nothing recorded.
+        var recorded = coordinator.Index.Select(entry => entry.Prefix).ToHashSet(StringComparer.Ordinal);
+        string? first = focusedPrefixes.Find(recorded.Contains) ?? focusedPrefixes.FirstOrDefault();
         if (first is not null)
         {
             await OpenPrefixAsync(first, cancellationToken).ConfigureAwait(false);
@@ -569,6 +569,8 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
                     return;
                 }
 
+                // Recording a boxel can add it to the active search's scope.
+                NotifySearchScopeChanged();
                 RefreshBrowser();
             })
             .ConfigureAwait(false);
@@ -930,6 +932,13 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
         );
     }
 
+    private void NotifySearchScopeChanged()
+    {
+        OnPropertyChanged(nameof(CanShowSearchRollup));
+        OnPropertyChanged(nameof(EntireSavedSearchScopeText));
+        OnPropertyChanged(nameof(StatisticsScopeDescription));
+    }
+
     private void RefreshFormattedDetail()
     {
         if (detail is null)
@@ -1002,12 +1011,9 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
             OnPropertyChanged(nameof(ShowSearchRollup));
             OnPropertyChanged(nameof(IsSelectedBoxelScope));
             OnPropertyChanged(nameof(IsEntireSavedSearchScope));
-            OnPropertyChanged(nameof(StatisticsScopeDescription));
         }
 
-        OnPropertyChanged(nameof(CanShowSearchRollup));
-        OnPropertyChanged(nameof(EntireSavedSearchScopeText));
-        OnPropertyChanged(nameof(StatisticsScopeDescription));
+        NotifySearchScopeChanged();
     }
 
     private void ExploreChildren()

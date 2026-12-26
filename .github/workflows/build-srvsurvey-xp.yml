@@ -532,6 +532,10 @@ jobs:
 
   validate-linux-ubuntu-26:
     name: Validate Linux x64 on Ubuntu 26.04
+    # The PEGE job is skipped on pull requests, which would otherwise skip this job too.
+    if: >-
+      !cancelled() && needs.release-metadata.result == 'success' &&
+      needs.build-test-publish.result == 'success'
     needs:
       - release-metadata
       - build-test-publish

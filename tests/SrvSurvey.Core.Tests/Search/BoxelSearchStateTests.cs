@@ -1199,6 +1199,227 @@ public sealed class BoxelSearchStateTests
         Assert.False(state.CurrentSystemsComplete);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AuditedPredictionDoesNotCompleteSystemsAddedLater(bool resume)
+    {
+        BoxelSearchState state = CreateSectorState();
+        BoxelAddress child = state.TopBoxel!.Children[0];
+        state.ApplyCompletionAudit([
+            new BoxelCompletionAuditEntry(child, 0, true, false)
+            {
+                Targets = new BoxelTargetSnapshot { Prefix = child.Prefix, Complete = true },
+            },
+        ]);
+        Assert.True(state.GetProgress(child).IsComplete);
+        if (resume)
+        {
+            state = new BoxelSearchState(state.CreateSnapshot());
+        }
+
+        Assert.True(state.TrySetCurrent(child, out _));
+        state.ApplyPrediction(new BoxelPrediction(true, []));
+        state.SetExpectedSystemCount(1);
+
+        Assert.False(Assert.Single(state.Systems).IsComplete);
+        Assert.Equal(child.Prefix + "0", state.NextSystem);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PartialPredictionKeepsTheRestOfALegacyCompletion(bool audited)
+    {
+        BoxelSearchState sector = CreateSectorState();
+        BoxelAddress top = sector.TopBoxel!;
+        BoxelAddress child = top.Children[0];
+        var state = new BoxelSearchState(
+            sector.CreateSnapshot() with
+            {
+                CompletedPrefixes = [child.Prefix],
+                ProgressByPrefix = new Dictionary<string, int> { [top.Prefix] = 1, [child.Prefix] = 3 },
+            }
+        );
+        Assert.Equal(3, state.GetCompletedRanges()[child.Prefix]);
+        if (audited)
+        {
+            state.ApplyCompletionAudit([
+                new BoxelCompletionAuditEntry(child, 1, false, false)
+                {
+                    Targets = new BoxelTargetSnapshot
+                    {
+                        Prefix = child.Prefix,
+                        Complete = false,
+                        Predicted = [0],
+                    },
+                },
+            ]);
+        }
+        else
+        {
+            Assert.True(state.TrySetCurrent(child, out _));
+            state.ApplyPrediction(new BoxelPrediction(false, [child.WithSystemNumber(0)]));
+        }
+
+        Assert.Equal(1, state.GetProgress(child).CompletedSystemCount);
+        var resumed = new BoxelSearchState(state.CreateSnapshot());
+        Assert.True(resumed.TrySetCurrent(child, out _));
+        resumed.ApplyPrediction(new BoxelPrediction(true, [.. Enumerable.Range(0, 4).Select(child.WithSystemNumber)]));
+
+        Assert.Equal([true, true, true, false], resumed.Systems.Select(system => system.IsComplete));
+        Assert.True(resumed.TrySetSystemComplete(child.Prefix + "0", false, out _));
+        Assert.Empty(resumed.GetCompletedRanges());
+    }
+
+    [Fact]
+    public void AuditedTargetsCanBeOpenedWithoutAPredictor()
+    {
+        BoxelSearchState state = CreateSectorState();
+        BoxelAddress child = state.TopBoxel!.Children[0];
+        state.ApplyCompletionAudit([
+            new BoxelCompletionAuditEntry(child, 2, false, false)
+            {
+                Targets = new BoxelTargetSnapshot
+                {
+                    Prefix = child.Prefix,
+                    Complete = false,
+                    Predicted = [2, 7],
+                },
+            },
+        ]);
+
+        var resumed = new BoxelSearchState(state.CreateSnapshot());
+        Assert.True(resumed.TrySetCurrent(child, out _));
+
+        Assert.False(resumed.PredictionComplete);
+        Assert.Equal([2, 7], resumed.Systems.Select(system => system.Boxel.N2));
+        Assert.Equal(child.Prefix + "2", resumed.NextSystem);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EnteredSuffixSurvivesAPredictionThatArrivesLater(bool resume)
+    {
+        BoxelSearchState state = CreateSectorState();
+        BoxelAddress top = state.TopBoxel!;
+        state.SetExpectedSystemCount(35);
+        Assert.Null(state.PredictionComplete);
+        Assert.Equal(35, state.CurrentCount);
+        Assert.Equal(top.Prefix + "0", state.NextSystem);
+        if (resume)
+        {
+            state = new BoxelSearchState(state.CreateSnapshot());
+            Assert.Null(state.PredictionComplete);
+        }
+
+        state.ApplyPrediction(new BoxelPrediction(false, [top.WithSystemNumber(2), top.WithSystemNumber(34)]));
+        state.ApplyPrediction(new BoxelPrediction(false, [top.WithSystemNumber(2)]));
+
+        Assert.Equal([2, 34], state.Systems.Select(system => system.Boxel.N2));
+        Assert.Equal([34], Assert.Single(state.CreateSnapshot().Targets).Observed);
+    }
+
+    [Fact]
+    public void GapsMarkedBeforeAPredictionDoNotCountAsProgress()
+    {
+        BoxelSearchState state = CreateSectorState();
+        BoxelAddress top = state.TopBoxel!;
+        state.SetExpectedSystemCount(2);
+        Assert.True(state.TrySetSystemEmpty(top.Prefix + "0", true, out _));
+        Assert.True(state.TrySetSystemEmpty(top.Prefix + "1", true, out _));
+        Assert.Equal(2, state.GetProgress(top).CompletedSystemCount);
+
+        var predicted = new BoxelSearchState(
+            state.CreateSnapshot() with
+            {
+                Targets =
+                [
+                    new BoxelTargetSnapshot
+                    {
+                        Prefix = top.Prefix,
+                        Complete = true,
+                        Predicted = [2, 7],
+                    },
+                ],
+                CompletedPrefixes = [],
+                ProgressByPrefix = new Dictionary<string, int> { [top.Prefix] = 2 },
+            }
+        );
+
+        foreach (BoxelAddress current in new[] { top, top.Children[0], top })
+        {
+            Assert.True(predicted.TrySetCurrent(current, out _));
+            Assert.Equal(0, predicted.GetProgress(top).CompletedSystemCount);
+            Assert.Equal(0, predicted.TotalCompletedSystemCount);
+        }
+
+        Assert.True(predicted.TrySetSystemEmpty(top.Prefix + "7", true, out _));
+        BoxelSearchSnapshot saved = predicted.CreateSnapshot();
+        Assert.True(predicted.TrySetCurrent(top.Children[0], out _));
+        Assert.Equal(1, predicted.GetProgress(top).CompletedSystemCount);
+        Assert.Equal(1, predicted.TotalCompletedSystemCount);
+        Assert.Equal((1, 2), SavedBoxelSearchStore.CalculateProgress(saved));
+        BoxelSearchSessionSearchSnapshot session = BoxelSearchSessionSearchSnapshot.Empty with { Persistence = saved };
+        Assert.Equal(1, session.GetProgress(top).CompletedSystemCount);
+    }
+
+    [Fact]
+    public void ResumedNamedSectorTargetsStillMatchVisitsByAddress()
+    {
+        const long address = 684107179361;
+        long next = address + (1L << BoxelAddress.GetSystemNumberShift('b'));
+        var top = BoxelAddress.Parse("Col 173 Sector JX-K b24-0");
+        Assert.Equal(0, top.WithSystemNumber(1).SystemAddress);
+        Assert.True(BoxelAddress.TryFromSystemAddress(next, null, out BoxelAddress? reported));
+        var state = new BoxelSearchState();
+        Assert.True(state.TryActivate(new BoxelSearchActivationRequest { TopBoxel = top, LowMassCode = 'b' }, out _));
+        state.ApplyPrediction(
+            new BoxelPrediction(true, [top with { N2 = 1, SystemAddress = next }, top with { N2 = 3 }])
+        );
+
+        var resumed = new BoxelSearchState(state.CreateSnapshot());
+        Assert.Equal(address, Assert.Single(resumed.CreateSnapshot().Targets).Address);
+        Assert.True(
+            resumed.Apply(
+                Parse(
+                    $$"""{"timestamp":"2026-12-01T00:00:00Z","event":"FSDJump","StarSystem":"{{reported!.GeneratedName}}","SystemAddress":{{next}}}"""
+                )
+            )
+        );
+
+        Assert.Equal(top.Prefix + "3", resumed.NextSystem);
+    }
+
+    [Theory]
+    [InlineData("Trifid Sector IR-W d1-52")]
+    [InlineData(null)]
+    public void NewPredictionReplacesASavedPredictedName(string? name)
+    {
+        BoxelSearchState state = CreateSectorState();
+        BoxelAddress target = state.TopBoxel!.WithSystemNumber(2);
+        state.ApplyPrediction(new BoxelPrediction(true, [target with { PublicName = "Herschel 36" }]));
+
+        var resumed = new BoxelSearchState(state.CreateSnapshot());
+        resumed.ApplyPrediction(new BoxelPrediction(true, [target with { PublicName = name }]));
+
+        Assert.Equal(name ?? target.GeneratedName, resumed.NextSystem);
+    }
+
+    [Fact]
+    public void FinishedSingleBoxelPredictionOffersNothingMoreToCopy()
+    {
+        BoxelSearchState state = CreateActiveState(BoxelCompletionMode.EnterSystem);
+        BoxelAddress top = state.TopBoxel!;
+        state.ApplyPrediction(new BoxelPrediction(true, [top]));
+
+        Assert.True(state.TrySetSystemComplete(top.GeneratedName, true, out _));
+
+        Assert.True(state.CurrentSystemsComplete);
+        Assert.Null(state.NextSystem);
+    }
+
     [Fact]
     public void NewEmptyMarkerRemovesThePrediction()
     {

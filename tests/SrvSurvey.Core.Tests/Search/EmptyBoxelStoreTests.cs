@@ -72,6 +72,28 @@ public sealed class EmptyBoxelStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task MissingIdsInAnExistingFileAreIgnored()
+    {
+        var top = BoxelAddress.Parse("Dryio Flyuae AA-A h0");
+        BoxelAddress child = top.Children[0];
+        var store = new EmptyBoxelStore(temporaryDirectory);
+        await store.SetEmptyAsync(child, true);
+        await File.WriteAllTextAsync(store.GetFilePath(child), $"""[null, "", "{child.Id}"]""");
+        var state = new BoxelSearchState(
+            new BoxelSearchSnapshot
+            {
+                Active = true,
+                TopBoxel = top,
+                LowMassCode = 'g',
+            }
+        );
+
+        state.ApplyEmptyBoxels(await store.LoadGroupAsync(top));
+
+        Assert.Equal([child.Prefix], state.EmptyBoxelPrefixes);
+    }
+
+    [Fact]
     public async Task MassCodeHCannotBeStoredAsEmpty()
     {
         var store = new EmptyBoxelStore(temporaryDirectory);

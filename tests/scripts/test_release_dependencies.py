@@ -27,6 +27,15 @@ class ReleaseSourceTests(unittest.TestCase):
             checkouts,
         )
 
+    def test_jobs_after_the_release_only_pege_job_still_run_on_pull_requests(self):
+        workflow = (ROOT / ".github/workflows/build-srvsurvey-xp.yml").read_text()
+        for job in ("build-test-publish", "validate-linux-ubuntu-26"):
+            with self.subTest(job=job):
+                body = re.search(rf"^  {job}:\n((?:    .*\n|\n)+)", workflow, re.MULTILINE).group(1)
+                condition = re.search(r"^    if: >-\n((?:      .*\n)+)", body, re.MULTILINE)
+                self.assertIsNotNone(condition)
+                self.assertIn("!cancelled()", condition.group(1))
+
     def test_conflicting_manual_source_is_rejected_before_checkout(self):
         workflow = (ROOT / ".github/workflows/build-srvsurvey-xp.yml").read_text()
         guard = re.search(

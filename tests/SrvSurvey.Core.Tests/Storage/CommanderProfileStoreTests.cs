@@ -663,11 +663,13 @@ public sealed class CommanderProfileStoreTests : IDisposable
                     new BoxelTargetSnapshot
                     {
                         Prefix = top.Prefix,
+                        Complete = false,
                         Predicted = [2, 7],
                         Observed = [34],
                         Names = new Dictionary<int, string> { [2] = "Herschel 36" },
                     },
                 ],
+                CompletedRanges = new Dictionary<string, int> { [top.Prefix] = 3 },
                 ProgressByPrefix = new Dictionary<string, int> { [top.Prefix] = 4 },
                 SortDescending = true,
                 SavedSearchFileName = "saved-search.json",
@@ -680,6 +682,7 @@ public sealed class CommanderProfileStoreTests : IDisposable
         Assert.Equal(2, loaded.Data.BoxelSearch.CompletedSystems.Count);
         Assert.Equal(["Praea Euq IL-P c5-1"], loaded.Data.BoxelSearch.EmptySystems);
         Assert.Equal(["Praea Euq IL-P c5-3"], loaded.Data.BoxelSearch.DeferredSystems);
+        Assert.Equal(3, loaded.Data.BoxelSearch.CompletedRanges[top.Prefix]);
         BoxelDeferredRangeSnapshot deferredRange = Assert.Single(loaded.Data.BoxelSearch.DeferredRanges);
         Assert.Equal(top.Prefix, deferredRange.Prefix);
         Assert.Equal(2, deferredRange.StartSystemNumber);
