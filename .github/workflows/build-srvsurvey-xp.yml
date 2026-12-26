@@ -147,7 +147,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: Fenris159/PEGE
-          ref: b948a947589cf802201973cedef6ec601853f269
+          ref: ebd9a8d62b19967ebc78d532aeae9a332c5be5a0
           ssh-key: ${{ secrets.PEGE_DEPLOY_KEY }}
           persist-credentials: false
           path: distribution

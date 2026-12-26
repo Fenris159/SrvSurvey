@@ -3,12 +3,12 @@ import { boxelAddressOf, normalizedName } from "./dist/galaxy-runtime-model.js";
 import { isExcludedSystemAddress } from "./dist/system-address-exclusions.js";
 import {
     Writer, crc32, decodeGalaxyRuntimeData, writeResources, writeAuxiliaryDensity, writeCollection,
-    writeInfluenceVolume, writeNamedRegion, writeCompiledSystem, writeAuthoredSystem,
+    writeInfluenceVolume, writeNamedRegion, writeAuthoredSystem,
     writePlacementPrefix, writeProceduralNameOverride
 } from "./dist/galaxy-runtime-data.js";
 
 const input = readFileSync(process.argv[2]);
-if (input.readUInt32LE(8) !== 9) throw new Error("Expected format-9 PEGE data");
+if (input.readUInt32LE(8) !== 10) throw new Error("Expected format-10 PEGE data");
 const data = decodeGalaxyRuntimeData(input);
 const payload = new Writer();
 writeResources(payload, data);
@@ -16,11 +16,15 @@ writeAuxiliaryDensity(payload, data.resources.auxiliaryDensity);
 writeCollection(payload, data.influenceVolumes, writeInfluenceVolume);
 writeCollection(payload, data.namingRegions, writeNamedRegion);
 
-// Index only the catalog inputs used by compact generation and name resolution.
+// Index only placement and names. Stellar trees, companions and primaries stay out of the library.
 const boxels = new Map();
 const names = new Map();
 const collections = {
-    compiledSystems: (writer, record) => writeCompiledSystem(writer, { ...record, stellarPrimary: undefined }),
+    compiledSystems: (writer, record) => {
+        writer.u64(record.systemAddress);
+        record.localFixedXyz.forEach(value => writer.i32(value));
+        writer.u64(record.consumedBudget);
+    },
     authoredSystems: writeAuthoredSystem,
     compiledPlacementPrefixes: writePlacementPrefix,
     proceduralNameOverrides: writeProceduralNameOverride

@@ -8,6 +8,14 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
 
+# Node and esbuild quote source lines when they fail, and release logs are public.
+quiet() {
+    "$@" > log 2>&1 && return
+    [[ -n ${CI:-} ]] || cat log
+    echo "PEGE packaging failed: $1 $2" >&2
+    exit 1
+}
+
 curl -fsSL --retry 3 https://bellard.org/quickjs/quickjs-2026-06-04.tar.xz -o quickjs.tar.xz
 curl -fsSL --retry 3 https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.25.12.tgz -o esbuild.tgz
 sha256sum -c <<'SUMS'
@@ -16,26 +24,34 @@ f7efc127658a108dcda9d4210b01804ee8f5d6b3acbd6d63f20aa51d3b50bd5f  esbuild.tgz
 SUMS
 tar xf quickjs.tar.xz --strip-components=1
 tar xf esbuild.tgz package/bin/esbuild
-make -j4 qjsc
-cp "$bridge"/predict.{js,c} "$bridge/pack.mjs" .
+make -j4 qjsc &
+compiler=$!
+cp "$bridge"/predict.{js,c} "$bridge"/{pack,strip}.mjs .
 mkdir dist
 cp "$source_dir"/dist/*.js dist/
-echo '{"type":"module"}' > package.json
+echo '{"type":"module","sideEffects":false}' > package.json
 printf '\nexport { normalizedName };\n' >> dist/galaxy-runtime-model.js
 cat >> dist/galaxy-runtime-data.js <<'JS'
 
 export {
     Reader, Writer, crc32, readResources, writeResources, readAuxiliaryDensity, writeAuxiliaryDensity,
     readCollection, writeCollection, readInfluenceVolume, writeInfluenceVolume, readNamedRegion, writeNamedRegion,
-    readCompiledSystem, writeCompiledSystem, readAuthoredSystem, writeAuthoredSystem,
+    readAuthoredSystem, writeAuthoredSystem,
     readPlacementPrefix, writePlacementPrefix, readProceduralNameOverride, writeProceduralNameOverride
 };
 JS
-node pack.mjs "$source_dir/data/pege-runtime.bin"
+quiet node pack.mjs "$source_dir/data/pege-runtime.bin"
 # Both x64 targets can copy little-endian grid rows in bulk.
 sed -i -e '/const row = new Uint32Array(length);/,/row\[index\] = reader.u32();/c\        const row = new Uint32Array(reader.raw(length * 4).slice().buffer);' \
        -e '/const row = new Uint16Array(length);/,/row\[index\] = reader.u16();/c\        const row = new Uint16Array(reader.raw(length * 2).slice().buffer);' dist/galaxy-runtime-data.js
-package/bin/esbuild predict.js --bundle --format=iife --minify --legal-comments=none --outfile=bundle.js
+quiet node strip.mjs
+quiet package/bin/esbuild predict.js --bundle --format=iife --minify --legal-comments=none \
+    --mangle-props=. --reserve-props="$(cat reserved.txt)" --outfile=bundle.js --analyze
+if grep -qE 'hierarchy|neighbor|stellar-record\.js|-view|-tile|webgpu' log; then
+    echo "The bundle must contain only boxel placement and names" >&2
+    exit 1
+fi
+wait $compiler
 ./qjsc -c -s -N engine -o predict.inc bundle.js
 
 cat > galaxy.S <<'ASM'
@@ -58,5 +74,7 @@ for rid in linux-x64 win-x64; do
     cp "$source_dir/LICENSE" "$output/$rid/PEGE-LICENSE"
     cp LICENSE "$output/$rid/QuickJS-LICENSE"
 done
-gcc "${flags[@]}" -fvisibility=hidden -fPIC "${sources[@]}" -lm -o "$output/linux-x64/libpege.so"
+gcc "${flags[@]}" -fvisibility=hidden -fPIC "${sources[@]}" -lm -o "$output/linux-x64/libpege.so" &
+linux=$!
 x86_64-w64-mingw32-gcc "${flags[@]}" -static -D__USE_MINGW_ANSI_STDIO "${sources[@]}" -o "$output/win-x64/pege.dll"
+wait $linux
