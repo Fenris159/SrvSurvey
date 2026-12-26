@@ -37,6 +37,75 @@ public sealed class BoxelCompletionAuditorTests : IDisposable
         Assert.False(entry.IsComplete);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AuditKeepsHandledTargetsOnlyWhenThePredictionIsComplete(bool complete)
+    {
+        var top = BoxelAddress.Parse("Bleia Dryiae AA-A h0");
+        BoxelAddress last = top.WithSystemNumber(34);
+        var auditor = new BoxelCompletionAuditor(
+            new LegacySystemDataReader(temporaryDirectory),
+            new StubResolver(_ => []),
+            (_, _) => Task.FromResult<BoxelPrediction?>(new BoxelPrediction(complete, [top, last]))
+        );
+
+        BoxelCompletionAuditResult result = await auditor.AuditAsync(
+            new BoxelCompletionAuditRequest(
+                "F123",
+                [top],
+                new HashSet<string>(StringComparer.Ordinal),
+                null,
+                DateTimeOffset.UnixEpoch,
+                false,
+                false,
+                BoxelCompletionMode.EnterSystem,
+                []
+            )
+            {
+                HandledSystems = new HashSet<string>(StringComparer.Ordinal) { top.GeneratedName, last.GeneratedName },
+            }
+        );
+
+        Assert.Equal(complete, Assert.Single(result.Entries).IsComplete);
+    }
+
+    [Fact]
+    public async Task AuditCountsVisitsReportedUnderANamedSector()
+    {
+        const string name = "Col 173 Sector JX-K b24-0";
+        Assert.True(BoxelAddress.TryFromSystemAddress(684107179361, null, out BoxelAddress? target));
+        string directory = Path.Combine(temporaryDirectory, "systems", "F123");
+        Directory.CreateDirectory(directory);
+        await File.WriteAllTextAsync(
+            Path.Combine(directory, name + "_684107179361.json"),
+            $$"""{"name":"{{name}}","address":684107179361,"lastVisited":"2026-12-01T00:00:00Z"}"""
+        );
+        var auditor = new BoxelCompletionAuditor(
+            new LegacySystemDataReader(temporaryDirectory),
+            new StubResolver(_ => []),
+            (_, _) => Task.FromResult<BoxelPrediction?>(new BoxelPrediction(true, [target! with { PublicName = name }]))
+        );
+
+        BoxelCompletionAuditResult result = await auditor.AuditAsync(
+            new BoxelCompletionAuditRequest(
+                "F123",
+                [target!],
+                new HashSet<string>(StringComparer.Ordinal),
+                null,
+                DateTimeOffset.UnixEpoch,
+                false,
+                false,
+                BoxelCompletionMode.EnterSystem,
+                []
+            )
+        );
+
+        BoxelCompletionAuditEntry entry = Assert.Single(result.Entries);
+        Assert.Equal(1, entry.SystemCount);
+        Assert.True(entry.IsComplete);
+    }
+
     [Fact]
     public async Task AuditAppliesLegacySkipRulesAndSkipsCurrentAndEmptyBoxels()
     {

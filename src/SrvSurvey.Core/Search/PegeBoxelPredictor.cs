@@ -39,14 +39,28 @@ public sealed class PegeBoxelPredictor(IPegeRuntime runtime) : IDisposable
             {
                 return null;
             }
-            Population population = JsonSerializer.Deserialize<Population>(json)!;
+            Population population = Parse(json);
             int shift = 44 - 3 * (boxel.MassCode - 'a');
-            var targets = new List<BoxelAddress>(population.Systems.Count);
+            var targets = new List<BoxelAddress>(population.Systems!.Count);
             foreach ((long id, string? name) in population.Systems)
             {
                 targets.Add(boxel with { N2 = (int)(id >> shift), SystemAddress = id, PublicName = name });
             }
             return new BoxelPrediction(population.Complete, targets);
+        }
+    }
+
+    private static Population Parse(string json)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<Population>(json) is { Systems: not null } population
+                ? population
+                : throw new InvalidDataException("The boxel prediction did not contain any system data.");
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidDataException("The boxel prediction could not be read.", exception);
         }
     }
 
@@ -62,5 +76,5 @@ public sealed class PegeBoxelPredictor(IPegeRuntime runtime) : IDisposable
         }
     }
 
-    private sealed record Population(bool Complete, Dictionary<long, string?> Systems);
+    private sealed record Population(bool Complete, Dictionary<long, string?>? Systems);
 }

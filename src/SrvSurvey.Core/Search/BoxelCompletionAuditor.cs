@@ -45,6 +45,9 @@ public sealed class BoxelCompletionAuditor
             Dictionary<string, IReadOnlyList<BoxelSystemObservation>> routeByPrefix = GroupByPrefix(
                 request.RouteSystems
             );
+            ILookup<long, BoxelSystemObservation> localByAddress = local.Systems.ToLookup(system =>
+                system.Boxel.SystemAddress
+            );
 
             foreach (BoxelAddress boxel in request.Boxels)
             {
@@ -57,6 +60,7 @@ public sealed class BoxelCompletionAuditor
                         : await AuditBoxelAsync(
                                 boxel,
                                 localByPrefix.GetValueOrDefault(boxel.Prefix) ?? [],
+                                localByAddress,
                                 routeByPrefix.GetValueOrDefault(boxel.Prefix) ?? [],
                                 request,
                                 errors,
@@ -88,6 +92,7 @@ public sealed class BoxelCompletionAuditor
     private async Task<BoxelCompletionAuditEntry> AuditBoxelAsync(
         BoxelAddress boxel,
         IReadOnlyList<BoxelSystemObservation> localSystems,
+        ILookup<long, BoxelSystemObservation> localByAddress,
         IReadOnlyList<BoxelSystemObservation> routeSystems,
         BoxelCompletionAuditRequest request,
         List<string> errors,
@@ -121,12 +126,20 @@ public sealed class BoxelCompletionAuditor
         {
             foreach (BoxelAddress target in prediction.Targets)
             {
+                // Systems in a named sector carry that sector's name, so match their visits by id64.
+                Merge(
+                    systems,
+                    localByAddress[target.SystemAddress].Select(system => system with { Boxel = target }),
+                    AuditObservationSource.LocalProfile,
+                    request
+                );
                 systems.TryAdd(target.GeneratedName, new AuditedSystem(target, false));
             }
             return new BoxelCompletionAuditEntry(
                 boxel,
                 systems.Count,
-                prediction.Complete && systems.Values.All(system => system.IsComplete),
+                prediction.Complete
+                    && systems.All(entry => entry.Value.IsComplete || request.HandledSystems.Contains(entry.Key)),
                 false
             );
         }
@@ -202,7 +215,11 @@ public sealed record BoxelCompletionAuditRequest(
     bool SkipKnownToSpansh,
     BoxelCompletionMode CompletionMode,
     IReadOnlyList<BoxelSystemObservation> RouteSystems
-);
+)
+{
+    /// <summary>Generated names the commander completed or marked empty.</summary>
+    public IReadOnlySet<string> HandledSystems { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+}
 
 public sealed record BoxelCompletionAuditEntry(BoxelAddress Boxel, int SystemCount, bool IsComplete, bool IsEmpty);
 

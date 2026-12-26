@@ -104,6 +104,26 @@ public sealed class LegacySystemDataReaderTests : IDisposable
     }
 
     [Fact]
+    public async Task ReadMatchesNamedSectorSystemsByAddress()
+    {
+        const string name = "Col 173 Sector JX-K b24-0";
+        Assert.True(BoxelAddress.TryFromSystemAddress(684107179361, null, out BoxelAddress? boxel));
+        string systemDirectory = Path.Combine(temporaryDirectory, "systems", "F123");
+        Directory.CreateDirectory(systemDirectory);
+        await File.WriteAllTextAsync(
+            Path.Combine(systemDirectory, name + "_684107179361.json"),
+            $$"""{"name":"{{name}}","address":684107179361}"""
+        );
+
+        LegacySystemDataReadResult result = await new LegacySystemDataReader(temporaryDirectory).ReadAsync(
+            "F123",
+            boxel!
+        );
+
+        Assert.Equal(name, Assert.Single(result.Systems).Boxel.Name);
+    }
+
+    [Fact]
     public async Task FrontierIdCannotEscapeTheSystemsDirectory()
     {
         var reader = new LegacySystemDataReader(temporaryDirectory);

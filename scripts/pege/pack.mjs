@@ -7,7 +7,7 @@ import {
     writePlacementPrefix, writeProceduralNameOverride
 } from "./dist/galaxy-runtime-data.js";
 
-const input = readFileSync(process.argv[2]);
+const input = readFileSync("pege-runtime.bin");
 if (input.readUInt32LE(8) !== 10) throw new Error("Expected format-10 PEGE data");
 const data = decodeGalaxyRuntimeData(input);
 const payload = new Writer();
@@ -33,7 +33,9 @@ for (const field of Object.keys(collections)) {
     for (const record of data[field]) {
         const id = record.boxelAddress ?? boxelAddressOf(record.systemAddress);
         if (!boxels.has(id)) boxels.set(id, {});
-        (boxels.get(id)[field] ??= []).push(record);
+        const group = boxels.get(id);
+        group[field] ??= [];
+        group[field].push(record);
         if (record.name !== undefined && !isExcludedSystemAddress(record.systemAddress)) {
             const key = normalizedName(record.name);
             if (!names.has(key)) names.set(key, []);
@@ -46,7 +48,7 @@ function writeIndex(entries, writeEntry) {
     const records = new Writer();
     payload.u32(entries.size);
     let offset = 0;
-    for (const key of [...entries.keys()].sort((a, b) => a < b ? -1 : a > b ? 1 : 0)) {
+    for (const key of [...entries.keys()].sort((a, b) => a < b ? -1 : 1)) {
         const entry = new Writer();
         writeEntry(entry, key, entries.get(key));
         const bytes = entry.finish();

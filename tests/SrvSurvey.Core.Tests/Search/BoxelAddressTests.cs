@@ -181,6 +181,18 @@ public sealed class BoxelAddressTests
         Assert.NotEqual("Col 173 Sector", boxel?.Sector);
     }
 
+    [Fact]
+    public void SearchScopeAddsRecordedBoxelsOnlyToSectorSearches()
+    {
+        var top = BoxelAddress.Parse("Dryio Flyuae AA-A h0");
+        BoxelAddress child = top.Children[3];
+        string[] recorded = [top.Prefix, child.Prefix, child.Children[0].Prefix, "Dryio Flyuae ??", "Praea Euq AA-A g"];
+
+        Assert.Equal([top.Prefix, child.Prefix], BoxelAddress.GetSearchScope([top.Prefix], top.Prefix, 'g', recorded));
+        Assert.Equal([child.Prefix], BoxelAddress.GetSearchScope([child.Prefix], child.Prefix, 'f', recorded));
+        Assert.Empty(BoxelAddress.GetSearchScope([], null, 'c', recorded));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("Sol")]

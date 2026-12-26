@@ -658,6 +658,16 @@ public sealed class CommanderProfileStoreTests : IDisposable
                         Exceptions = [3],
                     },
                 ],
+                Targets =
+                [
+                    new BoxelTargetSnapshot
+                    {
+                        Prefix = top.Prefix,
+                        Predicted = [2, 7],
+                        Observed = [34],
+                        Names = new Dictionary<int, string> { [2] = "Herschel 36" },
+                    },
+                ],
                 ProgressByPrefix = new Dictionary<string, int> { [top.Prefix] = 4 },
                 SortDescending = true,
                 SavedSearchFileName = "saved-search.json",
@@ -675,6 +685,12 @@ public sealed class CommanderProfileStoreTests : IDisposable
         Assert.Equal(2, deferredRange.StartSystemNumber);
         Assert.True(deferredRange.SortDescending);
         Assert.Equal([3], deferredRange.Exceptions);
+        BoxelTargetSnapshot targets = Assert.Single(loaded.Data.BoxelSearch.Targets);
+        Assert.Equal(top.Prefix, targets.Prefix);
+        Assert.False(targets.Complete);
+        Assert.Equal([2, 7], targets.Predicted);
+        Assert.Equal([34], targets.Observed);
+        Assert.Equal("Herschel 36", targets.Names[2]);
         Assert.Equal(4, loaded.Data.BoxelSearch.ProgressByPrefix[top.Prefix]);
         Assert.True(loaded.Data.BoxelSearch.SortDescending);
         Assert.Equal("saved-search.json", loaded.Data.BoxelSearch.SavedSearchFileName);

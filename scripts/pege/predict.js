@@ -9,7 +9,9 @@ import {
 const asUintN = BigInt.asUintN;
 BigInt.asUintN = (bits, value) => bits === 64 ? value & 0xffffffffffffffffn : asUintN(bits, value);
 globalThis.TextDecoder = class {
-    decode(bytes) { return decodeURIComponent(escape(String.fromCharCode(...bytes))); }
+    decode(bytes) {
+        return decodeURIComponent(Array.from(bytes, byte => "%" + byte.toString(16).padStart(2, "0")).join(""));
+    }
 };
 
 function readIndex(reader, readKey) {

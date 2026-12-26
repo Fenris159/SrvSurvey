@@ -500,6 +500,8 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
 
     public char SearchLowMassCode => searchState.LowMassCode;
 
+    public string? TopBoxelPrefix => searchState.TopBoxel?.Prefix;
+
     public string? CurrentBoxelPrefix => searchState.CurrentBoxel?.Prefix;
 
     public int CurrentExpectedSystemCount => searchState.CurrentCount;
@@ -1676,9 +1678,12 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
     }
 
     private int LastSuffix =>
-        searchState.PredictionComplete.HasValue
-            ? searchState.CurrentMaximumSystemNumber
-            : Math.Max(0, searchState.CurrentCount - 1);
+        searchState switch
+        {
+            { PredictionComplete: null } => Math.Max(0, searchState.CurrentCount - 1),
+            { Systems.Count: 0 } => -1,
+            _ => searchState.CurrentMaximumSystemNumber,
+        };
 
     private bool CanApplyLastSystemAvailable()
     {

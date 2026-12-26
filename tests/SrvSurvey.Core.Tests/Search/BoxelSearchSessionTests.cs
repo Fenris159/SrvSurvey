@@ -472,6 +472,84 @@ public sealed class BoxelSearchSessionTests : IDisposable
         Assert.Contains(diagnostics.Items, diagnostic => diagnostic.Code == BoxelSearchMessageCode.AuditFailed);
     }
 
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("null")]
+    [InlineData("{\"Complete\":true}")]
+    public async Task InvalidPredictionIsReportedWithoutLosingObservations(string prediction)
+    {
+        var diagnostics = new RecordingDiagnosticSink();
+        using var predictor = new PegeBoxelPredictor(new StubPegeRuntime(prediction));
+        await using BoxelSearchSession session = CreateSession(
+            new RecordingProfileStore(),
+            systemResolver: new StaticResolver([Observation("Praea Euq IL-P c5-1", 1)]),
+            diagnostics: diagnostics,
+            predictor: predictor
+        );
+        await session.SwitchProfileAsync(Profile(BoxelSearchSnapshot.Empty));
+
+        await session.ExecuteAsync(new ActivateBoxelSearch(Activation("Praea Euq IL-P c5-2")));
+
+        Assert.Equal(BoxelSearchActivityKind.Idle, session.Current.Activity.Kind);
+        Assert.Null(session.Current.Search.PredictionComplete);
+        Assert.Equal("Praea Euq IL-P c5-1", Assert.Single(session.Current.Search.Systems).Boxel.Name);
+        Assert.IsType<InvalidDataException>(Assert.Single(diagnostics.Items).Exception);
+    }
+
+    [Fact]
+    public async Task AuditKeepsManuallyCompletedPredictionsAndTheirTargets()
+    {
+        var profiles = new RecordingProfileStore();
+        using var predictor = new PegeBoxelPredictor(
+            new StubPegeRuntime("""{"Complete":true,"Systems":{"2522295":"Herschel 36"}}""")
+        );
+        await using BoxelSearchSession session = CreateSession(profiles, predictor: predictor);
+        await session.SwitchProfileAsync(Profile(BoxelSearchSnapshot.Empty));
+        BoxelSearchActivationRequest sector = Activation("Bleia Dryiae AA-A h0");
+        await session.ExecuteAsync(
+            new ActivateBoxelSearch(
+                new BoxelSearchActivationRequest
+                {
+                    TopBoxel = sector.TopBoxel,
+                    StartedOn = sector.StartedOn,
+                    LowMassCode = 'g',
+                }
+            )
+        );
+        await session.ExecuteAsync(new CompleteBoxelSystem("Herschel 36"));
+        await session.ExecuteAsync(new NavigateToBoxel(sector.TopBoxel!.Children[0]));
+
+        await session.ExecuteAsync(new AuditAllBoxels());
+
+        Assert.Contains(sector.TopBoxel.Prefix, profiles.Snapshots[^1].CompletedPrefixes);
+        Assert.Contains(profiles.Snapshots[^1].Targets, targets => targets.Names.Values.Contains("Herschel 36"));
+    }
+
+    [Fact]
+    public async Task CancelledResumeLeavesTheCurrentRefreshRunning()
+    {
+        var resolver = new BlockingRefreshResolver();
+        using var predictor = new PegeBoxelPredictor(new StubPegeRuntime("""{"Complete":true,"Systems":{}}"""));
+        await using BoxelSearchSession session = CreateSession(
+            new RecordingProfileStore(),
+            systemResolver: resolver,
+            predictor: predictor
+        );
+        await session.SwitchProfileAsync(Profile(BoxelSearchSnapshot.Empty));
+        await session.ExecuteAsync(new ActivateBoxelSearch(Activation("Praea Euq IL-P c5-2")));
+        resolver.Arm();
+        Task<BoxelSearchOutcome> refresh = session.ExecuteAsync(new RefreshCurrentBoxel());
+        await resolver.Blocked;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            session.ExecuteAsync(new ResumeSavedBoxelSearch("saved.json"), new CancellationToken(true))
+        );
+
+        Assert.Equal(0, resolver.CancellationsObserved);
+        Assert.False(refresh.IsCompleted);
+        await session.SwitchProfileAsync(Profile(BoxelSearchSnapshot.Empty));
+    }
+
     [Fact]
     public async Task ResolverTimeoutCompletesRefreshWithAWarning()
     {
@@ -521,7 +599,8 @@ public sealed class BoxelSearchSessionTests : IDisposable
         BoxelSearchSessionOptions? options = null,
         IBoxelLocalSystemReader? localSystemReader = null,
         IBoxelEmptyStore? emptyBoxelStore = null,
-        IBoxelSearchDiagnosticSink? diagnostics = null
+        IBoxelSearchDiagnosticSink? diagnostics = null,
+        PegeBoxelPredictor? predictor = null
     )
     {
         Directory.CreateDirectory(temporaryDirectory);
@@ -536,6 +615,7 @@ public sealed class BoxelSearchSessionTests : IDisposable
                 Clipboard = clipboard,
                 Diagnostics = diagnostics,
                 Options = options,
+                Predictor = predictor,
             }
         );
     }
@@ -642,6 +722,13 @@ public sealed class BoxelSearchSessionTests : IDisposable
             writes.Enqueue(text);
             return Task.CompletedTask;
         }
+    }
+
+    private sealed class StubPegeRuntime(string prediction) : IPegeRuntime
+    {
+        public string Predict(long systemAddress, string generatedName) => prediction;
+
+        public void Dispose() { }
     }
 
     private sealed class StubResolver : IBoxelSystemResolver
