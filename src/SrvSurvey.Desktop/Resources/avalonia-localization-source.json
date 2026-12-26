@@ -96,6 +96,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GlobalInputSettingsViewModel.cs"
   },
   {
+    "Text": "(unnamed site)",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
+  },
+  {
     "Text": "**App Restart Required",
     "IsFormat": false,
     "SourceKinds": [
@@ -8383,6 +8391,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/RamTahViewModel.cs"
   },
   {
+    "Text": "Body Unknown",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
+  },
+  {
     "Text": "Body availability follows the Surface Hunt location reference.",
     "IsFormat": false,
     "SourceKinds": [
@@ -8540,7 +8556,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ExplorationHistoryViewModel.Details.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
   },
   {
     "Text": "Body {0} of {1}",
@@ -11871,7 +11887,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
-    "Text": "Choose a planned Raven site to link. Only the system architect can start a build without a plan.",
+    "Text": "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -21966,7 +21982,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BiologyCodexViewModel.cs"
   },
   {
-    "Text": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
+    "Text": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -22005,6 +22021,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSearchViewModel.cs"
+  },
+  {
+    "Text": "Enter an arrival distance of 0 (any) or greater in ls.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationShoppingViewModel.cs"
   },
   {
     "Text": "Enter at least 3 characters to search.",
@@ -26022,6 +26046,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Core/Routes/SpanshShipBuild.cs"
+  },
+  {
+    "Text": "Full access",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
   },
   {
     "Text": "Full commodity names",
@@ -35835,7 +35867,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
-    "Text": "Market age (days)",
+    "Text": "Market age (days, 0 = any)",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
@@ -36258,6 +36290,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Core/Routes/SpanshPlannerCatalog.cs"
+  },
+  {
+    "Text": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationShoppingView.axaml"
   },
   {
     "Text": "Maximum minerals shown",
@@ -39107,6 +39147,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationNexusViewModel.Privacy.cs"
   },
   {
+    "Text": "Nexus member",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
+  },
+  {
     "Text": "Nexus name",
     "IsFormat": false,
     "SourceKinds": [
@@ -40236,7 +40284,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSearchLibraryViewModel.cs"
   },
   {
-    "Text": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
+    "Text": "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -41802,7 +41850,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
   },
   {
-    "Text": "Only the system architect can start a build project without a planned Raven site.",
+    "Text": "Only the system architect or a Nexus member can start a build project without a planned Raven site.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -47205,6 +47253,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.Focus.cs"
   },
   {
+    "Text": "Project member \u00B7 linked sites only",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
+  },
+  {
     "Text": "Project name",
     "IsFormat": false,
     "SourceKinds": [
@@ -48929,6 +48985,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
   },
   {
+    "Text": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
+  },
+  {
     "Text": "Raven did not identify a project for the current construction depot.",
     "IsFormat": false,
     "SourceKinds": [
@@ -49015,22 +49079,6 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.cs"
-  },
-  {
-    "Text": "Raven secured this system after it was loaded. No changes can be published.",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
-  },
-  {
-    "Text": "Raven secured this system after review. No changes were published.",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
   },
   {
     "Text": "Raven system sites",
@@ -49975,6 +50023,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JournalPostProcessorViewModel.cs"
+  },
+  {
+    "Text": "Read-only",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
   },
   {
     "Text": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -51459,6 +51515,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/GuardianView.axaml"
   },
   {
+    "Text": "Remove selected sites?",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/RavenSiteRemovalDialog.axaml"
+  },
+  {
     "Text": "Remove station from ShoppingList",
     "IsFormat": false,
     "SourceKinds": [
@@ -51625,6 +51689,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/RouteWorkspaceViewModel.cs"
+  },
+  {
+    "Text": "Removed {0} sites locally.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
   },
   {
     "Text": "Removed {0} stale installation plans.",
@@ -57111,6 +57183,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Controls/CarrierMultiSelect.axaml"
   },
   {
+    "Text": "Select all sites for removal",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
+  },
+  {
     "Text": "Select an announcement preset to delete.",
     "IsFormat": false,
     "SourceKinds": [
@@ -57216,6 +57296,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/DiagnosticsView.axaml"
   },
   {
+    "Text": "Select or clear all sites for removal",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
+  },
+  {
     "Text": "Select or type a system",
     "IsFormat": false,
     "SourceKinds": [
@@ -57241,6 +57329,14 @@
   },
   {
     "Text": "Select projects above to load their commodity needs.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
+  },
+  {
+    "Text": "Select site for removal",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
@@ -59783,6 +59879,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MeritSystemRowViewModel.cs"
   },
   {
+    "Text": "Site access changed. Reload the system before publishing.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
+  },
+  {
     "Text": "Site heading",
     "IsFormat": false,
     "SourceKinds": [
@@ -59805,6 +59909,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewCatalog.cs"
+  },
+  {
+    "Text": "Site removal cancelled.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
   },
   {
     "Text": "Site type choice",
@@ -63853,6 +63965,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JournalPostProcessorViewModel.cs"
   },
   {
+    "Text": "System is secured on Raven Colonial",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
+  },
+  {
     "Text": "System lookup unavailable: {0}",
     "IsFormat": true,
     "SourceKinds": [
@@ -66594,6 +66714,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
   },
   {
+    "Text": "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
+  },
+  {
     "Text": "The construction overlay preference could not be saved: {0}",
     "IsFormat": true,
     "SourceKinds": [
@@ -68098,7 +68226,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
-    "Text": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
+    "Text": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -70291,6 +70419,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/RavenSiteRemovalDialog.axaml"
+  },
+  {
     "Text": "These switches control panel availability. See each panel\u0027s description for its visibility behavior. Assign shortcuts here or in Settings \u2192 Input.",
     "IsFormat": false,
     "SourceKinds": [
@@ -70626,6 +70762,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/GuardianView.axaml"
+  },
+  {
+    "Text": "This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
   },
   {
     "Text": "Thortveitite",
@@ -76851,7 +76995,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningWorkspaceViewModel.cs"
   },
   {
-    "Text": "You are not the architect of this system ({0}). The system was not loaded.",
+    "Text": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
     "IsFormat": true,
     "SourceKinds": [
       "csharp"
@@ -84988,6 +85132,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JumpInfoViewModel.cs"
   },
   {
+    "Text": "{0} Raven Colonial could not verify Nexus membership; try again.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationProjectEditorViewModel.cs"
+  },
+  {
     "Text": "{0} Retry failed links from My build projects.",
     "IsFormat": true,
     "SourceKinds": [
@@ -85002,6 +85154,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
+  },
+  {
+    "Text": "{0} Save a Raven API key in Colonization settings to verify Nexus membership.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationProjectEditorViewModel.cs"
   },
   {
     "Text": "{0} Saved {1}; press Search to refresh.",

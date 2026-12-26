@@ -11,6 +11,7 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
     private readonly ColonizationProjectFactory projectFactory;
     private readonly ColonizationProjectPublisher projectPublisher;
     private readonly Func<ColonizationProject, IReadOnlyList<ColonizationFleetCarrier>, Task> onCreated;
+    private readonly Lock contextLock = new();
     private int contextVersion;
     private int publicationVersion;
     private readonly WorkspaceAsyncCommand prepareCommand;
@@ -50,6 +51,10 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
     private string? pendingContextIdentity;
     private ColonizationProject? createdProject;
     private bool isSystemArchitect;
+    private bool isNexusMember;
+    private CancellationTokenSource? prepareCancellation;
+
+    private bool CanCreateUnplannedProject => isSystemArchitect || isNexusMember;
 
     public ColonizationProjectEditorViewModel(
         IRavenColonialClient client,
@@ -103,17 +108,18 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
 
     public IReadOnlyList<ColonizationBuildLocation> Locations { get; }
 
-    public bool CanPrepare =>
-        !IsBusy
-        && context.IsExternalDataEnabled
-        && !string.IsNullOrWhiteSpace(context.CommanderName)
-        && !string.IsNullOrWhiteSpace(context.SystemName)
-        && context.StarPosition.Count == 3
-        && context.Dock is { IsConstructionSite: true }
-        && context.Depot is { IsComplete: false, IsFailed: false }
-        && context.Dock.MarketId == context.Depot.MarketId
-        && string.Equals(context.SystemName, context.Dock.SystemName, StringComparison.OrdinalIgnoreCase)
-        && context.Depot.Resources.Count > 0;
+    public bool CanPrepare => !IsBusy && CanPrepareContext(context);
+
+    private static bool CanPrepareContext(ColonizationProjectEditorContext value) =>
+        value.IsExternalDataEnabled
+        && !string.IsNullOrWhiteSpace(value.CommanderName)
+        && !string.IsNullOrWhiteSpace(value.SystemName)
+        && value.StarPosition.Count == 3
+        && value.Dock is { IsConstructionSite: true }
+        && value.Depot is { IsComplete: false, IsFailed: false }
+        && value.Dock.MarketId == value.Depot.MarketId
+        && string.Equals(value.SystemName, value.Dock.SystemName, StringComparison.OrdinalIgnoreCase)
+        && value.Depot.Resources.Count > 0;
 
     public bool IsPrepared
     {
@@ -234,7 +240,7 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
                 return;
             }
 
-            if (!isSystemArchitect && value?.Site is null)
+            if (!CanCreateUnplannedProject && value?.Site is null)
             {
                 return;
             }
@@ -249,7 +255,7 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
             }
             else if (!ApplyPlannedSite(value.Site))
             {
-                selectedSystemSite = isSystemArchitect
+                selectedSystemSite = CanCreateUnplannedProject
                     ? SystemSites.FirstOrDefault(option => option.Site is null)
                     : null;
                 OnPropertyChanged();
@@ -265,10 +271,10 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
 
     public bool IsPlannedSiteSelected => SelectedSystemSite?.Site is not null;
 
-    public bool IsBuildSelectionEnabled => isSystemArchitect && !IsPlannedSiteSelected;
+    public bool IsBuildSelectionEnabled => CanCreateUnplannedProject && !IsPlannedSiteSelected;
 
     private bool CanReview =>
-        IsPrepared && !IsBusy && !IsConfirmationPending && (isSystemArchitect || IsPlannedSiteSelected);
+        IsPrepared && !IsBusy && !IsConfirmationPending && (CanCreateUnplannedProject || IsPlannedSiteSelected);
 
     public string ProjectName
     {
@@ -409,14 +415,33 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
     public void UpdateContext(ColonizationProjectEditorContext updatedContext)
     {
         ArgumentNullException.ThrowIfNull(updatedContext);
-        string oldIdentity = GetContextIdentity(context);
-        int? previousBodyId = context.CurrentBodyId;
-        string? previousBodyName = context.CurrentBodyName;
-        bool identityChanged = oldIdentity != GetContextIdentity(updatedContext);
-        bool ownerChanged =
-            context.IsExternalDataEnabled != updatedContext.IsExternalDataEnabled
-            || !string.Equals(context.CommanderName, updatedContext.CommanderName, StringComparison.OrdinalIgnoreCase)
-            || context.RavenApiKey != updatedContext.RavenApiKey;
+        int? previousBodyId;
+        string? previousBodyName;
+        bool identityChanged;
+        bool ownerChanged;
+        bool nexusAccessInvalidated;
+        lock (contextLock)
+        {
+            string oldIdentity = GetContextIdentity(context);
+            previousBodyId = context.CurrentBodyId;
+            previousBodyName = context.CurrentBodyName;
+            identityChanged = oldIdentity != GetContextIdentity(updatedContext);
+            ownerChanged =
+                context.IsExternalDataEnabled != updatedContext.IsExternalDataEnabled
+                || !string.Equals(
+                    context.CommanderName,
+                    updatedContext.CommanderName,
+                    StringComparison.OrdinalIgnoreCase
+                )
+                || context.RavenApiKey != updatedContext.RavenApiKey;
+            bool apiKeyChanged = context.RavenApiKey != updatedContext.RavenApiKey;
+            nexusAccessInvalidated = apiKeyChanged && isNexusMember && !isSystemArchitect;
+            if (identityChanged || apiKeyChanged)
+            {
+                InvalidatePreparationLocked();
+            }
+            context = updatedContext;
+        }
         if (ownerChanged)
         {
             publicationVersion++;
@@ -425,16 +450,12 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
             OnPropertyChanged(nameof(CreatedProjectSummary));
             OnPropertyChanged(nameof(CreatedProjectId));
         }
-        if (identityChanged || context.RavenApiKey != updatedContext.RavenApiKey)
-        {
-            contextVersion++;
-        }
-        context = updatedContext;
-        if (identityChanged)
+        if (identityChanged || nexusAccessInvalidated)
         {
             ResetCarrierLinkSelection();
             IsPrepared = false;
             isSystemArchitect = false;
+            isNexusMember = false;
             bodyNumberFollowsContext = true;
             bodyNameFollowsContext = true;
             SetArchitectFromRaven(false);
@@ -483,12 +504,6 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
         try
         {
             await Task.Yield();
-            if (!CanPrepare)
-            {
-                StatusMessage = GetUnavailableReason(context);
-                return;
-            }
-
             await LoadPreparedContextAsync();
         }
         finally
@@ -500,43 +515,68 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
     /// <summary>Prepares project choices from a captured context and discards obsolete asynchronous results.</summary>
     private async Task LoadPreparedContextAsync()
     {
-        int version = contextVersion;
-        ColonizationProjectEditorContext preparedContext = context;
+        using var cancellation = new CancellationTokenSource();
+        if (!TryBeginPreparation(cancellation, out int version, out ColonizationProjectEditorContext preparedContext))
+        {
+            StatusMessage = GetUnavailableReason(preparedContext);
+            return;
+        }
+        ColonizationDockingSnapshot dock = preparedContext.Dock!;
+        string systemName = preparedContext.SystemName!;
         IsBusy = true;
         StatusMessage = "Loading planned sites and architect from Raven Colonial...";
         try
         {
             Task<IReadOnlyList<ColonizationSystemSite>> sitesTask = client.GetSystemSitesAsync(
-                preparedContext.SystemName!
+                systemName,
+                cancellation.Token
             );
-            Task<string?> architectTask = client.GetSystemArchitectAsync(preparedContext.SystemName!);
+            Task<string?> architectTask = client.GetSystemArchitectAsync(systemName, cancellation.Token);
             await Task.WhenAll(sitesTask, architectTask);
-            if (version != contextVersion)
+            if (!IsVersionCurrent(version))
             {
                 return;
             }
             string? architect = await architectTask;
-            isSystemArchitect = ColonizationSiteVisibility.CommanderIsArchitect(architect, context.CommanderName);
+            bool architectMatch = ColonizationSiteVisibility.CommanderIsArchitect(
+                architect,
+                preparedContext.CommanderName
+            );
+            (bool nexusMatch, bool nexusCheckFailed) = architectMatch
+                ? (false, false)
+                : await TryCheckNexusMembershipAsync(
+                    dock.SystemAddress,
+                    preparedContext.CommanderName,
+                    preparedContext.RavenApiKey,
+                    cancellation.Token
+                );
+            if (!IsVersionCurrent(version))
+            {
+                return;
+            }
+            isSystemArchitect = architectMatch;
+            isNexusMember = nexusMatch;
+            bool canCreateWithoutPlan = CanCreateUnplannedProject;
             ColonizationSystemSiteOptionViewModel[] planned = (await sitesTask)
                 .Where(site => site.Status == ColonizationSystemSiteStatus.Plan)
-                .Where(site => ColonizationSiteVisibility.CanViewerSeeSite(site, isSystemArchitect, buildCatalog))
+                .Where(site => ColonizationSiteVisibility.CanViewerSeeSite(site, canCreateWithoutPlan, buildCatalog))
                 .OrderBy(site => site.Name)
                 .Select(site => new ColonizationSystemSiteOptionViewModel(site))
                 .ToArray();
-            SystemSites = isSystemArchitect ? [ColonizationSystemSiteOptionViewModel.None, .. planned] : planned;
-            selectedSystemSite = isSystemArchitect ? SystemSites[0] : null;
+            SystemSites = canCreateWithoutPlan ? [ColonizationSystemSiteOptionViewModel.None, .. planned] : planned;
+            selectedSystemSite = canCreateWithoutPlan ? SystemSites[0] : null;
             OnPropertyChanged(nameof(SelectedSystemSite));
             OnPropertyChanged(nameof(IsPlannedSiteSelected));
             OnPropertyChanged(nameof(IsBuildSelectionEnabled));
-            ProjectName = context.Dock!.DefaultProjectName;
+            ProjectName = dock.DefaultProjectName;
             bool fromRaven = !string.IsNullOrWhiteSpace(architect);
-            ArchitectName = fromRaven ? architect!.Trim() : context.CommanderName ?? string.Empty;
+            ArchitectName = fromRaven ? architect!.Trim() : preparedContext.CommanderName ?? string.Empty;
             SetArchitectFromRaven(fromRaven);
             Notes = string.Empty;
             bodyNumberFollowsContext = true;
             bodyNameFollowsContext = true;
             ApplyAutomaticBody(null);
-            selectedLocation = context.Dock.StationName.StartsWith(
+            selectedLocation = dock.StationName.StartsWith(
                 ColonizationDockingSnapshot.PlanetaryConstructionSite,
                 StringComparison.OrdinalIgnoreCase
             )
@@ -552,54 +592,155 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
             bool autoSelectedPlannedSite = false;
             if (planned.Length == 1)
             {
-                SelectedSystemSite = SystemSites[isSystemArchitect ? 1 : 0];
+                SelectedSystemSite = SystemSites[canCreateWithoutPlan ? 1 : 0];
                 autoSelectedPlannedSite = IsPlannedSiteSelected;
             }
 
-            StatusMessage = PlannedSitesStatus(planned.Length, autoSelectedPlannedSite, isSystemArchitect);
+            StatusMessage = PlannedSitesStatus(
+                planned.Length,
+                autoSelectedPlannedSite,
+                canCreateWithoutPlan,
+                nexusCheckFailed,
+                string.IsNullOrWhiteSpace(preparedContext.RavenApiKey)
+            );
         }
         catch (Exception exception)
-            when (exception is HttpRequestException or InvalidDataException or TaskCanceledException)
+            when (exception is HttpRequestException or InvalidDataException or OperationCanceledException)
         {
-            if (version == contextVersion)
+            if (IsVersionCurrent(version))
             {
                 StatusMessage = "The new-project context could not be loaded: " + exception.Message;
             }
         }
         finally
         {
+            ReleasePreparationCancellation(cancellation);
             IsBusy = false;
         }
     }
 
-    private static string PlannedSitesStatus(int count, bool autoSelectedPlannedSite, bool isArchitect)
+    private bool TryBeginPreparation(
+        CancellationTokenSource cancellation,
+        out int version,
+        out ColonizationProjectEditorContext preparedContext
+    )
     {
-        string kind = isArchitect ? "planned" : "orbital planned";
-        return count switch
+        lock (contextLock)
         {
-            0 => isArchitect
+            preparedContext = context;
+            version = contextVersion;
+            if (!CanPrepareContext(preparedContext))
+            {
+                return false;
+            }
+            prepareCancellation = cancellation;
+            return true;
+        }
+    }
+
+    private void ReleasePreparationCancellation(CancellationTokenSource cancellation)
+    {
+        lock (contextLock)
+        {
+            if (ReferenceEquals(prepareCancellation, cancellation))
+            {
+                prepareCancellation = null;
+            }
+        }
+    }
+
+    private void InvalidatePreparationLocked()
+    {
+        contextVersion++;
+        prepareCancellation?.Cancel();
+        prepareCancellation = null;
+    }
+
+    private bool IsVersionCurrent(int version)
+    {
+        lock (contextLock)
+        {
+            return version == contextVersion;
+        }
+    }
+
+    private async Task<(bool IsMember, bool Failed)> TryCheckNexusMembershipAsync(
+        long systemAddress,
+        string? commanderName,
+        string? ravenApiKey,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            bool isMember = await ColonizationSiteVisibility.IsCommanderNexusMemberAsync(
+                client,
+                systemAddress,
+                commanderName,
+                ravenApiKey,
+                cancellationToken
+            );
+            return (isMember, false);
+        }
+        catch (Exception exception)
+            when (exception is HttpRequestException or InvalidDataException
+                || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+            )
+        {
+            return (false, true);
+        }
+    }
+
+    private static string PlannedSitesStatus(
+        int count,
+        bool autoSelectedPlannedSite,
+        bool canCreateWithoutPlan,
+        bool nexusCheckFailed,
+        bool missingApiKey
+    )
+    {
+        string kind = canCreateWithoutPlan ? "planned" : "orbital planned";
+        string message = count switch
+        {
+            0 => canCreateWithoutPlan
                 ? "No planned Raven site is available; choose a build layout manually."
-                : "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
+                : "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
             1 when autoSelectedPlannedSite => $"Loaded and selected the one {kind} Raven site.",
-            1 => isArchitect
+            1 => canCreateWithoutPlan
                 ? "The planned Raven site could not be matched to the local build catalog; configure the build manually."
-                : "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
-            _ => isArchitect
+                : "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
+            _ => canCreateWithoutPlan
                 ? $"Loaded {count:N0} planned sites. Choose one or configure the build manually."
                 : $"Loaded {count:N0} orbital planned sites. Choose one to link.",
         };
+        if (canCreateWithoutPlan || autoSelectedPlannedSite || count > 1)
+        {
+            return message;
+        }
+
+        if (nexusCheckFailed)
+        {
+            return message + " Raven Colonial could not verify Nexus membership; try again.";
+        }
+
+        if (missingApiKey)
+        {
+            return message + " Save a Raven API key in Colonization settings to verify Nexus membership.";
+        }
+
+        return message;
     }
 
     private string? GetPlannedSiteRequirementError()
     {
-        if (isSystemArchitect || IsPlannedSiteSelected)
+        if (CanCreateUnplannedProject || IsPlannedSiteSelected)
         {
             return null;
         }
 
         return SystemSites.Any(option => option.Site is not null)
-            ? "Choose a planned Raven site to link. Only the system architect can start a build without a plan."
-            : "Only the system architect can start a build project without a planned Raven site.";
+            ? "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan."
+            : "Only the system architect or a Nexus member can start a build project without a planned Raven site.";
     }
 
     /// <summary>Validates the draft and selected carriers locally before recording a publish confirmation.</summary>
@@ -748,7 +889,11 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
         StatusMessage = "Publishing the project to Raven Colonial...";
         try
         {
-            ColonizationProjectPublishResult result = await projectPublisher.CreateAsync(project, context.RavenApiKey);
+            ColonizationProjectPublishResult result = await projectPublisher.CreateAsync(
+                project,
+                context.RavenApiKey,
+                CancellationToken.None
+            );
             ColonizationProject? created = result.Project;
             if (version != publicationVersion)
             {
@@ -766,6 +911,7 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
             pendingContextIdentity = null;
             IsPrepared = false;
             isSystemArchitect = false;
+            isNexusMember = false;
             SetArchitectFromRaven(false);
             OnPropertyChanged(nameof(IsBuildSelectionEnabled));
             OnPropertyChanged(nameof(IsConfirmationPending));
@@ -859,7 +1005,10 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
 
     private void CancelPreparation()
     {
-        contextVersion++;
+        lock (contextLock)
+        {
+            InvalidatePreparationLocked();
+        }
         ClearConfirmation();
         IsPrepared = false;
         selectedSystemSite = null;
@@ -867,6 +1016,7 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
         OnPropertyChanged(nameof(SelectedSystemSite));
         OnPropertyChanged(nameof(IsPlannedSiteSelected));
         isSystemArchitect = false;
+        isNexusMember = false;
         OnPropertyChanged(nameof(IsBuildSelectionEnabled));
         ProjectName = string.Empty;
         ArchitectName = string.Empty;

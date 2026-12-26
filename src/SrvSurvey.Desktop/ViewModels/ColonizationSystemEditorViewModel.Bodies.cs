@@ -38,7 +38,7 @@ public sealed partial class ColonizationSystemEditorViewModel
         && BodyCatalogUpdatesAllowed
         && bodyCatalogCommanderConfirmed
         && system is not null
-        && CanEdit
+        && CanManageSystem
         && context.IsExternalDataEnabled
         && !IsBusy
         && client is IRavenColonialBodyClient;
@@ -89,7 +89,7 @@ public sealed partial class ColonizationSystemEditorViewModel
 
     internal void SuspendBodyCatalogForCommanderChange(bool discardSiteHistory = true)
     {
-        contextVersion++;
+        InvalidateContext();
         sessionVersion++;
         bodyCatalogCommanderConfirmed = false;
         if (discardSiteHistory)
@@ -380,14 +380,23 @@ public sealed partial class ColonizationSystemEditorViewModel
         CancellationToken token
     )
     {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token, AccessToken);
+        ColonizationSystemEditorContext requested = context;
         ColonizationSystemRecord latest = await client.GetSystemAsync(
             loaded.SystemAddress.ToString(CultureInfo.InvariantCulture),
-            token
+            cancellation.Token
         );
+        cancellation.Token.ThrowIfCancellationRequested();
         if (
             latest.SystemAddress != loaded.SystemAddress
             || !string.Equals(latest.Name, loaded.Name, StringComparison.OrdinalIgnoreCase)
-            || !CanCommanderEdit(latest, context.CommanderName)
+            || !string.Equals(latest.Architect, loaded.Architect, StringComparison.OrdinalIgnoreCase)
+            || !await CanManageSystemAsync(
+                latest,
+                requested.CommanderName!.Trim(),
+                requested.RavenApiKey,
+                cancellation.Token
+            )
         )
         {
             throw new InvalidDataException(
