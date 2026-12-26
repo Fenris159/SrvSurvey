@@ -2,7 +2,7 @@ import { Pege, parentBoxelAddress } from "./dist/runtime-index.js";
 import { boxelAddressOf, normalizedName } from "./dist/galaxy-runtime-model.js";
 import {
     Reader, readResources, readAuxiliaryDensity, readCollection, readInfluenceVolume, readNamedRegion,
-    readCompiledSystem, readAuthoredSystem, readPlacementPrefix, readProceduralNameOverride
+    readAuthoredSystem, readPlacementPrefix, readProceduralNameOverride
 } from "./dist/galaxy-runtime-data.js";
 
 // QuickJS sign-extends values whose unsigned width matches its 64-bit limb.
@@ -27,6 +27,14 @@ function readIndex(reader, readKey) {
             if (key < target) low = mid + 1;
             else high = mid;
         }
+    };
+}
+
+function readCompiledSystem(reader) {
+    return {
+        systemAddress: reader.u64(),
+        localFixedXyz: [reader.i32(), reader.i32(), reader.i32()],
+        consumedBudget: reader.u64()
     };
 }
 
@@ -59,7 +67,7 @@ globalThis.createPredictor = data => {
         if (!groups.length) return base;
         lastEngine = new Pege({
             ...shared,
-            compiledSystems: groups.flatMap(g => readCollection(g, "systems", r => readCompiledSystem(r, 9))),
+            compiledSystems: groups.flatMap(g => readCollection(g, "systems", readCompiledSystem)),
             authoredSystems: groups.flatMap(g => readCollection(g, "authored", readAuthoredSystem)),
             compiledPlacementPrefixes: groups.flatMap(g => readCollection(g, "prefixes", readPlacementPrefix)),
             proceduralNameOverrides: groups.flatMap(g => readCollection(g, "names", readProceduralNameOverride))
