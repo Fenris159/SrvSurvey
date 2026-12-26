@@ -68,7 +68,7 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
     private string? lastExportDirectory;
     private int detailRequestVersion;
     private int savedSearchBoxelCount;
-    private (string? TopPrefix, char LowMassCode, int BoxelCount) activeSearch;
+    private (IReadOnlyList<string> Prefixes, char LowMassCode) activeSearch = ([], default);
     private CancellationTokenSource? detailRefreshCancellation;
     private int coordinatorRefreshPending;
     private int coordinatorRefreshRunning;
@@ -1029,23 +1029,27 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
         OnPropertyChanged(nameof(StatisticsScopeDescription));
     }
 
-    private static (string? TopPrefix, char LowMassCode, int BoxelCount) GetActiveSearch(BoxelSearchViewModel search)
+    private static (IReadOnlyList<string> Prefixes, char LowMassCode) GetActiveSearch(BoxelSearchViewModel search)
     {
         // A sector search adds boxels as they are opened or audited.
-        return search.IsActive
-            ? (search.TopBoxelPrefix, search.SearchLowMassCode, search.SearchPrefixes.Count)
-            : default;
+        return search.IsActive ? (search.SearchPrefixes, search.SearchLowMassCode) : ([], default);
     }
 
     private void OnSearchPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
         // The search raises this after every change, but few changes affect which boxels it has.
-        if (eventArgs.PropertyName != nameof(BoxelSearchViewModel.IsActive) || activeSearch == GetActiveSearch(search!))
+        if (eventArgs.PropertyName != nameof(BoxelSearchViewModel.IsActive))
         {
             return;
         }
 
-        activeSearch = GetActiveSearch(search!);
+        (IReadOnlyList<string> prefixes, char lowMassCode) = GetActiveSearch(search!);
+        if (lowMassCode == activeSearch.LowMassCode && prefixes.SequenceEqual(activeSearch.Prefixes))
+        {
+            return;
+        }
+
+        activeSearch = (prefixes, lowMassCode);
         SetSavedSearchBoxelCount(CountSavedSearchBoxels(coordinator.Index.Select(entry => entry.Prefix)));
         bool showsRollup = showSearchRollup;
         if (!CanShowSearchRollup)

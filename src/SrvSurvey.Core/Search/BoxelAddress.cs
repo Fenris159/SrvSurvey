@@ -317,6 +317,13 @@ public sealed partial record BoxelAddress(
         return 44 - 3 * (massCode - MinimumMassCode);
     }
 
+    /// <summary>Splits an id64 into the id64 of its boxel's system 0 and its own system number.</summary>
+    internal static (long BoxelAddress, long SystemNumber) SplitSystemAddress(long systemAddress)
+    {
+        int shift = GetSystemNumberShift((char)(MinimumMassCode + (systemAddress & 7)));
+        return (systemAddress & ((1L << shift) - 1), systemAddress >> shift);
+    }
+
     /// <summary>Reads a saved lower mass code, falling back to the default when it is missing or damaged.</summary>
     internal static char ParseLowMassCode(string? text)
     {

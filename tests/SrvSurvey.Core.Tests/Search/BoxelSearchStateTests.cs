@@ -1568,13 +1568,53 @@ public sealed class BoxelSearchStateTests
             sector.CreateSnapshot() with
             {
                 CompletedSystems = [top.Prefix + "7", top.Children[0].Prefix + "9"],
+                CompletedPrefixes = [top.Prefix],
+                Targets = [new BoxelTargetSnapshot { Prefix = top.Prefix, Entered = [0] }],
             }
         );
+        Assert.Equal(new BoxelProgress(8, 1, false, false), state.GetProgress(top));
 
         state.SetExpectedSystemCount(5);
 
         Assert.Equal(7, state.CurrentMaximumSystemNumber);
         Assert.Equal(new BoxelProgress(8, 1, false, false), state.GetProgress(top));
+        Assert.True(state.TrySetCurrent(top.Children[0], out _));
+        Assert.Equal(new BoxelProgress(10, 1, false, false), state.GetProgress(top.Children[0]));
+    }
+
+    [Fact]
+    public void ImpossibleSystemNumbersInASaveAreIgnored()
+    {
+        BoxelSearchState sector = CreateSectorState();
+        string prefix = sector.TopBoxel!.Prefix;
+
+        var state = new BoxelSearchState(
+            sector.CreateSnapshot() with
+            {
+                CompletedSystems = [prefix + "1000000", prefix + "2"],
+                EmptySystems = [prefix + "1000000000", prefix + "1"],
+            }
+        );
+
+        Assert.Equal(3, state.CurrentCount);
+        Assert.Equal([prefix + "2"], state.CreateSnapshot().CompletedSystems);
+        Assert.Equal([prefix + "1"], state.CreateSnapshot().EmptySystems);
+    }
+
+    [Fact]
+    public void ARecordWithoutAnAddressKeepsTheOneThatARouteReported()
+    {
+        const long address = 684107179361;
+        var top = BoxelAddress.Parse("Col 173 Sector JX-K b24-0");
+        var state = new BoxelSearchState();
+        Assert.True(state.TryActivate(new BoxelSearchActivationRequest { TopBoxel = top, LowMassCode = 'a' }, out _));
+        state.MergeRoute([new BoxelSystemObservation(top with { SystemAddress = address }, null, null, null, false)]);
+        Assert.True(state.TrySetCurrent(top.Children[0], out _));
+        Assert.True(state.TrySetCurrent(top, out _));
+
+        state.MergeLocalSystems([new BoxelSystemObservation(top, null, null, null, false)]);
+
+        Assert.Equal(address, state.CreateSnapshot().Targets.Single(saved => saved.Prefix == top.Prefix).Address);
     }
 
     [Fact]

@@ -58,10 +58,12 @@ public sealed record BoxelTargetSnapshot
 
     internal IEnumerable<BoxelAddress> GetEntered(BoxelAddress boxel) => Locate(boxel, Entered);
 
-    /// <summary>Returns every number up to the highest entered one.</summary>
-    internal IEnumerable<BoxelAddress> GetEnteredRange(BoxelAddress boxel)
+    /// <summary>Returns the reported systems whose id64 puts them at or below the highest entered suffix.</summary>
+    internal IEnumerable<BoxelAddress> GetEnteredRange(BoxelAddress boxel, ILookup<long, long> reportedNumbers)
     {
-        return Locate(boxel, Enumerable.Range(0, Entered.Select(number => number + 1).DefaultIfEmpty().Max()));
+        int last = Entered.Append(-1).Max();
+        long address = Locate(boxel, [0]).Single().SystemAddress;
+        return Locate(boxel, reportedNumbers[address].Where(number => number <= last).Select(number => (int)number));
     }
 
     internal bool Contains(int systemNumber) => Predicted.Contains(systemNumber) || Observed.Contains(systemNumber);
