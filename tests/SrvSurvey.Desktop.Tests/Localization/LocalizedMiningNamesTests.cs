@@ -138,7 +138,7 @@ public sealed class LocalizedMiningNamesTests : IDisposable
     {
         var chips = new MiningChipBoxViewModel(
             title,
-            ["Coriolis", "Orbis"],
+            ["Orbis", "Gold"],
             "",
             options: new(ShowFullNames: true, AllowEmpty: true)
         )
@@ -147,9 +147,12 @@ public sealed class LocalizedMiningNamesTests : IDisposable
         };
         Assert.Equal(["Orbis"], chips.Suggestions);
 
-        chips.Query = "CRL";
+        // A mineral picker finds Gold by this code.
+        chips.Query = "GLD";
         Assert.Empty(chips.Suggestions);
-        Assert.Equal("Coriolis", chips.ChipLabel("Coriolis"));
+        chips.AddQuery();
+        Assert.Empty(chips.Selected);
+        Assert.Equal("Gold", chips.ChipLabel("Gold"));
     }
 
     [Fact]

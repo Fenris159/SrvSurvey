@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using SrvSurvey.Desktop.Localization;
+using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Tests.Localization;
 
@@ -145,14 +147,32 @@ public sealed class LocalizationCatalogTests : IDisposable
         Assert.NotEqual(source, translated);
     }
 
+    [Theory]
+    [InlineData("géométrie", "UploadHumanSettlementsCheckBox")]
+    [InlineData("horodatage", "SpanshLastUpdatedCheckBox")]
+    [InlineData("geometry", "UploadHumanSettlementsCheckBox")]
+    public void SettingsAreFoundByTheirTranslatedAndEnglishKeywords(string query, string control)
+    {
+        LocalizationCatalog.Initialize("fr");
+
+        var settings = new SettingsWorkspaceViewModel { SearchQuery = query };
+
+        Assert.Contains(
+            settings.GroupedSearchResults.SelectMany(group => group.Results),
+            result => result.TargetControlName == control
+        );
+    }
+
     /// <summary>The game writes a journal of events, which is not a magazine.</summary>
     [Theory]
-    [InlineData("de", "Journale", "zeitschrift")]
-    [InlineData("es", "diarios", " revista")]
-    [InlineData("fr", "journaux", "les revues")]
-    [InlineData("pt-BR", "diários", "periódico")]
-    public void GameJournalsAreNotCalledMagazines(string language, string expected, string magazine)
+    [InlineData("de", "Journale", "zeitschrift", "Analysieren Sie Zeitschriften")]
+    [InlineData("es", "diarios", @"\brevistas?\b", "Revista de catalogación {0} de {1}: {2}")]
+    [InlineData("fr", "journaux", @"\brevues?\b", "Aperçu et revues")]
+    [InlineData("pt-BR", "diários", @"\brevistas?\b|periódico", "Lendo revistas selecionadas…")]
+    public void GameJournalsAreNotCalledMagazines(string language, string expected, string magazine, string mistake)
     {
+        var magazines = new Regex(magazine, RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+        Assert.Matches(magazines, mistake);
         LocalizationCatalog.Initialize(language);
 
         string analyze = LocalizationCatalog.Translate(
@@ -164,11 +184,16 @@ public sealed class LocalizationCatalogTests : IDisposable
             "SrvSurvey.Desktop.Resources.avalonia-localization.json"
         )!;
         using var catalog = System.Text.Json.JsonDocument.Parse(stream);
-        Assert.DoesNotContain(
-            catalog.RootElement.GetProperty(language).EnumerateArray(),
-            entry =>
-                entry.GetProperty("translation").GetString()!.Contains(magazine, StringComparison.OrdinalIgnoreCase)
-        );
+        string[] translations = catalog
+            .RootElement.GetProperty(language)
+            .EnumerateArray()
+            .Where(entry =>
+                entry.GetProperty("source").GetString()!.Contains("journal", StringComparison.OrdinalIgnoreCase)
+            )
+            .Select(entry => entry.GetProperty("translation").GetString()!)
+            .ToArray();
+        Assert.True(translations.Length > 100);
+        Assert.All(translations, translation => Assert.DoesNotMatch(magazines, translation));
     }
 
     [Fact]

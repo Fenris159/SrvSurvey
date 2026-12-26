@@ -455,7 +455,7 @@ public sealed record SettingsSearchEntry(
 )
 {
     /// <summary>
-    /// Keeps the English words and adds the title and the card's own heading as shown, so any of them can be typed.
+    /// Keeps the English words and adds the translated ones, so any of them can be typed.
     /// </summary>
     public string SearchText =>
         string.Join(
@@ -464,6 +464,7 @@ public sealed record SettingsSearchEntry(
             LocalizationCatalog.Translate(Title),
             CardHeading,
             LocalizationCatalog.Translate(CardHeading),
-            Keywords
+            Keywords,
+            LocalizationCatalog.Translate(Keywords)
         );
 }
