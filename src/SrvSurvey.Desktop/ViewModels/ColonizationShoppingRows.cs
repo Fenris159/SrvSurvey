@@ -162,7 +162,8 @@ public sealed class ShoppingMarketRowViewModel : WorkspaceObservable
     /// <summary>Labels old observations against the supplied time, falling back to wall time for standalone rows.</summary>
     internal void ApplyMarketAge(int maximumAgeDays, DateTimeOffset? utcNow = null)
     {
-        IsOutdated = oldestObservation < (utcNow ?? DateTimeOffset.UtcNow).AddDays(-maximumAgeDays);
+        int thresholdDays = maximumAgeDays > 0 ? maximumAgeDays : ColonizationMarketQuery.DefaultMaximumAgeDays;
+        IsOutdated = oldestObservation < (utcNow ?? DateTimeOffset.UtcNow).AddDays(-thresholdDays);
         OutdatedMarketWarning = IsOutdated
             ? $"Outdated market data from {oldestObservation:yyyy-MM-dd}. Verify stock before travelling."
             : string.Empty;

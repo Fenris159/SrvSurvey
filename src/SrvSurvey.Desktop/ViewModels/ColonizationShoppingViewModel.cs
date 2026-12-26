@@ -30,6 +30,9 @@ public sealed partial class ColonizationShoppingViewModel : WorkspaceObservable,
     private const string MatchesSort = "Most commodities available";
     private const string SystemSort = "System";
     private const string ArrivalSort = "Arrival";
+    private const string InvalidSearchCriteriaMessage =
+        "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.";
+    private const string InvalidArrivalMessage = "Enter an arrival distance of 0 (any) or greater in ls.";
 
     private readonly IColonizationMarketSearch search;
     private readonly TimeProvider clock;
@@ -62,6 +65,7 @@ public sealed partial class ColonizationShoppingViewModel : WorkspaceObservable,
     private bool updatingCommoditySelection;
     private int searchVersion;
     private bool showSearchCriteria = true;
+    private bool showBlankReferenceSystemError;
     private bool reverseSort;
     private ColonizationShoppingPlan plan;
     private IReadOnlyList<string> appliedPurchaseIds = [];
@@ -209,6 +213,7 @@ public sealed partial class ColonizationShoppingViewModel : WorkspaceObservable,
         expandedMarkets.Clear();
         completedAt = null;
         searchedCommodities = [];
+        showBlankReferenceSystemError = false;
         SetWarnings([]);
         Status = "Search cleared. Choose criteria to search again.";
         ShowSearchCriteria = true;
@@ -354,7 +359,40 @@ public sealed partial class ColonizationShoppingViewModel : WorkspaceObservable,
         }
     }
 
-    private int MarketAgeDays => int.TryParse(MaximumAgeText, out int days) && days is >= 1 and <= 30 ? days : 7;
+    private int MarketAgeDays =>
+        TryParseMaximumAge(MaximumAgeText, out int days) ? days : ColonizationMarketQuery.DefaultMaximumAgeDays;
+
+    public string CriteriaValidationError => GetCriteriaValidationError(showBlankReferenceSystemError);
+    public bool HasCriteriaValidationError => CriteriaValidationError.Length > 0;
+
+    private static bool TryParseRadius(string text, out int radius) =>
+        int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out radius) && radius is >= 1 and <= 500;
+
+    private static bool TryParseMaximumAge(string text, out int maximumAge) =>
+        int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out maximumAge)
+        && maximumAge is >= 0 and <= ColonizationMarketQuery.MaximumAgeDaysLimit;
+
+    private static bool TryParseMaximumArrival(string text, out double arrival) =>
+        double.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out arrival)
+        && double.IsFinite(arrival)
+        && arrival >= 0;
+
+    private string GetCriteriaValidationError(bool includeBlankSystem)
+    {
+        if (
+            (includeBlankSystem && string.IsNullOrWhiteSpace(ReferenceSystem))
+            || !TryParseRadius(RadiusText, out _)
+            || !TryParseMaximumAge(MaximumAgeText, out _)
+        )
+        {
+            return InvalidSearchCriteriaMessage;
+        }
+        if (!TryParseMaximumArrival(MaximumArrivalText, out _))
+        {
+            return InvalidArrivalMessage;
+        }
+        return string.Empty;
+    }
 
     public bool UseSpansh
     {
@@ -389,6 +427,10 @@ public sealed partial class ColonizationShoppingViewModel : WorkspaceObservable,
         {
             if (Set(ref referenceSystem, value))
             {
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    showBlankReferenceSystemError = false;
+                }
                 InvalidateSearch();
             }
         }
@@ -422,6 +464,8 @@ public sealed partial class ColonizationShoppingViewModel : WorkspaceObservable,
         {
             if (Set(ref maximumArrivalText, value))
             {
+                Changed(nameof(CriteriaValidationError));
+                Changed(nameof(HasCriteriaValidationError));
                 FilterResults();
             }
         }
@@ -495,14 +539,22 @@ public sealed partial class ColonizationShoppingViewModel : WorkspaceObservable,
 
         if (
             string.IsNullOrWhiteSpace(ReferenceSystem)
-            || !int.TryParse(RadiusText, out int radius)
-            || radius is < 1 or > 500
-            || !int.TryParse(MaximumAgeText, out int maximumAge)
-            || maximumAge is < 1 or > 30
+            || !TryParseRadius(RadiusText, out int radius)
+            || !TryParseMaximumAge(MaximumAgeText, out int maximumAge)
         )
         {
-            Status = "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.";
-            Changed(nameof(Status));
+            showBlankReferenceSystemError = string.IsNullOrWhiteSpace(ReferenceSystem);
+            ShowSearchCriteria = true;
+            Status = InvalidSearchCriteriaMessage;
+            NotifySearch();
+            return;
+        }
+        showBlankReferenceSystemError = false;
+        if (!TryParseMaximumArrival(MaximumArrivalText, out _))
+        {
+            ShowSearchCriteria = true;
+            Status = InvalidArrivalMessage;
+            NotifySearch();
             return;
         }
         IsBusy = true;
@@ -904,11 +956,9 @@ public sealed partial class ColonizationShoppingViewModel : WorkspaceObservable,
             "Small" => 1,
             _ => 0,
         };
-        bool validArrival =
-            double.TryParse(MaximumArrivalText, NumberStyles.Number, CultureInfo.CurrentCulture, out double arrival)
-            && double.IsFinite(arrival)
-            && arrival >= 0;
-        DateTimeOffset cutoff = clock.GetUtcNow().AddDays(-MarketAgeDays);
+        bool validArrival = TryParseMaximumArrival(MaximumArrivalText, out double arrival);
+        int ageDays = MarketAgeDays;
+        DateTimeOffset cutoff = clock.GetUtcNow().AddDays(-ageDays);
         return source.Where(quote =>
             quote.PadSize >= pad
             && (
@@ -921,6 +971,7 @@ public sealed partial class ColonizationShoppingViewModel : WorkspaceObservable,
             && (arrival == 0 || quote.Arrival <= arrival)
             && (
                 forLocalExclusion
+                || ageDays == 0
                 || IncludeOutdatedLocalMarkets
                 || !string.Equals(quote.System, ResultsReferenceSystem, StringComparison.OrdinalIgnoreCase)
                 || quote.UpdatedAt >= cutoff
@@ -943,6 +994,8 @@ public sealed partial class ColonizationShoppingViewModel : WorkspaceObservable,
         Changed(nameof(CanSearch));
         Changed(nameof(CanExcludeLocalCommodities));
         Changed(nameof(ExcludeLocalCommodities));
+        Changed(nameof(CriteriaValidationError));
+        Changed(nameof(HasCriteriaValidationError));
         Changed(nameof(Status));
         Changed(nameof(Warnings));
     }

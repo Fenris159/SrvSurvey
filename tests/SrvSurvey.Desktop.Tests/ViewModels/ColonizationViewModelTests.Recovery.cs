@@ -740,8 +740,9 @@ public sealed partial class ColonizationViewModelTests
         model.SelectedWorkspaceTabIndex = 1;
         ColonizationShoppingViewModel search = model.MarketSearchWorkspace!;
         Assert.NotNull(search);
-        model.SystemEditor.SelectedSite = model.SystemEditor.Sites.Single();
-        model.SystemEditor.RemoveSiteCommand.Execute(null);
+        model.SystemEditor.SiteRemovalConfirmationRequested += _ => Task.FromResult(true);
+        model.SystemEditor.Sites.Single().IsSelectedForRemoval = true;
+        await model.SystemEditor.RemoveSelectedSitesAsync();
         Assert.False(model.CanSearchMarkets);
         Assert.Null(model.MarketSearchWorkspace);
         Assert.False(search.CanSearch);
@@ -854,8 +855,9 @@ public sealed partial class ColonizationViewModelTests
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
         if (remove)
         {
-            model.SystemEditor.SelectedSite = model.SystemEditor.Sites.Single();
-            model.SystemEditor.RemoveSiteCommand.Execute(null);
+            model.SystemEditor.SiteRemovalConfirmationRequested += _ => Task.FromResult(true);
+            model.SystemEditor.Sites.Single().IsSelectedForRemoval = true;
+            await model.SystemEditor.RemoveSelectedSitesAsync();
         }
         else
         {

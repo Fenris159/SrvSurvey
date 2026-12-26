@@ -247,3 +247,26 @@ when an older response omits the reference. Source:
 [Spansh frontend bundle](https://spansh.co.uk/assets/elite-dangerous-gui-4ce93861bd384bc982212db7e24f463c.js).
 Ardent nearby commodity requests use a maximum of three concurrent requests after
 the origin-system lookup. Provider failures still retain all completed quotes.
+
+## Market-age filtering and Spansh `market_updated_at`
+
+Verified live on 2026-12-23 against `POST https://spansh.co.uk/api/stations/search`
+and `iaincollins/ardent-api` (`router/api/systems/commodity.js`,
+`lib/utils/dates.js`):
+
+- **Spansh `market_updated_at`:** `{"comparison": "<=>", "value": [startUtc, endUtc]}`
+  with full ISO-8601 UTC timestamps (`yyyy-MM-dd'T'HH:mm:ss'Z'`) filters station
+  market timestamps server-side. Date-only strings exclude updates from the
+  upper day, and `>`/`>=` with a single-element array return zero matches. When
+  an explicit positive market age is requested for a nearby search, sending
+  `market_updated_at` with `<=>` dramatically shrinks payload size (e.g., from
+  8.15 MB / 84 stations to 1.75 MB / 12 stations for a 100 ly Sadr Region
+  search). When `IncludeOutdatedLocalMarkets` is also enabled for `Radius > 1`,
+  a separate lightweight `distance: {min: 0, max: 1}` Spansh query without
+  `market_updated_at` preserves dated reference-system estimates.
+- **Any-age searches (`MaximumAgeDays == 0`):** Spansh omits `market_updated_at`
+  entirely. Ardent evaluates `c.updatedAtDay > getISODate(-maxDaysAgo)`, so
+  `maxDaysAgo=0` returns zero rows and omitting it defaults to 90 days. For
+  any-age searches, Ardent uses `/system/name/{system}/commodities` locally and
+  passes `maxDaysAgo=3650` on `/nearby/exports`, while observations older than
+  the 7-day default are flagged as `Outdated` estimates.

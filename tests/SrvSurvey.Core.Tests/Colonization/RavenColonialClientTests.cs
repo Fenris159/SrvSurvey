@@ -410,6 +410,7 @@ public sealed partial class RavenColonialClientTests
         JsonElement root = document.RootElement;
         Assert.Equal("site-1", root.GetProperty("update")[0].GetProperty("id").GetString());
         Assert.Equal("complete", root.GetProperty("update")[0].GetProperty("status").GetString());
+        Assert.False(root.GetProperty("update")[0].TryGetProperty("bodyName", out _));
         Assert.Equal("site-2", root.GetProperty("delete")[0].GetString());
         Assert.False(root.TryGetProperty("architect", out _));
         Assert.False(root.TryGetProperty("open", out _));

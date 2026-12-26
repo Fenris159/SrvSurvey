@@ -804,8 +804,10 @@ public sealed class ColonizationLocalMarketTests
 
     [Theory]
     [InlineData("bad")]
+    [InlineData("-1")]
     [InlineData("0")]
     [InlineData("31")]
+    [InlineData("3651")]
     [InlineData("1")]
     [InlineData("30")]
     public async Task LocalExclusionIgnoresMarketAgeAndOutdatedResultsPreference(string age)

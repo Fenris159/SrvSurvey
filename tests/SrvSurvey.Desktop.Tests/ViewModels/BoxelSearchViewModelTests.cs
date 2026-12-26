@@ -55,6 +55,33 @@ public sealed class BoxelSearchViewModelTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task EmptyPredictionAcceptsZeroAsTheFirstConfirmedSuffix()
+    {
+        using var predictor = new PegeBoxelPredictor(new StubPegeRuntime());
+        await using var session = new BoxelSearchSession(
+            new CommanderProfileStore(temporaryDirectory),
+            new LegacySystemDataReader(temporaryDirectory),
+            new EmptyBoxelStore(temporaryDirectory),
+            new SavedBoxelSearchStore(temporaryDirectory),
+            new StubResolver([]),
+            new BoxelSearchSessionServices { Predictor = predictor }
+        );
+        var viewModel = new BoxelSearchViewModel(session);
+        await viewModel.LoadProfileAsync("F123", "Drew", true, BoxelSearchSnapshot.Empty);
+        viewModel.TopBoxelText = "Dryio Flyuae AA-A h0";
+        viewModel.LowMassCode = "h";
+        await viewModel.ActivateAsync();
+        Assert.Empty(viewModel.Systems);
+
+        viewModel.LastSystemAvailable = "0";
+        Assert.True(viewModel.ApplyLastSystemAvailableCommand.CanExecute(null));
+        await viewModel.ApplyLastSystemAvailableAsync();
+
+        Assert.Equal("Dryio Flyuae AA-A h0", viewModel.NextSystem);
+        Assert.False(viewModel.ApplyLastSystemAvailableCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task EmptyProfileLeavesAutoCopyUnselected()
     {
         BoxelSearchViewModel viewModel = CreateViewModel(

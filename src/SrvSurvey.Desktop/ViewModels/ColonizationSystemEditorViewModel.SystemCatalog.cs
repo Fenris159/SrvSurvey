@@ -210,7 +210,7 @@ public sealed partial class ColonizationSystemEditorViewModel
     {
         ResetBodyCatalogWork();
         catalogDisposed = true;
-        contextVersion++;
+        InvalidateContext();
         sessionVersion++;
         CancelSystemCatalogRefresh();
         GC.SuppressFinalize(this);

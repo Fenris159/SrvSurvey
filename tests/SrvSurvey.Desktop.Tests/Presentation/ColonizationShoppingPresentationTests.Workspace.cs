@@ -241,10 +241,10 @@ public sealed partial class ColonizationShoppingPresentationTests
                 .GetVisualDescendants()
                 .OfType<Grid>()
                 .First(grid =>
-                    grid.DataContext is ColonizationSystemSiteRowViewModel && grid.ColumnDefinitions.Count == 5
+                    grid.DataContext is ColonizationSystemSiteRowViewModel && grid.ColumnDefinitions.Count == 6
                 );
             Assert.Equal(header.Bounds.Width, row.Bounds.Width, 1);
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 6; i++)
             {
                 Assert.Equal(header.ColumnDefinitions[i].ActualWidth, row.ColumnDefinitions[i].ActualWidth, 1);
             }

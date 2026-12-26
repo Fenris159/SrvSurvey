@@ -2,6 +2,7 @@ using System.ComponentModel;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.ViewModels;
 using static SrvSurvey.Desktop.Tests.JournalEventEnvelopeTestParser;
 
@@ -407,6 +408,58 @@ public sealed class BoxelSearchLibraryViewModelTests : IAsyncLifetime
         Assert.NotNull(requested);
         Assert.Contains(top.Prefix, requested.Prefixes);
         Assert.Equal('c', requested.LowMassCode);
+    }
+
+    [Fact]
+    public async Task SectorStatisticsIncludeRecordedChildrenThatWereNotOpened()
+    {
+        var store = new SavedBoxelSearchStore(temporaryDirectory);
+        var top = BoxelAddress.Parse("Dryio Flyuae AA-A h0");
+        BoxelAddress child = top.Children[0];
+        var search = new BoxelSearchSnapshot
+        {
+            Active = true,
+            TopBoxel = top,
+            Current = top,
+            CurrentCount = 1,
+            LowMassCode = 'g',
+            ProgressByPrefix = new Dictionary<string, int> { [top.Prefix] = 1 },
+        };
+        await store.CreateAsync("F123", "Sector", null, search);
+        using var coordinator = new BoxelSurveyStatsCoordinator(
+            new BoxelSurveyStatsStore(temporaryDirectory),
+            TimeSpan.FromHours(1)
+        );
+        await coordinator.SwitchCommanderAsync("F123");
+        await coordinator.ApplyJournalEventsAsync([
+            Parse(
+                $$"""{"timestamp":"2026-07-10T12:00:00Z","event":"FSDJump","StarSystem":"{{child.GeneratedName}}","SystemAddress":2001}"""
+            ),
+        ]);
+        await coordinator.FlushAsync();
+        BoxelSearchViewModel boxel = CreateBoxel(
+            new CommanderProfileStore(temporaryDirectory),
+            new LegacySystemDataReader(temporaryDirectory),
+            new EmptyBoxelStore(temporaryDirectory),
+            new EmptyResolver(),
+            savedSearchStore: store,
+            surveyStats: coordinator
+        );
+        await boxel.LoadProfileAsync("F123", "Drew", true, search);
+        var library = new BoxelSearchLibraryViewModel(boxel.Session, boxel.SurveyStats);
+        using var statistics = new BoxelSurveyStatsViewModel(
+            coordinator,
+            new BoxelSurveyStatsSettingsStore(Path.Combine(temporaryDirectory, "stats-settings.json")),
+            boxel
+        );
+
+        await library.RefreshAsync();
+
+        BoxelSearchLibraryItemViewModel item = Assert.Single(library.Searches);
+        Assert.True(item.CanOpenStatistics);
+        Assert.True(item.HasUncountedBoxels);
+        Assert.Equal([top.Prefix, child.Prefix], item.Prefixes);
+        Assert.Equal("Entire saved search (2 boxels)", statistics.EntireSavedSearchScopeText);
     }
 
     private async Task<(

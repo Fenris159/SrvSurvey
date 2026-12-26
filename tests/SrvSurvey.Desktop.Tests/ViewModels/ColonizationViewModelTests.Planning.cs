@@ -180,8 +180,9 @@ public sealed partial class ColonizationViewModelTests
         }
         if (remove)
         {
-            model.SystemEditor.SelectedSite = model.SystemEditor.Sites[0];
-            model.SystemEditor.RemoveSiteCommand.Execute(null);
+            model.SystemEditor.SiteRemovalConfirmationRequested += _ => Task.FromResult(true);
+            model.SystemEditor.Sites[0].IsSelectedForRemoval = true;
+            await model.SystemEditor.RemoveSelectedSitesAsync();
         }
         else
         {
@@ -350,8 +351,9 @@ public sealed partial class ColonizationViewModelTests
         model.UpdateSystemContext("Sol", null, 42);
         await model.SetCommanderAsync("Test Cmdr");
         await model.SystemEditor.LoadAsync();
-        model.SystemEditor.SelectedSite = model.SystemEditor.Sites[0];
-        model.SystemEditor.RemoveSiteCommand.Execute(null);
+        model.SystemEditor.SiteRemovalConfirmationRequested += _ => Task.FromResult(true);
+        model.SystemEditor.Sites[0].IsSelectedForRemoval = true;
+        await model.SystemEditor.RemoveSelectedSitesAsync();
         Assert.DoesNotContain(model.Projects, row => row.Project.IsPlanned);
         model.UpdateSystemContext("Achenar", null, 43);
         await model.CurrentSystemPlanningTask;

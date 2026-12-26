@@ -193,7 +193,7 @@ public sealed class ColonizationSystemSiteJournalTracker
             return false;
         }
 
-        string? buildType = type is not null ? SignalBuildTypes.GetValueOrDefault(type) : null;
+        string buildType = type is not null ? SignalBuildTypes.GetValueOrDefault(type, string.Empty) : string.Empty;
         sites.Insert(0, CreateSite(sites, name, -1, buildType));
         return true;
     }

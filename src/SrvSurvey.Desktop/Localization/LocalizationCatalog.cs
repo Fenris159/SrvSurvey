@@ -29,19 +29,11 @@ public static class LocalizationCatalog
         "Unknown",
         "WAITING FOR SYSTEM",
     };
-    private static readonly string[] NamePlaceholderOpenings =
-    [
-        "All ",
-        "Choose ",
-        "Current ",
-        "No ",
-        "None - ",
-        "Not ",
-        "Select ",
-        "Unknown ",
-        "Unnamed ",
-        "Waiting ",
-    ];
+    private static readonly Regex NamePlaceholderPhrase = new(
+        "^(?:(?:All|Choose|Current|No|None -|Not|Select|Unknown|Unnamed|Waiting) |.* not reported$)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant,
+        TimeSpan.FromSeconds(1)
+    );
     private static readonly IReadOnlyDictionary<string, string> EmptyTranslations = new Dictionary<string, string>();
     private static readonly IReadOnlyDictionary<string, TranslationCandidate> EmptyNormalizedTranslations =
         new Dictionary<string, TranslationCandidate>();
@@ -148,9 +140,7 @@ public static class LocalizationCatalog
     }
 
     private static bool IsNamePlaceholder(string source) =>
-        NamePlaceholders.Contains(source)
-        || NamePlaceholderOpenings.Any(opening => source.StartsWith(opening, StringComparison.Ordinal))
-        || source.EndsWith(" not reported", StringComparison.Ordinal);
+        NamePlaceholders.Contains(source) || NamePlaceholderPhrase.IsMatch(source);
 
     public static string Translate(string? source)
     {

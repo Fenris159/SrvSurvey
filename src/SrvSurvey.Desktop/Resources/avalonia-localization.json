@@ -69,6 +69,10 @@
       "translation": "(nicht verfügbar)"
     },
     {
+      "source": "(unnamed site)",
+      "translation": "(unbenannter Standort)"
+    },
+    {
       "source": "**App Restart Required",
       "translation": "**App-Neustart erforderlich"
     },
@@ -4517,6 +4521,10 @@
       "translation": "Körperschutz"
     },
     {
+      "source": "Body Unknown",
+      "translation": "Himmelskörper unbekannt"
+    },
+    {
       "source": "Body availability follows the Surface Hunt location reference.",
       "translation": "Die Körperverfügbarkeit richtet sich nach der Standortreferenz von Surface Hunt."
     },
@@ -6285,8 +6293,8 @@
       "translation": "Wählen Sie ein Panel und Standard oder den aktuellen Fahrzeug-/Spielmodus. Das ausgewählte Bedienfeld zeigt Beispieldaten an, auch wenn sie im Gameplay ausgeblendet würden."
     },
     {
-      "source": "Choose a planned Raven site to link. Only the system architect can start a build without a plan.",
-      "translation": "Wählen Sie eine geplante Raven-Site zum Verlinken aus. Nur der Systemarchitekt kann einen Build ohne Plan starten."
+      "source": "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Wählen Sie einen geplanten Raven-Standort zum Verknüpfen aus. Nur der Systemarchitekt oder ein Nexus-Mitglied kann einen Bau ohne Plan beginnen."
     },
     {
       "source": "Choose a planner and search to load its route into the itinerary.",
@@ -11409,8 +11417,8 @@
       "translation": "Betreten Sie ein System zum Durchsuchen biologischer Codex-Einträge."
     },
     {
-      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
-      "translation": "Geben Sie ein System, einen Radius von 1 bis 500 Ly und ein Marktalter von 1 bis 30 Tagen ein."
+      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
+      "translation": "Geben Sie ein System, einen Radius von 1 bis 500 ly und ein Marktalter von 0 (beliebig) bis 3.650 Tagen ein."
     },
     {
       "source": "Enter a system, optional body/ring and category; saving a new category makes it available to the category filter.",
@@ -11427,6 +11435,10 @@
     {
       "source": "Enter a valid generated system or boxel name.",
       "translation": "Geben Sie einen gültigen generierten System- oder Boxelnamen ein."
+    },
+    {
+      "source": "Enter an arrival distance of 0 (any) or greater in ls.",
+      "translation": "Geben Sie eine Ankunftsentfernung von 0 (beliebig) oder mehr in ls ein."
     },
     {
       "source": "Enter at least 3 characters to search.",
@@ -13483,6 +13495,10 @@
     {
       "source": "FuelCapacity",
       "translation": "Kraftstoffkapazität"
+    },
+    {
+      "source": "Full access",
+      "translation": "Vollzugriff"
     },
     {
       "source": "Full commodity names",
@@ -16213,6 +16229,10 @@
       "translation": "Eisen ×3"
     },
     {
+      "source": "IsName",
+      "translation": "IsName"
+    },
+    {
       "source": "Italic",
       "translation": "Kursiv"
     },
@@ -18493,8 +18513,8 @@
       "translation": "Die Auswahlmöglichkeiten für die Marktsuche sind von der Auswahl „Anzeigen“ getrennt, die vom Shopping-Overlay und seiner Fokusaktion verwendet wird. Durch das Filtern der verfügbaren Projekte werden ausgewählte Einkaufsbedürfnisse nicht stillschweigend verworfen."
     },
     {
-      "source": "Market age (days)",
-      "translation": "Marktalter (Tage)"
+      "source": "Market age (days, 0 = any)",
+      "translation": "Marktalter (Tage, 0 = beliebig)"
     },
     {
       "source": "Market cargo",
@@ -18703,6 +18723,10 @@
     {
       "source": "Maximum distance to arrival (LS)",
       "translation": "Maximale Entfernung bis zur Ankunft (LS)"
+    },
+    {
+      "source": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+      "translation": "Maximales Marktalter in Tagen (0 = beliebig, bis zu 3.650). Bei der Einstellung 0 werden Märkte, die älter als 7 Tage sind, als „Veraltet“ markiert."
     },
     {
       "source": "Maximum minerals shown",
@@ -20149,6 +20173,10 @@
       "translation": "Nexus ist jetzt öffentlich."
     },
     {
+      "source": "Nexus member",
+      "translation": "Nexus-Mitglied"
+    },
+    {
       "source": "Nexus name",
       "translation": "Nexus-Name"
     },
@@ -20721,8 +20749,8 @@
       "translation": "Derzeit sind bei ShipLocker.json keine Materialien für den Einsatz zu Fuß verfügbar."
     },
     {
-      "source": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
-      "translation": "Es sind keine orbital geplanten Raven-Standorte zum Verknüpfen verfügbar. Nur der Systemarchitekt kann einen Build ohne Plan starten."
+      "source": "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Es sind keine geplanten Raven-Orbitalstandorte zum Verknüpfen verfügbar. Nur der Systemarchitekt oder ein Nexus-Mitglied kann einen Bau ohne Plan beginnen."
     },
     {
       "source": "No organism available",
@@ -21525,8 +21553,8 @@
       "translation": "Es werden nur die überprüften Updates und stabilen Löschungen gesendet. Gleichzeitige und Nur-Remote-Daten bleiben erhalten."
     },
     {
-      "source": "Only the system architect can start a build project without a planned Raven site.",
-      "translation": "Nur der Systemarchitekt kann ein Build-Projekt ohne geplante Raven-Site starten."
+      "source": "Only the system architect or a Nexus member can start a build project without a planned Raven site.",
+      "translation": "Nur der Systemarchitekt oder ein Nexus-Mitglied kann ein Bauprojekt ohne geplanten Raven-Standort beginnen."
     },
     {
       "source": "Only this system (rings / markets)",
@@ -24253,6 +24281,10 @@
       "translation": "Der Projektfokus wurde gelöscht."
     },
     {
+      "source": "Project member · linked sites only",
+      "translation": "Projektmitglied · nur verknüpfte Standorte"
+    },
+    {
       "source": "Project name",
       "translation": "Projektname"
     },
@@ -25141,6 +25173,10 @@
       "translation": "Raven hat sich nach der Überprüfung geändert. Laden Sie widersprüchliche Änderungen erneut und überprüfen Sie sie vor der Veröffentlichung."
     },
     {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven hat die Anfrage zum Himmelskörperkatalog abgeschlossen, der Zugriff konnte jedoch nicht aktualisiert werden. Laden Sie das System neu."
+    },
+    {
       "source": "Raven did not identify a project for the current construction depot.",
       "translation": "Raven hat kein Projekt für das aktuelle Baudepot identifiziert."
     },
@@ -25183,14 +25219,6 @@
     {
       "source": "Raven rejected this API key. The saved key was not changed.",
       "translation": "Raven hat diesen API-Schlüssel abgelehnt. Der gespeicherte Schlüssel wurde nicht geändert."
-    },
-    {
-      "source": "Raven secured this system after it was loaded. No changes can be published.",
-      "translation": "Raven hat dieses System nach dem Laden gesichert. Es können keine Änderungen veröffentlicht werden."
-    },
-    {
-      "source": "Raven secured this system after review. No changes were published.",
-      "translation": "Raven hat sich dieses System nach Überprüfung gesichert. Es wurden keine Änderungen veröffentlicht."
     },
     {
       "source": "Raven system sites",
@@ -25667,6 +25695,10 @@
     {
       "source": "Read {0} of {1} system file(s), {2} bodies, and {3} organisms; found {4} localized species.{5}",
       "translation": "Lesen Sie {0} von {1} Systemdateien, {2} Körpern und {3} Organismen; {4} lokalisierte Arten gefunden.{5}"
+    },
+    {
+      "source": "Read-only",
+      "translation": "Schreibgeschützt"
     },
     {
       "source": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -26417,6 +26449,10 @@
       "translation": "Ausgewähltes Etikett entfernen"
     },
     {
+      "source": "Remove selected sites?",
+      "translation": "Ausgewählte Standorte entfernen?"
+    },
+    {
       "source": "Remove station from ShoppingList",
       "translation": "Station aus ShoppingList entfernen"
     },
@@ -26499,6 +26535,10 @@
     {
       "source": "Removed {0} from the route draft.",
       "translation": "{0} aus dem Routenentwurf entfernt."
+    },
+    {
+      "source": "Removed {0} sites locally.",
+      "translation": "{0} Standorte lokal entfernt."
     },
     {
       "source": "Removed {0} stale installation plans.",
@@ -29281,6 +29321,10 @@
       "translation": "Alles auswählen"
     },
     {
+      "source": "Select all sites for removal",
+      "translation": "Alle Standorte zum Entfernen auswählen"
+    },
+    {
       "source": "Select an announcement preset to delete.",
       "translation": "Wählen Sie eine Ansagevoreinstellung zum Löschen aus."
     },
@@ -29341,6 +29385,10 @@
       "translation": "Wählen Sie mithilfe der entsprechenden Kontrollkästchen nur Lieferungen aus, die Sie lösen möchten."
     },
     {
+      "source": "Select or clear all sites for removal",
+      "translation": "Alle Standorte zum Entfernen aus- oder abwählen"
+    },
+    {
       "source": "Select or type a system",
       "translation": "Wählen Sie ein System aus oder geben Sie es ein"
     },
@@ -29355,6 +29403,10 @@
     {
       "source": "Select projects above to load their commodity needs.",
       "translation": "Wählen Sie oben Projekte aus, um deren Warenbedarf zu laden."
+    },
+    {
+      "source": "Select site for removal",
+      "translation": "Standort zum Entfernen auswählen"
     },
     {
       "source": "Select the Active Commander card to open the current Frontier profile. Overview remains at the top of the sidebar.",
@@ -30685,6 +30737,10 @@
       "translation": "Einzel"
     },
     {
+      "source": "Site access changed. Reload the system before publishing.",
+      "translation": "Die Zugriffsrechte für Standorte haben sich geändert. Lade das System vor dem Veröffentlichen neu."
+    },
+    {
       "source": "Site heading",
       "translation": "Überschrift der Website"
     },
@@ -30695,6 +30751,10 @@
     {
       "source": "Site origin",
       "translation": "Herkunft der Website"
+    },
+    {
+      "source": "Site removal cancelled.",
+      "translation": "Entfernen der Standorte abgebrochen."
     },
     {
       "source": "Site type choice",
@@ -32829,6 +32889,10 @@
       "translation": "Systemdateien konnten nicht analysiert werden: {0}"
     },
     {
+      "source": "System is secured on Raven Colonial",
+      "translation": "System ist auf Raven Colonial gesichert"
+    },
+    {
       "source": "System lookup unavailable: {0}",
       "translation": "Systemsuche nicht verfügbar: {0}"
     },
@@ -34237,6 +34301,10 @@
       "translation": "Das bestätigte Raven-Update wurde nicht veröffentlicht: {0}"
     },
     {
+      "source": "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.",
+      "translation": "Das bestätigte Raven-Update wurde abgelehnt, weil dieses System gesichert ist. Bitten Sie den Systemarchitekten, die Sicherheit auf Raven Colonial auf „Open“ zu stellen, und versuchen Sie es erneut."
+    },
+    {
       "source": "The construction overlay preference could not be saved: {0}",
       "translation": "Die Konstruktions-Overlay-Einstellung konnte nicht gespeichert werden: {0}"
     },
@@ -35009,8 +35077,8 @@
       "translation": "Die optionale Erinnerung „Ladung voll“ wartet, bis die Ladung voll ist und die Sammlung eine Minute lang inaktiv ist."
     },
     {
-      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
-      "translation": "Der orbital geplante Raven-Standort konnte nicht mit dem lokalen Baukatalog abgeglichen werden. Nur der Systemarchitekt kann einen Build ohne Plan starten."
+      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Der geplante Raven-Orbitalstandort konnte keinem Eintrag im lokalen Baukatalog zugeordnet werden. Nur der Systemarchitekt oder ein Nexus-Mitglied kann einen Bau ohne Plan beginnen."
     },
     {
       "source": "The organism is a first discovery for the current Commander. The same filled flag on compact FSS rows marks an undiscovered body.",
@@ -36145,6 +36213,10 @@
       "translation": "Diese Verknüpfungen zeichnen Standorte auf oder löschen sie. Sie setzen im Spiel keine Rigs ein und sammeln diese auch nicht."
     },
     {
+      "source": "These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?",
+      "translation": "Diese Standorte werden aus Ihrem lokalen Arbeitsbereich entfernt. Prüfen und bestätigen Sie anschließend die Änderungen, um die Löschung auf Raven Colonial zu veröffentlichen. Möchten Sie fortfahren?"
+    },
+    {
       "source": "These specialist commands support map surveying. Set the ground target first; measurements require live surface coordinates and a valid planet radius.",
       "translation": "Diese Fachkommandos unterstützen die Kartenvermessung. Legen Sie zuerst das Bodenziel fest. Messungen erfordern Live-Oberflächenkoordinaten und einen gültigen Planetenradius."
     },
@@ -36319,6 +36391,10 @@
     {
       "source": "This site survey",
       "translation": "Diese Site-Erkundung"
+    },
+    {
+      "source": "This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits.",
+      "translation": "Dieses System gehört einem anderen Architekten. Der Systemarchitekt muss die Sicherheit auf Raven Colonial auf „Open“ stellen, bevor Sie Änderungen veröffentlichen können."
     },
     {
       "source": "Thorium",
@@ -39561,8 +39637,8 @@
       "translation": "Der Ertrag umfasst Schätzungen aus unvollständigen Ladungsmessungen."
     },
     {
-      "source": "You are not the architect of this system ({0}). The system was not loaded.",
-      "translation": "Sie sind nicht der Architekt dieses Systems ({0}). Das System wurde nicht geladen."
+      "source": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
+      "translation": "Du bist nicht der Architekt dieses Systems ({0}) und hast weder über einen Nexus noch über eine aktive Baustelle Zugriff."
     },
     {
       "source": "Your Power",
@@ -43685,12 +43761,20 @@
       "translation": "{0} ROUTE-SPRINGE"
     },
     {
+      "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
+      "translation": "{0} Raven Colonial konnte die Nexus-Mitgliedschaft nicht überprüfen; versuchen Sie es erneut."
+    },
+    {
       "source": "{0} Retry failed links from My build projects.",
       "translation": "{0} Versuchen Sie fehlgeschlagene Links von „Meine Build-Projekte“ erneut."
     },
     {
       "source": "{0} Review and confirmation are required to publish.",
       "translation": "{0} Für die Veröffentlichung sind eine Überprüfung und Bestätigung erforderlich."
+    },
+    {
+      "source": "{0} Save a Raven API key in Colonization settings to verify Nexus membership.",
+      "translation": "{0} Speichern Sie einen Raven-API-Schlüssel in den Kolonisierungseinstellungen, um die Nexus-Mitgliedschaft zu überprüfen."
     },
     {
       "source": "{0} Saved {1}; press Search to refresh.",
@@ -45041,6 +45125,10 @@
     {
       "source": "(unavailable)",
       "translation": "(indisponible)"
+    },
+    {
+      "source": "(unnamed site)",
+      "translation": "(sitio sin nombre)"
     },
     {
       "source": "**App Restart Required",
@@ -49491,6 +49579,10 @@
       "translation": "Protectorado del cuerpo"
     },
     {
+      "source": "Body Unknown",
+      "translation": "Cuerpo desconocido"
+    },
+    {
       "source": "Body availability follows the Surface Hunt location reference.",
       "translation": "La disponibilidad del cuerpo sigue la referencia de ubicación de Surface Hunt."
     },
@@ -51259,8 +51351,8 @@
       "translation": "Elija un panel y Predeterminado o el vehículo/modo de juego actual. El panel seleccionado muestra datos de muestra incluso cuando el juego los oculta."
     },
     {
-      "source": "Choose a planned Raven site to link. Only the system architect can start a build without a plan.",
-      "translation": "Elija un sitio Raven planificado para vincularlo. Sólo el arquitecto del sistema puede iniciar una construcción sin un plan."
+      "source": "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Elija un sitio planificado de Raven para vincularlo. Solo el arquitecto del sistema o un miembro del Nexus puede iniciar una construcción sin un plan."
     },
     {
       "source": "Choose a planner and search to load its route into the itinerary.",
@@ -56383,8 +56475,8 @@
       "translation": "Ingrese a un sistema para explorar entradas del Codex biológico."
     },
     {
-      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
-      "translation": "Ingrese un sistema, un radio de 1 a 500 ly y una antigüedad de mercado de 1 a 30 días."
+      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
+      "translation": "Introduzca un sistema, un radio de 1 a 500 ly y una antigüedad de mercado de 0 (cualquiera) a 3650 días."
     },
     {
       "source": "Enter a system, optional body/ring and category; saving a new category makes it available to the category filter.",
@@ -56401,6 +56493,10 @@
     {
       "source": "Enter a valid generated system or boxel name.",
       "translation": "Ingrese un sistema generado válido o un nombre de boxel."
+    },
+    {
+      "source": "Enter an arrival distance of 0 (any) or greater in ls.",
+      "translation": "Introduzca una distancia de llegada de 0 (cualquiera) o mayor en ls."
     },
     {
       "source": "Enter at least 3 characters to search.",
@@ -58457,6 +58553,10 @@
     {
       "source": "FuelCapacity",
       "translation": "Capacidad de combustible"
+    },
+    {
+      "source": "Full access",
+      "translation": "Acceso completo"
     },
     {
       "source": "Full commodity names",
@@ -61187,6 +61287,10 @@
       "translation": "Hierro ×3"
     },
     {
+      "source": "IsName",
+      "translation": "IsName"
+    },
+    {
       "source": "Italic",
       "translation": "Itálico"
     },
@@ -63467,8 +63571,8 @@
       "translation": "Las selecciones de Búsqueda de mercado son independientes de la selección Mostrar utilizada por la superposición de compras y su acción de Enfoque. Filtrar los proyectos disponibles no descarta silenciosamente las necesidades de compra seleccionadas."
     },
     {
-      "source": "Market age (days)",
-      "translation": "Edad del mercado (días)"
+      "source": "Market age (days, 0 = any)",
+      "translation": "Edad del mercado (días, 0 = cualquiera)"
     },
     {
       "source": "Market cargo",
@@ -63677,6 +63781,10 @@
     {
       "source": "Maximum distance to arrival (LS)",
       "translation": "Distancia máxima hasta la llegada (LS)"
+    },
+    {
+      "source": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+      "translation": "Antigüedad máxima del mercado en días (0 = cualquiera, hasta 3650). Con el valor 0, los mercados con más de 7 días se marcan como «Anticuado»."
     },
     {
       "source": "Maximum minerals shown",
@@ -65123,6 +65231,10 @@
       "translation": "Nexus ahora es público."
     },
     {
+      "source": "Nexus member",
+      "translation": "Miembro del Nexus"
+    },
+    {
       "source": "Nexus name",
       "translation": "Nombre del nexo"
     },
@@ -65695,8 +65807,8 @@
       "translation": "Actualmente no hay materiales para caminar disponibles en ShipLocker.json."
     },
     {
-      "source": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
-      "translation": "No hay sitios Raven planificados orbitales disponibles para vincular. Sólo el arquitecto del sistema puede iniciar una construcción sin un plan."
+      "source": "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "No hay sitios orbitales planificados de Raven disponibles para vincular. Solo el arquitecto del sistema o un miembro del Nexus puede iniciar una construcción sin un plan."
     },
     {
       "source": "No organism available",
@@ -66499,8 +66611,8 @@
       "translation": "Sólo se enviarán las actualizaciones revisadas y las eliminaciones estables. Se conservan los datos simultáneos y solo remotos."
     },
     {
-      "source": "Only the system architect can start a build project without a planned Raven site.",
-      "translation": "Sólo el arquitecto del sistema puede iniciar un proyecto de construcción sin un sitio Raven planificado."
+      "source": "Only the system architect or a Nexus member can start a build project without a planned Raven site.",
+      "translation": "Solo el arquitecto del sistema o un miembro del Nexus puede iniciar un proyecto de construcción sin un sitio planificado de Raven."
     },
     {
       "source": "Only this system (rings / markets)",
@@ -69227,6 +69339,10 @@
       "translation": "Se borró el foco del proyecto."
     },
     {
+      "source": "Project member · linked sites only",
+      "translation": "Miembro del proyecto · solo sitios vinculados"
+    },
+    {
       "source": "Project name",
       "translation": "Nombre del proyecto"
     },
@@ -70115,6 +70231,10 @@
       "translation": "Raven cambió después de la revisión. Vuelva a cargar y revise las ediciones conflictivas antes de publicarlas."
     },
     {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven completó la solicitud del catálogo de cuerpos celestes, pero no se pudo actualizar el acceso. Vuelva a cargar el sistema."
+    },
+    {
       "source": "Raven did not identify a project for the current construction depot.",
       "translation": "Raven no identificó un proyecto para el depósito de construcción actual."
     },
@@ -70157,14 +70277,6 @@
     {
       "source": "Raven rejected this API key. The saved key was not changed.",
       "translation": "Raven rechazó esta clave API. La clave guardada no fue cambiada."
-    },
-    {
-      "source": "Raven secured this system after it was loaded. No changes can be published.",
-      "translation": "Raven aseguró este sistema después de cargarlo. No se pueden publicar cambios."
-    },
-    {
-      "source": "Raven secured this system after review. No changes were published.",
-      "translation": "Raven aseguró este sistema después de la revisión. No se publicaron cambios."
     },
     {
       "source": "Raven system sites",
@@ -70641,6 +70753,10 @@
     {
       "source": "Read {0} of {1} system file(s), {2} bodies, and {3} organisms; found {4} localized species.{5}",
       "translation": "Leer {0} de {1} archivo(s) del sistema, {2} cuerpos y {3} organismos; encontradas {4} especies localizadas.{5}"
+    },
+    {
+      "source": "Read-only",
+      "translation": "Solo lectura"
     },
     {
       "source": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -71391,6 +71507,10 @@
       "translation": "Eliminar etiqueta seleccionada"
     },
     {
+      "source": "Remove selected sites?",
+      "translation": "¿Eliminar los sitios seleccionados?"
+    },
+    {
       "source": "Remove station from ShoppingList",
       "translation": "Eliminar estación de ShoppingList"
     },
@@ -71473,6 +71593,10 @@
     {
       "source": "Removed {0} from the route draft.",
       "translation": "Se eliminó {0} del borrador de ruta."
+    },
+    {
+      "source": "Removed {0} sites locally.",
+      "translation": "Se eliminaron {0} sitios localmente."
     },
     {
       "source": "Removed {0} stale installation plans.",
@@ -74255,6 +74379,10 @@
       "translation": "Seleccionar todo"
     },
     {
+      "source": "Select all sites for removal",
+      "translation": "Seleccionar todos los sitios para eliminarlos"
+    },
+    {
       "source": "Select an announcement preset to delete.",
       "translation": "Seleccione un anuncio preestablecido para eliminar."
     },
@@ -74315,6 +74443,10 @@
       "translation": "Seleccione solo las entregas que esté listo para resolver usando sus casillas de verificación."
     },
     {
+      "source": "Select or clear all sites for removal",
+      "translation": "Seleccionar o deseleccionar todos los sitios para eliminarlos"
+    },
+    {
       "source": "Select or type a system",
       "translation": "Seleccione o escriba un sistema"
     },
@@ -74329,6 +74461,10 @@
     {
       "source": "Select projects above to load their commodity needs.",
       "translation": "Seleccione los proyectos anteriores para satisfacer sus necesidades de productos básicos."
+    },
+    {
+      "source": "Select site for removal",
+      "translation": "Seleccionar el sitio para eliminarlo"
     },
     {
       "source": "Select the Active Commander card to open the current Frontier profile. Overview remains at the top of the sidebar.",
@@ -75659,6 +75795,10 @@
       "translation": "Soltero"
     },
     {
+      "source": "Site access changed. Reload the system before publishing.",
+      "translation": "El acceso a los sitios ha cambiado. Vuelve a cargar el sistema antes de publicar."
+    },
+    {
       "source": "Site heading",
       "translation": "Título del sitio"
     },
@@ -75669,6 +75809,10 @@
     {
       "source": "Site origin",
       "translation": "Origen del sitio"
+    },
+    {
+      "source": "Site removal cancelled.",
+      "translation": "Eliminación de sitios cancelada."
     },
     {
       "source": "Site type choice",
@@ -77803,6 +77947,10 @@
       "translation": "No se pudieron analizar los archivos del sistema: {0}"
     },
     {
+      "source": "System is secured on Raven Colonial",
+      "translation": "El sistema está protegido en Raven Colonial"
+    },
+    {
       "source": "System lookup unavailable: {0}",
       "translation": "Búsqueda del sistema no disponible: {0}"
     },
@@ -79211,6 +79359,10 @@
       "translation": "La actualización confirmada de Raven no fue publicada: {0}"
     },
     {
+      "source": "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.",
+      "translation": "La actualización confirmada de Raven fue rechazada porque este sistema está protegido. Pida al arquitecto del sistema que cambie la seguridad a «Open» en Raven Colonial e inténtelo de nuevo."
+    },
+    {
       "source": "The construction overlay preference could not be saved: {0}",
       "translation": "No se pudo guardar la preferencia de superposición de construcción: {0}"
     },
@@ -79983,8 +80135,8 @@
       "translation": "El recordatorio de carga completa opcional espera hasta que la carga esté llena y la recolección esté inactiva durante un minuto."
     },
     {
-      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
-      "translation": "El sitio orbital planeado por Raven no pudo coincidir con el catálogo de construcción local. Sólo el arquitecto del sistema puede iniciar una construcción sin un plan."
+      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "El sitio orbital planificado de Raven no coincide con ninguna entrada del catálogo de construcción local. Solo el arquitecto del sistema o un miembro del Nexus puede iniciar una construcción sin un plan."
     },
     {
       "source": "The organism is a first discovery for the current Commander. The same filled flag on compact FSS rows marks an undiscovered body.",
@@ -81119,6 +81271,10 @@
       "translation": "Estos atajos registran o borran ubicaciones; no despliegan ni recolectan plataformas en el juego."
     },
     {
+      "source": "These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?",
+      "translation": "Estos sitios se eliminarán de su espacio de trabajo local. Después, revise y confirme los cambios para publicar la eliminación en Raven Colonial. ¿Quiere continuar?"
+    },
+    {
       "source": "These specialist commands support map surveying. Set the ground target first; measurements require live surface coordinates and a valid planet radius.",
       "translation": "Estos comandos especializados apoyan el levantamiento de mapas. Establezca primero el objetivo terrestre; Las mediciones requieren coordenadas de superficie en vivo y un radio de planeta válido."
     },
@@ -81293,6 +81449,10 @@
     {
       "source": "This site survey",
       "translation": "Esta exploración del sitio"
+    },
+    {
+      "source": "This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits.",
+      "translation": "Este sistema pertenece a otro arquitecto. El arquitecto del sistema debe cambiar la seguridad a «Open» en Raven Colonial antes de que pueda publicar cambios."
     },
     {
       "source": "Thorium",
@@ -84535,8 +84695,8 @@
       "translation": "El rendimiento incluye estimaciones de lecturas de carga incompletas."
     },
     {
-      "source": "You are not the architect of this system ({0}). The system was not loaded.",
-      "translation": "Usted no es el arquitecto de este sistema ({0}). El sistema no estaba cargado."
+      "source": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
+      "translation": "No eres el arquitecto de este sistema ({0}) ni tienes acceso a través de un Nexus o de un sitio activo."
     },
     {
       "source": "Your Power",
@@ -88659,12 +88819,20 @@
       "translation": "{0} SALTOS DE RUTA"
     },
     {
+      "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
+      "translation": "{0} Raven Colonial no pudo verificar la pertenencia al Nexus; inténtelo de nuevo."
+    },
+    {
       "source": "{0} Retry failed links from My build projects.",
       "translation": "{0} Reintentar enlaces fallidos desde Mis proyectos de compilación."
     },
     {
       "source": "{0} Review and confirmation are required to publish.",
       "translation": "{0} Se requiere revisión y confirmación para publicar."
+    },
+    {
+      "source": "{0} Save a Raven API key in Colonization settings to verify Nexus membership.",
+      "translation": "{0} Guarde una clave API de Raven en los ajustes de Colonización para verificar la pertenencia al Nexus."
     },
     {
       "source": "{0} Saved {1}; press Search to refresh.",
@@ -90015,6 +90183,10 @@
     {
       "source": "(unavailable)",
       "translation": "(indisponible)"
+    },
+    {
+      "source": "(unnamed site)",
+      "translation": "(site sans nom)"
     },
     {
       "source": "**App Restart Required",
@@ -94465,6 +94637,10 @@
       "translation": "Protectorat du corps"
     },
     {
+      "source": "Body Unknown",
+      "translation": "Corps inconnu"
+    },
+    {
       "source": "Body availability follows the Surface Hunt location reference.",
       "translation": "La disponibilité du corps suit la référence de localisation de Surface Hunt."
     },
@@ -96233,8 +96409,8 @@
       "translation": "Choisissez un panneau et par défaut ou le mode véhicule/jeu actuel. Le panneau sélectionné affiche des exemples de données même lorsque le jeu les masquerait."
     },
     {
-      "source": "Choose a planned Raven site to link. Only the system architect can start a build without a plan.",
-      "translation": "Choisissez un site Raven prévu à lier. Seul l'architecte système peut démarrer une construction sans plan."
+      "source": "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Choisissez un site Raven planifié à lier. Seul l'architecte du système ou un membre du Nexus peut démarrer une construction sans plan."
     },
     {
       "source": "Choose a planner and search to load its route into the itinerary.",
@@ -101357,8 +101533,8 @@
       "translation": "Entrez dans un système pour parcourir les entrées du Codex biologique."
     },
     {
-      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
-      "translation": "Entrez un système, un rayon de 1 à 500 ly et un âge de marché de 1 à 30 jours."
+      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
+      "translation": "Entrez un système, un rayon de 1 à 500 ly et un âge de marché de 0 (n'importe lequel) à 3 650 jours."
     },
     {
       "source": "Enter a system, optional body/ring and category; saving a new category makes it available to the category filter.",
@@ -101375,6 +101551,10 @@
     {
       "source": "Enter a valid generated system or boxel name.",
       "translation": "Entrez un nom de système ou de boxel généré valide."
+    },
+    {
+      "source": "Enter an arrival distance of 0 (any) or greater in ls.",
+      "translation": "Entrez une distance d'arrivée de 0 (n'importe laquelle) ou plus en ls."
     },
     {
       "source": "Enter at least 3 characters to search.",
@@ -103431,6 +103611,10 @@
     {
       "source": "FuelCapacity",
       "translation": "Capacité de carburant"
+    },
+    {
+      "source": "Full access",
+      "translation": "Accès complet"
     },
     {
       "source": "Full commodity names",
@@ -106161,6 +106345,10 @@
       "translation": "Fer ×3"
     },
     {
+      "source": "IsName",
+      "translation": "IsName"
+    },
+    {
       "source": "Italic",
       "translation": "Italique"
     },
@@ -108441,8 +108629,8 @@
       "translation": "Les sélections de recherche de marché sont distinctes de la sélection Afficher utilisée par la superposition d'achats et son action Focus. Le filtrage des projets disponibles n'écarte pas silencieusement les besoins d'achat sélectionnés."
     },
     {
-      "source": "Market age (days)",
-      "translation": "Âge du marché (jours)"
+      "source": "Market age (days, 0 = any)",
+      "translation": "Âge du marché (jours, 0 = n'importe lequel)"
     },
     {
       "source": "Market cargo",
@@ -108651,6 +108839,10 @@
     {
       "source": "Maximum distance to arrival (LS)",
       "translation": "Distance maximale jusqu'à l'arrivée (LS)"
+    },
+    {
+      "source": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+      "translation": "Âge maximal du marché en jours (0 = tout âge, jusqu'à 3 650). Avec la valeur 0, les marchés datant de plus de 7 jours sont marqués « Dépassé »."
     },
     {
       "source": "Maximum minerals shown",
@@ -110097,6 +110289,10 @@
       "translation": "Nexus est désormais public."
     },
     {
+      "source": "Nexus member",
+      "translation": "Membre du Nexus"
+    },
+    {
       "source": "Nexus name",
       "translation": "Nom du Nexus"
     },
@@ -110669,8 +110865,8 @@
       "translation": "Aucun matériel à pied n'est actuellement disponible auprès de ShipLocker.json."
     },
     {
-      "source": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
-      "translation": "Aucun site orbital Raven prévu n’est disponible pour établir un lien. Seul l'architecte système peut démarrer une construction sans plan."
+      "source": "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Aucun site orbital Raven planifié n'est disponible pour être lié. Seul l'architecte du système ou un membre du Nexus peut démarrer une construction sans plan."
     },
     {
       "source": "No organism available",
@@ -111473,8 +111669,8 @@
       "translation": "Seules les mises à jour examinées et les suppressions stables seront envoyées. Les données simultanées et distantes uniquement sont conservées."
     },
     {
-      "source": "Only the system architect can start a build project without a planned Raven site.",
-      "translation": "Seul l'architecte système peut démarrer un projet de construction sans site Raven planifié."
+      "source": "Only the system architect or a Nexus member can start a build project without a planned Raven site.",
+      "translation": "Seul l'architecte du système ou un membre du Nexus peut démarrer un projet de construction sans site Raven planifié."
     },
     {
       "source": "Only this system (rings / markets)",
@@ -114201,6 +114397,10 @@
       "translation": "L'orientation du projet a été dégagée."
     },
     {
+      "source": "Project member · linked sites only",
+      "translation": "Membre du projet · sites liés uniquement"
+    },
+    {
       "source": "Project name",
       "translation": "Nom du projet"
     },
@@ -115089,6 +115289,10 @@
       "translation": "Raven a changé après examen. Rechargez et examinez les modifications conflictuelles avant de les publier."
     },
     {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven a traité la demande de catalogue des corps célestes, mais l'accès n'a pas pu être actualisé. Rechargez le système."
+    },
+    {
       "source": "Raven did not identify a project for the current construction depot.",
       "translation": "Raven n'a pas identifié de projet pour le dépôt de construction actuel."
     },
@@ -115131,14 +115335,6 @@
     {
       "source": "Raven rejected this API key. The saved key was not changed.",
       "translation": "Raven a rejeté cette clé API. La clé enregistrée n'a pas été modifiée."
-    },
-    {
-      "source": "Raven secured this system after it was loaded. No changes can be published.",
-      "translation": "Raven a sécurisé ce système après son chargement. Aucune modification ne peut être publiée."
-    },
-    {
-      "source": "Raven secured this system after review. No changes were published.",
-      "translation": "Raven a sécurisé ce système après examen. Aucun changement n'a été publié."
     },
     {
       "source": "Raven system sites",
@@ -115615,6 +115811,10 @@
     {
       "source": "Read {0} of {1} system file(s), {2} bodies, and {3} organisms; found {4} localized species.{5}",
       "translation": "Lire {0} de {1} fichier(s) système, {2} corps et {3} corps célestes ; trouvé {4} espèces localisées.{5}"
+    },
+    {
+      "source": "Read-only",
+      "translation": "Lecture seule"
     },
     {
       "source": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -116365,6 +116565,10 @@
       "translation": "Supprimer l'étiquette sélectionnée"
     },
     {
+      "source": "Remove selected sites?",
+      "translation": "Supprimer les sites sélectionnés ?"
+    },
+    {
       "source": "Remove station from ShoppingList",
       "translation": "Supprimer la station de la ShoppingList"
     },
@@ -116447,6 +116651,10 @@
     {
       "source": "Removed {0} from the route draft.",
       "translation": "{0} a été supprimé du brouillon d'itinéraire."
+    },
+    {
+      "source": "Removed {0} sites locally.",
+      "translation": "{0} sites supprimés localement."
     },
     {
       "source": "Removed {0} stale installation plans.",
@@ -119229,6 +119437,10 @@
       "translation": "Tout sélectionner"
     },
     {
+      "source": "Select all sites for removal",
+      "translation": "Sélectionner tous les sites à supprimer"
+    },
+    {
       "source": "Select an announcement preset to delete.",
       "translation": "Sélectionnez un préréglage d'annonce à supprimer."
     },
@@ -119289,6 +119501,10 @@
       "translation": "Sélectionnez uniquement les livraisons que vous êtes prêt à résoudre à l'aide de leurs cases à cocher."
     },
     {
+      "source": "Select or clear all sites for removal",
+      "translation": "Sélectionner ou désélectionner tous les sites à supprimer"
+    },
+    {
       "source": "Select or type a system",
       "translation": "Sélectionnez ou saisissez un système"
     },
@@ -119303,6 +119519,10 @@
     {
       "source": "Select projects above to load their commodity needs.",
       "translation": "Sélectionnez les projets ci-dessus pour charger leurs besoins en matières premières."
+    },
+    {
+      "source": "Select site for removal",
+      "translation": "Sélectionner le site à supprimer"
     },
     {
       "source": "Select the Active Commander card to open the current Frontier profile. Overview remains at the top of the sidebar.",
@@ -120633,6 +120853,10 @@
       "translation": "Célibataire"
     },
     {
+      "source": "Site access changed. Reload the system before publishing.",
+      "translation": "Les droits d’accès aux sites ont changé. Rechargez le système avant de publier."
+    },
+    {
       "source": "Site heading",
       "translation": "Rubrique du site"
     },
@@ -120643,6 +120867,10 @@
     {
       "source": "Site origin",
       "translation": "Origine du site"
+    },
+    {
+      "source": "Site removal cancelled.",
+      "translation": "Suppression des sites annulée."
     },
     {
       "source": "Site type choice",
@@ -122777,6 +123005,10 @@
       "translation": "Les fichiers système n'ont pas pu être analysés : {0}"
     },
     {
+      "source": "System is secured on Raven Colonial",
+      "translation": "Le système est sécurisé sur Raven Colonial"
+    },
+    {
       "source": "System lookup unavailable: {0}",
       "translation": "Recherche de système indisponible : {0}"
     },
@@ -124185,6 +124417,10 @@
       "translation": "La mise à jour Raven confirmée n'a pas été publiée : {0}"
     },
     {
+      "source": "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.",
+      "translation": "La mise à jour Raven confirmée a été rejetée, car ce système est sécurisé. Demandez à l'architecte du système de régler la sécurité sur « Open » sur Raven Colonial, puis réessayez."
+    },
+    {
       "source": "The construction overlay preference could not be saved: {0}",
       "translation": "La préférence de superposition de construction n'a pas pu être enregistrée : {0}"
     },
@@ -124957,8 +125193,8 @@
       "translation": "Le rappel optionnel de chargement plein attend que le chargement soit plein et que la collecte soit inactive pendant une minute."
     },
     {
-      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
-      "translation": "Le site orbital Raven prévu ne pouvait pas correspondre au catalogue de construction local. Seul l'architecte système peut démarrer une construction sans plan."
+      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Le site orbital Raven planifié ne correspond à aucune entrée du catalogue de construction local. Seul l'architecte du système ou un membre du Nexus peut démarrer une construction sans plan."
     },
     {
       "source": "The organism is a first discovery for the current Commander. The same filled flag on compact FSS rows marks an undiscovered body.",
@@ -126093,6 +126329,10 @@
       "translation": "Ces raccourcis enregistrent ou effacent des emplacements ; ils ne déploient ni ne collectent de plates-formes dans le jeu."
     },
     {
+      "source": "These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?",
+      "translation": "Ces sites seront supprimés de votre espace de travail local. Vérifiez et confirmez ensuite les modifications pour publier la suppression sur Raven Colonial. Voulez-vous continuer ?"
+    },
+    {
       "source": "These specialist commands support map surveying. Set the ground target first; measurements require live surface coordinates and a valid planet radius.",
       "translation": "Ces commandes spécialisées prennent en charge l'arpentage cartographique. Définissez d'abord la cible au sol ; les mesures nécessitent des coordonnées de surface en direct et un rayon de planète valide."
     },
@@ -126267,6 +126507,10 @@
     {
       "source": "This site survey",
       "translation": "Cette étude de site"
+    },
+    {
+      "source": "This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits.",
+      "translation": "Ce système appartient à un autre architecte. L'architecte du système doit régler la sécurité sur « Open » sur Raven Colonial avant que vous puissiez publier des modifications."
     },
     {
       "source": "Thorium",
@@ -129509,8 +129753,8 @@
       "translation": "Le rendement comprend des estimations basées sur des relevés de cargaison incomplets."
     },
     {
-      "source": "You are not the architect of this system ({0}). The system was not loaded.",
-      "translation": "Vous n'êtes pas l'architecte de ce système ({0}). Le système n'a pas été chargé."
+      "source": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
+      "translation": "Vous n’êtes pas l’architecte de ce système ({0}) et aucun Nexus ni chantier actif ne vous donne accès au système."
     },
     {
       "source": "Your Power",
@@ -133633,12 +133877,20 @@
       "translation": "{0} SAUTS D'ITINÉRAIRE"
     },
     {
+      "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
+      "translation": "{0} Raven Colonial n'a pas pu vérifier l'appartenance au Nexus ; réessayez."
+    },
+    {
       "source": "{0} Retry failed links from My build projects.",
       "translation": "{0} Réessayez les liens ayant échoué à partir de Mes projets de build."
     },
     {
       "source": "{0} Review and confirmation are required to publish.",
       "translation": "{0} Un examen et une confirmation sont nécessaires pour la publication."
+    },
+    {
+      "source": "{0} Save a Raven API key in Colonization settings to verify Nexus membership.",
+      "translation": "{0} Enregistrez une clé API Raven dans les paramètres de colonisation pour vérifier l'appartenance au Nexus."
     },
     {
       "source": "{0} Saved {1}; press Search to refresh.",
@@ -134989,6 +135241,10 @@
     {
       "source": "(unavailable)",
       "translation": "(indisponível)"
+    },
+    {
+      "source": "(unnamed site)",
+      "translation": "(local sem nome)"
     },
     {
       "source": "**App Restart Required",
@@ -139439,6 +139695,10 @@
       "translation": "Protetorado Corporal"
     },
     {
+      "source": "Body Unknown",
+      "translation": "Corpo desconhecido"
+    },
+    {
       "source": "Body availability follows the Surface Hunt location reference.",
       "translation": "A disponibilidade do corpo segue a referência de localização do Surface Hunt."
     },
@@ -141207,8 +141467,8 @@
       "translation": "Escolha um painel e Padrão ou o modo de jogo/veículo atual. O painel selecionado mostra dados de amostra mesmo quando o jogo os oculta."
     },
     {
-      "source": "Choose a planned Raven site to link. Only the system architect can start a build without a plan.",
-      "translation": "Escolha um site Raven planejado para vincular. Somente o arquiteto do sistema pode iniciar uma construção sem um plano."
+      "source": "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Escolha um local planejado do Raven para vincular. Somente o arquiteto do sistema ou um membro do Nexus pode iniciar uma construção sem um plano."
     },
     {
       "source": "Choose a planner and search to load its route into the itinerary.",
@@ -146331,8 +146591,8 @@
       "translation": "Entre em um sistema para navegar pelas entradas biológicas do Codex."
     },
     {
-      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
-      "translation": "Insira um sistema, um raio de 1 a 500 anos e uma idade de mercado de 1 a 30 dias."
+      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
+      "translation": "Insira um sistema, um raio de 1 a 500 ly e uma idade de mercado de 0 (qualquer) a 3.650 dias."
     },
     {
       "source": "Enter a system, optional body/ring and category; saving a new category makes it available to the category filter.",
@@ -146349,6 +146609,10 @@
     {
       "source": "Enter a valid generated system or boxel name.",
       "translation": "Insira um sistema gerado válido ou nome de boxel."
+    },
+    {
+      "source": "Enter an arrival distance of 0 (any) or greater in ls.",
+      "translation": "Insira uma distância de chegada de 0 (qualquer) ou maior em ls."
     },
     {
       "source": "Enter at least 3 characters to search.",
@@ -148405,6 +148669,10 @@
     {
       "source": "FuelCapacity",
       "translation": "Capacidade de Combustível"
+    },
+    {
+      "source": "Full access",
+      "translation": "Acesso total"
     },
     {
       "source": "Full commodity names",
@@ -151135,6 +151403,10 @@
       "translation": "Ferro ×3"
     },
     {
+      "source": "IsName",
+      "translation": "IsName"
+    },
+    {
       "source": "Italic",
       "translation": "itálico"
     },
@@ -153415,8 +153687,8 @@
       "translation": "As seleções de Pesquisa de Mercado são separadas da seleção Mostrar usada pela sobreposição de compras e sua ação Foco. Filtrar os projetos disponíveis não descarta silenciosamente as necessidades de compras selecionadas."
     },
     {
-      "source": "Market age (days)",
-      "translation": "Idade do mercado (dias)"
+      "source": "Market age (days, 0 = any)",
+      "translation": "Idade do mercado (dias, 0 = qualquer)"
     },
     {
       "source": "Market cargo",
@@ -153625,6 +153897,10 @@
     {
       "source": "Maximum distance to arrival (LS)",
       "translation": "Distância máxima até a chegada (LS)"
+    },
+    {
+      "source": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+      "translation": "Idade máxima do mercado em dias (0 = qualquer idade, até 3.650). Com o valor 0, mercados com mais de 7 dias são marcados como “Desatualizado”."
     },
     {
       "source": "Maximum minerals shown",
@@ -155071,6 +155347,10 @@
       "translation": "Nexus agora é público."
     },
     {
+      "source": "Nexus member",
+      "translation": "Membro do Nexus"
+    },
+    {
       "source": "Nexus name",
       "translation": "Nome do nexo"
     },
@@ -155643,8 +155923,8 @@
       "translation": "Nenhum material a pé está disponível atualmente em ShipLocker.json."
     },
     {
-      "source": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
-      "translation": "Nenhum site Raven planejado orbital está disponível para link. Somente o arquiteto do sistema pode iniciar uma construção sem um plano."
+      "source": "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Nenhum local orbital planejado do Raven está disponível para vincular. Somente o arquiteto do sistema ou um membro do Nexus pode iniciar uma construção sem um plano."
     },
     {
       "source": "No organism available",
@@ -156447,8 +156727,8 @@
       "translation": "Somente as atualizações revisadas e exclusões estáveis serão enviadas. Os dados simultâneos e remotos são retidos."
     },
     {
-      "source": "Only the system architect can start a build project without a planned Raven site.",
-      "translation": "Somente o arquiteto do sistema pode iniciar um projeto de construção sem um site Raven planejado."
+      "source": "Only the system architect or a Nexus member can start a build project without a planned Raven site.",
+      "translation": "Somente o arquiteto do sistema ou um membro do Nexus pode iniciar um projeto de construção sem um local planejado do Raven."
     },
     {
       "source": "Only this system (rings / markets)",
@@ -159175,6 +159455,10 @@
       "translation": "O foco do projeto foi liberado."
     },
     {
+      "source": "Project member · linked sites only",
+      "translation": "Membro do projeto · apenas locais vinculados"
+    },
+    {
       "source": "Project name",
       "translation": "Nome do projeto"
     },
@@ -160063,6 +160347,10 @@
       "translation": "Raven mudou após revisão. Recarregue e revise as edições conflitantes antes de publicar."
     },
     {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven concluiu a solicitação do catálogo de corpos celestes, mas o acesso não pôde ser atualizado. Recarregue o sistema."
+    },
+    {
       "source": "Raven did not identify a project for the current construction depot.",
       "translation": "Raven não identificou um projeto para o atual depósito de construção."
     },
@@ -160105,14 +160393,6 @@
     {
       "source": "Raven rejected this API key. The saved key was not changed.",
       "translation": "Raven rejeitou esta chave de API. A chave salva não foi alterada."
-    },
-    {
-      "source": "Raven secured this system after it was loaded. No changes can be published.",
-      "translation": "Raven protegeu este sistema depois que ele foi carregado. Nenhuma alteração pode ser publicada."
-    },
-    {
-      "source": "Raven secured this system after review. No changes were published.",
-      "translation": "Raven protegeu este sistema após revisão. Nenhuma alteração foi publicada."
     },
     {
       "source": "Raven system sites",
@@ -160589,6 +160869,10 @@
     {
       "source": "Read {0} of {1} system file(s), {2} bodies, and {3} organisms; found {4} localized species.{5}",
       "translation": "Leia {0} de {1} arquivo(s) de sistema, {2} corpos e {3} organismos; encontrou {4} espécies localizadas.{5}"
+    },
+    {
+      "source": "Read-only",
+      "translation": "Somente leitura"
     },
     {
       "source": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -161339,6 +161623,10 @@
       "translation": "Remover rótulo selecionado"
     },
     {
+      "source": "Remove selected sites?",
+      "translation": "Remover os locais selecionados?"
+    },
+    {
       "source": "Remove station from ShoppingList",
       "translation": "Remover estação do ShoppingList"
     },
@@ -161421,6 +161709,10 @@
     {
       "source": "Removed {0} from the route draft.",
       "translation": "{0} removido do rascunho da rota."
+    },
+    {
+      "source": "Removed {0} sites locally.",
+      "translation": "{0} locais removidos localmente."
     },
     {
       "source": "Removed {0} stale installation plans.",
@@ -164203,6 +164495,10 @@
       "translation": "Selecionar tudo"
     },
     {
+      "source": "Select all sites for removal",
+      "translation": "Selecionar todos os locais para remoção"
+    },
+    {
       "source": "Select an announcement preset to delete.",
       "translation": "Selecione uma predefinição de anúncio para excluir."
     },
@@ -164263,6 +164559,10 @@
       "translation": "Selecione somente as entregas que você está pronto para resolver usando suas caixas de seleção."
     },
     {
+      "source": "Select or clear all sites for removal",
+      "translation": "Selecionar ou desmarcar todos os locais para remoção"
+    },
+    {
       "source": "Select or type a system",
       "translation": "Selecione ou digite um sistema"
     },
@@ -164277,6 +164577,10 @@
     {
       "source": "Select projects above to load their commodity needs.",
       "translation": "Selecione os projetos acima para atender às suas necessidades de commodities."
+    },
+    {
+      "source": "Select site for removal",
+      "translation": "Selecionar o local para remoção"
     },
     {
       "source": "Select the Active Commander card to open the current Frontier profile. Overview remains at the top of the sidebar.",
@@ -165607,6 +165911,10 @@
       "translation": "Solteiro"
     },
     {
+      "source": "Site access changed. Reload the system before publishing.",
+      "translation": "O acesso aos locais mudou. Recarregue o sistema antes de publicar."
+    },
+    {
       "source": "Site heading",
       "translation": "Título do site"
     },
@@ -165617,6 +165925,10 @@
     {
       "source": "Site origin",
       "translation": "Origem do site"
+    },
+    {
+      "source": "Site removal cancelled.",
+      "translation": "Remoção de locais cancelada."
     },
     {
       "source": "Site type choice",
@@ -167751,6 +168063,10 @@
       "translation": "Não foi possível analisar os arquivos do sistema: {0}"
     },
     {
+      "source": "System is secured on Raven Colonial",
+      "translation": "O sistema está protegido no Raven Colonial"
+    },
+    {
       "source": "System lookup unavailable: {0}",
       "translation": "Pesquisa do sistema indisponível: {0}"
     },
@@ -169159,6 +169475,10 @@
       "translation": "A atualização confirmada do Raven não foi publicada: {0}"
     },
     {
+      "source": "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.",
+      "translation": "A atualização confirmada do Raven foi rejeitada porque este sistema está protegido. Peça ao arquiteto do sistema que altere a segurança para “Open” no Raven Colonial e tente novamente."
+    },
+    {
       "source": "The construction overlay preference could not be saved: {0}",
       "translation": "A preferência de sobreposição de construção não pôde ser salva: {0}"
     },
@@ -169931,8 +170251,8 @@
       "translation": "O lembrete opcional de carga cheia aguarda até que a carga esteja cheia e a coleta ociosa por um minuto."
     },
     {
-      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
-      "translation": "O local orbital planejado de Raven não pôde ser comparado ao catálogo de construção local. Somente o arquiteto do sistema pode iniciar uma construção sem um plano."
+      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "O local orbital planejado do Raven não corresponde a nenhum item do catálogo de construção local. Somente o arquiteto do sistema ou um membro do Nexus pode iniciar uma construção sem um plano."
     },
     {
       "source": "The organism is a first discovery for the current Commander. The same filled flag on compact FSS rows marks an undiscovered body.",
@@ -171067,6 +171387,10 @@
       "translation": "Esses atalhos registram ou limpam locais; eles não implantam ou coletam plataformas no jogo."
     },
     {
+      "source": "These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?",
+      "translation": "Esses locais serão removidos do seu espaço de trabalho local. Depois, revise e confirme as alterações para publicar a exclusão no Raven Colonial. Deseja continuar?"
+    },
+    {
       "source": "These specialist commands support map surveying. Set the ground target first; measurements require live surface coordinates and a valid planet radius.",
       "translation": "Esses comandos especializados oferecem suporte ao levantamento de mapas. Defina o alvo terrestre primeiro; as medições requerem coordenadas vivas da superfície e um raio válido do planeta."
     },
@@ -171241,6 +171565,10 @@
     {
       "source": "This site survey",
       "translation": "Esta pesquisa de site"
+    },
+    {
+      "source": "This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits.",
+      "translation": "Este sistema pertence a outro arquiteto. O arquiteto do sistema precisa alterar a segurança para “Open” no Raven Colonial antes que você possa publicar alterações."
     },
     {
       "source": "Thorium",
@@ -174483,8 +174811,8 @@
       "translation": "O rendimento inclui estimativas de leituras de carga incompletas."
     },
     {
-      "source": "You are not the architect of this system ({0}). The system was not loaded.",
-      "translation": "Você não é o arquiteto deste sistema ({0}). O sistema não foi carregado."
+      "source": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
+      "translation": "Você não é o arquiteto deste sistema ({0}) e não tem acesso por meio de um Nexus ou de um local de construção ativo."
     },
     {
       "source": "Your Power",
@@ -178607,12 +178935,20 @@
       "translation": "{0} SALTOS DE ROTA"
     },
     {
+      "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
+      "translation": "{0} Raven Colonial não conseguiu verificar a participação no Nexus; tente novamente."
+    },
+    {
       "source": "{0} Retry failed links from My build projects.",
       "translation": "{0} Tente novamente links com falha de Meus projetos de construção."
     },
     {
       "source": "{0} Review and confirmation are required to publish.",
       "translation": "{0} Revisão e confirmação são necessárias para publicar."
+    },
+    {
+      "source": "{0} Save a Raven API key in Colonization settings to verify Nexus membership.",
+      "translation": "{0} Salve uma chave de API do Raven nas configurações de Colonização para verificar a participação no Nexus."
     },
     {
       "source": "{0} Saved {1}; press Search to refresh.",
@@ -179963,6 +180299,10 @@
     {
       "source": "(unavailable)",
       "translation": "(недоступно)"
+    },
+    {
+      "source": "(unnamed site)",
+      "translation": "(объект без названия)"
     },
     {
       "source": "**App Restart Required",
@@ -184413,6 +184753,10 @@
       "translation": "Протекторат тела"
     },
     {
+      "source": "Body Unknown",
+      "translation": "Небесное тело неизвестно"
+    },
+    {
       "source": "Body availability follows the Surface Hunt location reference.",
       "translation": "Доступность кузова соответствует ссылке на местоположение Surface Hunt."
     },
@@ -186181,8 +186525,8 @@
       "translation": "Выберите панель и режим «По умолчанию» или текущий режим автомобиля/игры. На выбранной панели отображаются примеры данных, даже если игровой процесс скрывает их."
     },
     {
-      "source": "Choose a planned Raven site to link. Only the system architect can start a build without a plan.",
-      "translation": "Выберите планируемый сайт Raven для создания ссылки. Только системный архитектор может начать сборку без плана."
+      "source": "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Выберите запланированный объект Raven для привязки. Только архитектор системы или участник Nexus может начать строительство без плана."
     },
     {
       "source": "Choose a planner and search to load its route into the itinerary.",
@@ -191305,8 +191649,8 @@
       "translation": "Войдите в систему, чтобы просмотреть биологические записи Кодекса."
     },
     {
-      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
-      "translation": "Введите систему, радиус от 1 до 500 св. лет и возраст рынка от 1 до 30 дней."
+      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
+      "translation": "Введите систему, радиус от 1 до 500 св. лет и возраст рынка от 0 (любой) до 3650 дней."
     },
     {
       "source": "Enter a system, optional body/ring and category; saving a new category makes it available to the category filter.",
@@ -191323,6 +191667,10 @@
     {
       "source": "Enter a valid generated system or boxel name.",
       "translation": "Введите допустимое сгенерированное имя системы или бокселя."
+    },
+    {
+      "source": "Enter an arrival distance of 0 (any) or greater in ls.",
+      "translation": "Введите расстояние прибытия 0 (любое) или больше в ls."
     },
     {
       "source": "Enter at least 3 characters to search.",
@@ -193379,6 +193727,10 @@
     {
       "source": "FuelCapacity",
       "translation": "ТопливоЕмкость"
+    },
+    {
+      "source": "Full access",
+      "translation": "Полный доступ"
     },
     {
       "source": "Full commodity names",
@@ -196109,6 +196461,10 @@
       "translation": "Железо ×3"
     },
     {
+      "source": "IsName",
+      "translation": "IsName"
+    },
+    {
       "source": "Italic",
       "translation": "Курсив"
     },
@@ -198389,8 +198745,8 @@
       "translation": "Выбор «Поиск рынка» отделен от выбора «Показать», используемого наложением покупок и его действием «Фокус». Фильтрация доступных проектов не отменяет автоматически выбранные потребности в покупках."
     },
     {
-      "source": "Market age (days)",
-      "translation": "Возраст рынка (дни)"
+      "source": "Market age (days, 0 = any)",
+      "translation": "Возраст рынка (дни, 0 = любой)"
     },
     {
       "source": "Market cargo",
@@ -198599,6 +198955,10 @@
     {
       "source": "Maximum distance to arrival (LS)",
       "translation": "Максимальное расстояние до прибытия (LS)"
+    },
+    {
+      "source": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+      "translation": "Максимальный возраст рынка в днях (0 = любой, до 3650). При значении 0 рынки старше 7 дней помечаются как «Устаревший»."
     },
     {
       "source": "Maximum minerals shown",
@@ -200045,6 +200405,10 @@
       "translation": "Nexus теперь общедоступен."
     },
     {
+      "source": "Nexus member",
+      "translation": "Участник Nexus"
+    },
+    {
       "source": "Nexus name",
       "translation": "Название нексуса"
     },
@@ -200617,8 +200981,8 @@
       "translation": "В настоящее время на ShipLocker.json нет пешеходных материалов."
     },
     {
-      "source": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
-      "translation": "Никакие орбитальные запланированные объекты Ворона не доступны для связи. Только системный архитектор может начать сборку без плана."
+      "source": "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Нет запланированных орбитальных объектов Raven для привязки. Только архитектор системы или участник Nexus может начать строительство без плана."
     },
     {
       "source": "No organism available",
@@ -201421,8 +201785,8 @@
       "translation": "Будут отправлены только проверенные обновления и стабильные удаления. Сохраняются одновременные и удаленные данные."
     },
     {
-      "source": "Only the system architect can start a build project without a planned Raven site.",
-      "translation": "Только системный архитектор может начать проект сборки без запланированной площадки Raven."
+      "source": "Only the system architect or a Nexus member can start a build project without a planned Raven site.",
+      "translation": "Только архитектор системы или участник Nexus может начать строительный проект без запланированного объекта Raven."
     },
     {
       "source": "Only this system (rings / markets)",
@@ -204149,6 +204513,10 @@
       "translation": "Фокус проекта был очищен."
     },
     {
+      "source": "Project member · linked sites only",
+      "translation": "Участник проекта · только связанные объекты"
+    },
+    {
       "source": "Project name",
       "translation": "Название проекта"
     },
@@ -205037,6 +205405,10 @@
       "translation": "Ворон изменился после обзора. Перед публикацией перезагрузите и просмотрите конфликтующие изменения."
     },
     {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven выполнил запрос каталога небесных тел, но доступ не удалось обновить. Перезагрузите систему."
+    },
+    {
       "source": "Raven did not identify a project for the current construction depot.",
       "translation": "Рэйвен не назвала проект нынешнего строительного депо."
     },
@@ -205079,14 +205451,6 @@
     {
       "source": "Raven rejected this API key. The saved key was not changed.",
       "translation": "Raven отклонил этот ключ API. Сохраненный ключ не был изменен."
-    },
-    {
-      "source": "Raven secured this system after it was loaded. No changes can be published.",
-      "translation": "Рэйвен обеспечила безопасность этой системы после ее загрузки. Никакие изменения не могут быть опубликованы."
-    },
-    {
-      "source": "Raven secured this system after review. No changes were published.",
-      "translation": "После проверки Raven обеспечила безопасность этой системы. Никаких изменений опубликовано не было."
     },
     {
       "source": "Raven system sites",
@@ -205563,6 +205927,10 @@
     {
       "source": "Read {0} of {1} system file(s), {2} bodies, and {3} organisms; found {4} localized species.{5}",
       "translation": "Прочитайте {0} из {1} системных файлов, {2} тел и {3} организмов; найден {4} локализованный вид.{5}"
+    },
+    {
+      "source": "Read-only",
+      "translation": "Только чтение"
     },
     {
       "source": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -206313,6 +206681,10 @@
       "translation": "Удалить выбранный ярлык"
     },
     {
+      "source": "Remove selected sites?",
+      "translation": "Удалить выбранные объекты?"
+    },
+    {
       "source": "Remove station from ShoppingList",
       "translation": "Удалить станцию из списка покупок"
     },
@@ -206395,6 +206767,10 @@
     {
       "source": "Removed {0} from the route draft.",
       "translation": "Удален {0} из проекта маршрута."
+    },
+    {
+      "source": "Removed {0} sites locally.",
+      "translation": "Удалено объектов локально: {0}."
     },
     {
       "source": "Removed {0} stale installation plans.",
@@ -209177,6 +209553,10 @@
       "translation": "Выбрать все"
     },
     {
+      "source": "Select all sites for removal",
+      "translation": "Выбрать все объекты для удаления"
+    },
+    {
       "source": "Select an announcement preset to delete.",
       "translation": "Выберите набор настроек объявлений, который нужно удалить."
     },
@@ -209237,6 +209617,10 @@
       "translation": "Отметьте флажками только те поставки, которые вы готовы разрешить."
     },
     {
+      "source": "Select or clear all sites for removal",
+      "translation": "Выбрать все объекты для удаления или снять выбор"
+    },
+    {
       "source": "Select or type a system",
       "translation": "Выберите или введите систему"
     },
@@ -209251,6 +209635,10 @@
     {
       "source": "Select projects above to load their commodity needs.",
       "translation": "Выберите проекты выше, чтобы загрузить их потребности в товарах."
+    },
+    {
+      "source": "Select site for removal",
+      "translation": "Выбрать объект для удаления"
     },
     {
       "source": "Select the Active Commander card to open the current Frontier profile. Overview remains at the top of the sidebar.",
@@ -210581,6 +210969,10 @@
       "translation": "Одинокий"
     },
     {
+      "source": "Site access changed. Reload the system before publishing.",
+      "translation": "Права доступа к объектам изменились. Загрузите систему заново перед публикацией."
+    },
+    {
       "source": "Site heading",
       "translation": "Заголовок сайта"
     },
@@ -210591,6 +210983,10 @@
     {
       "source": "Site origin",
       "translation": "Происхождение сайта"
+    },
+    {
+      "source": "Site removal cancelled.",
+      "translation": "Удаление объектов отменено."
     },
     {
       "source": "Site type choice",
@@ -212725,6 +213121,10 @@
       "translation": "Не удалось проанализировать системные файлы: {0}"
     },
     {
+      "source": "System is secured on Raven Colonial",
+      "translation": "Система защищена на Raven Colonial"
+    },
+    {
       "source": "System lookup unavailable: {0}",
       "translation": "Поиск системы недоступен: {0}"
     },
@@ -214133,6 +214533,10 @@
       "translation": "Подтвержденное обновление Raven не опубликовано: {0}"
     },
     {
+      "source": "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.",
+      "translation": "Подтверждённое обновление Raven отклонено, так как эта система защищена. Попросите архитектора системы сменить режим безопасности на «Open» на Raven Colonial и повторите попытку."
+    },
+    {
       "source": "The construction overlay preference could not be saved: {0}",
       "translation": "Не удалось сохранить настройку наложения конструкции: {0}"
     },
@@ -214905,8 +215309,8 @@
       "translation": "Дополнительное напоминание о заполнении груза ожидает, пока груз не будет заполнен и сбор не будет приостановлен в течение одной минуты."
     },
     {
-      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
-      "translation": "Планируемая орбитальная площадка Ворона не могла быть сопоставлена с местным каталогом построек. Только системный архитектор может начать сборку без плана."
+      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Запланированный орбитальный объект Raven не найден в локальном каталоге построек. Только архитектор системы или участник Nexus может начать строительство без плана."
     },
     {
       "source": "The organism is a first discovery for the current Commander. The same filled flag on compact FSS rows marks an undiscovered body.",
@@ -216041,6 +216445,10 @@
       "translation": "Эти ярлыки записывают или удаляют местоположения; они не развертывают и не собирают буровые установки в игре."
     },
     {
+      "source": "These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?",
+      "translation": "Эти объекты будут удалены из локальной рабочей области. Затем проверьте и подтвердите изменения, чтобы опубликовать удаление на Raven Colonial. Продолжить?"
+    },
+    {
       "source": "These specialist commands support map surveying. Set the ground target first; measurements require live surface coordinates and a valid planet radius.",
       "translation": "Эти специальные команды поддерживают картографическую съемку. Сначала установите наземную цель; для измерений требуются текущие координаты поверхности и действительный радиус планеты."
     },
@@ -216215,6 +216623,10 @@
     {
       "source": "This site survey",
       "translation": "Этот обзор на сайте"
+    },
+    {
+      "source": "This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits.",
+      "translation": "Эта система принадлежит другому архитектору. Архитектор системы должен сменить режим безопасности на «Open» на Raven Colonial, прежде чем вы сможете публиковать изменения."
     },
     {
       "source": "Thorium",
@@ -219457,8 +219869,8 @@
       "translation": "Доходность включает оценки на основе неполных показаний груза."
     },
     {
-      "source": "You are not the architect of this system ({0}). The system was not loaded.",
-      "translation": "Вы не являетесь архитектором этой системы ({0}). Система не была загружена."
+      "source": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
+      "translation": "Вы не архитектор этой системы ({0}) и у вас нет доступа через Nexus или активную стройку."
     },
     {
       "source": "Your Power",
@@ -223581,12 +223993,20 @@
       "translation": "{0} ПРЫЖКИ МАРШРУТА"
     },
     {
+      "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
+      "translation": "{0} Raven Colonial не удалось проверить участие в Nexus; повторите попытку."
+    },
+    {
       "source": "{0} Retry failed links from My build projects.",
       "translation": "{0} Повторить неудачные ссылки из моих проектов сборки."
     },
     {
       "source": "{0} Review and confirmation are required to publish.",
       "translation": "{0} Для публикации требуется проверка и подтверждение."
+    },
+    {
+      "source": "{0} Save a Raven API key in Colonization settings to verify Nexus membership.",
+      "translation": "{0} Сохраните ключ API Raven в настройках колонизации, чтобы проверить участие в Nexus."
     },
     {
       "source": "{0} Saved {1}; press Search to refresh.",
@@ -224937,6 +225357,10 @@
     {
       "source": "(unavailable)",
       "translation": "（不可用）"
+    },
+    {
+      "source": "(unnamed site)",
+      "translation": "（未命名站点）"
     },
     {
       "source": "**App Restart Required",
@@ -229387,6 +229811,10 @@
       "translation": "天体保护"
     },
     {
+      "source": "Body Unknown",
+      "translation": "未知天体"
+    },
+    {
       "source": "Body availability follows the Surface Hunt location reference.",
       "translation": "天体可用性遵循 Surface Hunt 位置参考。"
     },
@@ -231155,8 +231583,8 @@
       "translation": "选择一个面板和默认或当前车辆/游戏模式。即使游戏玩法会隐藏样本数据，所选面板也会显示样本数据。"
     },
     {
-      "source": "Choose a planned Raven site to link. Only the system architect can start a build without a plan.",
-      "translation": "选择要链接的计划 Raven 站点。只有系统架构师才能在没有计划的情况下开始构建。"
+      "source": "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "选择要关联的 Raven 规划站点。只有星系建筑师或 Nexus 成员才能在没有规划的情况下开始建造。"
     },
     {
       "source": "Choose a planner and search to load its route into the itinerary.",
@@ -236279,8 +236707,8 @@
       "translation": "进入系统浏览生物法典条目。"
     },
     {
-      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
-      "translation": "输入一个系统，半径从 1 到 500 ly，市场年龄从 1 到 30 天。"
+      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
+      "translation": "输入一个星系、1 到 500 ly 的半径，以及 0（任意）到 3,650 天的市场年龄。"
     },
     {
       "source": "Enter a system, optional body/ring and category; saving a new category makes it available to the category filter.",
@@ -236297,6 +236725,10 @@
     {
       "source": "Enter a valid generated system or boxel name.",
       "translation": "输入有效的生成系统或 boxel 名称。"
+    },
+    {
+      "source": "Enter an arrival distance of 0 (any) or greater in ls.",
+      "translation": "输入 0（任意）或更大的到达距离，单位为 ls。"
     },
     {
       "source": "Enter at least 3 characters to search.",
@@ -238353,6 +238785,10 @@
     {
       "source": "FuelCapacity",
       "translation": "燃油容量"
+    },
+    {
+      "source": "Full access",
+      "translation": "完全访问权限"
     },
     {
       "source": "Full commodity names",
@@ -241083,6 +241519,10 @@
       "translation": "铁×3"
     },
     {
+      "source": "IsName",
+      "translation": "IsName"
+    },
+    {
       "source": "Italic",
       "translation": "斜体"
     },
@@ -243363,8 +243803,8 @@
       "translation": "市场搜索选择与购物叠加层及其焦点操作使用的显示选择是分开的。过滤可用项目并不会默默地丢弃选定的购物需求。"
     },
     {
-      "source": "Market age (days)",
-      "translation": "上市年龄（天）"
+      "source": "Market age (days, 0 = any)",
+      "translation": "市场年龄（天，0 = 任意）"
     },
     {
       "source": "Market cargo",
@@ -243573,6 +244013,10 @@
     {
       "source": "Maximum distance to arrival (LS)",
       "translation": "最大到达距离 (LS)"
+    },
+    {
+      "source": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+      "translation": "最大市场年龄（天，0 = 任意，最多 3,650）。设为 0 时，超过 7 天的市场会标记为“过时的”。"
     },
     {
       "source": "Maximum minerals shown",
@@ -245019,6 +245463,10 @@
       "translation": "Nexus 现已公开。"
     },
     {
+      "source": "Nexus member",
+      "translation": "Nexus 成员"
+    },
+    {
       "source": "Nexus name",
       "translation": "联系名称"
     },
@@ -245591,8 +246039,8 @@
       "translation": "ShipLocker.json 目前没有提供步行材料。"
     },
     {
-      "source": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
-      "translation": "没有可供链接的轨道计划 Raven 站点。只有系统架构师才能在没有计划的情况下开始构建。"
+      "source": "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "没有可关联的 Raven 轨道规划站点。只有星系建筑师或 Nexus 成员才能在没有规划的情况下开始建造。"
     },
     {
       "source": "No organism available",
@@ -246395,8 +246843,8 @@
       "translation": "仅发送经过审核的更新和稳定删除。保留并发数据和仅限远程数据。"
     },
     {
-      "source": "Only the system architect can start a build project without a planned Raven site.",
-      "translation": "只有系统架构师才能在没有规划 Raven 站点的情况下启动构建项目。"
+      "source": "Only the system architect or a Nexus member can start a build project without a planned Raven site.",
+      "translation": "只有星系建筑师或 Nexus 成员才能在没有 Raven 规划站点的情况下启动建造项目。"
     },
     {
       "source": "Only this system (rings / markets)",
@@ -249123,6 +249571,10 @@
       "translation": "项目重点明确。"
     },
     {
+      "source": "Project member · linked sites only",
+      "translation": "项目成员 · 仅限关联站点"
+    },
+    {
       "source": "Project name",
       "translation": "项目名称"
     },
@@ -250011,6 +250463,10 @@
       "translation": "乌鸦审核后改变了。在发布之前重新加载并检查冲突的编辑。"
     },
     {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "Raven 已完成天体目录请求，但无法刷新访问权限。请重新加载星系。"
+    },
+    {
       "source": "Raven did not identify a project for the current construction depot.",
       "translation": "雷文没有确定当前建筑站的项目。"
     },
@@ -250053,14 +250509,6 @@
     {
       "source": "Raven rejected this API key. The saved key was not changed.",
       "translation": "Raven 拒绝了此 API 密钥。保存的密钥未更改。"
-    },
-    {
-      "source": "Raven secured this system after it was loaded. No changes can be published.",
-      "translation": "Raven 在加载该系统后对其进行了保护。无法发布任何更改。"
-    },
-    {
-      "source": "Raven secured this system after review. No changes were published.",
-      "translation": "Raven 经过审查后确保了该系统的安全。没有发布任何更改。"
     },
     {
       "source": "Raven system sites",
@@ -250537,6 +250985,10 @@
     {
       "source": "Read {0} of {1} system file(s), {2} bodies, and {3} organisms; found {4} localized species.{5}",
       "translation": "读取 {1} 系统文件的 {0}、{2} 天体和 {3} 生物体；发现了 {4} 本地化物种。{5}"
+    },
+    {
+      "source": "Read-only",
+      "translation": "只读"
     },
     {
       "source": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -251287,6 +251739,10 @@
       "translation": "删除选定的标签"
     },
     {
+      "source": "Remove selected sites?",
+      "translation": "移除所选站点？"
+    },
+    {
       "source": "Remove station from ShoppingList",
       "translation": "从购物列表中删除电台"
     },
@@ -251369,6 +251825,10 @@
     {
       "source": "Removed {0} from the route draft.",
       "translation": "从路线草案中删除了 {0}。"
+    },
+    {
+      "source": "Removed {0} sites locally.",
+      "translation": "已在本地移除 {0} 个站点。"
     },
     {
       "source": "Removed {0} stale installation plans.",
@@ -254151,6 +254611,10 @@
       "translation": "选择全部"
     },
     {
+      "source": "Select all sites for removal",
+      "translation": "选择所有站点以移除"
+    },
+    {
       "source": "Select an announcement preset to delete.",
       "translation": "选择要删除的公告预设。"
     },
@@ -254211,6 +254675,10 @@
       "translation": "使用复选框仅选择您准备好解决的交付。"
     },
     {
+      "source": "Select or clear all sites for removal",
+      "translation": "选择或取消选择所有要移除的站点"
+    },
+    {
       "source": "Select or type a system",
       "translation": "选择或输入系统"
     },
@@ -254225,6 +254693,10 @@
     {
       "source": "Select projects above to load their commodity needs.",
       "translation": "选择上面的项目来加载他们的商品需求。"
+    },
+    {
+      "source": "Select site for removal",
+      "translation": "选择要移除的站点"
     },
     {
       "source": "Select the Active Commander card to open the current Frontier profile. Overview remains at the top of the sidebar.",
@@ -255555,6 +256027,10 @@
       "translation": "单身的"
     },
     {
+      "source": "Site access changed. Reload the system before publishing.",
+      "translation": "站点访问权限已更改。请在发布前重新加载星系。"
+    },
+    {
       "source": "Site heading",
       "translation": "遗址标题"
     },
@@ -255565,6 +256041,10 @@
     {
       "source": "Site origin",
       "translation": "遗址起源"
+    },
+    {
+      "source": "Site removal cancelled.",
+      "translation": "已取消移除站点。"
     },
     {
       "source": "Site type choice",
@@ -257699,6 +258179,10 @@
       "translation": "无法分析系统文件：{0}"
     },
     {
+      "source": "System is secured on Raven Colonial",
+      "translation": "星系已在 Raven Colonial 上锁定"
+    },
+    {
       "source": "System lookup unavailable: {0}",
       "translation": "系统查找不可用：{0}"
     },
@@ -259107,6 +259591,10 @@
       "translation": "已确认的 Raven 更新未发布：{0}"
     },
     {
+      "source": "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.",
+      "translation": "已确认的 Raven 更新被拒绝，因为该星系已锁定。请让星系建筑师在 Raven Colonial 上将安全设置改为“Open”，然后重试。"
+    },
+    {
       "source": "The construction overlay preference could not be saved: {0}",
       "translation": "无法保存构造叠加首选项：{0}"
     },
@@ -259879,8 +260367,8 @@
       "translation": "可选的货物已满提醒会等待货物已满且收集空闲一分钟。"
     },
     {
-      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
-      "translation": "轨道计划的 Raven 站点无法与本地构建目录匹配。只有系统架构师才能在没有计划的情况下开始构建。"
+      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "Raven 轨道规划站点与本地建造目录不匹配。只有星系建筑师或 Nexus 成员才能在没有规划的情况下开始建造。"
     },
     {
       "source": "The organism is a first discovery for the current Commander. The same filled flag on compact FSS rows marks an undiscovered body.",
@@ -261015,6 +261503,10 @@
       "translation": "这些快捷方式记录或清除位置；他们不会在游戏中部署或收集装备。"
     },
     {
+      "source": "These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?",
+      "translation": "这些站点将从本地工作区中移除。之后请检查并确认更改，以便将删除发布到 Raven Colonial。是否继续？"
+    },
+    {
       "source": "These specialist commands support map surveying. Set the ground target first; measurements require live surface coordinates and a valid planet radius.",
       "translation": "这些专业命令支持地图测量。先设定地面目标；测量需要实时表面坐标和有效的行星半径。"
     },
@@ -261189,6 +261681,10 @@
     {
       "source": "This site survey",
       "translation": "本次现场勘测"
+    },
+    {
+      "source": "This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits.",
+      "translation": "该星系属于另一位建筑师。星系建筑师必须先在 Raven Colonial 上将安全设置改为“Open”，您才能发布更改。"
     },
     {
       "source": "Thorium",
@@ -264431,8 +264927,8 @@
       "translation": "产量包括不完整的货物读数的估计值。"
     },
     {
-      "source": "You are not the architect of this system ({0}). The system was not loaded.",
-      "translation": "您不是这个系统的架构师（{0}）。系统未加载。"
+      "source": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
+      "translation": "你不是该星系的建筑师（{0}），也没有通过关联的 Nexus 或活跃工地获得访问权限。"
     },
     {
       "source": "Your Power",
@@ -268555,12 +269051,20 @@
       "translation": "{0} 路线跳转"
     },
     {
+      "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
+      "translation": "{0} Raven Colonial 无法验证 Nexus 成员资格，请重试。"
+    },
+    {
       "source": "{0} Retry failed links from My build projects.",
       "translation": "{0} 重试“我的构建项目”中的失败链接。"
     },
     {
       "source": "{0} Review and confirmation are required to publish.",
       "translation": "{0} 需要审核和确认才能发布。"
+    },
+    {
+      "source": "{0} Save a Raven API key in Colonization settings to verify Nexus membership.",
+      "translation": "{0} 请在殖民设置中保存 Raven API 密钥，以验证 Nexus 成员资格。"
     },
     {
       "source": "{0} Saved {1}; press Search to refresh.",
@@ -269911,6 +270415,10 @@
     {
       "source": "(unavailable)",
       "translation": "* (UNAVAILABLE) >>>!"
+    },
+    {
+      "source": "(unnamed site)",
+      "translation": "* (UNNAMED SITE) >>>!"
     },
     {
       "source": "**App Restart Required",
@@ -274361,6 +274869,10 @@
       "translation": "* BODY PROTECTORATE >>>!"
     },
     {
+      "source": "Body Unknown",
+      "translation": "* BODY UNKNOWN >>>!"
+    },
+    {
       "source": "Body availability follows the Surface Hunt location reference.",
       "translation": "* BODY AVAILABILITY FOLLOWS THE SURFACE HUNT LOCATION REFERENCE. >>>!"
     },
@@ -276129,8 +276641,8 @@
       "translation": "* CHOOSE A PANEL AND DEFAULT OR THE CURRENT VEHICLE/GAME MODE. THE SELECTED PANEL SHOWS SAMPLE DATA EVEN WHEN GAMEPLAY WOULD HIDE IT. >>>!"
     },
     {
-      "source": "Choose a planned Raven site to link. Only the system architect can start a build without a plan.",
-      "translation": "* CHOOSE A PLANNED RAVEN SITE TO LINK. ONLY THE SYSTEM ARCHITECT CAN START A BUILD WITHOUT A PLAN. >>>!"
+      "source": "Choose a planned Raven site to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "* CHOOSE A PLANNED RAVEN SITE TO LINK. ONLY THE SYSTEM ARCHITECT OR A NEXUS MEMBER CAN START A BUILD WITHOUT A PLAN. >>>!"
     },
     {
       "source": "Choose a planner and search to load its route into the itinerary.",
@@ -281253,8 +281765,8 @@
       "translation": "* ENTER A SYSTEM TO BROWSE BIOLOGICAL CODEX ENTRIES. >>>!"
     },
     {
-      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 1 to 30 days.",
-      "translation": "* ENTER A SYSTEM, A RADIUS FROM 1 TO 500 LY, AND A MARKET AGE FROM 1 TO 30 DAYS. >>>!"
+      "source": "Enter a system, a radius from 1 to 500 ly, and a market age from 0 (any) to 3,650 days.",
+      "translation": "* ENTER A SYSTEM, A RADIUS FROM 1 TO 500 LY, AND A MARKET AGE FROM 0 (ANY) TO 3,650 DAYS. >>>!"
     },
     {
       "source": "Enter a system, optional body/ring and category; saving a new category makes it available to the category filter.",
@@ -281271,6 +281783,10 @@
     {
       "source": "Enter a valid generated system or boxel name.",
       "translation": "* ENTER A VALID GENERATED SYSTEM OR BOXEL NAME. >>>!"
+    },
+    {
+      "source": "Enter an arrival distance of 0 (any) or greater in ls.",
+      "translation": "* ENTER AN ARRIVAL DISTANCE OF 0 (ANY) OR GREATER IN LS. >>>!"
     },
     {
       "source": "Enter at least 3 characters to search.",
@@ -283327,6 +283843,10 @@
     {
       "source": "FuelCapacity",
       "translation": "* FUELCAPACITY >>>!"
+    },
+    {
+      "source": "Full access",
+      "translation": "* FULL ACCESS >>>!"
     },
     {
       "source": "Full commodity names",
@@ -286057,6 +286577,10 @@
       "translation": "* IRON ×3 >>>!"
     },
     {
+      "source": "IsName",
+      "translation": "* ISNAME >>>!"
+    },
+    {
       "source": "Italic",
       "translation": "* ITALIC >>>!"
     },
@@ -288337,8 +288861,8 @@
       "translation": "* MARKET SEARCH SELECTIONS ARE SEPARATE FROM THE SHOW SELECTION USED BY THE SHOPPING OVERLAY AND ITS FOCUS ACTION. FILTERING THE AVAILABLE PROJECTS DOES NOT SILENTLY DISCARD SELECTED SHOPPING NEEDS. >>>!"
     },
     {
-      "source": "Market age (days)",
-      "translation": "* MARKET AGE (DAYS) >>>!"
+      "source": "Market age (days, 0 = any)",
+      "translation": "* MARKET AGE (DAYS, 0 = ANY) >>>!"
     },
     {
       "source": "Market cargo",
@@ -288547,6 +289071,10 @@
     {
       "source": "Maximum distance to arrival (LS)",
       "translation": "* MAXIMUM DISTANCE TO ARRIVAL (LS) >>>!"
+    },
+    {
+      "source": "Maximum market age in days (0 = any age, up to 3,650). Markets older than 7 days are marked Outdated when set to 0.",
+      "translation": "* MAXIMUM MARKET AGE IN DAYS (0 = ANY AGE, UP TO 3,650). MARKETS OLDER THAN 7 DAYS ARE MARKED OUTDATED WHEN SET TO 0. >>>!"
     },
     {
       "source": "Maximum minerals shown",
@@ -289993,6 +290521,10 @@
       "translation": "* NEXUS IS NOW PUBLIC. >>>!"
     },
     {
+      "source": "Nexus member",
+      "translation": "* NEXUS MEMBER >>>!"
+    },
+    {
       "source": "Nexus name",
       "translation": "* NEXUS NAME >>>!"
     },
@@ -290565,8 +291097,8 @@
       "translation": "* NO ON-FOOT MATERIALS ARE CURRENTLY AVAILABLE FROM SHIPLOCKER.JSON. >>>!"
     },
     {
-      "source": "No orbital planned Raven sites are available to link. Only the system architect can start a build without a plan.",
-      "translation": "* NO ORBITAL PLANNED RAVEN SITES ARE AVAILABLE TO LINK. ONLY THE SYSTEM ARCHITECT CAN START A BUILD WITHOUT A PLAN. >>>!"
+      "source": "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "* NO ORBITAL PLANNED RAVEN SITES ARE AVAILABLE TO LINK. ONLY THE SYSTEM ARCHITECT OR A NEXUS MEMBER CAN START A BUILD WITHOUT A PLAN. >>>!"
     },
     {
       "source": "No organism available",
@@ -291369,8 +291901,8 @@
       "translation": "* ONLY THE REVIEWED UPDATES AND STABLE DELETIONS WILL BE SENT. CONCURRENT AND REMOTE-ONLY DATA IS RETAINED. >>>!"
     },
     {
-      "source": "Only the system architect can start a build project without a planned Raven site.",
-      "translation": "* ONLY THE SYSTEM ARCHITECT CAN START A BUILD PROJECT WITHOUT A PLANNED RAVEN SITE. >>>!"
+      "source": "Only the system architect or a Nexus member can start a build project without a planned Raven site.",
+      "translation": "* ONLY THE SYSTEM ARCHITECT OR A NEXUS MEMBER CAN START A BUILD PROJECT WITHOUT A PLANNED RAVEN SITE. >>>!"
     },
     {
       "source": "Only this system (rings / markets)",
@@ -294097,6 +294629,10 @@
       "translation": "* PROJECT FOCUS WAS CLEARED. >>>!"
     },
     {
+      "source": "Project member · linked sites only",
+      "translation": "* PROJECT MEMBER · LINKED SITES ONLY >>>!"
+    },
+    {
       "source": "Project name",
       "translation": "* PROJECT NAME >>>!"
     },
@@ -294985,6 +295521,10 @@
       "translation": "* RAVEN CHANGED AFTER REVIEW. RELOAD AND REVIEW CONFLICTING EDITS BEFORE PUBLISHING. >>>!"
     },
     {
+      "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
+      "translation": "* RAVEN COMPLETED THE BODY CATALOG REQUEST, BUT ACCESS COULD NOT BE REFRESHED. RELOAD THE SYSTEM. >>>!"
+    },
+    {
       "source": "Raven did not identify a project for the current construction depot.",
       "translation": "* RAVEN DID NOT IDENTIFY A PROJECT FOR THE CURRENT CONSTRUCTION DEPOT. >>>!"
     },
@@ -295027,14 +295567,6 @@
     {
       "source": "Raven rejected this API key. The saved key was not changed.",
       "translation": "* RAVEN REJECTED THIS API KEY. THE SAVED KEY WAS NOT CHANGED. >>>!"
-    },
-    {
-      "source": "Raven secured this system after it was loaded. No changes can be published.",
-      "translation": "* RAVEN SECURED THIS SYSTEM AFTER IT WAS LOADED. NO CHANGES CAN BE PUBLISHED. >>>!"
-    },
-    {
-      "source": "Raven secured this system after review. No changes were published.",
-      "translation": "* RAVEN SECURED THIS SYSTEM AFTER REVIEW. NO CHANGES WERE PUBLISHED. >>>!"
     },
     {
       "source": "Raven system sites",
@@ -295511,6 +296043,10 @@
     {
       "source": "Read {0} of {1} system file(s), {2} bodies, and {3} organisms; found {4} localized species.{5}",
       "translation": "* READ {0} OF {1} SYSTEM FILE(S), {2} BODIES, AND {3} ORGANISMS; FOUND {4} LOCALIZED SPECIES.{5} >>>!"
+    },
+    {
+      "source": "Read-only",
+      "translation": "* READ-ONLY >>>!"
     },
     {
       "source": "Read-only cargo totals from CAPI, local carrier markets, and subsequent journal transactions. N/A means no local total is available.",
@@ -296261,6 +296797,10 @@
       "translation": "* REMOVE SELECTED LABEL >>>!"
     },
     {
+      "source": "Remove selected sites?",
+      "translation": "* REMOVE SELECTED SITES? >>>!"
+    },
+    {
       "source": "Remove station from ShoppingList",
       "translation": "* REMOVE STATION FROM SHOPPINGLIST >>>!"
     },
@@ -296343,6 +296883,10 @@
     {
       "source": "Removed {0} from the route draft.",
       "translation": "* REMOVED {0} FROM THE ROUTE DRAFT. >>>!"
+    },
+    {
+      "source": "Removed {0} sites locally.",
+      "translation": "* REMOVED {0} SITES LOCALLY. >>>!"
     },
     {
       "source": "Removed {0} stale installation plans.",
@@ -299125,6 +299669,10 @@
       "translation": "* SELECT ALL >>>!"
     },
     {
+      "source": "Select all sites for removal",
+      "translation": "* SELECT ALL SITES FOR REMOVAL >>>!"
+    },
+    {
       "source": "Select an announcement preset to delete.",
       "translation": "* SELECT AN ANNOUNCEMENT PRESET TO DELETE. >>>!"
     },
@@ -299185,6 +299733,10 @@
       "translation": "* SELECT ONLY DELIVERIES YOU ARE READY TO RESOLVE USING THEIR CHECKBOXES. >>>!"
     },
     {
+      "source": "Select or clear all sites for removal",
+      "translation": "* SELECT OR CLEAR ALL SITES FOR REMOVAL >>>!"
+    },
+    {
       "source": "Select or type a system",
       "translation": "* SELECT OR TYPE A SYSTEM >>>!"
     },
@@ -299199,6 +299751,10 @@
     {
       "source": "Select projects above to load their commodity needs.",
       "translation": "* SELECT PROJECTS ABOVE TO LOAD THEIR COMMODITY NEEDS. >>>!"
+    },
+    {
+      "source": "Select site for removal",
+      "translation": "* SELECT SITE FOR REMOVAL >>>!"
     },
     {
       "source": "Select the Active Commander card to open the current Frontier profile. Overview remains at the top of the sidebar.",
@@ -300529,6 +301085,10 @@
       "translation": "* SINGLE >>>!"
     },
     {
+      "source": "Site access changed. Reload the system before publishing.",
+      "translation": "* SITE ACCESS CHANGED. RELOAD THE SYSTEM BEFORE PUBLISHING. >>>!"
+    },
+    {
       "source": "Site heading",
       "translation": "* SITE HEADING >>>!"
     },
@@ -300539,6 +301099,10 @@
     {
       "source": "Site origin",
       "translation": "* SITE ORIGIN >>>!"
+    },
+    {
+      "source": "Site removal cancelled.",
+      "translation": "* SITE REMOVAL CANCELLED. >>>!"
     },
     {
       "source": "Site type choice",
@@ -302673,6 +303237,10 @@
       "translation": "* SYSTEM FILES COULD NOT BE ANALYZED: {0} >>>!"
     },
     {
+      "source": "System is secured on Raven Colonial",
+      "translation": "* SYSTEM IS SECURED ON RAVEN COLONIAL >>>!"
+    },
+    {
       "source": "System lookup unavailable: {0}",
       "translation": "* SYSTEM LOOKUP UNAVAILABLE: {0} >>>!"
     },
@@ -304081,6 +304649,10 @@
       "translation": "* THE CONFIRMED RAVEN UPDATE WAS NOT PUBLISHED: {0} >>>!"
     },
     {
+      "source": "The confirmed Raven update was rejected because this system is secured. Ask the system architect to change security to Open on Raven Colonial and try again.",
+      "translation": "* THE CONFIRMED RAVEN UPDATE WAS REJECTED BECAUSE THIS SYSTEM IS SECURED. ASK THE SYSTEM ARCHITECT TO CHANGE SECURITY TO OPEN ON RAVEN COLONIAL AND TRY AGAIN. >>>!"
+    },
+    {
       "source": "The construction overlay preference could not be saved: {0}",
       "translation": "* THE CONSTRUCTION OVERLAY PREFERENCE COULD NOT BE SAVED: {0} >>>!"
     },
@@ -304853,8 +305425,8 @@
       "translation": "* THE OPTIONAL CARGO-FULL REMINDER WAITS UNTIL CARGO HAS BEEN FULL AND COLLECTION IDLE FOR ONE MINUTE. >>>!"
     },
     {
-      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect can start a build without a plan.",
-      "translation": "* THE ORBITAL PLANNED RAVEN SITE COULD NOT BE MATCHED TO THE LOCAL BUILD CATALOG. ONLY THE SYSTEM ARCHITECT CAN START A BUILD WITHOUT A PLAN. >>>!"
+      "source": "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
+      "translation": "* THE ORBITAL PLANNED RAVEN SITE COULD NOT BE MATCHED TO THE LOCAL BUILD CATALOG. ONLY THE SYSTEM ARCHITECT OR A NEXUS MEMBER CAN START A BUILD WITHOUT A PLAN. >>>!"
     },
     {
       "source": "The organism is a first discovery for the current Commander. The same filled flag on compact FSS rows marks an undiscovered body.",
@@ -305989,6 +306561,10 @@
       "translation": "* THESE SHORTCUTS RECORD OR CLEAR LOCATIONS; THEY DO NOT DEPLOY OR COLLECT RIGS IN THE GAME. >>>!"
     },
     {
+      "source": "These sites will be removed from your local workspace. Review and confirm changes afterward to publish the deletion to Raven Colonial. Do you want to proceed?",
+      "translation": "* THESE SITES WILL BE REMOVED FROM YOUR LOCAL WORKSPACE. REVIEW AND CONFIRM CHANGES AFTERWARD TO PUBLISH THE DELETION TO RAVEN COLONIAL. DO YOU WANT TO PROCEED? >>>!"
+    },
+    {
       "source": "These specialist commands support map surveying. Set the ground target first; measurements require live surface coordinates and a valid planet radius.",
       "translation": "* THESE SPECIALIST COMMANDS SUPPORT MAP SURVEYING. SET THE GROUND TARGET FIRST; MEASUREMENTS REQUIRE LIVE SURFACE COORDINATES AND A VALID PLANET RADIUS. >>>!"
     },
@@ -306163,6 +306739,10 @@
     {
       "source": "This site survey",
       "translation": "* THIS SITE SURVEY >>>!"
+    },
+    {
+      "source": "This system belongs to another architect. The system architect must change security to Open on Raven Colonial before you can publish edits.",
+      "translation": "* THIS SYSTEM BELONGS TO ANOTHER ARCHITECT. THE SYSTEM ARCHITECT MUST CHANGE SECURITY TO OPEN ON RAVEN COLONIAL BEFORE YOU CAN PUBLISH EDITS. >>>!"
     },
     {
       "source": "Thorium",
@@ -309405,8 +309985,8 @@
       "translation": "* YIELD INCLUDES ESTIMATES FROM INCOMPLETE CARGO READINGS. >>>!"
     },
     {
-      "source": "You are not the architect of this system ({0}). The system was not loaded.",
-      "translation": "* YOU ARE NOT THE ARCHITECT OF THIS SYSTEM ({0}). THE SYSTEM WAS NOT LOADED. >>>!"
+      "source": "You are not the architect of this system ({0}) and have no linked Nexus or active site access.",
+      "translation": "* YOU ARE NOT THE ARCHITECT OF THIS SYSTEM ({0}) AND HAVE NO LINKED NEXUS OR ACTIVE SITE ACCESS. >>>!"
     },
     {
       "source": "Your Power",
@@ -313529,12 +314109,20 @@
       "translation": "* {0} ROUTE JUMPS >>>!"
     },
     {
+      "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
+      "translation": "* {0} RAVEN COLONIAL COULD NOT VERIFY NEXUS MEMBERSHIP; TRY AGAIN. >>>!"
+    },
+    {
       "source": "{0} Retry failed links from My build projects.",
       "translation": "* {0} RETRY FAILED LINKS FROM MY BUILD PROJECTS. >>>!"
     },
     {
       "source": "{0} Review and confirmation are required to publish.",
       "translation": "* {0} REVIEW AND CONFIRMATION ARE REQUIRED TO PUBLISH. >>>!"
+    },
+    {
+      "source": "{0} Save a Raven API key in Colonization settings to verify Nexus membership.",
+      "translation": "* {0} SAVE A RAVEN API KEY IN COLONIZATION SETTINGS TO VERIFY NEXUS MEMBERSHIP. >>>!"
     },
     {
       "source": "{0} Saved {1}; press Search to refresh.",

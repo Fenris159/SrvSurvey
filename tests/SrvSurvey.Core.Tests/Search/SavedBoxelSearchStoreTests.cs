@@ -35,6 +35,16 @@ public sealed class SavedBoxelSearchStoreTests : IDisposable
                     Exceptions = [0],
                 },
             ],
+            Targets =
+            [
+                new BoxelTargetSnapshot
+                {
+                    Prefix = top.Prefix,
+                    Predicted = [2, 7],
+                    Observed = [34],
+                    Names = new Dictionary<int, string> { [2] = "Herschel 36" },
+                },
+            ],
             ProgressByPrefix = new Dictionary<string, int> { [top.Prefix] = 3 },
         };
 
@@ -65,6 +75,7 @@ public sealed class SavedBoxelSearchStoreTests : IDisposable
         Assert.True(entry.IsFavorite);
         Assert.Equal(3, entry.CompletedSystems);
         Assert.Equal(3, entry.TotalSystems);
+        Assert.False(entry.HasUncountedBoxels);
         Assert.Equal(top.Prefix, entry.TopBoxelPrefix);
         Assert.Equal('c', entry.LowMassCode);
         Assert.Contains(top.Prefix, entry.Prefixes);
@@ -75,6 +86,12 @@ public sealed class SavedBoxelSearchStoreTests : IDisposable
         Assert.Equal(top.Prefix, deferredRange.Prefix);
         Assert.Equal(1, deferredRange.StartSystemNumber);
         Assert.Equal([0], deferredRange.Exceptions);
+        BoxelTargetSnapshot targets = Assert.Single(loaded.Search.Targets);
+        Assert.Equal(top.Prefix, targets.Prefix);
+        Assert.False(targets.Complete);
+        Assert.Equal([2, 7], targets.Predicted);
+        Assert.Equal([34], targets.Observed);
+        Assert.Equal("Herschel 36", targets.Names[2]);
         Assert.Equal(created.FileName, loaded.Search.SavedSearchFileName);
         Assert.True(loaded.Search.SortDescending);
 
@@ -83,6 +100,55 @@ public sealed class SavedBoxelSearchStoreTests : IDisposable
         Assert.False(File.Exists(created.FilePath));
         Assert.True(File.Exists(trashPath));
         Assert.Empty(await store.ListAsync("F123"));
+    }
+
+    [Fact]
+    public async Task SectorSearchReportsBoxelsThatWereNeverOpened()
+    {
+        var store = new SavedBoxelSearchStore(temporaryDirectory);
+        var top = BoxelAddress.Parse("Dryio Flyuae AA-A h0");
+        await store.CreateAsync(
+            "F123",
+            "Sector",
+            null,
+            new BoxelSearchSnapshot
+            {
+                Active = true,
+                TopBoxel = top,
+                Current = top,
+                CurrentCount = 492,
+                LowMassCode = 'g',
+                ProgressByPrefix = new Dictionary<string, int> { [top.Prefix] = 492 },
+            }
+        );
+
+        Assert.True(Assert.Single(await store.ListAsync("F123")).HasUncountedBoxels);
+    }
+
+    [Theory]
+    [InlineData("""[{"observed": "none"}]""")]
+    [InlineData("""[{"names": null}]""")]
+    public async Task DamagedTargetsDoNotHideTheSearch(string targets)
+    {
+        var store = new SavedBoxelSearchStore(temporaryDirectory);
+        var top = BoxelAddress.Parse("Praea Euq IL-P c5-0");
+        SavedBoxelSearchDocument created = await store.CreateAsync(
+            "F123",
+            "Damaged",
+            null,
+            new BoxelSearchSnapshot { TopBoxel = top, Current = top }
+        );
+        string json = await File.ReadAllTextAsync(created.FilePath);
+        await File.WriteAllTextAsync(
+            created.FilePath,
+            json.Replace("\"targets\": []", "\"targets\": " + targets, StringComparison.Ordinal)
+        );
+        Assert.NotEqual(json, await File.ReadAllTextAsync(created.FilePath));
+
+        SavedBoxelSearchDocument loaded = await store.LoadAsync("F123", created.FileName);
+
+        Assert.Empty(loaded.Search.Targets);
+        Assert.Equal(top.Prefix, loaded.Search.TopBoxel?.Prefix);
     }
 
     [Fact]

@@ -6,9 +6,15 @@ public sealed record ColonizationMarketQuery(
     string ReferenceSystem,
     int Radius,
     IReadOnlyList<ColonizationShoppingNeed> Needs,
-    int MaximumAgeDays = 7
+    int MaximumAgeDays = ColonizationMarketQuery.DefaultMaximumAgeDays
 )
 {
+    public const int DefaultMaximumAgeDays = 7;
+    public const int MaximumAgeDaysLimit = 3650;
+
+    /// <summary>True when nearby results should be restricted to a maximum market age in days (0 = any age).</summary>
+    public bool HasMaximumAge => MaximumAgeDays > 0;
+
     /// <summary>Checks stock in the named project system regardless of market age, without nearby requests.</summary>
     public bool LocalOnly { get; init; }
 
@@ -23,8 +29,8 @@ public sealed record ColonizationMarketQuery(
         ArgumentException.ThrowIfNullOrWhiteSpace(ReferenceSystem);
         ArgumentOutOfRangeException.ThrowIfLessThan(Radius, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(Radius, 500);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumAgeDays, 1);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(MaximumAgeDays, 30);
+        ArgumentOutOfRangeException.ThrowIfNegative(MaximumAgeDays);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(MaximumAgeDays, MaximumAgeDaysLimit);
         ArgumentNullException.ThrowIfNull(Needs);
         if (!UseSpansh && !UseArdent)
         {

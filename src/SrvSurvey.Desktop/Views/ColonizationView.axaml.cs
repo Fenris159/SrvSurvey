@@ -10,27 +10,34 @@ namespace SrvSurvey.Desktop.Views;
 
 public sealed partial class ColonizationView : UserControl
 {
-    private ColonizationSystemEditorViewModel? bodyConfirmationModel;
+    private ColonizationSystemEditorViewModel? systemEditorConfirmationModel;
     private const string DesktopLinkLauncherUnavailable = "The desktop link launcher is not available.";
     private const string DefaultBrowserDeclined = "The default browser declined the request.";
 
     public ColonizationView()
     {
         InitializeComponent();
-        DataContextChanged += (_, _) => BindBodyRemovalConfirmation();
+        DataContextChanged += (_, _) => BindSystemEditorConfirmations();
     }
 
-    private void BindBodyRemovalConfirmation()
+    private void BindSystemEditorConfirmations()
     {
-        bodyConfirmationModel?.BodyRemovalConfirmationRequested -= ConfirmBodyRemovalAsync;
+        systemEditorConfirmationModel?.BodyRemovalConfirmationRequested -= ConfirmBodyRemovalAsync;
+        systemEditorConfirmationModel?.SiteRemovalConfirmationRequested -= ConfirmSiteRemovalAsync;
 
-        bodyConfirmationModel = (DataContext as MainWindowViewModel)?.Colonization.SystemEditor;
-        bodyConfirmationModel?.BodyRemovalConfirmationRequested += ConfirmBodyRemovalAsync;
+        systemEditorConfirmationModel = (DataContext as MainWindowViewModel)?.Colonization.SystemEditor;
+        systemEditorConfirmationModel?.BodyRemovalConfirmationRequested += ConfirmBodyRemovalAsync;
+        systemEditorConfirmationModel?.SiteRemovalConfirmationRequested += ConfirmSiteRemovalAsync;
     }
 
     private Task<bool> ConfirmBodyRemovalAsync(RavenBodyRemovalWarning warning) =>
         TopLevel.GetTopLevel(this) is Window owner
             ? new RavenBodyRemovalDialog(warning).ShowDialog<bool>(owner)
+            : Task.FromResult(false);
+
+    private Task<bool> ConfirmSiteRemovalAsync(RavenSiteRemovalConfirmation confirmation) =>
+        TopLevel.GetTopLevel(this) is Window owner
+            ? new RavenSiteRemovalDialog(confirmation).ShowDialog<bool>(owner)
             : Task.FromResult(false);
 
     private void EditorSystemDropdown_Click(object? sender, RoutedEventArgs eventArgs)

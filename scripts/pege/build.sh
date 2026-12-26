@@ -5,7 +5,8 @@ source_dir=$(realpath "$1")
 output=$(realpath -m "$2")
 bridge=$(realpath "$(dirname "$0")")
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+# A failed step can leave a compiler running, so let it finish before removing its files.
+trap 'wait; rm -rf "$work"' EXIT
 cd "$work"
 
 # Node and esbuild quote source lines when they fail, and release logs are public.
@@ -16,8 +17,8 @@ quiet() {
     exit 1
 }
 
-curl -fsSL --retry 3 https://bellard.org/quickjs/quickjs-2026-06-04.tar.xz -o quickjs.tar.xz
-curl -fsSL --retry 3 https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.25.12.tgz -o esbuild.tgz
+curl -fsSL --proto '=https' --retry 3 https://bellard.org/quickjs/quickjs-2026-06-04.tar.xz -o quickjs.tar.xz
+curl -fsSL --proto '=https' --retry 3 https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.25.12.tgz -o esbuild.tgz
 sha256sum -c <<'SUMS'
 b376e839b322978313d929fd20663b11ba58b75df5a46c126dd19ea2fa70ad2a  quickjs.tar.xz
 f7efc127658a108dcda9d4210b01804ee8f5d6b3acbd6d63f20aa51d3b50bd5f  esbuild.tgz
@@ -29,6 +30,7 @@ compiler=$!
 cp "$bridge"/predict.{js,c} "$bridge"/{pack,strip}.mjs .
 mkdir dist
 cp "$source_dir"/dist/*.js dist/
+cp "$source_dir/data/pege-runtime.bin" .
 echo '{"type":"module","sideEffects":false}' > package.json
 printf '\nexport { normalizedName };\n' >> dist/galaxy-runtime-model.js
 cat >> dist/galaxy-runtime-data.js <<'JS'
@@ -40,7 +42,7 @@ export {
     readPlacementPrefix, writePlacementPrefix, readProceduralNameOverride, writeProceduralNameOverride
 };
 JS
-quiet node pack.mjs "$source_dir/data/pege-runtime.bin"
+quiet node pack.mjs
 # Both x64 targets can copy little-endian grid rows in bulk.
 sed -i -e '/const row = new Uint32Array(length);/,/row\[index\] = reader.u32();/c\        const row = new Uint32Array(reader.raw(length * 4).slice().buffer);' \
        -e '/const row = new Uint16Array(length);/,/row\[index\] = reader.u16();/c\        const row = new Uint16Array(reader.raw(length * 2).slice().buffer);' dist/galaxy-runtime-data.js

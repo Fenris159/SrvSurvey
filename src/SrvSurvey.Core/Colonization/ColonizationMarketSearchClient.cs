@@ -74,10 +74,14 @@ public sealed class ColonizationMarketSearchClient : IColonizationMarketSearch, 
             results.SelectMany(result => result.Quotes)
         );
         var warnings = results.SelectMany(result => result.Warnings).ToList();
-        if (quotes.Any(quote => quote.UpdatedAt < clock.GetUtcNow().AddDays(-query.MaximumAgeDays)))
+        int outdatedThresholdDays = query.HasMaximumAge
+            ? query.MaximumAgeDays
+            : ColonizationMarketQuery.DefaultMaximumAgeDays;
+        if (quotes.Any(quote => quote.UpdatedAt < clock.GetUtcNow().AddDays(-outdatedThresholdDays)))
         {
+            string scope = query.LocalOnly || query.HasMaximumAge ? "Local markets" : "Results";
             warnings.Add(
-                $"Local markets include outdated stock older than {query.MaximumAgeDays} days. These are estimates; verify stock before travelling."
+                $"{scope} include outdated stock older than {outdatedThresholdDays} days. These are estimates; verify stock before travelling."
             );
         }
         return new ColonizationMarketSearchResult(quotes, warnings);
@@ -134,7 +138,7 @@ public sealed class ColonizationMarketSearchClient : IColonizationMarketSearch, 
         var needs = query.Needs.ToDictionary(need => need.Commodity, StringComparer.Ordinal);
         string system = Uri.EscapeDataString(query.ReferenceSystem.Trim());
         string localRoute =
-            query.LocalOnly || query.IncludeOutdatedLocalMarkets
+            query.LocalOnly || query.IncludeOutdatedLocalMarkets || !query.HasMaximumAge
                 ? $"system/name/{system}/commodities"
                 : $"system/name/{system}/commodities/exports?minVolume=1&maxDaysAgo={query.MaximumAgeDays}";
         try
@@ -169,13 +173,16 @@ public sealed class ColonizationMarketSearchClient : IColonizationMarketSearch, 
                 new ParallelOptions { MaxDegreeOfParallelism = 3, CancellationToken = cancellationToken },
                 async (need, token) =>
                 {
+                    int nearbyMaximumAgeDays = query.HasMaximumAge
+                        ? query.MaximumAgeDays
+                        : ColonizationMarketQuery.MaximumAgeDaysLimit;
                     string route =
                         ArdentRoutes.NearbyCommodity(
                             query.ReferenceSystem,
                             need.Commodity,
                             "exports",
                             1,
-                            query.MaximumAgeDays,
+                            nearbyMaximumAgeDays,
                             query.Radius.ToString(CultureInfo.InvariantCulture),
                             excludeFleetCarriers: false
                         ) + "&sort=distance";
@@ -244,9 +251,52 @@ public sealed class ColonizationMarketSearchClient : IColonizationMarketSearch, 
             .Needs.Select(need => ColonizationMarketCommodities.DisplayName(need.Commodity))
             .Distinct(StringComparer.Ordinal)
             .ToArray();
+        bool splitOutdatedLocal =
+            !query.LocalOnly && query.HasMaximumAge && query.IncludeOutdatedLocalMarkets && query.Radius > 1;
+        if (splitOutdatedLocal)
+        {
+            try
+            {
+                await FetchSpanshPagesAsync(
+                        query,
+                        BuildSpanshFilters(commodities, radius: 1, maximumAgeDays: 0),
+                        result,
+                        cancellationToken
+                    )
+                    .ConfigureAwait(false);
+            }
+            catch (Exception exception)
+                when (!cancellationToken.IsCancellationRequested
+                    && exception
+                        is HttpRequestException
+                            or IOException
+                            or JsonException
+                            or InvalidDataException
+                            or OperationCanceledException
+                )
+            {
+                result.Warnings.Add("Spansh local market data was unavailable; nearby results were still loaded.");
+            }
+        }
+        int nearbyRadius = query.LocalOnly ? 1 : query.Radius;
+        int nearbyMaximumAgeDays =
+            query.LocalOnly || !query.HasMaximumAge || (query.IncludeOutdatedLocalMarkets && query.Radius == 1)
+                ? 0
+                : query.MaximumAgeDays;
+        await FetchSpanshPagesAsync(
+                query,
+                BuildSpanshFilters(commodities, nearbyRadius, nearbyMaximumAgeDays),
+                result,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+    }
+
+    private Dictionary<string, object> BuildSpanshFilters(string[] commodities, int radius, int maximumAgeDays)
+    {
         var filters = new Dictionary<string, object>
         {
-            ["distance"] = new { min = 0, max = query.LocalOnly ? 1 : query.Radius },
+            ["distance"] = new { min = 0, max = radius },
             ["marketplace"] = new[]
             {
                 new
@@ -256,6 +306,32 @@ public sealed class ColonizationMarketSearchClient : IColonizationMarketSearch, 
                 },
             },
         };
+        if (maximumAgeDays > 0)
+        {
+            DateTimeOffset now = clock.GetUtcNow();
+            filters["market_updated_at"] = new
+            {
+                comparison = "<=>",
+                value = new[]
+                {
+                    FormatSpanshTimestamp(now.AddDays(-maximumAgeDays)),
+                    FormatSpanshTimestamp(now.AddMinutes(5).AddSeconds(1)),
+                },
+            };
+        }
+        return filters;
+    }
+
+    private static string FormatSpanshTimestamp(DateTimeOffset timestamp) =>
+        timestamp.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+
+    private async Task FetchSpanshPagesAsync(
+        ColonizationMarketQuery query,
+        Dictionary<string, object> filters,
+        ProviderSearchResult result,
+        CancellationToken cancellationToken
+    )
+    {
         // A single OR search returns each station once, including all its matching commodities.
         // Page sequentially to avoid flooding the provider when many build commodities are selected.
         string searchReference = string.Empty;
@@ -399,6 +475,7 @@ public sealed class ColonizationMarketSearchClient : IColonizationMarketSearch, 
             && quote.UpdatedAt > DateTimeOffset.MinValue
             && (
                 query.LocalOnly
+                || !query.HasMaximumAge
                 || quote.UpdatedAt >= now.AddDays(-query.MaximumAgeDays)
                 || query.IncludeOutdatedLocalMarkets
                     && string.Equals(quote.System, query.ReferenceSystem.Trim(), StringComparison.OrdinalIgnoreCase)

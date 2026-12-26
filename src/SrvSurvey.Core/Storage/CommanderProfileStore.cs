@@ -665,6 +665,7 @@ public sealed class CommanderProfileStore(string profileDirectory) : IBoxelSearc
             EmptySystems = ReadStringArray(boxelSearch, "emptySystems"),
             DeferredSystems = ReadStringArray(boxelSearch, "deferredSystems"),
             DeferredRanges = BoxelDeferredRangeJson.Read(boxelSearch, "deferredRanges"),
+            Targets = BoxelTargetJson.Read(boxelSearch),
             ProgressByPrefix = ReadBoxelProgress(boxelSearch),
             AutoCopy = GetBoolean(boxelSearch, "autoCopy") ?? false,
             SortDescending = GetBoolean(boxelSearch, "sortDescending") ?? false,
@@ -786,6 +787,7 @@ public sealed class CommanderProfileStore(string profileDirectory) : IBoxelSearc
         node["emptySystems"] = WriteStringArray(boxelSearch.EmptySystems, excludeBlankValues: true);
         node["deferredSystems"] = WriteStringArray(boxelSearch.DeferredSystems, excludeBlankValues: true);
         node["deferredRanges"] = BoxelDeferredRangeJson.Write(boxelSearch.DeferredRanges);
+        node[BoxelTargetJson.PropertyName] = BoxelTargetJson.Write(boxelSearch.Targets);
         var progress = new JsonObject();
         foreach (
             KeyValuePair<string, int> entry in boxelSearch.ProgressByPrefix.OrderBy(

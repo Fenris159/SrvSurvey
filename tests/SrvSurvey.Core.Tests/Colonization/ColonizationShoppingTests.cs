@@ -182,8 +182,8 @@ public sealed class ColonizationShoppingTests
     [Theory]
     [InlineData(0, 7)]
     [InlineData(501, 7)]
-    [InlineData(1, 0)]
-    [InlineData(500, 31)]
+    [InlineData(1, -1)]
+    [InlineData(500, 3651)]
     public void RejectsUnsupportedQueryBounds(int radius, int age) =>
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new ColonizationMarketQuery("Sol", radius, [], age).Validate()
@@ -192,6 +192,8 @@ public sealed class ColonizationShoppingTests
     [Fact]
     public void ValidatesRequiredQueryData()
     {
+        new ColonizationMarketQuery("Sol", 1, [], 0).Validate();
+        new ColonizationMarketQuery("Sol", 500, [], ColonizationMarketQuery.MaximumAgeDaysLimit).Validate();
         Assert.Throws<ArgumentException>(() => new ColonizationMarketQuery(" ", 1, []).Validate());
         Assert.Throws<ArgumentNullException>(() => new ColonizationMarketQuery("Sol", 1, null!).Validate());
         Assert.Throws<ArgumentNullException>(() => ColonizationShopping.Aggregate(null!));

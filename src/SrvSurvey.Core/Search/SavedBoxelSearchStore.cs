@@ -313,13 +313,21 @@ public sealed class SavedBoxelSearchStore : IBoxelSearchLibraryStore
             document.UpdatedAt,
             progress.Completed,
             progress.Total,
-            document.Search.ProgressByPrefix.Values.Any(count => count == 0),
+            HasUncountedBoxels(document.Search),
             document.FileName,
             document.FilePath,
             document.Search.TopBoxel?.Prefix,
             document.Search.LowMassCode,
             prefixes.Where(prefix => !string.IsNullOrWhiteSpace(prefix)).Distinct(StringComparer.Ordinal).ToArray()
         );
+    }
+
+    private static bool HasUncountedBoxels(BoxelSearchSnapshot search)
+    {
+        // Sector searches record boxels only as they are opened, so missing entries are uncounted too.
+        return search.ProgressByPrefix.Values.Any(count => count == 0)
+            || search.TopBoxel is { MassCode: BoxelAddress.MaximumMassCode } top
+                && search.ProgressByPrefix.Count < BoxelAddress.GetTotalChildCount(top.MassCode - search.LowMassCode);
     }
 
     public static (int Completed, int Total) CalculateProgress(BoxelSearchSnapshot search)
@@ -371,6 +379,7 @@ public sealed class SavedBoxelSearchStore : IBoxelSearchLibraryStore
             EmptySystems = ReadStringArray(node, "emptySystems"),
             DeferredSystems = ReadStringArray(node, "deferredSystems"),
             DeferredRanges = BoxelDeferredRangeJson.Read(node, "deferredRanges"),
+            Targets = BoxelTargetJson.Read(node),
             ProgressByPrefix = ReadProgress(node),
             AutoCopy = GetBoolean(node, "autoCopy") ?? false,
             SortDescending = GetBoolean(node, "sortDescending") ?? false,
@@ -444,6 +453,7 @@ public sealed class SavedBoxelSearchStore : IBoxelSearchLibraryStore
             ["emptySystems"] = WriteStringArray(search.EmptySystems),
             ["deferredSystems"] = WriteStringArray(search.DeferredSystems),
             ["deferredRanges"] = BoxelDeferredRangeJson.Write(search.DeferredRanges),
+            [BoxelTargetJson.PropertyName] = BoxelTargetJson.Write(search.Targets),
             ["progress"] = WriteProgress(search.ProgressByPrefix),
             ["autoCopy"] = search.AutoCopy,
             ["sortDescending"] = search.SortDescending,
