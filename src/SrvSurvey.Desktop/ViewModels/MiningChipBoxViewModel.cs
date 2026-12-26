@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using SrvSurvey.Core.Mining;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -94,6 +95,7 @@ public sealed class MiningChipBoxViewModel : WorkspaceObservable
                             query.Length == 0
                             || choice.Contains(query, StringComparison.OrdinalIgnoreCase)
                             || ChipLabel(choice).Contains(query, StringComparison.OrdinalIgnoreCase)
+                            || LocalizationCatalog.Translate(choice).Contains(query, StringComparison.OrdinalIgnoreCase)
                         )
                     )
                     .ToArray();
@@ -139,7 +141,11 @@ public sealed class MiningChipBoxViewModel : WorkspaceObservable
     public void AddQuery()
     {
         string requested = Query.Trim();
-        string? exact = choices.FirstOrDefault(choice => choice.Equals(requested, StringComparison.OrdinalIgnoreCase));
+        string? exact =
+            choices.FirstOrDefault(choice => choice.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            ?? choices.FirstOrDefault(choice =>
+                LocalizationCatalog.Translate(choice).Equals(requested, StringComparison.OrdinalIgnoreCase)
+            );
         string? choice = exact ?? (Suggestions.Count == 1 ? Suggestions[0] : null);
         if (choice is not null || (allowCustom && Suggestions.Count == 0))
         {

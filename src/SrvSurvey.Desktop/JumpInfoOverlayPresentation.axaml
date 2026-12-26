@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:DataType="vm:JumpInfoOverlayViewModel"
              mc:Ignorable="d"
              Width="600"
@@ -45,7 +46,8 @@
           <TextBlock Grid.Column="1" FontSize="16" Classes="type-title" Foreground="{DynamicResource RavenAccentBrush}"
                      FontWeight="SemiBold"
                      Text="{Binding TargetName}"
-                     TextTrimming="CharacterEllipsis" />
+                     TextTrimming="CharacterEllipsis"
+                     localization:LocalizationBehavior.IsName="True" />
         </Grid>
         <StackPanel Grid.Column="1"
                     Orientation="Horizontal"

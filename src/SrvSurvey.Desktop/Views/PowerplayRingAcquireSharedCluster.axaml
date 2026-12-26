@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" x:Class="SrvSurvey.Desktop.Views.PowerplayRingAcquireSharedCluster" x:DataType="vm:PowerplayRingAcquireClusterViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" x:Class="SrvSurvey.Desktop.Views.PowerplayRingAcquireSharedCluster" x:DataType="vm:PowerplayRingAcquireClusterViewModel">
   <Grid x:Name="ClusterGrid" ColumnDefinitions="Auto,40,Auto" MinWidth="1280" Margin="0,0,0,12">
     <StackPanel Grid.Column="0">
       <TextBlock Text="Sell Systems • Progress • State" Foreground="{DynamicResource RavenAccentBrush}" Margin="2,0,0,6"/>
@@ -12,7 +12,7 @@
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="{Binding SelectionGlyph}" Foreground="{DynamicResource RavenAccentBrush}" VerticalAlignment="Center"/>
                     <Button Classes="link" Padding="0" HorizontalAlignment="Left" behaviors:ClipboardCopyBehavior.Text="{Binding Row.Target}">
-                      <TextBlock Text="{Binding Title}" TextWrapping="NoWrap"/>
+                      <TextBlock Text="{Binding Title}" TextWrapping="NoWrap" localization:LocalizationBehavior.IsName="True"/>
                     </Button>
                   </StackPanel>
                 </Border>
@@ -88,7 +88,7 @@
                 <Border Classes="acquire-cell">
                   <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Top">
                     <Button Classes="link" Width="18" Padding="0" FontSize="16" Content="{Binding Chevron}" Command="{Binding ToggleCommand}" IsVisible="{Binding HasAdditionalSignals}"/>
-                    <Button Classes="link" HorizontalAlignment="Left" behaviors:ClipboardCopyBehavior.Text="{Binding System}"><TextBlock Text="{Binding System}" TextWrapping="Wrap"/></Button>
+                    <Button Classes="link" HorizontalAlignment="Left" behaviors:ClipboardCopyBehavior.Text="{Binding System}"><TextBlock Text="{Binding System}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True"/></Button>
                   </StackPanel>
                 </Border>
                 <Border Grid.Column="1" Classes="acquire-cell">
@@ -98,7 +98,7 @@
                         <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
                           <views:MiningIcon Kind="{Binding Icon}" Width="14" Height="14" IsVisible="{Binding ShowPlanet}"/>
                           <Border Width="14" IsVisible="{Binding ShowSpacer}"/>
-                          <TextBlock Text="{Binding RingName}" IsVisible="{Binding ShowMineral}"/>
+                          <TextBlock Text="{Binding RingName}" IsVisible="{Binding ShowMineral}" localization:LocalizationBehavior.IsName="True"/>
                           <views:MiningIcon Kind="{Binding RingTypeIcon}" Width="14" Height="14" IsVisible="{Binding ShowRingType}"/>
                           <views:MiningIcon Kind="{Binding ReserveIcon}" Width="14" Height="13" IsVisible="{Binding ShowReserve}"/>
                           <views:MiningIcon Kind="Hotspot" Width="12" Height="12" IsVisible="{Binding ShowMineral}"/>

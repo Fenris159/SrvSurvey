@@ -5,6 +5,7 @@
              xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:Class="SrvSurvey.Desktop.Views.GuardianView"
              x:DataType="vm:MainWindowViewModel"
              mc:Ignorable="d">
@@ -329,9 +330,9 @@
                           ColumnSpacing="8">
                       <TextBlock Classes="monospace" VerticalAlignment="Center" Text="{Binding DisplayId}" />
                       <TextBlock Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center"
-                                 TextTrimming="CharacterEllipsis" Text="{Binding Reference.SystemName}" />
+                                 TextTrimming="CharacterEllipsis" Text="{Binding Reference.SystemName}" localization:LocalizationBehavior.IsName="True" />
                       <TextBlock Grid.Column="2" Classes="muted" VerticalAlignment="Center"
-                                 TextTrimming="CharacterEllipsis" Text="{Binding Reference.BodyName}" />
+                                 TextTrimming="CharacterEllipsis" Text="{Binding Reference.BodyName}" localization:LocalizationBehavior.IsName="True" />
                       <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="{Binding DistanceText}" />
                       <TextBlock Grid.Column="4" VerticalAlignment="Center" Text="{Binding ArrivalText}" />
                       <TextBlock Grid.Column="5" VerticalAlignment="Center" Text="{Binding VisitText}" />
@@ -345,7 +346,7 @@
                       <TextBlock Grid.Column="10" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                  Text="{Binding RamTahLogsText}" />
                       <TextBlock Grid.Column="11" Classes="muted" VerticalAlignment="Center"
-                                 TextTrimming="CharacterEllipsis" Text="{Binding Notes}" />
+                                 TextTrimming="CharacterEllipsis" Text="{Binding Notes}" localization:LocalizationBehavior.IsName="True" />
                     </Grid>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
@@ -367,9 +368,10 @@
                         <Button Classes="link" HorizontalAlignment="Left"
                                 behaviors:ClipboardCopyBehavior.Text="{Binding Reference.SystemName}">
                           <TextBlock Classes="card-title"
-                                     Text="{Binding Reference.SystemName}" />
+                                     Text="{Binding Reference.SystemName}"
+                                     localization:LocalizationBehavior.IsName="True" />
                         </Button>
-                        <TextBlock Classes="muted" Text="{Binding Reference.BodyName}" />
+                        <TextBlock Classes="muted" Text="{Binding Reference.BodyName}" localization:LocalizationBehavior.IsName="True" />
                       </StackPanel>
                       <Border Grid.Column="1" Classes="badge" VerticalAlignment="Top">
                         <TextBlock Foreground="{DynamicResource RavenAccentBrush}"
@@ -489,7 +491,7 @@
                     </StackPanel>
                     <StackPanel Spacing="4">
                       <TextBlock Classes="muted" Text="NOTES / RELATED SITE" />
-                      <TextBlock TextWrapping="Wrap" Text="{Binding Notes}" />
+                      <TextBlock TextWrapping="Wrap" Text="{Binding Notes}" localization:LocalizationBehavior.IsName="True" />
                     </StackPanel>
                   </StackPanel>
                 </DataTemplate>
@@ -924,7 +926,7 @@
                     <ContentControl Content="{Binding Guardian.SelectedSite}">
                       <ContentControl.ContentTemplate>
                         <DataTemplate x:DataType="vm:GuardianSiteRowViewModel">
-                          <TextBlock Text="{Binding Notes}" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Notes}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
                         </DataTemplate>
                       </ContentControl.ContentTemplate>
                     </ContentControl>

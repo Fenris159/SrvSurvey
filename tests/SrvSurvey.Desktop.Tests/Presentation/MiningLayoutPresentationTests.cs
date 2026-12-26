@@ -267,6 +267,65 @@ public sealed class MiningLayoutPresentationTests
     }
 
     [AvaloniaFact]
+    public void MaterialTablesSortByTheTranslatedNamesTheyShow()
+    {
+        string previousLanguage = LocalizationCatalog.CurrentLanguage;
+        using MainWindowViewModel model = MainWindowViewModelTestBuilder.Create(null, _ => { });
+        LoadCommander(model);
+        MiningCommanderData data = SampleData();
+        MiningSession session = data.Current! with
+        {
+            Prospects =
+            [
+                new MiningProspect(
+                    data.Current.Started,
+                    [new MiningMaterial("Gold", 42), new MiningMaterial("Silver", 11)],
+                    "",
+                    "High"
+                ),
+            ],
+            Collections =
+            [
+                new MiningCollectionEntry(data.Current.Started, "sulphur", 3, true),
+                new MiningCollectionEntry(data.Current.Started, "tin", 3, true),
+                new MiningCollectionEntry(data.Current.Started, "iron", 3, true),
+            ],
+        };
+        data.Current = session;
+        Assert.True(model.MiningWorkspace.Restore(MiningStore.Export(data)), model.MiningWorkspace.Status);
+        var view = new MiningView { DataContext = model };
+        Window window = CreateWindow(view, 1180);
+        try
+        {
+            LocalizationCatalog.Initialize("fr");
+            window.Show();
+            model.MiningWorkspace.MaterialsSortCommand.Execute("Name");
+            model.MiningWorkspace.EngineeringSortCommand.Execute("Name");
+            HeadlessLayout.Flush(window);
+
+            Assert.Equal(["Argent", "Or"], FirstColumn(view, "MaterialsRows"));
+            Assert.Equal(["Silver", "Gold"], model.MiningWorkspace.Materials.Select(material => material.Name));
+            Assert.Equal(
+                ["tin", "iron", "sulphur"],
+                model.MiningWorkspace.EngineeringMaterials.Select(material => material.Name)
+            );
+        }
+        finally
+        {
+            window.Close();
+            LocalizationCatalog.Initialize(previousLanguage);
+        }
+    }
+
+    private static string[] FirstColumn(MiningView view, string rows) =>
+        view.FindControl<ListBox>(rows)!
+            .GetVisualDescendants()
+            .OfType<Grid>()
+            .Where(grid => grid.Classes.Contains("table-row"))
+            .Select(grid => Assert.IsType<TextBlock>(grid.Children[0]).Text ?? string.Empty)
+            .ToArray();
+
+    [AvaloniaFact]
     public void ReportsKeepTheSelectedSessionsNotesAndScreenshotsTogether()
     {
         using MainWindowViewModel model = MainWindowViewModelTestBuilder.Create(null, _ => { });

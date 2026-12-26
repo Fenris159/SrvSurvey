@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="SrvSurvey.Desktop.Views.FrontierCurrentShipTabView" x:DataType="vm:CommanderProfileViewModel" Classes="commander-subpage" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:core="using:SrvSurvey.Core.Frontier">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:localization="using:SrvSurvey.Desktop.Localization" x:Class="SrvSurvey.Desktop.Views.FrontierCurrentShipTabView" x:DataType="vm:CommanderProfileViewModel" Classes="commander-subpage" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:core="using:SrvSurvey.Core.Frontier">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled" x:Name="FrontierPageScroller">
     <StackPanel Margin="0,14,8,18" Spacing="22">
       <Border Classes="card console-page-header">
@@ -6,7 +6,7 @@
           <StackPanel Spacing="3">
             <TextBlock Classes="console-label" Text="Current ship" />
             <TextBlock TextWrapping="Wrap" Text="{Binding CurrentShipDescription}" Classes="console-page-title" />
-            <TextBlock Classes="muted" Text="{Binding CurrentLocation}" />
+            <TextBlock Classes="muted" Text="{Binding CurrentLocation}" localization:LocalizationBehavior.IsName="True" />
           </StackPanel>
           <StackPanel VerticalAlignment="Center">
             <TextBlock Classes="muted" FontSize="10" Text="Condition" />

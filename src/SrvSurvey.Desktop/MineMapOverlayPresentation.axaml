@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:Class="SrvSurvey.Desktop.MineMapOverlayPresentation"
              x:DataType="vm:MineMapViewModel"
              Width="420" Height="440" ClipToBounds="True">
@@ -12,7 +13,7 @@
         <StackPanel Spacing="2">
           <TextBlock Classes="overlay-header type-header" Text="MINING OVERVIEW MAP" />
           <TextBlock FontSize="16" Classes="type-title" Foreground="{DynamicResource RavenAccentBrush}"
-                     FontWeight="SemiBold" Text="{Binding LiveMapTitle}" TextTrimming="CharacterEllipsis" />
+                     FontWeight="SemiBold" Text="{Binding LiveMapTitle}" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True" />
         </StackPanel>
         <TextBlock FontSize="9" Grid.Column="1" Classes="monospace type-detail"
                    VerticalAlignment="Bottom" Text="{Binding ZoomText}" />

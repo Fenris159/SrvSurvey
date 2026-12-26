@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="SrvSurvey.Desktop.Views.FrontierCarrierTabView" x:Name="CarrierView" x:DataType="vm:CommanderProfileViewModel" Classes="commander-subpage" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:core="using:SrvSurvey.Core.Frontier">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:localization="using:SrvSurvey.Desktop.Localization" x:Class="SrvSurvey.Desktop.Views.FrontierCarrierTabView" x:Name="CarrierView" x:DataType="vm:CommanderProfileViewModel" Classes="commander-subpage" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:core="using:SrvSurvey.Core.Frontier">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled" x:Name="FrontierPageScroller">
     <StackPanel Margin="0,14,8,18" Spacing="22">
       <Border Classes="card" IsVisible="{Binding HasCarrierError}">
@@ -10,7 +10,7 @@
       <Border Classes="card raised" Padding="28" IsVisible="{Binding !HasCarrier}">
         <StackPanel Spacing="8" HorizontalAlignment="Center">
           <TextBlock FontSize="22" FontWeight="SemiBold" Text="{Binding CarrierEmptyHeading}" />
-          <TextBlock Classes="muted" TextAlignment="Center" Text="{Binding CarrierTitle}" />
+          <TextBlock Classes="muted" TextAlignment="Center" Text="{Binding CarrierTitle}" localization:LocalizationBehavior.IsName="True" />
           <TextBlock Classes="muted" FontSize="11" Text="A no-carrier response is cached normally and does not trigger repeated refreshes." />
         </StackPanel>
       </Border>
@@ -19,8 +19,8 @@
           <controls:ResponsiveColumnsPanel MinimumColumnWidth="300" MaximumColumns="2" Spacing="18">
             <StackPanel>
               <TextBlock Classes="console-label" Text="{Binding CarrierEyebrow}" />
-              <TextBlock Text="{Binding CarrierTitle}" Classes="console-page-title" TextWrapping="Wrap" />
-              <TextBlock Classes="muted" Text="{Binding CarrierLocation}" />
+              <TextBlock Text="{Binding CarrierTitle}" Classes="console-page-title" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
+              <TextBlock Classes="muted" Text="{Binding CarrierLocation}" localization:LocalizationBehavior.IsName="True" />
             </StackPanel>
             <StackPanel>
               <TextBlock Classes="muted" FontSize="10" Text="Bank balance" />
@@ -155,7 +155,7 @@
                     <Border Classes="dashboard-row">
                       <Grid ColumnDefinitions="1.3*,1.1*,1.1*,Auto" ColumnSpacing="12">
                         <StackPanel>
-                          <TextBlock FontWeight="SemiBold" Text="{Binding System}" />
+                          <TextBlock FontWeight="SemiBold" Text="{Binding System}" localization:LocalizationBehavior.IsName="True" />
                           <TextBlock Classes="muted" FontSize="10" Text="{Binding State}" />
                         </StackPanel>
                         <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Arrived}" />
@@ -253,10 +253,10 @@
                       <Grid ColumnDefinitions="1.1*,1.2*,Auto" ColumnSpacing="12">
                         <StackPanel>
                           <TextBlock Classes="muted" FontSize="10" Text="{Binding Service}" />
-                          <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                          <TextBlock FontWeight="SemiBold" Text="{Binding Name}" localization:LocalizationBehavior.IsName="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="1">
-                          <TextBlock Text="{Binding Faction}" />
+                          <TextBlock Text="{Binding Faction}" localization:LocalizationBehavior.IsName="True" />
                           <TextBlock Classes="muted" FontSize="10" Text="{Binding LastChanged}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" HorizontalAlignment="Right">

@@ -20,7 +20,7 @@ public sealed class LocalizationCatalogTests : IDisposable
         LocalizationCatalog.Initialize("de");
 
         Assert.Equal("de", LocalizationCatalog.CurrentLanguage);
-        Assert.Equal(1_090, LocalizationCatalog.LegacyTranslationCount);
+        Assert.Equal(1_118, LocalizationCatalog.LegacyTranslationCount);
         Assert.Equal(LocalizationCatalog.SourceCount, LocalizationCatalog.ApplicationTranslationCount);
         Assert.True(LocalizationCatalog.SourceCount > 0);
         Assert.Equal("Himmelskörper", LocalizationCatalog.Translate("Bodies"));
@@ -36,7 +36,7 @@ public sealed class LocalizationCatalogTests : IDisposable
         {
             LocalizationCatalog.Initialize(language.Code);
 
-            Assert.Equal(1_090, LocalizationCatalog.LegacyTranslationCount);
+            Assert.Equal(1_118, LocalizationCatalog.LegacyTranslationCount);
             Assert.Equal(LocalizationCatalog.SourceCount, LocalizationCatalog.ApplicationTranslationCount);
         }
     }

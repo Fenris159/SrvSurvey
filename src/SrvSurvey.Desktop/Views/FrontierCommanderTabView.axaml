@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:core="using:SrvSurvey.Core.Frontier"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              x:Class="SrvSurvey.Desktop.Views.FrontierCommanderTabView"
              x:DataType="vm:CommanderProfileViewModel"
@@ -16,7 +17,7 @@
                    Source="{Binding FactionIconPath, Converter={StaticResource FrontierAssetImageConverter}}" Stretch="Uniform" />
             <StackPanel x:Name="FlightLocation" Grid.Column="1" Spacing="5">
               <TextBlock Classes="console-label" Text="Current location" />
-              <TextBlock x:Name="CommanderLocation" Classes="flight-location" Text="{Binding CurrentLocation}" TextWrapping="Wrap" />
+              <TextBlock x:Name="CommanderLocation" Classes="flight-location" Text="{Binding CurrentLocation}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
               <WrapPanel ItemSpacing="16" LineSpacing="4">
                 <TextBlock FontWeight="SemiBold" Text="{Binding CommanderState}" />
                 <TextBlock Classes="muted" Text="{Binding LocationAllegiance}" />
@@ -118,7 +119,7 @@
                   <Grid ColumnDefinitions="32,*" ColumnSpacing="6">
                     <Image Width="32" Height="32" VerticalAlignment="Top" Margin="0,2,0,0" Source="{Binding IconPath, Converter={StaticResource FrontierAssetImageConverter}}" Stretch="Uniform" />
                     <StackPanel Grid.Column="1" Spacing="3">
-                      <TextBlock Classes="console-label" TextWrapping="Wrap" Text="{Binding Faction}" />
+                      <TextBlock Classes="console-label" TextWrapping="Wrap" Text="{Binding Faction}" localization:LocalizationBehavior.IsName="True" />
                       <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding Score}" />
                       <StackPanel Classes="naval-rank" IsVisible="{Binding HasNavalRank}" Margin="0,10,0,0" Spacing="3">
                         <TextBlock Classes="console-label" Text="Rank" />
@@ -151,11 +152,11 @@
                 <Border Classes="console-data-row">
                   <Grid ColumnDefinitions="1.2*,*,Auto" ColumnSpacing="14">
                     <StackPanel Spacing="3">
-                      <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" Text="{Binding Name}" />
+                      <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" Text="{Binding Name}" localization:LocalizationBehavior.IsName="True" />
                       <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{Binding Type}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                      <TextBlock Classes="muted" FontSize="12" MaxLines="2" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" Text="{Binding Location}" />
+                      <TextBlock Classes="muted" FontSize="12" MaxLines="2" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" Text="{Binding Location}" localization:LocalizationBehavior.IsName="True" />
                       <TextBlock FontSize="11" Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding Status}" />
                     </StackPanel>
                     <TextBlock Grid.Column="2" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Value}" />

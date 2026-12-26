@@ -65,7 +65,7 @@
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
       <StackPanel Spacing="5">
         <TextBlock Classes="page-title" FontSize="32" Text="Exploration history"/>
-        <TextBlock Classes="muted" Text="{Binding CommanderLabel}" TextWrapping="Wrap"/>
+        <TextBlock Classes="muted" Text="{Binding CommanderLabel}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True"/>
         <TextBlock Classes="muted" FontSize="12" Text="{Binding StatusMessage}" TextWrapping="Wrap"/>
       </StackPanel>
       <Button Grid.Column="1" Classes="secondary" VerticalAlignment="Top" Command="{Binding RefreshCommand}" Content="Refresh history"/>
@@ -152,14 +152,14 @@
                       <TextBlock Classes="muted" FontSize="12" Text="Sale date" IsVisible="{Binding IsPaid}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="5" IsVisible="{Binding IsCollection}">
-                      <Button Classes="system-link" Command="{Binding CopySystemNameCommand}" ToolTip.Tip="Copy system name" AutomationProperties.Name="{Binding SystemName}">
-                        <TextBlock Text="{Binding SystemName}" FontWeight="SemiBold" FontSize="16" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SystemName}"/>
+                      <Button Classes="system-link" Command="{Binding CopySystemNameCommand}" ToolTip.Tip="Copy system name" AutomationProperties.Name="{Binding SystemName}" localization:LocalizationBehavior.IsName="True">
+                        <TextBlock Text="{Binding SystemName}" FontWeight="SemiBold" FontSize="16" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SystemName}" localization:LocalizationBehavior.IsName="True"/>
                       </Button>
                       <TextBlock Classes="muted" FontSize="12" Text="{Binding Contents}" TextWrapping="Wrap"/>
                       <TextBlock Classes="muted" FontSize="12" Text="{Binding Position}" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Spacing="5" IsVisible="{Binding IsPaid}" ToolTip.Tip="{Binding ReceiptSystems}">
-                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap"/>
+                    <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Spacing="5" IsVisible="{Binding IsPaid}" ToolTip.Tip="{Binding ReceiptSystems}" localization:LocalizationBehavior.IsName="True">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True"/>
                       <TextBlock Classes="muted" FontSize="12" Text="{Binding ReceiptTravel}" TextWrapping="Wrap" ToolTip.Tip="Travel since the previous exploration sale, independent of manual odometer resets."/>
                       <TextBlock Classes="muted" FontSize="12" Text="{Binding Contents}" TextWrapping="Wrap" ToolTip.Tip="Body totals from identified sold systems in the available journals."/>
                     </StackPanel>
@@ -210,7 +210,7 @@
       <Grid RowDefinitions="Auto,*" RowSpacing="16">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
           <StackPanel Spacing="8">
-            <TextBlock Classes="card-title" Text="{Binding DetailTitle}" TextWrapping="Wrap"/>
+            <TextBlock Classes="card-title" Text="{Binding DetailTitle}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True"/>
             <TextBlock Classes="muted" Text="{Binding DetailStatus}" TextWrapping="Wrap"/>
             <TextBlock Classes="muted" FontSize="12" Text="{Binding DetailLocation}" TextWrapping="Wrap" IsVisible="{Binding !HasPaymentSelection}"/>
             <TextBlock Classes="muted" FontSize="12" Text="{Binding DetailPeriod}" TextWrapping="Wrap"/>
@@ -234,7 +234,7 @@
                 <DataTemplate x:DataType="vm:ExplorationHistoryBodyViewModel">
                   <Border Padding="0,0,0,14" Margin="0,0,0,14" BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="0,0,0,1">
                     <StackPanel Spacing="8">
-                      <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextWrapping="Wrap"/>
+                      <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True"/>
                       <TextBlock Classes="muted" Text="{Binding BodyClass}" TextWrapping="Wrap"/>
                       <ItemsControl ItemsSource="{Binding Facts}">
                         <ItemsControl.ItemTemplate>

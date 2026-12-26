@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:mining="using:SrvSurvey.Core.Mining"
+ xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+ xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:mining="using:SrvSurvey.Core.Mining"
  x:Class="SrvSurvey.Desktop.MiningSessionOverlayPresentation"
  x:DataType="vm:MiningSessionOverlayViewModel" Width="340">
  <Border x:Name="SessionPanel" Padding="8" Background="{DynamicResource RavenWindowBrush}" CornerRadius="5" MaxHeight="600">
@@ -10,7 +11,7 @@
    </Grid>
    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <StackPanel Spacing="6">
-   <TextBlock Classes="type-title" Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding Location}" TextWrapping="Wrap" />
+   <TextBlock Classes="type-title" Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding Location}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
     <TextBlock Classes="type-value" Text="{Binding Yield}" ToolTip.Tip="Refined tons and tons per active session hour." />
     <TextBlock Grid.Column="1" Classes="type-value" Text="{Binding Duration}" ToolTip.Tip="Active session time, excluding pauses." />
@@ -53,7 +54,7 @@
      </ItemsControl.ItemTemplate>
     </ItemsControl>
    </StackPanel>
-   <TextBlock Classes="type-caption" Text="{Binding Notes}" IsVisible="{Binding HasNotes}" TextWrapping="Wrap" />
+   <TextBlock Classes="type-caption" Text="{Binding Notes}" IsVisible="{Binding HasNotes}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
   </StackPanel>
    </ScrollViewer>
   </Grid>

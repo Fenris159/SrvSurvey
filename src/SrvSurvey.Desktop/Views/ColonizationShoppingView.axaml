@@ -125,7 +125,7 @@
       <StackPanel Spacing="3">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <TextBlock FontSize="18" FontWeight="SemiBold" Text="Where to buy near:" />
-          <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding ResultsReferenceSystem}" Foreground="{DynamicResource RavenAccentBrush}" />
+          <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding ResultsReferenceSystem}" Foreground="{DynamicResource RavenAccentBrush}" localization:LocalizationBehavior.IsName="True" />
         </StackPanel>
         <TextBlock FontSize="11" Classes="muted" Text="{Binding ProjectSummary}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ProjectSummary}" />
       </StackPanel>
@@ -265,14 +265,14 @@
                     <StackPanel Orientation="Horizontal" Spacing="2">
                       <Button Classes="table-link" Command="{Binding ToggleExpandedCommand}" Content="{Binding ExpansionGlyph}" ToolTip.Tip="Expand or collapse commodities" />
                       <Button Classes="table-link" Command="{Binding ToggleWishListCommand}" ToolTip.Tip="Toggle all offered commodities in the ShoppingList">
-                        <TextBlock FontSize="12" Text="{Binding Station}" MaxWidth="250" TextTrimming="CharacterEllipsis" />
+                        <TextBlock FontSize="12" Text="{Binding Station}" MaxWidth="250" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True" />
                       </Button>
                       <TextBlock Text="Outdated" IsVisible="{Binding IsOutdated}" Foreground="{DynamicResource RavenWarningBrush}" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0" ToolTip.Tip="{Binding OutdatedMarketWarning}" />
                     </StackPanel>
                     <TextBlock Grid.Column="1" FontSize="11" Text="{Binding Pad}" VerticalAlignment="Center" ToolTip.Tip="{Binding StationType}" />
                     <TextBlock Grid.Column="2" FontSize="12" Text="{Binding Matches}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     <Button Grid.Column="3" Classes="table-link" behaviors:ClipboardCopyBehavior.Text="{Binding System}">
-                      <TextBlock FontSize="12" Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding System}" MaxWidth="230" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding System}" />
+                      <TextBlock FontSize="12" Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding System}" MaxWidth="230" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True" />
                     </Button>
                     <TextBlock Grid.Column="4" FontSize="12" Text="{Binding DistanceText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="5" FontSize="12" Text="{Binding ArrivalText}" HorizontalAlignment="Right" VerticalAlignment="Center" />

@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:mining="using:SrvSurvey.Core.Mining" xmlns:search="using:SrvSurvey.Core.Search" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:views="using:SrvSurvey.Desktop.Views" x:Class="SrvSurvey.Desktop.Views.MiningPowerplayView" x:DataType="vm:MiningWorkspaceViewModel" Grid.IsSharedSizeScope="True">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:mining="using:SrvSurvey.Core.Mining" xmlns:search="using:SrvSurvey.Core.Search" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:views="using:SrvSurvey.Desktop.Views" x:Class="SrvSurvey.Desktop.Views.MiningPowerplayView" x:DataType="vm:MiningWorkspaceViewModel" Grid.IsSharedSizeScope="True">
   <UserControl.Styles>
     <Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
     <Style Selector="Border.highlight">
@@ -154,7 +154,7 @@
                 <Grid ColumnDefinitions="12*,6*,22*,42*,8*,10*" Background="{DynamicResource RavenSurfaceBrush}">
                   <Border BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="1,0,1,1" Padding="6">
                     <Button Classes="link" HorizontalAlignment="Left" VerticalAlignment="Center" behaviors:ClipboardCopyBehavior.Text="{Binding Name}">
-                      <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True"/>
                     </Button>
                   </Border>
                   <Border Grid.Column="1" BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="0,0,1,1" Padding="6">
@@ -168,7 +168,7 @@
                           <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
                             <views:MiningIcon Kind="{Binding Icon}" Width="14" Height="14" VerticalAlignment="Center" IsVisible="{Binding ShowPlanet}"/>
                             <Border Width="14" IsVisible="{Binding ShowSpacer}"/>
-                            <TextBlock Text="{Binding RingName}" TextWrapping="Wrap" Foreground="{DynamicResource RavenTextBrush}" VerticalAlignment="Center" IsVisible="{Binding ShowMineral}"/>
+                            <TextBlock Text="{Binding RingName}" TextWrapping="Wrap" Foreground="{DynamicResource RavenTextBrush}" VerticalAlignment="Center" IsVisible="{Binding ShowMineral}" localization:LocalizationBehavior.IsName="True"/>
                             <views:MiningIcon Kind="{Binding RingTypeIcon}" Width="14" Height="14" VerticalAlignment="Center" IsVisible="{Binding ShowRingType}"/>
                             <views:MiningIcon Kind="{Binding ReserveIcon}" Width="14" Height="13" VerticalAlignment="Center" IsVisible="{Binding ShowReserve}"/>
                             <views:MiningIcon Kind="Hotspot" Width="12" Height="12" VerticalAlignment="Center" IsVisible="{Binding ShowMineral}"/>

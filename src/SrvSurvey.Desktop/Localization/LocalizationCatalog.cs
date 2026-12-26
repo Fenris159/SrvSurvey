@@ -12,6 +12,36 @@ public static class LocalizationCatalog
     private const string ApplicationResourceName = "SrvSurvey.Desktop.Resources.avalonia-localization.json";
     private const string SourceResourceName = "SrvSurvey.Desktop.Resources.avalonia-localization-source.json";
 
+    private static readonly HashSet<string> NamePlaceholders = new(StringComparer.Ordinal)
+    {
+        "Awaiting a visit",
+        "Build preview",
+        "Commander",
+        "Exploration data sold",
+        "Human settlement",
+        "Last docked market",
+        "Last docked shipyard",
+        "New route",
+        "Route complete",
+        "Route paused",
+        "Sold systems not identified in the journal",
+        "Unavailable",
+        "Unknown",
+        "WAITING FOR SYSTEM",
+    };
+    private static readonly string[] NamePlaceholderOpenings =
+    [
+        "All ",
+        "Choose ",
+        "Current ",
+        "No ",
+        "None - ",
+        "Not ",
+        "Select ",
+        "Unknown ",
+        "Unnamed ",
+        "Waiting ",
+    ];
     private static readonly IReadOnlyDictionary<string, string> EmptyTranslations = new Dictionary<string, string>();
     private static readonly IReadOnlyDictionary<string, TranslationCandidate> EmptyNormalizedTranslations =
         new Dictionary<string, TranslationCandidate>();
@@ -90,8 +120,37 @@ public static class LocalizationCatalog
         IReadOnlyList<FormatTranslationPattern> FormatPatterns
     );
 
-    internal static string? FindExactTranslation(string source) =>
-        translations.GetValueOrDefault(source) ?? applicationTranslations.GetValueOrDefault(source);
+    /// <summary>Finds the entry for a whole phrase, allowing for case and punctuation, but not for format patterns.</summary>
+    internal static string? FindExactTranslation(string source)
+    {
+        if (translations.TryGetValue(source, out string? exact))
+        {
+            return exact;
+        }
+
+        return normalizedTranslations.TryGetValue(NormalizeSource(source), out TranslationCandidate? candidate)
+            ? AdaptPresentation(source, candidate)
+            : applicationTranslations.GetValueOrDefault(source);
+    }
+
+    /// <summary>
+    /// Translates text shown in place of a missing name, such as "Unknown system", and returns every other value
+    /// unchanged so that a real name is never mistaken for a catalog entry.
+    /// </summary>
+    internal static string TranslateNamePlaceholder(string? source)
+    {
+        if (string.IsNullOrEmpty(source))
+        {
+            return source ?? string.Empty;
+        }
+
+        return IsNamePlaceholder(source) ? FindExactTranslation(source) ?? source : source;
+    }
+
+    private static bool IsNamePlaceholder(string source) =>
+        NamePlaceholders.Contains(source)
+        || NamePlaceholderOpenings.Any(opening => source.StartsWith(opening, StringComparison.Ordinal))
+        || source.EndsWith(" not reported", StringComparison.Ordinal);
 
     public static string Translate(string? source)
     {
@@ -100,17 +159,7 @@ public static class LocalizationCatalog
             return source ?? string.Empty;
         }
 
-        if (translations.TryGetValue(source, out string? exact))
-        {
-            return exact;
-        }
-
-        if (normalizedTranslations.TryGetValue(NormalizeSource(source), out TranslationCandidate? candidate))
-        {
-            return AdaptPresentation(source, candidate);
-        }
-
-        if (applicationTranslations.TryGetValue(source, out exact))
+        if (FindExactTranslation(source) is { } exact)
         {
             return exact;
         }

@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
              x:Class="SrvSurvey.Desktop.Views.CodexSearchView"
              x:DataType="vm:NearestSystemsViewModel">
@@ -25,7 +26,8 @@
                       behaviors:ClipboardCopyBehavior.Text="{Binding ReferenceSystemName}">
                 <TextBlock FontSize="24" FontWeight="SemiBold"
                            TextWrapping="Wrap"
-                           Text="{Binding ReferenceSystemName}" />
+                           Text="{Binding ReferenceSystemName}"
+                           localization:LocalizationBehavior.IsName="True" />
               </Button>
               <Button Classes="link" HorizontalAlignment="Left"
                       IsVisible="{Binding HasReferenceSystemAddress}"
@@ -138,7 +140,8 @@
                       <Button Classes="link" HorizontalAlignment="Left"
                               behaviors:ClipboardCopyBehavior.Text="{Binding SystemName}">
                         <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"
-                                   Text="{Binding SystemName}" />
+                                   Text="{Binding SystemName}"
+                                   localization:LocalizationBehavior.IsName="True" />
                       </Button>
                       <Button Classes="link" HorizontalAlignment="Left"
                               IsVisible="{Binding HasSystemAddress}"
@@ -217,7 +220,8 @@
                   <TextBlock Classes="monospace"
                              FontWeight="SemiBold"
                              TextWrapping="Wrap"
-                             Text="{Binding SystemName}" />
+                             Text="{Binding SystemName}"
+                             localization:LocalizationBehavior.IsName="True" />
                   <TextBlock Grid.Column="1"
                              Classes="muted"
                              VerticalAlignment="Center"
@@ -225,7 +229,8 @@
                   <TextBlock Grid.Column="2"
                              Classes="muted"
                              TextWrapping="Wrap"
-                             Text="{Binding Notes}" />
+                             Text="{Binding Notes}"
+                             localization:LocalizationBehavior.IsName="True" />
                   <Border Grid.Column="3"
                           Classes="badge"
                           VerticalAlignment="Center">

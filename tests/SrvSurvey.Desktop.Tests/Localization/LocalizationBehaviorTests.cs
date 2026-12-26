@@ -1,7 +1,9 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.Tests.Localization;
@@ -153,6 +155,99 @@ public sealed class LocalizationBehaviorTests : IDisposable
         Assert.Equal("Schließen", ToolTip.GetTip(button));
         Assert.NotNull(BindingOperations.GetBindingExpressionBase(button, ToolTip.TipProperty));
     }
+
+    [AvaloniaFact]
+    public void NameControlsKeepGameNamesButTranslateLabelsAndPlaceholders()
+    {
+        LocalizationCatalog.Initialize("de");
+        Assert.NotEqual("Gold", LocalizationCatalog.FindExactTranslation("Silver"));
+        var name = new TextBlock { Tag = "Silver" };
+        name.Bind(TextBlock.TextProperty, new Binding(nameof(Control.Tag)) { Source = name });
+        ToolTip.SetTip(name, "Open category overlay settings");
+        LocalizationBehavior.SetIsName(name, true);
+        var heading = new TextBlock { Text = "Silver" };
+        var window = new Window { Content = new StackPanel { Children = { name, heading } } };
+        try
+        {
+            window.Show();
+            Assert.Equal("Silver", name.Text);
+            Assert.Equal("Silber", heading.Text);
+            Assert.Equal("Öffnen Sie die Kategorie-Overlay-Einstellungen", ToolTip.GetTip(name));
+
+            name.Tag = "Unknown system";
+            Assert.Equal(LocalizationCatalog.Translate("Unknown system"), name.Text);
+            Assert.NotEqual("Unknown system", name.Text);
+
+            name.Tag = "Apply";
+            Assert.Equal("Apply", name.Text);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void PartsOfANameControlKeepTheNameTheyRepeat()
+    {
+        LocalizationCatalog.Initialize("de");
+        var button = new Button { Tag = "Silver" };
+        button.Bind(ContentControl.ContentProperty, new Binding(nameof(Control.Tag)) { Source = button });
+        button.Bind(ToolTip.TipProperty, new Binding(nameof(Control.Tag)) { Source = button });
+        LocalizationBehavior.SetIsName(button, true);
+        var list = new ListBox { ItemsSource = new[] { "Silver", "No notes" } };
+        LocalizationBehavior.SetIsName(list, true);
+        var entry = new AutoCompleteBox { PlaceholderText = "Select or type a system" };
+        LocalizationBehavior.SetIsName(entry, true);
+        var window = new Window { Content = new StackPanel { Children = { button, list, entry } } };
+        try
+        {
+            window.Show();
+            Assert.Equal(["Silver"], VisibleText(button));
+            Assert.Equal(["Silver", LocalizationCatalog.Translate("No notes")], VisibleText(list));
+            Assert.NotEqual("No notes", LocalizationCatalog.Translate("No notes"));
+            TextBox input = Assert.Single(entry.GetVisualDescendants().OfType<TextBox>());
+            Assert.Equal(LocalizationCatalog.Translate("Select or type a system"), input.PlaceholderText);
+            Assert.NotEqual("Select or type a system", input.PlaceholderText);
+
+            ToolTip.SetIsOpen(button, true);
+            Assert.Equal("Silver", ToolTip.GetTip(button));
+            AvaloniaProperty openTip = AvaloniaPropertyRegistry
+                .Instance.GetRegisteredAttached(typeof(Button))
+                .Single(property => property.OwnerType == typeof(ToolTip) && property.Name == "ToolTip");
+            Assert.Equal(["Silver"], VisibleText(Assert.IsType<ToolTip>(button.GetValue(openTip))));
+        }
+        finally
+        {
+            ToolTip.SetIsOpen(button, false);
+            window.Close();
+        }
+    }
+
+    [Theory]
+    [InlineData(null, "")]
+    [InlineData("", "")]
+    [InlineData("Commander", "Kommandant")]
+    [InlineData("Settings", "Settings")]
+    [InlineData("No Mans Land", "No Mans Land")]
+    [InlineData("Location not reported", null)]
+    [InlineData("WAITING FOR SYSTEM", null)]
+    public void NamePlaceholdersAreTheOnlyNamesTranslated(string? source, string? expected)
+    {
+        LocalizationCatalog.Initialize("de");
+        string actual = LocalizationCatalog.TranslateNamePlaceholder(source);
+        if (expected is null)
+        {
+            Assert.NotEqual(source, actual);
+            Assert.Equal(LocalizationCatalog.Translate(source), actual);
+            return;
+        }
+
+        Assert.Equal(expected, actual);
+    }
+
+    private static string[] VisibleText(Control control) =>
+        control.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text ?? string.Empty).ToArray();
 
     [AvaloniaFact]
     public void EnabledBehaviorPreservesKdeOverlayWindowTitle()

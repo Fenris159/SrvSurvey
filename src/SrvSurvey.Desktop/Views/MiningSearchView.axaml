@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:mining="using:SrvSurvey.Core.Mining" xmlns:search="using:SrvSurvey.Core.Search" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" xmlns:converters="using:Avalonia.Data.Converters" Grid.IsSharedSizeScope="True" x:Class="SrvSurvey.Desktop.Views.MiningSearchView" x:DataType="vm:MiningSearchViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:mining="using:SrvSurvey.Core.Mining" xmlns:search="using:SrvSurvey.Core.Search" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" xmlns:converters="using:Avalonia.Data.Converters" Grid.IsSharedSizeScope="True" x:Class="SrvSurvey.Desktop.Views.MiningSearchView" x:DataType="vm:MiningSearchViewModel">
   <UserControl.Styles>
     <Style Selector="ListBoxItem">
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -69,8 +69,8 @@
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="mining:MiningRing">
                 <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults0" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults1" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults2" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults3" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults4" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults5" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults6" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults7" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults8" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults9" /></Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}"/>
-                  <TextBlock Grid.Column="1" Text="{Binding Body}" ToolTip.Tip="{Binding Body}"/>
+                  <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/>
+                  <TextBlock Grid.Column="1" Text="{Binding Body}" ToolTip.Tip="{Binding Body}" localization:LocalizationBehavior.IsName="True"/>
                   <TextBlock Grid.Column="2" Text="{Binding Minerals}" ToolTip.Tip="{Binding Minerals}"/>
                   <TextBlock Grid.Column="3" Text="{Binding RingType}"/>
                   <TextBlock Grid.Column="4" Text="{Binding Reserve}"/>
@@ -163,7 +163,7 @@
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="search:MiningMarketResult">
                 <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults0" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults1" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults2" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults3" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults4" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults5" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults6" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults7" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults8" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults9" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults10" /></Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}"/><TextBlock Grid.Column="1" Text="{Binding Station}" ToolTip.Tip="{Binding Station}"/>
+                  <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/><TextBlock Grid.Column="1" Text="{Binding Station}" ToolTip.Tip="{Binding Station}" localization:LocalizationBehavior.IsName="True"/>
                   <TextBlock Grid.Column="2" Text="{Binding Commodity}" ToolTip.Tip="{Binding Commodity}"/><TextBlock Grid.Column="3" Text="{Binding Type}"/><TextBlock Grid.Column="4" Text="{Binding PadDescription}"/>
                   <TextBlock Grid.Column="5" Text="{Binding Distance, StringFormat='{}{0:N1} ly'}"/><TextBlock Grid.Column="6" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
                   <TextBlock Grid.Column="7" Text="{Binding Price, StringFormat='{}{0:N0} CR/t'}"/><TextBlock Grid.Column="8" Text="{Binding Demand, StringFormat='{}{0:N0} t'}"/>
@@ -211,7 +211,7 @@
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="search:MiningMarketResult">
                 <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults0" /><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults1" /><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults2" /><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults3" /><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults4" /><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults5" /></Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}"/><TextBlock Grid.Column="1" Text="{Binding Station}" ToolTip.Tip="{Binding Station}"/>
+                  <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/><TextBlock Grid.Column="1" Text="{Binding Station}" ToolTip.Tip="{Binding Station}" localization:LocalizationBehavior.IsName="True"/>
                   <TextBlock Grid.Column="2" Text="{Binding Type}"/><TextBlock Grid.Column="3" Text="{Binding PadDescription}"/>
                   <TextBlock Grid.Column="4" Text="{Binding Distance, StringFormat='{}{0:N1} ly'}"/><TextBlock Grid.Column="5" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
                 </Grid>
@@ -263,7 +263,7 @@
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:PlatinumSpotRowViewModel">
                     <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults0"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults1"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults2"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults3"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults4"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults5"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults6"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults7"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults8"/></Grid.ColumnDefinitions>
-                      <TextBlock Text="{Binding System}"/><TextBlock Grid.Column="1" Text="{Binding Body}"/><TextBlock Grid.Column="2" Text="{Binding Features}"/><TextBlock Grid.Column="3" Text="{Binding ResourceExtractionSites}"/><TextBlock Grid.Column="4" Text="{Binding Overlaps}"/><TextBlock Grid.Column="5" Text="{Binding Reserve}"/><TextBlock Grid.Column="6" Text="{Binding Power}"/><TextBlock Grid.Column="7" Text="{Binding DistanceLy, StringFormat='{}{0:N1} ly'}"/><TextBlock Grid.Column="8" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
+                      <TextBlock Text="{Binding System}" localization:LocalizationBehavior.IsName="True"/><TextBlock Grid.Column="1" Text="{Binding Body}" localization:LocalizationBehavior.IsName="True"/><TextBlock Grid.Column="2" Text="{Binding Features}"/><TextBlock Grid.Column="3" Text="{Binding ResourceExtractionSites}"/><TextBlock Grid.Column="4" Text="{Binding Overlaps}"/><TextBlock Grid.Column="5" Text="{Binding Reserve}"/><TextBlock Grid.Column="6" Text="{Binding Power}"/><TextBlock Grid.Column="7" Text="{Binding DistanceLy, StringFormat='{}{0:N1} ly'}"/><TextBlock Grid.Column="8" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
                     </Grid>
                   </DataTemplate>
                 </ListBox.ItemTemplate>

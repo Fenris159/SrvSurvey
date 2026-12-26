@@ -425,10 +425,18 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
     public int CargoRemaining => Math.Max(0, capacity - CargoUsed);
     public double CargoFillPercentage => capacity > 0 ? Math.Clamp(CargoUsed * 100d / capacity, 0, 100) : 0;
     public IReadOnlyList<MiningMaterialSummary> Materials =>
-        materialsSorter.Apply(Current?.Summarize(Settings.Thresholds) ?? []);
+        materialsSorter.Apply(
+            Current?.Summarize(Settings.Thresholds) ?? [],
+            nameof(MiningMaterialSummary.Name),
+            item => MiningItemNameConverter.FormatMaterialName(item.Name, CultureInfo.CurrentCulture)
+        );
     private IReadOnlyList<MiningCollectionEntry>? cachedEngineeringMaterials;
     public IReadOnlyList<MiningCollectionEntry> EngineeringMaterials =>
-        engineeringSorter.Apply(cachedEngineeringMaterials ??= ReadEngineeringMaterials());
+        engineeringSorter.Apply(
+            cachedEngineeringMaterials ??= ReadEngineeringMaterials(),
+            nameof(MiningCollectionEntry.Name),
+            item => MiningItemNameConverter.FormatMaterialName(item.Name, CultureInfo.CurrentCulture)
+        );
 
     private MiningCollectionEntry[] ReadEngineeringMaterials() =>
         Current?.Collections.Where(c => c.Engineering).ToArray() ?? [];

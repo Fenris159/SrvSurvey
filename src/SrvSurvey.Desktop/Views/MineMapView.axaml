@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
              xmlns:views="using:SrvSurvey.Desktop.Views"
@@ -44,7 +45,7 @@
               <Border Background="{DynamicResource RavenAccentBrush}" CornerRadius="4" />
               <StackPanel Grid.Column="1" Spacing="5">
                 <TextBlock Classes="eyebrow" Text="LIVE MAP" />
-                <TextBlock Classes="card-title" Text="{Binding LiveMapTitle}" />
+                <TextBlock Classes="card-title" Text="{Binding LiveMapTitle}" localization:LocalizationBehavior.IsName="True" />
                 <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding LiveMapDescription}" />
                 <TextBlock Classes="monospace" FontSize="11" Text="{Binding LiveMapLocation}" />
                 <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
@@ -126,8 +127,8 @@
                                 FontSize="16" Content="{Binding ExpandGlyph}"
                                 Command="{Binding ToggleExpandedCommand}" IsEnabled="{Binding HasDeposits}"
                                 ToolTip.Tip="Show mapped deposits" />
-                        <TextBlock Grid.Column="1" Text="{Binding SystemName}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="2" Text="{Binding DisplayBodyName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding BodyName}" />
+                        <TextBlock Grid.Column="1" Text="{Binding SystemName}" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True" />
+                        <TextBlock Grid.Column="2" Text="{Binding DisplayBodyName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding BodyName}" localization:LocalizationBehavior.IsName="True" />
                         <TextBlock Grid.Column="3" Text="{Binding SignalNumber}" />
                         <TextBlock Grid.Column="4" Text="{Binding BodyType}" TextTrimming="CharacterEllipsis" />
                         <TextBlock Grid.Column="5" Text="{Binding DistanceText}" />
@@ -244,8 +245,8 @@
             <Border Classes="card raised">
               <StackPanel Spacing="8">
                 <TextBlock Classes="card-title" Text="Selected map" />
-                <TextBlock FontWeight="SemiBold" Text="{Binding SelectedMapSystem}" TextWrapping="Wrap" />
-                <TextBlock Classes="muted" Text="{Binding SelectedMapBody}" TextWrapping="Wrap" />
+                <TextBlock FontWeight="SemiBold" Text="{Binding SelectedMapSystem}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
+                <TextBlock Classes="muted" Text="{Binding SelectedMapBody}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                   <StackPanel Spacing="2">
                     <TextBlock Classes="eyebrow" Text="SIGNAL #" />

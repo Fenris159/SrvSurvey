@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:DataType="vm:SurfaceSurveyOverlayViewModel"
              mc:Ignorable="d"
              Width="{Binding WindowWidth}"
@@ -23,7 +24,8 @@
           <TextBlock FontSize="17" Classes="type-title" Foreground="{DynamicResource RavenAccentBrush}"
                      FontWeight="SemiBold"
                      Text="{Binding SurfaceSurvey.BodyName}"
-                     TextTrimming="CharacterEllipsis" />
+                     TextTrimming="CharacterEllipsis"
+                     localization:LocalizationBehavior.IsName="True" />
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="7">
             <TextBlock FontSize="9" Classes="monospace type-detail"
                        Text="{Binding SurfaceSurvey.HeadingText}" />

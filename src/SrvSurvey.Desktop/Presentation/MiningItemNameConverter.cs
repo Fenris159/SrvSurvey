@@ -44,6 +44,10 @@ public sealed class MiningItemNameConverter : IValueConverter
         return DisplayName(string.IsNullOrWhiteSpace(cargo.LocalizedName) ? cargo.Name : cargo.LocalizedName, culture);
     }
 
+    /// <summary>Gives a mineral the label shown in its table row, so sorting follows what the user reads.</summary>
+    public static string FormatMaterialName(string name, CultureInfo culture) =>
+        LocalizationCatalog.Translate(DisplayName(name, culture));
+
     private static string DisplayName(string name, CultureInfo culture)
     {
         string display = MiningCommodityName.Canonical(name.Trim());

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -418,5 +419,6 @@ public sealed record SettingsSearchEntry(
     string Keywords
 )
 {
-    public string SearchText => $"{Title} {Keywords}";
+    /// <summary>Keeps the English words and adds the title as shown, so either can be typed.</summary>
+    public string SearchText => $"{Title} {LocalizationCatalog.Translate(Title)} {Keywords}";
 }

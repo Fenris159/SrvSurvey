@@ -457,8 +457,8 @@
                         <DataTemplate x:DataType="mining:MiningSession">
                           <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="20"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="History0"/><ColumnDefinition Width="Auto" SharedSizeGroup="History1"/><ColumnDefinition Width="Auto" SharedSizeGroup="History2"/><ColumnDefinition Width="Auto" SharedSizeGroup="History3"/><ColumnDefinition Width="Auto" SharedSizeGroup="History4"/></Grid.ColumnDefinitions>
                             <TextBlock Text="{Binding Started}"/>
-                            <TextBlock Grid.Column="1" Text="{Binding System}" ToolTip.Tip="{Binding System}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Ring}" ToolTip.Tip="{Binding Ring}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/>
+                            <TextBlock Grid.Column="2" Text="{Binding Ring}" ToolTip.Tip="{Binding Ring}" localization:LocalizationBehavior.IsName="True"/>
                             <StackPanel Grid.Column="3" Spacing="2" HorizontalAlignment="Stretch">
                               <TextBlock Text="{Binding RefinedTons}" TextAlignment="Right"/>
                               <TextBlock Text="{Binding CarryoverTons, StringFormat={}{0:0.##} t refinery carryover}" IsVisible="{Binding HasCarryover}" Classes="muted" TextAlignment="Right"/>
@@ -477,7 +477,7 @@
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="mining:MiningSession">
                           <Grid ColumnDefinitions="2*,3*,Auto" ColumnSpacing="12" Margin="0,8">
-                            <TextBlock Text="{Binding System}"/>
+                            <TextBlock Text="{Binding System}" localization:LocalizationBehavior.IsName="True"/>
                             <ProgressBar Grid.Column="1" Maximum="{Binding $parent[UserControl].DataContext.MiningWorkspace.MaximumHistoryRate}" Value="{Binding TonsPerHour}"/>
                             <TextBlock Grid.Column="2" Text="{Binding TonsPerHour, StringFormat={}{0:0.0} t/h}"/>
                           </Grid>
@@ -493,11 +493,11 @@
                 <TextBlock Text="Selected session" Classes="card-title" TextWrapping="Wrap"/>
                 <TextBlock Text="Choose a session above to edit notes, attach screenshots or export its report." Classes="muted" TextWrapping="Wrap" IsVisible="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNull}}"/>
                 <StackPanel Spacing="6" IsVisible="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
-                  <TextBlock Text="{Binding SelectedSessionSystem}" Classes="card-title" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding SelectedSessionSystem}" Classes="card-title" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True"/>
                   <WrapPanel>
-                    <TextBlock Text="{Binding SelectedSessionRing}" Classes="muted" TextWrapping="Wrap" Margin="0,0,16,0"/>
+                    <TextBlock Text="{Binding SelectedSessionRing}" Classes="muted" TextWrapping="Wrap" Margin="0,0,16,0" localization:LocalizationBehavior.IsName="True"/>
                     <TextBlock Text="{Binding SelectedSessionStarted}" Classes="muted" Margin="0,0,16,0"/>
-                    <TextBlock Text="{Binding SelectedSessionShip}" Classes="muted"/>
+                    <TextBlock Text="{Binding SelectedSessionShip}" Classes="muted" localization:LocalizationBehavior.IsName="True"/>
                   </WrapPanel>
                 </StackPanel>
                 <controls:ResponsiveColumnsPanel IsVisible="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNotNull}}" x:Name="ReportDetailColumns" MinimumColumnWidth="380" MaximumColumns="2" Spacing="24">
@@ -592,7 +592,7 @@
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="mining:MiningRing">
                     <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings0" /><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings1" /><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings2" /><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings3" /><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings4" /><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings5" /></Grid.ColumnDefinitions>
-                      <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}"/><TextBlock Grid.Column="1" Text="{Binding Body}" ToolTip.Tip="{Binding Body}"/>
+                      <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/><TextBlock Grid.Column="1" Text="{Binding Body}" ToolTip.Tip="{Binding Body}" localization:LocalizationBehavior.IsName="True"/>
                       <TextBlock Grid.Column="2" Text="{Binding RingType}"/><TextBlock Grid.Column="3" Text="{Binding Reserve}"/>
                       <TextBlock Grid.Column="4" Text="{Binding Minerals}" ToolTip.Tip="{Binding Minerals}"/><TextBlock Grid.Column="5" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
                     </Grid>
@@ -828,7 +828,7 @@
                           <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:MiningAnnouncementPresetRowViewModel">
                               <Grid ColumnDefinitions="160,*" ColumnSpacing="12" Margin="8,5">
-                                <TextBlock Classes="type-value" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Classes="type-value" Text="{Binding Name}" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True"/>
                                 <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Summary}" TextTrimming="CharacterEllipsis"/>
                               </Grid>
                             </DataTemplate>

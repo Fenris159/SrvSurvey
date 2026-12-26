@@ -6,6 +6,7 @@
              xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
              xmlns:replay="using:SrvSurvey.Core.Diagnostics.Replay"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:Class="SrvSurvey.Desktop.Views.DiagnosticsView"
              Classes="diagnostics-workspace"
              x:DataType="vm:MainWindowViewModel"
@@ -131,7 +132,7 @@
                       </Grid>
                       <TextBlock Classes="monospace muted" FontSize="12" Text="{Binding Timestamp}" />
                       <TextBlock Classes="muted" FontSize="12" TextWrapping="NoWrap"
-                                 TextTrimming="CharacterEllipsis" Text="{Binding SystemName}" />
+                                 TextTrimming="CharacterEllipsis" Text="{Binding SystemName}" localization:LocalizationBehavior.IsName="True" />
                     </StackPanel>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
@@ -144,9 +145,9 @@
                 <TextBlock Classes="muted" Text="File" />
                 <TextBlock Grid.Column="1" Classes="monospace" FontSize="12" Text="{Binding JournalHistory.SelectedEventFileName}" />
                 <TextBlock Grid.Row="1" Classes="muted" Text="Commander" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding JournalHistory.SelectedEventCommanderName}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding JournalHistory.SelectedEventCommanderName}" localization:LocalizationBehavior.IsName="True" />
                 <TextBlock Grid.Row="2" Classes="muted" Text="System" />
-                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding JournalHistory.SelectedEventSystemName}" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding JournalHistory.SelectedEventSystemName}" localization:LocalizationBehavior.IsName="True" />
                 <TextBlock Grid.Row="3" Classes="muted" Text="Timestamp" />
                 <TextBlock Grid.Row="3" Grid.Column="1" Classes="monospace" FontSize="12" Text="{Binding JournalHistory.SelectedEventTimestamp}" />
               </Grid>
@@ -536,7 +537,7 @@
                        Margin="0,0,0,6"
                        Text="Latest parsed state" />
             <TextBlock Grid.Row="1" Classes="muted" Text="Commander" />
-            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CommanderName}" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CommanderName}" localization:LocalizationBehavior.IsName="True" />
             <TextBlock Grid.Row="2" Classes="muted" Text="Frontier ID" />
             <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding FrontierId}" />
             <TextBlock Grid.Row="3" Classes="muted" Text="Game" />
@@ -546,7 +547,7 @@
             <TextBlock Grid.Row="5" Classes="muted" Text="System" />
             <TextBlock Grid.Row="5" Grid.Column="1" TextWrapping="Wrap" Text="{Binding SystemDescription}" />
             <TextBlock Grid.Row="6" Classes="muted" Text="Body" />
-            <TextBlock Grid.Row="6" Grid.Column="1" TextWrapping="Wrap" Text="{Binding BodyName}" />
+            <TextBlock Grid.Row="6" Grid.Column="1" TextWrapping="Wrap" Text="{Binding BodyName}" localization:LocalizationBehavior.IsName="True" />
             <TextBlock Grid.Row="7" Classes="muted" Text="Session" />
             <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding SessionState}" />
           </Grid>

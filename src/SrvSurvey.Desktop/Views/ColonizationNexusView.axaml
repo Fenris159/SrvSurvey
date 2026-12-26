@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              xmlns:core="using:SrvSurvey.Core.Colonization"
              xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
@@ -83,8 +84,8 @@
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="core:ColonizationNexusSummary">
                   <StackPanel Spacing="2">
-                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Classes="muted" FontSize="11" Text="{Binding Owner}" />
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True" />
+                    <TextBlock Classes="muted" FontSize="11" Text="{Binding Owner}" localization:LocalizationBehavior.IsName="True" />
                   </StackPanel>
                 </DataTemplate>
               </ComboBox.ItemTemplate>
@@ -144,8 +145,8 @@
                               <Button Classes="nexus-icon nexus-copy" behaviors:ClipboardCopyBehavior.Text="{Binding SystemName}" AutomationProperties.Name="Copy system name">
                                 <PathIcon Width="15" Height="17" Data="{StaticResource NexusCopyIcon}" />
                               </Button>
-                              <HyperlinkButton Grid.Column="1" Classes="nexus-link nexus-system-link" Tag="{Binding SystemUri}" Click="OpenRavenLink_Click" ToolTip.Tip="{Binding SystemName}">
-                                <TextBlock Foreground="{DynamicResource RavenAccentBrush}" FontWeight="SemiBold" Text="{Binding SystemName}" TextTrimming="CharacterEllipsis" />
+                              <HyperlinkButton Grid.Column="1" Classes="nexus-link nexus-system-link" Tag="{Binding SystemUri}" Click="OpenRavenLink_Click" ToolTip.Tip="{Binding SystemName}" localization:LocalizationBehavior.IsName="True">
+                                <TextBlock Foreground="{DynamicResource RavenAccentBrush}" FontWeight="SemiBold" Text="{Binding SystemName}" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True" />
                               </HyperlinkButton>
                               <TextBlock Grid.Column="2" Classes="eyebrow" Text="{Binding Kind}" VerticalAlignment="Center" Margin="6,0" />
                               <!-- Bind actions directly to the nullable root context so teardown never traverses a null model. -->
@@ -187,7 +188,7 @@
               <Border x:Name="NexusHubDetails" Classes="card">
                 <StackPanel Spacing="14">
                   <TextBlock Classes="card-title" Text="Hub Details" />
-                  <TextBlock Classes="nexus-stat" Text="{Binding Nexus.Notes}" IsVisible="{Binding HasNotes}" />
+                  <TextBlock Classes="nexus-stat" Text="{Binding Nexus.Notes}" IsVisible="{Binding HasNotes}" localization:LocalizationBehavior.IsName="True" />
                   <TextBlock Classes="muted nexus-stat" IsVisible="{Binding !HasSelectedSystem}" Text="Add a system to view its hub details." />
                   <ContentControl x:Name="NexusSelectedHub" Content="{Binding SelectedSystem}" HorizontalContentAlignment="Stretch">
                     <ContentControl.ContentTemplate>
@@ -206,14 +207,14 @@
                                       </Button>
                                       <WrapPanel Grid.Column="1">
                                         <Button Classes="nexus-build nexus-project-name" Command="{Binding OpenCommand}" ToolTip.Tip="Open build project report">
-                                          <TextBlock Text="{Binding Project.BuildName}" Foreground="{DynamicResource RavenAccentBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                          <TextBlock Text="{Binding Project.BuildName}" Foreground="{DynamicResource RavenAccentBrush}" FontWeight="SemiBold" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
                                         </Button>
                                         <TextBlock Classes="muted nexus-stat" FontSize="12" Text="{Binding Type}" VerticalAlignment="Center" Margin="8,0,0,0" />
                                       </WrapPanel>
                                     </Grid>
                                     <ProgressBar Value="{Binding DeliveredPercent}" Foreground="{DynamicResource RavenAccentBrush}" Margin="8,0,0,0" />
                                     <TextBlock Classes="nexus-stat" Text="{Binding ProgressLabel}" FontSize="12" Margin="8,0,0,0" />
-                                    <TextBlock Classes="muted nexus-stat" Text="{Binding Commanders}" FontSize="12" Margin="8,0,0,0" />
+                                    <TextBlock Classes="muted nexus-stat" Text="{Binding Commanders}" FontSize="12" Margin="8,0,0,0" localization:LocalizationBehavior.IsName="True" />
                                   </StackPanel>
                                 </Border>
                               </DataTemplate>
@@ -248,7 +249,7 @@
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="x:String">
-                        <Border Background="{DynamicResource RavenSecondaryFillBrush}" CornerRadius="4" Padding="10,6" Margin="0,0,8,6"><TextBlock Text="{Binding}" /></Border>
+                        <Border Background="{DynamicResource RavenSecondaryFillBrush}" CornerRadius="4" Padding="10,6" Margin="0,0,8,6"><TextBlock Text="{Binding}" localization:LocalizationBehavior.IsName="True" /></Border>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
@@ -259,14 +260,14 @@
                       <DataTemplate x:DataType="vm:ColonizationNexusCarrierRow">
                         <Border BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="0,0,0,1" Padding="0,8" Margin="0,0,0,6">
                           <StackPanel Spacing="4">
-                            <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding Name}" TextWrapping="Wrap" />
+                            <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding Name}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
                             <WrapPanel>
-                              <TextBlock Text="{Binding Owner}" Margin="0,0,20,4" VerticalAlignment="Center" />
+                              <TextBlock Text="{Binding Owner}" Margin="0,0,20,4" VerticalAlignment="Center" localization:LocalizationBehavior.IsName="True" />
                               <StackPanel Orientation="Horizontal" IsVisible="{Binding HasLocation}" Spacing="4">
                                 <Button Classes="nexus-icon nexus-copy" behaviors:ClipboardCopyBehavior.Text="{Binding Location}" AutomationProperties.Name="Copy system name"><PathIcon Width="15" Height="17" Data="{StaticResource NexusCopyIcon}" /></Button>
-                                <HyperlinkButton Classes="nexus-link nexus-system-link" Tag="{Binding SystemUri}" Click="OpenRavenLink_Click" ToolTip.Tip="Open system on Raven Colonial"><TextBlock Text="{Binding Location}" /></HyperlinkButton>
+                                <HyperlinkButton Classes="nexus-link nexus-system-link" Tag="{Binding SystemUri}" Click="OpenRavenLink_Click" ToolTip.Tip="Open system on Raven Colonial"><TextBlock Text="{Binding Location}" localization:LocalizationBehavior.IsName="True" /></HyperlinkButton>
                               </StackPanel>
-                              <TextBlock Text="{Binding Location}" IsVisible="{Binding !HasLocation}" />
+                              <TextBlock Text="{Binding Location}" IsVisible="{Binding !HasLocation}" localization:LocalizationBehavior.IsName="True" />
                             </WrapPanel>
                             <StackPanel Spacing="4">
                               <TextBlock Classes="nexus-stat" Text="Assigned to:" />
@@ -277,7 +278,7 @@
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,2">
                                       <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
                                         <Button Classes="nexus-icon nexus-copy" behaviors:ClipboardCopyBehavior.Text="{Binding Name}" AutomationProperties.Name="Copy system name"><PathIcon Width="15" Height="17" Data="{StaticResource NexusCopyIcon}" /></Button>
-                                        <HyperlinkButton Classes="nexus-link nexus-system-link" Tag="{Binding SystemUri}" Click="OpenRavenLink_Click" ToolTip.Tip="Open system on Raven Colonial"><TextBlock Text="{Binding Name}" MaxWidth="320" TextTrimming="CharacterEllipsis" /></HyperlinkButton>
+                                        <HyperlinkButton Classes="nexus-link nexus-system-link" Tag="{Binding SystemUri}" Click="OpenRavenLink_Click" ToolTip.Tip="Open system on Raven Colonial"><TextBlock Text="{Binding Name}" MaxWidth="320" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True" /></HyperlinkButton>
                                       </StackPanel>
                                       <ItemsControl Grid.Column="1" ItemsSource="{Binding Builds}">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -285,7 +286,7 @@
                                           <DataTemplate x:DataType="vm:ColonizationNexusBuildRow">
                                             <Button Classes="nexus-assigned-build" Command="{Binding OpenCommand}" ToolTip.Tip="Open build project report" Padding="8,3" Margin="0,0,8,4" CornerRadius="4"
                                                     Foreground="{DynamicResource RavenAccentBrush}" Background="{DynamicResource RavenSecondaryFillBrush}" BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="1">
-                                              <TextBlock Text="{Binding Project.BuildName}" MaxWidth="320" TextTrimming="CharacterEllipsis" />
+                                              <TextBlock Text="{Binding Project.BuildName}" MaxWidth="320" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True" />
                                             </Button>
                                           </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -309,7 +310,7 @@
                   <TextBlock Classes="card-title" Text="Cargo needs" />
                   <ComboBox x:Name="NexusScopePicker" ItemsSource="{Binding Scopes}" SelectedItem="{Binding SelectedScope, Mode=TwoWay}"
                             MaxDropDownHeight="260" HorizontalAlignment="Stretch" AutomationProperties.Name="Nexus system scope">
-                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:ColonizationNexusScope"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:ColonizationNexusScope"><TextBlock Text="{Binding Name}" localization:LocalizationBehavior.IsName="True" /></DataTemplate></ComboBox.ItemTemplate>
                   </ComboBox>
                   <TextBlock Classes="muted nexus-stat" Text="Ready cargo uses all Nexus carriers. Each system is estimated independently; All systems counts shared stock once." />
                   <ContentControl Content="{Binding SelectedScope}" HorizontalContentAlignment="Stretch">

@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="SrvSurvey.Desktop.Views.FrontierMarketTabView" x:DataType="vm:CommanderProfileViewModel" Classes="commander-subpage" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:core="using:SrvSurvey.Core.Frontier">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:localization="using:SrvSurvey.Desktop.Localization" x:Class="SrvSurvey.Desktop.Views.FrontierMarketTabView" x:DataType="vm:CommanderProfileViewModel" Classes="commander-subpage" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:core="using:SrvSurvey.Core.Frontier">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled" x:Name="FrontierPageScroller">
     <StackPanel Margin="0,14,8,18" Spacing="22">
       <Border Classes="card" IsVisible="{Binding HasMarketError}">
@@ -10,7 +10,7 @@
       <Border Classes="card console-page-header">
         <StackPanel Spacing="4">
           <TextBlock Classes="console-label" Text="Last docked market" />
-          <TextBlock Text="{Binding MarketTitle}" Classes="console-page-title" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding MarketTitle}" Classes="console-page-title" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
           <TextBlock Classes="muted" Text="{Binding MarketSubtitle}" />
         </StackPanel>
       </Border>

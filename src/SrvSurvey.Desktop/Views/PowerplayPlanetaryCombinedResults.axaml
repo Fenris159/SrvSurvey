@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" x:Class="SrvSurvey.Desktop.Views.PowerplayPlanetaryCombinedResults" x:DataType="vm:SurfaceMiningSearchViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" x:Class="SrvSurvey.Desktop.Views.PowerplayPlanetaryCombinedResults" x:DataType="vm:SurfaceMiningSearchViewModel">
   <StackPanel MinWidth="1280" Grid.IsSharedSizeScope="True">
     <Grid IsVisible="{Binding HasRows}">
       <Grid.ColumnDefinitions>
@@ -29,7 +29,7 @@
               <ColumnDefinition Width="Auto" SharedSizeGroup="PlanetaryPowerplayState"/>
               <ColumnDefinition Width="Auto" SharedSizeGroup="PlanetaryPowerplayPower"/>
             </Grid.ColumnDefinitions>
-            <Border Classes="acquire-cell"><Button Classes="link" HorizontalAlignment="Left" VerticalAlignment="Top" behaviors:ClipboardCopyBehavior.Text="{Binding Target}"><TextBlock Text="{Binding Target}" TextWrapping="Wrap"/></Button></Border>
+            <Border Classes="acquire-cell"><Button Classes="link" HorizontalAlignment="Left" VerticalAlignment="Top" behaviors:ClipboardCopyBehavior.Text="{Binding Target}"><TextBlock Text="{Binding Target}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True"/></Button></Border>
             <Border Grid.Column="1" Classes="acquire-cell"><TextBlock Text="{Binding Distance}" Foreground="{DynamicResource RavenAccentBrush}" VerticalAlignment="Top"/></Border>
             <Border Grid.Column="2" Classes="acquire-cell" Padding="0"><views:MiningStationList Stations="{Binding VisibleStations}" ToggleCommand="{Binding ToggleStationsCommand}" ToggleLabel="{Binding StationToggleLabel}"/></Border>
             <Border Grid.Column="3" Classes="acquire-cell">

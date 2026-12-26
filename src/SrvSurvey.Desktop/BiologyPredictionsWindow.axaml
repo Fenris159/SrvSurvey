@@ -6,6 +6,7 @@
         xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
         xmlns:controls="using:SrvSurvey.Desktop.Controls"
         xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+        xmlns:localization="using:SrvSurvey.Desktop.Localization"
         x:Class="SrvSurvey.Desktop.BiologyPredictionsWindow"
         x:DataType="vm:BiologyPredictionsViewModel"
         mc:Ignorable="d"
@@ -31,7 +32,8 @@
             <TextBlock Classes="page-title"
                        FontSize="24"
                        Text="{Binding SystemName}"
-                       TextTrimming="CharacterEllipsis" />
+                       TextTrimming="CharacterEllipsis"
+                       localization:LocalizationBehavior.IsName="True" />
           </Button>
           <Button Classes="link"
                   HorizontalAlignment="Left"
@@ -176,7 +178,8 @@
                           <TextBlock Foreground="{DynamicResource RavenAccentBrush}"
                                      FontSize="16"
                                      FontWeight="SemiBold"
-                                     Text="{Binding Name}" />
+                                     Text="{Binding Name}"
+                                     localization:LocalizationBehavior.IsName="True" />
                           <Border Classes="badge" IsVisible="{Binding IsCurrent}">
                             <TextBlock Foreground="{DynamicResource RavenAccentBrush}"
                                        FontSize="8"

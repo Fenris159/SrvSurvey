@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" x:Class="SrvSurvey.Desktop.Views.PowerplayAcquireSharedCluster" x:DataType="vm:PowerplayAcquireClusterViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" x:Class="SrvSurvey.Desktop.Views.PowerplayAcquireSharedCluster" x:DataType="vm:PowerplayAcquireClusterViewModel">
   <Grid x:Name="ClusterGrid" ColumnDefinitions="Auto,40,Auto" MinWidth="1280" Margin="0,0,0,12">
     <StackPanel Grid.Column="0">
       <TextBlock Text="Sell Systems • Progress • State" Foreground="{DynamicResource RavenAccentBrush}" Margin="2,0,0,6"/>
@@ -12,7 +12,7 @@
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="{Binding SelectionGlyph}" Foreground="{DynamicResource RavenAccentBrush}" VerticalAlignment="Center"/>
                     <Button Classes="link" Padding="0" HorizontalAlignment="Left" behaviors:ClipboardCopyBehavior.Text="{Binding Row.Target}">
-                      <TextBlock Text="{Binding Title}" TextWrapping="NoWrap"/>
+                      <TextBlock Text="{Binding Title}" TextWrapping="NoWrap" localization:LocalizationBehavior.IsName="True"/>
                     </Button>
                   </StackPanel>
                 </Border>
@@ -54,7 +54,7 @@
                 <Border Classes="acquire-cell">
                   <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Top">
                     <Button Classes="link" Width="18" Padding="0" FontSize="16" Content="{Binding Chevron}" Command="{Binding ToggleCommand}" IsVisible="{Binding HasAdditionalBodies}"/>
-                    <Button Classes="link" HorizontalAlignment="Left" behaviors:ClipboardCopyBehavior.Text="{Binding System}"><TextBlock Text="{Binding System}" TextWrapping="Wrap"/></Button>
+                    <Button Classes="link" HorizontalAlignment="Left" behaviors:ClipboardCopyBehavior.Text="{Binding System}"><TextBlock Text="{Binding System}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True"/></Button>
                   </StackPanel>
                 </Border>
                 <Border Grid.Column="1" Classes="acquire-cell">

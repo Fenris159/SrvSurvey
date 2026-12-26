@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:Class="SrvSurvey.Desktop.Views.ExplorationPoiView"
              x:DataType="vm:ExplorationPoiViewModel">
   <UserControl.Styles>
@@ -105,8 +106,8 @@
                 <DataTemplate x:DataType="vm:ExplorationPoiItemViewModel">
                   <Grid ColumnDefinitions="*,170,84,68" ColumnSpacing="12" Margin="8,6">
                     <StackPanel Spacing="2">
-                      <TextBlock x:Name="PoiNameCell" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
-                      <TextBlock Classes="muted" FontSize="11" Text="{Binding SystemName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SystemName}" />
+                      <TextBlock x:Name="PoiNameCell" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" localization:LocalizationBehavior.IsName="True" />
+                      <TextBlock Classes="muted" FontSize="11" Text="{Binding SystemName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SystemName}" localization:LocalizationBehavior.IsName="True" />
                     </StackPanel>
                     <TextBlock x:Name="PoiCategoryCell" Grid.Column="1" Classes="muted" FontSize="11" Text="{Binding Categories}"
                                TextWrapping="Wrap" VerticalAlignment="Center" ToolTip.Tip="{Binding Categories}" />
@@ -125,7 +126,7 @@
 
       <StackPanel IsVisible="{Binding HasSelection}" Spacing="6">
         <StackPanel DataContext="{Binding Selected}" x:DataType="vm:ExplorationPoiItemViewModel" Spacing="6">
-          <TextBlock Classes="card-title" Text="{Binding Name}" TextWrapping="Wrap" />
+          <TextBlock Classes="card-title" Text="{Binding Name}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
           <TextBlock Classes="muted" Text="{Binding VotesText}" />
           <TextBlock Text="{Binding Summary}" IsVisible="{Binding HasSummary}" TextWrapping="Wrap" />
         </StackPanel>

@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:DataType="vm:StationInfoOverlayViewModel"
              mc:Ignorable="d"
              MaxWidth="220"
@@ -34,7 +35,8 @@
             <TextBlock FontSize="17" Classes="type-title" Foreground="{DynamicResource RavenAccentBrush}"
                        FontWeight="SemiBold"
                        Text="{Binding StationInfo.StationName}"
-                       TextWrapping="Wrap" />
+                       TextWrapping="Wrap"
+                       localization:LocalizationBehavior.IsName="True" />
         </StackPanel>
         <TextBlock FontSize="10" Grid.Row="2"
                    Grid.ColumnSpan="2"
@@ -82,7 +84,8 @@
         <TextBlock Classes="eyebrow type-header" Text="CONTROLLING FACTION" />
         <TextBlock FontSize="10" Classes="type-body"
                    Text="{Binding StationInfo.FactionText}"
-                   TextWrapping="Wrap" />
+                   TextWrapping="Wrap"
+                   localization:LocalizationBehavior.IsName="True" />
       </StackPanel>
 
       <StackPanel Spacing="4"

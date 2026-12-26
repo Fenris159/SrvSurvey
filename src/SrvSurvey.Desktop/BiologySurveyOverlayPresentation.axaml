@@ -6,6 +6,7 @@
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              xmlns:presentation="using:SrvSurvey.Desktop.Presentation"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:DataType="vm:SystemSurveyOverlayViewModel"
              mc:Ignorable="d"
              ClipToBounds="True">
@@ -155,11 +156,13 @@
                   <Grid Grid.Column="1">
                     <TextBlock FontSize="10" Classes="type-body" Foreground="{DynamicResource RavenPrimaryBrush}"
                                IsVisible="{Binding !IsComplete}"
-                               Text="{Binding Name}" />
+                               Text="{Binding Name}"
+                               localization:LocalizationBehavior.IsName="True" />
                     <TextBlock FontSize="10" Classes="type-body" Foreground="{DynamicResource RavenPrimaryDimBrush}"
                                IsVisible="{Binding IsComplete}"
                                Text="{Binding Name}"
-                               TextDecorations="Strikethrough" />
+                               TextDecorations="Strikethrough"
+                               localization:LocalizationBehavior.IsName="True" />
                   </Grid>
                   <StackPanel Grid.Column="2"
                                Margin="1,0,0,0"

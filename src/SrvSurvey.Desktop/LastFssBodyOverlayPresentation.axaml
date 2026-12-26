@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:DataType="vm:SystemSurveyOverlayViewModel"
              mc:Ignorable="d"
              MaxWidth="240"
@@ -54,7 +55,8 @@
                    Classes="overlay-title type-title"
                    Foreground="{DynamicResource RavenAccentBrush}"
                    Text="{Binding Survey.LastFssBodyName}"
-                   TextWrapping="Wrap" />
+                   TextWrapping="Wrap"
+                   localization:LocalizationBehavior.IsName="True" />
         <TextBlock Grid.Row="2"
                    Grid.ColumnSpan="2"
                    Classes="overlay-detail type-detail"

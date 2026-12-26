@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:DataType="vm:PriorScansOverlayViewModel"
              mc:Ignorable="d"
              Width="308"
@@ -22,7 +23,8 @@
           <TextBlock FontSize="14" Classes="type-title" Foreground="{DynamicResource RavenAccentBrush}"
                      FontWeight="SemiBold"
                      Text="{Binding BodyName}"
-                     TextTrimming="CharacterEllipsis" />
+                     TextTrimming="CharacterEllipsis"
+                     localization:LocalizationBehavior.IsName="True" />
           <WrapPanel Orientation="Horizontal">
             <TextBlock FontSize="10" Classes="monospace type-detail"
                        Margin="0,0,8,0"

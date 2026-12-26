@@ -95,6 +95,7 @@
           <StackPanel Spacing="4">
             <TextBlock Classes="card-title" Text="Language" />
             <TextBlock Classes="muted"
+                       IsVisible="{Binding !Localization.IsRestartRequired}"
                        TextWrapping="Wrap"
                        Text="Restart SrvSurvey to apply your language selection." />
           </StackPanel>
@@ -104,7 +105,7 @@
                     SelectedItem="{Binding Localization.SelectedLanguage, Mode=TwoWay}">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="localization:LocalizationLanguage">
-                <TextBlock Text="{Binding DisplayName}" />
+                <TextBlock Text="{Binding DisplayName}" localization:LocalizationBehavior.IsName="True" />
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
@@ -754,7 +755,8 @@
 
             <StackPanel Grid.Column="1" Spacing="10">
               <TextBlock FontWeight="SemiBold"
-                         Text="{Binding Inara.CommanderDisplayName}" />
+                         Text="{Binding Inara.CommanderDisplayName}"
+                         localization:LocalizationBehavior.IsName="True" />
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                 <TextBox x:Name="InaraApiKeyTextBox"
                          Text="{Binding Inara.ApiKey, Mode=TwoWay}"
@@ -842,7 +844,8 @@
 
             <StackPanel Grid.Column="1" Spacing="10">
               <TextBlock FontWeight="SemiBold"
-                         Text="{Binding Edsm.ActiveCommanderDisplayName}" />
+                         Text="{Binding Edsm.ActiveCommanderDisplayName}"
+                         localization:LocalizationBehavior.IsName="True" />
               <TextBox x:Name="EdsmApiKeyTextBox"
                        Text="{Binding Edsm.ApiKey, Mode=TwoWay}"
                        PasswordChar="*"

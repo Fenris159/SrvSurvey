@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:SrvSurvey.Desktop.ViewModels" x:Class="SrvSurvey.Desktop.ExplorationPoiOverlayPresentation"
+             xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization" x:Class="SrvSurvey.Desktop.ExplorationPoiOverlayPresentation"
              x:DataType="vm:ExplorationPoiViewModel" Width="320">
   <Border Padding="8" Background="{DynamicResource RavenWindowBrush}" CornerRadius="5">
     <StackPanel Spacing="6">
@@ -11,7 +12,7 @@
           <DataTemplate x:DataType="vm:ExplorationPoiItemViewModel">
             <StackPanel Spacing="3" Margin="0,5,0,5">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <TextBlock Classes="overlay-title type-title" Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding Name}" TextWrapping="Wrap" />
+                <TextBlock Classes="overlay-title type-title" Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding Name}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
                 <TextBlock Grid.Column="1" Classes="muted type-detail" Text="{Binding RatingText}" />
               </Grid>
               <TextBlock Classes="overlay-detail type-detail" Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding Categories}" TextWrapping="Wrap" />

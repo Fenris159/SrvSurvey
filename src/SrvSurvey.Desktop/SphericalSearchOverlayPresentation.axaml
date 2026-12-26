@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:DataType="vm:SphericalSearchOverlayViewModel"
              mc:Ignorable="d"
              ClipToBounds="True">
@@ -37,13 +38,15 @@
             <TextBlock Classes="muted type-caption" Text="FROM" />
             <TextBlock Classes="type-body" Grid.Column="1"
                        Text="{Binding SphereCenterSystemName}"
-                       TextTrimming="CharacterEllipsis" />
+                       TextTrimming="CharacterEllipsis"
+                       localization:LocalizationBehavior.IsName="True" />
             <TextBlock Grid.Row="1" Classes="muted type-caption" Text="TO" />
             <TextBlock Classes="type-body" Grid.Row="1" Grid.Column="1"
                        Foreground="{DynamicResource RavenAccentBrush}"
                        FontWeight="SemiBold"
                        Text="{Binding SphereDestinationSystemName}"
-                       TextTrimming="CharacterEllipsis" />
+                       TextTrimming="CharacterEllipsis"
+                       localization:LocalizationBehavior.IsName="True" />
             <TextBlock Grid.Row="2" Classes="muted type-caption" Text="DISTANCE" />
             <StackPanel Grid.Row="2" Grid.Column="1"
                         Orientation="Horizontal" Spacing="8">
@@ -74,7 +77,8 @@
             <TextBlock Classes="muted type-caption" Text="BOXEL" />
             <TextBlock Classes="type-body" Grid.Column="1"
                        Text="{Binding Boxel.CurrentBoxelName}"
-                       TextTrimming="CharacterEllipsis" />
+                       TextTrimming="CharacterEllipsis"
+                       localization:LocalizationBehavior.IsName="True" />
             <TextBlock Grid.Row="1" Classes="muted type-caption" Text="VISITED" />
             <TextBlock Grid.Row="1" Grid.Column="1"
                        Classes="monospace type-value"
@@ -84,7 +88,8 @@
                        Foreground="{DynamicResource RavenAccentBrush}"
                        FontWeight="SemiBold"
                        Text="{Binding BoxelNextSystem}"
-                       TextTrimming="CharacterEllipsis" />
+                       TextTrimming="CharacterEllipsis"
+                       localization:LocalizationBehavior.IsName="True" />
           </Grid>
           <Border Padding="9,6"
                   Background="{DynamicResource RavenAccentMutedBrush}"
@@ -115,7 +120,8 @@
           <TextBlock FontSize="13" Classes="type-title" Foreground="{DynamicResource RavenAccentBrush}"
                      FontWeight="SemiBold"
                      Text="{Binding RouteNextHopName}"
-                     TextTrimming="CharacterEllipsis" />
+                     TextTrimming="CharacterEllipsis"
+                     localization:LocalizationBehavior.IsName="True" />
           <TextBlock FontSize="10" Classes="monospace type-detail"
                      Text="{Binding Route.NextHopDistance}" />
           <TextBlock Classes="type-body" IsVisible="{Binding Route.HasNextHopGuidance}"

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              xmlns:search="using:SrvSurvey.Core.Search"
              x:Class="SrvSurvey.Desktop.Controls.SystemNameEntry"
              x:Name="Root">
@@ -26,7 +27,8 @@
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <TextBlock FontWeight="SemiBold"
                            Text="{Binding Name}"
-                           TextWrapping="Wrap" />
+                           TextWrapping="Wrap"
+                           localization:LocalizationBehavior.IsName="True" />
                 <StackPanel Grid.Column="1"
                             HorizontalAlignment="Right"
                             Orientation="Horizontal"

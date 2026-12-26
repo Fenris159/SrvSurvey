@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:DataType="vm:GalaxyMapOverlayViewModel"
              mc:Ignorable="d"
              MaxWidth="240"
@@ -48,7 +49,8 @@
             <TextBlock Classes="overlay-title type-title"
                        Foreground="{DynamicResource RavenAccentBrush}"
                        Text="{Binding PrimarySystemDisplay.Name}"
-                       TextWrapping="Wrap" />
+                       TextWrapping="Wrap"
+                       localization:LocalizationBehavior.IsName="True" />
           </DockPanel>
           <TextBlock Classes="overlay-body type-body"
                      Text="{Binding PrimarySystemDisplay.DiscoveryText}"
@@ -73,7 +75,7 @@
                 <DataTemplate x:DataType="vm:ExplorationPoiItemViewModel">
                   <StackPanel Spacing="3" Margin="0,3">
                     <TextBlock IsVisible="{Binding ShowOverlayTitle}" Classes="overlay-title type-title"
-                               Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding Name}" TextWrapping="Wrap" />
+                               Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding Name}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                       <TextBlock Classes="overlay-detail type-detail" Text="{Binding Categories}" TextWrapping="Wrap" />
                       <TextBlock Grid.Column="1" Classes="muted type-detail" Text="{Binding RatingText}" />
@@ -109,7 +111,7 @@
             </LayoutTransformControl>
             <TextBlock Classes="overlay-title type-title"
                        Foreground="{DynamicResource RavenAccentBrush}"
-                       Text="{Binding SecondarySystemDisplay.Name}" TextWrapping="Wrap" />
+                       Text="{Binding SecondarySystemDisplay.Name}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
           </DockPanel>
           <TextBlock Classes="overlay-body type-body"
                      Text="{Binding SecondarySystemDisplay.DiscoveryText}"
@@ -133,7 +135,7 @@
                 <DataTemplate x:DataType="vm:ExplorationPoiItemViewModel">
                   <StackPanel Spacing="3" Margin="0,3">
                     <TextBlock IsVisible="{Binding ShowOverlayTitle}" Classes="overlay-title type-title"
-                               Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding Name}" TextWrapping="Wrap" />
+                               Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding Name}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
                     <TextBlock Classes="overlay-detail type-detail" Text="{Binding Categories}" TextWrapping="Wrap" />
                     <TextBlock Classes="muted type-detail" Text="{Binding RatingText}" />
                   </StackPanel>
@@ -160,7 +162,8 @@
               <Grid Margin="0,2" ColumnDefinitions="*,Auto" ColumnSpacing="6">
                 <StackPanel Orientation="Horizontal" Spacing="7">
                   <TextBlock Classes="overlay-body type-body"
-                             Text="{Binding Name}" />
+                             Text="{Binding Name}"
+                             localization:LocalizationBehavior.IsName="True" />
                   <TextBlock IsVisible="{Binding HasState}"
                              Classes="muted overlay-detail type-detail"
                              Text="{Binding State}" />
