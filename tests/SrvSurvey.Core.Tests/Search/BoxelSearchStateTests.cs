@@ -1622,6 +1622,22 @@ public sealed class BoxelSearchStateTests
     }
 
     [Fact]
+    public void EmptyMarkersOfASparsePredictionCountTowardTheSurveyTotal()
+    {
+        BoxelSearchState state = CreateSectorState();
+        BoxelAddress top = state.TopBoxel!;
+        state.ApplyPrediction(new BoxelPrediction(true, [top.WithSystemNumber(2), top.WithSystemNumber(7)]));
+
+        Assert.True(state.TrySetSystemEmpty(top.Prefix + "7", true, out _));
+
+        Assert.Equal(new BoxelProgress(2, 1, false, false), state.GetProgress(top));
+        Assert.Equal(1, state.TotalCompletedSystemCount);
+        Assert.True(state.TrySetCurrent(top.Children[0], out _));
+        Assert.Equal(new BoxelProgress(2, 1, false, false), state.GetProgress(top));
+        Assert.Equal(1, state.TotalCompletedSystemCount);
+    }
+
+    [Fact]
     public void ImpossibleSystemNumbersInASaveAreIgnored()
     {
         BoxelSearchState sector = CreateSectorState();
