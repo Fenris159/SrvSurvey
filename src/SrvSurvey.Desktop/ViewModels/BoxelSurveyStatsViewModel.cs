@@ -68,6 +68,7 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
     private string? lastExportDirectory;
     private int detailRequestVersion;
     private int savedSearchBoxelCount;
+    private (string? TopPrefix, char LowMassCode, int BoxelCount) activeSearch;
     private CancellationTokenSource? detailRefreshCancellation;
     private int coordinatorRefreshPending;
     private int coordinatorRefreshRunning;
@@ -118,6 +119,11 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
         ExportCommand = CreateAsyncCommand(() => ExportAsync());
         coordinator.Changed += OnCoordinatorChanged;
         coordinator.PersistenceFailed += OnPersistenceFailed;
+        if (search is not null)
+        {
+            activeSearch = GetActiveSearch(search);
+            search.PropertyChanged += OnSearchPropertyChanged;
+        }
     }
 
     public event EventHandler? RebuildRequested;
@@ -494,13 +500,9 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
             prefixes.Where(prefix => !string.IsNullOrWhiteSpace(prefix)).Distinct(StringComparer.Ordinal)
         );
         coordinator.SetRetainPrefixes(focusedPrefixes);
-        if (focusedPrefixes.Count <= 1 && showSearchRollup)
+        if (focusedPrefixes.Count <= 1)
         {
-            showSearchRollup = false;
-            OnPropertyChanged(nameof(ShowSearchRollup));
-            OnPropertyChanged(nameof(IsSelectedBoxelScope));
-            OnPropertyChanged(nameof(IsEntireSavedSearchScope));
-            OnPropertyChanged(nameof(StatisticsScopeDescription));
+            ClearSearchRollup();
         }
 
         if (massCode is { } code && BoxelAddress.IsValidMassCode(code))
@@ -700,6 +702,7 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
 
         coordinator.Changed -= OnCoordinatorChanged;
         coordinator.PersistenceFailed -= OnPersistenceFailed;
+        search?.PropertyChanged -= OnSearchPropertyChanged;
     }
 
     private async Task RefreshDetailAsync(CancellationToken cancellationToken = default)
@@ -1009,13 +1012,49 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
         focusedPrefixes.Clear();
         browserParentPrefix = null;
         coordinator.SetRetainPrefixes([]);
-        if (showSearchRollup)
+        ClearSearchRollup();
+    }
+
+    private void ClearSearchRollup()
+    {
+        if (!showSearchRollup)
         {
-            showSearchRollup = false;
-            OnPropertyChanged(nameof(ShowSearchRollup));
-            OnPropertyChanged(nameof(IsSelectedBoxelScope));
-            OnPropertyChanged(nameof(IsEntireSavedSearchScope));
-            OnPropertyChanged(nameof(StatisticsScopeDescription));
+            return;
+        }
+
+        showSearchRollup = false;
+        OnPropertyChanged(nameof(ShowSearchRollup));
+        OnPropertyChanged(nameof(IsSelectedBoxelScope));
+        OnPropertyChanged(nameof(IsEntireSavedSearchScope));
+        OnPropertyChanged(nameof(StatisticsScopeDescription));
+    }
+
+    private static (string? TopPrefix, char LowMassCode, int BoxelCount) GetActiveSearch(BoxelSearchViewModel search)
+    {
+        // A sector search adds boxels as they are opened or audited.
+        return search.IsActive
+            ? (search.TopBoxelPrefix, search.SearchLowMassCode, search.SearchPrefixes.Count)
+            : default;
+    }
+
+    private void OnSearchPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        // The search raises this after every change, but few changes affect which boxels it has.
+        if (eventArgs.PropertyName != nameof(BoxelSearchViewModel.IsActive) || activeSearch == GetActiveSearch(search!))
+        {
+            return;
+        }
+
+        activeSearch = GetActiveSearch(search!);
+        SetSavedSearchBoxelCount(CountSavedSearchBoxels(coordinator.Index.Select(entry => entry.Prefix)));
+        bool showsRollup = showSearchRollup;
+        if (!CanShowSearchRollup)
+        {
+            ClearSearchRollup();
+        }
+        if (showsRollup)
+        {
+            QueueDetailRefresh();
         }
     }
 

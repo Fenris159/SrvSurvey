@@ -12,7 +12,7 @@ namespace SrvSurvey.Core.Search;
 /// </summary>
 internal sealed class SystemNumberListConverter : JsonConverter<IReadOnlyList<int>>
 {
-    /// <summary>More numbers than any boxel holds, so a longer list is damaged.</summary>
+    /// <summary>More numbers than any boxel holds, so a longer list or a higher number is damaged.</summary>
     internal const int MaximumCount = 1_000_000;
 
     public override IReadOnlyList<int> Read(
@@ -52,7 +52,12 @@ internal sealed class SystemNumberListConverter : JsonConverter<IReadOnlyList<in
         var numbers = new List<int>();
         while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
         {
-            if (reader.TokenType != JsonTokenType.Number || !reader.TryGetInt32(out int number) || number < 0)
+            if (
+                numbers.Count >= MaximumCount
+                || reader.TokenType != JsonTokenType.Number
+                || !reader.TryGetInt32(out int number)
+                || number is < 0 or >= MaximumCount
+            )
             {
                 throw new JsonException("The system number list holds an invalid number.");
             }
@@ -84,7 +89,8 @@ internal sealed class SystemNumberListConverter : JsonConverter<IReadOnlyList<in
 
     private static int ParseNumber(string text)
     {
-        return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int number)
+        return
+            int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int number) && number < MaximumCount
             ? number
             : throw new JsonException($"The system number is invalid: {text}");
     }

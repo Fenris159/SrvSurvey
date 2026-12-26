@@ -941,7 +941,10 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
         return await RunSerializedAsync(
                 async token =>
                 {
-                    if (!IsRequestCurrentLocked(request.Generation, request.TopPrefix, currentPrefix: null))
+                    if (
+                        !IsRequestCurrentLocked(request.Generation, request.TopPrefix, currentPrefix: null)
+                        || request.StateVersion < state.RulesVersion
+                    )
                     {
                         ClearActivityLocked();
                         return new ActionResult(BoxelSearchOutcomeKind.Cancelled, BoxelSearchMessageCode.Superseded);
@@ -2552,6 +2555,7 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
                 && left.Address == right.Address
                 && left.Predicted.SequenceEqual(right.Predicted)
                 && left.Observed.SequenceEqual(right.Observed)
+                && left.Entered.SequenceEqual(right.Entered)
                 && left.Names.Count == right.Names.Count
                 && left.Names.All(entry => right.Names.GetValueOrDefault(entry.Key) == entry.Value);
         }

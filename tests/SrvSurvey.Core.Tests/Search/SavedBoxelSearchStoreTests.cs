@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using SrvSurvey.Core.Search;
 
@@ -42,6 +43,7 @@ public sealed class SavedBoxelSearchStoreTests : IDisposable
                     Prefix = top.Prefix,
                     Predicted = [2, 7],
                     Observed = [34],
+                    Entered = [40],
                     Names = new Dictionary<int, string> { [2] = "Herschel 36" },
                     Complete = true,
                     Address = 684107179361,
@@ -93,6 +95,7 @@ public sealed class SavedBoxelSearchStoreTests : IDisposable
         Assert.Equal(top.Prefix, targets.Prefix);
         Assert.True(targets.Complete);
         Assert.Equal([2, 7], targets.Predicted);
+        Assert.Equal([40], targets.Entered);
         Assert.Equal([34], targets.Observed);
         Assert.Equal("Herschel 36", targets.Names[2]);
         Assert.Equal(684107179361, targets.Address);
@@ -248,6 +251,24 @@ public sealed class SavedBoxelSearchStoreTests : IDisposable
     }
 
     [Theory]
+    [InlineData(SystemNumberListConverter.MaximumCount, true)]
+    [InlineData(SystemNumberListConverter.MaximumCount + 1, false)]
+    public void ListsFromTestBuildsHaveTheSameLimitAsRanges(int count, bool isRead)
+    {
+        string json = $$"""{"predicted":[{{string.Join(',', Enumerable.Repeat(1, count))}}]}""";
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+        if (isRead)
+        {
+            Assert.Equal([1], JsonSerializer.Deserialize<BoxelTargetSnapshot>(json, options)?.Predicted);
+        }
+        else
+        {
+            Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<BoxelTargetSnapshot>(json, options));
+        }
+    }
+
+    [Theory]
     [InlineData("""[{"observed": "none"}]""")]
     [InlineData("""[{"names": null}]""")]
     [InlineData("""[null]""")]
@@ -259,6 +280,8 @@ public sealed class SavedBoxelSearchStoreTests : IDisposable
     [InlineData("""[{"predicted": "5-2"}]""")]
     [InlineData("""[{"predicted": "0-2147483647"}]""")]
     [InlineData("""[{"predicted": "1,-4"}]""")]
+    [InlineData("""[{"entered": "2147483646"}]""")]
+    [InlineData("""[{"entered": [1000000]}]""")]
     public async Task DamagedTargetsDoNotHideTheSearch(string targets)
     {
         var store = new SavedBoxelSearchStore(temporaryDirectory);

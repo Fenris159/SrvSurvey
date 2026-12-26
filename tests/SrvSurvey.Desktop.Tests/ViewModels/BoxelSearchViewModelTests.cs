@@ -646,6 +646,44 @@ public sealed class BoxelSearchViewModelTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LastSystemAvailableCannotBeBelowASystemReportedEarlier()
+    {
+        BoxelSearchViewModel viewModel = CreateViewModel(
+            new CommanderProfileStore(temporaryDirectory),
+            new StubResolver([])
+        );
+        var top = BoxelAddress.Parse("Praea Euq IL-P c5-0");
+        await viewModel.LoadProfileAsync(
+            "F123",
+            "Drew",
+            true,
+            new BoxelSearchSnapshot
+            {
+                Active = true,
+                TopBoxel = top,
+                Current = top,
+                LowMassCode = 'c',
+                Targets = [new BoxelTargetSnapshot { Prefix = top.Prefix, Observed = [2, 7] }],
+                ProgressByPrefix = new Dictionary<string, int> { [top.Prefix] = 8 },
+            }
+        );
+
+        viewModel.LastSystemAvailable = "4";
+
+        Assert.True(viewModel.HasLastSystemAvailableError);
+        Assert.StartsWith(
+            "Enter 7 or higher",
+            viewModel.LastSystemAvailableValidationMessage,
+            StringComparison.Ordinal
+        );
+        Assert.False(viewModel.ApplyLastSystemAvailableCommand.CanExecute(null));
+
+        viewModel.LastSystemAvailable = "9";
+        Assert.False(viewModel.HasLastSystemAvailableError);
+        Assert.True(viewModel.ApplyLastSystemAvailableCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task LastSystemAvailableIncludesSystemZeroInTheTotalCount()
     {
         var profileStore = new CommanderProfileStore(temporaryDirectory);
