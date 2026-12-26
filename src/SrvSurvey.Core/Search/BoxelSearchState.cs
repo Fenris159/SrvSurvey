@@ -105,9 +105,11 @@ public sealed class BoxelSearchState
         get
         {
             int completedByPrefix = completed.Sum(prefix => Math.Max(0, progress.GetValueOrDefault(prefix)));
-            ILookup<string, string> empty = emptySystems
+            ILookup<string, BoxelAddress> empty = emptySystems
                 .Where(systemName => !completedSystems.Contains(systemName))
-                .ToLookup(systemName => BoxelAddress.Parse(systemName).Prefix, StringComparer.Ordinal);
+                .Select(BoxelAddress.Parse)
+                .Where(system => system.N2 < progress.GetValueOrDefault(system.Prefix))
+                .ToLookup(system => system.Prefix, StringComparer.Ordinal);
             return completedByPrefix
                 + completedSystemCounts
                     .Keys.Union(empty.Select(boxel => boxel.Key), StringComparer.Ordinal)
@@ -1627,26 +1629,16 @@ public sealed class BoxelSearchState
         {
             return systems.Values.Count(system => IsSystemHandled(system.Boxel.GeneratedName));
         }
-        var handled = new HashSet<string>(StringComparer.Ordinal);
-        foreach (BoxelSystemState system in systems.Values)
-        {
-            if (system.IsComplete && string.Equals(system.Boxel.Prefix, prefix, StringComparison.Ordinal))
-            {
-                handled.Add(system.Boxel.GeneratedName);
-            }
-        }
 
         // An empty marker beyond the last expected system must not stand in for one that is missing.
         int limit = GetCurrentSystemLimit();
-        foreach (string? systemName in completedSystems.Concat(emptySystems))
-        {
-            if (TryResolveCurrentSystem(systemName, out BoxelAddress? boxel) && boxel?.N2 < limit)
-            {
-                handled.Add(boxel.GeneratedName);
-            }
-        }
-
-        return handled.Count;
+        return completedSystems
+            .Concat(emptySystems)
+            .Select(systemName => ParseSystemNumber(systemName, prefix))
+            .Concat(systems.Values.Where(system => system.IsComplete).Select(system => system.Boxel.N2))
+            .Where(number => number >= 0 && number < limit)
+            .Distinct()
+            .Count();
     }
 
     /// <summary>
@@ -1667,12 +1659,11 @@ public sealed class BoxelSearchState
 
     private int CountEmptySystems(string prefix)
     {
-        return emptySystems.Count(systemName =>
-            !completedSystems.Contains(systemName)
-            && BoxelAddress.TryParse(systemName, out BoxelAddress? boxel)
-            && boxel is not null
-            && string.Equals(boxel.Prefix, prefix, StringComparison.Ordinal)
-        );
+        int limit = progress.GetValueOrDefault(prefix);
+        return emptySystems
+            .Where(systemName => !completedSystems.Contains(systemName))
+            .Select(systemName => ParseSystemNumber(systemName, prefix))
+            .Count(number => number >= 0 && number < limit);
     }
 
     private void AddCompletedSystem(string systemName)
@@ -1681,12 +1672,12 @@ public sealed class BoxelSearchState
             completedSystems.Contains(systemName)
             || !TryParseSystem(systemName, out BoxelAddress? boxel)
             || boxel is null
+            || !completedSystems.Add(boxel.GeneratedName)
         )
         {
             return;
         }
 
-        completedSystems.Add(systemName);
         completedSystemCounts[boxel.Prefix] = completedSystemCounts.GetValueOrDefault(boxel.Prefix) + 1;
     }
 

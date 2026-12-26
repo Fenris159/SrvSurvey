@@ -1612,6 +1612,10 @@ public sealed class BoxelSearchStateTests
 
         Assert.Equal(new BoxelProgress(3, 2, false, false), state.GetProgress(top));
         Assert.Equal(2, state.TotalCompletedSystemCount);
+        Assert.True(state.TrySetCurrent(top.Children[0], out _));
+        Assert.Equal(new BoxelProgress(3, 2, false, false), state.GetProgress(top));
+        Assert.Equal(2, state.TotalCompletedSystemCount);
+        Assert.True(state.TrySetCurrent(top, out _));
         Assert.Equal(top.GeneratedName, state.NextSystem);
         Assert.True(state.TrySetSystemEmpty(top.GeneratedName, true, out _));
         Assert.Equal(new BoxelProgress(3, 3, true, false), state.GetProgress(top));
