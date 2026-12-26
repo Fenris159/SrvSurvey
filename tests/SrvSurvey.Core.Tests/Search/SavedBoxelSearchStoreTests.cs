@@ -280,6 +280,8 @@ public sealed class SavedBoxelSearchStoreTests : IDisposable
     [InlineData("""[{"predicted": "5-2"}]""")]
     [InlineData("""[{"predicted": "0-2147483647"}]""")]
     [InlineData("""[{"predicted": "1,-4"}]""")]
+    [InlineData("""[{"entered": "2147483646"}]""")]
+    [InlineData("""[{"entered": [1000000]}]""")]
     public async Task DamagedTargetsDoNotHideTheSearch(string targets)
     {
         var store = new SavedBoxelSearchStore(temporaryDirectory);

@@ -172,10 +172,11 @@ public sealed class BoxelCompletionAuditor
                 systems.Remove(target.GeneratedName);
             }
         }
-        // Suffixes entered without a prediction are only a guess at the range until one arrives.
-        foreach (
-            BoxelAddress target in saved.GetObserved(boxel).Concat(prediction is null ? [] : saved.GetEntered(boxel))
-        )
+        // Without a prediction, an entered suffix is only a guess at the range, so look for reports in it.
+        IEnumerable<BoxelAddress> entered = prediction is null
+            ? saved.GetEnteredRange(boxel).Where(target => observations.HasAddress(target.SystemAddress))
+            : saved.GetEntered(boxel);
+        foreach (BoxelAddress target in saved.GetObserved(boxel).Concat(entered))
         {
             AddTarget(target, isPredicted: false, systems, observations, request);
         }
@@ -212,13 +213,13 @@ public sealed class BoxelCompletionAuditor
             completedRange,
             known.Concat(recorded).Concat(entered).Select(number => number + 1).DefaultIfEmpty().Max()
         );
-        bool isComplete = systemCount > 0 && systems.All(system => IsHandled(system, request));
-        if (known.Length == 0 || entered.Count > 0)
-        {
-            // Reports show which systems exist. An entered suffix does not, so every number needs a record.
-            int finished = known.Union(recorded).Count(number => number >= completedRange);
-            isComplete &= completedRange + finished == systemCount;
-        }
+
+        // Reports show which systems exist below them. Every other number needs a record of its own.
+        int reported = entered.Count > 0 ? 0 : known.Select(number => number + 1).DefaultIfEmpty().Max();
+        int start = Math.Max(completedRange, reported);
+        int finished = known.Union(recorded).Count(number => number >= start);
+        bool isComplete =
+            systemCount > 0 && start + finished == systemCount && systems.All(system => IsHandled(system, request));
 
         return CreateEntry(
             boxel,
@@ -379,7 +380,13 @@ public sealed class BoxelCompletionAuditor
         ILookup<long, BoxelSystemObservation> LocalByAddress,
         ILookup<long, BoxelSystemObservation> RouteByAddress,
         ILookup<string, int> RecordedNumbers
-    );
+    )
+    {
+        public bool HasAddress(long systemAddress)
+        {
+            return LocalByAddress.Contains(systemAddress) || RouteByAddress.Contains(systemAddress);
+        }
+    }
 
     private enum AuditObservationSource
     {

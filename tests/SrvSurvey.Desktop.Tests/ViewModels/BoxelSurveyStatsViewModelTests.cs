@@ -304,6 +304,42 @@ public sealed class BoxelSurveyStatsViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task OpeningANewSectorBoxelUpdatesTheRollup()
+    {
+        using BoxelSurveyStatsCoordinator coordinator = await CreateCoordinatorWithSystemAsync();
+        BoxelSearchViewModel search = BoxelSearchViewModelTestFactory.Create(
+            new CommanderProfileStore(temporaryDirectory),
+            new LegacySystemDataReader(temporaryDirectory),
+            new EmptyBoxelStore(temporaryDirectory),
+            new EmptyResolver(),
+            out BoxelSearchSession session,
+            surveyStats: coordinator
+        );
+        await using BoxelSearchSession ownedSession = session;
+        var top = BoxelAddress.Parse("Dryio Flyuae AA-A h0");
+        await search.LoadProfileAsync(
+            "F123",
+            "Drew",
+            true,
+            new BoxelSearchSnapshot
+            {
+                Active = true,
+                TopBoxel = top,
+                Current = top,
+                LowMassCode = 'g',
+            }
+        );
+        using BoxelSurveyStatsViewModel viewModel = CreateViewModel(coordinator, search);
+        await viewModel.OpenPrefixAsync("Praea Euq IL-P c5-");
+        Assert.False(viewModel.CanShowSearchRollup);
+
+        await session.ExecuteAsync(new NavigateToBoxel(top.Children[0]));
+
+        Assert.True(viewModel.CanShowSearchRollup);
+        Assert.Equal("Entire saved search (2 boxels)", viewModel.EntireSavedSearchScopeText);
+    }
+
+    [AvaloniaFact]
     public async Task SingleBoxelSavedSearchExplainsWhyCombinedScopeIsUnavailable()
     {
         using BoxelSurveyStatsCoordinator coordinator = await CreateCoordinatorWithSystemAsync();

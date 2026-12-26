@@ -1056,12 +1056,12 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
             return new ActionResult(BoxelSearchOutcomeKind.Rejected, BoxelSearchMessageCode.ExpectedSystemCountChanged);
         }
 
-        if (count < state.HighestReportedSystemNumber + 1)
+        if (count < state.CurrentMaximumSystemNumber + 1)
         {
             return new ActionResult(
                 BoxelSearchOutcomeKind.Rejected,
                 BoxelSearchMessageCode.ExpectedSystemCountChanged,
-                Count: state.HighestReportedSystemNumber
+                Count: state.CurrentMaximumSystemNumber
             );
         }
 

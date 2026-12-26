@@ -1498,6 +1498,83 @@ public sealed class BoxelSearchStateTests
             new Dictionary<string, int> { [children[1].Prefix] = 600_000, [children[2].Prefix] = 3 },
             state.CompletedRanges
         );
+
+        // An offline audit finds nothing in the boxel that is too large to record.
+        BoxelCompletionAuditEntry[] audit = [new BoxelCompletionAuditEntry(children[0], 0, false, false)];
+        Assert.False(state.ApplyCompletionAudit(audit));
+        Assert.Equal(new BoxelProgress(700_000, 700_000, true, false), state.GetProgress(children[0]));
+
+        Assert.True(state.TrySetCurrent(children[0], out _));
+        Assert.True(state.TrySetCurrent(top, out _));
+        Assert.True(state.ApplyCompletionAudit(audit));
+        Assert.Equal(new BoxelProgress(0, 0, false, false), state.GetProgress(children[0]));
+    }
+
+    [Fact]
+    public void LoweringTheEnteredSuffixForgetsHigherEmptyMarkers()
+    {
+        BoxelSearchState state = CreateSectorState();
+        BoxelAddress top = state.TopBoxel!;
+        BoxelAddress child = top.Children[0];
+        Assert.True(state.TrySetCurrent(child, out _));
+        Assert.True(state.TrySetSystemEmpty(child.Prefix + "4", true, out _));
+        Assert.True(state.TrySetCurrent(top, out _));
+        state.SetExpectedSystemCount(5);
+        Assert.True(state.TrySetSystemEmpty(top.Prefix + "4", true, out _));
+        Assert.True(state.TrySetSystemEmpty(top.Prefix + "1", true, out _));
+
+        state.SetExpectedSystemCount(2);
+
+        Assert.Equal([child.Prefix + "4", top.Prefix + "1"], state.EmptySystems.Order(StringComparer.Ordinal));
+        Assert.Equal(new BoxelProgress(2, 1, false, false), state.GetProgress(top));
+    }
+
+    [Fact]
+    public void RouteReportsSurviveNavigationWithoutAPrediction()
+    {
+        BoxelSearchState state = CreateSectorState();
+        BoxelAddress top = state.TopBoxel!;
+        BoxelAddress child = top.Children[0];
+        Assert.True(state.TrySetCurrent(child, out _));
+        state.SetExpectedSystemCount(5);
+        foreach (int number in new[] { 7, 2 })
+        {
+            // Each visit has another route.
+            state.MergeRoute([new BoxelSystemObservation(child.WithSystemNumber(number), null, null, null, false)]);
+            Assert.True(state.TrySetCurrent(top, out _));
+            Assert.True(state.TrySetCurrent(child, out _));
+        }
+
+        state.SetExpectedSystemCount(4);
+
+        Assert.Empty(state.Systems);
+        Assert.Equal(7, state.CurrentMaximumSystemNumber);
+        Assert.Equal(8, state.CurrentCount);
+        BoxelTargetSnapshot saved = Assert.Single(
+            state.CreateSnapshot().Targets,
+            targets => targets.Prefix == child.Prefix
+        );
+        Assert.Null(saved.Complete);
+        Assert.Equal([2, 7], saved.Observed);
+        Assert.Equal([3], saved.Entered);
+    }
+
+    [Fact]
+    public void EnteredSuffixCannotHideAFinishedSystemWithoutARow()
+    {
+        BoxelSearchState sector = CreateSectorState();
+        BoxelAddress top = sector.TopBoxel!;
+        var state = new BoxelSearchState(
+            sector.CreateSnapshot() with
+            {
+                CompletedSystems = [top.Prefix + "7", top.Children[0].Prefix + "9"],
+            }
+        );
+
+        state.SetExpectedSystemCount(5);
+
+        Assert.Equal(7, state.CurrentMaximumSystemNumber);
+        Assert.Equal(new BoxelProgress(8, 1, false, false), state.GetProgress(top));
     }
 
     [Fact]

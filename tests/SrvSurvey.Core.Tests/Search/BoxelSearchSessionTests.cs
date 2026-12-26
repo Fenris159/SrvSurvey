@@ -754,6 +754,7 @@ public sealed class BoxelSearchSessionTests : IDisposable
 
         Assert.Equal(BoxelSearchOutcomeKind.Rejected, outcome.Kind);
         Assert.Equal(7, outcome.Count);
+        Assert.Equal(7, session.Current.Search.CurrentMaximumSystemNumber);
         Assert.Equal(8, session.Current.Search.CurrentCount);
     }
 

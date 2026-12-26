@@ -58,6 +58,12 @@ public sealed record BoxelTargetSnapshot
 
     internal IEnumerable<BoxelAddress> GetEntered(BoxelAddress boxel) => Locate(boxel, Entered);
 
+    /// <summary>Returns every number up to the highest entered one.</summary>
+    internal IEnumerable<BoxelAddress> GetEnteredRange(BoxelAddress boxel)
+    {
+        return Locate(boxel, Enumerable.Range(0, Entered.Select(number => number + 1).DefaultIfEmpty().Max()));
+    }
+
     internal bool Contains(int systemNumber) => Predicted.Contains(systemNumber) || Observed.Contains(systemNumber);
 
     /// <summary>
@@ -86,7 +92,7 @@ public sealed record BoxelTargetSnapshot
             .FirstOrDefault();
     }
 
-    private IEnumerable<BoxelAddress> Locate(BoxelAddress boxel, IReadOnlyList<int> systemNumbers)
+    private IEnumerable<BoxelAddress> Locate(BoxelAddress boxel, IEnumerable<int> systemNumbers)
     {
         int shift = BoxelAddress.GetSystemNumberShift(boxel.MassCode);
         foreach (int number in systemNumbers)

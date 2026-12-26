@@ -237,6 +237,65 @@ public sealed class BoxelCompletionAuditorTests : IDisposable
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public async Task AuditMatchesANamedVisitInTheEnteredRange(int higherBy)
+    {
+        const string name = "Col 173 Sector JX-K b24-0";
+        Assert.True(BoxelAddress.TryFromSystemAddress(684107179361, null, out BoxelAddress? target));
+        await WriteNamedSystemAsync(name, target!.SystemAddress);
+        int entered = target.N2 + higherBy;
+
+        BoxelCompletionAuditResult result = await AuditAsync(
+            target,
+            prediction: null,
+            request =>
+                request with
+                {
+                    SavedTargets = new Dictionary<string, BoxelTargetSnapshot>
+                    {
+                        [target.Prefix] = new BoxelTargetSnapshot { Prefix = target.Prefix, Entered = [entered] },
+                    },
+                    EmptySystems = new HashSet<string> { target.GeneratedName },
+                }
+        );
+
+        BoxelCompletionAuditEntry entry = Assert.Single(result.Entries);
+        Assert.Equal([target.N2], entry.CompletedSystems.Select(system => system.N2));
+        Assert.Equal([target.N2], entry.SeenSystems.Select(system => system.N2));
+        Assert.Equal([target.N2], entry.Targets!.Observed);
+        Assert.Equal([entered], entry.Targets.Entered);
+        Assert.Equal(entered + 1, entry.SystemCount);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(3, false)]
+    public async Task AuditExpectsARecordForEveryNumberAboveTheHighestReport(int firstEmpty, bool isComplete)
+    {
+        var top = BoxelAddress.Parse("Bleia Dryiae AA-A h0");
+        await WriteLocalSystemAsync(top, DateTimeOffset.UnixEpoch.AddDays(1));
+
+        BoxelCompletionAuditResult result = await AuditAsync(
+            top,
+            prediction: null,
+            request =>
+                request with
+                {
+                    EmptySystems = Enumerable
+                        .Range(firstEmpty, 4 - firstEmpty)
+                        .Select(number => top.Prefix + number)
+                        .ToHashSet(),
+                }
+        );
+
+        BoxelCompletionAuditEntry entry = Assert.Single(result.Entries);
+        Assert.Equal([0], entry.CompletedSystems.Select(system => system.N2));
+        Assert.Equal(4, entry.SystemCount);
+        Assert.Equal(isComplete, entry.IsComplete);
+    }
+
+    [Theory]
     [InlineData(0, 0, false)]
     [InlineData(3, 3, true)]
     public async Task AuditWithoutPredictionOrObservationsKeepsAnOlderCompletion(int range, int count, bool isComplete)

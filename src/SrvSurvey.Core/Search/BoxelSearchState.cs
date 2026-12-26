@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using SrvSurvey.Core.Journal;
@@ -20,6 +21,9 @@ public sealed class BoxelSearchState
 
     // How many leading systems an older save completed as a whole, until the boxel is opened or audited.
     private readonly Dictionary<string, int> completedRanges = new(StringComparer.Ordinal);
+
+    // Boxels that an older save completed, but with too many systems to record each one.
+    private readonly HashSet<string> oversizedCompletions = new(StringComparer.Ordinal);
 
     // The version in which each boxel was last opened, which is the only way its records change.
     private readonly Dictionary<string, int> openedVersions = new(StringComparer.Ordinal);
@@ -74,18 +78,22 @@ public sealed class BoxelSearchState
 
     public int CurrentMinimumSystemNumber => systems.Count == 0 ? -1 : systems.Values.Min(system => system.Boxel.N2);
 
-    public int CurrentMaximumSystemNumber => systems.Count == 0 ? 0 : systems.Values.Max(system => system.Boxel.N2);
-
-    /// <summary>Includes systems that an earlier audit found and a prediction has not replaced yet.</summary>
-    internal int HighestReportedSystemNumber
+    /// <summary>
+    /// The highest known system. Without a prediction, that includes systems that were reported or
+    /// finished before the boxel was opened, which have no row of their own.
+    /// </summary>
+    public int CurrentMaximumSystemNumber
     {
         get
         {
-            IReadOnlyList<int> observed =
-                PredictionComplete is null && Current is not null
-                    ? savedTargets.GetValueOrDefault(Current.Prefix)?.Observed ?? []
-                    : [];
-            return observed.Append(CurrentMaximumSystemNumber).Max();
+            IEnumerable<int> known = systems.Values.Select(system => system.Boxel.N2);
+            if (PredictionComplete is null && Current is not null)
+            {
+                known = known
+                    .Concat(savedTargets.GetValueOrDefault(Current.Prefix)?.Observed ?? [])
+                    .Concat(completedSystems.Select(name => ParseSystemNumber(name, Current.Prefix)));
+            }
+            return known.Append(0).Max();
         }
     }
 
@@ -280,7 +288,8 @@ public sealed class BoxelSearchState
         {
             if (systemCount > remaining)
             {
-                break;
+                oversizedCompletions.Add(prefix);
+                continue;
             }
             completedRanges[prefix] = systemCount;
             remaining -= systemCount;
@@ -293,6 +302,7 @@ public sealed class BoxelSearchState
     /// </summary>
     private bool RecordCompletedRange(string prefix)
     {
+        oversizedCompletions.Remove(prefix);
         if (!completedRanges.Remove(prefix, out int systemCount))
         {
             return false;
@@ -542,6 +552,7 @@ public sealed class BoxelSearchState
     {
         completed.Remove(prefix);
         completedRanges.Remove(prefix);
+        oversizedCompletions.Remove(prefix);
         RemoveCompletedSystems(prefix);
         RemoveEmptySystems(prefix);
         RemoveDeferredSystems(prefix);
@@ -596,8 +607,10 @@ public sealed class BoxelSearchState
         {
             Entered = [.. saved.Entered.Where(number => number < count - 1), count - 1],
         };
-        CurrentCount = Math.Max(count, HighestReportedSystemNumber + 1);
+        CurrentCount = Math.Max(count, CurrentMaximumSystemNumber + 1);
         progress[Current.Prefix] = CurrentCount;
+        // Higher numbers are now outside the boxel, so their empty markers must not count toward it.
+        emptySystems.RemoveWhere(name => ParseSystemNumber(name, Current.Prefix) >= CurrentCount);
         UpdateCurrentCompletion();
         SetNextSystem();
         Version++;
@@ -820,7 +833,8 @@ public sealed class BoxelSearchState
 
     /// <summary>
     /// Applies audited boxels. Boxels opened after <paramref name="requestVersion"/> are
-    /// skipped, because the audit started before the commander's work in them.
+    /// skipped, because the audit started before the commander's work in them. Older completions
+    /// that are too large to record stay as they are, because the audit cannot confirm them.
     /// </summary>
     public bool ApplyCompletionAudit(IEnumerable<BoxelCompletionAuditEntry> entries, int requestVersion = int.MaxValue)
     {
@@ -829,6 +843,7 @@ public sealed class BoxelSearchState
         foreach (
             BoxelCompletionAuditEntry entry in entries.Where(entry =>
                 openedVersions.GetValueOrDefault(entry.Boxel.Prefix) <= requestVersion
+                && !oversizedCompletions.Contains(entry.Boxel.Prefix)
             )
         )
         {
@@ -1157,20 +1172,34 @@ public sealed class BoxelSearchState
         ClearTargets();
         savedTargets.Clear();
         completedRanges.Clear();
+        oversizedCompletions.Clear();
     }
 
     private void SaveCurrentTargets()
     {
-        if (Current is null || PredictionComplete is not { } complete)
+        if (Current is null || (PredictionComplete is null && systems.Count == 0))
         {
             return;
         }
 
-        savedTargets[Current.Prefix] = BoxelTargetSnapshot.Create(
-            Current,
-            complete,
-            systems.Values.Select(system => (system.Boxel, system.IsPredicted))
+        IEnumerable<(BoxelAddress Boxel, bool IsPredicted)> targets = systems.Values.Select(system =>
+            (system.Boxel, system.IsPredicted)
         );
+        BoxelTargetSnapshot? saved = savedTargets.GetValueOrDefault(Current.Prefix);
+        if (PredictionComplete is null && saved is not null)
+        {
+            // A route can be replaced before the boxel is opened again, so keep what it reported earlier.
+            targets = targets.Concat(
+                saved
+                    .GetObserved(Current)
+                    .Where(system => !systems.ContainsKey(system.GeneratedName))
+                    .Select(system => (system, false))
+            );
+        }
+        savedTargets[Current.Prefix] = BoxelTargetSnapshot.Create(Current, PredictionComplete, targets) with
+        {
+            Entered = PredictionComplete is null ? saved?.Entered ?? [] : [],
+        };
     }
 
     private void RestoreTargets()
@@ -1477,6 +1506,21 @@ public sealed class BoxelSearchState
         return result;
     }
 
+    /// <summary>Returns the number of a generated system name in the given boxel, or -1 for other boxels.</summary>
+    private static int ParseSystemNumber(string systemName, string prefix)
+    {
+        return
+            systemName.StartsWith(prefix, StringComparison.Ordinal)
+            && int.TryParse(
+                systemName.AsSpan(prefix.Length),
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out int number
+            )
+            ? number
+            : -1;
+    }
+
     private static void AddMatchingSystemNumbers(HashSet<int> target, IEnumerable<string> systemNames, string prefix)
     {
         foreach (string systemName in systemNames)
@@ -1685,7 +1729,7 @@ public sealed class BoxelSearchState
         int step = descending ? -1 : 1;
         for (int number = descending ? maximum - 1 : 0; number >= 0 && number < maximum; number += step)
         {
-            string name = current.Prefix + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string name = current.Prefix + number.ToString(CultureInfo.InvariantCulture);
             if (!IsSystemHandled(name) && !IsSystemDeferred(current.Prefix, number))
             {
                 return systems.GetValueOrDefault(name)?.Boxel.Name ?? name;
