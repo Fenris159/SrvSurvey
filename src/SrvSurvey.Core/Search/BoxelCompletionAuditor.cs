@@ -46,6 +46,7 @@ public sealed class BoxelCompletionAuditor
                 GroupByPrefix(request.RouteSystems),
                 GroupByAddress(local.Systems),
                 GroupByAddress(request.RouteSystems),
+                GroupNumbersByBoxelAddress(local.Systems.Concat(request.RouteSystems)),
                 GroupRecordedNumbers(request)
             );
 
@@ -174,7 +175,7 @@ public sealed class BoxelCompletionAuditor
         }
         // Without a prediction, an entered suffix is only a guess at the range, so look for reports in it.
         IEnumerable<BoxelAddress> entered = prediction is null
-            ? saved.GetEnteredRange(boxel).Where(target => observations.HasAddress(target.SystemAddress))
+            ? saved.GetEnteredRange(boxel, observations.NumbersByBoxelAddress)
             : saved.GetEntered(boxel);
         foreach (BoxelAddress target in saved.GetObserved(boxel).Concat(entered))
         {
@@ -315,6 +316,16 @@ public sealed class BoxelCompletionAuditor
         return systems.Where(system => system.Boxel.SystemAddress > 0).ToLookup(system => system.Boxel.SystemAddress);
     }
 
+    private static ILookup<long, long> GroupNumbersByBoxelAddress(IEnumerable<BoxelSystemObservation> systems)
+    {
+        return systems
+            .Select(system => system.Boxel.SystemAddress)
+            .Where(address => address > 0)
+            .Distinct()
+            .Select(BoxelAddress.SplitSystemAddress)
+            .ToLookup(system => system.BoxelAddress, system => system.SystemNumber);
+    }
+
     private static ILookup<string, int> GroupRecordedNumbers(BoxelCompletionAuditRequest request)
     {
         return request
@@ -379,14 +390,9 @@ public sealed class BoxelCompletionAuditor
         IReadOnlyDictionary<string, IReadOnlyList<BoxelSystemObservation>> RouteByPrefix,
         ILookup<long, BoxelSystemObservation> LocalByAddress,
         ILookup<long, BoxelSystemObservation> RouteByAddress,
+        ILookup<long, long> NumbersByBoxelAddress,
         ILookup<string, int> RecordedNumbers
-    )
-    {
-        public bool HasAddress(long systemAddress)
-        {
-            return LocalByAddress.Contains(systemAddress) || RouteByAddress.Contains(systemAddress);
-        }
-    }
+    );
 
     private enum AuditObservationSource
     {

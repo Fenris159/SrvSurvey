@@ -316,27 +316,38 @@ public sealed class BoxelSurveyStatsViewModelTests : IDisposable
             surveyStats: coordinator
         );
         await using BoxelSearchSession ownedSession = session;
-        var top = BoxelAddress.Parse("Dryio Flyuae AA-A h0");
+        var top = BoxelAddress.Parse("Praea Euq AA-A h0");
+        const string recorded = "Praea Euq IL-P c5-";
+        var sector = new BoxelSearchSnapshot
+        {
+            Active = true,
+            TopBoxel = top,
+            Current = top,
+            LowMassCode = 'c',
+            ProgressByPrefix = new Dictionary<string, int> { [recorded] = 1 },
+        };
+        await search.LoadProfileAsync("F123", "Drew", true, sector);
+        using BoxelSurveyStatsViewModel viewModel = CreateViewModel(coordinator, search);
+        await viewModel.OpenPrefixAsync(recorded);
+        Assert.Equal("Entire saved search (2 boxels)", viewModel.EntireSavedSearchScopeText);
+
+        await session.ExecuteAsync(new NavigateToBoxel(top.Children[0]));
+        Assert.Equal("Entire saved search (3 boxels)", viewModel.EntireSavedSearchScopeText);
+
+        await search.LoadProfileAsync("F123", "Drew", true, sector);
+        Assert.Equal("Entire saved search (2 boxels)", viewModel.EntireSavedSearchScopeText);
+
+        // This search also has two boxels of its own, and statistics exist for a third.
         await search.LoadProfileAsync(
             "F123",
             "Drew",
             true,
-            new BoxelSearchSnapshot
+            sector with
             {
-                Active = true,
-                TopBoxel = top,
-                Current = top,
-                LowMassCode = 'g',
+                ProgressByPrefix = new Dictionary<string, int> { [top.Children[1].Prefix] = 1 },
             }
         );
-        using BoxelSurveyStatsViewModel viewModel = CreateViewModel(coordinator, search);
-        await viewModel.OpenPrefixAsync("Praea Euq IL-P c5-");
-        Assert.False(viewModel.CanShowSearchRollup);
-
-        await session.ExecuteAsync(new NavigateToBoxel(top.Children[0]));
-
-        Assert.True(viewModel.CanShowSearchRollup);
-        Assert.Equal("Entire saved search (2 boxels)", viewModel.EntireSavedSearchScopeText);
+        Assert.Equal("Entire saved search (3 boxels)", viewModel.EntireSavedSearchScopeText);
     }
 
     [AvaloniaFact]

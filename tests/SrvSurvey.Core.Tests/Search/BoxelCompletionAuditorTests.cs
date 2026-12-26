@@ -237,14 +237,15 @@ public sealed class BoxelCompletionAuditorTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(3)]
-    public async Task AuditMatchesANamedVisitInTheEnteredRange(int higherBy)
+    [InlineData(0, 0, true)]
+    [InlineData(5, 5, true)]
+    [InlineData(5, 99_999, true)]
+    [InlineData(5, 4, false)]
+    public async Task AuditMatchesANamedVisitInTheEnteredRange(int number, int entered, bool isMatched)
     {
-        const string name = "Col 173 Sector JX-K b24-0";
-        Assert.True(BoxelAddress.TryFromSystemAddress(684107179361, null, out BoxelAddress? target));
-        await WriteNamedSystemAsync(name, target!.SystemAddress);
-        int entered = target.N2 + higherBy;
+        Assert.True(BoxelAddress.TryFromSystemAddress(684107179361, null, out BoxelAddress? boxel));
+        BoxelAddress target = boxel!.WithSystemNumber(number);
+        await WriteNamedSystemAsync($"Col 173 Sector JX-K b24-{number}", target.SystemAddress);
 
         BoxelCompletionAuditResult result = await AuditAsync(
             target,
@@ -256,14 +257,14 @@ public sealed class BoxelCompletionAuditorTests : IDisposable
                     {
                         [target.Prefix] = new BoxelTargetSnapshot { Prefix = target.Prefix, Entered = [entered] },
                     },
-                    EmptySystems = new HashSet<string> { target.GeneratedName },
                 }
         );
 
         BoxelCompletionAuditEntry entry = Assert.Single(result.Entries);
-        Assert.Equal([target.N2], entry.CompletedSystems.Select(system => system.N2));
-        Assert.Equal([target.N2], entry.SeenSystems.Select(system => system.N2));
-        Assert.Equal([target.N2], entry.Targets!.Observed);
+        int[] matched = isMatched ? [number] : [];
+        Assert.Equal(matched, entry.CompletedSystems.Select(system => system.N2));
+        Assert.Equal(matched, entry.SeenSystems.Select(system => system.N2));
+        Assert.Equal(matched, entry.Targets!.Observed);
         Assert.Equal([entered], entry.Targets.Entered);
         Assert.Equal(entered + 1, entry.SystemCount);
     }
