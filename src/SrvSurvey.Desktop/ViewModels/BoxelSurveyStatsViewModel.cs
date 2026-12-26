@@ -230,7 +230,7 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
                 return focusedPrefixes.Count;
             }
 
-            return search?.IsActive == true ? search.SearchPrefixes.Count : 0;
+            return search?.IsActive == true ? GetSearchScope(search).Count : 0;
         }
     }
 
@@ -917,7 +917,17 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
             return focusedPrefixes.ToArray();
         }
 
-        return search?.SearchPrefixes ?? [selectedPrefix ?? string.Empty];
+        return search is null ? [selectedPrefix ?? string.Empty] : GetSearchScope(search);
+    }
+
+    private IReadOnlyList<string> GetSearchScope(BoxelSearchViewModel activeSearch)
+    {
+        return BoxelAddress.GetSearchScope(
+            activeSearch.SearchPrefixes,
+            activeSearch.TopBoxelPrefix,
+            activeSearch.SearchLowMassCode,
+            coordinator.Index.Select(entry => entry.Prefix)
+        );
     }
 
     private void RefreshFormattedDetail()

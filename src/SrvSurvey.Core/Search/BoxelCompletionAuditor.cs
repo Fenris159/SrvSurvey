@@ -7,9 +7,16 @@ public sealed class BoxelCompletionAuditor
     private readonly IBoxelLocalSystemReader localSystemReader;
     private readonly IBoxelSystemResolver systemResolver;
 
-    public BoxelCompletionAuditor(IBoxelLocalSystemReader localSystemReader, IBoxelSystemResolver systemResolver)
+    private readonly Func<BoxelAddress, CancellationToken, Task<BoxelPrediction?>>? predictAsync;
+
+    public BoxelCompletionAuditor(
+        IBoxelLocalSystemReader localSystemReader,
+        IBoxelSystemResolver systemResolver,
+        Func<BoxelAddress, CancellationToken, Task<BoxelPrediction?>>? predictAsync = null
+    )
     {
         this.localSystemReader = localSystemReader ?? throw new ArgumentNullException(nameof(localSystemReader));
+        this.predictAsync = predictAsync;
         this.systemResolver = systemResolver ?? throw new ArgumentNullException(nameof(systemResolver));
     }
 
@@ -38,6 +45,9 @@ public sealed class BoxelCompletionAuditor
             Dictionary<string, IReadOnlyList<BoxelSystemObservation>> routeByPrefix = GroupByPrefix(
                 request.RouteSystems
             );
+            ILookup<long, BoxelSystemObservation> localByAddress = local.Systems.ToLookup(system =>
+                system.Boxel.SystemAddress
+            );
 
             foreach (BoxelAddress boxel in request.Boxels)
             {
@@ -50,6 +60,7 @@ public sealed class BoxelCompletionAuditor
                         : await AuditBoxelAsync(
                                 boxel,
                                 localByPrefix.GetValueOrDefault(boxel.Prefix) ?? [],
+                                localByAddress,
                                 routeByPrefix.GetValueOrDefault(boxel.Prefix) ?? [],
                                 request,
                                 errors,
@@ -81,6 +92,7 @@ public sealed class BoxelCompletionAuditor
     private async Task<BoxelCompletionAuditEntry> AuditBoxelAsync(
         BoxelAddress boxel,
         IReadOnlyList<BoxelSystemObservation> localSystems,
+        ILookup<long, BoxelSystemObservation> localByAddress,
         IReadOnlyList<BoxelSystemObservation> routeSystems,
         BoxelCompletionAuditRequest request,
         List<string> errors,
@@ -107,6 +119,30 @@ public sealed class BoxelCompletionAuditor
             errors.Add($"Spansh audit failed for {boxel.Prefix}: {exception.Message}");
         }
 
+        if (
+            predictAsync is not null
+            && await predictAsync(boxel, cancellationToken).ConfigureAwait(false) is { } prediction
+        )
+        {
+            foreach (BoxelAddress target in prediction.Targets)
+            {
+                // Systems in a named sector carry that sector's name, so match their visits by id64.
+                Merge(
+                    systems,
+                    localByAddress[target.SystemAddress].Select(system => system with { Boxel = target }),
+                    AuditObservationSource.LocalProfile,
+                    request
+                );
+                systems.TryAdd(target.GeneratedName, new AuditedSystem(target, false));
+            }
+            return new BoxelCompletionAuditEntry(
+                boxel,
+                systems.Count,
+                prediction.Complete
+                    && systems.All(entry => entry.Value.IsComplete || request.HandledSystems.Contains(entry.Key)),
+                false
+            );
+        }
         int systemCount = systems.Count == 0 ? 0 : systems.Values.Max(system => system.Boxel.N2) + 1;
         return new BoxelCompletionAuditEntry(
             boxel,
@@ -171,7 +207,7 @@ public sealed class BoxelCompletionAuditor
 
 public sealed record BoxelCompletionAuditRequest(
     string FrontierId,
-    IReadOnlyList<BoxelAddress> Boxels,
+    IReadOnlyCollection<BoxelAddress> Boxels,
     IReadOnlySet<string> EmptyPrefixes,
     string? ExcludedPrefix,
     DateTimeOffset StartedOn,
@@ -179,7 +215,11 @@ public sealed record BoxelCompletionAuditRequest(
     bool SkipKnownToSpansh,
     BoxelCompletionMode CompletionMode,
     IReadOnlyList<BoxelSystemObservation> RouteSystems
-);
+)
+{
+    /// <summary>Generated names the commander completed or marked empty.</summary>
+    public IReadOnlySet<string> HandledSystems { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+}
 
 public sealed record BoxelCompletionAuditEntry(BoxelAddress Boxel, int SystemCount, bool IsComplete, bool IsEmpty);
 
@@ -197,3 +237,12 @@ public sealed record BoxelCompletionAuditResult(
     int Processed,
     int Total
 );
+
+internal sealed class BoxelHierarchy(BoxelAddress top, char lowMassCode) : IReadOnlyCollection<BoxelAddress>
+{
+    public int Count => BoxelAddress.GetTotalChildCount(top.MassCode - lowMassCode);
+
+    public IEnumerator<BoxelAddress> GetEnumerator() => top.EnumerateHierarchy(lowMassCode).GetEnumerator();
+
+    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+}

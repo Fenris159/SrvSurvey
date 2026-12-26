@@ -6101,6 +6101,10 @@
       "translation": "Spielordner auswählen"
     },
     {
+      "source": "Choose h as the lowest mass code to survey just the sector root. With PEGE installed, predicted targets can include named systems and skip unused suffixes.",
+      "translation": "Wähle h als niedrigsten Massencode, um nur die Wurzel des Sektors zu untersuchen. Mit PEGE können Vorhersagen benannte Systeme einbeziehen und ungenutzte Nummern überspringen."
+    },
+    {
       "source": "Choose image…",
       "translation": "Bild auswählen…"
     },
@@ -11131,6 +11135,10 @@
     {
       "source": "Estimated net worth",
       "translation": "Geschätztes Nettovermögen"
+    },
+    {
+      "source": "Estimated range without PEGE · {0} through {1}",
+      "translation": "Geschätzter Bereich ohne PEGE · {0} bis {1}"
     },
     {
       "source": "Estimated share of remaining project needs covered by the selected carriers, capped per commodity.",
@@ -17933,10 +17941,6 @@
       "translation": "Die Massencodes a bis h beschreiben verschachtelte Würfelgrößen von 10 bis 1.280 Lichtjahren pro Seite. Ein höherer Buchstabe bedeutet einen größeren übergeordneten Würfel; Jede unterstützte Ebene enthält acht Kinder, die einen Massencode niedriger sind."
     },
     {
-      "source": "Mass-code h searches are intentionally unavailable because reliable empty-boxel tracking is not practical at the full 1,280-light-year sector scale.",
-      "translation": "Massencode-h-Suchen sind absichtlich nicht verfügbar, da eine zuverlässige Verfolgung leerer Boxen auf der gesamten Sektorskala von 1.280 Lichtjahren nicht praktikabel ist."
-    },
-    {
       "source": "MassEM",
       "translation": "MassEM"
     },
@@ -22089,6 +22093,10 @@
       "translation": "PC-VR-Headsets laufen über Monado oder Envision unter Linux"
     },
     {
+      "source": "PEGE and observations · {0} targets",
+      "translation": "PEGE und Beobachtungen · {0} Ziele"
+    },
+    {
       "source": "PIN",
       "translation": "PIN"
     },
@@ -22263,6 +22271,10 @@
     {
       "source": "Parents",
       "translation": "Eltern"
+    },
+    {
+      "source": "Partial PEGE prediction · at least {0} targets",
+      "translation": "Teilprognose von PEGE · mindestens {0} Ziele"
     },
     {
       "source": "Passive notification overlay",
@@ -29733,6 +29745,10 @@
       "translation": "Zeigt die Systeme {0}–{1} von {2}."
     },
     {
+      "source": "Showing targets {0}–{1} of {2} ({3}).",
+      "translation": "Ziele {0}–{1} von {2} ({3})."
+    },
+    {
       "source": "Showing the most recent {0}; export scans the full indexed history.",
       "translation": "Zeigt den aktuellsten {0}; Export scannt den gesamten indizierten Verlauf."
     },
@@ -31987,10 +32003,6 @@
     {
       "source": "System-file analysis was cancelled; no system or profile data changed.",
       "translation": "Die Systemdateianalyse wurde abgebrochen; Es wurden keine System- oder Profildaten geändert."
-    },
-    {
-      "source": "System-name range: {0} through {1}",
-      "translation": "Systemnamensbereich: {0} bis {1}"
     },
     {
       "source": "System: {0}",
@@ -49775,6 +49787,10 @@
       "translation": "Elegir carpeta del juego"
     },
     {
+      "source": "Choose h as the lowest mass code to survey just the sector root. With PEGE installed, predicted targets can include named systems and skip unused suffixes.",
+      "translation": "Elige h como código de masa mínimo para explorar solo la raíz del sector. Con PEGE, las predicciones pueden incluir sistemas con nombre y omitir sufijos sin usar."
+    },
+    {
       "source": "Choose image…",
       "translation": "Elige imagen…"
     },
@@ -54805,6 +54821,10 @@
     {
       "source": "Estimated net worth",
       "translation": "Patrimonio neto estimado"
+    },
+    {
+      "source": "Estimated range without PEGE · {0} through {1}",
+      "translation": "Intervalo estimado sin PEGE · de {0} a {1}"
     },
     {
       "source": "Estimated share of remaining project needs covered by the selected carriers, capped per commodity.",
@@ -61607,10 +61627,6 @@
       "translation": "Los códigos de masa del a al h describen tamaños de cubos anidados de 10 a 1280 años luz por lado. Una letra más alta significa un cubo principal más grande; cada nivel admitido contiene ocho niños un código de masa inferior."
     },
     {
-      "source": "Mass-code h searches are intentionally unavailable because reliable empty-boxel tracking is not practical at the full 1,280-light-year sector scale.",
-      "translation": "Las búsquedas de código de masa h no están disponibles intencionalmente porque el seguimiento confiable de cajas vacías no es práctico en la escala completa del sector de 1.280 años luz."
-    },
-    {
       "source": "MassEM",
       "translation": "MasaEM"
     },
@@ -65763,6 +65779,10 @@
       "translation": "Auriculares VR para PC que funcionan con Monado o Envision en Linux"
     },
     {
+      "source": "PEGE and observations · {0} targets",
+      "translation": "PEGE y observaciones · {0} objetivos"
+    },
+    {
       "source": "PIN",
       "translation": "PIN"
     },
@@ -65937,6 +65957,10 @@
     {
       "source": "Parents",
       "translation": "padres"
+    },
+    {
+      "source": "Partial PEGE prediction · at least {0} targets",
+      "translation": "Predicción parcial de PEGE · al menos {0} objetivos"
     },
     {
       "source": "Passive notification overlay",
@@ -73407,6 +73431,10 @@
       "translation": "Mostrando los sistemas {0}–{1} de {2}."
     },
     {
+      "source": "Showing targets {0}–{1} of {2} ({3}).",
+      "translation": "Se muestran los objetivos {0}–{1} de {2} ({3})."
+    },
+    {
       "source": "Showing the most recent {0}; export scans the full indexed history.",
       "translation": "Mostrando el {0} más reciente; export escanea el historial indexado completo."
     },
@@ -75661,10 +75689,6 @@
     {
       "source": "System-file analysis was cancelled; no system or profile data changed.",
       "translation": "Se canceló el análisis de archivos del sistema; no se modificaron datos del sistema ni del perfil."
-    },
-    {
-      "source": "System-name range: {0} through {1}",
-      "translation": "Rango de nombres de sistema: {0} a {1}"
     },
     {
       "source": "System: {0}",
@@ -93449,6 +93473,10 @@
       "translation": "Choisir le dossier du jeu"
     },
     {
+      "source": "Choose h as the lowest mass code to survey just the sector root. With PEGE installed, predicted targets can include named systems and skip unused suffixes.",
+      "translation": "Choisissez h comme code de masse minimal pour étudier uniquement la racine du secteur. Avec PEGE, les prévisions peuvent inclure les systèmes nommés et ignorer les suffixes inutilisés."
+    },
+    {
       "source": "Choose image…",
       "translation": "Choisissez une image…"
     },
@@ -98479,6 +98507,10 @@
     {
       "source": "Estimated net worth",
       "translation": "Valeur nette estimée"
+    },
+    {
+      "source": "Estimated range without PEGE · {0} through {1}",
+      "translation": "Plage estimée sans PEGE · de {0} à {1}"
     },
     {
       "source": "Estimated share of remaining project needs covered by the selected carriers, capped per commodity.",
@@ -105281,10 +105313,6 @@
       "translation": "Les codes de masse a à h décrivent des tailles de cubes imbriqués allant de 10 à 1 280 années-lumière par côté. Une lettre plus haute signifie un cube parent plus grand ; chaque niveau pris en charge contient huit enfants, un code de masse inférieur."
     },
     {
-      "source": "Mass-code h searches are intentionally unavailable because reliable empty-boxel tracking is not practical at the full 1,280-light-year sector scale.",
-      "translation": "Les recherches de code de masse h sont intentionnellement indisponibles car un suivi fiable des boîtes vides n'est pas pratique à l'échelle totale d'un secteur de 1 280 années-lumière."
-    },
-    {
       "source": "MassEM",
       "translation": "MassEM"
     },
@@ -109437,6 +109465,10 @@
       "translation": "Casques PC VR fonctionnant via Monado ou Envision sous Linux"
     },
     {
+      "source": "PEGE and observations · {0} targets",
+      "translation": "PEGE et observations · {0} cibles"
+    },
+    {
       "source": "PIN",
       "translation": "NIP"
     },
@@ -109611,6 +109643,10 @@
     {
       "source": "Parents",
       "translation": "Parents"
+    },
+    {
+      "source": "Partial PEGE prediction · at least {0} targets",
+      "translation": "Prévision partielle de PEGE · au moins {0} cibles"
     },
     {
       "source": "Passive notification overlay",
@@ -117081,6 +117117,10 @@
       "translation": "Affichage des systèmes {0}–{1} de {2}."
     },
     {
+      "source": "Showing targets {0}–{1} of {2} ({3}).",
+      "translation": "Cibles {0}–{1} sur {2} ({3})."
+    },
+    {
       "source": "Showing the most recent {0}; export scans the full indexed history.",
       "translation": "Affichage du {0} le plus récent ; export analyse l’historique complet indexé."
     },
@@ -119335,10 +119375,6 @@
     {
       "source": "System-file analysis was cancelled; no system or profile data changed.",
       "translation": "L'analyse des fichiers système a été annulée ; aucune donnée du système ou du profil n'a été modifiée."
-    },
-    {
-      "source": "System-name range: {0} through {1}",
-      "translation": "Plage de noms de système : {0} à {1}"
     },
     {
       "source": "System: {0}",
@@ -137123,6 +137159,10 @@
       "translation": "Escolher pasta do jogo"
     },
     {
+      "source": "Choose h as the lowest mass code to survey just the sector root. With PEGE installed, predicted targets can include named systems and skip unused suffixes.",
+      "translation": "Escolha h como código de massa mínimo para pesquisar apenas a raiz do setor. Com o PEGE instalado, as previsões podem incluir sistemas com nome e ignorar sufixos não usados."
+    },
+    {
       "source": "Choose image…",
       "translation": "Escolha a imagem…"
     },
@@ -142153,6 +142193,10 @@
     {
       "source": "Estimated net worth",
       "translation": "Patrimônio líquido estimado"
+    },
+    {
+      "source": "Estimated range without PEGE · {0} through {1}",
+      "translation": "Intervalo estimado sem PEGE · de {0} a {1}"
     },
     {
       "source": "Estimated share of remaining project needs covered by the selected carriers, capped per commodity.",
@@ -148955,10 +148999,6 @@
       "translation": "Os códigos de massa de a a h descrevem tamanhos de cubos aninhados de 10 a 1.280 anos-luz de cada lado. Uma letra mais alta significa um cubo pai maior; cada nível suportado contém oito filhos, um código de massa inferior."
     },
     {
-      "source": "Mass-code h searches are intentionally unavailable because reliable empty-boxel tracking is not practical at the full 1,280-light-year sector scale.",
-      "translation": "As pesquisas de código de massa h estão intencionalmente indisponíveis porque o rastreamento confiável de caixas vazias não é prático na escala total do setor de 1.280 anos-luz."
-    },
-    {
       "source": "MassEM",
       "translation": "MassaEM"
     },
@@ -153111,6 +153151,10 @@
       "translation": "Headsets VR para PC rodando através do Monado ou Envision no Linux"
     },
     {
+      "source": "PEGE and observations · {0} targets",
+      "translation": "PEGE e observações · {0} alvos"
+    },
+    {
       "source": "PIN",
       "translation": "PIN"
     },
@@ -153285,6 +153329,10 @@
     {
       "source": "Parents",
       "translation": "Pais"
+    },
+    {
+      "source": "Partial PEGE prediction · at least {0} targets",
+      "translation": "Previsão parcial do PEGE · pelo menos {0} alvos"
     },
     {
       "source": "Passive notification overlay",
@@ -160755,6 +160803,10 @@
       "translation": "Mostrando sistemas {0}–{1} de {2}."
     },
     {
+      "source": "Showing targets {0}–{1} of {2} ({3}).",
+      "translation": "Exibindo alvos {0}–{1} de {2} ({3})."
+    },
+    {
       "source": "Showing the most recent {0}; export scans the full indexed history.",
       "translation": "Mostrando o {0} mais recente; export verifica todo o histórico indexado."
     },
@@ -163009,10 +163061,6 @@
     {
       "source": "System-file analysis was cancelled; no system or profile data changed.",
       "translation": "A análise do arquivo do sistema foi cancelada; nenhum sistema ou dados de perfil foram alterados."
-    },
-    {
-      "source": "System-name range: {0} through {1}",
-      "translation": "Intervalo de nomes do sistema: {0} a {1}"
     },
     {
       "source": "System: {0}",
@@ -180797,6 +180845,10 @@
       "translation": "Выбрать папку игры"
     },
     {
+      "source": "Choose h as the lowest mass code to survey just the sector root. With PEGE installed, predicted targets can include named systems and skip unused suffixes.",
+      "translation": "Выберите h в качестве минимального кода массы, чтобы исследовать только корневой боксель сектора. PEGE может учитывать системы с собственными именами и пропускать неиспользуемые номера."
+    },
+    {
       "source": "Choose image…",
       "translation": "Выбрать изображение…"
     },
@@ -185827,6 +185879,10 @@
     {
       "source": "Estimated net worth",
       "translation": "Предполагаемая чистая стоимость"
+    },
+    {
+      "source": "Estimated range without PEGE · {0} through {1}",
+      "translation": "Оценка без PEGE · от {0} до {1}"
     },
     {
       "source": "Estimated share of remaining project needs covered by the selected carriers, capped per commodity.",
@@ -192629,10 +192685,6 @@
       "translation": "Массовые коды от a до h описывают размеры вложенных кубов от 10 до 1280 световых лет на сторону. Более высокая буква означает больший родительский куб; каждый поддерживаемый уровень содержит восемь дочерних элементов на один массовый код ниже."
     },
     {
-      "source": "Mass-code h searches are intentionally unavailable because reliable empty-boxel tracking is not practical at the full 1,280-light-year sector scale.",
-      "translation": "Поиск по массовому коду h намеренно недоступен, поскольку надежное отслеживание пустого ящика непрактично на полном масштабе сектора в 1280 световых лет."
-    },
-    {
       "source": "MassEM",
       "translation": "МассЭМ"
     },
@@ -196785,6 +196837,10 @@
       "translation": "Гарнитуры VR для ПК, работающие через Monado или Envision в Linux"
     },
     {
+      "source": "PEGE and observations · {0} targets",
+      "translation": "PEGE и наблюдения · целей: {0}"
+    },
+    {
       "source": "PIN",
       "translation": "ПИН-код"
     },
@@ -196959,6 +197015,10 @@
     {
       "source": "Parents",
       "translation": "Родители"
+    },
+    {
+      "source": "Partial PEGE prediction · at least {0} targets",
+      "translation": "Неполный прогноз PEGE · целей не менее {0}"
     },
     {
       "source": "Passive notification overlay",
@@ -204429,6 +204489,10 @@
       "translation": "Показаны системы {0}–{1} из {2}."
     },
     {
+      "source": "Showing targets {0}–{1} of {2} ({3}).",
+      "translation": "Показаны цели {0}–{1} из {2} ({3})."
+    },
+    {
       "source": "Showing the most recent {0}; export scans the full indexed history.",
       "translation": "Показан самый последний {0}; экспорт сканирует всю историю индексирования."
     },
@@ -206683,10 +206747,6 @@
     {
       "source": "System-file analysis was cancelled; no system or profile data changed.",
       "translation": "Анализ системных файлов отменен; никакие системные или профильные данные не изменились."
-    },
-    {
-      "source": "System-name range: {0} through {1}",
-      "translation": "Диапазон имен системы: от {0} до {1}"
     },
     {
       "source": "System: {0}",
@@ -224471,6 +224531,10 @@
       "translation": "选择游戏文件夹"
     },
     {
+      "source": "Choose h as the lowest mass code to survey just the sector root. With PEGE installed, predicted targets can include named systems and skip unused suffixes.",
+      "translation": "将最低质量代码设为 h 可仅调查星区根区块。安装 PEGE 后，预测目标可包括有专名的星系，并跳过未使用的后缀。"
+    },
+    {
       "source": "Choose image…",
       "translation": "选择图像..."
     },
@@ -229501,6 +229565,10 @@
     {
       "source": "Estimated net worth",
       "translation": "估计净资产"
+    },
+    {
+      "source": "Estimated range without PEGE · {0} through {1}",
+      "translation": "未使用 PEGE 的估计范围 · {0} 至 {1}"
     },
     {
       "source": "Estimated share of remaining project needs covered by the selected carriers, capped per commodity.",
@@ -236303,10 +236371,6 @@
       "translation": "质量代码 a 到 h 描述了每边 10 到 1,280 光年的嵌套立方体尺寸。较高的字母表示较大的父立方体；每个受支持的级别包含八个儿童，质量代码低一级。"
     },
     {
-      "source": "Mass-code h searches are intentionally unavailable because reliable empty-boxel tracking is not practical at the full 1,280-light-year sector scale.",
-      "translation": "大规模代码 h 搜索故意不可用，因为可靠的空盒跟踪在整个 1,280 光年扇区范围内并不实用。"
-    },
-    {
       "source": "MassEM",
       "translation": "麻省电镜"
     },
@@ -240459,6 +240523,10 @@
       "translation": "在 Linux 上通过 Monado 或 Envision 运行的 PC VR 耳机"
     },
     {
+      "source": "PEGE and observations · {0} targets",
+      "translation": "PEGE 和观测数据 · {0} 个目标"
+    },
+    {
       "source": "PIN",
       "translation": "密码"
     },
@@ -240633,6 +240701,10 @@
     {
       "source": "Parents",
       "translation": "家长"
+    },
+    {
+      "source": "Partial PEGE prediction · at least {0} targets",
+      "translation": "PEGE 部分预测 · 至少 {0} 个目标"
     },
     {
       "source": "Passive notification overlay",
@@ -248103,6 +248175,10 @@
       "translation": "显示 {2} 的系统 {0}–{1}。"
     },
     {
+      "source": "Showing targets {0}–{1} of {2} ({3}).",
+      "translation": "显示第 {0}–{1} 个目标，共 {2} 个（{3}）。"
+    },
+    {
       "source": "Showing the most recent {0}; export scans the full indexed history.",
       "translation": "显示最新的{0}；导出扫描完整的索引历史记录。"
     },
@@ -250357,10 +250433,6 @@
     {
       "source": "System-file analysis was cancelled; no system or profile data changed.",
       "translation": "系统文件分析被取消；系统或配置文件数据没有改变。"
-    },
-    {
-      "source": "System-name range: {0} through {1}",
-      "translation": "系统名称范围：{0} 到 {1}"
     },
     {
       "source": "System: {0}",
@@ -268145,6 +268217,10 @@
       "translation": "* CHOOSE GAME FOLDER >>>!"
     },
     {
+      "source": "Choose h as the lowest mass code to survey just the sector root. With PEGE installed, predicted targets can include named systems and skip unused suffixes.",
+      "translation": "* CHOOSE H AS THE LOWEST MASS CODE TO SURVEY JUST THE SECTOR ROOT. WITH PEGE INSTALLED, PREDICTED TARGETS CAN INCLUDE NAMED SYSTEMS AND SKIP UNUSED SUFFIXES. >>>!"
+    },
+    {
       "source": "Choose image…",
       "translation": "* CHOOSE IMAGE… >>>!"
     },
@@ -273175,6 +273251,10 @@
     {
       "source": "Estimated net worth",
       "translation": "* ESTIMATED NET WORTH >>>!"
+    },
+    {
+      "source": "Estimated range without PEGE · {0} through {1}",
+      "translation": "* ESTIMATED RANGE WITHOUT PEGE · {0} THROUGH {1} >>>!"
     },
     {
       "source": "Estimated share of remaining project needs covered by the selected carriers, capped per commodity.",
@@ -279977,10 +280057,6 @@
       "translation": "* MASS CODES A THROUGH H DESCRIBE NESTED CUBE SIZES FROM 10 TO 1,280 LIGHT-YEARS PER SIDE. A HIGHER LETTER MEANS A LARGER PARENT CUBE; EACH SUPPORTED LEVEL CONTAINS EIGHT CHILDREN ONE MASS CODE LOWER. >>>!"
     },
     {
-      "source": "Mass-code h searches are intentionally unavailable because reliable empty-boxel tracking is not practical at the full 1,280-light-year sector scale.",
-      "translation": "* MASS-CODE H SEARCHES ARE INTENTIONALLY UNAVAILABLE BECAUSE RELIABLE EMPTY-BOXEL TRACKING IS NOT PRACTICAL AT THE FULL 1,280-LIGHT-YEAR SECTOR SCALE. >>>!"
-    },
-    {
       "source": "MassEM",
       "translation": "* MASSEM >>>!"
     },
@@ -284133,6 +284209,10 @@
       "translation": "* PC VR HEADSETS RUNNING THROUGH MONADO OR ENVISION ON LINUX >>>!"
     },
     {
+      "source": "PEGE and observations · {0} targets",
+      "translation": "* PEGE AND OBSERVATIONS · {0} TARGETS >>>!"
+    },
+    {
       "source": "PIN",
       "translation": "* PIN >>>!"
     },
@@ -284307,6 +284387,10 @@
     {
       "source": "Parents",
       "translation": "* PARENTS >>>!"
+    },
+    {
+      "source": "Partial PEGE prediction · at least {0} targets",
+      "translation": "* PARTIAL PEGE PREDICTION · AT LEAST {0} TARGETS >>>!"
     },
     {
       "source": "Passive notification overlay",
@@ -291777,6 +291861,10 @@
       "translation": "* SHOWING SYSTEMS {0}–{1} OF {2}. >>>!"
     },
     {
+      "source": "Showing targets {0}–{1} of {2} ({3}).",
+      "translation": "* SHOWING TARGETS {0}–{1} OF {2} ({3}). >>>!"
+    },
+    {
       "source": "Showing the most recent {0}; export scans the full indexed history.",
       "translation": "* SHOWING THE MOST RECENT {0}; EXPORT SCANS THE FULL INDEXED HISTORY. >>>!"
     },
@@ -294031,10 +294119,6 @@
     {
       "source": "System-file analysis was cancelled; no system or profile data changed.",
       "translation": "* SYSTEM-FILE ANALYSIS WAS CANCELLED; NO SYSTEM OR PROFILE DATA CHANGED. >>>!"
-    },
-    {
-      "source": "System-name range: {0} through {1}",
-      "translation": "* SYSTEM-NAME RANGE: {0} THROUGH {1} >>>!"
     },
     {
       "source": "System: {0}",

@@ -62,10 +62,7 @@ public sealed class LegacySystemDataReader(string dataDirectory) : IBoxelLocalSy
                 data is null
                 || !resolved
                 || systemBoxel is null
-                || (
-                    boxelFilter is not null
-                    && !string.Equals(systemBoxel.Prefix, boxelFilter.Prefix, StringComparison.Ordinal)
-                )
+                || (boxelFilter is not null && !IsInBoxel(systemBoxel, boxelFilter))
             )
             {
                 continue;
@@ -108,7 +105,19 @@ public sealed class LegacySystemDataReader(string dataDirectory) : IBoxelLocalSy
                 CultureInfo.InvariantCulture,
                 out long address
             )
-            && BoxelAddress.TryFromSystemAddress(address, null, out BoxelAddress? decoded)
+            && HasAddressInBoxel(address, boxelPrefix);
+    }
+
+    // Systems in a named sector keep that sector's name, so their id64 can place them in a procedural boxel.
+    private static bool IsInBoxel(BoxelAddress system, BoxelAddress boxel)
+    {
+        return string.Equals(system.Prefix, boxel.Prefix, StringComparison.Ordinal)
+            || HasAddressInBoxel(system.SystemAddress, boxel.Prefix);
+    }
+
+    private static bool HasAddressInBoxel(long address, string boxelPrefix)
+    {
+        return BoxelAddress.TryFromSystemAddress(address, null, out BoxelAddress? decoded)
             && string.Equals(decoded!.Prefix, boxelPrefix, StringComparison.Ordinal);
     }
 

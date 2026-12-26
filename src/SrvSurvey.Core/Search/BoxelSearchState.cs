@@ -17,6 +17,8 @@ public sealed class BoxelSearchState
     private readonly Dictionary<string, HashSet<int>> deferredSystemNumbers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, BoxelDeferredRangeSnapshot> deferredRanges = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> completedSystemCounts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, BoxelTargetSnapshot> savedTargets = new(StringComparer.Ordinal);
+    private int? retainedSystemLimit;
     private int projectionVersion = -1;
     private IReadOnlyList<BoxelSystemState> systemProjection = [];
     private IReadOnlyList<BoxelAddress> boxelProjection = [];
@@ -38,6 +40,10 @@ public sealed class BoxelSearchState
     public string? NextSystem { get; private set; }
 
     public int CurrentCount { get; private set; }
+
+    public bool? PredictionComplete { get; private set; }
+
+    private bool IsSectorSearch => TopBoxel?.MassCode == BoxelAddress.MaximumMassCode;
 
     public bool AutoCopy { get; private set; }
 
@@ -87,7 +93,7 @@ public sealed class BoxelSearchState
 
     public int CompletedBoxelCount => completed.Count;
 
-    public int TotalBoxelCount => progress.Count;
+    public int TotalBoxelCount => IsSectorSearch ? BoxelAddress.GetTotalChildCount('h' - LowMassCode) : progress.Count;
 
     public BoxelProgress GetProgress(BoxelAddress boxel)
     {
@@ -111,7 +117,10 @@ public sealed class BoxelSearchState
     }
 
     public bool CurrentSystemsComplete =>
-        Current is not null && CurrentCount > 0 && CountHandledSystems(Current.Prefix) >= CurrentCount;
+        Current is not null
+        && PredictionComplete != false
+        && (CurrentCount > 0 || PredictionComplete == true)
+        && CountHandledSystems(Current.Prefix) >= CurrentCount;
 
     public IReadOnlySet<string> EmptySystems => emptySystems;
 
@@ -203,15 +212,21 @@ public sealed class BoxelSearchState
         {
             AddDeferredSystem(systemName);
         }
-        systems.Clear();
+        ClearTargets();
+        savedTargets.Clear();
         CurrentIsEmpty = false;
 
         bool configurationIsValid =
             TopBoxel is not null
-            && TopBoxel.MassCode != BoxelAddress.MaximumMassCode
+            && (TopBoxel.MassCode != BoxelAddress.MaximumMassCode || TopBoxel.Id == "AA-A h")
             && LowMassCode <= TopBoxel.MassCode;
         IsActive = seed.Active && configurationIsValid;
         RestoreProgress(seed);
+        foreach (BoxelTargetSnapshot targets in seed.Targets.Where(targets => progress.ContainsKey(targets.Prefix)))
+        {
+            savedTargets[targets.Prefix] = targets;
+        }
+        RestoreTargets();
 
         SetNextSystem();
         Version++;
@@ -232,9 +247,7 @@ public sealed class BoxelSearchState
             }
 
             InitializeProgress();
-            foreach (
-                KeyValuePair<string, int> entry in seed.ProgressByPrefix.Where(entry => progress.ContainsKey(entry.Key))
-            )
+            foreach (KeyValuePair<string, int> entry in seed.ProgressByPrefix.Where(entry => RegisterPrefix(entry.Key)))
             {
                 progress[entry.Key] = Math.Max(-1, entry.Value);
             }
@@ -271,10 +284,9 @@ public sealed class BoxelSearchState
             return false;
         }
 
-        if (topBoxel.MassCode == BoxelAddress.MaximumMassCode)
+        if (topBoxel.MassCode == BoxelAddress.MaximumMassCode && topBoxel.Id != "AA-A h")
         {
-            error =
-                "Mass-code h boxel searches are not supported because empty-boxel tracking is unavailable at that scale.";
+            error = "Choose the AA-A h boxel for a sector search.";
             return false;
         }
 
@@ -304,7 +316,8 @@ public sealed class BoxelSearchState
         SortDescending = sortDescending;
         CurrentCount = Math.Max(1, topBoxel.N2 + 1);
         CurrentIsEmpty = false;
-        systems.Clear();
+        ClearTargets();
+        savedTargets.Clear();
         IsActive = true;
         SavedSearchFileName = null;
         InitializeProgress();
@@ -407,6 +420,7 @@ public sealed class BoxelSearchState
     {
         ArgumentNullException.ThrowIfNull(emptyBoxelIds);
         var emptyIds = emptyBoxelIds.ToHashSet(StringComparer.Ordinal);
+        RegisterSectorBoxels(emptyIds);
         bool changed = false;
         foreach (KeyValuePair<string, string> entry in progressIds)
         {
@@ -420,11 +434,7 @@ public sealed class BoxelSearchState
             progress[entry.Value] = shouldBeEmpty ? -1 : 0;
             if (shouldBeEmpty)
             {
-                completed.Remove(entry.Value);
-                retainedCompleted.Remove(entry.Value);
-                RemoveCompletedSystems(entry.Value);
-                RemoveEmptySystems(entry.Value);
-                RemoveDeferredSystems(entry.Value);
+                ForgetBoxel(entry.Value);
             }
             changed = true;
         }
@@ -435,8 +445,35 @@ public sealed class BoxelSearchState
         }
 
         CurrentIsEmpty = Current is not null && progress.GetValueOrDefault(Current.Prefix) == -1;
+        if (CurrentIsEmpty)
+        {
+            ClearTargets();
+        }
         SetNextSystem();
         Version++;
+    }
+
+    private void RegisterSectorBoxels(IEnumerable<string> ids)
+    {
+        if (!IsSectorSearch)
+        {
+            return;
+        }
+
+        foreach (string id in ids.Where(id => id.Length > 0))
+        {
+            RegisterPrefix($"{TopBoxel!.Sector} {id}" + (char.IsDigit(id[^1]) ? "-" : ""));
+        }
+    }
+
+    private void ForgetBoxel(string prefix)
+    {
+        completed.Remove(prefix);
+        retainedCompleted.Remove(prefix);
+        RemoveCompletedSystems(prefix);
+        RemoveEmptySystems(prefix);
+        RemoveDeferredSystems(prefix);
+        savedTargets.Remove(prefix);
     }
 
     public bool TrySetCurrent(BoxelAddress? boxel, out string? error)
@@ -453,10 +490,13 @@ public sealed class BoxelSearchState
             return false;
         }
 
+        SaveCurrentTargets();
         Current = boxel.WithSystemNumber(0);
+        RegisterPrefix(Current.Prefix);
         CurrentCount = Math.Max(1, progress.GetValueOrDefault(Current.Prefix));
         CurrentIsEmpty = progress.GetValueOrDefault(Current.Prefix) == -1;
-        systems.Clear();
+        ClearTargets();
+        RestoreTargets();
         SetNextSystem();
         Version++;
         error = null;
@@ -470,6 +510,11 @@ public sealed class BoxelSearchState
             throw new ArgumentOutOfRangeException(nameof(count));
         }
 
+        if (PredictionComplete.HasValue)
+        {
+            MergeRoute([new BoxelSystemObservation(Current.WithSystemNumber(count - 1), null, null, null, false)]);
+            return;
+        }
         CurrentCount = Math.Max(count, CurrentMaximumSystemNumber + 1);
         SetProgress(Current, CurrentCount);
         SetNextSystem();
@@ -638,7 +683,12 @@ public sealed class BoxelSearchState
         }
 
         RemoveRedundantDeferredSystems(range, boxel);
-        deferredCount = Math.Max(0, GetRangeLength(targetNumber, systemLimit, SortDescending) - exceptions.Length);
+        deferredCount = PredictionComplete.HasValue
+            ? systems.Values.Count(system =>
+                IsBeforeStart(system.Boxel.N2, targetNumber, SortDescending)
+                && !handledNumbers.Contains(system.Boxel.N2)
+            )
+            : Math.Max(0, GetRangeLength(targetNumber, systemLimit, SortDescending) - exceptions.Length);
         SetNextSystem();
         Version++;
         error = null;
@@ -679,7 +729,8 @@ public sealed class BoxelSearchState
             RemoveCompletedSystems(Current.Prefix);
             RemoveEmptySystems(Current.Prefix);
             RemoveDeferredSystems(Current.Prefix);
-            systems.Clear();
+            savedTargets.Remove(Current.Prefix);
+            ClearTargets();
         }
         else
         {
@@ -697,11 +748,16 @@ public sealed class BoxelSearchState
         bool changed = false;
         foreach (BoxelCompletionAuditEntry entry in entries)
         {
-            if (!progress.TryGetValue(entry.Boxel.Prefix, out int currentProgress))
+            bool isNew = !progress.ContainsKey(entry.Boxel.Prefix);
+            if (
+                !RegisterPrefix(entry.Boxel.Prefix)
+                || !progress.TryGetValue(entry.Boxel.Prefix, out int currentProgress)
+            )
             {
                 continue;
             }
 
+            changed |= isNew;
             int auditedProgress = entry.IsEmpty ? -1 : Math.Max(0, entry.SystemCount);
             if (currentProgress != auditedProgress)
             {
@@ -746,6 +802,60 @@ public sealed class BoxelSearchState
         };
     }
 
+    public void ApplyPrediction(BoxelPrediction prediction)
+    {
+        ArgumentNullException.ThrowIfNull(prediction);
+        if (Current is null || CurrentIsEmpty)
+        {
+            return;
+        }
+
+        if (!PredictionComplete.HasValue)
+        {
+            // An old save completed the whole dense range, so later targets are still new.
+            retainedSystemLimit = CurrentCount;
+        }
+        PredictionComplete = prediction.Complete;
+        RemoveSupersededPredictions(prediction);
+        foreach (BoxelAddress target in prediction.Targets)
+        {
+            if (target.Prefix != Current.Prefix)
+            {
+                continue;
+            }
+            if (IsRetainedComplete(target))
+            {
+                AddCompletedSystem(target.GeneratedName);
+            }
+            if (systems.TryGetValue(target.GeneratedName, out BoxelSystemState? known))
+            {
+                systems[target.GeneratedName] = known with { Boxel = MergeObservedBoxel(known.Boxel, target) };
+            }
+            else
+            {
+                systems.Add(
+                    target.GeneratedName,
+                    new BoxelSystemState(
+                        target,
+                        completedSystems.Contains(target.GeneratedName),
+                        null,
+                        null,
+                        null,
+                        false
+                    )
+                    {
+                        IsPredicted = true,
+                    }
+                );
+            }
+        }
+        CurrentCount = systems.Count;
+        progress[Current.Prefix] = CurrentCount;
+        UpdateCurrentCompletion();
+        SetNextSystem();
+        Version++;
+    }
+
     public bool MergeRoute(IEnumerable<BoxelSystemObservation> route)
     {
         return MergeObservations(route, BoxelObservationSource.Route);
@@ -763,6 +873,7 @@ public sealed class BoxelSearchState
 
     public BoxelSearchSnapshot CreateSnapshot()
     {
+        SaveCurrentTargets();
         return new BoxelSearchSnapshot
         {
             Active = IsActive,
@@ -776,6 +887,7 @@ public sealed class BoxelSearchState
             EmptySystems = emptySystems.Order(StringComparer.Ordinal).ToArray(),
             DeferredSystems = deferredSystems.Order(StringComparer.Ordinal).ToArray(),
             DeferredRanges = deferredRanges.Values.OrderBy(range => range.Prefix, StringComparer.Ordinal).ToArray(),
+            Targets = savedTargets.Values.OrderBy(targets => targets.Prefix, StringComparer.Ordinal).ToArray(),
             ProgressByPrefix = progress.ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal),
             AutoCopy = AutoCopy,
             SortDescending = SortDescending,
@@ -799,12 +911,8 @@ public sealed class BoxelSearchState
         string? systemName = GetString(root, nameProperty);
         long systemAddress = GetInt64(root, "SystemAddress") ?? 0;
         bool resolved = BoxelAddress.TryResolveSearchSystem(systemName, systemAddress, out BoxelAddress? boxel);
-        if (
-            !resolved
-            || boxel is null
-            || Current is null
-            || !string.Equals(boxel.Prefix, Current.Prefix, StringComparison.Ordinal)
-        )
+        boxel = resolved && boxel is not null ? MatchCurrentBoxel(boxel) : null;
+        if (boxel is null)
         {
             return false;
         }
@@ -854,15 +962,16 @@ public sealed class BoxelSearchState
 
     private bool MergeObservation(BoxelSystemObservation observation, BoxelObservationSource source)
     {
-        if (Current is null || !string.Equals(observation.Boxel.Prefix, Current.Prefix, StringComparison.Ordinal))
+        if (Current is null || MatchCurrentBoxel(observation.Boxel) is not { } boxel)
         {
             return false;
         }
 
+        observation = observation with { Boxel = boxel };
         systems.TryGetValue(observation.Boxel.GeneratedName, out BoxelSystemState? existing);
         emptySystems.Remove(observation.Boxel.GeneratedName);
         bool isComplete = IsObservationComplete(observation, source, existing);
-        BoxelAddress observedBoxel = MergeObservedBoxel(observation.Boxel, existing);
+        BoxelAddress observedBoxel = MergeObservedBoxel(observation.Boxel, existing?.Boxel);
         systems[observation.Boxel.GeneratedName] = new BoxelSystemState(
             observedBoxel,
             isComplete,
@@ -878,8 +987,8 @@ public sealed class BoxelSearchState
             ExcludeFromDeferredRange(observation.Boxel);
             AddCompletedSystem(observation.Boxel.GeneratedName);
         }
-        CurrentCount = Math.Max(CurrentCount, observation.Boxel.N2 + 1);
-        SetProgress(Current, observation.Boxel.N2 + 1);
+        CurrentCount = PredictionComplete.HasValue ? systems.Count : Math.Max(CurrentCount, observation.Boxel.N2 + 1);
+        SetProgress(Current, CurrentCount);
         return true;
     }
 
@@ -892,7 +1001,7 @@ public sealed class BoxelSearchState
         bool isComplete =
             existing?.IsComplete == true
             || completedSystems.Contains(observation.Boxel.GeneratedName)
-            || retainedCompleted.Contains(observation.Boxel.Prefix);
+            || IsRetainedComplete(observation.Boxel);
         if (source == BoxelObservationSource.LocalProfile)
         {
             return isComplete
@@ -926,17 +1035,139 @@ public sealed class BoxelSearchState
             || visitedAt > startedOn && (completionMode == BoxelCompletionMode.EnterSystem || fssAllBodies);
     }
 
-    private static BoxelAddress MergeObservedBoxel(BoxelAddress observed, BoxelSystemState? existing)
+    private static BoxelAddress MergeObservedBoxel(BoxelAddress observed, BoxelAddress? existing)
     {
         if (observed.PublicName is not null || existing is null)
         {
             return observed;
         }
 
-        return existing.Boxel with
+        return existing with
         {
-            SystemAddress = observed.SystemAddress > 0 ? observed.SystemAddress : existing.Boxel.SystemAddress,
+            SystemAddress = observed.SystemAddress > 0 ? observed.SystemAddress : existing.SystemAddress,
         };
+    }
+
+    private bool IsRetainedComplete(BoxelAddress system)
+    {
+        return retainedCompleted.Contains(system.Prefix) && (retainedSystemLimit is not { } limit || system.N2 < limit);
+    }
+
+    /// <summary>
+    /// Finds the survey's own address for an observation. A system in a named
+    /// sector reports that sector's name, so only its id64 identifies the
+    /// predicted target in the procedural boxel.
+    /// </summary>
+    private BoxelAddress? MatchCurrentBoxel(BoxelAddress observed)
+    {
+        if (string.Equals(observed.Prefix, Current?.Prefix, StringComparison.Ordinal))
+        {
+            return observed;
+        }
+
+        return observed.SystemAddress > 0
+            ? systems.Values.FirstOrDefault(system => system.Boxel.SystemAddress == observed.SystemAddress)?.Boxel
+            : null;
+    }
+
+    private void ClearTargets()
+    {
+        PredictionComplete = null;
+        retainedSystemLimit = null;
+        systems.Clear();
+    }
+
+    private void SaveCurrentTargets()
+    {
+        if (Current is null || PredictionComplete is not { } complete)
+        {
+            return;
+        }
+
+        BoxelSystemState[] ordered = systems.Values.OrderBy(system => system.Boxel.N2).ToArray();
+        savedTargets[Current.Prefix] = new BoxelTargetSnapshot
+        {
+            Prefix = Current.Prefix,
+            Complete = complete,
+            Predicted = ordered.Where(system => system.IsPredicted).Select(system => system.Boxel.N2).ToArray(),
+            Observed = ordered.Where(system => !system.IsPredicted).Select(system => system.Boxel.N2).ToArray(),
+            Names = ordered
+                .Where(system => system.Boxel.PublicName is not null)
+                .ToDictionary(system => system.Boxel.N2, system => system.Boxel.PublicName!),
+        };
+    }
+
+    private void RestoreTargets()
+    {
+        if (
+            Current is null
+            || CurrentIsEmpty
+            || !savedTargets.TryGetValue(Current.Prefix, out BoxelTargetSnapshot? saved)
+        )
+        {
+            return;
+        }
+
+        PredictionComplete = saved.Complete;
+        retainedCompleted.Remove(Current.Prefix);
+        RestoreTargets(saved, saved.Predicted, isPredicted: true);
+        RestoreTargets(saved, saved.Observed, isPredicted: false);
+        CurrentCount = systems.Count;
+    }
+
+    private void RestoreTargets(BoxelTargetSnapshot saved, IEnumerable<int> systemNumbers, bool isPredicted)
+    {
+        foreach (int number in systemNumbers.Where(number => number >= 0))
+        {
+            BoxelAddress target = Current!.WithSystemNumber(number) with
+            {
+                PublicName = saved.Names.GetValueOrDefault(number),
+            };
+            systems[target.GeneratedName] = new BoxelSystemState(
+                target,
+                completedSystems.Contains(target.GeneratedName),
+                null,
+                null,
+                null,
+                false
+            )
+            {
+                IsPredicted = isPredicted,
+            };
+        }
+    }
+
+    private void RemoveSupersededPredictions(BoxelPrediction prediction)
+    {
+        var current = prediction.Targets.Select(target => target.GeneratedName).ToHashSet(StringComparer.Ordinal);
+        string[] superseded = systems
+            .Where(entry => entry.Value.IsPredicted && !current.Contains(entry.Key) && !IsSystemHandled(entry.Key))
+            .Select(entry => entry.Key)
+            .ToArray();
+        foreach (string generatedName in superseded)
+        {
+            systems.Remove(generatedName);
+        }
+    }
+
+    private bool RegisterPrefix(string prefix)
+    {
+        if (progress.ContainsKey(prefix))
+        {
+            return true;
+        }
+        if (
+            !IsSectorSearch
+            || !BoxelAddress.TryParse(prefix + "0", out BoxelAddress? boxel)
+            || boxel is null
+            || boxel.MassCode < LowMassCode
+            || !TopBoxel!.Contains(boxel)
+        )
+        {
+            return false;
+        }
+        InitializeProgress(boxel);
+        return true;
     }
 
     private void InitializeProgress()
@@ -955,7 +1186,7 @@ public sealed class BoxelSearchState
     {
         progress[boxel.Prefix] = 0;
         progressIds[boxel.Id] = boxel.Prefix;
-        if (boxel.MassCode > LowMassCode)
+        if (!IsSectorSearch && boxel.MassCode > LowMassCode)
         {
             foreach (BoxelAddress child in boxel.Children)
             {
@@ -1238,7 +1469,9 @@ public sealed class BoxelSearchState
             boxel = parsed;
         }
 
-        return Current is not null && string.Equals(boxel.Prefix, Current.Prefix, StringComparison.Ordinal);
+        return Current is not null
+            && string.Equals(boxel.Prefix, Current.Prefix, StringComparison.Ordinal)
+            && (!PredictionComplete.HasValue || systems.ContainsKey(boxel.GeneratedName));
     }
 
     private int CountHandledSystems(string? prefix)
@@ -1252,6 +1485,10 @@ public sealed class BoxelSearchState
             return 0;
         }
 
+        if (PredictionComplete.HasValue)
+        {
+            return systems.Values.Count(system => IsSystemHandled(system.Boxel.GeneratedName));
+        }
         var handled = new HashSet<string>(StringComparer.Ordinal);
         foreach (BoxelSystemState system in systems.Values)
         {
@@ -1331,31 +1568,49 @@ public sealed class BoxelSearchState
         }
 
         string? next = null;
-        if (!CurrentIsEmpty)
+        if (PredictionComplete.HasValue)
         {
-            int maximum = Math.Max(CurrentMaximumSystemNumber, CurrentCount);
-            int step = descending ? -1 : 1;
-            for (int number = descending ? maximum - 1 : 0; number >= 0 && number < maximum; number += step)
-            {
-                BoxelAddress generated = Current.WithSystemNumber(number);
-                systems.TryGetValue(generated.GeneratedName, out BoxelSystemState? system);
-                if (
-                    system?.IsComplete == true
-                    || completedSystems.Contains(generated.GeneratedName)
-                    || emptySystems.Contains(generated.GeneratedName)
-                    || IsSystemDeferred(Current.Prefix, number)
+            next = systems
+                .Values.Where(system =>
+                    !IsSystemHandled(system.Boxel.GeneratedName) && !IsSystemDeferred(Current.Prefix, system.Boxel.N2)
                 )
-                {
-                    continue;
-                }
-
-                next = system?.Boxel.Name ?? generated.Name;
-                break;
+                .MinBy(system => descending ? -system.Boxel.N2 : system.Boxel.N2)
+                ?.Boxel.Name;
+            if (next is not null || !CurrentSystemsComplete)
+            {
+                return next;
             }
         }
-
+        else if (!CurrentIsEmpty)
+        {
+            next = NextNumberedSystem(Current, descending);
+        }
+        if (IsSectorSearch && next is null)
+        {
+            return TopBoxel!
+                .EnumerateHierarchy(LowMassCode)
+                .FirstOrDefault(boxel =>
+                    progress.GetValueOrDefault(boxel.Prefix) != -1 && !completed.Contains(boxel.Prefix)
+                )
+                ?.Prefix;
+        }
         next ??= progress.FirstOrDefault(entry => entry.Value != -1 && !completed.Contains(entry.Key)).Key;
         return next ?? Current.Prefix;
+    }
+
+    private string? NextNumberedSystem(BoxelAddress current, bool descending)
+    {
+        int maximum = GetCurrentSystemLimit();
+        int step = descending ? -1 : 1;
+        for (int number = descending ? maximum - 1 : 0; number >= 0 && number < maximum; number += step)
+        {
+            string name = current.Prefix + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (!IsSystemHandled(name) && !IsSystemDeferred(current.Prefix, number))
+            {
+                return systems.GetValueOrDefault(name)?.Boxel.Name ?? name;
+            }
+        }
+        return null;
     }
 
     private static DateTimeOffset? Max(DateTimeOffset? first, DateTimeOffset? second)
@@ -1464,6 +1719,8 @@ public sealed record BoxelSearchSnapshot
 
     public IReadOnlyList<BoxelDeferredRangeSnapshot> DeferredRanges { get; init; } = [];
 
+    public IReadOnlyList<BoxelTargetSnapshot> Targets { get; init; } = [];
+
     public IReadOnlyDictionary<string, int> ProgressByPrefix { get; init; } =
         new Dictionary<string, int>(StringComparer.Ordinal);
 
@@ -1482,6 +1739,23 @@ public sealed record BoxelSearchSnapshot
     public string? SavedSearchFileName { get; init; }
 
     public static BoxelSearchSnapshot Empty { get; } = new();
+}
+
+/// <summary>
+/// The systems a predicted boxel is known to contain. The numbers are sparse,
+/// so the boxel's system count alone cannot rebuild them.
+/// </summary>
+public sealed record BoxelTargetSnapshot
+{
+    public string Prefix { get; init; } = string.Empty;
+
+    public bool Complete { get; init; }
+
+    public IReadOnlyList<int> Predicted { get; init; } = [];
+
+    public IReadOnlyList<int> Observed { get; init; } = [];
+
+    public IReadOnlyDictionary<int, string> Names { get; init; } = new Dictionary<int, string>();
 }
 
 public sealed record BoxelDeferredRangeSnapshot
@@ -1526,7 +1800,10 @@ public sealed record BoxelSystemState(
     DateTimeOffset? SpanshUpdatedAt,
     bool HasKnownBodies,
     DateTimeOffset? FssAllBodiesAt = null
-);
+)
+{
+    public bool IsPredicted { get; init; }
+}
 
 public readonly record struct BoxelProgress(
     int ExpectedSystemCount,

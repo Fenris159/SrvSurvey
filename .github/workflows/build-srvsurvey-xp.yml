@@ -124,9 +124,61 @@ jobs:
           "release_index_schema=$($releaseContract.indexSchemaVersion)" >> $env:GITHUB_OUTPUT
           "source_sha=$sourceSha" >> $env:GITHUB_OUTPUT
 
+  pege-native:
+    name: Compile PEGE prediction libraries
+    needs: release-metadata
+    if: needs.release-metadata.outputs.is_release == 'true'
+    environment: pege-release
+    runs-on: ubuntu-24.04
+    outputs:
+      linux-x64: ${{ steps.hash.outputs.linux-x64 }}
+      win-x64: ${{ steps.hash.outputs.win-x64 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          path: srv
+          sparse-checkout: scripts/pege
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Fetch pinned PEGE distribution
+        uses: actions/checkout@v7
+        with:
+          repository: Fenris159/PEGE
+          ref: ebd9a8d62b19967ebc78d532aeae9a332c5be5a0
+          ssh-key: ${{ secrets.PEGE_DEPLOY_KEY }}
+          persist-credentials: false
+          path: distribution
+          sparse-checkout: |
+            dist
+            data
+      - name: Compile native runtimes
+        id: hash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64
+          bash srv/scripts/pege/build.sh distribution native
+          echo "linux-x64=$(sha256sum native/linux-x64/libpege.so | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "win-x64=$(sha256sum native/win-x64/pege.dll | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pege-native
+          path: |
+            native/linux-x64/libpege.so
+            native/win-x64/pege.dll
+            native/*/PEGE-LICENSE
+            native/*/QuickJS-LICENSE
+          if-no-files-found: error
+          retention-days: 1
+
   build-test-publish:
     name: ${{ matrix.name }}
-    needs: release-metadata
+    needs: [release-metadata, pege-native]
+    if: >-
+      !cancelled() && needs.release-metadata.result == 'success' &&
+      (github.event_name == 'pull_request' || needs.pege-native.result == 'success')
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -275,6 +327,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Download compiled PEGE runtimes
+        if: needs.release-metadata.outputs.is_release == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: pege-native
+          path: ${{ runner.temp }}/pege-native
+
       - name: Publish self-contained desktop application
         shell: pwsh
         env:
@@ -295,7 +354,14 @@ jobs:
             '-p:DebugType=None'
             '-p:DebugSymbols=false'
           )
+          if ('${{ needs.release-metadata.outputs.is_release }}' -eq 'true') {
+            $desktopPublishArguments += "-p:PegeRuntimeDirectory=$env:RUNNER_TEMP/pege-native/${{ matrix.rid }}"
+          }
           dotnet publish src/SrvSurvey.Desktop/SrvSurvey.Desktop.csproj @desktopPublishArguments
+
+      - name: Verify published PEGE library and A through H predictions
+        if: needs.release-metadata.outputs.is_release == 'true'
+        run: python scripts/pege/verify.py "artifacts/${{ matrix.rid }}/pege" "${{ needs.pege-native.outputs[matrix.rid] }}"
 
       - name: Publish diagnostic replay controller
         shell: pwsh
@@ -431,6 +497,12 @@ jobs:
           test -x squashfs-root/usr/lib/srvsurvey/SrvSurvey.Desktop
           test -x squashfs-root/usr/lib/srvsurvey/SrvSurvey.ReplayController
           test -f squashfs-root/usr/lib/srvsurvey/release-package.json
+          if [[ "${{ needs.release-metadata.outputs.is_release }}" == true ]]; then
+            # linuxdeploy rewrites the ELF runpath, so use the regenerated AppImage manifest.
+            root=squashfs-root/usr/lib/srvsurvey
+            digest=$(jq -er '.files[] | select(.path == "pege/libpege.so") | .sha256' "$root/release-package.json")
+            python3 "$GITHUB_WORKSPACE/scripts/pege/verify.py" "$root/pege" "$digest"
+          fi
           test -f squashfs-root/io.github.fenris159.SrvSurvey.desktop
           test -f squashfs-root/srvsurvey.png
           test -f squashfs-root/usr/share/metainfo/io.github.fenris159.SrvSurvey.metainfo.xml

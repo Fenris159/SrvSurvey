@@ -320,6 +320,50 @@ public sealed partial record BoxelAddress(
         return (int)Math.Pow(2, massCode - MinimumMassCode) * 10;
     }
 
+    internal IEnumerable<BoxelAddress> EnumerateHierarchy(char lowMassCode)
+    {
+        yield return this;
+        if (MassCode > lowMassCode)
+        {
+            foreach (BoxelAddress descendant in Children.SelectMany(child => child.EnumerateHierarchy(lowMassCode)))
+            {
+                yield return descendant;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Returns the boxels in a search's scope that <paramref name="recordedPrefixes"/> can describe.
+    /// Sector searches register boxels only as they are opened, so previously recorded ones are added.
+    /// </summary>
+    public static IReadOnlyList<string> GetSearchScope(
+        IReadOnlyList<string> registeredPrefixes,
+        string? topPrefix,
+        char lowMassCode,
+        IEnumerable<string> recordedPrefixes
+    )
+    {
+        ArgumentNullException.ThrowIfNull(registeredPrefixes);
+        ArgumentNullException.ThrowIfNull(recordedPrefixes);
+        if (!TryParse(topPrefix + "0", out BoxelAddress? top) || top!.MassCode != MaximumMassCode)
+        {
+            return registeredPrefixes;
+        }
+
+        string sector = top.Sector + " ";
+        return registeredPrefixes
+            .Concat(
+                recordedPrefixes.Where(prefix =>
+                    prefix.StartsWith(sector, StringComparison.Ordinal)
+                    && TryParse(prefix + "0", out BoxelAddress? boxel)
+                    && boxel!.MassCode >= lowMassCode
+                    && top.Contains(boxel)
+                )
+            )
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+    }
+
     public static int GetTotalChildCount(int massCodeDifference)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(massCodeDifference);

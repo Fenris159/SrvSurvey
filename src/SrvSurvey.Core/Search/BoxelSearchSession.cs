@@ -20,6 +20,7 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
     private readonly TimeProvider timeProvider;
     private readonly BoxelSearchSessionOptions options;
     private readonly BoxelCompletionAuditor completionAuditor;
+    private readonly Func<BoxelAddress, CancellationToken, Task<BoxelPrediction?>>? predictAsync;
     private readonly BoxelSearchState state = new();
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -91,7 +92,10 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
         options = services.Options ?? new BoxelSearchSessionOptions();
         ArgumentOutOfRangeException.ThrowIfLessThan(this.options.InitialRetryDelay, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThan(this.options.MaximumRetryDelay, this.options.InitialRetryDelay);
-        completionAuditor = new BoxelCompletionAuditor(localSystemReader, systemResolver);
+        predictAsync = services.Predictor is { } predictor
+            ? (boxel, token) => PredictOrReportAsync(predictor, boxel, token)
+            : null;
+        completionAuditor = new BoxelCompletionAuditor(localSystemReader, systemResolver, predictAsync);
     }
 
     public BoxelSearchSessionSnapshot Current => Volatile.Read(ref current);
@@ -251,6 +255,10 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
             CancelBoxelAudit => CancelAuditAsync(cancellationToken),
             ActivateBoxelSearch activate => ActivateAsync(activate, cancellationToken),
             NavigateToBoxel navigate => NavigateAsync(navigate, cancellationToken),
+            ResumeSavedBoxelSearch resume when predictAsync is not null => ResumeAndRefreshAsync(
+                resume,
+                cancellationToken
+            ),
             _ => RunSerializedAsync(token => ExecuteLockedAsync(action, token), cancellationToken),
         };
     }
@@ -661,7 +669,7 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
             request = new RefreshRequest(
                 profile.Generation,
                 profile.FrontierId,
-                state.TopBoxel?.Prefix,
+                state.TopBoxel!,
                 state.Current,
                 latestRoute
             );
@@ -688,7 +696,7 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
         return await RunSerializedAsync(
                 async token =>
                 {
-                    if (!IsRequestCurrentLocked(request.Generation, request.TopPrefix, request.Current.Prefix))
+                    if (!IsRequestCurrentLocked(request.Generation, request.Top.Prefix, request.Current.Prefix))
                     {
                         ClearActivityLocked();
                         return new ActionResult(BoxelSearchOutcomeKind.Cancelled, BoxelSearchMessageCode.Superseded);
@@ -697,6 +705,10 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
                     state.ApplyEmptyBoxels(sources.Empty);
                     if (!state.CurrentIsEmpty)
                     {
+                        if (sources.Prediction is not null)
+                        {
+                            state.ApplyPrediction(sources.Prediction);
+                        }
                         state.MergeLocalSystems(sources.Local.Systems);
                         if (request.Route is not null)
                         {
@@ -746,10 +758,45 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
                 error
             ))
         );
-        IReadOnlyList<BoxelSystemObservation> remote = empty.Contains(request.Current.Id)
-            ? []
-            : await LoadRemoteSystemsAsync(request, warnings, cancellationToken).ConfigureAwait(false);
-        return new RefreshSources(empty, local, remote);
+        if (empty.Contains(request.Current.Id))
+        {
+            return new RefreshSources(empty, local, [], null);
+        }
+        Task<BoxelPrediction?>? prediction = predictAsync?.Invoke(request.Current, cancellationToken);
+        IReadOnlyList<BoxelSystemObservation> remote = await LoadRemoteSystemsAsync(
+                request,
+                warnings,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        return new RefreshSources(
+            empty,
+            local,
+            remote,
+            prediction is null ? null : await prediction.ConfigureAwait(false)
+        );
+    }
+
+    private async Task<BoxelPrediction?> PredictOrReportAsync(
+        PegeBoxelPredictor predictor,
+        BoxelAddress boxel,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            return await predictor.PredictAsync(boxel, cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidDataException exception)
+        {
+            ReportDiagnostic(
+                BoxelSearchHealthSubsystem.LocalData,
+                BoxelSearchMessageCode.RefreshFailed,
+                exception,
+                boxel.Prefix
+            );
+            return null;
+        }
     }
 
     private async Task<IReadOnlySet<string>> LoadEmptyBoxelsAsync(
@@ -760,7 +807,7 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
     {
         try
         {
-            return await emptyBoxelStore.LoadGroupAsync(request.Current, cancellationToken).ConfigureAwait(false);
+            return await emptyBoxelStore.LoadGroupAsync(request.Top, cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidDataException exception)
         {
@@ -852,7 +899,7 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
                 state.TopBoxel.Prefix,
                 new BoxelCompletionAuditRequest(
                     profile.FrontierId,
-                    state.Boxels,
+                    new BoxelHierarchy(state.TopBoxel, state.LowMassCode),
                     state.EmptyBoxelPrefixes,
                     state.Current?.Prefix,
                     persistent.StartedOn,
@@ -865,6 +912,11 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
                         .ToArray()
                         ?? []
                 )
+                {
+                    HandledSystems = persistent
+                        .CompletedSystems.Concat(persistent.EmptySystems)
+                        .ToHashSet(StringComparer.Ordinal),
+                }
             );
             SetActivityLocked(
                 BoxelSearchActivityKind.Auditing,
@@ -1303,6 +1355,31 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
                 ]
             );
         }
+    }
+
+    private async Task<BoxelSearchOutcome> ResumeAndRefreshAsync(
+        ResumeSavedBoxelSearch action,
+        CancellationToken cancellationToken
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await CancelAndAwaitExternalWorkAsync().ConfigureAwait(false);
+        BoxelSearchOutcome result = await RunSerializedAsync(
+                token => ResumeSavedLockedAsync(action, token),
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        if (result.Code == BoxelSearchMessageCode.SavedSearchResumed)
+        {
+            BoxelSearchOutcome refreshed = await StartRefreshAsync(cancellationToken).ConfigureAwait(false);
+            return refreshed with
+            {
+                Code = result.Code,
+                PrimaryValue = result.PrimaryValue,
+                SavedSearch = result.SavedSearch,
+            };
+        }
+        return result;
     }
 
     private async Task<ActionResult> ResumeSavedLockedAsync(
@@ -1962,6 +2039,7 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
             CompletedBoxelCount = state.CompletedBoxelCount,
             TotalBoxelCount = state.TotalBoxelCount,
             CurrentSystemsComplete = state.CurrentSystemsComplete,
+            PredictionComplete = state.PredictionComplete,
             Systems = state.Systems,
             Boxels = state.Boxels,
             EmptyBoxelPrefixes = state.EmptyBoxelPrefixes,
@@ -2383,7 +2461,7 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
     private sealed record RefreshRequest(
         long Generation,
         string FrontierId,
-        string? TopPrefix,
+        BoxelAddress Top,
         BoxelAddress Current,
         NavRouteSnapshot? Route
     );
@@ -2391,7 +2469,8 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
     private sealed record RefreshSources(
         IReadOnlySet<string> Empty,
         LegacySystemDataReadResult Local,
-        IReadOnlyList<BoxelSystemObservation> Remote
+        IReadOnlyList<BoxelSystemObservation> Remote,
+        BoxelPrediction? Prediction
     );
 
     private sealed record AuditRequest(long Generation, string TopPrefix, BoxelCompletionAuditRequest Request);
@@ -2436,10 +2515,22 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
                 && left.DeferredRanges.Count == right.DeferredRanges.Count
                 && left.DeferredRanges.Select((range, index) => DeferredRangeEquals(range, right.DeferredRanges[index]))
                     .All(equal => equal)
+                && left.Targets.Count == right.Targets.Count
+                && left.Targets.Zip(right.Targets).All(pair => TargetsEqual(pair.First, pair.Second))
                 && left.ProgressByPrefix.Count == right.ProgressByPrefix.Count
                 && left.ProgressByPrefix.All(entry =>
                     right.ProgressByPrefix.TryGetValue(entry.Key, out int value) && value == entry.Value
                 );
+        }
+
+        private static bool TargetsEqual(BoxelTargetSnapshot left, BoxelTargetSnapshot right)
+        {
+            return string.Equals(left.Prefix, right.Prefix, StringComparison.Ordinal)
+                && left.Complete == right.Complete
+                && left.Predicted.SequenceEqual(right.Predicted)
+                && left.Observed.SequenceEqual(right.Observed)
+                && left.Names.Count == right.Names.Count
+                && left.Names.All(entry => right.Names.GetValueOrDefault(entry.Key) == entry.Value);
         }
 
         private static bool DeferredRangeEquals(BoxelDeferredRangeSnapshot left, BoxelDeferredRangeSnapshot right)

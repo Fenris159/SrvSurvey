@@ -208,6 +208,8 @@ internal sealed class MainWindowOverlayInputs
 
 internal sealed class MainWindowExplorationInputs
 {
+    public PegeBoxelPredictor? BoxelPredictor { get; init; }
+
     public IBoxelSystemResolver? BoxelSystemResolver { get; init; }
 
     public IFirstFootfallInferenceService? FirstFootfallInferenceService { get; init; }

@@ -198,7 +198,7 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
         UpdateDisplay();
     }
 
-    public IReadOnlyList<string> MassCodes { get; } = ["a", "b", "c", "d", "e", "f", "g"];
+    public IReadOnlyList<string> MassCodes { get; } = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
     public string TopBoxelText
     {
@@ -499,6 +499,8 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
     public IReadOnlyList<string> SearchPrefixes => searchPrefixes;
 
     public char SearchLowMassCode => searchState.LowMassCode;
+
+    public string? TopBoxelPrefix => searchState.TopBoxel?.Prefix;
 
     public string? CurrentBoxelPrefix => searchState.CurrentBoxel?.Prefix;
 
@@ -1675,12 +1677,20 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
         return !IsBusy && session.Current.Context.Profile is not null && searchState.IsActive;
     }
 
+    private int LastSuffix =>
+        searchState switch
+        {
+            { PredictionComplete: null } => Math.Max(0, searchState.CurrentCount - 1),
+            { Systems.Count: 0 } => -1,
+            _ => searchState.CurrentMaximumSystemNumber,
+        };
+
     private bool CanApplyLastSystemAvailable()
     {
         return CanUseActiveSearch()
             && TryParseLastSystemAvailable(LastSystemAvailable, out int parsedLastSystemAvailable)
             && parsedLastSystemAvailable >= searchState.CurrentMaximumSystemNumber
-            && parsedLastSystemAvailable != Math.Max(0, searchState.CurrentCount - 1);
+            && parsedLastSystemAvailable != LastSuffix;
     }
 
     private bool CanCopyNext()
@@ -1708,8 +1718,13 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
         CurrentBoxelName = searchState.CurrentBoxel?.Prefix ?? Unavailable;
         CurrentBoxelDescription = searchState.CurrentBoxel is null
             ? string.Empty
-            : $"System-name range: {searchState.CurrentBoxel.WithSystemNumber(0).Name} through "
-                + searchState.CurrentBoxel.WithSystemNumber(Math.Max(0, searchState.CurrentCount - 1)).Name;
+            : searchState.PredictionComplete switch
+            {
+                true => $"PEGE and observations · {searchState.Systems.Count:N0} targets",
+                false => $"Partial PEGE prediction · at least {searchState.Systems.Count:N0} targets",
+                null => $"Estimated range without PEGE · {searchState.CurrentBoxel.WithSystemNumber(0).Name} through "
+                    + searchState.CurrentBoxel.WithSystemNumber(LastSuffix).Name,
+            };
         NextSystem = GetPresentedNextSystem() ?? Unavailable;
         if (!hasUnappliedLastSystemAvailableEdit && !isActivating)
         {
@@ -1833,7 +1848,7 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
         int totalRowCount = Math.Max(1, GetSystemRowCount());
         (orderedSystemNumbers, currentDeferredSystemCount) = GetOrderedSystemNumbers(totalRowCount);
         systemNumberPositions =
-            currentDeferredSystemCount == 0
+            currentDeferredSystemCount == 0 && !searchState.PredictionComplete.HasValue
                 ? []
                 : orderedSystemNumbers
                     .Select((number, position) => (number, position))
@@ -1898,6 +1913,7 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
                                 )
                             ),
                         IsKnown = system is not null,
+                        IsPredicted = system?.IsPredicted == true,
                         IsEmpty = searchState.EmptySystems.Contains(boxel.GeneratedName),
                         IsDeferred = searchState.IsSystemDeferred(boxel.Prefix, boxel.N2),
                         IsCurrent = isCurrent,
@@ -1930,10 +1946,10 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
 
     private (int[] Numbers, int DeferredCount) GetOrderedSystemNumbers(int rowCount)
     {
-        IEnumerable<int> numbers = SortDescending
-            ? Enumerable.Range(0, rowCount).Reverse()
+        IEnumerable<int> numbers = searchState.PredictionComplete.HasValue
+            ? searchState.Systems.Select(system => system.Boxel.N2)
             : Enumerable.Range(0, rowCount);
-        int[] ordered = numbers.ToArray();
+        int[] ordered = (SortDescending ? numbers.Reverse() : numbers).ToArray();
         if (searchState.CurrentBoxel is null)
         {
             return (ordered, 0);
@@ -1970,6 +1986,11 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
         {
             return $"Showing deferred systems {firstPosition:N0}\u2013{lastPosition:N0} "
                 + $"of {visibleTotal:N0} ({suffixRange}).";
+        }
+
+        if (searchState.PredictionComplete.HasValue)
+        {
+            return $"Showing targets {firstPosition:N0}–{lastPosition:N0} of {visibleTotal:N0} ({suffixRange}).";
         }
 
         if (currentDeferredSystemCount == 0)
@@ -2013,7 +2034,7 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
 
     private int GetSystemPageIndex(int systemNumber)
     {
-        if (currentDeferredSystemCount == 0 && !ShowOnlyDeferred)
+        if (!searchState.PredictionComplete.HasValue && currentDeferredSystemCount == 0 && !ShowOnlyDeferred)
         {
             int rowCount = GetSystemRowCount();
             int calculatedPosition = SortDescending ? rowCount - systemNumber - 1 : systemNumber;
@@ -2027,7 +2048,9 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
 
     private string FormatLastSystemAvailable()
     {
-        return Math.Max(0, searchState.CurrentCount - 1).ToString(CultureInfo.CurrentCulture);
+        return searchState.PredictionComplete.HasValue && searchState.Systems.Count == 0
+            ? string.Empty
+            : LastSuffix.ToString(CultureInfo.CurrentCulture);
     }
 
     private static bool TryParseLastSystemAvailable(string? value, out int parsedLastSystemAvailable)
@@ -2432,6 +2455,10 @@ public sealed class BoxelSystemRowViewModel
         else if (options.IsComplete)
         {
             Status = "COMPLETE";
+        }
+        else if (options.IsPredicted)
+        {
+            Status = "PREDICTED";
         }
         else if (options.IsKnown)
         {
