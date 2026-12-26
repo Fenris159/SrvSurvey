@@ -201,7 +201,7 @@ public sealed class BoxelSearchStateTests
                 CurrentCount = 2,
                 CompletionMode = BoxelCompletionMode.FssAllBodies,
                 CompletedSystems = [top.WithSystemNumber(500).GeneratedName, top.WithSystemNumber(1).GeneratedName],
-                EmptySystems = [top.WithSystemNumber(1).GeneratedName, top.WithSystemNumber(600).GeneratedName],
+                EmptySystems = [top.WithSystemNumber(1).GeneratedName, top.WithSystemNumber(400).GeneratedName],
             }
         );
 
@@ -210,7 +210,7 @@ public sealed class BoxelSearchStateTests
         Assert.True(state.TrySetSystemComplete(top.GeneratedName, true, out _));
         Assert.Single(state.Systems);
         Assert.True(state.Systems[0].IsComplete);
-        Assert.Contains(top.WithSystemNumber(600).GeneratedName, state.EmptySystems);
+        Assert.Contains(top.WithSystemNumber(400).GeneratedName, state.EmptySystems);
         Assert.Equal(4, state.CompletedSystemCount);
     }
 
@@ -1580,6 +1580,41 @@ public sealed class BoxelSearchStateTests
         Assert.Equal(new BoxelProgress(8, 1, false, false), state.GetProgress(top));
         Assert.True(state.TrySetCurrent(top.Children[0], out _));
         Assert.Equal(new BoxelProgress(10, 1, false, false), state.GetProgress(top.Children[0]));
+    }
+
+    [Fact]
+    public void AFinishedSystemZeroCountsAsSoonAsItsBoxelIsOpened()
+    {
+        BoxelSearchState sector = CreateSectorState();
+        BoxelAddress child = sector.TopBoxel!.Children[0];
+        var state = new BoxelSearchState(sector.CreateSnapshot() with { CompletedSystems = [child.Prefix + "0"] });
+
+        Assert.True(state.TrySetCurrent(child, out _));
+
+        Assert.Equal(new BoxelProgress(1, 1, true, false), state.GetProgress(child));
+        Assert.True(state.TrySetCurrent(sector.TopBoxel.Children[1], out _));
+        Assert.Equal(0, state.GetProgress(sector.TopBoxel.Children[1]).ExpectedSystemCount);
+    }
+
+    [Fact]
+    public void EmptyMarkersBeyondTheLastSystemDoNotCompleteABoxel()
+    {
+        BoxelSearchState sector = CreateSectorState();
+        BoxelAddress top = sector.TopBoxel!;
+
+        var state = new BoxelSearchState(
+            sector.CreateSnapshot() with
+            {
+                CompletedSystems = [top.Prefix + "2"],
+                EmptySystems = [top.Prefix + "1", top.Prefix + "3"],
+            }
+        );
+
+        Assert.Equal(new BoxelProgress(3, 2, false, false), state.GetProgress(top));
+        Assert.Equal(2, state.TotalCompletedSystemCount);
+        Assert.Equal(top.GeneratedName, state.NextSystem);
+        Assert.True(state.TrySetSystemEmpty(top.GeneratedName, true, out _));
+        Assert.Equal(new BoxelProgress(3, 3, true, false), state.GetProgress(top));
     }
 
     [Fact]

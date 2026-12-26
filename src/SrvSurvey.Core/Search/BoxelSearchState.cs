@@ -82,19 +82,18 @@ public sealed class BoxelSearchState
     /// The highest known system. Without a prediction, that includes systems that were reported or
     /// finished before the boxel was opened, which have no row of their own.
     /// </summary>
-    public int CurrentMaximumSystemNumber
+    public int CurrentMaximumSystemNumber => Math.Max(0, FindHighestKnownSystem());
+
+    private int FindHighestKnownSystem()
     {
-        get
+        IEnumerable<int> known = systems.Values.Select(system => system.Boxel.N2);
+        if (PredictionComplete is null && Current?.Prefix is { } prefix)
         {
-            IEnumerable<int> known = systems.Values.Select(system => system.Boxel.N2);
-            if (PredictionComplete is null && Current?.Prefix is { } prefix)
-            {
-                known = known
-                    .Concat(savedTargets.GetValueOrDefault(prefix)?.Observed ?? [])
-                    .Concat(completedSystems.Select(name => ParseSystemNumber(name, prefix)));
-            }
-            return known.Append(0).Max();
+            known = known
+                .Concat(savedTargets.GetValueOrDefault(prefix)?.Observed ?? [])
+                .Concat(completedSystems.Select(name => ParseSystemNumber(name, prefix)));
         }
+        return known.Append(-1).Max();
     }
 
     public int CompletedSystemCount => CountHandledSystems(Current?.Prefix);
@@ -1210,13 +1209,18 @@ public sealed class BoxelSearchState
     /// <summary>Extends an unpredicted boxel to the systems that are known without having a row.</summary>
     private void IncludeKnownSystems()
     {
-        int highest = CurrentMaximumSystemNumber;
-        if (Current is null || CurrentIsEmpty || PredictionComplete.HasValue || highest == 0 || highest < CurrentCount)
+        if (Current is null || CurrentIsEmpty || PredictionComplete.HasValue)
         {
             return;
         }
 
-        CurrentCount = highest + 1;
+        int highest = FindHighestKnownSystem();
+        if (highest < progress.GetValueOrDefault(Current.Prefix))
+        {
+            return;
+        }
+
+        CurrentCount = Math.Max(CurrentCount, highest + 1);
         SetProgress(Current, CurrentCount);
         UpdateCurrentCompletion();
     }
@@ -1632,9 +1636,11 @@ public sealed class BoxelSearchState
             }
         }
 
+        // An empty marker beyond the last expected system must not stand in for one that is missing.
+        int limit = GetCurrentSystemLimit();
         foreach (string? systemName in completedSystems.Concat(emptySystems))
         {
-            if (TryResolveCurrentSystem(systemName, out BoxelAddress? boxel) && boxel is not null)
+            if (TryResolveCurrentSystem(systemName, out BoxelAddress? boxel) && boxel?.N2 < limit)
             {
                 handled.Add(boxel.GeneratedName);
             }
@@ -1644,12 +1650,12 @@ public sealed class BoxelSearchState
     }
 
     /// <summary>
-    /// Counts a boxel's finished or empty systems. A predicted boxel counts only its known
-    /// systems, so <paramref name="recorded"/> applies to the others.
+    /// Counts a boxel's finished or empty systems. The open boxel and predicted ones count only
+    /// the systems they expect, so <paramref name="recorded"/> applies to the others.
     /// </summary>
     private int CountRecordedSystems(string prefix, int recorded)
     {
-        if (PredictionComplete.HasValue && string.Equals(Current?.Prefix, prefix, StringComparison.Ordinal))
+        if (string.Equals(Current?.Prefix, prefix, StringComparison.Ordinal))
         {
             return CountHandledSystems(prefix);
         }
