@@ -108,7 +108,6 @@ public sealed class BoxelSearchState
             ILookup<string, BoxelAddress> empty = emptySystems
                 .Where(systemName => !completedSystems.Contains(systemName))
                 .Select(BoxelAddress.Parse)
-                .Where(system => system.N2 < progress.GetValueOrDefault(system.Prefix))
                 .ToLookup(system => system.Prefix, StringComparer.Ordinal);
             return completedByPrefix
                 + completedSystemCounts
@@ -117,7 +116,8 @@ public sealed class BoxelSearchState
                     .Sum(prefix =>
                         CountRecordedSystems(
                             prefix,
-                            completedSystemCounts.GetValueOrDefault(prefix) + empty[prefix].Count()
+                            completedSystemCounts.GetValueOrDefault(prefix)
+                                + empty[prefix].Count(system => system.N2 < progress.GetValueOrDefault(prefix))
                         )
                     );
         }
