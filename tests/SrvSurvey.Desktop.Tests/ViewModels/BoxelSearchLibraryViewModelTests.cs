@@ -447,11 +447,6 @@ public sealed class BoxelSearchLibraryViewModelTests : IAsyncLifetime
         );
         await boxel.LoadProfileAsync("F123", "Drew", true, search);
         var library = new BoxelSearchLibraryViewModel(boxel.Session, boxel.SurveyStats);
-        using var statistics = new BoxelSurveyStatsViewModel(
-            coordinator,
-            new BoxelSurveyStatsSettingsStore(Path.Combine(temporaryDirectory, "stats-settings.json")),
-            boxel
-        );
 
         await library.RefreshAsync();
 
@@ -459,7 +454,6 @@ public sealed class BoxelSearchLibraryViewModelTests : IAsyncLifetime
         Assert.True(item.CanOpenStatistics);
         Assert.True(item.HasUncountedBoxels);
         Assert.Equal([top.Prefix, child.Prefix], item.Prefixes);
-        Assert.Equal("Entire saved search (2 boxels)", statistics.EntireSavedSearchScopeText);
     }
 
     private async Task<(

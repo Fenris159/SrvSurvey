@@ -47,7 +47,6 @@ public sealed class SavedBoxelSearchStoreTests : IDisposable
                     Address = 684107179361,
                 },
             ],
-            CompletedRanges = new Dictionary<string, int> { [top.Prefix] = 3 },
             ProgressByPrefix = new Dictionary<string, int> { [top.Prefix] = 3 },
         };
 
@@ -96,7 +95,6 @@ public sealed class SavedBoxelSearchStoreTests : IDisposable
         Assert.Equal([2, 7], targets.Predicted);
         Assert.Equal([34], targets.Observed);
         Assert.Equal("Herschel 36", targets.Names[2]);
-        Assert.Equal(3, loaded.Search.CompletedRanges[top.Prefix]);
         Assert.Equal(684107179361, targets.Address);
         Assert.Equal(created.FileName, loaded.Search.SavedSearchFileName);
         Assert.True(loaded.Search.SortDescending);
@@ -237,15 +235,16 @@ public sealed class SavedBoxelSearchStoreTests : IDisposable
         JsonObject root = JsonNode.Parse(await File.ReadAllTextAsync(created.FilePath))!.AsObject();
         JsonObject search = root["search"]!.AsObject();
         search["targets"] = JsonNode.Parse(
-            $$"""[null, {"prefix": "x", "observed": "none"}, 5, {"prefix": "{{top.Prefix}}", "observed": "34"}]"""
+            $$"""[null, {"prefix": "x", "observed": "none"}, 5, {"prefix": "{{top.Prefix}}", "predicted": [7, 2, 7], "observed": "34"}]"""
         );
-        search["completedRanges"] = JsonNode.Parse("""{"x": null, "y": "many", "z": 3}""");
         await File.WriteAllTextAsync(created.FilePath, root.ToJsonString());
 
         SavedBoxelSearchDocument loaded = await store.LoadAsync("F123", created.FileName);
 
-        Assert.Equal([34], Assert.Single(loaded.Search.Targets).Observed);
-        Assert.Equal("z", Assert.Single(loaded.Search.CompletedRanges).Key);
+        BoxelTargetSnapshot targets = Assert.Single(loaded.Search.Targets);
+        Assert.Equal([34], targets.Observed);
+        // Early test builds stored plain arrays.
+        Assert.Equal([2, 7], targets.Predicted);
     }
 
     [Theory]
@@ -253,7 +252,10 @@ public sealed class SavedBoxelSearchStoreTests : IDisposable
     [InlineData("""[{"names": null}]""")]
     [InlineData("""[null]""")]
     [InlineData("""{"prefix": "x"}""")]
-    [InlineData("""[{"predicted": [1]}]""")]
+    [InlineData("""[{"predicted": [1, -4]}]""")]
+    [InlineData("""[{"predicted": ["1"]}]""")]
+    [InlineData("""[{"predicted": 1}]""")]
+    [InlineData("""[{"predicted": "0-599999,0-599999"}]""")]
     [InlineData("""[{"predicted": "5-2"}]""")]
     [InlineData("""[{"predicted": "0-2147483647"}]""")]
     [InlineData("""[{"predicted": "1,-4"}]""")]

@@ -626,8 +626,39 @@ public sealed class BoxelSearchSessionTests : IDisposable
         Assert.Contains(marked.Prefix, saved.CompletedPrefixes);
         Assert.DoesNotContain(failed.Prefix, saved.CompletedPrefixes);
         Assert.Equal(2, saved.ProgressByPrefix[failed.Prefix]);
-        Assert.Equal(1, saved.CompletedRanges[ranged.Prefix]);
+        Assert.Contains(ranged.Prefix + "0", saved.CompletedSystems);
         Assert.All(top.Children, child => Assert.Contains(saved.Targets, targets => targets.Prefix == child.Prefix));
+    }
+
+    [Fact]
+    public async Task AuditKeepsWorkDoneInABoxelWhileItRan()
+    {
+        var top = BoxelAddress.Parse("Praea Euq RS-U d2-0");
+        BoxelAddress edited = top.Children[0];
+        var resolver = new HoldingResolver(top.Children[^1].Prefix);
+        var profiles = new RecordingProfileStore();
+        await using BoxelSearchSession session = CreateSession(profiles, systemResolver: resolver);
+        await session.SwitchProfileAsync(
+            Profile(
+                new BoxelSearchSnapshot
+                {
+                    Active = true,
+                    TopBoxel = top,
+                    Current = top,
+                    LowMassCode = 'c',
+                }
+            )
+        );
+
+        Task<BoxelSearchOutcome> audit = session.ExecuteAsync(new AuditAllBoxels());
+        await resolver.Held.WaitAsync(TimeSpan.FromSeconds(30));
+        await session.ExecuteAsync(new NavigateToBoxel(edited));
+        await session.ExecuteAsync(new SetExpectedSystemCount(35));
+        await session.ExecuteAsync(new NavigateToBoxel(top));
+        resolver.Release();
+
+        Assert.Equal(BoxelSearchMessageCode.AuditCompleted, (await audit).Code);
+        Assert.Equal(35, profiles.Snapshots[^1].ProgressByPrefix[edited.Prefix]);
     }
 
     [Fact]
@@ -983,6 +1014,30 @@ public sealed class BoxelSearchSessionTests : IDisposable
         public Task WriteTextAsync(string text, CancellationToken cancellationToken = default)
         {
             throw new IOException("clipboard unavailable");
+        }
+    }
+
+    /// <summary>Holds the first search for one boxel until the test releases it.</summary>
+    private sealed class HoldingResolver(string heldPrefix) : IBoxelSystemResolver
+    {
+        private readonly TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Held => held.Task;
+
+        public void Release() => released.TrySetResult();
+
+        public async Task<IReadOnlyList<BoxelSystemObservation>> SearchAsync(
+            BoxelAddress boxel,
+            CancellationToken cancellationToken = default
+        )
+        {
+            if (string.Equals(boxel.Prefix, heldPrefix, StringComparison.Ordinal))
+            {
+                held.TrySetResult();
+                await released.Task.WaitAsync(cancellationToken);
+            }
+            return [];
         }
     }
 

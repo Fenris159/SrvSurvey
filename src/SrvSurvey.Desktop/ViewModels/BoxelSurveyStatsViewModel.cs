@@ -67,6 +67,7 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
     private BoxelSurveyBoxelSnapshot? detail;
     private string? lastExportDirectory;
     private int detailRequestVersion;
+    private int savedSearchBoxelCount;
     private CancellationTokenSource? detailRefreshCancellation;
     private int coordinatorRefreshPending;
     private int coordinatorRefreshRunning;
@@ -216,23 +217,7 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
 
     public bool IsBrowserVisible => !IsDetailVisible;
 
-    public bool CanShowSearchRollup => SavedSearchBoxelCount > 1;
-
-    private bool HasSavedSearchScope =>
-        focusedPrefixes.Count > 0 || (search?.IsActive == true && search.SearchPrefixes.Count > 0);
-
-    private int SavedSearchBoxelCount
-    {
-        get
-        {
-            if (focusedPrefixes.Count > 0)
-            {
-                return focusedPrefixes.Count;
-            }
-
-            return search?.IsActive == true ? GetSearchScope(search).Count : 0;
-        }
-    }
+    public bool CanShowSearchRollup => savedSearchBoxelCount > 1;
 
     public bool ShowSearchRollup
     {
@@ -283,15 +268,15 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
     {
         get
         {
-            if (!HasSavedSearchScope)
+            if (savedSearchBoxelCount == 0)
             {
                 return "Entire saved search (not available)";
             }
 
-            string boxelSuffix = SavedSearchBoxelCount == 1 ? string.Empty : "s";
+            string boxelSuffix = savedSearchBoxelCount == 1 ? string.Empty : "s";
             return string.Create(
                 CultureInfo.CurrentCulture,
-                $"Entire saved search ({SavedSearchBoxelCount:N0} boxel{boxelSuffix})"
+                $"Entire saved search ({savedSearchBoxelCount:N0} boxel{boxelSuffix})"
             );
         }
     }
@@ -307,13 +292,13 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
                     + "If only one boxel has recorded data, the totals will match that boxel.";
             }
 
-            if (!HasSavedSearchScope)
+            if (savedSearchBoxelCount == 0)
             {
                 return "Showing the selected boxel. Open statistics from Saved boxel searches to view "
                     + "or combine every boxel in a saved search.";
             }
 
-            if (SavedSearchBoxelCount == 1)
+            if (savedSearchBoxelCount == 1)
             {
                 return "Showing the selected boxel. This saved search contains only one boxel, so "
                     + "an entire-search total would be identical.";
@@ -527,7 +512,7 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
             RefreshMassCodes();
         }
 
-        NotifySearchScopeChanged();
+        SetSavedSearchBoxelCount(focusedPrefixes.Count);
         // The first boxel of a sector search is its root, which may have nothing recorded.
         var recorded = coordinator.Index.Select(entry => entry.Prefix).ToHashSet(StringComparer.Ordinal);
         string? first = focusedPrefixes.Find(recorded.Contains) ?? focusedPrefixes.FirstOrDefault();
@@ -569,8 +554,6 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
                     return;
                 }
 
-                // Recording a boxel can add it to the active search's scope.
-                NotifySearchScopeChanged();
                 RefreshBrowser();
             })
             .ConfigureAwait(false);
@@ -919,21 +902,42 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
             return focusedPrefixes.ToArray();
         }
 
-        return search is null ? [selectedPrefix ?? string.Empty] : GetSearchScope(search);
+        return search is null
+            ? [selectedPrefix ?? string.Empty]
+            : GetSearchScope(search, coordinator.Index.Select(entry => entry.Prefix));
     }
 
-    private IReadOnlyList<string> GetSearchScope(BoxelSearchViewModel activeSearch)
+    private static IReadOnlyList<string> GetSearchScope(
+        BoxelSearchViewModel activeSearch,
+        IEnumerable<string> recordedPrefixes
+    )
     {
         return BoxelAddress.GetSearchScope(
             activeSearch.SearchPrefixes,
             activeSearch.TopBoxelPrefix,
             activeSearch.SearchLowMassCode,
-            coordinator.Index.Select(entry => entry.Prefix)
+            recordedPrefixes
         );
     }
 
-    private void NotifySearchScopeChanged()
+    private int CountSavedSearchBoxels(IEnumerable<string> recordedPrefixes)
     {
+        if (focusedPrefixes.Count > 0)
+        {
+            return focusedPrefixes.Count;
+        }
+
+        return search?.IsActive == true ? GetSearchScope(search, recordedPrefixes).Count : 0;
+    }
+
+    private void SetSavedSearchBoxelCount(int count)
+    {
+        if (savedSearchBoxelCount == count)
+        {
+            return;
+        }
+
+        savedSearchBoxelCount = count;
         OnPropertyChanged(nameof(CanShowSearchRollup));
         OnPropertyChanged(nameof(EntireSavedSearchScopeText));
         OnPropertyChanged(nameof(StatisticsScopeDescription));
@@ -1011,9 +1015,8 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
             OnPropertyChanged(nameof(ShowSearchRollup));
             OnPropertyChanged(nameof(IsSelectedBoxelScope));
             OnPropertyChanged(nameof(IsEntireSavedSearchScope));
+            OnPropertyChanged(nameof(StatisticsScopeDescription));
         }
-
-        NotifySearchScopeChanged();
     }
 
     private void ExploreChildren()
@@ -1037,6 +1040,8 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
     private void RefreshBrowser()
     {
         var index = coordinator.Index.ToDictionary(entry => entry.Prefix, StringComparer.Ordinal);
+        // Recording a boxel can add it to the active search's scope.
+        SetSavedSearchBoxelCount(CountSavedSearchBoxels(index.Keys));
         string[] roots;
         if (browserParentPrefix is not null && TryParsePrefix(browserParentPrefix, out BoxelAddress? parent))
         {

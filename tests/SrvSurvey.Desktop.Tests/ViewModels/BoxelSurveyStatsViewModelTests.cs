@@ -250,9 +250,14 @@ public sealed class BoxelSurveyStatsViewModelTests : IDisposable
         await viewModel.RefreshAsync();
 
         Assert.True(viewModel.CanShowSearchRollup);
+        Assert.Equal("Entire saved search (2 boxels)", viewModel.EntireSavedSearchScopeText);
         Assert.Contains(nameof(viewModel.CanShowSearchRollup), changes);
         Assert.Contains(nameof(viewModel.EntireSavedSearchScopeText), changes);
         Assert.Contains(nameof(viewModel.StatisticsScopeDescription), changes);
+
+        changes.Clear();
+        await viewModel.RefreshAsync();
+        Assert.DoesNotContain(nameof(viewModel.CanShowSearchRollup), changes);
     }
 
     [AvaloniaFact]
