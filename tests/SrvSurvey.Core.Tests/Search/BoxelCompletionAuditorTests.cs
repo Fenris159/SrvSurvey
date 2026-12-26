@@ -127,9 +127,9 @@ public sealed class BoxelCompletionAuditorTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AuditWithoutAnyPredictionKeepsTheSuffixTheCommanderEntered(bool isFinished)
+    [InlineData(34, false)]
+    [InlineData(0, true)]
+    public async Task AuditWithoutAnyPredictionExpectsEveryNumberUpToTheEnteredSuffix(int firstEmpty, bool isComplete)
     {
         var top = BoxelAddress.Parse("Bleia Dryiae AA-A h0");
         await WriteLocalSystemAsync(top.WithSystemNumber(2), DateTimeOffset.UnixEpoch.AddDays(1));
@@ -141,17 +141,99 @@ public sealed class BoxelCompletionAuditorTests : IDisposable
                 request with
                 {
                     // The commander entered a suffix, but no prediction ever arrived.
-                    SavedTargets = SavedTargets(top, complete: null, predicted: [], observed: [34]),
-                    CompletedSystems = isFinished ? [top.Prefix + "34"] : new HashSet<string>(),
+                    SavedTargets = new Dictionary<string, BoxelTargetSnapshot>
+                    {
+                        [top.Prefix] = new BoxelTargetSnapshot { Prefix = top.Prefix, Entered = [34] },
+                    },
+                    EmptySystems = Enumerable
+                        .Range(firstEmpty, 35 - firstEmpty)
+                        .Where(number => number != 2)
+                        .Select(number => top.Prefix + number)
+                        .ToHashSet(),
                 }
         );
 
         BoxelCompletionAuditEntry entry = Assert.Single(result.Entries);
         Assert.Equal(35, entry.SystemCount);
-        Assert.Equal(isFinished, entry.IsComplete);
+        Assert.Equal(isComplete, entry.IsComplete);
         Assert.Null(entry.Targets!.Complete);
-        Assert.Equal([2, 34], entry.Targets.Observed);
+        Assert.Equal([2], entry.Targets.Observed);
+        Assert.Equal([34], entry.Targets.Entered);
         Assert.Equal([2], entry.CompletedSystems.Select(system => system.N2));
+    }
+
+    [Fact]
+    public async Task AuditKeepsAnEnteredSuffixThatThePredictionLeavesOut()
+    {
+        var top = BoxelAddress.Parse("Bleia Dryiae AA-A h0");
+
+        BoxelCompletionAuditResult result = await AuditAsync(
+            top,
+            new BoxelPrediction(false, [top.WithSystemNumber(2)]),
+            request =>
+                request with
+                {
+                    SavedTargets = new Dictionary<string, BoxelTargetSnapshot>
+                    {
+                        [top.Prefix] = new BoxelTargetSnapshot { Prefix = top.Prefix, Entered = [34] },
+                    },
+                }
+        );
+
+        BoxelTargetSnapshot targets = Assert.Single(result.Entries).Targets!;
+        Assert.Equal([2], targets.Predicted);
+        Assert.Equal([34], targets.Observed);
+        Assert.Empty(targets.Entered);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public async Task AuditWithoutPredictionOrObservationsCountsRecordedSystems(int firstEmpty, bool isComplete)
+    {
+        var top = BoxelAddress.Parse("Bleia Dryiae AA-A h0");
+
+        // An earlier audit replaced an older completion with a record of each system.
+        BoxelCompletionAuditResult result = await AuditAsync(
+            top,
+            prediction: null,
+            request =>
+                request with
+                {
+                    CompletedSystems = new HashSet<string> { top.Prefix + "0", "damaged" },
+                    EmptySystems = Enumerable
+                        .Range(firstEmpty, 4 - firstEmpty)
+                        .Select(number => top.Prefix + number)
+                        .ToHashSet(),
+                }
+        );
+
+        BoxelCompletionAuditEntry entry = Assert.Single(result.Entries);
+        Assert.Equal(4, entry.SystemCount);
+        Assert.Equal(isComplete, entry.IsComplete);
+    }
+
+    [Fact]
+    public async Task AuditMatchesANamedVisitToATargetThatTheRouteReported()
+    {
+        const string name = "Col 173 Sector JX-K b24-0";
+        Assert.True(BoxelAddress.TryFromSystemAddress(684107179361, null, out BoxelAddress? target));
+        await WriteNamedSystemAsync(name, target!.SystemAddress);
+
+        BoxelCompletionAuditResult result = await AuditAsync(
+            target,
+            new BoxelPrediction(false, []),
+            request =>
+                request with
+                {
+                    RouteSystems = [Observation(target)],
+                    SavedTargets = SavedTargets(target, complete: false, predicted: [target.N2], observed: []),
+                }
+        );
+
+        BoxelCompletionAuditEntry entry = Assert.Single(result.Entries);
+        Assert.Equal([target.N2], entry.CompletedSystems.Select(system => system.N2));
+        Assert.Equal([target.N2], entry.Targets!.Observed);
     }
 
     [Theory]
@@ -313,22 +395,17 @@ public sealed class BoxelCompletionAuditorTests : IDisposable
     {
         const string name = "Col 173 Sector JX-K b24-0";
         Assert.True(BoxelAddress.TryFromSystemAddress(684107179361, null, out BoxelAddress? target));
-        string directory = Path.Combine(temporaryDirectory, "systems", "F123");
-        Directory.CreateDirectory(directory);
-        await File.WriteAllTextAsync(
-            Path.Combine(directory, name + "_684107179361.json"),
-            $$"""{"name":"{{name}}","address":684107179361,"lastVisited":"2026-12-01T00:00:00Z"}"""
-        );
+        await WriteNamedSystemAsync(name, target!.SystemAddress);
         var auditor = new BoxelCompletionAuditor(
             new LegacySystemDataReader(temporaryDirectory),
             new StubResolver(_ => []),
-            (_, _) => Task.FromResult<BoxelPrediction?>(new BoxelPrediction(true, [target! with { PublicName = name }]))
+            (_, _) => Task.FromResult<BoxelPrediction?>(new BoxelPrediction(true, [target with { PublicName = name }]))
         );
 
         BoxelCompletionAuditResult result = await auditor.AuditAsync(
             new BoxelCompletionAuditRequest(
                 "F123",
-                [target!],
+                [target],
                 new HashSet<string>(StringComparer.Ordinal),
                 null,
                 DateTimeOffset.UnixEpoch,
@@ -662,6 +739,16 @@ public sealed class BoxelCompletionAuditorTests : IDisposable
                 Observed = observed,
             },
         };
+    }
+
+    private async Task WriteNamedSystemAsync(string name, long address)
+    {
+        string directory = Path.Combine(temporaryDirectory, "systems", "F123");
+        Directory.CreateDirectory(directory);
+        await File.WriteAllTextAsync(
+            Path.Combine(directory, $"{name}_{address}.json"),
+            $$"""{"name":"{{name}}","address":{{address}},"lastVisited":"2026-12-01T00:00:00Z"}"""
+        );
     }
 
     private async Task WriteLocalSystemAsync(BoxelAddress boxel, DateTimeOffset visitedAt, bool fssAllBodies = false)

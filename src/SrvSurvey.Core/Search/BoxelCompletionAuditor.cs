@@ -45,7 +45,8 @@ public sealed class BoxelCompletionAuditor
                 GroupByPrefix(local.Systems),
                 GroupByPrefix(request.RouteSystems),
                 GroupByAddress(local.Systems),
-                GroupByAddress(request.RouteSystems)
+                GroupByAddress(request.RouteSystems),
+                GroupRecordedNumbers(request)
             );
 
             foreach (BoxelAddress boxel in request.Boxels)
@@ -133,26 +134,35 @@ public sealed class BoxelCompletionAuditor
         }
         if (saved is not null)
         {
-            AddSavedTargets(boxel, saved, systems, observations, request);
+            AddSavedTargets(boxel, saved, prediction, systems, observations, request);
         }
-        return CreateEntry(boxel, prediction, [.. systems.Values], request);
+        return prediction is null
+            ? CreateUnpredictedEntry(
+                boxel,
+                saved?.Entered ?? [],
+                [.. systems.Values],
+                [.. observations.RecordedNumbers[boxel.Prefix]],
+                request
+            )
+            : CreatePredictedEntry(boxel, prediction.Complete, [.. systems.Values], request);
     }
 
     /// <summary>Adds the systems that the commander added or finished, which a prediction cannot rebuild.</summary>
     private static void AddSavedTargets(
         BoxelAddress boxel,
         BoxelTargetSnapshot saved,
+        BoxelPrediction? prediction,
         Dictionary<string, AuditedSystem> systems,
         AuditObservations observations,
         BoxelCompletionAuditRequest request
     )
     {
-        foreach (BoxelAddress target in saved.GetObserved(boxel))
-        {
-            AddTarget(target, isPredicted: false, systems, observations, request);
-        }
+        // The new prediction already matched its own systems and may name them differently.
+        var current = (prediction?.Targets ?? [])
+            .Select(target => target.GeneratedName)
+            .ToHashSet(StringComparer.Ordinal);
         foreach (
-            BoxelAddress target in saved.GetPredicted(boxel).Where(target => !systems.ContainsKey(target.GeneratedName))
+            BoxelAddress target in saved.GetPredicted(boxel).Where(target => !current.Contains(target.GeneratedName))
         )
         {
             AddTarget(target, isPredicted: true, systems, observations, request);
@@ -162,40 +172,92 @@ public sealed class BoxelCompletionAuditor
                 systems.Remove(target.GeneratedName);
             }
         }
+        // Suffixes entered without a prediction are only a guess at the range until one arrives.
+        foreach (
+            BoxelAddress target in saved.GetObserved(boxel).Concat(prediction is null ? [] : saved.GetEntered(boxel))
+        )
+        {
+            AddTarget(target, isPredicted: false, systems, observations, request);
+        }
     }
 
-    private static BoxelCompletionAuditEntry CreateEntry(
+    private static BoxelCompletionAuditEntry CreatePredictedEntry(
         BoxelAddress boxel,
-        BoxelPrediction? prediction,
+        bool predictionComplete,
         AuditedSystem[] systems,
         BoxelCompletionAuditRequest request
     )
     {
-        int systemCount = systems.Length;
-        if (prediction is null)
+        return CreateEntry(
+            boxel,
+            CreateTargets(boxel, predictionComplete, systems),
+            systems.Length,
+            predictionComplete && systems.All(system => IsHandled(system, request)),
+            systems
+        );
+    }
+
+    /// <summary>Without a prediction, every number up to the highest known or entered one is expected.</summary>
+    private static BoxelCompletionAuditEntry CreateUnpredictedEntry(
+        BoxelAddress boxel,
+        IReadOnlyList<int> entered,
+        AuditedSystem[] systems,
+        int[] recorded,
+        BoxelCompletionAuditRequest request
+    )
+    {
+        int completedRange = request.CompletedRanges.GetValueOrDefault(boxel.Prefix);
+        int[] known = [.. systems.Select(system => system.Boxel.N2)];
+        int systemCount = Math.Max(
+            completedRange,
+            known.Concat(recorded).Concat(entered).Select(number => number + 1).DefaultIfEmpty().Max()
+        );
+        bool isComplete = systemCount > 0 && systems.All(system => IsHandled(system, request));
+        if (known.Length == 0 || entered.Count > 0)
         {
-            // Without a prediction, every number up to the highest known one is expected.
-            systemCount = Math.Max(
-                request.CompletedRanges.GetValueOrDefault(boxel.Prefix),
-                systems.Select(system => system.Boxel.N2 + 1).DefaultIfEmpty().Max()
-            );
+            // Reports show which systems exist. An entered suffix does not, so every number needs a record.
+            int finished = known.Union(recorded).Count(number => number >= completedRange);
+            isComplete &= completedRange + finished == systemCount;
         }
 
-        return new BoxelCompletionAuditEntry(
+        return CreateEntry(
             boxel,
+            systems.Length == 0 && entered.Count == 0
+                ? null
+                : CreateTargets(boxel, predictionComplete: null, systems) with
+                {
+                    Entered = entered,
+                },
             systemCount,
-            (prediction?.Complete ?? systemCount > 0) && systems.All(system => IsHandled(system, request)),
-            false
-        )
+            isComplete,
+            systems
+        );
+    }
+
+    private static BoxelTargetSnapshot CreateTargets(
+        BoxelAddress boxel,
+        bool? predictionComplete,
+        AuditedSystem[] systems
+    )
+    {
+        return BoxelTargetSnapshot.Create(
+            boxel,
+            predictionComplete,
+            systems.Select(system => (system.Boxel, system.IsPredicted))
+        );
+    }
+
+    private static BoxelCompletionAuditEntry CreateEntry(
+        BoxelAddress boxel,
+        BoxelTargetSnapshot? targets,
+        int systemCount,
+        bool isComplete,
+        AuditedSystem[] systems
+    )
+    {
+        return new BoxelCompletionAuditEntry(boxel, systemCount, isComplete, false)
         {
-            Targets =
-                prediction is null && systems.Length == 0
-                    ? null
-                    : BoxelTargetSnapshot.Create(
-                        boxel,
-                        prediction?.Complete,
-                        systems.Select(system => (system.Boxel, system.IsPredicted))
-                    ),
+            Targets = targets,
             CompletedSystems = [.. systems.Where(system => system.IsComplete).Select(system => system.Boxel)],
             SeenSystems = [.. systems.Where(system => system.IsObserved).Select(system => system.Boxel)],
         };
@@ -252,6 +314,15 @@ public sealed class BoxelCompletionAuditor
         return systems.Where(system => system.Boxel.SystemAddress > 0).ToLookup(system => system.Boxel.SystemAddress);
     }
 
+    private static ILookup<string, int> GroupRecordedNumbers(BoxelCompletionAuditRequest request)
+    {
+        return request
+            .CompletedSystems.Concat(request.EmptySystems)
+            .Select(name => BoxelAddress.TryParse(name, out BoxelAddress? system) ? system : null)
+            .OfType<BoxelAddress>()
+            .ToLookup(system => system.Prefix, system => system.N2, StringComparer.Ordinal);
+    }
+
     private static Dictionary<string, IReadOnlyList<BoxelSystemObservation>> GroupByPrefix(
         IEnumerable<BoxelSystemObservation> systems
     )
@@ -306,7 +377,8 @@ public sealed class BoxelCompletionAuditor
         IReadOnlyDictionary<string, IReadOnlyList<BoxelSystemObservation>> LocalByPrefix,
         IReadOnlyDictionary<string, IReadOnlyList<BoxelSystemObservation>> RouteByPrefix,
         ILookup<long, BoxelSystemObservation> LocalByAddress,
-        ILookup<long, BoxelSystemObservation> RouteByAddress
+        ILookup<long, BoxelSystemObservation> RouteByAddress,
+        ILookup<string, int> RecordedNumbers
     );
 
     private enum AuditObservationSource

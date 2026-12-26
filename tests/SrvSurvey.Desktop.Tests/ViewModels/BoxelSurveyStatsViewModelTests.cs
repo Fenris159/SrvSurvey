@@ -261,6 +261,49 @@ public sealed class BoxelSurveyStatsViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task StoppingOrReplacingTheSearchUpdatesTheRollup()
+    {
+        using BoxelSurveyStatsCoordinator coordinator = await CreateCoordinatorWithSystemAsync();
+        BoxelSearchViewModel search = BoxelSearchViewModelTestFactory.Create(
+            new CommanderProfileStore(temporaryDirectory),
+            new LegacySystemDataReader(temporaryDirectory),
+            new EmptyBoxelStore(temporaryDirectory),
+            new EmptyResolver(),
+            out BoxelSearchSession session,
+            surveyStats: coordinator
+        );
+        await using BoxelSearchSession ownedSession = session;
+        var top = BoxelAddress.Parse("Praea Euq RS-U d2-0");
+        var active = new BoxelSearchSnapshot
+        {
+            Active = true,
+            TopBoxel = top,
+            Current = top,
+            LowMassCode = 'c',
+        };
+        await search.LoadProfileAsync("F123", "Drew", true, active);
+        using BoxelSurveyStatsViewModel viewModel = CreateViewModel(coordinator, search);
+        await viewModel.OpenPrefixAsync("Praea Euq IL-P c5-");
+        Assert.Equal("Entire saved search (9 boxels)", viewModel.EntireSavedSearchScopeText);
+        viewModel.ShowSearchRollup = true;
+
+        await search.LoadProfileAsync("F123", "Drew", true, active with { TopBoxel = top.Parent, LowMassCode = 'd' });
+        Assert.True(viewModel.ShowSearchRollup);
+
+        await search.LoadProfileAsync("F123", "Drew", true, active with { Active = false });
+
+        Assert.False(viewModel.CanShowSearchRollup);
+        Assert.False(viewModel.ShowSearchRollup);
+        Assert.Equal("Entire saved search (not available)", viewModel.EntireSavedSearchScopeText);
+        await viewModel.RefreshAsync();
+        Assert.Equal("Praea Euq IL-P c5-", viewModel.DetailTitle);
+
+        viewModel.Dispose();
+        await search.LoadProfileAsync("F123", "Drew", true, active);
+        Assert.False(viewModel.CanShowSearchRollup);
+    }
+
+    [AvaloniaFact]
     public async Task SingleBoxelSavedSearchExplainsWhyCombinedScopeIsUnavailable()
     {
         using BoxelSurveyStatsCoordinator coordinator = await CreateCoordinatorWithSystemAsync();

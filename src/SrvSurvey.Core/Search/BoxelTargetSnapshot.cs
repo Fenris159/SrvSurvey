@@ -20,6 +20,13 @@ public sealed record BoxelTargetSnapshot
     [JsonConverter(typeof(SystemNumberListConverter))]
     public IReadOnlyList<int> Observed { get; init; } = [];
 
+    /// <summary>
+    /// Last suffixes the commander entered before a prediction arrived. Until then,
+    /// every number up to the highest one is expected.
+    /// </summary>
+    [JsonConverter(typeof(SystemNumberListConverter))]
+    public IReadOnlyList<int> Entered { get; init; } = [];
+
     public IReadOnlyDictionary<int, string> Names { get; init; } = new Dictionary<int, string>();
 
     /// <summary>The id64 of system number 0, when the prefix alone cannot rebuild it.</summary>
@@ -48,6 +55,8 @@ public sealed record BoxelTargetSnapshot
     internal IEnumerable<BoxelAddress> GetPredicted(BoxelAddress boxel) => Locate(boxel, Predicted);
 
     internal IEnumerable<BoxelAddress> GetObserved(BoxelAddress boxel) => Locate(boxel, Observed);
+
+    internal IEnumerable<BoxelAddress> GetEntered(BoxelAddress boxel) => Locate(boxel, Entered);
 
     internal bool Contains(int systemNumber) => Predicted.Contains(systemNumber) || Observed.Contains(systemNumber);
 

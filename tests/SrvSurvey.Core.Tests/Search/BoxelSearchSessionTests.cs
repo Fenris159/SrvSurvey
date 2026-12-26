@@ -661,6 +661,102 @@ public sealed class BoxelSearchSessionTests : IDisposable
         Assert.Equal(35, profiles.Snapshots[^1].ProgressByPrefix[edited.Prefix]);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AuditDoesNotApplyToASearchWithOtherRules(bool startsAnotherSearch)
+    {
+        var top = BoxelAddress.Parse("Praea Euq RS-U d2-0");
+        BoxelAddress child = top.Children[0];
+        var resolver = new HoldingResolver(top.Children[^1].Prefix, [Observation(child.GeneratedName, 1)]);
+        await using BoxelSearchSession session = CreateSession(new RecordingProfileStore(), systemResolver: resolver);
+        var rules = new SetBoxelCompletionRules(
+            new DateTimeOffset(2026, 7, 1, 0, 0, 0, TimeSpan.Zero),
+            SkipAlreadyVisited: false,
+            SkipKnownToSpansh: false,
+            BoxelCompletionMode.EnterSystem
+        );
+        await session.SwitchProfileAsync(
+            Profile(
+                new BoxelSearchSnapshot
+                {
+                    Active = true,
+                    TopBoxel = top,
+                    Current = top,
+                    LowMassCode = 'c',
+                    StartedOn = rules.StartedOn,
+                    SkipKnownToSpansh = true,
+                }
+            )
+        );
+
+        Task<BoxelSearchOutcome> audit = session.ExecuteAsync(new AuditAllBoxels());
+        await resolver.Held.WaitAsync(TimeSpan.FromSeconds(30));
+        await session.ExecuteAsync(
+            startsAnotherSearch ? new ActivateBoxelSearch(Activation(top.GeneratedName)) : rules
+        );
+        resolver.Release();
+
+        Assert.Equal(BoxelSearchMessageCode.Superseded, (await audit).Code);
+        Assert.Equal(BoxelSearchActivityKind.Idle, session.Current.Activity.Kind);
+        Assert.Equal(new BoxelProgress(0, 0, false, false), session.Current.Search.GetProgress(child));
+    }
+
+    [Fact]
+    public async Task RepeatedAuditsWithoutPredictionsKeepAnOlderCompletion()
+    {
+        var top = BoxelAddress.Parse("Praea Euq RS-U d2-0");
+        BoxelAddress child = top.Children[0];
+        var profiles = new RecordingProfileStore();
+        await using BoxelSearchSession session = CreateSession(profiles);
+        await session.SwitchProfileAsync(
+            Profile(
+                new BoxelSearchSnapshot
+                {
+                    Active = true,
+                    TopBoxel = top,
+                    Current = top,
+                    LowMassCode = 'c',
+                    CompletedPrefixes = [child.Prefix],
+                    EmptySystems = [child.Prefix + "2"],
+                    ProgressByPrefix = new Dictionary<string, int> { [child.Prefix] = 3 },
+                }
+            )
+        );
+
+        await session.ExecuteAsync(new AuditAllBoxels());
+        await session.ExecuteAsync(new AuditAllBoxels());
+
+        Assert.Contains(child.Prefix, profiles.Snapshots[^1].CompletedPrefixes);
+        Assert.Equal(3, profiles.Snapshots[^1].ProgressByPrefix[child.Prefix]);
+    }
+
+    [Fact]
+    public async Task EnteredSuffixCannotHideAReportedSystem()
+    {
+        var top = BoxelAddress.Parse("Praea Euq IL-P c5-0");
+        await using BoxelSearchSession session = CreateSession(new RecordingProfileStore());
+        await session.SwitchProfileAsync(
+            Profile(
+                new BoxelSearchSnapshot
+                {
+                    Active = true,
+                    TopBoxel = top,
+                    Current = top,
+                    LowMassCode = 'c',
+                    Targets = [new BoxelTargetSnapshot { Prefix = top.Prefix, Observed = [2, 7] }],
+                    ProgressByPrefix = new Dictionary<string, int> { [top.Prefix] = 8 },
+                }
+            )
+        );
+
+        BoxelSearchOutcome outcome = await session.ExecuteAsync(new SetExpectedSystemCount(5));
+
+        Assert.Equal(BoxelSearchOutcomeKind.Rejected, outcome.Kind);
+        Assert.Equal(7, outcome.Count);
+        Assert.Equal(8, session.Current.Search.CurrentCount);
+    }
+
     [Fact]
     public async Task DamagedEmptyMarkersKeepTheOnesSavedWithTheSearch()
     {
@@ -1018,7 +1114,8 @@ public sealed class BoxelSearchSessionTests : IDisposable
     }
 
     /// <summary>Holds the first search for one boxel until the test releases it.</summary>
-    private sealed class HoldingResolver(string heldPrefix) : IBoxelSystemResolver
+    private sealed class HoldingResolver(string heldPrefix, BoxelSystemObservation[]? systems = null)
+        : IBoxelSystemResolver
     {
         private readonly TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1037,7 +1134,7 @@ public sealed class BoxelSearchSessionTests : IDisposable
                 held.TrySetResult();
                 await released.Task.WaitAsync(cancellationToken);
             }
-            return [];
+            return systems?.Where(system => system.Boxel.Prefix == boxel.Prefix).ToArray() ?? [];
         }
     }
 

@@ -52,7 +52,12 @@ internal sealed class SystemNumberListConverter : JsonConverter<IReadOnlyList<in
         var numbers = new List<int>();
         while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
         {
-            if (reader.TokenType != JsonTokenType.Number || !reader.TryGetInt32(out int number) || number < 0)
+            if (
+                numbers.Count >= MaximumCount
+                || reader.TokenType != JsonTokenType.Number
+                || !reader.TryGetInt32(out int number)
+                || number < 0
+            )
             {
                 throw new JsonException("The system number list holds an invalid number.");
             }
