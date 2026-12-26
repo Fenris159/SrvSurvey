@@ -29,6 +29,14 @@ public static class LocalizationCatalog
         "Unknown",
         "WAITING FOR SYSTEM",
     };
+
+    /// <summary>Chinese labels put the shortcut key after the text, as in "关闭(&amp;Q)".</summary>
+    private static readonly Regex AcceleratorSuffix = new(
+        @"^(.*)\(&\w\)(.*)$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant,
+        TimeSpan.FromSeconds(1)
+    );
+
     private static readonly Regex NamePlaceholderPhrase = new(
         "^(?:(?:All|Choose|Current|No|None -|Not|Select|Unknown|Unnamed|Waiting) |.* not reported$)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant,
@@ -211,7 +219,9 @@ public static class LocalizationCatalog
     {
         string translated = source.Contains('&', StringComparison.Ordinal)
             ? candidate.Translation
-            : candidate.Translation.Replace("&", string.Empty, StringComparison.Ordinal);
+            : AcceleratorSuffix
+                .Replace(candidate.Translation, "$1$2")
+                .Replace("&", string.Empty, StringComparison.Ordinal);
         translated = AlignTrailingMark(source, candidate.Source, translated, ':');
         translated = AlignEllipsis(source, candidate.Source, translated);
         return IsAllUpper(source) ? translated.ToUpper(CultureInfo.CurrentUICulture) : translated;

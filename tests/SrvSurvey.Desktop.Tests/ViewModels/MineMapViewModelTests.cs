@@ -310,6 +310,14 @@ public sealed class MineMapViewModelTests
         Assert.Equal(["All"], viewModel.BodyTypeOptions);
         Assert.Empty(viewModel.FilteredSurveys);
         Assert.Equal(37, viewModel.HotspotRows.Count);
+        Assert.All(
+            viewModel.HotspotRows,
+            row =>
+            {
+                Assert.True(SurfaceMiningCommodityCatalog.TryResolve(row.Code, out SurfaceMiningCommodity? commodity));
+                Assert.Equal(row.Name, commodity.Name);
+            }
+        );
         Assert.Equal(37, viewModel.SurfaceHuntRows.Count);
         Assert.Empty(new BookmarkCatalog(directory.Path).Items);
 

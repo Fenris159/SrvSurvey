@@ -55,6 +55,15 @@ public sealed class LocalizationCatalogTests : IDisposable
     }
 
     [Fact]
+    public void LabelsWithoutAnAcceleratorDropTheLegacyChineseShortcutSuffix()
+    {
+        LocalizationCatalog.Initialize("zh-Hans");
+
+        Assert.Equal("关闭", LocalizationCatalog.Translate("Close"));
+        Assert.Equal("关闭(&Q)", LocalizationCatalog.Translate("&Close"));
+    }
+
+    [Fact]
     public void DynamicAvaloniaFormatRetainsRuntimeValues()
     {
         LocalizationCatalog.Initialize("de");

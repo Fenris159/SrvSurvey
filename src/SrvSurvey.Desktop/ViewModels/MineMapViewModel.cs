@@ -1463,6 +1463,7 @@ public sealed class SurfaceMiningCommodityRowViewModel : WorkspaceObservable
     {
         Category = commodity.Category;
         Name = commodity.Name;
+        Code = MiningCommodityCode.Abbreviate(commodity.Name);
         ColorHex = commodity.ColorHex;
         HighMetalContent = Available(commodity.HighMetalContent);
         MetalRich = Available(commodity.MetalRich);
@@ -1488,6 +1489,9 @@ public sealed class SurfaceMiningCommodityRowViewModel : WorkspaceObservable
 
     public string Category { get; }
     public string Name { get; }
+
+    /// <summary>The short name that chat commands accept in every language.</summary>
+    public string Code { get; }
     public string ColorHex { get; }
     public string HighMetalContent { get; }
     public string MetalRich { get; }

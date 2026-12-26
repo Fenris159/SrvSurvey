@@ -387,6 +387,7 @@
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                               <TextBlock Foreground="{Binding ColorHex}" Text="●" />
                               <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Classes="muted" localization:LocalizationBehavior.IsName="True" Text="{Binding Code}" />
                             </StackPanel>
                             <TextBlock Grid.Column="2" TextAlignment="Center" Text="{Binding HighMetalContent}" />
                             <TextBlock Grid.Column="3" TextAlignment="Center" Text="{Binding MetalRich}" />
