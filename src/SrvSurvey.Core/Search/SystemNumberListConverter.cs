@@ -8,10 +8,12 @@ namespace SrvSurvey.Core.Search;
 /// <summary>
 /// Stores ascending system numbers as ranges, such as "0-41,43". An audited
 /// sector can hold thousands of boxels, and every change saves all of them.
+/// Early test builds stored a plain array, which is still read.
 /// </summary>
 internal sealed class SystemNumberListConverter : JsonConverter<IReadOnlyList<int>>
 {
-    private const int MaximumRangeLength = 1_000_000;
+    /// <summary>More numbers than any boxel holds, so a longer list is damaged.</summary>
+    internal const int MaximumCount = 1_000_000;
 
     public override IReadOnlyList<int> Read(
         ref Utf8JsonReader reader,
@@ -19,24 +21,44 @@ internal sealed class SystemNumberListConverter : JsonConverter<IReadOnlyList<in
         JsonSerializerOptions options
     )
     {
-        if (reader.TokenType != JsonTokenType.String)
+        List<int> numbers = reader.TokenType switch
         {
-            throw new JsonException("System numbers must be stored as text.");
-        }
+            JsonTokenType.String => ReadRanges(reader.GetString()!),
+            JsonTokenType.StartArray => ReadArray(ref reader),
+            _ => throw new JsonException("System numbers must be stored as text."),
+        };
+        return numbers.Distinct().Order().ToArray();
+    }
 
-        var numbers = new SortedSet<int>();
-        foreach (string range in reader.GetString()!.Split(',', StringSplitOptions.RemoveEmptyEntries))
+    private static List<int> ReadRanges(string text)
+    {
+        var numbers = new List<int>();
+        foreach (string range in text.Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
             string[] bounds = range.Split('-', 2);
             int start = ParseNumber(bounds[0]);
             int end = ParseNumber(bounds[^1]);
-            if (end < start || end - start >= MaximumRangeLength)
+            if (end < start || end - start >= MaximumCount - numbers.Count)
             {
                 throw new JsonException($"The system number range is invalid: {range}");
             }
-            numbers.UnionWith(Enumerable.Range(start, end - start + 1));
+            numbers.AddRange(Enumerable.Range(start, end - start + 1));
         }
-        return [.. numbers];
+        return numbers;
+    }
+
+    private static List<int> ReadArray(ref Utf8JsonReader reader)
+    {
+        var numbers = new List<int>();
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            if (reader.TokenType != JsonTokenType.Number || !reader.TryGetInt32(out int number) || number < 0)
+            {
+                throw new JsonException("The system number list holds an invalid number.");
+            }
+            numbers.Add(number);
+        }
+        return numbers;
     }
 
     public override void Write(Utf8JsonWriter writer, IReadOnlyList<int> value, JsonSerializerOptions options)

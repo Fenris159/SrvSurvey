@@ -10,7 +10,6 @@ namespace SrvSurvey.Core.Search;
 internal static class BoxelTargetJson
 {
     private const string TargetsProperty = "targets";
-    private const string CompletedRangesProperty = "completedRanges";
 
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
@@ -19,13 +18,12 @@ internal static class BoxelTargetJson
 
     public static BoxelSearchSnapshot Read(JsonObject node, BoxelSearchSnapshot search)
     {
-        return search with { Targets = ReadTargets(node), CompletedRanges = ReadCompletedRanges(node) };
+        return search with { Targets = ReadTargets(node) };
     }
 
     public static void Write(JsonObject node, BoxelSearchSnapshot search)
     {
         node[TargetsProperty] = JsonSerializer.SerializeToNode(search.Targets, Options);
-        node[CompletedRangesProperty] = JsonSerializer.SerializeToNode(search.CompletedRanges, Options);
     }
 
     private static BoxelTargetSnapshot[] ReadTargets(JsonObject node)
@@ -45,21 +43,5 @@ internal static class BoxelTargetJson
         {
             return null;
         }
-    }
-
-    private static Dictionary<string, int> ReadCompletedRanges(JsonObject node)
-    {
-        var result = new Dictionary<string, int>(StringComparer.Ordinal);
-        if (node[CompletedRangesProperty] is JsonObject entries)
-        {
-            foreach (KeyValuePair<string, JsonNode?> entry in entries)
-            {
-                if (entry.Value is JsonValue value && value.TryGetValue(out int systemCount))
-                {
-                    result[entry.Key] = systemCount;
-                }
-            }
-        }
-        return result;
     }
 }

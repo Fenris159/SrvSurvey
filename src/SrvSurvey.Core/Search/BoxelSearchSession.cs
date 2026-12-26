@@ -901,9 +901,10 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
                 {
                     CompletedSystems = persistent.CompletedSystems.ToHashSet(StringComparer.Ordinal),
                     EmptySystems = persistent.EmptySystems.ToHashSet(StringComparer.Ordinal),
-                    CompletedRanges = state.GetCompletedRanges(),
+                    CompletedRanges = new Dictionary<string, int>(state.CompletedRanges, StringComparer.Ordinal),
                     SavedTargets = persistent.Targets.ToDictionary(targets => targets.Prefix, StringComparer.Ordinal),
-                }
+                },
+                state.Version
             );
             SetActivityLocked(
                 BoxelSearchActivityKind.Auditing,
@@ -946,7 +947,7 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
                         return new ActionResult(BoxelSearchOutcomeKind.Cancelled, BoxelSearchMessageCode.Superseded);
                     }
 
-                    state.ApplyCompletionAudit(auditResult.Entries);
+                    state.ApplyCompletionAudit(auditResult.Entries, request.StateVersion);
                     ClearActivityLocked();
                     var warnings = auditResult
                         .Errors.Select(error => new BoxelSearchWarning(
@@ -2489,7 +2490,12 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
         BoxelPrediction? Prediction
     );
 
-    private sealed record AuditRequest(long Generation, string TopPrefix, BoxelCompletionAuditRequest Request);
+    private sealed record AuditRequest(
+        long Generation,
+        string TopPrefix,
+        BoxelCompletionAuditRequest Request,
+        int StateVersion
+    );
 
     private sealed class UnavailableBoxelClipboard : IBoxelClipboard
     {
@@ -2533,14 +2539,10 @@ public sealed class BoxelSearchSession : IBoxelSearchSession
                     .All(equal => equal)
                 && left.Targets.Count == right.Targets.Count
                 && left.Targets.Zip(right.Targets).All(pair => TargetsEqual(pair.First, pair.Second))
-                && CountsEqual(left.CompletedRanges, right.CompletedRanges)
-                && CountsEqual(left.ProgressByPrefix, right.ProgressByPrefix);
-        }
-
-        private static bool CountsEqual(IReadOnlyDictionary<string, int> left, IReadOnlyDictionary<string, int> right)
-        {
-            return left.Count == right.Count
-                && left.All(entry => right.TryGetValue(entry.Key, out int value) && value == entry.Value);
+                && left.ProgressByPrefix.Count == right.ProgressByPrefix.Count
+                && left.ProgressByPrefix.All(entry =>
+                    right.ProgressByPrefix.TryGetValue(entry.Key, out int value) && value == entry.Value
+                );
         }
 
         private static bool TargetsEqual(BoxelTargetSnapshot left, BoxelTargetSnapshot right)

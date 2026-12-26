@@ -127,52 +127,77 @@ public sealed class BoxelCompletionAuditor
             // Observations alone cannot show that a boxel with predicted systems is finished.
             prediction = new BoxelPrediction(savedComplete, saved.GetPredicted(boxel).ToArray());
         }
-        if (prediction is not null)
+        foreach (BoxelAddress target in prediction?.Targets ?? [])
         {
-            return AuditTargets(boxel, prediction, saved, systems, observations, request);
+            AddTarget(target, isPredicted: true, systems, observations, request);
         }
-
-        int systemCount = systems.Count == 0 ? 0 : systems.Values.Max(system => system.Boxel.N2) + 1;
-        return new BoxelCompletionAuditEntry(
-            boxel,
-            systemCount,
-            systems.Count > 0 && systems.Values.All(system => system.IsComplete),
-            false
-        );
+        if (saved is not null)
+        {
+            AddSavedTargets(boxel, saved, systems, observations, request);
+        }
+        return CreateEntry(boxel, prediction, [.. systems.Values], request);
     }
 
-    private static BoxelCompletionAuditEntry AuditTargets(
+    /// <summary>Adds the systems that the commander added or finished, which a prediction cannot rebuild.</summary>
+    private static void AddSavedTargets(
         BoxelAddress boxel,
-        BoxelPrediction prediction,
-        BoxelTargetSnapshot? saved,
+        BoxelTargetSnapshot saved,
         Dictionary<string, AuditedSystem> systems,
         AuditObservations observations,
         BoxelCompletionAuditRequest request
     )
     {
-        foreach (BoxelAddress target in prediction.Targets)
-        {
-            AddTarget(target, isPredicted: true, systems, observations, request);
-        }
-        // A prediction cannot rebuild the systems a commander added by hand.
-        foreach (BoxelAddress target in saved?.GetObserved(boxel) ?? [])
+        foreach (BoxelAddress target in saved.GetObserved(boxel))
         {
             AddTarget(target, isPredicted: false, systems, observations, request);
         }
+        foreach (
+            BoxelAddress target in saved.GetPredicted(boxel).Where(target => !systems.ContainsKey(target.GeneratedName))
+        )
+        {
+            AddTarget(target, isPredicted: true, systems, observations, request);
+            AuditedSystem system = systems[target.GeneratedName];
+            if (!system.IsObserved && !IsHandled(system, request))
+            {
+                systems.Remove(target.GeneratedName);
+            }
+        }
+    }
 
-        int completedRange = request.CompletedRanges.GetValueOrDefault(boxel.Prefix);
+    private static BoxelCompletionAuditEntry CreateEntry(
+        BoxelAddress boxel,
+        BoxelPrediction? prediction,
+        AuditedSystem[] systems,
+        BoxelCompletionAuditRequest request
+    )
+    {
+        int systemCount = systems.Length;
+        if (prediction is null)
+        {
+            // Without a prediction, every number up to the highest known one is expected.
+            systemCount = Math.Max(
+                request.CompletedRanges.GetValueOrDefault(boxel.Prefix),
+                systems.Select(system => system.Boxel.N2 + 1).DefaultIfEmpty().Max()
+            );
+        }
+
         return new BoxelCompletionAuditEntry(
             boxel,
-            systems.Count,
-            prediction.Complete && systems.Values.All(system => IsHandled(system, completedRange, request)),
+            systemCount,
+            (prediction?.Complete ?? systemCount > 0) && systems.All(system => IsHandled(system, request)),
             false
         )
         {
-            Targets = BoxelTargetSnapshot.Create(
-                boxel,
-                prediction.Complete,
-                systems.Values.Select(system => (system.Boxel, system.IsPredicted))
-            ),
+            Targets =
+                prediction is null && systems.Length == 0
+                    ? null
+                    : BoxelTargetSnapshot.Create(
+                        boxel,
+                        prediction?.Complete,
+                        systems.Select(system => (system.Boxel, system.IsPredicted))
+                    ),
+            CompletedSystems = [.. systems.Where(system => system.IsComplete).Select(system => system.Boxel)],
+            SeenSystems = [.. systems.Where(system => system.IsObserved).Select(system => system.Boxel)],
         };
     }
 
@@ -202,19 +227,23 @@ public sealed class BoxelCompletionAuditor
             ?? new AuditedSystem(target, IsComplete: false, IsObserved: false, isPredicted);
         systems[target.GeneratedName] = known with
         {
-            Boxel = known.Boxel with { PublicName = known.Boxel.PublicName ?? target.PublicName },
+            Boxel = BoxelSearchState.MergeObservedBoxel(known.Boxel, target),
             IsPredicted = known.IsPredicted && isPredicted,
         };
     }
 
-    private static bool IsHandled(AuditedSystem system, int completedRange, BoxelCompletionAuditRequest request)
+    private static bool IsHandled(AuditedSystem system, BoxelCompletionAuditRequest request)
     {
         string generatedName = system.Boxel.GeneratedName;
-        return system.IsComplete
-            || system.Boxel.N2 < completedRange
-            || request.CompletedSystems.Contains(generatedName)
-            // Seeing a system proves its empty marker wrong, as it does in an open boxel.
-            || !system.IsObserved && request.EmptySystems.Contains(generatedName);
+        if (system.IsComplete || request.CompletedSystems.Contains(generatedName))
+        {
+            return true;
+        }
+
+        // Seeing a system proves its empty marker wrong, as it does in an open boxel.
+        return request.EmptySystems.Contains(generatedName)
+            ? !system.IsObserved
+            : system.Boxel.N2 < request.CompletedRanges.GetValueOrDefault(system.Boxel.Prefix);
     }
 
     private static ILookup<long, BoxelSystemObservation> GroupByAddress(IEnumerable<BoxelSystemObservation> systems)
@@ -263,7 +292,7 @@ public sealed class BoxelCompletionAuditor
             }
 
             systems[observation.Boxel.GeneratedName] = new AuditedSystem(
-                observation.Boxel,
+                BoxelSearchState.MergeObservedBoxel(observation.Boxel, existing?.Boxel),
                 isComplete,
                 IsObserved: true,
                 IsPredicted: false
@@ -306,7 +335,7 @@ public sealed record BoxelCompletionAuditRequest(
     /// <summary>Generated names the commander marked empty.</summary>
     public IReadOnlySet<string> EmptySystems { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
-    /// <summary>How many leading systems count as finished without a record of their own, by boxel.</summary>
+    /// <summary>How many leading systems of each boxel an older save finished without a record of their own.</summary>
     public IReadOnlyDictionary<string, int> CompletedRanges { get; init; } =
         new Dictionary<string, int>(StringComparer.Ordinal);
 
@@ -317,8 +346,14 @@ public sealed record BoxelCompletionAuditRequest(
 
 public sealed record BoxelCompletionAuditEntry(BoxelAddress Boxel, int SystemCount, bool IsComplete, bool IsEmpty)
 {
-    /// <summary>The boxel's predicted systems, or null when the count comes only from observations.</summary>
+    /// <summary>The boxel's known systems, or null when there are none and no prediction either.</summary>
     public BoxelTargetSnapshot? Targets { get; init; }
+
+    /// <summary>The systems that local visits or online reports show to be finished.</summary>
+    public IReadOnlyList<BoxelAddress> CompletedSystems { get; init; } = [];
+
+    /// <summary>The systems that any source reported, which proves an empty marker wrong.</summary>
+    public IReadOnlyList<BoxelAddress> SeenSystems { get; init; } = [];
 }
 
 public sealed record BoxelCompletionAuditProgress(

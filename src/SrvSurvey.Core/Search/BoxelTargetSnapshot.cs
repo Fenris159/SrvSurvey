@@ -27,7 +27,7 @@ public sealed record BoxelTargetSnapshot
 
     internal static BoxelTargetSnapshot Create(
         BoxelAddress boxel,
-        bool complete,
+        bool? complete,
         IEnumerable<(BoxelAddress Boxel, bool IsPredicted)> systems
     )
     {
