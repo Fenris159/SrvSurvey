@@ -80,6 +80,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/VrOverlayCalibrationStore.cs"
   },
   {
+    "Text": "\u0027{0}\u0027 is not a supported surface-mining commodity. See Surface Mining \u003E Hotspot List for accepted names.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "core"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Mining/MineMapService.cs"
+  },
+  {
     "Text": "\u0027{0}\u0027 uses body number {1}, which is not in the imported body catalog.",
     "IsFormat": true,
     "SourceKinds": [
@@ -93770,9 +93778,9 @@
     "Text": "{0} \u00B7 reported Codex location",
     "IsFormat": true,
     "SourceKinds": [
-      "core"
+      "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Search/NearestSystemsClient.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/NearestSystemsViewModel.cs"
   },
   {
     "Text": "{0} \u00B7 type not identified",

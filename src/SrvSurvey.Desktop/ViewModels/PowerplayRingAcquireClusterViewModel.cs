@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -167,10 +168,17 @@ public sealed class PowerplayRingAcquireSellNode : WorkspaceObservable
     }
 
     public AcquireResultRowViewModel Row { get; }
+
+    /// <summary>Gets the name of the system as it was written, with its translated states.</summary>
     public string Title =>
         string.Join(
             " • ",
-            new[] { Row.Target, Row.State, Row.FactionState }.Where(value => !string.IsNullOrWhiteSpace(value))
+            new[]
+            {
+                Row.Target,
+                LocalizationCatalog.TranslateLabel(Row.State),
+                LocalizationCatalog.TranslateLabel(Row.FactionState),
+            }.Where(value => !string.IsNullOrWhiteSpace(value))
         );
     public string SelectionGlyph => IsSelected ? "▶" : "▷";
     public ICommand SelectCommand { get; }

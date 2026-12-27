@@ -41,6 +41,10 @@
       "translation": "„{0}“ ist kein sicherer VR-Modusname."
     },
     {
+      "source": "'{0}' is not a supported surface-mining commodity. See Surface Mining > Hotspot List for accepted names.",
+      "translation": "„{0}“ ist keine unterstützte Ware für den Oberflächenbergbau. Verwenden Sie den englischen Namen oder den Code aus „Oberflächenbergbau > Hotspot-Liste“."
+    },
+    {
       "source": "'{0}' uses body number {1}, which is not in the imported body catalog.",
       "translation": "'{0}' verwendet die Himmelskörpernummer {1}, die nicht im importierten Himmelskörperkatalog enthalten ist."
     },
@@ -47133,6 +47137,10 @@
     {
       "source": "'{0}' is not a safe VR mode name.",
       "translation": "'{0}' no es un nombre de modo VR seguro."
+    },
+    {
+      "source": "'{0}' is not a supported surface-mining commodity. See Surface Mining > Hotspot List for accepted names.",
+      "translation": "«{0}» no es un producto admitido para la minería de superficie. Use el nombre en inglés o el código de «Minería de superficie > Lista de puntos calientes»."
     },
     {
       "source": "'{0}' uses body number {1}, which is not in the imported body catalog.",
@@ -94229,6 +94237,10 @@
       "translation": "'{0}' n'est pas un nom sûr pour un mode VR."
     },
     {
+      "source": "'{0}' is not a supported surface-mining commodity. See Surface Mining > Hotspot List for accepted names.",
+      "translation": "« {0} » n’est pas un produit pris en charge pour l’exploitation minière de surface. Utilisez le nom anglais ou le code affiché dans « Exploitation minière de surface > Liste des points chauds »."
+    },
+    {
       "source": "'{0}' uses body number {1}, which is not in the imported body catalog.",
       "translation": "'{0}' utilise le numéro de corps {1}, qui ne figure pas dans le catalogue de corps importé."
     },
@@ -141321,6 +141333,10 @@
     {
       "source": "'{0}' is not a safe VR mode name.",
       "translation": "'{0}' não é um nome de modo VR seguro."
+    },
+    {
+      "source": "'{0}' is not a supported surface-mining commodity. See Surface Mining > Hotspot List for accepted names.",
+      "translation": "“{0}” não é uma mercadoria aceita na mineração de superfície. Use o nome em inglês ou o código mostrado em “Mineração de superfície > Lista de pontos quentes”."
     },
     {
       "source": "'{0}' uses body number {1}, which is not in the imported body catalog.",
@@ -188417,6 +188433,10 @@
       "translation": "'{0}' не является безопасным именем режима VR."
     },
     {
+      "source": "'{0}' is not a supported surface-mining commodity. See Surface Mining > Hotspot List for accepted names.",
+      "translation": "«{0}» не поддерживается для наземной добычи. Укажите английское название или код из раздела «Наземная добыча > Список горячих точек»."
+    },
+    {
       "source": "'{0}' uses body number {1}, which is not in the imported body catalog.",
       "translation": "'{0}' использует номер тела {1}, которого нет в импортированном каталоге тел."
     },
@@ -235511,6 +235531,10 @@
       "translation": "“{0}”不是安全的 VR 模式名称。"
     },
     {
+      "source": "'{0}' is not a supported surface-mining commodity. See Surface Mining > Hotspot List for accepted names.",
+      "translation": "“{0}”不是受支持的地表采矿商品。请使用“地表采矿 > 热点列表”中的英文名称或代码。"
+    },
+    {
       "source": "'{0}' uses body number {1}, which is not in the imported body catalog.",
       "translation": "“{0}”使用天体编号 {1}，该天体不在导入的天体目录中。"
     },
@@ -282603,6 +282627,10 @@
     {
       "source": "'{0}' is not a safe VR mode name.",
       "translation": "* '{0}' IS NOT A SAFE VR MODE NAME. >>>!"
+    },
+    {
+      "source": "'{0}' is not a supported surface-mining commodity. See Surface Mining > Hotspot List for accepted names.",
+      "translation": "* '{0}' IS NOT A SUPPORTED SURFACE-MINING COMMODITY. SEE SURFACE MINING > HOTSPOT LIST FOR ACCEPTED NAMES. >>>!"
     },
     {
       "source": "'{0}' uses body number {1}, which is not in the imported body catalog.",

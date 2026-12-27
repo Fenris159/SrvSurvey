@@ -1125,7 +1125,8 @@ public sealed partial record BiologySurveyViewModel
             );
     }
 
-    private static string WithPendingReward(string reward) => $"{reward} + pending";
+    private static string WithPendingReward(string reward) =>
+        LocalizationCatalog.TranslateTemplate("{0} + pending", reward);
 
     private static string FormatCompactKnownReward(long reward, bool hasUnknown)
     {

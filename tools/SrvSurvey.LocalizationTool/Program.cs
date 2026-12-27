@@ -286,7 +286,6 @@ namespace SrvSurvey.LocalizationTool
             "the journal event does not identify a supported companion file",
             "unknown body",
             "{0} projects",
-            "{0} · reported Codex location",
             "{0}.json contained a different event",
             "{0}.json could not be read",
             "{0}.json did not have a valid timestamp",
@@ -298,9 +297,11 @@ namespace SrvSurvey.LocalizationTool
 
         private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(1);
 
-        /// <summary>A sentence such as "Ignored {0} because it is empty." or "Could not read {0}: {1}".</summary>
+        /// <summary>
+        /// A sentence such as "Ignored {0} because it is empty.", "'{0}' is not supported." or "Could not read {0}: {1}".
+        /// </summary>
         private static readonly Regex Sentence = new(
-            @"^(?:[A-Z]|\{\d+\})(?=.*[a-z]{2,} [a-z{(]).*(?:[.!?]|[.:] ?\{\d+\}|\.\.\.)$",
+            @"^(?:[A-Z]|'?\{\d+\})(?=.*[a-z]{2,} [a-z{(]).*(?:[.!?]|[.:] ?\{\d+\}|\.\.\.)$",
             RegexOptions.Compiled,
             RegexTimeout
         );

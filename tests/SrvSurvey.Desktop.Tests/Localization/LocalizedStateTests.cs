@@ -1,3 +1,4 @@
+using SrvSurvey.Core.Colonization;
 using SrvSurvey.Core.Diagnostics;
 using SrvSurvey.Core.Exploration.History;
 using SrvSurvey.Core.Guardian;
@@ -373,6 +374,113 @@ public sealed class LocalizedStateTests : IDisposable
 
         Assert.StartsWith(expected, model.DiscoveryText, StringComparison.Ordinal);
         Assert.Equal(model.DiscoveryText, LocalizationCatalog.Translate(model.DiscoveryText));
+    }
+
+    [Fact]
+    public void APendingRewardIsTranslatedOnItsOwnLine()
+    {
+        BiologySurveyViewModel survey = BiologySurveyRewardSummaryTests.CreateBodyDetail(
+            BiologySurveyRewardSummaryTests.CreateSnapshot(
+                biologicalSignalCount: 2,
+                isDssComplete: true,
+                isFirstFootfall: false,
+                [BiologySurveyRewardSummaryTests.KnownOrganism(2_500)]
+            ),
+            disablePredictions: true
+        );
+
+        string[] lines = LocalizationCatalog.Translate(survey.RewardSummary).Split('\n');
+
+        Assert.Equal(LocalizationCatalog.Translate("Known reward:"), lines[0]);
+        Assert.EndsWith(" + ausstehend", lines[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheOwnerOfANexusIsMarkedInTheChosenLanguage()
+    {
+        var detail = new ColonizationNexusDetailViewModel(
+            ColonizationNexusPlan.Create(NexusFixture.Snapshot()),
+            ColonizationBuildCatalog.LoadEmbedded(),
+            _ => { }
+        );
+
+        Assert.Equal(["Test (Eigentümer)", "Other"], detail.Members);
+    }
+
+    [Theory]
+    [InlineData("Life on Mars", "Life on Mars")]
+    [InlineData("Life on Mars · reported Codex location", "Life on Mars · gemeldeter Codex-Standort")]
+    [InlineData(
+        "Waiting for Godot; Bark Mounds · reported Codex location",
+        "Waiting for Godot; Bark Mounds · gemeldeter Codex-Standort"
+    )]
+    public void ReportedCodexLocationsKeepTheNameOfTheEntry(string notes, string expected)
+    {
+        var row = new NearestSystemRowViewModel(
+            new NearestSystemSearchRow(
+                "Sol",
+                1,
+                notes,
+                new GalacticCoordinate(0, 0, 0),
+                null,
+                NearestSystemSource.Combined
+            )
+        );
+
+        Assert.Equal(expected, row.Notes);
+    }
+
+    [Theory]
+    [InlineData("\"BodyID\":7", "Himmelskörper 7")]
+    [InlineData("\"BodyID\":7,\"BodyName\":\"Life on Mars\"", "Life on Mars")]
+    [InlineData("\"SystemAddress\":1", "Unknown body")]
+    public void OnlyTheNumberOfAnUnnamedBodyIsTranslated(string properties, string expected)
+    {
+        Assert.True(
+            JournalEventEnvelope.TryParse($"{{\"event\":\"Scan\",{properties}}}", out JournalEventEnvelope? scan, out _)
+        );
+
+        Assert.Equal(expected, Assert.Single(ExplorationHistoryViewModel.BuildBodies([scan!])).Name);
+    }
+
+    [Fact]
+    public void PowerplayTitlesTranslateTheStatesButNotTheSystem()
+    {
+        const string expected = "Boom • Unbesetzt • Aufschwung";
+        var ring = new PowerplayRingAcquireSellNode(
+            new AcquireResultRowViewModel(
+                "Boom",
+                "Unoccupied",
+                "1 ly",
+                [],
+                [],
+                new AcquireResultMetadata("Boom", [], null, [])
+            ),
+            () => { },
+            new WorkspaceCommand(() => { }),
+            new WorkspaceCommand(() => { }),
+            "",
+            ""
+        );
+        var surface = new PowerplayAcquireSellNode(
+            new SurfaceSellRowViewModel(
+                "Boom",
+                "1 ly",
+                [],
+                [],
+                0,
+                0,
+                new SurfaceSellRowOptions(null, new SurfaceSellSystemDetails("Unoccupied", "Boom", []))
+            ),
+            () => { },
+            null,
+            null,
+            "",
+            ""
+        );
+
+        Assert.Equal(expected, ring.Title);
+        Assert.Equal(expected, surface.Title);
     }
 
     /// <summary>The words "for" and "on" in a name must not be read as words of the message.</summary>

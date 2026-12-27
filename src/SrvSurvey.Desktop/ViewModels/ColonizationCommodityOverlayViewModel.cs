@@ -50,7 +50,7 @@ public sealed class ColonizationCommodityOverlayViewModel : INotifyPropertyChang
     {
         get
         {
-            bool isProjectName = Title != "Construction site" && Title != $"{ProjectNames.Count:N0} projects";
+            bool isProjectName = Title != "Construction site" && Title != $"{Plan.ProjectNames.Count:N0} projects";
             string title = (isProjectName ? Title : LocalizationCatalog.TranslateLabel(Title)).ToUpperInvariant();
             int separator = title.IndexOf(" - ", StringComparison.Ordinal);
             return separator < 0 ? title : $"{title[..(separator + 2)]}\n{title[(separator + 3)..]}";

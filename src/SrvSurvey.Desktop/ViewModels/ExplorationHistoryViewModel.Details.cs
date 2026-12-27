@@ -170,7 +170,9 @@ public sealed partial class ExplorationHistoryViewModel
         return Current(version, token) && request == detailGeneration;
     }
 
-    private static ExplorationHistoryBodyViewModel[] BuildBodies(IReadOnlyList<JournalEventEnvelope> entries)
+    private const string UnknownBody = "Unknown body";
+
+    internal static ExplorationHistoryBodyViewModel[] BuildBodies(IReadOnlyList<JournalEventEnvelope> entries)
     {
         return entries
             .Where(entry =>
@@ -180,7 +182,7 @@ public sealed partial class ExplorationHistoryViewModel
                 JsonValue(entry.Payload, "BodyID")
                 ?? JsonValue(entry.Payload, "BodyName")
                 ?? JsonValue(entry.Payload, "Body")
-                ?? "Unknown body"
+                ?? UnknownBody
             )
             .Select(group =>
             {
@@ -191,7 +193,11 @@ public sealed partial class ExplorationHistoryViewModel
                     events
                         .Select(entry => JsonValue(entry.Payload, "BodyName") ?? JsonValue(entry.Payload, "Body"))
                         .FirstOrDefault(value => value is not null)
-                    ?? "Body " + group.Key;
+                    ?? (
+                        group.Key == UnknownBody
+                            ? UnknownBody
+                            : LocalizationCatalog.TranslateTemplate("Body {0}", group.Key)
+                    );
                 var facts = new List<ExplorationHistoryFact>();
                 if (scan is not null)
                 {

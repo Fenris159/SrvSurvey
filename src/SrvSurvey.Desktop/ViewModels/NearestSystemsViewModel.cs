@@ -650,12 +650,21 @@ public sealed class NearestSystemRowViewModel
         ArgumentNullException.ThrowIfNull(row);
         SystemName = row.SystemName;
         Distance = $"{row.Distance:N1} ly";
-        Notes = row.Notes;
+        Notes = string.Join("; ", row.Notes.Split("; ").Select(TranslateCodexLocation));
         Coordinate = row.Coordinate;
         SystemAddress = row.SystemAddress;
         Source = row.Source == NearestSystemSource.Combined ? "Spansh + Canonn" : row.Source.ToString();
         SpanshSearchReference = row.SpanshSearchReference;
     }
+
+    /// <summary>Translates what SrvSurvey.Core adds to the name of a Codex entry, and keeps the name.</summary>
+    private static string TranslateCodexLocation(string note) =>
+        note.EndsWith(NearestSystemsClient.ReportedCodexLocation, StringComparison.Ordinal)
+            ? LocalizationCatalog.TranslateTemplate(
+                "{0} · reported Codex location",
+                note[..^NearestSystemsClient.ReportedCodexLocation.Length]
+            )
+            : note;
 
     public string SystemName { get; }
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows.Input;
 using SrvSurvey.Core.Colonization;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -30,7 +31,9 @@ public sealed class ColonizationNexusDetailViewModel : WorkspaceObservable
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Select(name =>
-                string.Equals(name, Nexus.Owner, StringComparison.OrdinalIgnoreCase) ? $"{name} (owner)" : name
+                string.Equals(name, Nexus.Owner, StringComparison.OrdinalIgnoreCase)
+                    ? LocalizationCatalog.TranslateTemplate("{0} (owner)", name)
+                    : name
             )
             .ToArray();
         Systems = plan

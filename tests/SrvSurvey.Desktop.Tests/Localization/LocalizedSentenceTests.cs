@@ -309,6 +309,9 @@ public sealed class LocalizedSentenceTests : IDisposable
     [InlineData("Discord denied this webhook access to the channel.")]
     [InlineData("EDSM rejected 3 event(s) with HTTP 400 (Bad Request).")]
     [InlineData("Dock at a colonisation construction site first.")]
+    [InlineData(
+        "'Hämatit' is not a supported surface-mining commodity. See Surface Mining > Hotspot List for accepted names."
+    )]
     [InlineData("Settlement 7 has a heading but no known subtype.")]
     [InlineData("Remaining 40%")]
     [InlineData("Gimballed")]

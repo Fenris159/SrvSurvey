@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -167,10 +168,17 @@ public sealed class PowerplayAcquireSellNode(
     public ICommand? BestStationSortCommand { get; } = bestStationSortCommand;
     public string SellDistanceSortIndicator { get; } = sellDistanceSortIndicator;
     public string BestStationSortIndicator { get; } = bestStationSortIndicator;
+
+    /// <summary>Gets the name of the system as it was written, with its translated states.</summary>
     public string Title =>
         string.Join(
             " • ",
-            new[] { Row.Target, Row.PowerState, Row.FactionState }.Where(value => !string.IsNullOrWhiteSpace(value))
+            new[]
+            {
+                Row.Target,
+                LocalizationCatalog.TranslateLabel(Row.PowerState),
+                LocalizationCatalog.TranslateLabel(Row.FactionState),
+            }.Where(value => !string.IsNullOrWhiteSpace(value))
         );
 
     public bool IsSelected

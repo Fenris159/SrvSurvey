@@ -115,6 +115,22 @@ public sealed class LocalizedViewNamesTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void CommodityOverlayTitleForManyProjectsIsTranslated()
+    {
+        string[] projects = Enumerable.Range(1, 9).Select(number => $"Project {number}").ToArray();
+
+        Assert.Contains("9 PROJEKTE", ShownOverlayText("9 projects", projects, "Carrier"));
+    }
+
+    [AvaloniaFact]
+    public void SuperpowersAreTranslated()
+    {
+        var row = new FrontierReputationRowViewModel("Federation", "100%", string.Empty);
+
+        Assert.Contains("Föderation", ShownText(new FrontierCommanderTabView(), "CommanderFactionRows", row));
+    }
+
+    [AvaloniaFact]
     public void QuestMessagesStayAsWritten()
     {
         const string words = "No notes";

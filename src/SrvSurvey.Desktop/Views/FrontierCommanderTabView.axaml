@@ -119,7 +119,7 @@
                   <Grid ColumnDefinitions="32,*" ColumnSpacing="6">
                     <Image Width="32" Height="32" VerticalAlignment="Top" Margin="0,2,0,0" Source="{Binding IconPath, Converter={StaticResource FrontierAssetImageConverter}}" Stretch="Uniform" />
                     <StackPanel Grid.Column="1" Spacing="3">
-                      <TextBlock Classes="console-label" TextWrapping="Wrap" Text="{Binding Faction}" localization:LocalizationBehavior.IsName="True" />
+                      <TextBlock Classes="console-label" TextWrapping="Wrap" Text="{Binding Faction}" />
                       <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding Score}" />
                       <StackPanel Classes="naval-rank" IsVisible="{Binding HasNavalRank}" Margin="0,10,0,0" Spacing="3">
                         <TextBlock Classes="console-label" Text="Rank" />
