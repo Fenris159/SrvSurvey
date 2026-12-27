@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows.Input;
 using SrvSurvey.Core.Quests;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -439,7 +440,8 @@ public sealed class QuestDeveloperViewModel : WorkspaceObservable, IDisposable
             }
 
             await LoadStateCoreAsync();
-            StatusMessage = $"Updated {SelectedView.Label}. A verified state backup was retained.";
+            StatusMessage =
+                $"Updated {LocalizationCatalog.TranslateLabel(SelectedView.Label)}. A verified state backup was retained.";
             RuntimeChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception exception) when (IsRecoverable(exception))

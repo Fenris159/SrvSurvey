@@ -6,6 +6,7 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Media;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 using SrvSurvey.Desktop.ViewModels;
 
@@ -298,7 +299,7 @@ public sealed class MiningCalibrationWindow : Window
             canvas,
             $"Drag dots onto circle centres. Drag empty space to move; lower-right corner to resize.\n"
                 + "Resize the frame to change the capture area. Size, Height and R change the HUD outlines. Gap moves the bar guides; Search changes movement allowance.\n"
-                + model.StatusText
+                + LocalizationCatalog.TranslateLabel(model.StatusText)
         );
         canvas.InvalidateVisual();
     }

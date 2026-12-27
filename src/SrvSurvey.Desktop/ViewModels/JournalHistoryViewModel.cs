@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Windows.Input;
 using SrvSurvey.Core.Diagnostics.Replay;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -280,13 +281,13 @@ public sealed class JournalHistoryViewModel : WorkspaceObservable, IDisposable
                 ? "Commander identities, sent and received chat, location names, IDs, coordinates, and screenshot paths will be redacted."
                 : "Commander identity and selected event content will remain raw.";
             string selection = ResolveSelectionDescription(selectedCount);
-            return selection
+            return LocalizationCatalog.TranslateLabel(selection)
                 + "; required header, commander, load, and location bootstrap "
                 + "events before the range will be added automatically. "
                 + "Validated Status, Cargo, ShipLocker, NavRoute, and Market "
                 + "snapshots retained during the most recent 24 hours will be "
                 + "synchronized with the journal timeline. "
-                + privacy
+                + LocalizationCatalog.TranslateLabel(privacy)
                 + " Credentials and API tokens are always removed. "
                 + $"Replay ranges are limited to {MaximumExportRange.TotalDays:N0} days.";
         }
@@ -543,7 +544,7 @@ public sealed class JournalHistoryViewModel : WorkspaceObservable, IDisposable
             + $"{snapshot.FileCount:N0} journal file(s), "
             + $"{FormatTimestamp(snapshot.FirstTimestamp)} to "
             + $"{FormatTimestamp(snapshot.LastTimestamp)}."
-            + windowedSummary;
+            + LocalizationCatalog.TranslateLabel(windowedSummary);
     }
 
     private static bool Contains(string? value, string filter)
@@ -553,7 +554,8 @@ public sealed class JournalHistoryViewModel : WorkspaceObservable, IDisposable
 
     private static string FormatTimestamp(DateTimeOffset? timestamp)
     {
-        return timestamp?.ToString("u", System.Globalization.CultureInfo.InvariantCulture) ?? "unknown time";
+        return timestamp?.ToString("u", System.Globalization.CultureInfo.InvariantCulture)
+            ?? LocalizationCatalog.TranslateLabel("unknown time");
     }
 
     private DateTimeOffset? ConstrainRangeTo(DateTimeOffset? value)

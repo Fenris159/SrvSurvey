@@ -220,7 +220,7 @@ public sealed class BiologyCodexBingoViewModel : WorkspaceObservable, IDisposabl
             ? "Completion across all galactic regions"
             : $"Regional firsts in {SelectedRegion.Name}";
 
-    public string WindowTitle => $"Codex Bingo · {CompletionText}";
+    public string WindowTitle => $"Codex Bingo · {LocalizationCatalog.TranslateLabel(CompletionText)}";
 
     public int TotalCount => rootNode.TotalCount;
 
@@ -306,13 +306,13 @@ public sealed class BiologyCodexBingoViewModel : WorkspaceObservable, IDisposabl
 
     public string ManualConfirmationText =>
         SelectedNode?.Definition.Entry is { } entry
-            ? (
+            ? LocalizationCatalog.TranslateLabel(
                 (SelectedIsManual) switch
                 {
                     true => "Remove the locationless manual/imported discovery for ",
                     false => "Confirm that you previously scanned ",
                 }
-            ) + $"{SelectedTitle} (#{entry.EntryId})?"
+            ) + $"{LocalizationCatalog.TranslateNamePlaceholder(SelectedTitle)} (#{entry.EntryId})?"
             : string.Empty;
 
     public string DiscoveryBody
@@ -620,7 +620,7 @@ public sealed class BiologyCodexBingoViewModel : WorkspaceObservable, IDisposabl
                 $"Scanned {result.JournalFileCount:N0} journals and "
                 + $"{result.DiscoveryEventCount:N0} Codex events; added "
                 + $"{result.ChangedEntryCount:N0} global/regional firsts."
-                + (
+                + LocalizationCatalog.TranslateLabel(
                     result.MalformedLineCount > 0
                         ? $" Ignored {result.MalformedLineCount:N0} malformed lines."
                         : string.Empty
@@ -668,8 +668,10 @@ public sealed class BiologyCodexBingoViewModel : WorkspaceObservable, IDisposabl
                 {
                     true => (shouldDiscover) switch
                     {
-                        true => $"Marked {SelectedTitle} as previously scanned.",
-                        false => $"Removed the manual discovery for {SelectedTitle}.",
+                        true =>
+                            $"Marked {LocalizationCatalog.TranslateNamePlaceholder(SelectedTitle)} as previously scanned.",
+                        false =>
+                            $"Removed the manual discovery for {LocalizationCatalog.TranslateNamePlaceholder(SelectedTitle)}.",
                     },
                     false => "The journal-backed discovery was left unchanged.",
                 };
@@ -952,24 +954,26 @@ public sealed class BiologyCodexBingoViewModel : WorkspaceObservable, IDisposabl
     {
         if (clipboardWriter is null || string.IsNullOrWhiteSpace(text))
         {
-            StatusMessage = $"No {description} is available to copy.";
+            StatusMessage = $"No {LocalizationCatalog.TranslateLabel(description)} is available to copy.";
             return;
         }
 
         await clipboardWriter(text);
-        StatusMessage = $"Copied {description}.";
+        StatusMessage = $"Copied {LocalizationCatalog.TranslateLabel(description)}.";
     }
 
     private async Task<bool> LaunchUriAsync(Uri uri, string description)
     {
         if (uriLauncher is null)
         {
-            StatusMessage = $"No launcher is available for {description}.";
+            StatusMessage = $"No launcher is available for {LocalizationCatalog.TranslateLabel(description)}.";
             return false;
         }
 
         bool launched = await uriLauncher(uri);
-        StatusMessage = launched ? $"Opened {description}." : $"Could not open {description}.";
+        StatusMessage = launched
+            ? $"Opened {LocalizationCatalog.TranslateLabel(description)}."
+            : $"Could not open {LocalizationCatalog.TranslateLabel(description)}.";
         return launched;
     }
 
@@ -1212,7 +1216,7 @@ public sealed record CodexBingoRegionOptionViewModel(int RegionId, string Name, 
         RegionId == 0
             ? Name
             : $"#{RegionId} {Name}"
-                + (
+                + LocalizationCatalog.TranslateLabel(
                     (IsCurrent) switch
                     {
                         true => " · current",

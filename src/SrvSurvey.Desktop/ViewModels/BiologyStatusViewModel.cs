@@ -2,6 +2,7 @@ using SrvSurvey.Core.Exobiology;
 using SrvSurvey.Core.Exploration;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Navigation;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -178,7 +179,7 @@ public sealed record BiologyStatusViewModel(
         return "Incomplete "
             + FormatJournalName(activeScan.Genus)
             + " samples remain on "
-            + (activeScan.Body ?? "another body")
+            + (activeScan.Body ?? LocalizationCatalog.TranslateLabel("another body"))
             + ".";
     }
 
@@ -395,7 +396,9 @@ public sealed record BiologyStatusViewModel(
             .Replace("_Name;", string.Empty, StringComparison.Ordinal)
             .Replace('_', ' ')
             .Trim('$', ';', ' ');
-        return string.IsNullOrWhiteSpace(normalized) ? "Unidentified organism" : normalized;
+        return string.IsNullOrWhiteSpace(normalized)
+            ? LocalizationCatalog.TranslateLabel("Unidentified organism")
+            : normalized;
     }
 }
 
@@ -453,7 +456,10 @@ public sealed record BiologyCodexNotificationViewModel(
 )
 {
     public string SummaryText =>
-        DisplayName + " · " + FormatCredits(Reward) + (IsFirstFootfall ? " · FF bonus" : string.Empty);
+        DisplayName
+        + " · "
+        + FormatCredits(Reward)
+        + LocalizationCatalog.TranslateLabel(IsFirstFootfall ? " · FF bonus" : string.Empty);
 
     public string ActionText =>
         HasImage ? "Reference image available · type .show" : "Codex details available · type .show";
@@ -505,7 +511,7 @@ public sealed record BiologyActiveSampleViewModel(
     public string RewardText =>
         HasReward
             ? FormatCredits(Reward)
-                + (
+                + LocalizationCatalog.TranslateLabel(
                     (IsFirstFootfall) switch
                     {
                         true => " · FF bonus",

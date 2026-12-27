@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using SrvSurvey.Core.Edsm;
 using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -200,8 +201,8 @@ public sealed class EdsmSettingsViewModel : WorkspaceObservable
             OnPropertyChanged(nameof(HasStoredCredentials));
             CredentialStatus =
                 commanderName is null || key is null
-                    ? $"EDSM synchronization was disabled for {ActiveCommanderDisplayName}."
-                    : $"EDSM synchronization was enabled for {ActiveCommanderDisplayName}.";
+                    ? $"EDSM synchronization was disabled for {LocalizationCatalog.TranslateNamePlaceholder(ActiveCommanderDisplayName)}."
+                    : $"EDSM synchronization was enabled for {LocalizationCatalog.TranslateNamePlaceholder(ActiveCommanderDisplayName)}.";
             CredentialsChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception exception)
@@ -235,8 +236,8 @@ public sealed class EdsmSettingsViewModel : WorkspaceObservable
         }
 
         return HasStoredCredentials
-            ? $"EDSM synchronization is enabled for {ActiveCommanderDisplayName}."
-            : $"No EDSM API key is saved for {ActiveCommanderDisplayName}.";
+            ? $"EDSM synchronization is enabled for {LocalizationCatalog.TranslateNamePlaceholder(ActiveCommanderDisplayName)}."
+            : $"No EDSM API key is saved for {LocalizationCatalog.TranslateNamePlaceholder(ActiveCommanderDisplayName)}.";
     }
 
     private void RequestClearCredentials()

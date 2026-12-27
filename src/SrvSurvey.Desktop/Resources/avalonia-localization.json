@@ -433,6 +433,10 @@
       "translation": "1 Träger ausgewählt"
     },
     {
+      "source": "1 geological signal",
+      "translation": "1 geologisches Signal"
+    },
+    {
       "source": "1 geological signal unidentified",
       "translation": "1 geologisches Signal nicht identifiziert"
     },
@@ -465,16 +469,16 @@
       "translation": "1 Screenshot"
     },
     {
+      "source": "1 session entry",
+      "translation": "1 Sitzungseintrag"
+    },
+    {
       "source": "1 system",
       "translation": "1 System"
     },
     {
       "source": "1 to 1000",
       "translation": "1 bis 1000"
-    },
-    {
-      "source": "1 {0} signal",
-      "translation": "1 {0}-Signal"
     },
     {
       "source": "1 · CHOOSE YOUR HEADSET ROUTE",
@@ -2981,12 +2985,16 @@
       "translation": "Ardent-Tagespreise sind nicht verfügbar. Der Katalog-Snapshot wird angezeigt."
     },
     {
+      "source": "Ardent does not separate Raw, Manufactured, and Encoded.",
+      "translation": "Ardent unterscheidet nicht zwischen Rohmaterialien, hergestellten und kodierten Materialien."
+    },
+    {
       "source": "Ardent market prices for {0} materials (latest quote {1} UTC); some quotes could not be refreshed. Missing quotes use the older report or catalog.",
-      "translation": "Heiße Marktpreise für {0}-Materialien (aktuellster Kurs {1} UTC); einige Kurse konnten nicht aktualisiert werden. Für fehlende Kurse wird der ältere Bericht oder Katalog verwendet."
+      "translation": "Ardent-Marktpreise für {0} Materialien (aktuellster Kurs {1} UTC); einige Kurse konnten nicht aktualisiert werden. Für fehlende Kurse wird der ältere Bericht oder Katalog verwendet."
     },
     {
       "source": "Ardent market prices for {0} materials (latest quote {1} UTC; checked {2} UTC). Missing quotes use the older report or catalog.",
-      "translation": "Heiße Marktpreise für {0}-Materialien (aktueller Kurs {1} UTC; überprüft {2} UTC). Für fehlende Kurse wird der ältere Bericht oder Katalog verwendet."
+      "translation": "Ardent-Marktpreise für {0} Materialien (aktuellster Kurs {1} UTC; überprüft {2} UTC). Für fehlende Kurse wird der ältere Bericht oder Katalog verwendet."
     },
     {
       "source": "Ardent prices are unavailable. Showing stored or catalog prices.",
@@ -6382,7 +6390,7 @@
     },
     {
       "source": "Choose a valid {0}.",
-      "translation": "Wählen Sie einen gültigen {0}."
+      "translation": "Wählen Sie einen gültigen Wert für {0}."
     },
     {
       "source": "Choose an SrvSurvey profile or application-data folder",
@@ -7042,7 +7050,7 @@
     },
     {
       "source": "Collected {0} to {1}. {2} {3}",
-      "translation": "{0} von {1} gesammelt. {2} {3}"
+      "translation": "Gesammelt von {0} bis {1}. {2} {3}"
     },
     {
       "source": "Collected: {0}x {1}, new total {2}",
@@ -7638,7 +7646,7 @@
     },
     {
       "source": "Complete the {0} pairing steps while SrvSurvey checks the runtime.",
-      "translation": "Führen Sie die {0}-Pairing-Schritte aus, während SrvSurvey die Laufzeit überprüft."
+      "translation": "Führen Sie die {0}-Pairing-Schritte aus, während SrvSurvey die Laufzeitumgebung überprüft."
     },
     {
       "source": "Complete this journey?",
@@ -9478,7 +9486,7 @@
     },
     {
       "source": "Deleted {0}. Journals, notes, and screenshots were kept.",
-      "translation": "{0} gelöscht. Es wurden Journale, Notizen und Screenshots geführt."
+      "translation": "{0} gelöscht. Journale, Notizen und Screenshots wurden beibehalten."
     },
     {
       "source": "Deletes these itineraries from the shared library. Tracking is cleared for either carrier following a selected route.",
@@ -10770,7 +10778,7 @@
     },
     {
       "source": "Earliest: {0}",
-      "translation": "Früheste: {0}"
+      "translation": "Frühester Ablauf: {0}"
     },
     {
       "source": "Earth",
@@ -15982,7 +15990,7 @@
     },
     {
       "source": "Inara returned {0} status {1}: {2}",
-      "translation": "Inara hat den {0}-Status {1}: {2} zurückgegeben"
+      "translation": "Inara hat den {0}-Status {1} zurückgegeben: {2}"
     },
     {
       "source": "InaraApiKeyTextBox",
@@ -17390,11 +17398,11 @@
     },
     {
       "source": "Link {0} carriers after creation.",
-      "translation": "Verknüpfen Sie {0} Träger nach der Erstellung."
+      "translation": "{0} Träger nach der Erstellung verknüpfen."
     },
     {
       "source": "Link {0} carriers after this build is created.",
-      "translation": "Verknüpfen Sie {0} Träger, nachdem dieses Bauprojekt erstellt wurde."
+      "translation": "{0} Träger verknüpfen, nachdem dieses Bauprojekt erstellt wurde."
     },
     {
       "source": "Linked",
@@ -17645,8 +17653,12 @@
       "translation": "Raven Colonial-Frachtbasislinie für {0} geladen."
     },
     {
-      "source": "Loaded and selected the one {0} Raven site.",
-      "translation": "Den einen Raven-Standort in {0} geladen und ausgewählt."
+      "source": "Loaded and selected the one orbital planned Raven site.",
+      "translation": "Der einzige geplante Raven-Standort im Orbit wurde geladen und ausgewählt."
+    },
+    {
+      "source": "Loaded and selected the one planned Raven site.",
+      "translation": "Der einzige geplante Raven-Standort wurde geladen und ausgewählt."
     },
     {
       "source": "Loaded commander Guardian data with {0} file error(s): {1}",
@@ -17742,7 +17754,7 @@
     },
     {
       "source": "Loaded {0} planned sites. Choose one or configure the build manually.",
-      "translation": "Geplante Standorte {0} geladen. Wählen Sie einen aus oder konfigurieren Sie das Bauprojekt manuell."
+      "translation": "{0} geplante Standorte geladen. Wählen Sie einen aus oder konfigurieren Sie das Bauprojekt manuell."
     },
     {
       "source": "Loaded {0} route systems from {1}.",
@@ -22258,7 +22270,7 @@
     },
     {
       "source": "Outdated market data from {0}. Verify stock before travelling.",
-      "translation": "Veraltete Marktdaten von {0}. Überprüfen Sie den Lagerbestand vor der Reise."
+      "translation": "Veraltete Marktdaten vom {0}. Überprüfen Sie den Lagerbestand vor der Reise."
     },
     {
       "source": "Outfitting",
@@ -24442,7 +24454,7 @@
     },
     {
       "source": "Published and linked {0}. Squadron cargo updates from Frontier manifests and live cargo movements.",
-      "translation": "Veröffentlicht und verlinkt {0}. Geschwaderfrachtaktualisierungen von Frontier-Manifesten und Live-Frachtbewegungen."
+      "translation": "{0} veröffentlicht und verknüpft. Die Geschwaderfracht wird anhand von Frontier-Manifesten und Live-Frachtbewegungen aktualisiert."
     },
     {
       "source": "Published and linked {0}; its cargo is already current.",
@@ -24714,7 +24726,7 @@
     },
     {
       "source": "Queued {0} EDSM journal event(s); {1} waiting for the next batch.",
-      "translation": "In der Warteschlange befindliche(s) Journalereignis(s) {0} für EDSM; {1} wartet auf den nächsten Stapel."
+      "translation": "{0} EDSM-Journalereignis(se) in die Warteschlange gestellt; {1} warten auf den nächsten Stapel."
     },
     {
       "source": "Queued {0} Fleet Carrier cargo update(s) until dock baseline finishes.",
@@ -24722,7 +24734,7 @@
     },
     {
       "source": "Queued {0} Inara event(s); {1} waiting for the next batch.",
-      "translation": "{0} Inara-Ereignis(e) in der Warteschlange; {1} wartet auf den nächsten Stapel."
+      "translation": "{0} Inara-Ereignis(se) in die Warteschlange gestellt; {1} warten auf den nächsten Stapel."
     },
     {
       "source": "Queued {0} exploration events for VoxStellar.",
@@ -24746,7 +24758,7 @@
     },
     {
       "source": "Queued {0} squadron Fleet Carrier cargo update(s) until dock baseline finishes.",
-      "translation": "In der Warteschlange stehende(s) {0}-Geschwader-Frachtaktualisierung(en) für Flottenträger, bis die Basislinie des Docks abgeschlossen ist."
+      "translation": "{0} Frachtaktualisierung(en) für Geschwader-Flottenträger bis zum Abschluss der Dock-Basislinie in die Warteschlange gestellt."
     },
     {
       "source": "Quick tracker {0} added at the current location.",
@@ -25226,7 +25238,7 @@
     },
     {
       "source": "Raven project sync skipped squadron cargo diff: {0}",
-      "translation": "Raven-Projektsynchronisierung übersprungen Geschwaderfrachtunterschied: {0}"
+      "translation": "Die Raven-Projektsynchronisierung hat den Frachtabgleich des Geschwaders übersprungen: {0}"
     },
     {
       "source": "Raven project sync skipped {0} in {1}: {2}",
@@ -26678,7 +26690,7 @@
     },
     {
       "source": "Replayed {0} into the active quest runtime.",
-      "translation": "{0} in der aktiven Questlaufzeit erneut abgespielt."
+      "translation": "{0} in der aktiven Quest-Laufzeitumgebung erneut abgespielt."
     },
     {
       "source": "Replayed {0}; {1} active quest(s), {2} unread message(s).",
@@ -27730,7 +27742,7 @@
     },
     {
       "source": "Runtime: {0}",
-      "translation": "Laufzeit: {0}"
+      "translation": "Laufzeitumgebung: {0}"
     },
     {
       "source": "RuntimeProcessName",
@@ -28546,7 +28558,7 @@
     },
     {
       "source": "Saved one completed dock-to-dock trip to {0}.",
-      "translation": "Eine abgeschlossene Dock-zu-Dock-Fahrt nach {0} gespeichert."
+      "translation": "Eine abgeschlossene Dock-zu-Dock-Fahrt in {0} gespeichert."
     },
     {
       "source": "Saved overlay theme state '{0}' was not found.",
@@ -28594,7 +28606,7 @@
     },
     {
       "source": "Saved {0} completed dock-to-dock trips to {1}.",
-      "translation": "{0} abgeschlossene Dock-zu-Dock-Fahrten nach {1} gespeichert."
+      "translation": "{0} abgeschlossene Dock-zu-Dock-Fahrten in {1} gespeichert."
     },
     {
       "source": "Saved {0} completed trip(s), then stopped without appending the remaining row(s): {1}",
@@ -28722,7 +28734,7 @@
     },
     {
       "source": "Scan {0}",
-      "translation": "{0} scannen"
+      "translation": "Scan {0}"
     },
     {
       "source": "ScanBaryCentre",
@@ -28754,7 +28766,7 @@
     },
     {
       "source": "Scanned {0} journals and {1} Codex events; added {2} global/regional firsts.{3}{4}",
-      "translation": "Gescannte {0}-Journale und {1} Codex-Ereignisse; {2} globale/regionale Erstfunde hinzugefügt.{3}{4}"
+      "translation": "{0} Journale und {1} Codex-Ereignisse gescannt; {2} globale/regionale Erstfunde hinzugefügt.{3}{4}"
     },
     {
       "source": "Scanned {0} of {1} bodies",
@@ -29138,7 +29150,7 @@
     },
     {
       "source": "Seeded linked carrier {0} cargo from Frontier CAPI ({1}).",
-      "translation": "Fracht des verknüpften Trägers {0} aus Frontier CAPI ({1}) übernommen."
+      "translation": "{0} Frachteinträge des verknüpften Trägers aus Frontier CAPI ({1}) übernommen."
     },
     {
       "source": "Select Adjust overlays or press the configured Adjust VR overlay shortcut while the runtime is connected.",
@@ -30638,7 +30650,7 @@
     },
     {
       "source": "Showing stored Ardent market prices for {0} materials (latest quote {1} UTC; checked {2} UTC). Missing quotes use the older report or catalog.",
-      "translation": "Zeigt gespeicherte Ardent-Marktpreise für {0}-Materialien an (aktuellster Kurs {1} UTC; geprüftes {2} UTC). Für fehlende Kurse wird der ältere Bericht oder Katalog verwendet."
+      "translation": "Zeigt gespeicherte Ardent-Marktpreise für {0} Materialien an (aktuellster Kurs {1} UTC; überprüft {2} UTC). Für fehlende Kurse wird der ältere Bericht oder Katalog verwendet."
     },
     {
       "source": "Showing stored Ardent prices; checking for updates when Reference opens.",
@@ -31890,7 +31902,7 @@
     },
     {
       "source": "Start at {0} on {1}.",
-      "translation": "Beginnen Sie bei {0} auf {1}."
+      "translation": "Bei {0} am {1} beginnen."
     },
     {
       "source": "Start chapter",
@@ -32246,7 +32258,7 @@
     },
     {
       "source": "Still to plan: {0}",
-      "translation": "Noch in Planung: {0}"
+      "translation": "Noch zu planen: {0}"
     },
     {
       "source": "Stock",
@@ -32958,7 +32970,7 @@
     },
     {
       "source": "System nicknames are active: {0} personal and {1} Raven name(s) loaded.",
-      "translation": "System-Spitznamen sind aktiv: {0} persönlicher und {1} Raven-Name(n) geladen."
+      "translation": "System-Spitznamen sind aktiv: {0} persönliche(r) und {1} Raven-Name(n) geladen."
     },
     {
       "source": "System nicknames are off; canonical names are shown.",
@@ -33658,7 +33670,7 @@
     },
     {
       "source": "The Fleet Carrier was linked, but its current cargo was not updated: {0}",
-      "translation": "Der Flottenträger war verbunden, aber seine aktuelle Fracht wurde nicht aktualisiert: {0}"
+      "translation": "Der Flottenträger wurde verknüpft, aber seine aktuelle Fracht wurde nicht aktualisiert: {0}"
     },
     {
       "source": "The Fleet Carrier was not published: {0}",
@@ -33754,7 +33766,7 @@
     },
     {
       "source": "The Inara API key was removed from {0}.",
-      "translation": "Der Inara-API-Schlüssel wurde aus {0} entfernt."
+      "translation": "Der Inara-API-Schlüssel wurde für {0} entfernt."
     },
     {
       "source": "The Inara API key was saved for {0}.",
@@ -34066,15 +34078,15 @@
     },
     {
       "source": "The active OpenXR runtime is Monado, not {0}. Connect your headset in {1} or point ~/.config/openxr/1/active_runtime.json to {2}.",
-      "translation": "Die aktive OpenXR-Laufzeit ist Monado, nicht {0}. Schließen Sie Ihr Headset an {1} an oder verknüpfen Sie ~/.config/openxr/1/active_runtime.json mit {2}."
+      "translation": "Die aktive OpenXR-Laufzeit ist Monado, nicht {0}. Verbinden Sie Ihr Headset in {1} oder verknüpfen Sie ~/.config/openxr/1/active_runtime.json mit {2}."
     },
     {
       "source": "The active OpenXR runtime is SteamVR, not {0}. Connect your headset in {1} or point ~/.config/openxr/1/active_runtime.json to {2}.",
-      "translation": "Die aktive OpenXR-Laufzeit ist SteamVR, nicht {0}. Schließen Sie Ihr Headset an {1} an oder verknüpfen Sie ~/.config/openxr/1/active_runtime.json mit {2}."
+      "translation": "Die aktive OpenXR-Laufzeit ist SteamVR, nicht {0}. Verbinden Sie Ihr Headset in {1} oder verknüpfen Sie ~/.config/openxr/1/active_runtime.json mit {2}."
     },
     {
       "source": "The active OpenXR runtime is WiVRn, not {0}. Connect your headset in {1} or point ~/.config/openxr/1/active_runtime.json to {2}.",
-      "translation": "Die aktive OpenXR-Laufzeit ist WiVRn, nicht {0}. Schließen Sie Ihr Headset an {1} an oder verknüpfen Sie ~/.config/openxr/1/active_runtime.json mit {2}."
+      "translation": "Die aktive OpenXR-Laufzeit ist WiVRn, nicht {0}. Verbinden Sie Ihr Headset in {1} oder verknüpfen Sie ~/.config/openxr/1/active_runtime.json mit {2}."
     },
     {
       "source": "The active VDXR runtime needs at least two free composition layers for controller interaction. Free a composition layer before enabling controller interaction.",
@@ -36130,7 +36142,7 @@
     },
     {
       "source": "The {0} profile value limit of {1} was exceeded by {2}. Large JSON files in systems or mining-search-cache can exceed this limit.",
-      "translation": "Der {0}-Profilwertgrenzwert von {1} wurde von {2} überschritten. Große JSON-Dateien in Systemen oder im Bergbau-Such-Cache können diesen Grenzwert überschreiten."
+      "translation": "Der {0}-Profilwertgrenzwert von {1} wurde von {2} überschritten. Große JSON-Dateien in systems oder mining-search-cache können diesen Grenzwert überschreiten."
     },
     {
       "source": "The {0} runtime rollback failed: {1}",
@@ -37686,7 +37698,7 @@
     },
     {
       "source": "Updated {0} Raven bodies for {1} from {2}. Site edits were preserved.",
-      "translation": "Aktualisierte {0} Raven-Himmelskörper für {1} von {2}. Standortänderungen wurden beibehalten."
+      "translation": "{0} Raven-Himmelskörper für {1} aus {2} aktualisiert. Standortänderungen wurden beibehalten."
     },
     {
       "source": "Updated {0} cargo entries for {1}.",
@@ -39158,7 +39170,7 @@
     },
     {
       "source": "Wayland screen capture for {0} {1} in Settings.",
-      "translation": "Wayland-Screenshot für {0} {1} in den Einstellungen."
+      "translation": "Wayland-Bildschirmaufnahme für {0} in den Einstellungen {1}."
     },
     {
       "source": "Wayland screen capture is off. No tracker will open the desktop share picker.",
@@ -40141,10 +40153,6 @@
       "translation": "bio.{0}"
     },
     {
-      "source": "biological",
-      "translation": "biologisch"
-    },
-    {
       "source": "black",
       "translation": "schwarz"
     },
@@ -40861,10 +40869,6 @@
       "translation": "Triebwerksfarbe"
     },
     {
-      "source": "entries",
-      "translation": "Einträge"
-    },
-    {
       "source": "entry",
       "translation": "Eintrag"
     },
@@ -41207,10 +41211,6 @@
     {
       "source": "generic/route",
       "translation": "generisch/route"
-    },
-    {
-      "source": "geological",
-      "translation": "geologisch"
     },
     {
       "source": "get org.gnome.desktop.input-sources sources",
@@ -42145,10 +42145,6 @@
       "translation": "kugel schatulle tafel totem urne farben"
     },
     {
-      "source": "orbital planned",
-      "translation": "Orbital geplant"
-    },
-    {
       "source": "orca",
       "translation": "orca"
     },
@@ -42238,7 +42234,7 @@
     },
     {
       "source": "path:{0}",
-      "translation": "Pfad:{0}"
+      "translation": "path:{0}"
     },
     {
       "source": "pending",
@@ -42259,10 +42255,6 @@
     {
       "source": "planetaryapproachsuite",
       "translation": "planetaryapproachsuite"
-    },
-    {
-      "source": "planned",
-      "translation": "geplant"
     },
     {
       "source": "platinum",
@@ -43286,7 +43278,7 @@
     },
     {
       "source": "unknown-{0}",
-      "translation": "unbekannt-{0}"
+      "translation": "unknown-{0}"
     },
     {
       "source": "until",
@@ -43998,7 +43990,7 @@
     },
     {
       "source": "{0} edits made after staging need a choice in Data & migration. Local data and the staged backup were retained.",
-      "translation": "{0} Nach dem Staging vorgenommene Änderungen erfordern eine Auswahl unter „Daten & Migration“. Lokale Daten und das bereitgestellte Backup wurden beibehalten."
+      "translation": "{0} nach dem Staging vorgenommene Änderungen erfordern eine Auswahl unter „Daten & Migration“. Lokale Daten und das bereitgestellte Backup wurden beibehalten."
     },
     {
       "source": "{0} events across {1} journal file(s), {2} to {3}.{4}",
@@ -44277,8 +44269,8 @@
       "translation": "{0} passende Ringe · {1} · {2} · Online-Seite {3}."
     },
     {
-      "source": "{0} material traders · {1}{2}",
-      "translation": "{0} Materialhändler · {1}{2}"
+      "source": "{0} material traders · {1}. {2}",
+      "translation": "{0} Materialhändler · {1}. {2}"
     },
     {
       "source": "{0} merits",
@@ -44346,7 +44338,7 @@
     },
     {
       "source": "{0} of {1} bodies reported",
-      "translation": "{0} von {1} Himmelskörper gemeldet"
+      "translation": "{0} von {1} Himmelskörpern gemeldet"
     },
     {
       "source": "{0} of {1} boxels complete",
@@ -44394,7 +44386,7 @@
     },
     {
       "source": "{0} overlay exceptions",
-      "translation": "{0} Overlay-Ausnahmen"
+      "translation": "Overlay-Ausnahmen: {0}"
     },
     {
       "source": "{0} overlay session is active.",
@@ -44414,7 +44406,7 @@
     },
     {
       "source": "{0} prices for {1}.{2}",
-      "translation": "{0} Preise für {1}.{2}"
+      "translation": "Preise von {0} für {1}.{2}"
     },
     {
       "source": "{0} prospectors · {1} collectors",
@@ -44533,8 +44525,8 @@
       "translation": "{0} Verkauf · {1} Kauf · {2} Frachtwert"
     },
     {
-      "source": "{0} session {1}",
-      "translation": "{0} Sitzung {1}"
+      "source": "{0} session entries",
+      "translation": "{0} Sitzungseinträge"
     },
     {
       "source": "{0} sessions · {1} t refined · {2} active hours",
@@ -44658,7 +44650,7 @@
     },
     {
       "source": "{0} unsaved overlay edit(s) remain pending for {1} and will be saved together. Close / discard unsaved reverts all pending edits.",
-      "translation": "Nicht gespeicherte Overlay-Änderungen von {0} bleiben für {1} ausstehend und werden zusammen gespeichert. Mit „Schließen / Nicht Gespeichertes verwerfen“ werden alle ausstehenden Änderungen rückgängig gemacht."
+      "translation": "{0} nicht gespeicherte Overlay-Änderung(en) für {1} stehen noch aus und werden zusammen gespeichert. Mit „Schließen / Nicht Gespeichertes verwerfen“ werden alle ausstehenden Änderungen rückgängig gemacht."
     },
     {
       "source": "{0} unsold entries",
@@ -44679,10 +44671,6 @@
     {
       "source": "{0} {1} on {2}",
       "translation": "{0} {1} auf {2}"
-    },
-    {
-      "source": "{0} {1} signals",
-      "translation": "{0} {1} Signale"
     },
     {
       "source": "{0} {1} text set to {2}% from baseline. Use the top ✓ to save and close.",
@@ -45519,6 +45507,10 @@
       "translation": "1 portanaves seleccionado"
     },
     {
+      "source": "1 geological signal",
+      "translation": "1 señal geológica"
+    },
+    {
       "source": "1 geological signal unidentified",
       "translation": "1 señal geológica no identificada"
     },
@@ -45551,16 +45543,16 @@
       "translation": "1 captura de pantalla"
     },
     {
+      "source": "1 session entry",
+      "translation": "1 entrada de la sesión"
+    },
+    {
       "source": "1 system",
       "translation": "1 sistema"
     },
     {
       "source": "1 to 1000",
       "translation": "1 a 1000"
-    },
-    {
-      "source": "1 {0} signal",
-      "translation": "1 señal {0}"
     },
     {
       "source": "1 · CHOOSE YOUR HEADSET ROUTE",
@@ -46912,7 +46904,7 @@
     },
     {
       "source": "Activated {0} verified reference update(s). Restart SrvSurvey to use them.",
-      "translation": "Se activaron {0} actualizaciones de referencia verificadas. Reinicia SrvSurvey para usarlos."
+      "translation": "Se activaron {0} actualizaciones de referencia verificadas. Reinicia SrvSurvey para usarlas."
     },
     {
       "source": "Activated {0}. Next system: {1}.",
@@ -48065,6 +48057,10 @@
     {
       "source": "Ardent daily prices are unavailable. Showing the catalog snapshot.",
       "translation": "Los precios diarios de Ardent no están disponibles. Se muestra la instantánea del catálogo."
+    },
+    {
+      "source": "Ardent does not separate Raw, Manufactured, and Encoded.",
+      "translation": "Ardent no distingue entre materiales en bruto, manufacturados y codificados."
     },
     {
       "source": "Ardent market prices for {0} materials (latest quote {1} UTC); some quotes could not be refreshed. Missing quotes use the older report or catalog.",
@@ -49472,7 +49468,7 @@
     },
     {
       "source": "Biology {0} analysed / base value {1} CR",
-      "translation": "Biología {0} analizado / valor base {1} CR"
+      "translation": "Biología: {0} analizados / valor base {1} CR"
     },
     {
       "source": "Biology, Guardian, body and system rows",
@@ -50832,11 +50828,11 @@
     },
     {
       "source": "Carrier links added: {0}. Failed: {1}.",
-      "translation": "Se agregaron enlaces de portanaves: {0}. Error: {1}."
+      "translation": "Enlaces de portanaves agregados: {0}. Fallidos: {1}."
     },
     {
       "source": "Carrier links removed: {0}. Failed: {1}.",
-      "translation": "Enlaces de portanaves eliminados: {0}. Error: {1}."
+      "translation": "Enlaces de portanaves eliminados: {0}. Fallidos: {1}."
     },
     {
       "source": "Carrier locker ({0})",
@@ -51468,7 +51464,7 @@
     },
     {
       "source": "Choose a valid {0}.",
-      "translation": "Elija un {0} válido."
+      "translation": "Elija un valor válido para {0}."
     },
     {
       "source": "Choose an SrvSurvey profile or application-data folder",
@@ -54560,7 +54556,7 @@
     },
     {
       "source": "Deleted {0} of {1} cloud backups. Refresh history before retrying. {2}",
-      "translation": "Se eliminó {0} de las copias de seguridad en la nube de {1}. Actualiza el historial antes de volver a intentarlo. {2}"
+      "translation": "Se eliminaron {0} de {1} copias de seguridad en la nube. Actualiza el historial antes de volver a intentarlo. {2}"
     },
     {
       "source": "Deleted {0}. Journals, notes, and screenshots were kept.",
@@ -56016,7 +56012,7 @@
     },
     {
       "source": "Editing {0}. Use the top ✓ to save all changes and close the editor.",
-      "translation": "Editando {0}. Utilice la parte superior ✓ para guardar todos los cambios y cerrar el editor."
+      "translation": "Editando {0}. Utilice el ✓ superior para guardar todos los cambios y cerrar el editor."
     },
     {
       "source": "Editor controls height could not be saved: {0}",
@@ -57232,19 +57228,19 @@
     },
     {
       "source": "External body data is not indexed yet by {0}; retry {1} of {2} is scheduled in {3} seconds.",
-      "translation": "Los datos del cuerpo externo aún no están indexados por {0}; el reintento {1} de {2} está programado en {3} segundos."
+      "translation": "Los datos externos del cuerpo aún no están indexados por {0}; el reintento {1} de {2} está programado en {3} segundos."
     },
     {
       "source": "External body data remains unindexed by {0}; automatic retries are paused until the system context changes.",
-      "translation": "Los datos del cuerpo externo permanecen sin indexar por {0}; Los reintentos automáticos se pausan hasta que cambia el contexto del sistema."
+      "translation": "Los datos externos del cuerpo permanecen sin indexar por {0}; los reintentos automáticos se pausan hasta que cambie el contexto del sistema."
     },
     {
       "source": "External body retry state could not be remembered safely: {0}",
-      "translation": "El estado de reintento del cuerpo externo no se pudo recordar de forma segura: {0}"
+      "translation": "El estado de reintento de los datos externos del cuerpo no se pudo recordar de forma segura: {0}"
     },
     {
       "source": "External body retry state could not be restored safely: {0}",
-      "translation": "El estado de reintento del cuerpo externo no se pudo restaurar de forma segura: {0}"
+      "translation": "El estado de reintento de los datos externos del cuerpo no se pudo restaurar de forma segura: {0}"
     },
     {
       "source": "External data consent",
@@ -57452,7 +57448,7 @@
     },
     {
       "source": "FSS complete {0} FSS bodies {1} ({2})",
-      "translation": "FSS completo {0} Cuerpos FSS {1} ({2})"
+      "translation": "FSS completo {0} · cuerpos FSS {1} ({2})"
     },
     {
       "source": "FSS information",
@@ -58524,7 +58520,7 @@
     },
     {
       "source": "Frontier updated {0}",
-      "translation": "Frontier actualizó {0}"
+      "translation": "Datos de Frontier actualizados {0}"
     },
     {
       "source": "Frontier's full profile is unavailable. Showing partial data from Frontier's website; some account and station details are missing.",
@@ -60928,7 +60924,7 @@
     },
     {
       "source": "Importing Spansh {0} route…",
-      "translation": "Importando ruta de Spansh {0}…"
+      "translation": "Importando ruta {0} de Spansh…"
     },
     {
       "source": "Importing bodies is a separate Raven operation and never publishes the local site table.",
@@ -62388,7 +62384,7 @@
     },
     {
       "source": "LegacyTheme.{0}",
-      "translation": "Tema heredado.{0}"
+      "translation": "LegacyTheme.{0}"
     },
     {
       "source": "Legal",
@@ -62731,8 +62727,12 @@
       "translation": "Se cargó la referencia de carga de Raven Colonial para {0}."
     },
     {
-      "source": "Loaded and selected the one {0} Raven site.",
-      "translation": "Se cargó y seleccionó el único sitio de Raven de {0}."
+      "source": "Loaded and selected the one orbital planned Raven site.",
+      "translation": "Se cargó y seleccionó el único sitio orbital de Raven planificado."
+    },
+    {
+      "source": "Loaded and selected the one planned Raven site.",
+      "translation": "Se cargó y seleccionó el único sitio de Raven planificado."
     },
     {
       "source": "Loaded commander Guardian data with {0} file error(s): {1}",
@@ -62756,7 +62756,7 @@
     },
     {
       "source": "Loaded legacy-compatible organic scan state from {0}.",
-      "translation": "Se cargó el estado de escaneo orgánico compatible con el legado de {0}."
+      "translation": "Se cargó desde {0} el estado de escaneo orgánico compatible con versiones anteriores."
     },
     {
       "source": "Loaded notes from {0}.",
@@ -62784,7 +62784,7 @@
     },
     {
       "source": "Loaded the legacy ground target from {0}.",
-      "translation": "Se cargó el objetivo terrestre heredado de {0}."
+      "translation": "Se cargó desde {0} el objetivo terrestre heredado."
     },
     {
       "source": "Loaded the saved boxel search; it is currently disabled.",
@@ -62964,7 +62964,7 @@
     },
     {
       "source": "Local companion inventory updated {0}.",
-      "translation": "Inventario local del complemento actualizado {0}."
+      "translation": "Inventario complementario local actualizado {0}."
     },
     {
       "source": "Local discoveries / import journals",
@@ -63580,15 +63580,15 @@
     },
     {
       "source": "Marked {0} {1} and updated Ram Tah log {2}.",
-      "translation": "Marcado {0} {1} y registro de Ram Tah actualizado {2}."
+      "translation": "{0} marcado como {1} y registro {2} de Ram Tah actualizado."
     },
     {
       "source": "Marked {0} {1}. No active Ram Tah mission required a checklist update.",
-      "translation": "Marcado {0} {1}. Ninguna misión activa de Ram Tah requirió una actualización de la lista de verificación."
+      "translation": "{0} marcado como {1}. Ninguna misión activa de Ram Tah requirió una actualización de la lista de verificación."
     },
     {
       "source": "Marked {0} {1}. Ram Tah progress was not changed because the required artifacts are missing.",
-      "translation": "Marcado {0} {1}. El progreso de Ram Tah no cambió porque faltan los artefactos requeridos."
+      "translation": "{0} marcado como {1}. El progreso de Ram Tah no cambió porque faltan los artefactos requeridos."
     },
     {
       "source": "Marker visibility",
@@ -66144,7 +66144,7 @@
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
-      "translation": "No se registran {0} descubrimientos para {1}."
+      "translation": "No hay descubrimientos registrados en {0} para {1}."
     },
     {
       "source": "No {0} is available to copy.",
@@ -67456,11 +67456,11 @@
     },
     {
       "source": "Overlay drag: start; window={0}; position={1}; pointer={2}; scale={3}; lock={4}.",
-      "translation": "Arrastre de superposición: inicio; ventana={0}; posición={1}; puntero={2}; escala={3}; bloquear={4}."
+      "translation": "Arrastre de superposición: inicio; ventana={0}; posición={1}; puntero={2}; escala={3}; bloqueo={4}."
     },
     {
       "source": "Overlay drag: stop; reason={0}; position={1}; nativeSamples={2}; maxPointerDifferencePx={3},{4}.",
-      "translation": "Arrastre de superposición: detener; motivo={0}; posición={1}; muestras nativas={2}; maxPointerDifferencePx={3},{4}."
+      "translation": "Arrastre de superposición: fin; motivo={0}; posición={1}; muestras nativas={2}; maxPointerDifferencePx={3},{4}."
     },
     {
       "source": "Overlay edit mode is active on Windows.",
@@ -71592,7 +71592,7 @@
     },
     {
       "source": "Removed active obelisk {0}. Save the survey to persist the removal.",
-      "translation": "Se eliminó el obelisco activo {0}. Guarde la exploración para continuar la eliminación."
+      "translation": "Se eliminó el obelisco activo {0}. Guarde la exploración para que la eliminación sea permanente."
     },
     {
       "source": "Removed local raw Guardian point {0}.",
@@ -71600,7 +71600,7 @@
     },
     {
       "source": "Removed local raw point {0}. Save the survey to persist the removal.",
-      "translation": "Se eliminó el punto sin procesar local {0}. Guarde la exploración para continuar la eliminación."
+      "translation": "Se eliminó el punto sin procesar local {0}. Guarde la exploración para que la eliminación sea permanente."
     },
     {
       "source": "Removed master-template point {0}.",
@@ -71968,7 +71968,7 @@
     },
     {
       "source": "Reset {0} text and icon scales to 0%. Use the top ✓ to save and close.",
-      "translation": "Restablezca las escalas de texto e íconos de {0} al 0%. Utilice la parte superior ✓ para guardar y cerrar."
+      "translation": "Se restablecieron las escalas de texto e iconos de {0} al 0%. Utilice el ✓ superior para guardar y cerrar."
     },
     {
       "source": "Resized {0} to {1} × {2}. Use ✓ to save all changes or ✕ to cancel them.",
@@ -72188,7 +72188,7 @@
     },
     {
       "source": "Restored {0} to its original measured size. Use the top ✓ to save and close.",
-      "translation": "Se restauró {0} a su tamaño medido original. Utilice la parte superior ✓ para guardar y cerrar."
+      "translation": "Se restauró {0} a su tamaño medido original. Utilice el ✓ superior para guardar y cerrar."
     },
     {
       "source": "Restrict each overlay category to selected ships or vehicles without changing its normal triggers.",
@@ -72464,7 +72464,7 @@
     },
     {
       "source": "Rig detection paused: {0}",
-      "translation": "Detección de plataforma en pausa: {0}"
+      "translation": "Detección de plataformas mineras en pausa: {0}"
     },
     {
       "source": "Rig location could not be saved: {0}",
@@ -72520,11 +72520,11 @@
     },
     {
       "source": "Rig {0} location cleared.",
-      "translation": "Ubicación de la plataforma {0} borrada."
+      "translation": "Ubicación de la plataforma minera {0} borrada."
     },
     {
       "source": "Rig {0} location saved.",
-      "translation": "Ubicación de la plataforma {0} guardada."
+      "translation": "Ubicación de la plataforma minera {0} guardada."
     },
     {
       "source": "Right",
@@ -73808,7 +73808,7 @@
     },
     {
       "source": "Scan {0}",
-      "translation": "Escanear {0}"
+      "translation": "Escaneo: {0}"
     },
     {
       "source": "ScanBaryCentre",
@@ -74140,7 +74140,7 @@
     },
     {
       "source": "Searching Spansh {0}…",
-      "translation": "Buscando Spansh {0}…"
+      "translation": "Buscando {0} en Spansh…"
     },
     {
       "source": "Searching for system suggestions…",
@@ -74812,7 +74812,7 @@
     },
     {
       "source": "Set obelisk group label {0}.",
-      "translation": "Establecer etiqueta de grupo de obelisco {0}."
+      "translation": "Se estableció la etiqueta de grupo de obeliscos {0}."
     },
     {
       "source": "Set or clear surface tracker 7.",
@@ -75160,7 +75160,7 @@
     },
     {
       "source": "Ship dismissal range nearby · {0} m / {1} m",
-      "translation": "Distancia de despedida de la nave cercana · {0} m / {1} m"
+      "translation": "Cerca del límite de retirada de la nave · {0} m / {1} m"
     },
     {
       "source": "Ship kit",
@@ -75816,7 +75816,7 @@
     },
     {
       "source": "Signals below {0} hidden",
-      "translation": "Señales debajo de {0} ocultas"
+      "translation": "Señales por debajo de {0} ocultas"
     },
     {
       "source": "Signed up · no contribution recorded",
@@ -76700,7 +76700,7 @@
     },
     {
       "source": "SrvSurvey {0} position preview overlay",
-      "translation": "Superposición de vista previa de posición {0} de SrvSurvey"
+      "translation": "Superposición de vista previa de la posición de {0} de SrvSurvey"
     },
     {
       "source": "SrvSurvey-Avalonia/1.0",
@@ -76780,7 +76780,7 @@
     },
     {
       "source": "SrvSurvey-XP {0} is current on the {1} channel.",
-      "translation": "SrvSurvey-XP {0} está vigente en el canal {1}."
+      "translation": "SrvSurvey-XP {0} está actualizado en el canal {1}."
     },
     {
       "source": "SrvSurvey-XP: {0}",
@@ -76788,11 +76788,11 @@
     },
     {
       "source": "SrvSurvey-layout-validation-{0}",
-      "translation": "SrvSurvey-validación-de-diseño-{0}"
+      "translation": "SrvSurvey-layout-validation-{0}"
     },
     {
       "source": "SrvSurvey-replay-{0}.srvreplay",
-      "translation": "SrvSurvey-repetición-{0}.srvreplay"
+      "translation": "SrvSurvey-replay-{0}.srvreplay"
     },
     {
       "source": "SrvSurvey.Desktop",
@@ -77208,7 +77208,7 @@
     },
     {
       "source": "Status.json is readable again; monitoring {0}.",
-      "translation": "Status.json vuelve a ser legible; monitorización {0}."
+      "translation": "Status.json vuelve a ser legible; monitoreando {0}."
     },
     {
       "source": "Stealth Mode",
@@ -79812,7 +79812,7 @@
     },
     {
       "source": "The imported commander preference '{0}' could not be resolved because profiles could not be read: {1}",
-      "translation": "La preferencia del comandante importado '{0}' no se pudo resolver porque no se pudieron leer los perfiles: {1}"
+      "translation": "La preferencia de comandante importada '{0}' no se pudo resolver porque no se pudieron leer los perfiles: {1}"
     },
     {
       "source": "The imported commander preference '{0}' has not resolved to a unique Frontier ID yet.",
@@ -79820,7 +79820,7 @@
     },
     {
       "source": "The imported commander preference '{0}' was not applied because {1}. Automatic newest-journal selection remains active.",
-      "translation": "La preferencia del comandante importado '{0}' no se aplicó porque {1}. La selección automática de diarios más recientes permanece activa."
+      "translation": "La preferencia de comandante importada '{0}' no se aplicó porque {1}. La selección automática de diarios más recientes permanece activa."
     },
     {
       "source": "The imported known-system address catalog was incompatible and ignored safely; see logs.",
@@ -81992,7 +81992,7 @@
     },
     {
       "source": "Translated {0} legacy UI preferences.",
-      "translation": "Se tradujeron las {0} preferencias de interfaz de usuario heredadas."
+      "translation": "Se convirtieron {0} preferencias de interfaz de usuario heredadas."
     },
     {
       "source": "Travel",
@@ -82672,7 +82672,7 @@
     },
     {
       "source": "Update helper outcome was not available for request {0} within {1}.",
-      "translation": "El resultado del asistente de actualización no estaba disponible para la solicitud {0} dentro de {1}."
+      "translation": "El resultado del asistente de actualización no estuvo disponible para la solicitud {0} en un plazo de {1}."
     },
     {
       "source": "Update helper ownership is unresolved.",
@@ -82760,7 +82760,7 @@
     },
     {
       "source": "Updated from Raven Colonial at {0}.",
-      "translation": "Actualizado desde Raven Colonial en {0}."
+      "translation": "Actualizado desde Raven Colonial a las {0}."
     },
     {
       "source": "Updated master-template point {0}.",
@@ -82780,7 +82780,7 @@
     },
     {
       "source": "Updated {0} linked Fleet Carrier cargo entry(s) from {1}.",
-      "translation": "Se actualizaron las {0} entradas de carga vinculadas de portanaves de flota de {1}."
+      "translation": "Se actualizaron {0} entradas de carga del portanaves de flota vinculado desde {1}."
     },
     {
       "source": "Updated {0} · refreshes every 30 seconds",
@@ -84180,7 +84180,7 @@
     },
     {
       "source": "Wayland capture ({0}): portal selected {1} (PipeWire node {2}).",
-      "translation": "Captura de Wayland ({0}): portal seleccionado {1} (nodo PipeWire {2})."
+      "translation": "Captura de Wayland ({0}): el portal seleccionó {1} (nodo PipeWire {2})."
     },
     {
       "source": "Wayland capture ({0}): portal version {1}; available sources {2}; saved selection {3}.",
@@ -85227,10 +85227,6 @@
       "translation": "bio.{0}"
     },
     {
-      "source": "biological",
-      "translation": "biológicas"
-    },
-    {
       "source": "black",
       "translation": "negro"
     },
@@ -85947,10 +85943,6 @@
       "translation": "color del motor"
     },
     {
-      "source": "entries",
-      "translation": "entradas"
-    },
-    {
       "source": "entry",
       "translation": "entrada"
     },
@@ -85972,7 +85964,7 @@
     },
     {
       "source": "error {0}, request {1}.{2}, resource {3}, display {4}.",
-      "translation": "error {0}, solicitud {1}.{2}, recurso {3}, visualización {4}."
+      "translation": "error {0}, solicitud {1}.{2}, recurso {3}, pantalla {4}."
     },
     {
       "source": "es",
@@ -86116,7 +86108,7 @@
     },
     {
       "source": "file:{0}",
-      "translation": "archivo:{0}"
+      "translation": "file:{0}"
     },
     {
       "source": "filename",
@@ -86293,10 +86285,6 @@
     {
       "source": "generic/route",
       "translation": "genérico/ruta"
-    },
-    {
-      "source": "geological",
-      "translation": "geológicas"
     },
     {
       "source": "get org.gnome.desktop.input-sources sources",
@@ -87231,10 +87219,6 @@
       "translation": "orbe cofre tablilla tótem urna colores"
     },
     {
-      "source": "orbital planned",
-      "translation": "orbital planeado"
-    },
-    {
       "source": "orca",
       "translation": "orca"
     },
@@ -87345,10 +87329,6 @@
     {
       "source": "planetaryapproachsuite",
       "translation": "planetaryapproachsuite"
-    },
-    {
-      "source": "planned",
-      "translation": "planificado"
     },
     {
       "source": "platinum",
@@ -88864,7 +88844,7 @@
     },
     {
       "source": "{0} Platinum Spots++ results · {1} · {2}.",
-      "translation": "Resultados de {0} Platinum Spots++ · {1} · {2}."
+      "translation": "{0} resultados de Platinum Spots++ · {1} · {2}."
     },
     {
       "source": "{0} Platinum hotspot{1}",
@@ -88936,7 +88916,7 @@
     },
     {
       "source": "{0} active ({1} Frontier, {2} Inara) · {3} recently completed or ended",
-      "translation": "{0} activo ({1} Frontier, {2} Inara) · {3} recientemente completado o finalizado"
+      "translation": "{0} activos ({1} Frontier, {2} Inara) · {3} completados o finalizados recientemente"
     },
     {
       "source": "{0} active quest(s); {1} unread message(s).",
@@ -88976,7 +88956,7 @@
     },
     {
       "source": "{0} available",
-      "translation": "{0} disponible"
+      "translation": "{0} disponibles"
     },
     {
       "source": "{0} bar",
@@ -89056,11 +89036,11 @@
     },
     {
       "source": "{0} contributed",
-      "translation": "{0} aportado"
+      "translation": "{0} aportados"
     },
     {
       "source": "{0} controller interaction is enabled. Point at a panel and use the trigger to click.",
-      "translation": "La interacción con el controlador {0} está habilitada. Apunte a un panel y use el gatillo para hacer clic."
+      "translation": "La interacción del controlador en {0} está habilitada. Apunte a un panel y use el gatillo para hacer clic."
     },
     {
       "source": "{0} could not be opened: {1}",
@@ -89272,7 +89252,7 @@
     },
     {
       "source": "{0} m from nearest sample · clear to sample",
-      "translation": "{0} m desde la muestra más cercana · borrar a la muestra"
+      "translation": "{0} m desde la muestra más cercana · listo para tomar una muestra"
     },
     {
       "source": "{0} m from nearest sample · {1} m remaining",
@@ -89344,7 +89324,7 @@
     },
     {
       "source": "{0} marked {1} {2}.",
-      "translation": "{0} marcado como {1} {2}."
+      "translation": "{0} marcó {1} como {2}."
     },
     {
       "source": "{0} markets · {1} systems",
@@ -89363,8 +89343,8 @@
       "translation": "{0} anillos coincidentes · {1} · {2} · página en línea {3}."
     },
     {
-      "source": "{0} material traders · {1}{2}",
-      "translation": "{0} comerciantes de materiales · {1}{2}"
+      "source": "{0} material traders · {1}. {2}",
+      "translation": "{0} comerciantes de materiales · {1}. {2}"
     },
     {
       "source": "{0} merits",
@@ -89400,15 +89380,15 @@
     },
     {
       "source": "{0} now uses global opacity. Use the top ✓ to save and close.",
-      "translation": "{0} ahora usa opacidad global. Utilice la parte superior ✓ para guardar y cerrar."
+      "translation": "{0} ahora usa opacidad global. Utilice el ✓ superior para guardar y cerrar."
     },
     {
       "source": "{0} now uses global scale. Use the top ✓ to save and close.",
-      "translation": "{0} ahora utiliza escala global. Utilice la parte superior ✓ para guardar y cerrar."
+      "translation": "{0} ahora utiliza escala global. Utilice el ✓ superior para guardar y cerrar."
     },
     {
       "source": "{0} now uses its own scale. Use the top ✓ to save and close.",
-      "translation": "{0} ahora utiliza su propia escala. Utilice la parte superior ✓ para guardar y cerrar."
+      "translation": "{0} ahora utiliza su propia escala. Utilice el ✓ superior para guardar y cerrar."
     },
     {
       "source": "{0} observation(s)",
@@ -89480,7 +89460,7 @@
     },
     {
       "source": "{0} overlay exceptions",
-      "translation": "Excepciones de superposición de {0}"
+      "translation": "Excepciones de superposición: {0}"
     },
     {
       "source": "{0} overlay session is active.",
@@ -89496,7 +89476,7 @@
     },
     {
       "source": "{0} prices for {1} commodities · {2}. Prices and quantities are observations, not guarantees.",
-      "translation": "Precios de {0} para {1} productos · {2}. Los precios y las cantidades son observaciones, no garantías."
+      "translation": "{0} precios para {1} productos · {2}. Los precios y las cantidades son observaciones, no garantías."
     },
     {
       "source": "{0} prices for {1}.{2}",
@@ -89524,7 +89504,7 @@
     },
     {
       "source": "{0} recorded · suffix {1}",
-      "translation": "{0} registrado · sufijo {1}"
+      "translation": "{0} registrados · sufijo {1}"
     },
     {
       "source": "{0} rejected the overlay frame packet.",
@@ -89536,7 +89516,7 @@
     },
     {
       "source": "{0} remaining of {1}",
-      "translation": "{0} restante de {1}"
+      "translation": "{0} restantes de {1}"
     },
     {
       "source": "{0} remaining{1}",
@@ -89544,7 +89524,7 @@
     },
     {
       "source": "{0} requested",
-      "translation": "{0} solicitado"
+      "translation": "{0} solicitados"
     },
     {
       "source": "{0} ruins",
@@ -89552,7 +89532,7 @@
     },
     {
       "source": "{0} ruins #{1}",
-      "translation": "{0} ruinas #{1}"
+      "translation": "Ruinas {0} #{1}"
     },
     {
       "source": "{0} saved route{1}",
@@ -89619,8 +89599,8 @@
       "translation": "{0} ventas · {1} compras · {2} de valor de carga"
     },
     {
-      "source": "{0} session {1}",
-      "translation": "{0} sesión {1}"
+      "source": "{0} session entries",
+      "translation": "{0} entradas de la sesión"
     },
     {
       "source": "{0} sessions · {1} t refined · {2} active hours",
@@ -89644,7 +89624,7 @@
     },
     {
       "source": "{0} stolen",
-      "translation": "{0} robado"
+      "translation": "{0} robados"
     },
     {
       "source": "{0} structures",
@@ -89767,12 +89747,8 @@
       "translation": "{0} {1} en {2}"
     },
     {
-      "source": "{0} {1} signals",
-      "translation": "{0} señales {1}"
-    },
-    {
       "source": "{0} {1} text set to {2}% from baseline. Use the top ✓ to save and close.",
-      "translation": "Texto {0} {1} establecido en {2}% desde la referencia. Utilice la parte superior ✓ para guardar y cerrar."
+      "translation": "Texto {0} {1} establecido en {2}% desde la referencia. Utilice el ✓ superior para guardar y cerrar."
     },
     {
       "source": "{0} {1} verified Guardian templates.",
@@ -89856,7 +89832,7 @@
     },
     {
       "source": "{0} · {1} · {2} km border",
-      "translation": "{0} · {1} · {2} km de borde"
+      "translation": "{0} · {1} · borde de {2} km"
     },
     {
       "source": "{0} · {1} · {2} t · {3} t/h · Prospected asteroids: {4} · Core finds: {5}",
@@ -89960,7 +89936,7 @@
     },
     {
       "source": "{0}None needed; already current.",
-      "translation": "{0}No se necesita ninguno; ya vigente."
+      "translation": "{0}No se necesita ninguno; ya está actualizado."
     },
     {
       "source": "{0}None yet; the automatic check is pending.",
@@ -90605,6 +90581,10 @@
       "translation": "1 porte-vaisseaux sélectionné"
     },
     {
+      "source": "1 geological signal",
+      "translation": "1 signal géologique"
+    },
+    {
       "source": "1 geological signal unidentified",
       "translation": "1 signal géologique non identifié"
     },
@@ -90637,16 +90617,16 @@
       "translation": "1 capture d'écran"
     },
     {
+      "source": "1 session entry",
+      "translation": "1 entrée de session"
+    },
+    {
       "source": "1 system",
       "translation": "1 système"
     },
     {
       "source": "1 to 1000",
       "translation": "1 à 1000"
-    },
-    {
-      "source": "1 {0} signal",
-      "translation": "1 signal {0}"
     },
     {
       "source": "1 · CHOOSE YOUR HEADSET ROUTE",
@@ -92286,7 +92266,7 @@
     },
     {
       "source": "Added {0} {1} Signal {2} to favorites.",
-      "translation": "Ajout du signal {0} {1} {2} aux favoris."
+      "translation": "Signal {2} de {0} {1} ajouté aux favoris."
     },
     {
       "source": "Adder",
@@ -93153,6 +93133,10 @@
       "translation": "Les prix quotidiens Ardent ne sont pas disponibles. Affichage de l'instantané du catalogue."
     },
     {
+      "source": "Ardent does not separate Raw, Manufactured, and Encoded.",
+      "translation": "Ardent ne distingue pas les matériaux bruts, fabriqués et codés."
+    },
+    {
       "source": "Ardent market prices for {0} materials (latest quote {1} UTC); some quotes could not be refreshed. Missing quotes use the older report or catalog.",
       "translation": "Prix de marché Ardent pour {0} matériaux (dernière cotation {1} UTC) ; certaines cotations n'ont pas pu être actualisées. Les cotations manquantes utilisent l'ancien rapport ou catalogue."
     },
@@ -93370,7 +93354,7 @@
     },
     {
       "source": "Audit cancelled after {0} of {1} boxels; partial progress was saved.",
-      "translation": "Audit annulé après {0} de {1} boxels ; une progression partielle a été enregistrée."
+      "translation": "Audit annulé après {0} boxels sur {1} ; une progression partielle a été enregistrée."
     },
     {
       "source": "Audited all {0} boxels and saved the refreshed progress.",
@@ -96246,7 +96230,7 @@
     },
     {
       "source": "Checking {0} market cargo...",
-      "translation": "Vérification de la cargaison du marché {0}..."
+      "translation": "Vérification de la cargaison du marché de {0}..."
     },
     {
       "source": "Checking...",
@@ -96554,7 +96538,7 @@
     },
     {
       "source": "Choose a valid {0}.",
-      "translation": "Choisissez un {0} valide."
+      "translation": "Choisissez une valeur valide pour {0}."
     },
     {
       "source": "Choose an SrvSurvey profile or application-data folder",
@@ -107474,7 +107458,7 @@
     },
     {
       "source": "LegacyTheme.{0}",
-      "translation": "Thème hérité.{0}"
+      "translation": "LegacyTheme.{0}"
     },
     {
       "source": "Legal",
@@ -107817,12 +107801,16 @@
       "translation": "Données de référence de cargaison Raven Colonial chargées pour {0}."
     },
     {
-      "source": "Loaded and selected the one {0} Raven site.",
-      "translation": "Site Raven {0} chargé et sélectionné."
+      "source": "Loaded and selected the one orbital planned Raven site.",
+      "translation": "Le seul site orbital Raven prévu a été chargé et sélectionné."
+    },
+    {
+      "source": "Loaded and selected the one planned Raven site.",
+      "translation": "Le seul site Raven prévu a été chargé et sélectionné."
     },
     {
       "source": "Loaded commander Guardian data with {0} file error(s): {1}",
-      "translation": "Données du commandant Guardian chargées avec {0} erreur(s) de fichier : {1}"
+      "translation": "Données Guardian du commandant chargées avec {0} erreur(s) de fichier : {1}"
     },
     {
       "source": "Loaded compatible Canonn settlement type and alignment.",
@@ -107866,7 +107854,7 @@
     },
     {
       "source": "Loaded the built-in '{0}' overlay theme. Choose Apply to use it in-game.",
-      "translation": "Chargement du thème de superposition intégré '{0}'. Choisissez Appliquer pour l'utiliser dans le jeu."
+      "translation": "Thème de superposition intégré '{0}' chargé. Choisissez Appliquer pour l'utiliser dans le jeu."
     },
     {
       "source": "Loaded the legacy ground target from {0}.",
@@ -107882,7 +107870,7 @@
     },
     {
       "source": "Loaded the {0} map template. Review the points, then save the survey.",
-      "translation": "Chargement du modèle de carte {0}. Passez en revue les points, puis enregistrez l'étude."
+      "translation": "Modèle de carte {0} chargé. Passez en revue les points, puis enregistrez l'étude."
     },
     {
       "source": "Loaded untracked Raven project {0} for this construction site.",
@@ -111230,7 +111218,7 @@
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
-      "translation": "Aucune découverte {0} n'est enregistrée pour {1}."
+      "translation": "Aucune découverte dans {0} n'est enregistrée pour {1}."
     },
     {
       "source": "No {0} is available to copy.",
@@ -112430,7 +112418,7 @@
     },
     {
       "source": "Outdated market data from {0}. Verify stock before travelling.",
-      "translation": "Données de marché obsolètes de {0}. Vérifiez le stock avant de vous y rendre."
+      "translation": "Données de marché obsolètes du {0}. Vérifiez le stock avant de vous déplacer."
     },
     {
       "source": "Outfitting",
@@ -113282,7 +113270,7 @@
     },
     {
       "source": "Permanently delete the backup from {0}? This cannot be undone. Local data and Google linking stay intact.",
-      "translation": "Supprimer définitivement la sauvegarde de {0} ? Cette action est irréversible. Les données locales et l'association à Google restent intactes."
+      "translation": "Supprimer définitivement la sauvegarde du {0} ? Cette action est irréversible. Les données locales et l'association à Google restent intactes."
     },
     {
       "source": "Permanently delete these {0} SrvSurvey cloud backups from all machines? This cannot be undone. Local data and Google linking stay intact. Automatic backups on any linked machine can create new cloud files on shutdown.",
@@ -114610,7 +114598,7 @@
     },
     {
       "source": "Published and linked {0}. Open its commodity market to synchronize cargo.",
-      "translation": "Publié et lié {0}. Ouvrez son marché de marchandises pour synchroniser le fret."
+      "translation": "{0} publié et lié. Ouvrez son marché de marchandises pour synchroniser le fret."
     },
     {
       "source": "Published and linked {0}. Squadron cargo updates from Frontier manifests and live cargo movements.",
@@ -116746,7 +116734,7 @@
     },
     {
       "source": "Removed {0} {1} Signal {2} from favorites.",
-      "translation": "Signal {0} {1} {2} supprimé des favoris."
+      "translation": "Signal {2} de {0} {1} supprimé des favoris."
     },
     {
       "source": "Removed {0}.",
@@ -116814,7 +116802,7 @@
     },
     {
       "source": "Repaired the Raven site name for {0}.",
-      "translation": "Réparation du nom du site Raven pour {0}."
+      "translation": "Nom du site Raven réparé pour {0}."
     },
     {
       "source": "Repeat and reverse",
@@ -118718,7 +118706,7 @@
     },
     {
       "source": "Saved one completed dock-to-dock trip to {0}.",
-      "translation": "Un trajet d'appontage à appontage terminé a été enregistré vers {0}."
+      "translation": "Un trajet d'appontage à appontage terminé a été enregistré dans {0}."
     },
     {
       "source": "Saved overlay theme state '{0}' was not found.",
@@ -118766,7 +118754,7 @@
     },
     {
       "source": "Saved {0} completed dock-to-dock trips to {1}.",
-      "translation": "{0} trajets d'appontage à appontage terminés vers {1} enregistrés."
+      "translation": "{0} trajets d'appontage à appontage terminés enregistrés dans {1}."
     },
     {
       "source": "Saved {0} completed trip(s), then stopped without appending the remaining row(s): {1}",
@@ -118894,7 +118882,7 @@
     },
     {
       "source": "Scan {0}",
-      "translation": "Scanner {0}"
+      "translation": "Scan {0}"
     },
     {
       "source": "ScanBaryCentre",
@@ -119310,7 +119298,7 @@
     },
     {
       "source": "Seeded linked carrier {0} cargo from Frontier CAPI ({1}).",
-      "translation": "Cargaison du porte-vaisseaux lié {0} initialisée depuis la CAPI Frontier ({1})."
+      "translation": "{0} entrées de cargaison du porte-vaisseaux lié initialisées depuis la CAPI Frontier ({1})."
     },
     {
       "source": "Select Adjust overlays or press the configured Adjust VR overlay shortcut while the runtime is connected.",
@@ -121874,7 +121862,7 @@
     },
     {
       "source": "SrvSurvey-layout-validation-{0}",
-      "translation": "SrvSurvey-mise en page-validation-{0}"
+      "translation": "SrvSurvey-layout-validation-{0}"
     },
     {
       "source": "SrvSurvey-replay-{0}.srvreplay",
@@ -122062,7 +122050,7 @@
     },
     {
       "source": "Start at {0} on {1}.",
-      "translation": "Commencez à {0} sur {1}."
+      "translation": "Commencer à {0} le {1}."
     },
     {
       "source": "Start chapter",
@@ -127834,11 +127822,11 @@
     },
     {
       "source": "Updated Raven construction requirements for {0}.",
-      "translation": "Mise à jour des exigences de construction de Raven pour {0}."
+      "translation": "Exigences de construction Raven mises à jour pour {0}."
     },
     {
       "source": "Updated Raven project metadata for {0}.",
-      "translation": "Mise à jour des métadonnées du projet Raven pour {0}."
+      "translation": "Métadonnées du projet Raven mises à jour pour {0}."
     },
     {
       "source": "Updated Raven remaining cargo after contribution for {0}.",
@@ -130313,10 +130301,6 @@
       "translation": "bio.{0}"
     },
     {
-      "source": "biological",
-      "translation": "biologique"
-    },
-    {
       "source": "black",
       "translation": "noir"
     },
@@ -130370,7 +130354,7 @@
     },
     {
       "source": "bounds:{0},{1},{2},{3}",
-      "translation": "limites : {0},{1},{2},{3}"
+      "translation": "bounds:{0},{1},{2},{3}"
     },
     {
       "source": "bounty",
@@ -131033,10 +131017,6 @@
       "translation": "couleur moteur"
     },
     {
-      "source": "entries",
-      "translation": "entrées"
-    },
-    {
       "source": "entry",
       "translation": "entrée"
     },
@@ -131202,7 +131182,7 @@
     },
     {
       "source": "file:{0}",
-      "translation": "fichier:{0}"
+      "translation": "file:{0}"
     },
     {
       "source": "filename",
@@ -131381,10 +131361,6 @@
       "translation": "générique/itinéraire"
     },
     {
-      "source": "geological",
-      "translation": "géologique"
-    },
-    {
       "source": "get org.gnome.desktop.input-sources sources",
       "translation": "get org.gnome.desktop.input-sources sources"
     },
@@ -131414,7 +131390,7 @@
     },
     {
       "source": "goal:{0}:{1}",
-      "translation": "objectif :{0} :{1}"
+      "translation": "goal:{0}:{1}"
     },
     {
       "source": "gold",
@@ -131610,7 +131586,7 @@
     },
     {
       "source": "id:{0}",
-      "translation": "identifiant :{0}"
+      "translation": "id:{0}"
     },
     {
       "source": "ies",
@@ -132134,7 +132110,7 @@
     },
     {
       "source": "new:{0}",
-      "translation": "nouveau : {0}"
+      "translation": "new:{0}"
     },
     {
       "source": "newly required commodities",
@@ -132317,10 +132293,6 @@
       "translation": "orbe coffret tablette totem urne couleurs"
     },
     {
-      "source": "orbital planned",
-      "translation": "orbitale prévue"
-    },
-    {
       "source": "orca",
       "translation": "orca"
     },
@@ -132410,7 +132382,7 @@
     },
     {
       "source": "path:{0}",
-      "translation": "chemin :{0}"
+      "translation": "path:{0}"
     },
     {
       "source": "pending",
@@ -132431,10 +132403,6 @@
     {
       "source": "planetaryapproachsuite",
       "translation": "suite d'approche planétaire"
-    },
-    {
-      "source": "planned",
-      "translation": "prévu"
     },
     {
       "source": "platinum",
@@ -133258,7 +133226,7 @@
     },
     {
       "source": "title:{0}",
-      "translation": "titre :{0}"
+      "translation": "title:{0}"
     },
     {
       "source": "to",
@@ -133458,7 +133426,7 @@
     },
     {
       "source": "unknown-{0}",
-      "translation": "inconnu-{0}"
+      "translation": "unknown-{0}"
     },
     {
       "source": "until",
@@ -133870,7 +133838,7 @@
     },
     {
       "source": "{0} Cleanup also failed: {1}",
-      "translation": "Le nettoyage de {0} a également échoué : {1}"
+      "translation": "{0} Le nettoyage a également échoué : {1}"
     },
     {
       "source": "{0} Demand",
@@ -134062,7 +134030,7 @@
     },
     {
       "source": "{0} available",
-      "translation": "{0} disponible"
+      "translation": "{0} disponibles"
     },
     {
       "source": "{0} bar",
@@ -134106,7 +134074,7 @@
     },
     {
       "source": "{0} cargo is already current.",
-      "translation": "La cargaison {0} est déjà à jour."
+      "translation": "La cargaison de {0} est déjà à jour."
     },
     {
       "source": "{0} carriers selected",
@@ -134190,7 +134158,7 @@
     },
     {
       "source": "{0} found",
-      "translation": "{0} trouvé"
+      "translation": "{0} trouvés"
     },
     {
       "source": "{0} g",
@@ -134430,7 +134398,7 @@
     },
     {
       "source": "{0} marked {1} {2}.",
-      "translation": "{0} marqué {1} {2}."
+      "translation": "{0} : {1} marqué comme {2}."
     },
     {
       "source": "{0} markets · {1} systems",
@@ -134449,8 +134417,8 @@
       "translation": "{0} anneaux correspondants · {1} · {2} · page en ligne {3}."
     },
     {
-      "source": "{0} material traders · {1}{2}",
-      "translation": "{0} négociants en matériaux · {1}{2}"
+      "source": "{0} material traders · {1}. {2}",
+      "translation": "{0} négociants en matériaux · {1}. {2}"
     },
     {
       "source": "{0} merits",
@@ -134566,7 +134534,7 @@
     },
     {
       "source": "{0} overlay exceptions",
-      "translation": "{0} exceptions de superposition"
+      "translation": "Exceptions de superposition : {0}"
     },
     {
       "source": "{0} overlay session is active.",
@@ -134586,7 +134554,7 @@
     },
     {
       "source": "{0} prices for {1}.{2}",
-      "translation": "{0} prix pour {1}.{2}"
+      "translation": "Prix {0} pour {1}.{2}"
     },
     {
       "source": "{0} prospectors · {1} collectors",
@@ -134610,7 +134578,7 @@
     },
     {
       "source": "{0} recorded · suffix {1}",
-      "translation": "{0} enregistré · suffixe {1}"
+      "translation": "{0} enregistrés · suffixe {1}"
     },
     {
       "source": "{0} rejected the overlay frame packet.",
@@ -134622,7 +134590,7 @@
     },
     {
       "source": "{0} remaining of {1}",
-      "translation": "{0} restant sur {1}"
+      "translation": "{0} restants sur {1}"
     },
     {
       "source": "{0} remaining{1}",
@@ -134630,7 +134598,7 @@
     },
     {
       "source": "{0} requested",
-      "translation": "{0} demandé"
+      "translation": "{0} demandés"
     },
     {
       "source": "{0} ruins",
@@ -134658,7 +134626,7 @@
     },
     {
       "source": "{0} scanned",
-      "translation": "{0} scanné"
+      "translation": "{0} scannés"
     },
     {
       "source": "{0} scanned, {1} DSS, {2} landed",
@@ -134705,8 +134673,8 @@
       "translation": "{0} vente · {1} achat · {2} valeur de cargaison"
     },
     {
-      "source": "{0} session {1}",
-      "translation": "{0} session {1}"
+      "source": "{0} session entries",
+      "translation": "{0} entrées de session"
     },
     {
       "source": "{0} sessions · {1} t refined · {2} active hours",
@@ -134730,7 +134698,7 @@
     },
     {
       "source": "{0} stolen",
-      "translation": "{0} volé"
+      "translation": "{0} volés"
     },
     {
       "source": "{0} structures",
@@ -134851,10 +134819,6 @@
     {
       "source": "{0} {1} on {2}",
       "translation": "{0} {1} sur {2}"
-    },
-    {
-      "source": "{0} {1} signals",
-      "translation": "{0} signaux {1}"
     },
     {
       "source": "{0} {1} text set to {2}% from baseline. Use the top ✓ to save and close.",
@@ -135691,6 +135655,10 @@
       "translation": "1 porta-frotas selecionado"
     },
     {
+      "source": "1 geological signal",
+      "translation": "1 sinal geológico"
+    },
+    {
       "source": "1 geological signal unidentified",
       "translation": "1 sinal geológico não identificado"
     },
@@ -135723,16 +135691,16 @@
       "translation": "1 captura de tela"
     },
     {
+      "source": "1 session entry",
+      "translation": "1 entrada da sessão"
+    },
+    {
       "source": "1 system",
       "translation": "1 sistema"
     },
     {
       "source": "1 to 1000",
       "translation": "1 a 1000"
-    },
-    {
-      "source": "1 {0} signal",
-      "translation": "1 sinal {0}"
     },
     {
       "source": "1 · CHOOSE YOUR HEADSET ROUTE",
@@ -138239,6 +138207,10 @@
       "translation": "Os preços diários do Ardent não estão disponíveis. Exibindo os valores do catálogo."
     },
     {
+      "source": "Ardent does not separate Raw, Manufactured, and Encoded.",
+      "translation": "O Ardent não distingue materiais brutos, manufaturados e codificados."
+    },
+    {
       "source": "Ardent market prices for {0} materials (latest quote {1} UTC); some quotes could not be refreshed. Missing quotes use the older report or catalog.",
       "translation": "Preços de mercado do Ardent para {0} materiais (última cotação {1} UTC); algumas cotações não puderam ser atualizadas. As cotações ausentes usam o relatório ou catálogo mais antigo."
     },
@@ -139644,7 +139616,7 @@
     },
     {
       "source": "Biology {0} analysed / base value {1} CR",
-      "translation": "Biologia {0} analisada / valor base {1} CR"
+      "translation": "Biologia: {0} analisados / valor base {1} CR"
     },
     {
       "source": "Biology, Guardian, body and system rows",
@@ -141004,11 +140976,11 @@
     },
     {
       "source": "Carrier links added: {0}. Failed: {1}.",
-      "translation": "Links de porta-frotas adicionados: {0}. Falha: {1}."
+      "translation": "Links de porta-frotas adicionados: {0}. Falhas: {1}."
     },
     {
       "source": "Carrier links removed: {0}. Failed: {1}.",
-      "translation": "Links do porta-frotas removidos: {0}. Falha: {1}."
+      "translation": "Links do porta-frotas removidos: {0}. Falhas: {1}."
     },
     {
       "source": "Carrier locker ({0})",
@@ -141156,7 +141128,7 @@
     },
     {
       "source": "Caught up {0} Journey journal events.",
-      "translation": "Acompanhei {0} eventos do diário de jornada."
+      "translation": "Jornada atualizada com {0} eventos do diário."
     },
     {
       "source": "Cavas",
@@ -141332,7 +141304,7 @@
     },
     {
       "source": "Checking {0} market cargo...",
-      "translation": "Verificando carga de mercado {0}..."
+      "translation": "Verificando a carga do mercado de {0}..."
     },
     {
       "source": "Checking...",
@@ -141348,7 +141320,7 @@
     },
     {
       "source": "Checks saved system history, the current NavRoute, empty-boxel records, and Spansh across all {0} boxels. Network requests run sequentially; cancellation keeps completed audit progress.",
-      "translation": "Verifica o histórico do sistema salvo, o NavRoute atual, registros de boxel vazio e Spansh em todos os {0} boxels. As solicitações de rede são executadas sequencialmente; o cancelamento mantém o progresso da auditoria concluída."
+      "translation": "Verifica o histórico de sistemas salvo, o NavRoute atual, registros de boxel vazio e Spansh em todos os {0} boxels. As solicitações de rede são executadas sequencialmente; o cancelamento mantém o progresso já concluído da auditoria."
     },
     {
       "source": "Chemicals",
@@ -141540,7 +141512,7 @@
     },
     {
       "source": "Choose a lower mass code from a through {0}.",
-      "translation": "Escolha um código de massa inferior de até {0}."
+      "translation": "Escolha um código de massa inferior, de a até {0}."
     },
     {
       "source": "Choose a monitor and size for game overlays.",
@@ -141640,7 +141612,7 @@
     },
     {
       "source": "Choose a valid {0}.",
-      "translation": "Escolha um {0} válido."
+      "translation": "Escolha um valor válido para {0}."
     },
     {
       "source": "Choose an SrvSurvey profile or application-data folder",
@@ -142200,7 +142172,7 @@
     },
     {
       "source": "Codex image cache ready: {0} downloaded, {1} already cached, {2} local, and {3} unavailable.",
-      "translation": "Cache de imagem do Codex pronto: {0} baixado, {1} já armazenado em cache, {2} local e {3} indisponível."
+      "translation": "Cache de imagens do Codex pronto: {0} baixadas, {1} já armazenadas em cache, {2} locais e {3} indisponíveis."
     },
     {
       "source": "Codex images are downloaded on demand to {0}.",
@@ -146028,7 +146000,7 @@
     },
     {
       "source": "Earliest: {0}",
-      "translation": "Mais antigo: {0}"
+      "translation": "Primeiro vencimento: {0}"
     },
     {
       "source": "Earth",
@@ -150032,7 +150004,7 @@
     },
     {
       "source": "HOP {0} / {1}",
-      "translation": "HOP {0} / {1}"
+      "translation": "SALTO {0} / {1}"
     },
     {
       "source": "HOTSPOTS",
@@ -152560,7 +152532,7 @@
     },
     {
       "source": "LegacyTheme.{0}",
-      "translation": "Tema legado.{0}"
+      "translation": "LegacyTheme.{0}"
     },
     {
       "source": "Legal",
@@ -152903,8 +152875,12 @@
       "translation": "Linha de base de carga do Raven Colonial carregada para {0}."
     },
     {
-      "source": "Loaded and selected the one {0} Raven site.",
-      "translation": "O único local {0} do Raven foi carregado e selecionado."
+      "source": "Loaded and selected the one orbital planned Raven site.",
+      "translation": "O único local orbital do Raven planejado foi carregado e selecionado."
+    },
+    {
+      "source": "Loaded and selected the one planned Raven site.",
+      "translation": "O único local do Raven planejado foi carregado e selecionado."
     },
     {
       "source": "Loaded commander Guardian data with {0} file error(s): {1}",
@@ -153136,7 +153112,7 @@
     },
     {
       "source": "Local companion inventory updated {0}.",
-      "translation": "Inventário local do companheiro atualizado {0}."
+      "translation": "Inventário complementar local atualizado {0}."
     },
     {
       "source": "Local discoveries / import journals",
@@ -156316,7 +156292,7 @@
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
-      "translation": "Nenhuma descoberta {0} foi registrada para {1}."
+      "translation": "Nenhuma descoberta em {0} foi registrada para {1}."
     },
     {
       "source": "No {0} is available to copy.",
@@ -157624,15 +157600,15 @@
     },
     {
       "source": "Overlay drag: pointer sample; reported={0}; native={1}; nativeLeftButton={2}. Native samples can lead queued pointer events.",
-      "translation": "Arrastar sobreposição: amostra de ponteiro; reportado={0}; nativo={1}; nativeLeftButton={2}. Amostras nativas podem preceder eventos de ponteiro enfileirados."
+      "translation": "Arrasto de sobreposição: amostra de ponteiro; reportado={0}; nativo={1}; nativeLeftButton={2}. Amostras nativas podem preceder eventos de ponteiro enfileirados."
     },
     {
       "source": "Overlay drag: start; window={0}; position={1}; pointer={2}; scale={3}; lock={4}.",
-      "translation": "Arrastar sobreposição: iniciar; janela={0}; posição={1}; ponteiro={2}; escala={3}; bloqueio={4}."
+      "translation": "Arrasto de sobreposição: início; janela={0}; posição={1}; ponteiro={2}; escala={3}; bloqueio={4}."
     },
     {
       "source": "Overlay drag: stop; reason={0}; position={1}; nativeSamples={2}; maxPointerDifferencePx={3},{4}.",
-      "translation": "Arrastar sobreposição: parar; motivo={0}; posição={1}; nativeSamples={2}; maxPointerDifferencePx={3},{4}."
+      "translation": "Arrasto de sobreposição: fim; motivo={0}; posição={1}; nativeSamples={2}; maxPointerDifferencePx={3},{4}."
     },
     {
       "source": "Overlay edit mode is active on Windows.",
@@ -161148,7 +161124,7 @@
     },
     {
       "source": "Recorded heading {0}°. Face the relic tower and toggle shields 2x to update it.",
-      "translation": "Rumo registrado {0}°. Fique de frente para a torre de relíquia e alterne os escudos 2x para atualizá-la."
+      "translation": "Rumo registrado {0}°. Fique de frente para a torre de relíquia e alterne os escudos 2x para atualizá-lo."
     },
     {
       "source": "Recorded sale earnings: {0} CR",
@@ -162140,7 +162116,7 @@
     },
     {
       "source": "Reset {0} text and icon scales to 0%. Use the top ✓ to save and close.",
-      "translation": "Redefinir as escalas de texto e ícone de {0} para 0%. Use o ✓ superior para salvar e fechar."
+      "translation": "Escalas de texto e ícone de {0} redefinidas para 0%. Use o ✓ superior para salvar e fechar."
     },
     {
       "source": "Resized {0} to {1} × {2}. Use ✓ to save all changes or ✕ to cancel them.",
@@ -162636,7 +162612,7 @@
     },
     {
       "source": "Rig detection paused: {0}",
-      "translation": "Detecção de plataforma pausada: {0}"
+      "translation": "Detecção de plataformas de mineração pausada: {0}"
     },
     {
       "source": "Rig location could not be saved: {0}",
@@ -162692,11 +162668,11 @@
     },
     {
       "source": "Rig {0} location cleared.",
-      "translation": "Localização da plataforma {0} removida."
+      "translation": "Localização da plataforma de mineração {0} removida."
     },
     {
       "source": "Rig {0} location saved.",
-      "translation": "Localização da plataforma {0} salva."
+      "translation": "Localização da plataforma de mineração {0} salva."
     },
     {
       "source": "Right",
@@ -162988,7 +162964,7 @@
     },
     {
       "source": "Runtime: {0}",
-      "translation": "Tempo de execução: {0}"
+      "translation": "Ambiente de execução: {0}"
     },
     {
       "source": "RuntimeProcessName",
@@ -163492,7 +163468,7 @@
     },
     {
       "source": "Sample {0} of 3 captured",
-      "translation": "Amostra {0} de 3 capturadas"
+      "translation": "Amostra {0} de 3 capturada"
     },
     {
       "source": "Samples 1 and 2 of 3 recorded",
@@ -163872,7 +163848,7 @@
     },
     {
       "source": "Saved {0} overlay position and appearance override(s){1}{2}{3}",
-      "translation": "{0} posição(ões) de sobreposição e {1} substituição(ões) de aparência salvas{2}{3}"
+      "translation": "{0} substituição(ões) de posição e aparência de sobreposição salva(s){1}{2}{3}"
     },
     {
       "source": "Saved {0} overlay setting(s). Visible overlays update immediately.{1}",
@@ -163980,7 +163956,7 @@
     },
     {
       "source": "Scan {0}",
-      "translation": "Escanear {0}"
+      "translation": "Varredura: {0}"
     },
     {
       "source": "ScanBaryCentre",
@@ -164984,7 +164960,7 @@
     },
     {
       "source": "Set obelisk group label {0}.",
-      "translation": "Definir rótulo do grupo de obeliscos {0}."
+      "translation": "Rótulo do grupo de obeliscos {0} definido."
     },
     {
       "source": "Set or clear surface tracker 7.",
@@ -165332,7 +165308,7 @@
     },
     {
       "source": "Ship dismissal range nearby · {0} m / {1} m",
-      "translation": "Distância de dispensa da nave próxima · {0} m / {1} m"
+      "translation": "Perto do limite de dispensa da nave · {0} m / {1} m"
     },
     {
       "source": "Ship kit",
@@ -166960,7 +166936,7 @@
     },
     {
       "source": "SrvSurvey-layout-validation-{0}",
-      "translation": "SrvSurvey-validação de layout-{0}"
+      "translation": "SrvSurvey-layout-validation-{0}"
     },
     {
       "source": "SrvSurvey-replay-{0}.srvreplay",
@@ -167380,7 +167356,7 @@
     },
     {
       "source": "Status.json is readable again; monitoring {0}.",
-      "translation": "Status.json pode ser lido novamente; monitoramento {0}."
+      "translation": "Status.json pode ser lido novamente; monitorando {0}."
     },
     {
       "source": "Stealth Mode",
@@ -168916,7 +168892,7 @@
     },
     {
       "source": "The Fleet Carrier was linked, but its current cargo was not updated: {0}",
-      "translation": "O porta-frotas estava vinculado, mas sua carga atual não foi atualizada: {0}"
+      "translation": "O porta-frotas foi vinculado, mas sua carga atual não foi atualizada: {0}"
     },
     {
       "source": "The Fleet Carrier was not published: {0}",
@@ -170968,7 +170944,7 @@
     },
     {
       "source": "The selected range will be scanned during export across all {0} indexed events",
-      "translation": "O intervalo selecionado será escaneado durante a exportação em todos os eventos indexados {0}"
+      "translation": "O intervalo selecionado será escaneado durante a exportação em todos os {0} eventos indexados"
     },
     {
       "source": "The selected release package is not an AppImage update.",
@@ -171936,7 +171912,7 @@
     },
     {
       "source": "Top {0} commander",
-      "translation": "Top {0} comandantes"
+      "translation": "Comandante do top {0}"
     },
     {
       "source": "Top {0}%",
@@ -172844,7 +172820,7 @@
     },
     {
       "source": "Update helper outcome was not available for request {0} within {1}.",
-      "translation": "O resultado do auxiliar de atualização não estava disponível para a solicitação {0} em {1}."
+      "translation": "O resultado do auxiliar de atualização não ficou disponível para a solicitação {0} no prazo de {1}."
     },
     {
       "source": "Update helper ownership is unresolved.",
@@ -172932,7 +172908,7 @@
     },
     {
       "source": "Updated from Raven Colonial at {0}.",
-      "translation": "Atualizado do Raven Colonial em {0}."
+      "translation": "Atualizado do Raven Colonial às {0}."
     },
     {
       "source": "Updated master-template point {0}.",
@@ -174352,7 +174328,7 @@
     },
     {
       "source": "Wayland capture ({0}): portal selected {1} (PipeWire node {2}).",
-      "translation": "Captura do Wayland ({0}): portal selecionado {1} (nó PipeWire {2})."
+      "translation": "Captura do Wayland ({0}): o portal selecionou {1} (nó PipeWire {2})."
     },
     {
       "source": "Wayland capture ({0}): portal version {1}; available sources {2}; saved selection {3}.",
@@ -175399,10 +175375,6 @@
       "translation": "bio.{0}"
     },
     {
-      "source": "biological",
-      "translation": "biológico"
-    },
-    {
       "source": "black",
       "translation": "preto"
     },
@@ -175456,7 +175428,7 @@
     },
     {
       "source": "bounds:{0},{1},{2},{3}",
-      "translation": "limites:{0},{1},{2},{3}"
+      "translation": "bounds:{0},{1},{2},{3}"
     },
     {
       "source": "bounty",
@@ -176119,10 +176091,6 @@
       "translation": "cor do motor"
     },
     {
-      "source": "entries",
-      "translation": "entradas"
-    },
-    {
       "source": "entry",
       "translation": "entrada"
     },
@@ -176144,7 +176112,7 @@
     },
     {
       "source": "error {0}, request {1}.{2}, resource {3}, display {4}.",
-      "translation": "erro {0}, solicitação {1}.{2}, recurso {3}, exibição {4}."
+      "translation": "erro {0}, solicitação {1}.{2}, recurso {3}, display {4}."
     },
     {
       "source": "es",
@@ -176465,10 +176433,6 @@
     {
       "source": "generic/route",
       "translation": "genérico/rota"
-    },
-    {
-      "source": "geological",
-      "translation": "geológico"
     },
     {
       "source": "get org.gnome.desktop.input-sources sources",
@@ -177403,10 +177367,6 @@
       "translation": "orbe caixão tabuleta totem urna cores"
     },
     {
-      "source": "orbital planned",
-      "translation": "orbital planejado"
-    },
-    {
       "source": "orca",
       "translation": "orca"
     },
@@ -177517,10 +177477,6 @@
     {
       "source": "planetaryapproachsuite",
       "translation": "planetaryapproachsuite"
-    },
-    {
-      "source": "planned",
-      "translation": "planejado"
     },
     {
       "source": "platinum",
@@ -178544,7 +178500,7 @@
     },
     {
       "source": "unknown-{0}",
-      "translation": "desconhecido-{0}"
+      "translation": "unknown-{0}"
     },
     {
       "source": "until",
@@ -178956,7 +178912,7 @@
     },
     {
       "source": "{0} Cleanup also failed: {1}",
-      "translation": "A limpeza {0} também falhou: {1}"
+      "translation": "{0} A limpeza também falhou: {1}"
     },
     {
       "source": "{0} Demand",
@@ -179116,7 +179072,7 @@
     },
     {
       "source": "{0} active • {1} unread",
-      "translation": "{0} ativo • {1} não lido"
+      "translation": "{0} ativas • {1} não lidas"
     },
     {
       "source": "{0} additional POIs · see Exploration",
@@ -179148,7 +179104,7 @@
     },
     {
       "source": "{0} available",
-      "translation": "{0} disponível"
+      "translation": "{0} disponíveis"
     },
     {
       "source": "{0} bar",
@@ -179192,7 +179148,7 @@
     },
     {
       "source": "{0} cargo is already current.",
-      "translation": "{0} carga já está atual."
+      "translation": "A carga de {0} já está atual."
     },
     {
       "source": "{0} carriers selected",
@@ -179228,11 +179184,11 @@
     },
     {
       "source": "{0} contributed",
-      "translation": "{0} contribuiu"
+      "translation": "{0} contribuídos"
     },
     {
       "source": "{0} controller interaction is enabled. Point at a panel and use the trigger to click.",
-      "translation": "A interação do controlador {0} está habilitada. Aponte para um painel e use o gatilho para clicar."
+      "translation": "A interação do controlador em {0} está habilitada. Aponte para um painel e use o gatilho para clicar."
     },
     {
       "source": "{0} could not be opened: {1}",
@@ -179276,7 +179232,7 @@
     },
     {
       "source": "{0} found",
-      "translation": "{0} encontrado"
+      "translation": "{0} encontrados"
     },
     {
       "source": "{0} g",
@@ -179292,7 +179248,7 @@
     },
     {
       "source": "{0} hex color",
-      "translation": "Cor hexadecimal {0}"
+      "translation": "Cor hexadecimal de {0}"
     },
     {
       "source": "{0} hyperspace jumps, {1} ly travelled",
@@ -179336,7 +179292,7 @@
     },
     {
       "source": "{0} is not deferred.",
-      "translation": "{0} não é adiado."
+      "translation": "{0} não está adiado."
     },
     {
       "source": "{0} is not marked empty.",
@@ -179500,7 +179456,7 @@
     },
     {
       "source": "{0} mapped",
-      "translation": "{0} mapeado"
+      "translation": "{0} mapeados"
     },
     {
       "source": "{0} mapped deposit{1}",
@@ -179512,11 +179468,11 @@
     },
     {
       "source": "{0} mapped objects · {1}/{2} confirmed",
-      "translation": "{0} objetos mapeados · {1}/{2} confirmado"
+      "translation": "{0} objetos mapeados · {1}/{2} confirmados"
     },
     {
       "source": "{0} marked {1} {2}.",
-      "translation": "{0} marcado como {1} {2}."
+      "translation": "{0} marcou {1} como {2}."
     },
     {
       "source": "{0} markets · {1} systems",
@@ -179535,8 +179491,8 @@
       "translation": "{0} anéis correspondentes · {1} · {2} · página online {3}."
     },
     {
-      "source": "{0} material traders · {1}{2}",
-      "translation": "{0} comerciantes de materiais · {1}{2}"
+      "source": "{0} material traders · {1}. {2}",
+      "translation": "{0} comerciantes de materiais · {1}. {2}"
     },
     {
       "source": "{0} merits",
@@ -179636,7 +179592,7 @@
     },
     {
       "source": "{0} opacity",
-      "translation": "Opacidade {0}"
+      "translation": "Opacidade de {0}"
     },
     {
       "source": "{0} opacity set to {1}%. Use the top ✓ to save and close.",
@@ -179652,7 +179608,7 @@
     },
     {
       "source": "{0} overlay exceptions",
-      "translation": "Exceções de sobreposição {0}"
+      "translation": "Exceções de sobreposição: {0}"
     },
     {
       "source": "{0} overlay session is active.",
@@ -179668,11 +179624,11 @@
     },
     {
       "source": "{0} prices for {1} commodities · {2}. Prices and quantities are observations, not guarantees.",
-      "translation": "Preços de {0} para {1} mercadorias · {2}. Preços e quantidades são observações, não garantias."
+      "translation": "{0} preços para {1} mercadorias · {2}. Preços e quantidades são observações, não garantias."
     },
     {
       "source": "{0} prices for {1}.{2}",
-      "translation": "{0} preços para {1}.{2}"
+      "translation": "Preços do {0} para {1}.{2}"
     },
     {
       "source": "{0} prospectors · {1} collectors",
@@ -179696,7 +179652,7 @@
     },
     {
       "source": "{0} recorded · suffix {1}",
-      "translation": "{0} registrado · sufixo {1}"
+      "translation": "{0} registrados · sufixo {1}"
     },
     {
       "source": "{0} rejected the overlay frame packet.",
@@ -179704,11 +179660,11 @@
     },
     {
       "source": "{0} remaining",
-      "translation": "{0} restante"
+      "translation": "{0} restantes"
     },
     {
       "source": "{0} remaining of {1}",
-      "translation": "{0} restante de {1}"
+      "translation": "{0} restantes de {1}"
     },
     {
       "source": "{0} remaining{1}",
@@ -179716,7 +179672,7 @@
     },
     {
       "source": "{0} requested",
-      "translation": "{0} solicitado"
+      "translation": "{0} solicitados"
     },
     {
       "source": "{0} ruins",
@@ -179724,7 +179680,7 @@
     },
     {
       "source": "{0} ruins #{1}",
-      "translation": "{0} ruínas #{1}"
+      "translation": "Ruínas {0} #{1}"
     },
     {
       "source": "{0} saved route{1}",
@@ -179788,11 +179744,11 @@
     },
     {
       "source": "{0} sell · {1} buy · {2} cargo value",
-      "translation": "{0} vender · {1} comprar · {2} valor da carga"
+      "translation": "{0} vendas · {1} compras · {2} em valor de carga"
     },
     {
-      "source": "{0} session {1}",
-      "translation": "{0} sessão {1}"
+      "source": "{0} session entries",
+      "translation": "{0} entradas da sessão"
     },
     {
       "source": "{0} sessions · {1} t refined · {2} active hours",
@@ -179808,7 +179764,7 @@
     },
     {
       "source": "{0} star",
-      "translation": "{0} estrela"
+      "translation": "Estrela {0}"
     },
     {
       "source": "{0} stations · {1} commodities",
@@ -179816,7 +179772,7 @@
     },
     {
       "source": "{0} stolen",
-      "translation": "{0} roubado"
+      "translation": "{0} roubados"
     },
     {
       "source": "{0} structures",
@@ -179872,7 +179828,7 @@
     },
     {
       "source": "{0} t remaining · {1} t total",
-      "translation": "{0} t restante · {1} t total"
+      "translation": "{0} t restantes · {1} t no total"
     },
     {
       "source": "{0} t · {1} t/h",
@@ -179937,10 +179893,6 @@
     {
       "source": "{0} {1} on {2}",
       "translation": "{0} {1} em {2}"
-    },
-    {
-      "source": "{0} {1} signals",
-      "translation": "{0} {1} sinais"
     },
     {
       "source": "{0} {1} text set to {2}% from baseline. Use the top ✓ to save and close.",
@@ -180060,7 +180012,7 @@
     },
     {
       "source": "{0}% delivered · {1} t remaining",
-      "translation": "{0}% entregue · {1} t restante"
+      "translation": "{0}% entregue · {1} t restantes"
     },
     {
       "source": "{0}% of {1}",
@@ -180072,7 +180024,7 @@
     },
     {
       "source": "{0}: approved by desktop (key not reported)",
-      "translation": "{0}: aprovado pelo desktop (chave não informada)"
+      "translation": "{0}: aprovado pelo desktop (tecla não informada)"
     },
     {
       "source": "{0}: {1} estimated from {2}.",
@@ -180777,6 +180729,10 @@
       "translation": "Выбран 1 авианосец"
     },
     {
+      "source": "1 geological signal",
+      "translation": "1 геологический сигнал"
+    },
+    {
       "source": "1 geological signal unidentified",
       "translation": "1 неопознанный геологический сигнал"
     },
@@ -180809,16 +180765,16 @@
       "translation": "1 скриншот"
     },
     {
+      "source": "1 session entry",
+      "translation": "Записей сеанса: 1"
+    },
+    {
       "source": "1 system",
       "translation": "1 система"
     },
     {
       "source": "1 to 1000",
       "translation": "от 1 до 1000"
-    },
-    {
-      "source": "1 {0} signal",
-      "translation": "1 сигнал {0}"
     },
     {
       "source": "1 · CHOOSE YOUR HEADSET ROUTE",
@@ -181294,7 +181250,7 @@
     },
     {
       "source": "; ignored {0} malformed/partial line(s)",
-      "translation": "; игнорируется {0} неверно сформированная/неполная строка(ы)"
+      "translation": "; пропущено неверных или неполных строк: {0}"
     },
     {
       "source": "<--Uncheck Selection",
@@ -182174,7 +182130,7 @@
     },
     {
       "source": "Activated {0}. Next system: {1}.",
-      "translation": "Активировано {0}. Следующая система: {1}."
+      "translation": "Маршрут {0} активирован. Следующая система: {1}."
     },
     {
       "source": "Activating the verified merged profile...",
@@ -182526,7 +182482,7 @@
     },
     {
       "source": "Aerial {0}",
-      "translation": "Воздушная {0}"
+      "translation": "Аэроснимок: {0}"
     },
     {
       "source": "AerialAltitudeAlpha",
@@ -183325,6 +183281,10 @@
       "translation": "Ежедневные цены Ardent недоступны. Показан снимок каталога."
     },
     {
+      "source": "Ardent does not separate Raw, Manufactured, and Encoded.",
+      "translation": "Ardent не разделяет сырьевые, произведённые и закодированные материалы."
+    },
+    {
       "source": "Ardent market prices for {0} materials (latest quote {1} UTC); some quotes could not be refreshed. Missing quotes use the older report or catalog.",
       "translation": "Рыночные цены Ardent для материалов: {0} (последняя котировка {1} UTC); некоторые котировки не удалось обновить. Для отсутствующих котировок используются более старый отчет или каталог."
     },
@@ -183398,7 +183358,7 @@
     },
     {
       "source": "Arrived at hop #{0}: {1}.",
-      "translation": "Прибыл на переход #{0}: {1}."
+      "translation": "Переход №{0} завершен: {1}."
     },
     {
       "source": "Arrived {0}",
@@ -184730,7 +184690,7 @@
     },
     {
       "source": "Biology {0} analysed / base value {1} CR",
-      "translation": "Биология {0} проанализирована/базовое значение {1} CR"
+      "translation": "Биология: проанализировано {0} / базовая стоимость {1} CR"
     },
     {
       "source": "Biology, Guardian, body and system rows",
@@ -184878,7 +184838,7 @@
     },
     {
       "source": "Body baseline {0} K",
-      "translation": "Базовая линия тела {0} K"
+      "translation": "Базовая температура тела {0} K"
     },
     {
       "source": "Body count for that type ÷ systems recorded",
@@ -186726,7 +186686,7 @@
     },
     {
       "source": "Choose a valid {0}.",
-      "translation": "Выберите действительный {0}."
+      "translation": "Выберите допустимое значение для «{0}»."
     },
     {
       "source": "Choose an SrvSurvey profile or application-data folder",
@@ -188038,7 +187998,7 @@
     },
     {
       "source": "Concluded {0}.",
-      "translation": "Завершено {0}."
+      "translation": "Путешествие {0} завершено."
     },
     {
       "source": "Concurrent Raven changes were preserved; nothing is ready to publish.",
@@ -188322,7 +188282,7 @@
     },
     {
       "source": "Confirmed update instance PID {0} using {1}.",
-      "translation": "Подтверждено обновление экземпляра PID {0} с использованием {1}."
+      "translation": "Подтвержден экземпляр для обновления, PID {0}; способ: {1}."
     },
     {
       "source": "Confirmed; 5x reward applies",
@@ -188646,7 +188606,7 @@
     },
     {
       "source": "Copied {0} to the clipboard.",
-      "translation": "Скопировано {0} в буфер обмена."
+      "translation": "{0} скопировано в буфер обмена."
     },
     {
       "source": "Copied {0}.",
@@ -189086,7 +189046,7 @@
     },
     {
       "source": "Created {0} ({1}).",
-      "translation": "Создано {0} ({1})."
+      "translation": "Проект {0} создан ({1})."
     },
     {
       "source": "Created {0} and restored the existing primary port to the first position.",
@@ -189842,7 +189802,7 @@
     },
     {
       "source": "Deliver {0}: {1} units remaining",
-      "translation": "Доставьте {0}: осталось {1} единиц"
+      "translation": "Доставьте {0}: осталось {1} ед."
     },
     {
       "source": "Delivered",
@@ -189978,7 +189938,7 @@
     },
     {
       "source": "Desktop profile ({0} files)",
-      "translation": "Профиль рабочего стола (файлов: {0})"
+      "translation": "Профиль настольной версии (файлов: {0})"
     },
     {
       "source": "Desktop runtime shutdown failed: {0}",
@@ -190410,7 +190370,7 @@
     },
     {
       "source": "Discovered by {0}{1}",
-      "translation": "Обнаружено {0}{1}"
+      "translation": "Первооткрыватель: {0}{1}"
     },
     {
       "source": "Discovered{0}{1}",
@@ -192430,7 +192390,7 @@
     },
     {
       "source": "Exported ({0})",
-      "translation": "Экспортировано ({0})"
+      "translation": "Экспорт ({0})"
     },
     {
       "source": "Exported a copy of",
@@ -192490,19 +192450,19 @@
     },
     {
       "source": "External body data is not indexed yet by {0}; retry {1} of {2} is scheduled in {3} seconds.",
-      "translation": "{0} еще не проиндексировал данные о внешнем теле; повтор {1} из {2} запланирован через {3} с."
+      "translation": "{0} еще не проиндексировал внешние данные о телах; повтор {1} из {2} запланирован через {3} с."
     },
     {
       "source": "External body data remains unindexed by {0}; automatic retries are paused until the system context changes.",
-      "translation": "{0} по-прежнему не проиндексировал данные о внешнем теле; автоматические повторы приостановлены до смены системы."
+      "translation": "{0} по-прежнему не проиндексировал внешние данные о телах; автоматические повторы приостановлены до смены системы."
     },
     {
       "source": "External body retry state could not be remembered safely: {0}",
-      "translation": "Не удалось безопасно запомнить состояние повторных запросов внешних тел: {0}"
+      "translation": "Не удалось безопасно запомнить состояние повторных запросов внешних данных о телах: {0}"
     },
     {
       "source": "External body retry state could not be restored safely: {0}",
-      "translation": "Не удалось безопасно восстановить состояние повторных запросов внешних тел: {0}"
+      "translation": "Не удалось безопасно восстановить состояние повторных запросов внешних данных о телах: {0}"
     },
     {
       "source": "External data consent",
@@ -193242,7 +193202,7 @@
     },
     {
       "source": "First-footfall value: {0}",
-      "translation": "Значение первого шага: {0}"
+      "translation": "Стоимость первого шага: {0}"
     },
     {
       "source": "FirstFootfallEnabled",
@@ -195942,15 +195902,15 @@
     },
     {
       "source": "Ignored {0} invalid cached item(s).",
-      "translation": "Игнорируются {0} недопустимые кэшированные элементы."
+      "translation": "Пропущено недопустимых кэшированных элементов: {0}."
     },
     {
       "source": "Ignored {0} malformed line(s).",
-      "translation": "Игнорируются {0} неверные строки."
+      "translation": "Пропущено неверных строк: {0}."
     },
     {
       "source": "Ignored {0} malformed lines.",
-      "translation": "Игнорируются {0} неверные строки."
+      "translation": "Пропущено неверных строк: {0}."
     },
     {
       "source": "Illustrations show 1, 2, 3, then 4 filled bands for rewards above 0 CR and each threshold (defaults 3 / 7 / 12 M).",
@@ -196106,7 +196066,7 @@
     },
     {
       "source": "Imported ({0})",
-      "translation": "Импортировано ({0})"
+      "translation": "Импорт ({0})"
     },
     {
       "source": "Imported data incomplete: inspect the import manifest and logs; do not modify or delete the untouched legacy source while investigating.",
@@ -196134,7 +196094,7 @@
     },
     {
       "source": "Imported system history was preserved but could not be loaded safely from {0}: {1}",
-      "translation": "Импортированная системная история сохранилась, но ее не удалось безопасно загрузить из {0}: {1}"
+      "translation": "Импортированная история систем сохранилась, но ее не удалось безопасно загрузить из {0}: {1}"
     },
     {
       "source": "Imported the current-format UI settings.",
@@ -197989,8 +197949,12 @@
       "translation": "Загружены исходные данные о грузе Raven Colonial для {0}."
     },
     {
-      "source": "Loaded and selected the one {0} Raven site.",
-      "translation": "Загружен и выбран единственный объект Raven: {0}."
+      "source": "Loaded and selected the one orbital planned Raven site.",
+      "translation": "Загружен и выбран единственный запланированный орбитальный объект Raven."
+    },
+    {
+      "source": "Loaded and selected the one planned Raven site.",
+      "translation": "Загружен и выбран единственный запланированный объект Raven."
     },
     {
       "source": "Loaded commander Guardian data with {0} file error(s): {1}",
@@ -198090,7 +198054,7 @@
     },
     {
       "source": "Loaded {0} route systems from {1}.",
-      "translation": "Загружено систем маршрута: {0} из {1}."
+      "translation": "Загружено систем маршрута: {0}, файл: {1}."
     },
     {
       "source": "Loaded {0} saved boxel search{1}.",
@@ -198114,11 +198078,11 @@
     },
     {
       "source": "Loaded {0} surveyable point(s) from {1}.",
-      "translation": "Загружено точек обследования: {0} из {1}."
+      "translation": "Загружено точек обследования: {0}, файл: {1}."
     },
     {
       "source": "Loaded {0} systems from {1}.",
-      "translation": "Загружено систем: {0} из {1}."
+      "translation": "Загружено систем: {0}, маршрут: {1}."
     },
     {
       "source": "Loading",
@@ -198826,7 +198790,7 @@
     },
     {
       "source": "Marked {0} complete.",
-      "translation": "Помечено {0} как завершенное."
+      "translation": "{0}: отмечено как завершенное."
     },
     {
       "source": "Marked {0} empty. Next incomplete system: {1}.",
@@ -201402,7 +201366,7 @@
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
-      "translation": "Для {1} обнаружений {0} не зарегистрировано."
+      "translation": "Для {1} не зарегистрировано открытий в регионе {0}."
     },
     {
       "source": "No {0} is available to copy.",
@@ -205462,7 +205426,7 @@
     },
     {
       "source": "Raven Colonial accepted the update. Revision {0} now has {1} sites.",
-      "translation": "Raven Colonial принял обновление. Версия {0} теперь содержит {1} объектов."
+      "translation": "Raven Colonial принял обновление. Объектов в версии {0}: {1}."
     },
     {
       "source": "Raven Colonial access is enabled. Select Refresh projects to fetch data.",
@@ -206090,7 +206054,7 @@
     },
     {
       "source": "Reading system file {0} of {1}: {2}",
-      "translation": "Чтение системного файла {0} из {1}: {2}"
+      "translation": "Чтение файла звездной системы {0} из {1}: {2}"
     },
     {
       "source": "Ready (t)",
@@ -206150,7 +206114,7 @@
     },
     {
       "source": "Rebuilt {0} system files and {1} journals.",
-      "translation": "Перестроено системных файлов: {0}, журналов: {1}."
+      "translation": "Перестроено файлов звездных систем: {0}, журналов: {1}."
     },
     {
       "source": "Received",
@@ -206354,7 +206318,7 @@
     },
     {
       "source": "Reference image by CMDR {0}",
-      "translation": "Эталонное изображение по CMDR {0}"
+      "translation": "Эталонное изображение от CMDR {0}"
     },
     {
       "source": "Reference map only. Visit the selected site before editing its commander survey.",
@@ -206642,7 +206606,7 @@
     },
     {
       "source": "Regional firsts in {0}",
-      "translation": "Впервые в регионе в {0}"
+      "translation": "Первые открытия в регионе {0}"
     },
     {
       "source": "Registered update instance PID {0} at '{1}'.",
@@ -208974,7 +208938,7 @@
     },
     {
       "source": "Saved {0}.",
-      "translation": "Сохранено {0}."
+      "translation": "Путешествие {0} сохранено."
     },
     {
       "source": "Saved. Discord carrier announcements are off.",
@@ -209066,7 +209030,7 @@
     },
     {
       "source": "Scan {0}",
-      "translation": "Сканировать {0}"
+      "translation": "Сканирование: {0}"
     },
     {
       "source": "ScanBaryCentre",
@@ -209822,7 +209786,7 @@
     },
     {
       "source": "Selected entries: {0}",
-      "translation": "Выбрано записей: {0}"
+      "translation": "Выбранные записи: {0}"
     },
     {
       "source": "Selected event",
@@ -209862,11 +209826,11 @@
     },
     {
       "source": "Selected {0} · {1}.",
-      "translation": "Выбрано {0} · {1}."
+      "translation": "Выбрана система {0} · {1}."
     },
     {
       "source": "Selected {0}.",
-      "translation": "Выбрано {0}."
+      "translation": "Выбрана система {0}."
     },
     {
       "source": "SelectedWeapon: {0} / {1}",
@@ -212234,7 +212198,7 @@
     },
     {
       "source": "Start at {0} on {1}.",
-      "translation": "Начните с {0} на {1}."
+      "translation": "Начало путешествия: {0}, {1}."
     },
     {
       "source": "Start chapter",
@@ -214098,7 +214062,7 @@
     },
     {
       "source": "The Inara API key was removed from {0}.",
-      "translation": "Ключ API Inara был удален из {0}."
+      "translation": "Ключ API Inara удален для {0}."
     },
     {
       "source": "The Inara API key was saved for {0}.",
@@ -218038,7 +218002,7 @@
     },
     {
       "source": "Updated {0} linked Fleet Carrier cargo entry(s) from {1}.",
-      "translation": "Обновлено записей о грузе привязанного авианосца: {0} из {1}."
+      "translation": "Обновлено записей о грузе привязанного авианосца: {0}, источник: {1}."
     },
     {
       "source": "Updated {0} · refreshes every 30 seconds",
@@ -218074,7 +218038,7 @@
     },
     {
       "source": "Updating {0} cargo entries for {1}...",
-      "translation": "Обновление записей груза {0} для {1}..."
+      "translation": "Обновление записей груза ({0}) для {1}..."
     },
     {
       "source": "Upload GGG candidates",
@@ -218866,7 +218830,7 @@
     },
     {
       "source": "Verified {0} staged files; preparing rollback...",
-      "translation": "Проверено {0} промежуточных файлов; готовлю откат..."
+      "translation": "Проверено промежуточных файлов: {0}; готовлю откат..."
     },
     {
       "source": "Verifying journal {0} of {1}: {2}",
@@ -219438,7 +219402,7 @@
     },
     {
       "source": "Wayland capture ({0}): portal selected {1} (PipeWire node {2}).",
-      "translation": "Захват Wayland ({0}): выбран портал {1} (узел PipeWire {2})."
+      "translation": "Захват Wayland ({0}): портал выбрал {1} (узел PipeWire {2})."
     },
     {
       "source": "Wayland capture ({0}): portal version {1}; available sources {2}; saved selection {3}.",
@@ -220485,10 +220449,6 @@
       "translation": "bio.{0}"
     },
     {
-      "source": "biological",
-      "translation": "биологический"
-    },
-    {
       "source": "black",
       "translation": "черный"
     },
@@ -221205,10 +221165,6 @@
       "translation": "enginecolour"
     },
     {
-      "source": "entries",
-      "translation": "записи"
-    },
-    {
       "source": "entry",
       "translation": "запись"
     },
@@ -221230,7 +221186,7 @@
     },
     {
       "source": "error {0}, request {1}.{2}, resource {3}, display {4}.",
-      "translation": "ошибка {0}, запрос {1}.{2}, ресурс {3}, отображение {4}."
+      "translation": "ошибка {0}, запрос {1}.{2}, ресурс {3}, дисплей {4}."
     },
     {
       "source": "es",
@@ -221553,10 +221509,6 @@
       "translation": "общий/маршрут"
     },
     {
-      "source": "geological",
-      "translation": "геологический"
-    },
-    {
       "source": "get org.gnome.desktop.input-sources sources",
       "translation": "get org.gnome.desktop.input-sources sources"
     },
@@ -221830,7 +221782,7 @@
     },
     {
       "source": "in {0} minutes",
-      "translation": "через {0} минут"
+      "translation": "через {0} мин"
     },
     {
       "source": "inara-accepted.txt",
@@ -222489,10 +222441,6 @@
       "translation": "сфера шкатулка табличка тотем урна цвета"
     },
     {
-      "source": "orbital planned",
-      "translation": "запланировано на орбите"
-    },
-    {
       "source": "orca",
       "translation": "orca"
     },
@@ -222603,10 +222551,6 @@
     {
       "source": "planetaryapproachsuite",
       "translation": "planetaryapproachsuite"
-    },
-    {
-      "source": "planned",
-      "translation": "запланировано"
     },
     {
       "source": "platinum",
@@ -224122,7 +224066,7 @@
     },
     {
       "source": "{0} Platinum Spots++ results · {1} · {2}.",
-      "translation": "{0} результаты Platinum Spots++ · {1} · {2}."
+      "translation": "Результатов Platinum Spots++: {0} · {1} · {2}."
     },
     {
       "source": "{0} Platinum hotspot{1}",
@@ -224130,7 +224074,7 @@
     },
     {
       "source": "{0} RESULTS",
-      "translation": "РЕЗУЛЬТАТЫ {0}"
+      "translation": "РЕЗУЛЬТАТОВ: {0}"
     },
     {
       "source": "{0} ROUTE JUMPS",
@@ -224190,7 +224134,7 @@
     },
     {
       "source": "{0} acquisition targets with matching rings and sell stations within 20 ly of a Fortified system or 30 ly of a Stronghold.{1}",
-      "translation": "{0} Целей захвата с подходящими кольцами и станциями продажи в пределах 20 ly от укрепленной системы или 30 ly от крепости.{1}"
+      "translation": "Целей захвата с подходящими кольцами и станциями продажи в пределах 20 ly от укрепленной системы или 30 ly от крепости: {0}.{1}"
     },
     {
       "source": "{0} active ({1} Frontier, {2} Inara) · {3} recently completed or ended",
@@ -224621,8 +224565,8 @@
       "translation": "Найдено колец: {0} · {1} · {2} · онлайн-страница {3}."
     },
     {
-      "source": "{0} material traders · {1}{2}",
-      "translation": "Торговцев материалами: {0} · {1}{2}"
+      "source": "{0} material traders · {1}. {2}",
+      "translation": "Торговцев материалами: {0} · {1}. {2}"
     },
     {
       "source": "{0} merits",
@@ -224738,7 +224682,7 @@
     },
     {
       "source": "{0} overlay exceptions",
-      "translation": "Исключения наложения {0}"
+      "translation": "Исключения наложений: {0}"
     },
     {
       "source": "{0} overlay session is active.",
@@ -224758,7 +224702,7 @@
     },
     {
       "source": "{0} prices for {1}.{2}",
-      "translation": "Цен: {0}, товаров: {1}.{2}"
+      "translation": "Цены {0}: {1}.{2}"
     },
     {
       "source": "{0} prospectors · {1} collectors",
@@ -224877,8 +224821,8 @@
       "translation": "Продажа {0} · покупка {1} · стоимость груза {2}"
     },
     {
-      "source": "{0} session {1}",
-      "translation": "Сеанс: {0} {1}"
+      "source": "{0} session entries",
+      "translation": "Записей сеанса: {0}"
     },
     {
       "source": "{0} sessions · {1} t refined · {2} active hours",
@@ -224942,7 +224886,7 @@
     },
     {
       "source": "{0} t refinery carryover",
-      "translation": "{0} т остаток в перерабатывающем модуле"
+      "translation": "Остаток в перерабатывающем модуле: {0} т"
     },
     {
       "source": "{0} t remaining · Carrier cargo not reported",
@@ -224998,7 +224942,7 @@
     },
     {
       "source": "{0} unrelated malformed profile file(s) were ignored.",
-      "translation": "Проигнорировано некорректных файлов, не относящихся к профилю: {0}."
+      "translation": "Проигнорировано посторонних некорректных файлов профилей: {0}."
     },
     {
       "source": "{0} unsaved overlay edit(s) remain pending for {1} and will be saved together. Close / discard unsaved reverts all pending edits.",
@@ -225023,10 +224967,6 @@
     {
       "source": "{0} {1} on {2}",
       "translation": "{0} {1} на {2}"
-    },
-    {
-      "source": "{0} {1} signals",
-      "translation": "Сигналы: {0} {1}"
     },
     {
       "source": "{0} {1} text set to {2}% from baseline. Use the top ✓ to save and close.",
@@ -225294,7 +225234,7 @@
     },
     {
       "source": "{0}° relative",
-      "translation": "{0}° относительно"
+      "translation": "Относительный пеленг: {0}°"
     },
     {
       "source": "{0}– {1} M",
@@ -225863,6 +225803,10 @@
       "translation": "已选择 1 艘航母"
     },
     {
+      "source": "1 geological signal",
+      "translation": "1 个地质信号"
+    },
+    {
       "source": "1 geological signal unidentified",
       "translation": "1个地质信号不明"
     },
@@ -225895,16 +225839,16 @@
       "translation": "1 张截图"
     },
     {
+      "source": "1 session entry",
+      "translation": "1 条会话记录"
+    },
+    {
       "source": "1 system",
       "translation": "1 个星系"
     },
     {
       "source": "1 to 1000",
       "translation": "1 到 1000"
-    },
-    {
-      "source": "1 {0} signal",
-      "translation": "1 个 {0} 信号"
     },
     {
       "source": "1 · CHOOSE YOUR HEADSET ROUTE",
@@ -227500,7 +227444,7 @@
     },
     {
       "source": "Added '{0}' to the local draft.",
-      "translation": "将“{0}”添加到本地草稿中。"
+      "translation": "已将“{0}”添加到本地草稿。"
     },
     {
       "source": "Added a data terminal to the local draft.",
@@ -227540,11 +227484,11 @@
     },
     {
       "source": "Added {0} to favorites.",
-      "translation": "将 {0} 添加到收藏夹。"
+      "translation": "已将 {0} 添加到收藏夹。"
     },
     {
       "source": "Added {0} {1} Signal {2} to favorites.",
-      "translation": "将 {0} {1} 信号 {2} 添加到收藏夹。"
+      "translation": "已将 {0} {1} 信号 {2} 添加到收藏夹。"
     },
     {
       "source": "Adder",
@@ -227784,7 +227728,7 @@
     },
     {
       "source": "All {0} bodies reported",
-      "translation": "报告了所有 {0} 天体"
+      "translation": "已报告全部 {0} 个天体"
     },
     {
       "source": "All {0} systems reached.",
@@ -228411,6 +228355,10 @@
       "translation": "Ardent 每日价格暂不可用。正在显示目录快照。"
     },
     {
+      "source": "Ardent does not separate Raw, Manufactured, and Encoded.",
+      "translation": "Ardent 不区分天然材料、人造材料和编码材料。"
+    },
+    {
       "source": "Ardent market prices for {0} materials (latest quote {1} UTC); some quotes could not be refreshed. Missing quotes use the older report or catalog.",
       "translation": "{0} 种材料的 Ardent 市场价格（最新报价 {1} UTC）；部分报价无法刷新。缺少的报价使用较旧的报告或目录。"
     },
@@ -228488,7 +228436,7 @@
     },
     {
       "source": "Arrived {0}",
-      "translation": "已到达 {0}"
+      "translation": "到达时间：{0}"
     },
     {
       "source": "Arriving at a Guardian system",
@@ -229816,7 +229764,7 @@
     },
     {
       "source": "Biology {0} analysed / base value {1} CR",
-      "translation": "生物 {0} 已分析 / 基础价值 {1} CR"
+      "translation": "生物：已分析 {0} 个 / 基础价值 {1} CR"
     },
     {
       "source": "Biology, Guardian, body and system rows",
@@ -230040,7 +229988,7 @@
     },
     {
       "source": "Body {0} of {1}",
-      "translation": "{1} 的天体 {0}"
+      "translation": "天体 {0} / {1}"
     },
     {
       "source": "Body: {0}",
@@ -231084,7 +231032,7 @@
     },
     {
       "source": "Cargo updated {0}",
-      "translation": "货物更新{0}"
+      "translation": "货物更新于 {0}"
     },
     {
       "source": "Cargo updated. Delivery history unavailable.",
@@ -231176,7 +231124,7 @@
     },
     {
       "source": "Carrier links added: {0}. Failed: {1}.",
-      "translation": "添加航母关联：{0}。失败：{1}。"
+      "translation": "已添加航母关联：{0}。失败：{1}。"
     },
     {
       "source": "Carrier links removed: {0}. Failed: {1}.",
@@ -233408,7 +233356,7 @@
     },
     {
       "source": "Confirmed update instance PID {0} using {1}.",
-      "translation": "已确认使用 {1} 更新实例 PID {0}。"
+      "translation": "已确认 PID {0} 为更新实例（确认方式：{1}）。"
     },
     {
       "source": "Confirmed; 5x reward applies",
@@ -233524,7 +233472,7 @@
     },
     {
       "source": "Connected through {0}",
-      "translation": "通过 {0} 连接"
+      "translation": "已通过 {0} 连接"
     },
     {
       "source": "Connected with zero panels: make a SrvSurvey overlay visible in Elite or open its supported game context.",
@@ -233620,7 +233568,7 @@
     },
     {
       "source": "Controller input is active ({0} controllers): {1}.",
-      "translation": "控制器输入有效（{0} 控制器）：{1}。"
+      "translation": "控制器输入有效（{0} 个控制器）：{1}。"
     },
     {
       "source": "Controller input is active: {0}.",
@@ -233708,7 +233656,7 @@
     },
     {
       "source": "Copied system name: {0}",
-      "translation": "复制的星系名称：{0}"
+      "translation": "已复制星系名称：{0}"
     },
     {
       "source": "Copied the Guardian survey ZIP as a file attachment.",
@@ -234996,7 +234944,7 @@
     },
     {
       "source": "Departed {0}",
-      "translation": "已离开 {0}"
+      "translation": "离开时间：{0}"
     },
     {
       "source": "Departure",
@@ -235496,7 +235444,7 @@
     },
     {
       "source": "Discovered by {0}{1}",
-      "translation": "由{0}{1}发现"
+      "translation": "发现者：{0}{1}"
     },
     {
       "source": "Discovered{0}{1}",
@@ -236968,7 +236916,7 @@
     },
     {
       "source": "Entry {0} of {1}",
-      "translation": "{1} 的条目 {0}"
+      "translation": "条目 {0} / {1}"
     },
     {
       "source": "EntryID",
@@ -239484,7 +239432,7 @@
     },
     {
       "source": "Global keyboard input: listening on Elite display {0}.",
-      "translation": "全局键盘输入：正在监听 Elite 显示 {0}。"
+      "translation": "全局键盘输入：正在监听 Elite 显示器 {0}。"
     },
     {
       "source": "Global overlay configuration",
@@ -239772,11 +239720,11 @@
     },
     {
       "source": "Group {0} added to the draft. Save the named configuration when ready.",
-      "translation": "已将第 {0} 组添加到草稿。准备好后请保存命名配置。"
+      "translation": "已将组 {0} 添加到草稿。准备好后请保存命名配置。"
     },
     {
       "source": "Group {0} removed from the draft; save to keep the change.",
-      "translation": "已从草稿中移除第 {0} 组；保存以保留更改。"
+      "translation": "已从草稿中移除组 {0}；保存以保留更改。"
     },
     {
       "source": "Group-label positions are shared map geometry. Set or remove a label here; the result is included when the map catalog is saved.",
@@ -241024,7 +240972,7 @@
     },
     {
       "source": "Ignored unrelated process PID {0} at '{1}'.",
-      "translation": "忽略“{1}”处的不相关进程 PID {0}。"
+      "translation": "已忽略“{1}”处的不相关进程 PID {0}。"
     },
     {
       "source": "Ignored {0} invalid cached item(s).",
@@ -242732,7 +242680,7 @@
     },
     {
       "source": "LegacyTheme.{0}",
-      "translation": "旧版主题。{0}"
+      "translation": "LegacyTheme.{0}"
     },
     {
       "source": "Legal",
@@ -243075,8 +243023,12 @@
       "translation": "已加载 {0} 的 Raven Colonial 货物基线。"
     },
     {
-      "source": "Loaded and selected the one {0} Raven site.",
-      "translation": "已加载并选择唯一的 {0} Raven 建设地点。"
+      "source": "Loaded and selected the one orbital planned Raven site.",
+      "translation": "已加载并选择唯一的 Raven 轨道规划建设地点。"
+    },
+    {
+      "source": "Loaded and selected the one planned Raven site.",
+      "translation": "已加载并选择唯一的 Raven 规划建设地点。"
     },
     {
       "source": "Loaded commander Guardian data with {0} file error(s): {1}",
@@ -243308,7 +243260,7 @@
     },
     {
       "source": "Local companion inventory updated {0}.",
-      "translation": "本地随行库存已更新 {0}。"
+      "translation": "本地随行库存更新于 {0}。"
     },
     {
       "source": "Local discoveries / import journals",
@@ -245308,7 +245260,7 @@
     },
     {
       "source": "Nearest published matches from {0}; up to 20 unique systems, no distance cutoff.",
-      "translation": "{0} 最近发布的匹配项；最多 20 个不同的星系，没有距离限制。"
+      "translation": "距 {0} 最近的已发布匹配项；最多 20 个不同的星系，没有距离限制。"
     },
     {
       "source": "Nearest relic tower A02 · 38.4 m · toggle shields 2x to conf.",
@@ -245772,7 +245724,7 @@
     },
     {
       "source": "No acquisition target had both a matching ring and a qualifying sell station.{0}",
-      "translation": "没有获得目标同时拥有匹配的行星环和合格的出售空间站。{0}"
+      "translation": "没有可争取的目标星系同时拥有匹配的行星环和合格的出售空间站。{0}"
     },
     {
       "source": "No active Guardian map is available.",
@@ -246488,7 +246440,7 @@
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
-      "translation": "没有记录 {1} 的 {0} 发现。"
+      "translation": "没有 {1} 在 {0} 的发现记录。"
     },
     {
       "source": "No {0} is available to copy.",
@@ -247480,7 +247432,7 @@
     },
     {
       "source": "Opened the selected system at {0}.",
-      "translation": "已打开位于 {0} 的所选星系。"
+      "translation": "已在 {0} 打开所选星系。"
     },
     {
       "source": "Opened the selected system screenshot folder.",
@@ -248540,7 +248492,7 @@
     },
     {
       "source": "Permanently delete the backup from {0}? This cannot be undone. Local data and Google linking stay intact.",
-      "translation": "永久删除 {0} 中的备份吗？此操作无法撤消。本地数据和 Google 关联保持不变。"
+      "translation": "永久删除 {0} 创建的备份吗？此操作无法撤消。本地数据和 Google 关联保持不变。"
     },
     {
       "source": "Permanently delete these {0} SrvSurvey cloud backups from all machines? This cannot be undone. Local data and Google linking stay intact. Automatic backups on any linked machine can create new cloud files on shutdown.",
@@ -248576,7 +248528,7 @@
     },
     {
       "source": "Personal progress restored from local journals · recorded {0}",
-      "translation": "已从本地日志恢复个人进度 · 已记录 {0}"
+      "translation": "已从本地日志恢复个人进度 · 记录于 {0}"
     },
     {
       "source": "Personal, squadron, and linked carriers",
@@ -249224,7 +249176,7 @@
     },
     {
       "source": "Predictions waiting for: {0}",
-      "translation": "预测等待中：{0}"
+      "translation": "预测正在等待：{0}"
     },
     {
       "source": "Prefer Display or Monitor. Capturing a Proton/Gamescope game window can be slower; try Window only if display capture cannot provide the correct game image.",
@@ -253992,7 +253944,7 @@
     },
     {
       "source": "Saved results near {0} within {1} ly · {2}. Refresh for current stock.",
-      "translation": "已保存 {0} 附近 {1} ly 内的结果 · {2}。刷新以获取当前库存。"
+      "translation": "{0} 附近 {1} ly 内的已保存结果 · {2}。刷新以获取当前库存。"
     },
     {
       "source": "Saved route as {0}.",
@@ -254152,7 +254104,7 @@
     },
     {
       "source": "Scan {0}",
-      "translation": "扫描{0}"
+      "translation": "扫描：{0}"
     },
     {
       "source": "ScanBaryCentre",
@@ -255156,7 +255108,7 @@
     },
     {
       "source": "Set obelisk group label {0}.",
-      "translation": "设置方尖碑组标签{0}。"
+      "translation": "已设置方尖碑组标签 {0}。"
     },
     {
       "source": "Set or clear surface tracker 7.",
@@ -255672,7 +255624,7 @@
     },
     {
       "source": "Show all mass code {0} boxels",
-      "translation": "显示所有质量代码 {0} boxel"
+      "translation": "显示质量代码 {0} 的所有 boxel"
     },
     {
       "source": "Show all signals",
@@ -256824,7 +256776,7 @@
     },
     {
       "source": "SrvSurvey found {0} matching process(es), including {1} that the operating system would not let it verify. Confirm the warning; the update will stop safely if any process remains unverified.",
-      "translation": "SrvSurvey 发现了 {0} 个匹配的进程，其中 {1} 个操作系统不允许其验证。请确认警告；如果仍有任何进程未经验证，更新将安全停止。"
+      "translation": "SrvSurvey 发现了 {0} 个匹配的进程，其中有 {1} 个因操作系统不允许而无法验证。请确认警告；如果仍有任何进程未经验证，更新将安全停止。"
     },
     {
       "source": "SrvSurvey ground combat zone overlay",
@@ -257132,11 +257084,11 @@
     },
     {
       "source": "SrvSurvey-layout-validation-{0}",
-      "translation": "SrvSurvey-布局验证-{0}"
+      "translation": "SrvSurvey-layout-validation-{0}"
     },
     {
       "source": "SrvSurvey-replay-{0}.srvreplay",
-      "translation": "SrvSurvey-重播-{0}.srvreplay"
+      "translation": "SrvSurvey-replay-{0}.srvreplay"
     },
     {
       "source": "SrvSurvey.Desktop",
@@ -258196,7 +258148,7 @@
     },
     {
       "source": "Survey will start at {0}.",
-      "translation": "勘测将于 {0} 开始。"
+      "translation": "勘测将从 {0} 开始。"
     },
     {
       "source": "Survey will start at {0}; deferred {1} earlier systems.",
@@ -258804,7 +258756,7 @@
     },
     {
       "source": "Targeting Guardian obelisk {0}.",
-      "translation": "瞄准守护者方尖碑 {0}。"
+      "translation": "正在瞄准守护者方尖碑 {0}。"
     },
     {
       "source": "Taxi",
@@ -263100,7 +263052,7 @@
     },
     {
       "source": "Updated Raven remaining cargo after contribution for {0}.",
-      "translation": "{0} 贡献后已更新 Raven 剩余货物。"
+      "translation": "向 {0} 贡献后，已更新 Raven 剩余货物。"
     },
     {
       "source": "Updated from Raven Colonial at {0}.",
@@ -265412,7 +265364,7 @@
     },
     {
       "source": "asset:{0}",
-      "translation": "资产：{0}"
+      "translation": "asset:{0}"
     },
     {
       "source": "asteroid",
@@ -265571,10 +265523,6 @@
       "translation": "bio.{0}"
     },
     {
-      "source": "biological",
-      "translation": "生物"
-    },
-    {
       "source": "black",
       "translation": "黑色"
     },
@@ -265628,7 +265576,7 @@
     },
     {
       "source": "bounds:{0},{1},{2},{3}",
-      "translation": "边界：{0}、{1}、{2}、{3}"
+      "translation": "bounds:{0},{1},{2},{3}"
     },
     {
       "source": "bounty",
@@ -266291,10 +266239,6 @@
       "translation": "引擎颜色"
     },
     {
-      "source": "entries",
-      "translation": "条目"
-    },
-    {
       "source": "entry",
       "translation": "条目"
     },
@@ -266316,7 +266260,7 @@
     },
     {
       "source": "error {0}, request {1}.{2}, resource {3}, display {4}.",
-      "translation": "错误{0}，请求{1}.{2}，资源{3}，显示{4}。"
+      "translation": "错误{0}，请求{1}.{2}，资源{3}，显示器 {4}。"
     },
     {
       "source": "es",
@@ -266460,7 +266404,7 @@
     },
     {
       "source": "file:{0}",
-      "translation": "文件：{0}"
+      "translation": "file:{0}"
     },
     {
       "source": "filename",
@@ -266637,10 +266581,6 @@
     {
       "source": "generic/route",
       "translation": "通用/路线"
-    },
-    {
-      "source": "geological",
-      "translation": "地质"
     },
     {
       "source": "get org.gnome.desktop.input-sources sources",
@@ -267575,10 +267515,6 @@
       "translation": "球体 匣子 石板 图腾 瓮 颜色"
     },
     {
-      "source": "orbital planned",
-      "translation": "轨道 规划"
-    },
-    {
       "source": "orca",
       "translation": "orca"
     },
@@ -267689,10 +267625,6 @@
     {
       "source": "planetaryapproachsuite",
       "translation": "行星进近套件"
-    },
-    {
-      "source": "planned",
-      "translation": "已规划"
     },
     {
       "source": "platinum",
@@ -269140,7 +269072,7 @@
     },
     {
       "source": "{0} GENERA",
-      "translation": "{0} 属"
+      "translation": "{0} 个属"
     },
     {
       "source": "{0} GEO",
@@ -269276,7 +269208,7 @@
     },
     {
       "source": "{0} acquisition targets with matching rings and sell stations within 20 ly of a Fortified system or 30 ly of a Stronghold.{1}",
-      "translation": "{0} 个获得目标，具有匹配的环和出售空间站，位于已强化星系 20 ly 内或据点 30 ly 内。{1}"
+      "translation": "{0} 个可争取的目标星系，具有匹配的行星环和出售空间站，位于已强化星系 20 ly 内或据点 30 ly 内。{1}"
     },
     {
       "source": "{0} active ({1} Frontier, {2} Inara) · {3} recently completed or ended",
@@ -269707,8 +269639,8 @@
       "translation": "{0} 个匹配的行星环 · {1} · {2} · 在线页面 {3}。"
     },
     {
-      "source": "{0} material traders · {1}{2}",
-      "translation": "{0} 个材料交易商 · {1}{2}"
+      "source": "{0} material traders · {1}. {2}",
+      "translation": "{0} 个材料交易商 · {1}。{2}"
     },
     {
       "source": "{0} merits",
@@ -269824,7 +269756,7 @@
     },
     {
       "source": "{0} overlay exceptions",
-      "translation": "{0} 个叠加层异常"
+      "translation": "{0}叠加层例外"
     },
     {
       "source": "{0} overlay session is active.",
@@ -269844,7 +269776,7 @@
     },
     {
       "source": "{0} prices for {1}.{2}",
-      "translation": "{0} 个 {1} 的价格。{2}"
+      "translation": "{0} 的{1}价格。{2}"
     },
     {
       "source": "{0} prospectors · {1} collectors",
@@ -269868,7 +269800,7 @@
     },
     {
       "source": "{0} recorded · suffix {1}",
-      "translation": "{0} 已记录 · 后缀 {1}"
+      "translation": "已记录 {0} 个 · 后缀 {1}"
     },
     {
       "source": "{0} rejected the overlay frame packet.",
@@ -269916,7 +269848,7 @@
     },
     {
       "source": "{0} scanned",
-      "translation": "{0} 已扫描"
+      "translation": "已扫描 {0} 个"
     },
     {
       "source": "{0} scanned, {1} DSS, {2} landed",
@@ -269960,11 +269892,11 @@
     },
     {
       "source": "{0} sell · {1} buy · {2} cargo value",
-      "translation": "{0} 卖出 · {1} 买入 · {2} 货物价值"
+      "translation": "出售订单 {0} · 购买订单 {1} · 货物价值 {2}"
     },
     {
-      "source": "{0} session {1}",
-      "translation": "{0} 会话 {1}"
+      "source": "{0} session entries",
+      "translation": "{0} 条会话记录"
     },
     {
       "source": "{0} sessions · {1} t refined · {2} active hours",
@@ -270109,10 +270041,6 @@
     {
       "source": "{0} {1} on {2}",
       "translation": "{2} 上的 {0} {1}"
-    },
-    {
-      "source": "{0} {1} signals",
-      "translation": "{0} 个 {1} 信号"
     },
     {
       "source": "{0} {1} text set to {2}% from baseline. Use the top ✓ to save and close.",
@@ -270296,7 +270224,7 @@
     },
     {
       "source": "{0}?uploadType=resumable&fields=id",
-      "translation": "{0}?uploadType=可恢复&字段=id"
+      "translation": "{0}?uploadType=resumable&fields=id"
     },
     {
       "source": "{0}Core: {1}",
@@ -270949,6 +270877,10 @@
       "translation": "* 1 CARRIER SELECTED >>>!"
     },
     {
+      "source": "1 geological signal",
+      "translation": "* 1 GEOLOGICAL SIGNAL >>>!"
+    },
+    {
       "source": "1 geological signal unidentified",
       "translation": "* 1 GEOLOGICAL SIGNAL UNIDENTIFIED >>>!"
     },
@@ -270981,16 +270913,16 @@
       "translation": "* 1 SCREENSHOT >>>!"
     },
     {
+      "source": "1 session entry",
+      "translation": "* 1 SESSION ENTRY >>>!"
+    },
+    {
       "source": "1 system",
       "translation": "* 1 SYSTEM >>>!"
     },
     {
       "source": "1 to 1000",
       "translation": "* 1 TO 1000 >>>!"
-    },
-    {
-      "source": "1 {0} signal",
-      "translation": "* 1 {0} SIGNAL >>>!"
     },
     {
       "source": "1 · CHOOSE YOUR HEADSET ROUTE",
@@ -273495,6 +273427,10 @@
     {
       "source": "Ardent daily prices are unavailable. Showing the catalog snapshot.",
       "translation": "* ARDENT DAILY PRICES ARE UNAVAILABLE. SHOWING THE CATALOG SNAPSHOT. >>>!"
+    },
+    {
+      "source": "Ardent does not separate Raw, Manufactured, and Encoded.",
+      "translation": "* ARDENT DOES NOT SEPARATE RAW, MANUFACTURED, AND ENCODED. >>>!"
     },
     {
       "source": "Ardent market prices for {0} materials (latest quote {1} UTC); some quotes could not be refreshed. Missing quotes use the older report or catalog.",
@@ -288161,8 +288097,12 @@
       "translation": "* LOADED RAVEN COLONIAL CARGO BASELINE FOR {0}. >>>!"
     },
     {
-      "source": "Loaded and selected the one {0} Raven site.",
-      "translation": "* LOADED AND SELECTED THE ONE {0} RAVEN SITE. >>>!"
+      "source": "Loaded and selected the one orbital planned Raven site.",
+      "translation": "* LOADED AND SELECTED THE ONE ORBITAL PLANNED RAVEN SITE. >>>!"
+    },
+    {
+      "source": "Loaded and selected the one planned Raven site.",
+      "translation": "* LOADED AND SELECTED THE ONE PLANNED RAVEN SITE. >>>!"
     },
     {
       "source": "Loaded commander Guardian data with {0} file error(s): {1}",
@@ -310657,10 +310597,6 @@
       "translation": "* BIO.{0} >>>!"
     },
     {
-      "source": "biological",
-      "translation": "* BIOLOGICAL >>>!"
-    },
-    {
       "source": "black",
       "translation": "* BLACK >>>!"
     },
@@ -311377,10 +311313,6 @@
       "translation": "* ENGINECOLOUR >>>!"
     },
     {
-      "source": "entries",
-      "translation": "* ENTRIES >>>!"
-    },
-    {
       "source": "entry",
       "translation": "* ENTRY >>>!"
     },
@@ -311723,10 +311655,6 @@
     {
       "source": "generic/route",
       "translation": "* GENERIC/ROUTE >>>!"
-    },
-    {
-      "source": "geological",
-      "translation": "* GEOLOGICAL >>>!"
     },
     {
       "source": "get org.gnome.desktop.input-sources sources",
@@ -312661,10 +312589,6 @@
       "translation": "* ORB CASKET TABLET TOTEM URN COLORS >>>!"
     },
     {
-      "source": "orbital planned",
-      "translation": "* ORBITAL PLANNED >>>!"
-    },
-    {
       "source": "orca",
       "translation": "* ORCA >>>!"
     },
@@ -312775,10 +312699,6 @@
     {
       "source": "planetaryapproachsuite",
       "translation": "* PLANETARYAPPROACHSUITE >>>!"
-    },
-    {
-      "source": "planned",
-      "translation": "* PLANNED >>>!"
     },
     {
       "source": "platinum",
@@ -314793,8 +314713,8 @@
       "translation": "* {0} MATCHING RINGS · {1} · {2} · ONLINE PAGE {3}. >>>!"
     },
     {
-      "source": "{0} material traders · {1}{2}",
-      "translation": "* {0} MATERIAL TRADERS · {1}{2} >>>!"
+      "source": "{0} material traders · {1}. {2}",
+      "translation": "* {0} MATERIAL TRADERS · {1}. {2} >>>!"
     },
     {
       "source": "{0} merits",
@@ -315049,8 +314969,8 @@
       "translation": "* {0} SELL · {1} BUY · {2} CARGO VALUE >>>!"
     },
     {
-      "source": "{0} session {1}",
-      "translation": "* {0} SESSION {1} >>>!"
+      "source": "{0} session entries",
+      "translation": "* {0} SESSION ENTRIES >>>!"
     },
     {
       "source": "{0} sessions · {1} t refined · {2} active hours",
@@ -315195,10 +315115,6 @@
     {
       "source": "{0} {1} on {2}",
       "translation": "* {0} {1} ON {2} >>>!"
-    },
-    {
-      "source": "{0} {1} signals",
-      "translation": "* {0} {1} SIGNALS >>>!"
     },
     {
       "source": "{0} {1} text set to {2}% from baseline. Use the top ✓ to save and close.",

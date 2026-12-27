@@ -296,8 +296,8 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
 
     public string SortStatusText =>
         siteBrowserSortDescending
-            ? $"Sorted by {GetSortLabel(siteBrowserSort)} descending"
-            : $"Sorted by {GetSortLabel(siteBrowserSort)} ascending";
+            ? $"Sorted by {LocalizationCatalog.TranslateLabel(GetSortLabel(siteBrowserSort))} descending"
+            : $"Sorted by {LocalizationCatalog.TranslateLabel(GetSortLabel(siteBrowserSort))} ascending";
 
     public string IdSortIndicator => GetSortIndicator(GuardianSiteBrowserSort.Id);
 
@@ -627,12 +627,12 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
     public string BlinkGestureText =>
         IsBlinkGesturePrimed
             ? "GESTURE READY · toggle once more to confirm"
-            : $"Toggle {GetBlinkTriggerName()} 2x to confirm.";
+            : $"Toggle {LocalizationCatalog.TranslateLabel(GetBlinkTriggerName())} 2x to confirm.";
 
     public string GuardianChoiceGestureText =>
         IsBlinkGesturePrimed
             ? "Cycle firegroup to choose; toggle once more to conf."
-            : $"Cycle firegroup to choose; toggle {GetBlinkTriggerName()} 2x to conf.";
+            : $"Cycle firegroup to choose; toggle {LocalizationCatalog.TranslateLabel(GetBlinkTriggerName())} 2x to conf.";
 
     public string LiveMapPromptTitle =>
         LiveMapMode switch
@@ -770,7 +770,8 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
             ? string.Empty
             : (site.Kind == GuardianSiteKind.Ruins) switch
             {
-                true => $"Ruins #{site.Index} - {GetActiveSiteType() ?? "unknown layout"}",
+                true =>
+                    $"Ruins #{site.Index} - {GetActiveSiteType() ?? LocalizationCatalog.TranslateLabel("unknown layout")}",
                 false => GetGuardianBlueprintText(GetActiveSiteType()),
             };
 
@@ -1115,11 +1116,12 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
                 survey?.Survey.ComponentMaterials.GetValueOrDefault(nearby.Point.Name)?.GetItem(0)
                 ?? GuardianComponentMaterial.Unknown;
             return $"Destructible panel {nearby.Point.Name}: "
-                + $"{GetComponentMaterialName(material)} · "
+                + $"{LocalizationCatalog.TranslateLabel(GetComponentMaterialName(material))} · "
                 + $"{nearby.Distance:N1} m";
         }
 
-        return $"Nearest: {nearby.Point.Name} · {nearby.Point.Type} · " + $"{nearby.Distance:N1} m";
+        return $"Nearest: {nearby.Point.Name} · {LocalizationCatalog.TranslateLabel(nearby.Point.Type.ToString())} · "
+            + $"{nearby.Distance:N1} m";
     }
 
     private static string GetComponentMaterialName(GuardianComponentMaterial material)
@@ -1446,8 +1448,8 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
 
     public string GuardianMaterialCapacityWarning =>
         guardianMaterialWarningPhase
-            ? $"Guardian mats full - toggle {GetBlinkTriggerName()} 2x to mark scanned"
-            : $"Guardian mats full - toggle {GetBlinkTriggerName()} again to mark scanned";
+            ? $"Guardian mats full - toggle {LocalizationCatalog.TranslateLabel(GetBlinkTriggerName())} 2x to mark scanned"
+            : $"Guardian mats full - toggle {LocalizationCatalog.TranslateLabel(GetBlinkTriggerName())} again to mark scanned";
 
     public void UpdateOverlayAnimation(DateTimeOffset observedAt)
     {
@@ -2772,7 +2774,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         if (!artifactInventory.HasItems(currentObelisk.ItemCodes))
         {
             StatusMessage =
-                $"Marked {currentObelisk.Name} {action}. Ram Tah "
+                $"Marked {currentObelisk.Name} {LocalizationCatalog.TranslateLabel(action)}. Ram Tah "
                 + "progress was not changed because the required artifacts are missing.";
             return;
         }
@@ -2780,13 +2782,15 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         if (ramTah is null || !ramTah.IsAnyMissionActive)
         {
             StatusMessage =
-                $"Marked {currentObelisk.Name} {action}. No active " + "Ram Tah mission required a checklist update.";
+                $"Marked {currentObelisk.Name} {LocalizationCatalog.TranslateLabel(action)}. No active "
+                + "Ram Tah mission required a checklist update.";
             return;
         }
 
         await ramTah.SetLogCompletedAsync(GetMission(), currentObelisk.LogCode, scanned);
         StatusMessage =
-            $"Marked {currentObelisk.Name} {action} and updated " + $"Ram Tah log {currentObelisk.LogCode}.";
+            $"Marked {currentObelisk.Name} {LocalizationCatalog.TranslateLabel(action)} and updated "
+            + $"Ram Tah log {currentObelisk.LogCode}.";
     }
 
     private async Task HandleLiveCommandAsync(string message, CancellationToken cancellationToken)
@@ -3524,7 +3528,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
                     ),
                 };
             },
-            $"Added a local raw {type} point to the Guardian survey.",
+            $"Added a local raw {LocalizationCatalog.TranslateLabel(type.ToString())} point to the Guardian survey.",
             cancellationToken
         );
     }
@@ -3660,19 +3664,19 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
     {
         if (string.IsNullOrWhiteSpace(text) || clipboardWriter is null)
         {
-            StatusMessage = $"The {label} is not available to copy.";
+            StatusMessage = $"The {LocalizationCatalog.TranslateLabel(label)} is not available to copy.";
             return;
         }
 
         try
         {
             await clipboardWriter(text);
-            StatusMessage = $"Copied {label}: {text}";
+            StatusMessage = $"Copied {LocalizationCatalog.TranslateLabel(label)}: {text}";
         }
         catch (Exception exception)
             when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            StatusMessage = $"The {label} could not be copied: {exception.Message}";
+            StatusMessage = $"The {LocalizationCatalog.TranslateLabel(label)} could not be copied: {exception.Message}";
         }
     }
 
@@ -3828,7 +3832,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
             _ => "Log",
         };
         string number = code[0] == '#' ? code : $"#{code[1..]}";
-        return $"{category} {number}".Trim();
+        return $"{LocalizationCatalog.TranslateLabel(category)} {number}".Trim();
     }
 
     private GuardianRamTahLogViewModel[] BuildCurrentRamTahLogs()
@@ -4397,8 +4401,8 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
             _ => null,
         };
         return blueprint is null
-            ? $"{siteType ?? UnknownLabel} layout - no blueprint category recorded"
-            : $"{siteType} layout - {blueprint}";
+            ? $"{siteType ?? LocalizationCatalog.TranslateLabel(UnknownLabel)} layout - no blueprint category recorded"
+            : $"{siteType} layout - {LocalizationCatalog.TranslateLabel(blueprint)}";
     }
 
     private void NotifyGuardianGuidanceChanged()
@@ -5573,7 +5577,7 @@ public sealed class GuardianSiteRowViewModel(
                 : Reference.BodyName;
             string site =
                 Reference.Kind == GuardianSiteKind.Ruins
-                    ? $"Ruins #{Reference.Index} - {Reference.SiteType}"
+                    ? LocalizationCatalog.TranslateLabel($"Ruins #{Reference.Index} - {Reference.SiteType}")
                     : Reference.SiteType;
             return $"{body}: {site}";
         }
@@ -5593,7 +5597,7 @@ public sealed class GuardianSiteRowViewModel(
             }
 
             string progress = Visit.SurveyProgress > 0 ? "Incomplete" : "Not started";
-            return $"\u25ba Survey: {progress}";
+            return $"\u25ba Survey: {LocalizationCatalog.TranslateLabel(progress)}";
         }
     }
 

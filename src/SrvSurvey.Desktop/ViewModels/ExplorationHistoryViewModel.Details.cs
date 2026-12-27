@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using SrvSurvey.Core.Exploration.History;
 using SrvSurvey.Core.Journal;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -36,14 +37,15 @@ public sealed partial class ExplorationHistoryViewModel
     }
     public string DetailLocation =>
         SelectedRow is { IsPaid: false } row
-            ? $"{row.Position}; system address {row.Data.SystemAddress?.ToString(CultureInfo.InvariantCulture) ?? "unavailable"}."
+            ? $"{row.Position}; system address {row.Data.SystemAddress?.ToString(CultureInfo.InvariantCulture) ?? LocalizationCatalog.TranslateLabel("unavailable")}."
             : string.Empty;
     public string DetailPeriod =>
         SelectedRow switch
         {
-            { IsPaid: true } row => $"Paid {FormatTime(row.Data.LastCollected)}",
+            { IsPaid: true } row =>
+                $"Paid {LocalizationCatalog.TranslateNamePlaceholder(FormatTime(row.Data.LastCollected))}",
             { } row =>
-                $"Collected {FormatTime(row.Data.FirstCollected)} to {FormatTime(row.Data.LastCollected)}. {row.Status} {row.SettlementDate}".Trim(),
+                $"Collected {LocalizationCatalog.TranslateNamePlaceholder(FormatTime(row.Data.FirstCollected))} to {LocalizationCatalog.TranslateNamePlaceholder(FormatTime(row.Data.LastCollected))}. {LocalizationCatalog.TranslateLabel(row.Status)} {row.SettlementDate}".Trim(),
             _ => string.Empty,
         };
     public bool HasSelection => SelectedRow is not null;
@@ -105,7 +107,7 @@ public sealed partial class ExplorationHistoryViewModel
                 ?? (
                     row.IsPaid
                         ? "Exploration sale receipt. Body totals cover identified sold systems; travel covers the available journals since the previous sale."
-                        : $"{row.Status}: {row.Estimate} estimated from {row.Contents}."
+                        : $"{LocalizationCatalog.TranslateLabel(row.Status)}: {row.Estimate} estimated from {row.Contents}."
                 );
             DetailStatus += DescribeRecordedSale(row, details.Events);
         }

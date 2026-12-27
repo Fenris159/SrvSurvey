@@ -4,6 +4,7 @@ using System.Windows.Input;
 using Avalonia.Media;
 using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -269,7 +270,7 @@ internal static class MiningSearchStatusText
 {
     public static string Saved(string status, DateTimeOffset? savedAt) =>
         savedAt is { } saved
-            ? status
+            ? LocalizationCatalog.TranslateLabel(status)
                 + " Saved "
                 + saved.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
                 + "; press Search to refresh."
@@ -802,15 +803,15 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             + " landable bodies for "
             + (
                 MiningMaterialSelection.IsAny(request.SelectedMaterials)
-                    ? "Any surface material"
+                    ? LocalizationCatalog.TranslateLabel("Any surface material")
                     : string.Join(", ", result.Materials)
             )
             + ". "
             + result.Matches.Count
-            + rankingDescription
-            + (result.UsedFallback ? "Ardent/Spansh fallback" : "Ardent")
+            + LocalizationCatalog.TranslateLabel(rankingDescription)
+            + LocalizationCatalog.TranslateLabel(result.UsedFallback ? "Ardent/Spansh fallback" : "Ardent")
             + "."
-            + (client.PriceMarksUnavailable ? " " + RequestFailed : "");
+            + (client.PriceMarksUnavailable ? " " + LocalizationCatalog.TranslateLabel(RequestFailed) : "");
     }
 
     public void Cancel() => session.Cancel();
@@ -887,7 +888,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             : body.Body;
         return name
             + ": "
-            + body.Subtype
+            + LocalizationCatalog.TranslateLabel(body.Subtype)
             + ", "
             + body.Gravity.ToString("0.00", CultureInfo.CurrentCulture)
             + " g, "

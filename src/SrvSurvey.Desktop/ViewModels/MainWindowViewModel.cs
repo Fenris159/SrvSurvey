@@ -29,6 +29,7 @@ using SrvSurvey.Core.Travel;
 using SrvSurvey.Core.Updates;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Input;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform;
 using SrvSurvey.Desktop.Platform.Frontier;
 using SrvSurvey.Desktop.Platform.Overlay;
@@ -1535,12 +1536,15 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
         if (launched)
         {
-            SettingsLinkStatusMessage = $"Opened {description} in the default browser.";
+            SettingsLinkStatusMessage =
+                $"Opened {LocalizationCatalog.TranslateLabel(description)} in the default browser.";
             return;
         }
 
-        string reason = string.IsNullOrWhiteSpace(error) ? "the desktop launcher declined the request." : error;
-        SettingsLinkStatusMessage = $"Could not open {description}: {reason}";
+        string reason = string.IsNullOrWhiteSpace(error)
+            ? LocalizationCatalog.TranslateLabel("the desktop launcher declined the request.")
+            : error;
+        SettingsLinkStatusMessage = $"Could not open {LocalizationCatalog.TranslateLabel(description)}: {reason}";
     }
 
     public string ImportProfileButtonText
@@ -2464,7 +2468,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         };
         string message =
             progress.TotalFiles > 0
-                ? $"{stageMessage} {progress.CompletedFiles:N0}/{progress.TotalFiles:N0} files"
+                ? $"{LocalizationCatalog.TranslateLabel(stageMessage)} {progress.CompletedFiles:N0}/{progress.TotalFiles:N0} files"
                     + $" · {progress.CompletedBytes / (1024d * 1024d):N1}/{progress.TotalBytes / (1024d * 1024d):N1} MiB"
                 : stageMessage;
         ProfileStatusMessage = message;
@@ -2511,7 +2515,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             + $"retained {retainedFiles:N0} local-only files, and recorded "
             + $"{result.Manifest.Conflicts.Count:N0} path collisions. "
             + "Overlay settings and layouts were skipped; current settings and layouts were kept. "
-            + settingsStatus
+            + LocalizationCatalog.TranslateLabel(settingsStatus)
             + $" Verified backups: {result.BackupDirectory}";
         await AppendProfileImportWarningsAsync(result, warnings);
     }
@@ -2554,9 +2558,9 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             + $"retained {retainedFiles:N0} current-only files, and recorded "
             + $"{result.Manifest.Conflicts.Count:N0} path collisions. "
             + "Overlay settings and layouts were skipped; current settings and layouts were kept. "
-            + GetSettingsMigrationStatus(settingsMigration)
+            + LocalizationCatalog.TranslateLabel(GetSettingsMigrationStatus(settingsMigration))
             + " "
-            + GetOrganicMigrationStatus(organicMigration)
+            + LocalizationCatalog.TranslateLabel(GetOrganicMigrationStatus(organicMigration))
             + $"Verified backups: {result.BackupDirectory}";
         await AppendProfileImportWarningsAsync(result, warnings);
     }
@@ -2968,7 +2972,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             $"Loaded {snapshot.ValidLineCount} events from "
             + $"{Path.GetFileName(snapshot.SourcePath)}; "
             + $"{snapshot.RecognizedEventCount} bootstrap events recognized"
-            + malformedSuffix
+            + LocalizationCatalog.TranslateLabel(malformedSuffix)
             + ".";
     }
 

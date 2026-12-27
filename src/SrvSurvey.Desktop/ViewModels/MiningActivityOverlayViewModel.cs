@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using SrvSurvey.Core.Mining;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -32,11 +33,17 @@ public sealed class MiningActivityOverlayViewModel : WorkspaceObservable, IDispo
     public string GroupLabel => $"Group {(char)('A' + (firegroupsWorkspace?.ActiveGroupNumber ?? 0))}";
     public string PrimaryLabel =>
         "Primary: "
-        + (firegroupsWorkspace is null ? "Mining laser" : FormatModules(firegroupsWorkspace.ActiveGroup?.Primary));
+        + (
+            firegroupsWorkspace is null
+                ? LocalizationCatalog.TranslateLabel("Mining laser")
+                : FormatModules(firegroupsWorkspace.ActiveGroup?.Primary)
+        );
     public string SecondaryLabel =>
         "Secondary: "
         + (
-            firegroupsWorkspace is null ? "Collector limpet" : FormatModules(firegroupsWorkspace.ActiveGroup?.Secondary)
+            firegroupsWorkspace is null
+                ? LocalizationCatalog.TranslateLabel("Collector limpet")
+                : FormatModules(firegroupsWorkspace.ActiveGroup?.Secondary)
         );
 
     private static string FormatModules(IReadOnlyList<SrvSurvey.Core.Firegroups.FiregroupModule>? modules)

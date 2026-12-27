@@ -6,6 +6,7 @@ using Microsoft.Data.Sqlite;
 using SrvSurvey.Core.Exploration.History;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -655,8 +656,8 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
         summary.Notice
         ?? (
             summary.SourceFiles == 1
-                ? $"History cataloged from 1 journal file for {CommanderLabel}."
-                : $"History cataloged from {summary.SourceFiles:N0} journal files for {CommanderLabel}."
+                ? $"History cataloged from 1 journal file for {LocalizationCatalog.TranslateNamePlaceholder(CommanderLabel)}."
+                : $"History cataloged from {summary.SourceFiles:N0} journal files for {LocalizationCatalog.TranslateNamePlaceholder(CommanderLabel)}."
         );
 
     private ExplorationHistoryQuery CreateQuery(ExplorationHistoryAnchor? selection) =>

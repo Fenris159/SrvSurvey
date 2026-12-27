@@ -258,7 +258,7 @@ internal sealed partial class JourneyWorkspaceSession : WorkspaceObservable
             ? Unavailable
             : $"CMDR {selectedDocument.CommanderName} \u2022 "
                 + $"set out {FormatTime(selectedDocument.StartTime)}"
-                + (
+                + LocalizationCatalog.TranslateLabel(
                     selectedDocument.EndTime switch
                     {
                         DateTimeOffset end => $" \u2022 concluded {FormatTime(end)}",

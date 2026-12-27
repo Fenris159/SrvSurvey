@@ -30,67 +30,14 @@ public static class LocalizationCatalog
         "WAITING FOR SYSTEM",
     };
 
-    /// <summary>
-    /// Words the app puts into its own sentences, such as the column in "Sorted by body descending". Only these
-    /// single words are translated there, because any other word may be a name.
-    /// </summary>
-    private static readonly HashSet<string> InsertedWords = new(StringComparer.Ordinal)
+    /// <summary>The English plural endings in texts such as "3 saved routes", which other languages do not use.</summary>
+    private static readonly HashSet<string> EnglishPluralEndings = new(StringComparer.Ordinal)
     {
-        "Active",
-        "Any Power",
-        "Any surface material",
-        "Collector limpet",
-        "Destroyed",
-        "Docked",
-        "In flight",
-        "Mining laser",
-        "Paused",
-        "Power Cell",
-        "Power Conduit",
-        "Technology Component",
-        "body",
-        "development",
-        "disabled",
-        "empty",
-        "enabled",
-        "exobiology",
-        "high",
-        "images",
-        "lights",
-        "low",
-        "medium",
-        "muted",
-        "neutron",
-        "none",
-        "notes",
-        "planned",
-        "route",
-        "scanned",
-        "shields",
-        "stable",
-        "system",
-        "tourist",
-        "unavailable",
-        "unconfirmed",
-        "unknown",
+        "s",
+        "es",
+        "y",
+        "ies",
     };
-
-    /// <summary>
-    /// Phrases that cannot be names: a lower-case phrase, a whole sentence, a count of things, or an addition behind a
-    /// separator.
-    /// </summary>
-    private static readonly Regex InsertedPhrase = new(
-        @"^(?:[a-z]+ .+|[A-Z].* .+\.|\d[\d.,\s]* [a-z]{2,}.*|[|;·•(].+)$",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Singleline,
-        TimeSpan.FromSeconds(1)
-    );
-
-    /// <summary>The English plural ending in texts such as "3 saved routes", which other languages do not use.</summary>
-    private static readonly Regex EnglishPluralEnding = new(
-        @"^(?:ies|es|s|y)(?![\p{L}\p{Nd}])",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant,
-        TimeSpan.FromSeconds(1)
-    );
 
     /// <summary>Chinese labels put the shortcut key after the text, as in "关闭(&amp;Q)".</summary>
     private static readonly Regex AcceleratorSuffix = new(
@@ -169,7 +116,8 @@ public static class LocalizationCatalog
         FormatTranslationPattern[] loadedPatterns = loadedApplication
             .Where(entry => FormatTranslationPattern.IsTemplate(entry.Key))
             .Select(entry => FormatTranslationPattern.Create(entry.Key, entry.Value))
-            .OrderByDescending(pattern => pattern.Anchor.Length)
+            .OrderByDescending(pattern => pattern.StartsWithWord)
+            .ThenByDescending(pattern => pattern.Anchor.Length)
             .ThenByDescending(pattern => pattern.Source.Length)
             .ToArray();
         return new LoadedLanguage(loadedLegacy, loadedApplication, loadedNormalized, loadedPatterns);
@@ -213,6 +161,21 @@ public static class LocalizationCatalog
         }
 
         return IsNamePlaceholder(source) ? FindExactTranslation(source) ?? source : source;
+    }
+
+    /// <summary>
+    /// Translates one of the app's own labels before it goes into a longer text, and keeps the spaces around it. A
+    /// sentence is translated without changing what was inserted, because that is usually a name or a note.
+    /// </summary>
+    internal static string TranslateLabel(string? label)
+    {
+        if (string.IsNullOrWhiteSpace(label) || !IsTranslationActive)
+        {
+            return label ?? string.Empty;
+        }
+
+        string text = label.Trim();
+        return label.Replace(text, Translate(text), StringComparison.Ordinal);
     }
 
     private static bool IsNamePlaceholder(string source) =>
@@ -419,10 +382,22 @@ public static class LocalizationCatalog
             RegexTimeout
         );
 
+        /// <summary>A placeholder that completes a whole word, unlike the one in a size such as "{0}x{1}".</summary>
+        private static readonly Regex PluralPlaceholder = new(
+            @"(?<=[a-z]{3})\{(\d+)\}",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant,
+            RegexTimeout
+        );
+
+        private static readonly Regex LeadingWord = new(
+            "^[^{]*[A-Za-z]{3}",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant,
+            RegexTimeout
+        );
+
         private readonly Regex matcher;
         private readonly string translation;
-        private readonly HashSet<string> quoted;
-        private readonly HashSet<string> wordEndings;
+        private readonly HashSet<string> pluralEndings;
 
         private FormatTranslationPattern(string source, string translation, Regex matcher, string anchor)
         {
@@ -430,13 +405,22 @@ public static class LocalizationCatalog
             this.translation = translation;
             this.matcher = matcher;
             Anchor = anchor;
-            quoted = FindPlaceholdersAfter(source, character => "'\"‘“«".Contains(character, StringComparison.Ordinal));
-            wordEndings = FindPlaceholdersAfter(source, char.IsAsciiLetterLower);
+            StartsWithWord = LeadingWord.IsMatch(source);
+            pluralEndings = PluralPlaceholder
+                .Matches(source)
+                .Select(match => match.Groups[1].Value)
+                .ToHashSet(StringComparer.Ordinal);
         }
 
         public string Source { get; }
 
         public string Anchor { get; }
+
+        /// <summary>
+        /// Gets whether the text begins with words of the app. Such a text is tried first, because a note or a name
+        /// at its end can contain the words of a text that begins with a blank.
+        /// </summary>
+        public bool StartsWithWord { get; }
 
         public static bool IsTemplate(string source)
         {
@@ -489,54 +473,16 @@ public static class LocalizationCatalog
 
             result = Placeholder.Replace(
                 translation,
-                placeholder => FormatArgument(source, match, placeholder.Groups[1].Value)
+                placeholder => FormatArgument(match, placeholder.Groups[1].Value)
             );
             return true;
         }
 
-        private string FormatArgument(string source, Match match, string number)
+        /// <summary>Returns what the app inserted as it is, except for an English plural ending.</summary>
+        private string FormatArgument(Match match, string number)
         {
             string value = match.Groups[$"arg{number}"].Value;
-            if (wordEndings.Contains(number))
-            {
-                value = EnglishPluralEnding.Replace(value, string.Empty);
-            }
-
-            // Only a shorter text is looked up again, so the lookup always ends.
-            return quoted.Contains(number) || value.Length >= source.Length ? value : TranslateInsertedText(value);
-        }
-
-        /// <summary>Translates what the app inserted into a sentence and returns names and user text unchanged.</summary>
-        private static string TranslateInsertedText(string value)
-        {
-            string text = value.Trim();
-            if (text.Length == 0)
-            {
-                return value;
-            }
-
-            string translated = text;
-            if (InsertedWords.Contains(text) || IsNamePlaceholder(text))
-            {
-                translated = FindExactTranslation(text) ?? text;
-            }
-            else if (InsertedPhrase.IsMatch(text))
-            {
-                translated = Translate(text);
-            }
-
-            return string.Equals(translated, text, StringComparison.Ordinal)
-                ? value
-                : value.Replace(text, translated, StringComparison.Ordinal);
-        }
-
-        private static HashSet<string> FindPlaceholdersAfter(string source, Func<char, bool> isPrecedingCharacter)
-        {
-            return Placeholder
-                .Matches(source)
-                .Where(match => match.Index > 0 && isPrecedingCharacter(source[match.Index - 1]))
-                .Select(match => match.Groups[1].Value)
-                .ToHashSet(StringComparer.Ordinal);
+            return pluralEndings.Contains(number) && EnglishPluralEndings.Contains(value) ? string.Empty : value;
         }
     }
 }

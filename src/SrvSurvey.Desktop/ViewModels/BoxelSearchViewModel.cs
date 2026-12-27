@@ -5,6 +5,7 @@ using System.Windows.Input;
 using Avalonia.Threading;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -1985,12 +1986,12 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
         if (ShowOnlyDeferred)
         {
             return $"Showing deferred systems {firstPosition:N0}\u2013{lastPosition:N0} "
-                + $"of {visibleTotal:N0} ({suffixRange}).";
+                + $"of {visibleTotal:N0} ({LocalizationCatalog.TranslateLabel(suffixRange)}).";
         }
 
         if (searchState.PredictionComplete.HasValue)
         {
-            return $"Showing targets {firstPosition:N0}–{lastPosition:N0} of {visibleTotal:N0} ({suffixRange}).";
+            return $"Showing targets {firstPosition:N0}–{lastPosition:N0} of {visibleTotal:N0} ({LocalizationCatalog.TranslateLabel(suffixRange)}).";
         }
 
         if (currentDeferredSystemCount == 0)
@@ -2003,8 +2004,8 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
 
         string direction = SortDescending ? " Descending order is active." : string.Empty;
         return $"Showing systems {firstPosition:N0}\u2013{lastPosition:N0} "
-            + $"of {totalRowCount:N0} ({suffixRange}). Deferred systems are grouped last."
-            + direction;
+            + $"of {totalRowCount:N0} ({LocalizationCatalog.TranslateLabel(suffixRange)}). Deferred systems are grouped last."
+            + LocalizationCatalog.TranslateLabel(direction);
     }
 
     private int GetNextSystemPageIndex()

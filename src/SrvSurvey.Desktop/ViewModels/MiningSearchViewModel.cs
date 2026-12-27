@@ -5,6 +5,7 @@ using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -2217,9 +2218,9 @@ public sealed class MiningSearchViewModel(
                     }
                 }
 
-                string source = PowerplayPlan.UsesLiveConflict(Objective, PowerState)
-                    ? "Spansh conflict progress"
-                    : "Spansh";
+                string source = LocalizationCatalog.TranslateLabel(
+                    PowerplayPlan.UsesLiveConflict(Objective, PowerState) ? "Spansh conflict progress" : "Spansh"
+                );
 
                 MiningSystemResult[] result = online
                     .DistinctBy(s => s.System, StringComparer.OrdinalIgnoreCase)
@@ -2232,7 +2233,12 @@ public sealed class MiningSearchViewModel(
                 token.ThrowIfCancellationRequested();
                 await PublishMeritRowsAsync(token);
                 token.ThrowIfCancellationRequested();
-                Status = MeritRows.Count + " locations, best sell price first. " + source + ". " + Status;
+                Status =
+                    MeritRows.Count
+                    + " locations, best sell price first. "
+                    + source
+                    + ". "
+                    + LocalizationCatalog.TranslateLabel(Status);
             },
             cacheSearch: true
         );
@@ -2359,7 +2365,7 @@ public sealed class MiningSearchViewModel(
             Status =
                 priceSource
                 + " prices for "
-                + (commodity.Length == 0 ? "the selected minerals" : commodity)
+                + LocalizationCatalog.TranslateLabel(commodity.Length == 0 ? "the selected minerals" : commodity)
                 + "."
                 + PriceMarkNote;
         }
@@ -2792,7 +2798,8 @@ public sealed class MiningSearchViewModel(
             : [Mineral];
     }
 
-    private string PriceMarkNote => client.PriceMarksUnavailable ? " " + RequestFailed : "";
+    private string PriceMarkNote =>
+        client.PriceMarksUnavailable ? " " + LocalizationCatalog.TranslateLabel(RequestFailed) : "";
 
     private bool nearestFirst = true;
     public string DistanceSortLabel => nearestFirst ? "Nearest first" : "Farthest first";
@@ -2890,10 +2897,11 @@ public sealed class MiningSearchViewModel(
                 result.Count
                 + " material traders · "
                 + source
+                + ". "
                 + (
                     source == "Ardent"
-                        ? ". Ardent does not separate Raw, Manufactured, and Encoded."
-                        : ". " + TraderType + "."
+                        ? LocalizationCatalog.TranslateLabel("Ardent does not separate Raw, Manufactured, and Encoded.")
+                        : LocalizationCatalog.TranslateLabel(TraderType) + "."
                 );
         });
 
@@ -2988,7 +2996,7 @@ public sealed class MiningSearchViewModel(
     }
 
     public string PowerplaySummary =>
-        $"{Objective} · {(IsAny(PledgedPower) ? "Any Power" : PledgedPower)} · {Mineral} · {RingType} · {Reserve} reserve · within {Radius:0} ly";
+        $"{LocalizationCatalog.TranslateLabel(Objective)} · {(IsAny(PledgedPower) ? LocalizationCatalog.TranslateLabel("Any Power") : PledgedPower)} · {LocalizationCatalog.TranslateLabel(Mineral)} · {LocalizationCatalog.TranslateLabel(RingType)} · {LocalizationCatalog.TranslateLabel(Reserve)} reserve · within {Radius:0} ly";
 
     public void ResetPowerplay() => Session.Reset(ResetPowerplayFilters);
 
@@ -3428,10 +3436,10 @@ public sealed record PlatinumSpotRowViewModel(
             " · ",
             new[]
             {
-                $"{hotspotCount} Platinum hotspot{(hotspotCount == 1 ? "" : "s")}",
+                LocalizationCatalog.TranslateLabel($"{hotspotCount} Platinum hotspot{(hotspotCount == 1 ? "" : "s")}"),
                 hasRes ? ring.ResourceExtractionSites : "",
                 hasOverlap ? ring.Overlaps : "",
-                ring.Reserve,
+                LocalizationCatalog.TranslateLabel(ring.Reserve),
             }.Where(value => value.Length > 0)
         );
         return new(ring, hotspotCount, hasRes, hasOverlap, features);

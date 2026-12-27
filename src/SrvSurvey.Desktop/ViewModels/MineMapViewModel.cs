@@ -8,6 +8,7 @@ using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Controls;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -362,10 +363,10 @@ public sealed class MineMapViewModel : WorkspaceObservable, IDisposable
         Changed(nameof(SurfaceHuntRows));
         string checkedAt =
             client.CommodityReportFetchedAt?.UtcDateTime.ToString("dd MMM yyyy HH:mm", CultureInfo.CurrentCulture)
-            ?? "unknown";
+            ?? LocalizationCatalog.TranslateLabel("unknown");
         string sourceAt =
             client.CommodityLiveQuoteUpdatedAt?.UtcDateTime.ToString("dd MMM yyyy HH:mm", CultureInfo.CurrentCulture)
-            ?? "unknown";
+            ?? LocalizationCatalog.TranslateLabel("unknown");
         string coverage = $"{client.LiveSurfaceQuoteCount}/{MiningSearchClient.SurfaceQuoteCount}";
         if (stored)
         {
@@ -557,8 +558,13 @@ public sealed class MineMapViewModel : WorkspaceObservable, IDisposable
         catch (Exception exception)
         {
             StatusText =
-                (remove ? "The selected marker could not be removed: " : "The selected marker could not be saved: ")
-                + exception.Message;
+                (
+                    LocalizationCatalog.TranslateLabel(
+                        remove
+                            ? "The selected marker could not be removed: "
+                            : "The selected marker could not be saved: "
+                    )
+                ) + exception.Message;
         }
         finally
         {

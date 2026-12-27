@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Input;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -152,7 +153,7 @@ public sealed class OverlayPanelVisibilityEntryViewModel : INotifyPropertyChange
     public string Description =>
         PlotterName == "PlotBuildCommodities"
             ? "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings."
-            : $"When off, the {DisplayName} panel is rendered inactive and is not visible until toggled on.";
+            : $"When off, the {LocalizationCatalog.TranslateLabel(DisplayName)} panel is rendered inactive and is not visible until toggled on.";
 
     public IReadOnlyList<OverlaySettingsCategory> SettingsCategories => Definition.SettingsCategories;
 

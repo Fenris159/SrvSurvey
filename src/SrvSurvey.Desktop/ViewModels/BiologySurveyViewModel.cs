@@ -3,6 +3,7 @@ using SrvSurvey.Core.Exobiology;
 using SrvSurvey.Core.Exploration;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Presentation;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -1134,7 +1135,7 @@ public sealed partial record BiologySurveyViewModel
         }
 
         string label = hasUnknown ? "Known reward:" : "Total reward:";
-        return $"{label}\n{FormatCompactCredits(reward)}";
+        return $"{LocalizationCatalog.TranslateLabel(label)}\n{FormatCompactCredits(reward)}";
     }
 
     private static string FormatCompactEstimatedReward(long minimum, long maximum, bool hasUnknown)

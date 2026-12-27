@@ -1,4 +1,5 @@
 using SrvSurvey.Core.Colonization;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -29,7 +30,9 @@ public static class ColonizationDeliveryMessages
         return $"Raven project sync skipped {warning.EventName} in {warning.SystemLabel}: "
             + (
                 warning.Detail
-                ?? "The matched Raven site has no persisted ID; its market information could not be repaired."
+                ?? LocalizationCatalog.TranslateLabel(
+                    "The matched Raven site has no persisted ID; its market information could not be repaired."
+                )
             );
     }
 

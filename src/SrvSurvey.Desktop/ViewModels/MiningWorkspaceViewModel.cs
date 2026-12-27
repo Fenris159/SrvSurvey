@@ -6,6 +6,7 @@ using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Presentation;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -390,7 +391,7 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
     public string SessionSummary =>
         Current is not { } session
             ? "No active session"
-            : $"{SessionStateLabel(session)} · {session.ActiveDuration:hh\\:mm\\:ss} · {session.RefinedTons:N0} t · {session.TonsPerHour:0.0} t/h · Prospected asteroids: {session.Asteroids} · Core finds: {session.CoreHits}";
+            : $"{LocalizationCatalog.TranslateLabel(SessionStateLabel(session))} · {session.ActiveDuration:hh\\:mm\\:ss} · {session.RefinedTons:N0} t · {session.TonsPerHour:0.0} t/h · Prospected asteroids: {session.Asteroids} · Core finds: {session.CoreHits}";
 
     public string YieldConfirmation =>
         Current switch
@@ -409,7 +410,10 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
 
     private static string SessionStateLabel(MiningSession session) => session.PausedAt is null ? "Active" : "Paused";
 
-    private string CapacityLabel => capacity > 0 ? capacity.ToString("N0", CultureInfo.CurrentCulture) : "unknown";
+    private string CapacityLabel =>
+        capacity > 0
+            ? capacity.ToString("N0", CultureInfo.CurrentCulture)
+            : LocalizationCatalog.TranslateLabel("unknown");
     public string CargoSummary =>
         cargo is null
             ? "Cargo unavailable"
@@ -535,18 +539,20 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
     {
         string targets =
             preset.Thresholds.Count == 0
-                ? "all minerals"
+                ? LocalizationCatalog.TranslateLabel("all minerals")
                 : string.Join(
                     ", ",
                     preset.Thresholds.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} ≥ {pair.Value:0.#}%")
                 );
-        string asteroidTypes = (preset.Cores, preset.NonCores) switch
-        {
-            (true, true) => "core + laser",
-            (true, false) => "core only",
-            (false, true) => "laser only",
-            _ => "muted",
-        };
+        string asteroidTypes = LocalizationCatalog.TranslateLabel(
+            (preset.Cores, preset.NonCores) switch
+            {
+                (true, true) => "core + laser",
+                (true, false) => "core only",
+                (false, true) => "laser only",
+                _ => "muted",
+            }
+        );
         return $"{targets} · {asteroidTypes}";
     }
 
@@ -911,7 +917,8 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
     public void PreviewChime()
     {
         chime.Play(Settings.Chime, Settings.ChimeVolume);
-        Status = $"Played the {Settings.Chime} chime at {Settings.ChimeVolume}% volume.";
+        Status =
+            $"Played the {LocalizationCatalog.TranslateLabel(Settings.Chime)} chime at {Settings.ChimeVolume}% volume.";
     }
 
     public void Tick()
@@ -1443,8 +1450,8 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
         string failure = Status;
         bool rolledBack = RestorePreviousFiregroups(targetCommander, originalFiregroups, firegroupsRestored);
         Status =
-            failure
-            + (
+            LocalizationCatalog.TranslateLabel(failure)
+            + LocalizationCatalog.TranslateLabel(
                 rolledBack
                     ? " Previous Firegroups were restored."
                     : " Firegroups rollback also failed; use the before-restore file to recover them."
@@ -1462,8 +1469,8 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
         bool miningRolledBack = Restore(originalMining);
         bool firegroupsRolledBack = RestorePreviousFiregroups(targetCommander, originalFiregroups, firegroupsRestored);
         Status =
-            failure
-            + (
+            LocalizationCatalog.TranslateLabel(failure)
+            + LocalizationCatalog.TranslateLabel(
                 miningRolledBack && firegroupsRolledBack
                     ? " Previous Mining and Firegroups data were restored."
                     : " Automatic rollback was incomplete; use the before-restore files to recover the previous data."

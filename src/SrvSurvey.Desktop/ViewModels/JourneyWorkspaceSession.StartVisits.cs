@@ -1,5 +1,6 @@
 using System.Globalization;
 using SrvSurvey.Core.Journeys;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -218,7 +219,7 @@ internal sealed partial class JourneyWorkspaceSession
         {
             StartStatus =
                 "The current location could not be found. Load the current journal or choose a previous visit."
-                + FormatJournalWarnings(errors);
+                + LocalizationCatalog.TranslateLabel(FormatJournalWarnings(errors));
             return null;
         }
         return new(draft.FrontierId, draft.CommanderName, draft.IsOdyssey, draft.Name, draft.Description, entry);

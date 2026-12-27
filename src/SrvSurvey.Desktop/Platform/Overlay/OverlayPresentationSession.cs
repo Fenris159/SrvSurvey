@@ -1,6 +1,7 @@
 using System.Runtime.ExceptionServices;
 using Avalonia.Controls;
 using Avalonia.Input;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
@@ -90,7 +91,7 @@ public sealed class OverlayPresentationSession : IDisposable
             return CreateWithSharedPlatform(
                 new OverlayPresentationDecision(
                     OverlayPresentationMode.MultipleWindows,
-                    decision.Reason
+                    LocalizationCatalog.TranslateLabel(decision.Reason)
                         + " The native combined-host operations were unavailable, so separate windows remain active."
                 ),
                 CreateHostDependencies(

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Windows.Input;
 using SrvSurvey.Core.Updates;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -136,7 +137,8 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
             try
             {
                 settingsStore?.SaveUseDevelopmentReleases(value);
-                StatusMessage = $"Switched to the {SelectedChannelName} release channel; checking now.";
+                StatusMessage =
+                    $"Switched to the {LocalizationCatalog.TranslateLabel(SelectedChannelName)} release channel; checking now.";
             }
             catch (Exception exception)
                 when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -258,7 +260,7 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
 
     public string UpdateNotificationText =>
         releaseVersion is { } available
-            ? $"SrvSurvey-XP {available} is available on the {SelectedChannelName} channel."
+            ? $"SrvSurvey-XP {available} is available on the {LocalizationCatalog.TranslateLabel(SelectedChannelName)} channel."
             : string.Empty;
 
     public string UpdateNotificationActionText => ShowAppImageManualInstall ? "Review manual update" : "Review update";
@@ -302,7 +304,7 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
                 $"Update {outcome.Version} was aborted before completion; the active installation was preserved."
                     + (string.IsNullOrWhiteSpace(outcome.Error) ? string.Empty : " " + outcome.Error),
             _ => $"Update {outcome.Version} installed successfully."
-                + (
+                + LocalizationCatalog.TranslateLabel(
                     string.IsNullOrWhiteSpace(outcome.BackupDirectory)
                         ? string.Empty
                         : " Rollback backup: " + outcome.BackupDirectory
@@ -580,7 +582,7 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
         {
             StatusMessage = CanInstallCurrentInstallation
                 ? "Confirm the guarded update installation first. No files were changed."
-                : GetInstallationUnavailableMessage() + " No files were changed.";
+                : LocalizationCatalog.TranslateLabel(GetInstallationUnavailableMessage()) + " No files were changed.";
             return;
         }
 
@@ -742,7 +744,7 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
                 InstallConfirmed = false;
                 StatusMessage =
                     "The update stopped, but its prepared files could not be cleaned up safely. Restart SrvSurvey or inspect Update Diagnostics before retrying. "
-                    + GetInstallationError(result);
+                    + LocalizationCatalog.TranslateLabel(GetInstallationError(result));
                 InstallProgressText = "Update candidate cleanup requires attention.";
                 break;
             case ReleaseInstallationWorkflowStatus.Rejected:
@@ -780,7 +782,7 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
 
         StatusMessage =
             result.RejectionReason == ReleaseInstallationRejectionReason.Unsupported
-                ? GetInstallationUnavailableMessage() + " No files were changed."
+                ? LocalizationCatalog.TranslateLabel(GetInstallationUnavailableMessage()) + " No files were changed."
                 : "Another update operation is already active.";
         InstallProgressText = "Update was not started.";
     }
@@ -801,7 +803,7 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
 
         StatusMessage =
             "The guarded update was not started: "
-            + GetInstallationError(result)
+            + LocalizationCatalog.TranslateLabel(GetInstallationError(result))
             + " The active installation and player profile were not changed.";
         InstallProgressText = "Update preparation stopped safely.";
     }
@@ -851,10 +853,10 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
         {
             return CanInstallCurrentInstallation
                 ? $"SrvSurvey-XP {LatestVersion} is available. Confirm the guarded install when ready."
-                : $"SrvSurvey-XP {LatestVersion} is available. {GetInstallationUnavailableMessage()}";
+                : $"SrvSurvey-XP {LatestVersion} is available. {LocalizationCatalog.TranslateLabel(GetInstallationUnavailableMessage())}";
         }
 
-        return $"SrvSurvey-XP {CurrentVersion} is current on the {SelectedChannelName} channel.";
+        return $"SrvSurvey-XP {CurrentVersion} is current on the {LocalizationCatalog.TranslateLabel(SelectedChannelName)} channel.";
     }
 
     private static bool IsExpectedFailure(Exception exception)

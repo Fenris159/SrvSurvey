@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows.Input;
 using SrvSurvey.Core.Quests;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -301,7 +302,7 @@ public sealed class QuestWorkspaceViewModel : WorkspaceObservable, IDisposable
             StatusMessage =
                 warnings.Count > 0
                     ? string.Join(Environment.NewLine, warnings)
-                    : $"Quest communications refreshed. {ActiveQuestSummary}.";
+                    : $"Quest communications refreshed. {LocalizationCatalog.TranslateLabel(ActiveQuestSummary)}.";
         }
         catch (Exception exception) when (IsRecoverable(exception))
         {

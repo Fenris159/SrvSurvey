@@ -1,5 +1,6 @@
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Ships;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -26,7 +27,9 @@ public sealed class CurrentShipExportViewModel : WorkspaceObservable
             {
                 return "Waiting for a complete ship loadout.";
             }
-            string name = string.IsNullOrWhiteSpace(loadout.Name) ? "Unnamed ship" : loadout.Name;
+            string name = string.IsNullOrWhiteSpace(loadout.Name)
+                ? LocalizationCatalog.TranslateLabel("Unnamed ship")
+                : loadout.Name;
             string type = ShipModuleCatalog.Default.FindShip(loadout.ShipType)?.Name ?? loadout.ShipType;
             return $"{name} · {type}";
         }

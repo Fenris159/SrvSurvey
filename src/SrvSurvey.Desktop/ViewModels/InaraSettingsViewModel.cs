@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using SrvSurvey.Core.Inara;
 using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -144,8 +145,8 @@ public sealed class InaraSettingsViewModel : WorkspaceObservable
         else
         {
             CredentialStatus = storedApiKey is null
-                ? $"No Inara API key is saved for {CommanderDisplayName}."
-                : $"An Inara API key is saved for {CommanderDisplayName}.";
+                ? $"No Inara API key is saved for {LocalizationCatalog.TranslateNamePlaceholder(CommanderDisplayName)}."
+                : $"An Inara API key is saved for {LocalizationCatalog.TranslateNamePlaceholder(CommanderDisplayName)}.";
         }
         saveApiKeyCommand.Refresh();
         confirmClearApiKeyCommand.Refresh();
@@ -220,8 +221,8 @@ public sealed class InaraSettingsViewModel : WorkspaceObservable
             confirmClearApiKeyCommand.Refresh();
             requestClearApiKeyCommand.Refresh();
             CredentialStatus = normalized is null
-                ? $"The Inara API key was removed from {CommanderDisplayName}."
-                : $"The Inara API key was saved for {CommanderDisplayName}.";
+                ? $"The Inara API key was removed from {LocalizationCatalog.TranslateNamePlaceholder(CommanderDisplayName)}."
+                : $"The Inara API key was saved for {LocalizationCatalog.TranslateNamePlaceholder(CommanderDisplayName)}.";
             ApiKeyChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception exception)

@@ -200,8 +200,7 @@ public sealed class DiagnosticsLogViewModel : WorkspaceObservable, IDisposable
             return "Application logging is unavailable.";
         }
 
-        string unit = count == 1 ? "entry" : "entries";
-        return $"{count:N0} session {unit}";
+        return count == 1 ? "1 session entry" : $"{count:N0} session entries";
     }
 
     private string GetPersistenceStatus()

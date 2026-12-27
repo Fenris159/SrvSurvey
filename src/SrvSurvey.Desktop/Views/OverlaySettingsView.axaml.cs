@@ -95,7 +95,7 @@ public sealed partial class OverlaySettingsView : UserControl
         OverlaySettingsCategoryDefinition definition = OverlaySettingsCategoryCatalog.All.Single(candidate =>
             candidate.Category == category
         );
-        OverlaySettingsTitle.Text = $"{definition.DisplayName} overlay settings";
+        OverlaySettingsTitle.Text = $"{LocalizationCatalog.TranslateLabel(definition.DisplayName)} overlay settings";
         OverlaySettingsDescription.Text = definition.Description;
 
         if (isExploration)

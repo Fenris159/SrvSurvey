@@ -1,6 +1,7 @@
 using System.Globalization;
 using SrvSurvey.Core.Colonization;
 using SrvSurvey.Core.Journal;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -345,7 +346,7 @@ public sealed partial class ColonizationSystemEditorViewModel
 
             ApplyUpdatedBodies(updated);
             StatusMessage =
-                $"Updated {updated.Count:N0} Raven bodies for {loaded.Name} from {source}. Site edits were preserved.";
+                $"Updated {updated.Count:N0} Raven bodies for {loaded.Name} from {LocalizationCatalog.TranslateLabel(source)}. Site edits were preserved.";
         }
         catch (OperationCanceledException)
         {

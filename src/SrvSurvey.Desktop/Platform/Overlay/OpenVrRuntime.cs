@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using OVRSharp.Math;
 using SrvSurvey.Desktop.Input;
+using SrvSurvey.Desktop.Localization;
 using Valve.VR;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
@@ -277,7 +278,9 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
             return VrRuntimeResult.Failure(
                 "OpenVR could not change overlay interaction: "
                     + error
-                    + (rollbackFailed ? " The rollback failed, so the OpenVR runtime was shut down." : string.Empty)
+                    + LocalizationCatalog.TranslateLabel(
+                        rollbackFailed ? " The rollback failed, so the OpenVR runtime was shut down." : string.Empty
+                    )
             );
         }
 

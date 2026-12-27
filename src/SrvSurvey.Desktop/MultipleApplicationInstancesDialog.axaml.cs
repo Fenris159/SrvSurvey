@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform;
 
 namespace SrvSurvey.Desktop;
@@ -77,7 +78,7 @@ public sealed partial class MultipleApplicationInstancesDialog : Window
             VerificationWarningText.Text =
                 $"The operating system prevented verification of "
                 + $"{unverifiedInstanceCount:N0} matching process(es). "
-                + (
+                + LocalizationCatalog.TranslateLabel(
                     isStartupReplacement
                         ? "SrvSurvey will not force-close an unverified process. Choose No and close it manually if replacement cannot continue."
                         : "SrvSurvey will not force-close an unverified process, and the update will stop safely if it remains open."

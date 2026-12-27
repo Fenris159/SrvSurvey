@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -74,7 +75,7 @@ public sealed class OverlayExceptionCategoryViewModel : WorkspaceObservable
     private string status = "";
     public OverlaySettingsCategory Category { get; }
     public string Title =>
-        $"{(Category == OverlaySettingsCategory.Global ? "Status & utilities" : OverlaySettingsCategoryCatalog.All.Single(c => c.Category == Category).DisplayName)} overlay exceptions";
+        $"{LocalizationCatalog.TranslateLabel(Category == OverlaySettingsCategory.Global ? "Status & utilities" : OverlaySettingsCategoryCatalog.All.Single(c => c.Category == Category).DisplayName)} overlay exceptions";
     public IReadOnlyList<OverlayExceptionGroupViewModel> Groups { get; }
     public IEnumerable<OverlayExceptionEntryViewModel> Entries => Groups.SelectMany(g => g.Entries);
     public string Status

@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Text.Json;
 using System.Windows.Input;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -960,7 +961,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
         string backupSuffix = lastResult?.BackupPath is null
             ? string.Empty
             : $" Verified backup: {lastResult.BackupPath}";
-        StatusMessage = $"Saved {savedName} ({SelectedMode}).{backupSuffix}";
+        StatusMessage = $"Saved {savedName} ({SelectedMode}).{LocalizationCatalog.TranslateLabel(backupSuffix)}";
     }
 
     private void HandleSaveCalibrationFailure(
@@ -1026,7 +1027,9 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
             CalibrationChanged?.Invoke(this, EventArgs.Empty);
             StatusMessage =
                 $"Saved {SelectedOverlayName} ({SelectedMode})."
-                + (result.BackupPath is null ? string.Empty : $" Verified backup: {result.BackupPath}");
+                + LocalizationCatalog.TranslateLabel(
+                    result.BackupPath is null ? string.Empty : $" Verified backup: {result.BackupPath}"
+                );
         }
         catch (Exception exception)
             when (exception

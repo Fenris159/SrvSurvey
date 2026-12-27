@@ -824,12 +824,19 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
 
     private static string FormatSiteRemovalDescription(ColonizationSystemSiteRowViewModel row)
     {
-        string name = string.IsNullOrWhiteSpace(row.Name) ? "(unnamed site)" : row.Name.Trim();
+        string name = string.IsNullOrWhiteSpace(row.Name)
+            ? LocalizationCatalog.TranslateLabel("(unnamed site)")
+            : row.Name.Trim();
         string buildType =
             row.SelectedBuildType?.SelectionLabel
-            ?? (string.IsNullOrWhiteSpace(row.BuildType) ? "Unknown" : row.BuildType.Trim());
-        string body =
-            row.BodyNumber >= 0 ? $"Body {row.BodyNumber.ToString(CultureInfo.InvariantCulture)}" : "Body Unknown";
+            ?? (
+                string.IsNullOrWhiteSpace(row.BuildType)
+                    ? LocalizationCatalog.TranslateLabel("Unknown")
+                    : row.BuildType.Trim()
+            );
+        string body = LocalizationCatalog.TranslateLabel(
+            row.BodyNumber >= 0 ? $"Body {row.BodyNumber.ToString(CultureInfo.InvariantCulture)}" : "Body Unknown"
+        );
         return $"{name} — {buildType} ({body}, {row.Status})";
     }
 
@@ -1343,7 +1350,8 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         IsBodyImportConfirmationPending = false;
         HasLocalChanges = true;
         ClearReview();
-        StatusMessage = message + " Review and confirmation are required to publish.";
+        StatusMessage =
+            LocalizationCatalog.TranslateLabel(message) + " Review and confirmation are required to publish.";
     }
 
     private void Subscribe(ColonizationSystemSiteRowViewModel row)

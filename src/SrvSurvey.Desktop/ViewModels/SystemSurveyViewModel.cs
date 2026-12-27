@@ -9,6 +9,7 @@ using SrvSurvey.Core.Exploration;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -1061,7 +1062,7 @@ public sealed class SystemSurveyViewModel : INotifyPropertyChanged
             string prefix = snapshot.AllBodiesFound
                 ? $"Scanned all {scannedCount:N0} bodies"
                 : $"Scanned {scannedCount:N0} bodies";
-            return $"{prefix} · {FormatCredits(snapshot.CurrentScanValue)}";
+            return $"{LocalizationCatalog.TranslateLabel(prefix)} · {FormatCredits(snapshot.CurrentScanValue)}";
         }
     }
 
@@ -2339,9 +2340,9 @@ public sealed class SystemSurveyViewModel : INotifyPropertyChanged
             IsBodyDssHighlight(body, planetish),
             FormatBodyPressure(body),
             planetish,
-            FormatSignalCount(body.BiologicalSignalCount, "biological"),
+            FormatBiologicalSignals(body.BiologicalSignalCount),
             FormatBodyBiologyReward(body),
-            FormatSignalCount(body.GeologicalSignalCount, "geological"),
+            FormatGeologicalSignals(body.GeologicalSignalCount),
             FormatBodyVolcanism(body, planetish),
             FormatAtmosphere(body),
             CreateAtmosphereCompositionRows(body),
@@ -2352,7 +2353,9 @@ public sealed class SystemSurveyViewModel : INotifyPropertyChanged
     }
 
     private static string FormatBodyClassLabel(SystemScanBodySnapshot body) =>
-        body.Kind == SystemBodyKind.Star ? $"{body.StarClass ?? "Unknown"} star" : body.PlanetClass ?? "Unknown body";
+        body.Kind == SystemBodyKind.Star
+            ? $"{body.StarClass ?? LocalizationCatalog.TranslateLabel("Unknown")} star"
+            : body.PlanetClass ?? "Unknown body";
 
     private static string FormatBodyScanValue(SystemScanBodySnapshot body) =>
         body.IsDssComplete ? "✓ " + FormatCredits(body.CurrentScanValue) : FormatCredits(body.ScanValue);
@@ -2637,15 +2640,21 @@ public sealed class SystemSurveyViewModel : INotifyPropertyChanged
         return char.ToUpperInvariant(result[0]) + result[1..];
     }
 
-    private static string FormatSignalCount(int count, string kind)
-    {
-        return count switch
+    private static string FormatBiologicalSignals(int count) =>
+        count switch
         {
             <= 0 => string.Empty,
-            1 => $"1 {kind} signal",
-            _ => $"{count:N0} {kind} signals",
+            1 => "1 biological signal",
+            _ => $"{count:N0} biological signals",
         };
-    }
+
+    private static string FormatGeologicalSignals(int count) =>
+        count switch
+        {
+            <= 0 => string.Empty,
+            1 => "1 geological signal",
+            _ => $"{count:N0} geological signals",
+        };
 
     private static string GetRingName(string bodyName, string ringName)
     {
@@ -2717,7 +2726,7 @@ public sealed class SystemSurveyViewModel : INotifyPropertyChanged
             && body.Kind != SystemBodyKind.Star;
         string className =
             body.Kind == SystemBodyKind.Star
-                ? $"{body.StarClass ?? "Unknown"} star"
+                ? $"{body.StarClass ?? LocalizationCatalog.TranslateLabel("Unknown")} star"
                 : (body.PlanetClass ?? "Unknown body").Replace("Sudarsky class", "Class", StringComparison.Ordinal);
         var markers = new List<string>();
         if (body.IsTerraformable || body.IsEarthLike)

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Threading;
 using SrvSurvey.Desktop.Input;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
@@ -699,7 +700,7 @@ public sealed class VrOverlayCoordinator : IDisposable
             viewModel.SetConnectionStatus(
                 VrOverlayConnectionState.Ready,
                 $"Connected through {viewModel.SelectedPlatformProfile.DisplayName}",
-                $"{runtime.DisplayName} is active with {active.Count:N0} live overlays.{interactionStatus}"
+                $"{runtime.DisplayName} is active with {active.Count:N0} live overlays.{LocalizationCatalog.TranslateLabel(interactionStatus)}"
             );
             if (viewModel.IsAdjusting && capacity == 1 && !string.IsNullOrWhiteSpace(viewModel.SelectedOverlayName))
             {

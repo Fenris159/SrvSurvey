@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows.Input;
 using Avalonia.Media;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Theming;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -289,7 +290,9 @@ public sealed class OverlayThemeSettingsViewModel : WorkspaceObservable
 
             StatusMessage =
                 "Applied overlay colours to theme.json and all open overlays."
-                + (result.BackupPath is null ? string.Empty : $" Previous theme backup: {result.BackupPath}");
+                + LocalizationCatalog.TranslateLabel(
+                    result.BackupPath is null ? string.Empty : $" Previous theme backup: {result.BackupPath}"
+                );
             OnEditorsChanged();
         }
         catch (Exception exception)

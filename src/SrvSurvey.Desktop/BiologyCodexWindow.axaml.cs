@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using SrvSurvey.Core.Exobiology;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform;
 using SrvSurvey.Desktop.Runtime;
 using SrvSurvey.Desktop.ViewModels;
@@ -169,7 +170,8 @@ public sealed partial class BiologyCodexWindow : Window
             return "Local flora reference image";
         }
 
-        return organism.ImageCreditText + (result.IsFromCache ? " · cached" : " · downloaded");
+        return organism.ImageCreditText
+            + LocalizationCatalog.TranslateLabel(result.IsFromCache ? " · cached" : " · downloaded");
     }
 
     private void ReplaceImage(Bitmap? image)

@@ -476,8 +476,8 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
 
     private string CreateRepeatStatusMessage() =>
         RepeatAndReverse
-            ? $"Route reversed. Next system: {NextHopName}."
-            : $"Route restarted. Next system: {NextHopName}.";
+            ? $"Route reversed. Next system: {LocalizationCatalog.TranslateNamePlaceholder(NextHopName)}."
+            : $"Route restarted. Next system: {LocalizationCatalog.TranslateNamePlaceholder(NextHopName)}.";
 
     /// <summary>Applies a reversible carrier fuel forecast while retaining the imported source rows.</summary>
     public bool RestockOnlyWhenLow
@@ -1319,7 +1319,7 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
         {
             return CreateRepeatStatusMessage();
         }
-        string name = currentSystemName ?? "the route";
+        string name = currentSystemName ?? LocalizationCatalog.TranslateLabel("the route");
         if (reachedIndex is { } index && index >= 0 && index < route.Hops.Count)
         {
             name = route.GetNavigationHop(index).Name;
@@ -1583,7 +1583,8 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
 
         if (IsFleetCarrierWorkspace && reference.Kind != SpanshRouteKind.FleetCarrier)
         {
-            StatusMessage = $"{CarrierRouteLabel} accepts Spansh Fleet Carrier Router result URLs only.";
+            StatusMessage =
+                $"{LocalizationCatalog.TranslateLabel(CarrierRouteLabel)} accepts Spansh Fleet Carrier Router result URLs only.";
             return;
         }
 
@@ -1597,7 +1598,8 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
         try
         {
             IsBusy = true;
-            StatusMessage = $"Importing Spansh {GetRouteKindLabel(reference.Kind)} route\u2026";
+            StatusMessage =
+                $"Importing Spansh {LocalizationCatalog.TranslateLabel(GetRouteKindLabel(reference.Kind))} route\u2026";
             IReadOnlyList<FollowRouteHop> importedHops = await spanshClient.GetRouteAsync(reference);
             if (revision != profileRevision)
             {

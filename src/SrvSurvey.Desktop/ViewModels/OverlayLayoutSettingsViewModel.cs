@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -179,7 +180,9 @@ public sealed class OverlayLayoutSettingsViewModel : WorkspaceObservable
             StatusMessage =
                 $"Saved {result.UpdatedPlacementCount:N0} overlay setting(s). "
                 + "Visible overlays update immediately."
-                + (result.BackupPath is null ? string.Empty : $" Previous layout backup: {result.BackupPath}");
+                + LocalizationCatalog.TranslateLabel(
+                    result.BackupPath is null ? string.Empty : $" Previous layout backup: {result.BackupPath}"
+                );
         }
         catch (Exception exception) when (LegacyOverlayLayoutStore.IsPersistenceFailure(exception))
         {

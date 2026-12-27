@@ -134,13 +134,14 @@ public sealed partial class ColonizationProjectPreviewViewModel : INotifyPropert
     /// <summary>States aggregate membership independently of overlay selection, with readable singular counts.</summary>
     private string CombinedSubtitle(ColonizationProjectPreview snapshot)
     {
-        string projectsText =
-            snapshot.Projects.Count == 1 ? "1 build project" : $"{snapshot.Projects.Count:N0} build projects";
+        string projectsText = LocalizationCatalog.TranslateLabel(
+            snapshot.Projects.Count == 1 ? "1 build project" : $"{snapshot.Projects.Count:N0} build projects"
+        );
         int systems = snapshot
             .Projects.Select(project => project.SystemName.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Count();
-        string systemsText = systems == 1 ? "1 system" : $"{systems:N0} systems";
+        string systemsText = LocalizationCatalog.TranslateLabel(systems == 1 ? "1 system" : $"{systems:N0} systems");
         if (selectedSystem.SystemName is not null)
         {
             systemsText = selectedSystem.Label;
@@ -161,7 +162,7 @@ public sealed partial class ColonizationProjectPreviewViewModel : INotifyPropert
     public string RemainingTrips => TripsText(Snapshot?.Remaining);
     public string DeficitTrips => TripsText(Snapshot?.CarrierDeficit);
     public string CurrentShipTrips =>
-        $"Current ship ({shipCapacity:N0} tonnes): {Quantity(ColonizationProjectPreview.Trips(Snapshot?.Remaining, shipCapacity))} trips";
+        $"Current ship ({shipCapacity:N0} tonnes): {LocalizationCatalog.TranslateNamePlaceholder(Quantity(ColonizationProjectPreview.Trips(Snapshot?.Remaining, shipCapacity)))} trips";
     public bool HasCurrentShip => shipCapacity > 0;
     public double Progress => Snapshot?.Progress ?? 0;
     public string ProgressText =>
@@ -414,7 +415,7 @@ public sealed partial class ColonizationProjectPreviewViewModel : INotifyPropert
         CarrierDetails = snapshot
             .Carriers.Select(carrier => new PreviewField(
                 carrier.Label,
-                $"{Quantity(carrier.TotalCargo)} tonnes · total carrier cargo"
+                $"{LocalizationCatalog.TranslateNamePlaceholder(Quantity(carrier.TotalCargo))} tonnes · total carrier cargo"
             ))
             .ToArray();
         Rows = snapshot
@@ -468,7 +469,7 @@ public sealed partial class ColonizationProjectPreviewViewModel : INotifyPropert
 
     /// <summary>Matches Raven's default large and medium ship trip estimates while stating their capacities.</summary>
     private static string TripsText(long? quantity) =>
-        $"Large ({ColonizationProjectPreview.LargeShipCapacity:N0}t): {Quantity(ColonizationProjectPreview.Trips(quantity, ColonizationProjectPreview.LargeShipCapacity))} trips · Medium ({ColonizationProjectPreview.MediumShipCapacity:N0}t): {Quantity(ColonizationProjectPreview.Trips(quantity, ColonizationProjectPreview.MediumShipCapacity))} trips";
+        $"Large ({ColonizationProjectPreview.LargeShipCapacity:N0}t): {LocalizationCatalog.TranslateNamePlaceholder(Quantity(ColonizationProjectPreview.Trips(quantity, ColonizationProjectPreview.LargeShipCapacity)))} trips · Medium ({ColonizationProjectPreview.MediumShipCapacity:N0}t): {LocalizationCatalog.TranslateNamePlaceholder(Quantity(ColonizationProjectPreview.Trips(quantity, ColonizationProjectPreview.MediumShipCapacity)))} trips";
 }
 
 /// <summary>A label and public value rendered in read-only project cards.</summary>

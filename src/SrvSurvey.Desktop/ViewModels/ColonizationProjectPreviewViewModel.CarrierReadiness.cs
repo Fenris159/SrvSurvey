@@ -1,5 +1,6 @@
 using System.Globalization;
 using SrvSurvey.Core.Colonization;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -34,5 +35,5 @@ public sealed record PreviewCarrierReadiness(long MarketId, string Label, long? 
 {
     public string QuantityText =>
         Ready is { } quantity ? $"{quantity.ToString("N0", CultureInfo.CurrentCulture)} t" : "Unknown";
-    public string LegendText => $"{Label} · {QuantityText}";
+    public string LegendText => $"{Label} · {LocalizationCatalog.TranslateNamePlaceholder(QuantityText)}";
 }

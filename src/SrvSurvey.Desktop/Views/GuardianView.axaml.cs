@@ -401,7 +401,7 @@ public sealed partial class GuardianView : UserControl
             if (DataContext is MainWindowViewModel viewModel)
             {
                 viewModel.RamTah.ReportGuideLaunchFailure(
-                    $"The {label} guide could not be opened: {exception.Message}"
+                    $"The {LocalizationCatalog.TranslateLabel(label)} guide could not be opened: {exception.Message}"
                 );
             }
         }
@@ -423,15 +423,16 @@ public sealed partial class GuardianView : UserControl
             bool launched = await launcher.LaunchUriAsync(address);
             main.Guardian.ReportSelectedSiteLaunch(
                 launched
-                    ? $"Opened the selected system at {label}."
-                    : $"The selected system could not be opened at {label}."
+                    ? $"Opened the selected system at {LocalizationCatalog.TranslateLabel(label)}."
+                    : $"The selected system could not be opened at {LocalizationCatalog.TranslateLabel(label)}."
             );
         }
         catch (Exception exception)
             when (exception is InvalidOperationException or UriFormatException or NotSupportedException)
         {
             main.Guardian.ReportSelectedSiteLaunch(
-                $"The selected system could not be opened at {label}: " + exception.Message
+                $"The selected system could not be opened at {LocalizationCatalog.TranslateLabel(label)}: "
+                    + exception.Message
             );
         }
     }

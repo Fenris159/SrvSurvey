@@ -556,7 +556,7 @@ public sealed class MeritSystemRowViewModel : WorkspaceObservable
                 new MeritStationBlockViewModel(
                     new MeritStationBlockSnapshot(
                         StationIcon(primary.Type),
-                        primary.Name + " (" + PadLetter(primary.Pad) + ")",
+                        primary.Name + " (" + LocalizationCatalog.TranslateLabel(PadLetter(primary.Pad)) + ")",
                         primary.Commodity,
                         "Price: "
                             + primary.Price.ToString("N0", CultureInfo.CurrentCulture)

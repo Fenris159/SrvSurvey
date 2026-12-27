@@ -451,7 +451,8 @@ public sealed class RouteManagerViewModel : WorkspaceObservable
 
     public void ReportFilePickerError(string operation, Exception exception)
     {
-        StatusMessage = $"The route {operation} picker was unavailable: " + exception.Message;
+        StatusMessage =
+            $"The route {LocalizationCatalog.TranslateLabel(operation)} picker was unavailable: " + exception.Message;
     }
 
     private async Task OpenWorkspaceAsync()

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using System.Windows.Input;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -589,12 +590,13 @@ public sealed class NearestSystemsViewModel : WorkspaceObservable, IDisposable
         try
         {
             await clipboardWriter(text);
-            StatusMessage = $"Copied the {label}.";
+            StatusMessage = $"Copied the {LocalizationCatalog.TranslateLabel(label)}.";
         }
         catch (Exception exception)
             when (exception is InvalidOperationException or NotSupportedException or UnauthorizedAccessException)
         {
-            StatusMessage = $"The {label} could not be copied: " + exception.Message;
+            StatusMessage =
+                $"The {LocalizationCatalog.TranslateLabel(label)} could not be copied: " + exception.Message;
         }
     }
 
@@ -609,12 +611,14 @@ public sealed class NearestSystemsViewModel : WorkspaceObservable, IDisposable
         try
         {
             bool launched = await uriLauncher(uri);
-            StatusMessage = launched ? $"Opened {label}." : $"The operating system could not open {label}.";
+            StatusMessage = launched
+                ? $"Opened {LocalizationCatalog.TranslateLabel(label)}."
+                : $"The operating system could not open {LocalizationCatalog.TranslateLabel(label)}.";
         }
         catch (Exception exception)
             when (exception is InvalidOperationException or NotSupportedException or UriFormatException)
         {
-            StatusMessage = $"{label} could not be opened: " + exception.Message;
+            StatusMessage = $"{LocalizationCatalog.TranslateLabel(label)} could not be opened: " + exception.Message;
         }
     }
 

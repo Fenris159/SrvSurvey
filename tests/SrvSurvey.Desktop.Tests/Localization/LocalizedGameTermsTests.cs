@@ -1,6 +1,9 @@
 using System.Reflection;
 using System.Text.Json;
+using SrvSurvey.Core.Mining;
+using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Localization;
+using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Tests.Localization;
 
@@ -8,6 +11,22 @@ namespace SrvSurvey.Desktop.Tests.Localization;
 public sealed class LocalizedGameTermsTests : IDisposable
 {
     private static readonly string[] TranslatedLanguages = ["de", "es", "fr", "pt-BR", "ru", "zh-Hans"];
+
+    private static readonly Dictionary<string, string> SortLabels = new()
+    {
+        ["Id"] = "site ID",
+        ["System"] = "system",
+        ["Body"] = "body",
+        ["Distance"] = "system distance",
+        ["Arrival"] = "arrival distance",
+        ["Visited"] = "last visit",
+        ["Type"] = "site type",
+        ["Index"] = "site index",
+        ["Images"] = "images",
+        ["Survey"] = "survey completion",
+        ["RamTah"] = "Ram Tah logs",
+        ["Notes"] = "notes",
+    };
 
     /// <summary>Words that show the wrong sense was chosen, such as firewood for data logs.</summary>
     [Theory]
@@ -85,7 +104,6 @@ public sealed class LocalizedGameTermsTests : IDisposable
     [InlineData("1 saved route", "Gespeicherte Routen: 1")]
     [InlineData("3 saved routes", "Gespeicherte Routen: 3")]
     [InlineData("Loaded 2 saved boxel searches.", "Geladene gespeicherte Boxel-Suchen: 2.")]
-    [InlineData("3 Platinum hotspots · Pristine", "Platin-Hotspots: 3 · Pristine")]
     [InlineData(
         "Journal data enriched 4 Raven site entries locally.",
         "Lokal mit Journaldaten ergänzte Raven-Standorteinträge: 4."
@@ -97,34 +115,137 @@ public sealed class LocalizedGameTermsTests : IDisposable
         Assert.Equal(expected, LocalizationCatalog.Translate(source));
     }
 
+    /// <summary>A species name can end in letters that look like an English plural ending.</summary>
     [Theory]
-    [InlineData("Sorted by {0} descending", "site ID")]
-    [InlineData("Sorted by {0} ascending", "body")]
-    [InlineData("Toggle {0} 2x to confirm.", "the landing gear")]
-    public void WordsTheAppInsertsIntoASentenceAreTranslated(string template, string inserted)
+    [InlineData("Clypeus Lacrimam - Maroon")]
+    [InlineData("Fonticulua Campestris - Lime")]
+    public void SpeciesNamesKeepTheirLastLetters(string name)
     {
         foreach (string language in TranslatedLanguages)
         {
             LocalizationCatalog.Initialize(language);
-            string? sentence = LocalizationCatalog.FindExactTranslation(template);
-            string? word = LocalizationCatalog.FindExactTranslation(inserted);
 
-            Assert.NotEqual(inserted, word);
-            Assert.Equal(
-                sentence?.Replace("{0}", word, StringComparison.Ordinal),
-                LocalizationCatalog.Translate(template.Replace("{0}", inserted, StringComparison.Ordinal))
-            );
+            Assert.Equal(name, LocalizationCatalog.Translate(name));
         }
     }
 
     [Fact]
-    public void AdditionsWithTheirOwnNumbersAreTranslated()
+    public void EverySortColumnIsTranslatedInTheSortText()
+    {
+        string root = Directory.CreateTempSubdirectory("SrvSurvey-SortText-").FullName;
+        try
+        {
+            var viewModel = new GuardianViewModel(root);
+            foreach (string language in TranslatedLanguages)
+            {
+                LocalizationCatalog.Initialize(language);
+                Assert.All(
+                    SortLabels,
+                    column =>
+                    {
+                        viewModel.SortSitesCommand.Execute(column.Key);
+                        string label = LocalizationCatalog.Translate(column.Value);
+
+                        // French and others share a few of these words with English; German shares none.
+                        Assert.False(language == "de" && label == column.Value, column.Value);
+                        Assert.Contains(
+                            label,
+                            LocalizationCatalog.Translate(viewModel.SortStatusText),
+                            StringComparison.Ordinal
+                        );
+                    }
+                );
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public void ThePlatinumNotesUseTheSameReserveNameAsTheReserveColumn()
+    {
+        var ring = new MiningRing { Reserve = "Pristine", Hotspots = { ["Platinum"] = 3 } };
+        foreach (string language in TranslatedLanguages)
+        {
+            LocalizationCatalog.Initialize(language);
+            string reserve = LocalizationCatalog.Translate(ring.Reserve);
+            string notes = LocalizationCatalog.Translate(PlatinumSpotRowViewModel.Create(ring).Features);
+
+            Assert.NotEqual(ring.Reserve, reserve);
+            Assert.Equal(LocalizationCatalog.Translate("3 Platinum hotspots") + " · " + reserve, notes);
+        }
+    }
+
+    [Theory]
+    [InlineData(" | 3 trips in this ship", " | 3 Fahrten mit diesem Schiff")]
+    [InlineData("", "")]
+    [InlineData(null, "")]
+    public void LabelsForALongerTextKeepTheirSpaces(string? label, string expected)
     {
         LocalizationCatalog.Initialize("de");
 
-        Assert.Equal(
-            "1.200 verbleibend | 3 Fahrten mit diesem Schiff",
-            LocalizationCatalog.Translate("1.200 remaining | 3 trips in this ship")
+        Assert.Equal(expected, LocalizationCatalog.TranslateLabel(label));
+    }
+
+    /// <summary>A name or a note can equal an app label and must still be shown as it is.</summary>
+    [Theory]
+    [InlineData("Active")]
+    [InlineData("Paused")]
+    [InlineData("body")]
+    [InlineData("on system")]
+    public void ACommanderNamedLikeALabelIsNotTranslated(string commanderName)
+    {
+        string root = Directory.CreateTempSubdirectory("SrvSurvey-Names-").FullName;
+        try
+        {
+            foreach (string language in TranslatedLanguages)
+            {
+                LocalizationCatalog.Initialize(language);
+                var viewModel = new EdsmSettingsViewModel(new CommanderProfileStore(root));
+                viewModel.SetCommanderProfile("F123", commanderName, isOdyssey: true, savedApiKey: "personal-key");
+
+                Assert.Equal(
+                    LocalizationCatalog
+                        .FindExactTranslation("EDSM synchronization is enabled for {0}.")
+                        ?.Replace("{0}", commanderName, StringComparison.Ordinal),
+                    LocalizationCatalog.Translate(viewModel.CredentialStatus)
+                );
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Theory]
+    [InlineData("Paused")]
+    [InlineData("on system")]
+    [InlineData("Loaded 3 saved routes.")]
+    [InlineData("Look for 2 signals")]
+    public void ACopiedNoteIsNotTranslated(string note)
+    {
+        foreach (string language in TranslatedLanguages)
+        {
+            LocalizationCatalog.Initialize(language);
+
+            Assert.EndsWith(note, LocalizationCatalog.Translate($"Copied note: {note}"), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>A note is never read as another sentence, so a long one cannot nest without end.</summary>
+    [Fact]
+    public void ALongNoteWithRepeatedWordsIsShownAsItIs()
+    {
+        string note = string.Concat(Enumerable.Repeat("by ", 100_000)) + "me";
+        LocalizationCatalog.Initialize("de");
+
+        Assert.EndsWith(
+            note,
+            LocalizationCatalog.Translate($"Copied commander notes: {note}"),
+            StringComparison.Ordinal
         );
     }
 
@@ -134,7 +255,7 @@ public sealed class LocalizedGameTermsTests : IDisposable
     [InlineData("EDSM synchronization is enabled for {0}.", "journal")]
     [InlineData("EDSM synchronization is enabled for {0}.", "Lead")]
     [InlineData("Saved '{0}' with banner", "site ID")]
-    [InlineData("Exported {0} route files to {1}.", "/home/route")]
+    [InlineData("Exported 2 route files to {0}.", "/home/route")]
     public void NamesInsideASentenceAreNotTranslated(string template, string name)
     {
         foreach (string language in TranslatedLanguages)

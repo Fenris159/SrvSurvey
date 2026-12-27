@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using SrvSurvey.Core.Updates;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -16,8 +17,10 @@ public sealed class ReferenceDataUpdateViewModel : WorkspaceObservable
     private readonly WorkspaceAsyncCommand restartCommand;
     private Func<Task>? restartHandler;
     private string statusMessage;
-    private string updatedCatalogs = CatalogStatusPrefix + "None yet; the automatic check is pending.";
-    private string backupDirectory = BackupStatusPrefix + "Not needed unless catalogs are replaced.";
+    private string updatedCatalogs =
+        LocalizationCatalog.TranslateLabel(CatalogStatusPrefix) + "None yet; the automatic check is pending.";
+    private string backupDirectory =
+        LocalizationCatalog.TranslateLabel(BackupStatusPrefix) + "Not needed unless catalogs are replaced.";
     private bool isRefreshing;
     private bool hasCompletedRefresh;
     private bool hasAttemptedRefresh;
@@ -240,8 +243,10 @@ public sealed class ReferenceDataUpdateViewModel : WorkspaceObservable
             PublishedReferenceUpdateResult result = await service.RefreshAsync(dataDirectory);
             if (result.UpdatedCatalogs.Count == 0)
             {
-                UpdatedCatalogs = CatalogStatusPrefix + "None needed; already current.";
-                BackupDirectory = BackupStatusPrefix + "Not needed; no catalogs were replaced.";
+                UpdatedCatalogs =
+                    LocalizationCatalog.TranslateLabel(CatalogStatusPrefix) + "None needed; already current.";
+                BackupDirectory =
+                    LocalizationCatalog.TranslateLabel(BackupStatusPrefix) + "Not needed; no catalogs were replaced.";
                 IsRestartRequired = false;
                 hasCompletedRefresh = true;
                 hasAttemptedRefresh = true;
@@ -252,10 +257,12 @@ public sealed class ReferenceDataUpdateViewModel : WorkspaceObservable
                 return;
             }
 
-            UpdatedCatalogs = CatalogStatusPrefix + string.Join(", ", result.UpdatedCatalogs);
+            UpdatedCatalogs =
+                LocalizationCatalog.TranslateLabel(CatalogStatusPrefix) + string.Join(", ", result.UpdatedCatalogs);
             BackupDirectory = result.BackupDirectory is { } backup
-                ? BackupStatusPrefix + backup
-                : BackupStatusPrefix + "Not needed; no prior downloaded catalogs were replaced.";
+                ? LocalizationCatalog.TranslateLabel(BackupStatusPrefix) + backup
+                : LocalizationCatalog.TranslateLabel(BackupStatusPrefix)
+                    + "Not needed; no prior downloaded catalogs were replaced.";
             IsRestartRequired = result.RestartRequired;
             hasCompletedRefresh = true;
             hasAttemptedRefresh = true;
@@ -267,14 +274,16 @@ public sealed class ReferenceDataUpdateViewModel : WorkspaceObservable
                 StatusMessage += " " + string.Join(" ", result.Warnings);
             }
 
-            log?.Invoke(StatusMessage + " " + BackupDirectory);
+            log?.Invoke($"{StatusMessage} {BackupStatusPrefix}{result.BackupDirectory ?? "-"}");
         }
         catch (Exception exception)
         {
             hasAttemptedRefresh = true;
             IsRestartRequired = false;
             UpdatedCatalogs = CatalogStatusPrefix + "None; refresh failed before activation.";
-            BackupDirectory = BackupStatusPrefix + "Not needed; existing reference data remains active.";
+            BackupDirectory =
+                LocalizationCatalog.TranslateLabel(BackupStatusPrefix)
+                + "Not needed; existing reference data remains active.";
             StatusMessage =
                 "Reference refresh failed safely: "
                 + exception.Message
