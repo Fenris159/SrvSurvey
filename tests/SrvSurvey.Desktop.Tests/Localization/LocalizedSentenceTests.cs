@@ -183,6 +183,13 @@ public sealed class LocalizedSentenceTests : IDisposable
     [InlineData("Saved {0}.", "The journal line is empty.")]
     [InlineData("Copied system name: {0}", "Map the stars!")]
     [InlineData("Copied system name: {0}", "Rename the old world!")]
+    [InlineData("Copied system name: {0}", "Waiting for Godot!")]
+    [InlineData("Active journey: {0}.", "Waiting for Godot!")]
+    [InlineData("Loaded journey: {0}.", "Waiting for Godot!")]
+    [InlineData("Loaded journey: {0}.", "Up! Waiting for Godot")]
+    [InlineData("Commander: {0}", "Waiting for Godot!")]
+    [InlineData("Current system: {0}", "Waiting for Godot!")]
+    [InlineData("Selected entries: {0}", "Waiting for Godot!")]
     public void ANameThatReadsLikeASentenceStaysAsWritten(string template, string name)
     {
         foreach (string language in TranslatedLanguages)
@@ -192,6 +199,28 @@ public sealed class LocalizedSentenceTests : IDisposable
             Assert.Equal(
                 LocalizationCatalog.FindExactTranslation(template)!.Replace("{0}", name, StringComparison.Ordinal),
                 LocalizationCatalog.Translate(template.Replace("{0}", name, StringComparison.Ordinal))
+            );
+        }
+    }
+
+    [Theory]
+    [InlineData("Export failed: {0}")]
+    [InlineData("Raven project sync skipped squadron cargo diff: {0}")]
+    [InlineData("Quest catalog: {0}")]
+    [InlineData("Could not save the sync setting. {0}")]
+    [InlineData("{0} No files were changed.")]
+    public void TheReasonInAMessageIsTranslated(string template)
+    {
+        const string reason = "The journal line is empty.";
+        foreach (string language in TranslatedLanguages)
+        {
+            LocalizationCatalog.Initialize(language);
+
+            Assert.Equal(
+                LocalizationCatalog
+                    .FindExactTranslation(template)!
+                    .Replace("{0}", LocalizationCatalog.Translate(reason), StringComparison.Ordinal),
+                LocalizationCatalog.Translate(template.Replace("{0}", reason, StringComparison.Ordinal))
             );
         }
     }
@@ -292,6 +321,10 @@ public sealed class LocalizedSentenceTests : IDisposable
     public void EveryTextWithALabelBlankExistsAndHasThatBlank()
     {
         Assert.NotEmpty(LocalizationBlanks.AllLabels);
+        Assert.All(
+            LocalizationBlanks.ListedTexts,
+            text => Assert.NotNull(LocalizationCatalog.FindExactTranslation(text))
+        );
         Assert.All(
             LocalizationBlanks.AllLabels,
             entry =>

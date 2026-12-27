@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using Avalonia.Threading;
 using SrvSurvey.Core.Diagnostics;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -189,7 +190,9 @@ public sealed class DiagnosticsLogViewModel : WorkspaceObservable, IDisposable
     private string GetLogText()
     {
         string? text = applicationLog?.Text;
-        return string.IsNullOrEmpty(text) ? "No log entries have been recorded for this session." : text;
+        return string.IsNullOrEmpty(text)
+            ? LocalizationCatalog.TranslateLabel("No log entries have been recorded for this session.")
+            : text;
     }
 
     private string GetSessionDescription()

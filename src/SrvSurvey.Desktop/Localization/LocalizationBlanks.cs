@@ -1,12 +1,41 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
 namespace SrvSurvey.Desktop.Localization;
 
 /// <summary>
-/// Tells what the blanks of a text can hold. Most of them hold a name or a number, which stays as it is, or a complete
-/// sentence of the app, which is translated.
+/// Tells what the blanks of a text can hold. Most of them hold a name or a number, which stays as it is. A few hold a
+/// label or a message of the app, which is translated.
 /// </summary>
 internal static class LocalizationBlanks
 {
-    private static readonly HashSet<string> TextsWithSomeonesWords = new(StringComparer.Ordinal) { "Copied {0}: {1}" };
+    private static readonly HashSet<string> TextsWithSomeonesWords = new(StringComparer.Ordinal)
+    {
+        "Active journey: {0}.",
+        "Copied {0}: {1}",
+        "Loaded journey: {0}.",
+    };
+
+    /// <summary>Texts that end with the reason for a failure, although their own words do not mention one.</summary>
+    private static readonly HashSet<string> TextsWithReason = new(StringComparer.Ordinal)
+    {
+        "Commander quest history: {0}",
+        "Quest catalog: {0}",
+        "{0}, line {1}: {2}",
+    };
+
+    /// <summary>A blank after a colon, next to a sentence before it, or in front of a sentence.</summary>
+    private static readonly Regex PossibleMessage = new(
+        @"(?<=: |[.!?…] ?)\{(\d+)\}|^\{(\d+)\}(?= [A-Z])",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant,
+        TimeSpan.FromSeconds(1)
+    );
+
+    private static readonly Regex FailureWords = new(
+        @"\b(?:cannot|denied|dropped|errors?|failed|ignored|inaccessible|invalid|isolated|lost|malformed|not|paused|pending|rejected|retained|retry|skipped|stopped|unable|unavailable|unchanged|unhandled|warnings?|without)\b",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+        TimeSpan.FromSeconds(1)
+    );
 
     /// <summary>
     /// Blanks that always hold a short label of the app, such as a panel name or a service. SrvSurvey.Core cannot
@@ -96,6 +125,26 @@ internal static class LocalizationBlanks
 
     internal static IReadOnlyList<int> LabelsIn(string source) => Labels.GetValueOrDefault(source) ?? [];
 
-    /// <summary>Gets whether a blank can hold someone's note, which could read like a sentence of the app.</summary>
+    /// <summary>
+    /// Gets the numbers of the blanks that hold a message of the app. After a colon this is only the reason for a
+    /// failure, as in "Export failed: {0}", because "Loaded journey: {0}." and similar texts show a name there.
+    /// </summary>
+    internal static IEnumerable<int> MessagesIn(string source) =>
+        CanHoldSomeonesWords(source)
+            ? []
+            : PossibleMessage
+                .Matches(source)
+                .Where(blank => HoldsMessage(source, source[..blank.Index]))
+                .Select(blank => int.Parse(blank.ValueSpan.Trim("{}"), CultureInfo.InvariantCulture));
+
+    private static bool HoldsMessage(string source, string textBefore) =>
+        !textBefore.EndsWith(": ", StringComparison.Ordinal)
+        || FailureWords.IsMatch(textBefore)
+        || TextsWithReason.Contains(source);
+
+    /// <summary>Gets the texts that are listed here, so that a changed text cannot leave an old entry behind.</summary>
+    internal static IEnumerable<string> ListedTexts => [.. TextsWithSomeonesWords, .. TextsWithReason, .. Labels.Keys];
+
+    /// <summary>Gets whether a blank can hold a note or a name that could read like a sentence of the app.</summary>
     internal static bool CanHoldSomeonesWords(string source) => TextsWithSomeonesWords.Contains(source);
 }

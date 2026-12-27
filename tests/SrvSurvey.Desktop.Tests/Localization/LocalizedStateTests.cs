@@ -1,3 +1,4 @@
+using SrvSurvey.Core.Diagnostics;
 using SrvSurvey.Core.Exploration.History;
 using SrvSurvey.Core.Guardian;
 using SrvSurvey.Core.Journal;
@@ -372,6 +373,20 @@ public sealed class LocalizedStateTests : IDisposable
 
         Assert.StartsWith(expected, model.DiscoveryText, StringComparison.Ordinal);
         Assert.Equal(model.DiscoveryText, LocalizationCatalog.Translate(model.DiscoveryText));
+    }
+
+    /// <summary>Only the text for an empty log belongs to the app.</summary>
+    [Fact]
+    public void LogEntriesStayAsWritten()
+    {
+        const string entry = "The journal line is empty.";
+        var log = new ApplicationLogService(directory);
+        using var model = new DiagnosticsLogViewModel(log, action => action());
+        Assert.Equal("Für diese Sitzung wurden keine Protokolleinträge aufgezeichnet.", model.LogText);
+
+        log.Append(entry);
+
+        Assert.EndsWith(entry, model.LogText, StringComparison.Ordinal);
     }
 
     [Theory]

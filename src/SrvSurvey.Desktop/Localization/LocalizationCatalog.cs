@@ -579,16 +579,6 @@ public static class LocalizationCatalog
             RegexTimeout
         );
 
-        /// <summary>
-        /// A blank where the app puts a message: after a colon or a sentence, or before a sentence. Every other blank
-        /// is part of a sentence, as in "Saved {0}.", and holds a name or a number.
-        /// </summary>
-        private static readonly Regex MessagePlaceholder = new(
-            @"(?<=: |[.!?…] ?)\{(\d+)\}|^\{(\d+)\}(?= [A-Z])",
-            RegexOptions.Compiled | RegexOptions.CultureInvariant,
-            RegexTimeout
-        );
-
         private const int MinimumSpecificAnchorLength = 12;
 
         private readonly Regex matcher;
@@ -618,17 +608,12 @@ public static class LocalizationCatalog
                 .ToHashSet(StringComparer.Ordinal);
             couldBeName = !IsSpecific && BlankBeforeWord.IsMatch(source);
             CanHoldSomeonesWords = LocalizationBlanks.CanHoldSomeonesWords(source);
-            labelBlanks = LocalizationBlanks
-                .LabelsIn(source)
-                .Select(number => number.ToString(CultureInfo.InvariantCulture))
-                .ToHashSet(StringComparer.Ordinal);
-            messageBlanks = CanHoldSomeonesWords
-                ? []
-                : MessagePlaceholder
-                    .Matches(source)
-                    .Select(match => match.Value.Trim('{', '}'))
-                    .ToHashSet(StringComparer.Ordinal);
+            labelBlanks = ToBlankNames(LocalizationBlanks.LabelsIn(source));
+            messageBlanks = ToBlankNames(LocalizationBlanks.MessagesIn(source));
         }
+
+        private static HashSet<string> ToBlankNames(IEnumerable<int> numbers) =>
+            numbers.Select(number => number.ToString(CultureInfo.InvariantCulture)).ToHashSet(StringComparer.Ordinal);
 
         public string Source { get; }
 

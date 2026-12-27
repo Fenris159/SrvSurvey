@@ -4008,7 +4008,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JourneyWorkspaceSession.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
   },
   {
     "Text": "Active mining session",
@@ -15394,7 +15394,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/QuestWorkspaceViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
   },
   {
     "Text": "Commander record",
@@ -37559,7 +37559,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JourneyWorkspaceSession.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
   },
   {
     "Text": "Loaded legacy-compatible Ram Tah mission progress.",
@@ -51949,7 +51949,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/QuestWorkspaceViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
   },
   {
     "Text": "Quest communications appear when an enabled chapter emits messages or objective updates.",
@@ -93927,9 +93927,10 @@
     "Text": "{0}, line {1}: {2}",
     "IsFormat": true,
     "SourceKinds": [
-      "core"
+      "core",
+      "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Journeys/JourneyJournalHistoryReader.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
   },
   {
     "Text": "{0}.desktop",
