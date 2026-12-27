@@ -1655,6 +1655,30 @@ public sealed class BoxelSearchStateTests
     }
 
     [Fact]
+    public void SavedSearchesDoNotCountAnUncountedBoxelOnlyWhileItIsOpen()
+    {
+        BoxelAddress top = CreateSectorState().TopBoxel!;
+        BoxelAddress first = top.Children[0];
+        BoxelAddress second = top.Children[1];
+        BoxelSearchSnapshot saved = CreateSectorState().CreateSnapshot() with
+        {
+            Current = first,
+            CurrentCount = 1,
+            CompletedPrefixes = [top.Prefix, first.Prefix],
+            EmptySystems = [first.Prefix + "0"],
+            ProgressByPrefix = new Dictionary<string, int>
+            {
+                [top.Prefix] = 0,
+                [first.Prefix] = 0,
+                [second.Prefix] = 0,
+            },
+        };
+
+        Assert.Equal((0, 1), SavedBoxelSearchStore.CalculateProgress(saved));
+        Assert.Equal((0, 1), SavedBoxelSearchStore.CalculateProgress(saved with { Current = second }));
+    }
+
+    [Fact]
     public void EmptyMarkersBeyondTheLastSystemDoNotCompleteABoxel()
     {
         BoxelSearchState sector = CreateSectorState();

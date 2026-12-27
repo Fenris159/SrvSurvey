@@ -360,11 +360,14 @@ public sealed class SavedBoxelSearchStore : IBoxelSearchLibraryStore
         ArgumentNullException.ThrowIfNull(search);
         IReadOnlyDictionary<string, int> expectedCounts = search.ProgressByPrefix;
         int total = expectedCounts.Values.Where(count => count > 0).Sum();
-        if (total == 0 && search is { Current: { } current, CurrentCount: > 0 })
+        if (total == 0)
         {
-            // Without counts for each boxel, only the current boxel's size is known.
-            total = search.CurrentCount;
-            expectedCounts = new Dictionary<string, int>(StringComparer.Ordinal) { [current.Prefix] = total };
+            total = Math.Max(0, search.CurrentCount);
+            if (expectedCounts.Count == 0 && search.Current is { } current)
+            {
+                // A save without any counts for its boxels still knows the size of the current one.
+                expectedCounts = new Dictionary<string, int>(StringComparer.Ordinal) { [current.Prefix] = total };
+            }
         }
 
         var completedPrefixes = search.CompletedPrefixes.ToHashSet(StringComparer.Ordinal);

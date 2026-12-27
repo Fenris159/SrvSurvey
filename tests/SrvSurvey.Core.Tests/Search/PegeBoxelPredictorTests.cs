@@ -73,11 +73,17 @@ public sealed class PegeBoxelPredictorTests
         TaskScheduler.UnobservedTaskException += CountUnhandledFailure;
         try
         {
-            await CancelAPredictionThatFailsLaterAsync();
+            WeakReference failure = await CancelAPredictionThatFailsLaterAsync();
+            for (int attempt = 0; failure.IsAlive && attempt < 500; attempt++)
+            {
 #pragma warning disable S1215 // Unhandled failures are reported only when the garbage collector finds their task.
-            GC.Collect();
+                GC.Collect();
 #pragma warning restore S1215
-            GC.WaitForPendingFinalizers();
+                GC.WaitForPendingFinalizers();
+                await Task.Delay(10);
+            }
+
+            Assert.False(failure.IsAlive);
         }
         finally
         {
@@ -89,9 +95,9 @@ public sealed class PegeBoxelPredictorTests
 
     /// <summary>Runs in its own method so that nothing keeps the failed task alive afterwards.</summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static async Task CancelAPredictionThatFailsLaterAsync()
+    private static async Task<WeakReference> CancelAPredictionThatFailsLaterAsync()
     {
-        using var runtime = new BlockingPegeRuntime(new InvalidOperationException(LateFailure));
+        using var runtime = new BlockingPegeRuntime(fails: true);
         using var predictor = new PegeBoxelPredictor(runtime);
         using var cancellation = new CancellationTokenSource();
         Task<BoxelPrediction?> prediction = predictor.PredictAsync(Boxel, cancellation.Token);
@@ -100,9 +106,7 @@ public sealed class PegeBoxelPredictorTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => prediction.WaitAsync(Timeout));
 
         runtime.Finish();
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            predictor.PredictAsync(Boxel, CancellationToken.None).WaitAsync(Timeout)
-        );
+        return await runtime.Failure.WaitAsync(Timeout);
     }
 
     [Fact]
@@ -136,12 +140,17 @@ public sealed class PegeBoxelPredictorTests
         public void Dispose() { }
     }
 
-    private sealed class BlockingPegeRuntime(Exception? failure = null) : IPegeRuntime
+    private sealed class BlockingPegeRuntime(bool fails = false) : IPegeRuntime
     {
+        private readonly TaskCompletionSource<WeakReference> failure = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly ManualResetEventSlim finished = new();
 
         public Task Started => started.Task;
+
+        public Task<WeakReference> Failure => failure.Task;
 
         public bool IsDisposed { get; private set; }
 
@@ -151,7 +160,14 @@ public sealed class PegeBoxelPredictorTests
         {
             started.TrySetResult();
             finished.Wait(3 * Timeout);
-            return failure is null ? """{"Complete":true,"Systems":{}}""" : throw failure;
+            if (!fails)
+            {
+                return """{"Complete":true,"Systems":{}}""";
+            }
+
+            var exception = new InvalidOperationException(LateFailure);
+            failure.TrySetResult(new WeakReference(exception));
+            throw exception;
         }
 
         public void Dispose() => IsDisposed = true;
