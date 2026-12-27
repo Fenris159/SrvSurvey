@@ -92,10 +92,8 @@ public sealed class InaraSettingsViewModel : WorkspaceObservable
         }
     }
 
-    public string CommanderDisplayName => commanderName ?? "No commander loaded";
-
-    /// <summary>Gets the name for a longer text. Only the text for a missing commander is translated.</summary>
-    private string CommanderText => commanderName ?? LocalizationCatalog.TranslateLabel("No commander loaded");
+    /// <summary>Gets the name as it was written. Only the text for a missing commander is translated.</summary>
+    public string CommanderText => commanderName ?? LocalizationCatalog.TranslateLabel("No commander loaded");
 
     public string CredentialStatus
     {
@@ -139,7 +137,7 @@ public sealed class InaraSettingsViewModel : WorkspaceObservable
         OnPropertyChanged(nameof(ApiKey));
         OnPropertyChanged(nameof(HasCommanderProfile));
         OnPropertyChanged(nameof(HasStoredApiKey));
-        OnPropertyChanged(nameof(CommanderDisplayName));
+        OnPropertyChanged(nameof(CommanderText));
         string noCommanderText = "Load a commander profile to configure an Inara API key.";
         if (profileFrontierId is null)
         {

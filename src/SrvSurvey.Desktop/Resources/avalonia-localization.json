@@ -7742,7 +7742,7 @@
     },
     {
       "source": "Commands and commodity names are case insensitive. Accepted commodity names are listed in Hotspot List. A saved map loads automatically while you are inside its border and unloads after you leave. Every accepted or declined command reports its result through Status notifications.",
-      "translation": "Bei Befehlen und Warennamen wird die Groß-/Kleinschreibung nicht beachtet. Akzeptierte Warennamen sind in der Hotspot-Liste aufgeführt. Eine gespeicherte Karte wird automatisch geladen, wenn Sie sich innerhalb ihres Randes befinden, und wieder entladen, wenn Sie sie verlassen. Jeder akzeptierte oder abgelehnte Befehl meldet sein Ergebnis über Statusbenachrichtigungen."
+      "translation": "Bei Befehlen und Warennamen wird die Groß-/Kleinschreibung nicht beachtet. Akzeptiert werden die englischen Warennamen und die Codes aus der Hotspot-Liste. Eine gespeicherte Karte wird automatisch geladen, wenn Sie sich innerhalb ihres Randes befinden, und wieder entladen, wenn Sie sie verlassen. Jeder akzeptierte oder abgelehnte Befehl meldet sein Ergebnis über Statusbenachrichtigungen."
     },
     {
       "source": "Commands change SrvSurvey's saved data, guidance, or application state. They do not deploy mining rigs or change discoveries in Elite.",
@@ -7778,7 +7778,7 @@
     },
     {
       "source": "Commodity names are case insensitive but must match an entry in Activities > Surface Mining > Hotspot List. Invalid bearings, ratings, distances, or commodity names are declined with an explanation in the status notification overlay.",
-      "translation": "Bei Warennamen wird die Groß-/Kleinschreibung nicht beachtet, sie müssen jedoch mit einem Eintrag in „Aktivitäten > Oberflächenbergbau > Hotspot-Liste“ übereinstimmen. Ungültige Peilungen, Bewertungen, Entfernungen oder Warennamen werden mit einer Erklärung im Statusbenachrichtigungs-Overlay abgelehnt."
+      "translation": "Bei Warennamen wird die Groß-/Kleinschreibung nicht beachtet, es muss jedoch der englische Name oder der Code eines Eintrags in „Aktivitäten > Oberflächenbergbau > Hotspot-Liste“ sein. Ungültige Peilungen, Bewertungen, Entfernungen oder Warennamen werden mit einer Erklärung im Statusbenachrichtigungs-Overlay abgelehnt."
     },
     {
       "source": "Commodity row fill (colour + alpha)",
@@ -20102,7 +20102,7 @@
     },
     {
       "source": "Mineral amount and density describe each deposit and accept l, m, or h as shorthand for low, medium, or high. Deposit names must match a commodity in Activities > Surface Mining > Hotspot List; rejected commands explain the problem in Status notifications.",
-      "translation": "Mineralmenge und -dichte beschreiben jede Lagerstätte und akzeptieren l, m oder h als Abkürzung für low (niedrig), medium (mittel) oder high (hoch). Lagerstättennamen müssen mit einer Ware in Aktivitäten > Oberflächenbergbau > Hotspot-Liste übereinstimmen; Abgelehnte Befehle erklären das Problem in den Statusbenachrichtigungen."
+      "translation": "Mineralmenge und -dichte beschreiben jede Lagerstätte und akzeptieren l, m oder h als Abkürzung für low (niedrig), medium (mittel) oder high (hoch). Geben Sie für eine Lagerstätte den englischen Namen oder den Code einer Ware aus Aktivitäten > Oberflächenbergbau > Hotspot-Liste an; abgelehnte Befehle erklären das Problem in den Statusbenachrichtigungen."
     },
     {
       "source": "Mineral availability follows ring composition. Prices use the Ardent catalog when available; check current station quotes before selling.",
@@ -39814,7 +39814,7 @@
     },
     {
       "source": "Use a full commodity name or its three-character code in any deposit command. Codes are case insensitive and match the material tags. Examples: .mine mon m/h here and .mine ltd l/h here. Codes also work with bearing-and-distance placement and .mine move <commodity> here.",
-      "translation": "Verwenden Sie in Befehlen für Lagerstätten den vollständigen Warennamen oder den Code aus drei Zeichen. Bei Codes wird die Groß-/Kleinschreibung nicht beachtet; sie entsprechen den Materialkürzeln. Beispiele: .mine mon m/h here und .mine ltd l/h here. Die Codes funktionieren auch beim Platzieren per Peilung und Entfernung sowie mit .mine move <commodity> here."
+      "translation": "Verwenden Sie in Befehlen für Lagerstätten den vollständigen englischen Warennamen oder den Code aus drei Zeichen. Bei Codes wird die Groß-/Kleinschreibung nicht beachtet; sie entsprechen den Materialkürzeln. Beispiele: .mine mon m/h here und .mine ltd l/h here. Die Codes funktionieren auch beim Platzieren per Peilung und Entfernung sowie mit .mine move <commodity> here."
     },
     {
       "source": "Use a period for decimal values, such as z2.5. Use the lowercase spellings shown here.",
@@ -54836,7 +54836,7 @@
     },
     {
       "source": "Commands and commodity names are case insensitive. Accepted commodity names are listed in Hotspot List. A saved map loads automatically while you are inside its border and unloads after you leave. Every accepted or declined command reports its result through Status notifications.",
-      "translation": "Los comandos y nombres de productos no distinguen entre mayúsculas y minúsculas. Los nombres de productos aceptados se enumeran en la Lista de puntos calientes. Un mapa guardado se carga automáticamente mientras está dentro de su borde y se descarga después de salir. Cada comando aceptado o rechazado informa su resultado a través de notificaciones de estado."
+      "translation": "Los comandos y nombres de productos no distinguen entre mayúsculas y minúsculas. Se aceptan los nombres de productos en inglés y los códigos que aparecen en la Lista de puntos calientes. Un mapa guardado se carga automáticamente mientras está dentro de su borde y se descarga después de salir. Cada comando aceptado o rechazado informa su resultado a través de notificaciones de estado."
     },
     {
       "source": "Commands change SrvSurvey's saved data, guidance, or application state. They do not deploy mining rigs or change discoveries in Elite.",
@@ -54872,7 +54872,7 @@
     },
     {
       "source": "Commodity names are case insensitive but must match an entry in Activities > Surface Mining > Hotspot List. Invalid bearings, ratings, distances, or commodity names are declined with an explanation in the status notification overlay.",
-      "translation": "Los nombres de los productos no distinguen entre mayúsculas y minúsculas, pero deben coincidir con una entrada en Actividades > Minería de superficie > Lista de puntos calientes. Los rumbos, clasificaciones, distancias o nombres de productos no válidos se rechazan con una explicación en la superposición de notificación de estado."
+      "translation": "Los nombres de los productos no distinguen entre mayúsculas y minúsculas, pero debe usar el nombre en inglés o el código de una entrada de Actividades > Minería de superficie > Lista de puntos calientes. Los rumbos, clasificaciones, distancias o nombres de productos no válidos se rechazan con una explicación en la superposición de notificación de estado."
     },
     {
       "source": "Commodity row fill (colour + alpha)",
@@ -67196,7 +67196,7 @@
     },
     {
       "source": "Mineral amount and density describe each deposit and accept l, m, or h as shorthand for low, medium, or high. Deposit names must match a commodity in Activities > Surface Mining > Hotspot List; rejected commands explain the problem in Status notifications.",
-      "translation": "La cantidad y densidad del mineral describen cada depósito y aceptan l, m o h como abreviatura de low (bajo), medium (medio) o high (alto). Los nombres de los depósitos deben coincidir con un producto en Actividades > Minería de superficie > Lista de puntos calientes; Los comandos rechazados explican el problema en Notificaciones de estado."
+      "translation": "La cantidad y densidad del mineral describen cada depósito y aceptan l, m o h como abreviatura de low (bajo), medium (medio) o high (alto). Para el depósito, use el nombre en inglés o el código de un producto de Actividades > Minería de superficie > Lista de puntos calientes; los comandos rechazados explican el problema en Notificaciones de estado."
     },
     {
       "source": "Mineral availability follows ring composition. Prices use the Ardent catalog when available; check current station quotes before selling.",
@@ -86908,7 +86908,7 @@
     },
     {
       "source": "Use a full commodity name or its three-character code in any deposit command. Codes are case insensitive and match the material tags. Examples: .mine mon m/h here and .mine ltd l/h here. Codes also work with bearing-and-distance placement and .mine move <commodity> here.",
-      "translation": "Utilice el nombre completo del producto o su código de tres caracteres en cualquier comando de depósito. Los códigos no distinguen entre mayúsculas y minúsculas y coinciden con las etiquetas de material. Ejemplos: .mine mon m/h here y .mine ltd l/h here. Los códigos también funcionan al colocar marcadores por rumbo y distancia y con .mine move <commodity> here."
+      "translation": "Utilice el nombre completo del producto en inglés o su código de tres caracteres en cualquier comando de depósito. Los códigos no distinguen entre mayúsculas y minúsculas y coinciden con las etiquetas de material. Ejemplos: .mine mon m/h here y .mine ltd l/h here. Los códigos también funcionan al colocar marcadores por rumbo y distancia y con .mine move <commodity> here."
     },
     {
       "source": "Use a period for decimal values, such as z2.5. Use the lowercase spellings shown here.",
@@ -101930,7 +101930,7 @@
     },
     {
       "source": "Commands and commodity names are case insensitive. Accepted commodity names are listed in Hotspot List. A saved map loads automatically while you are inside its border and unloads after you leave. Every accepted or declined command reports its result through Status notifications.",
-      "translation": "Les commandes et les noms de produits ne sont pas sensibles à la casse. Les noms de produits acceptés sont répertoriés dans la liste des points chauds. Une carte enregistrée se charge automatiquement lorsque vous êtes à l'intérieur de sa bordure et se décharge après votre départ. Chaque commande acceptée ou refusée rapporte son résultat via des notifications d'état."
+      "translation": "Les commandes et les noms de produits ne sont pas sensibles à la casse. Les noms anglais des produits et les codes affichés dans la liste des points chauds sont acceptés. Une carte enregistrée se charge automatiquement lorsque vous êtes à l'intérieur de sa bordure et se décharge après votre départ. Chaque commande acceptée ou refusée rapporte son résultat via des notifications d'état."
     },
     {
       "source": "Commands change SrvSurvey's saved data, guidance, or application state. They do not deploy mining rigs or change discoveries in Elite.",
@@ -101966,7 +101966,7 @@
     },
     {
       "source": "Commodity names are case insensitive but must match an entry in Activities > Surface Mining > Hotspot List. Invalid bearings, ratings, distances, or commodity names are declined with an explanation in the status notification overlay.",
-      "translation": "Les noms de produits ne sont pas sensibles à la casse mais doivent correspondre à une entrée dans Activités > Exploitation minière de surface > Liste des points chauds. Les relèvements, évaluations, distances ou noms de produits invalides sont refusés avec une explication dans la superposition de notification d'état."
+      "translation": "Les noms de produits ne sont pas sensibles à la casse mais il faut utiliser le nom anglais ou le code d’une entrée dans Activités > Exploitation minière de surface > Liste des points chauds. Les relèvements, évaluations, distances ou noms de produits invalides sont refusés avec une explication dans la superposition de notification d'état."
     },
     {
       "source": "Commodity row fill (colour + alpha)",
@@ -114290,7 +114290,7 @@
     },
     {
       "source": "Mineral amount and density describe each deposit and accept l, m, or h as shorthand for low, medium, or high. Deposit names must match a commodity in Activities > Surface Mining > Hotspot List; rejected commands explain the problem in Status notifications.",
-      "translation": "La quantité et la densité minérales décrivent chaque gisement et acceptent l, m ou h comme raccourci pour low (faible), medium (moyen) ou high (élevé). Les noms de gisements doivent correspondre à un produit dans Activités > Exploitation minière de surface > Liste des points chauds ; les commandes rejetées expliquent le problème dans les notifications d'état."
+      "translation": "La quantité et la densité minérales décrivent chaque gisement et acceptent l, m ou h comme raccourci pour low (faible), medium (moyen) ou high (élevé). Pour le gisement, utilisez le nom anglais ou le code d’un produit dans Activités > Exploitation minière de surface > Liste des points chauds ; les commandes rejetées expliquent le problème dans les notifications d'état."
     },
     {
       "source": "Mineral availability follows ring composition. Prices use the Ardent catalog when available; check current station quotes before selling.",
@@ -134002,7 +134002,7 @@
     },
     {
       "source": "Use a full commodity name or its three-character code in any deposit command. Codes are case insensitive and match the material tags. Examples: .mine mon m/h here and .mine ltd l/h here. Codes also work with bearing-and-distance placement and .mine move <commodity> here.",
-      "translation": "Utilisez le nom complet du matériau ou son code à trois caractères dans les commandes de marquage des gisements. Les codes ne sont pas sensibles à la casse et correspondent aux étiquettes de matériaux. Exemples : .mine mon m/h here et .mine ltd l/h here. Les codes fonctionnent également pour placer un marqueur selon un relèvement et une distance, ainsi qu’avec .mine move <commodity> here."
+      "translation": "Utilisez le nom anglais complet du matériau ou son code à trois caractères dans les commandes de marquage des gisements. Les codes ne sont pas sensibles à la casse et correspondent aux étiquettes de matériaux. Exemples : .mine mon m/h here et .mine ltd l/h here. Les codes fonctionnent également pour placer un marqueur selon un relèvement et une distance, ainsi qu’avec .mine move <commodity> here."
     },
     {
       "source": "Use a period for decimal values, such as z2.5. Use the lowercase spellings shown here.",
@@ -149024,7 +149024,7 @@
     },
     {
       "source": "Commands and commodity names are case insensitive. Accepted commodity names are listed in Hotspot List. A saved map loads automatically while you are inside its border and unloads after you leave. Every accepted or declined command reports its result through Status notifications.",
-      "translation": "Comandos e nomes de mercadorias não diferenciam maiúsculas de minúsculas. Os nomes de mercadorias aceitos estão listados na Lista de Pontos Quentes. Um mapa salvo é carregado automaticamente enquanto você está dentro de sua borda e descarregado após você sair. Cada comando aceito ou recusado informa seu resultado por meio de notificações de status."
+      "translation": "Comandos e nomes de mercadorias não diferenciam maiúsculas de minúsculas. São aceitos os nomes das mercadorias em inglês e os códigos mostrados na Lista de Pontos Quentes. Um mapa salvo é carregado automaticamente enquanto você está dentro de sua borda e descarregado após você sair. Cada comando aceito ou recusado informa seu resultado por meio de notificações de status."
     },
     {
       "source": "Commands change SrvSurvey's saved data, guidance, or application state. They do not deploy mining rigs or change discoveries in Elite.",
@@ -149060,7 +149060,7 @@
     },
     {
       "source": "Commodity names are case insensitive but must match an entry in Activities > Surface Mining > Hotspot List. Invalid bearings, ratings, distances, or commodity names are declined with an explanation in the status notification overlay.",
-      "translation": "Os nomes das mercadorias não diferenciam maiúsculas de minúsculas, mas devem corresponder a uma entrada em Atividades > Mineração de superfície > Lista de pontos quentes. Rumos, classificações, distâncias ou nomes de mercadorias inválidos são recusados com uma explicação na sobreposição de notificação de status."
+      "translation": "Os nomes das mercadorias não diferenciam maiúsculas de minúsculas, mas é preciso usar o nome em inglês ou o código de uma entrada em Atividades > Mineração de superfície > Lista de pontos quentes. Rumos, classificações, distâncias ou nomes de mercadorias inválidos são recusados com uma explicação na sobreposição de notificação de status."
     },
     {
       "source": "Commodity row fill (colour + alpha)",
@@ -161384,7 +161384,7 @@
     },
     {
       "source": "Mineral amount and density describe each deposit and accept l, m, or h as shorthand for low, medium, or high. Deposit names must match a commodity in Activities > Surface Mining > Hotspot List; rejected commands explain the problem in Status notifications.",
-      "translation": "A quantidade e densidade mineral descrevem cada depósito e aceitam l, m ou h como abreviatura para low (baixo), medium (médio) ou high (alto). Os nomes dos depósitos devem corresponder a uma mercadoria em Atividades > Mineração de Superfície > Lista de pontos quentes; comandos rejeitados explicam o problema nas notificações de status."
+      "translation": "A quantidade e densidade mineral descrevem cada depósito e aceitam l, m ou h como abreviatura para low (baixo), medium (médio) ou high (alto). Para o depósito, use o nome em inglês ou o código de uma mercadoria em Atividades > Mineração de Superfície > Lista de pontos quentes; comandos rejeitados explicam o problema nas notificações de status."
     },
     {
       "source": "Mineral availability follows ring composition. Prices use the Ardent catalog when available; check current station quotes before selling.",
@@ -181096,7 +181096,7 @@
     },
     {
       "source": "Use a full commodity name or its three-character code in any deposit command. Codes are case insensitive and match the material tags. Examples: .mine mon m/h here and .mine ltd l/h here. Codes also work with bearing-and-distance placement and .mine move <commodity> here.",
-      "translation": "Use o nome completo do material ou seu código de três caracteres nos comandos para marcar jazidas. Os códigos não diferenciam maiúsculas de minúsculas e correspondem às etiquetas do material. Exemplos: .mine mon m/h here e .mine ltd l/h here. Os códigos também funcionam ao posicionar marcadores por rumo e distância e com .mine move <commodity> here."
+      "translation": "Use o nome completo do material em inglês ou seu código de três caracteres nos comandos para marcar jazidas. Os códigos não diferenciam maiúsculas de minúsculas e correspondem às etiquetas do material. Exemplos: .mine mon m/h here e .mine ltd l/h here. Os códigos também funcionam ao posicionar marcadores por rumo e distância e com .mine move <commodity> here."
     },
     {
       "source": "Use a period for decimal values, such as z2.5. Use the lowercase spellings shown here.",
@@ -196118,7 +196118,7 @@
     },
     {
       "source": "Commands and commodity names are case insensitive. Accepted commodity names are listed in Hotspot List. A saved map loads automatically while you are inside its border and unloads after you leave. Every accepted or declined command reports its result through Status notifications.",
-      "translation": "Регистр в командах и названиях товаров не важен. Допустимые названия товаров указаны в списке горячих точек. Сохраненная карта загружается автоматически, пока вы внутри ее границы, и выгружается, когда вы уходите. О результате каждой принятой или отклоненной команды сообщают уведомления о состоянии."
+      "translation": "Регистр в командах и названиях товаров не важен. Принимаются английские названия товаров и коды, указанные в списке горячих точек. Сохраненная карта загружается автоматически, пока вы внутри ее границы, и выгружается, когда вы уходите. О результате каждой принятой или отклоненной команды сообщают уведомления о состоянии."
     },
     {
       "source": "Commands change SrvSurvey's saved data, guidance, or application state. They do not deploy mining rigs or change discoveries in Elite.",
@@ -196154,7 +196154,7 @@
     },
     {
       "source": "Commodity names are case insensitive but must match an entry in Activities > Surface Mining > Hotspot List. Invalid bearings, ratings, distances, or commodity names are declined with an explanation in the status notification overlay.",
-      "translation": "Регистр в названиях товаров не важен, но они должны совпадать с записью в разделе «Деятельность» > «Наземная добыча» > «Список горячих точек». Неверные пеленги, оценки, расстояния или названия товаров отклоняются с объяснением в наложении уведомлений о состоянии."
+      "translation": "Регистр в названиях товаров не важен, но нужно указывать английское название или код записи из раздела «Деятельность» > «Наземная добыча» > «Список горячих точек». Неверные пеленги, оценки, расстояния или названия товаров отклоняются с объяснением в наложении уведомлений о состоянии."
     },
     {
       "source": "Commodity row fill (colour + alpha)",
@@ -208478,7 +208478,7 @@
     },
     {
       "source": "Mineral amount and density describe each deposit and accept l, m, or h as shorthand for low, medium, or high. Deposit names must match a commodity in Activities > Surface Mining > Hotspot List; rejected commands explain the problem in Status notifications.",
-      "translation": "Количество и плотность минерала описывают каждое месторождение и принимают l, m или h как сокращения для low (низкий), medium (средний) или high (высокий). Названия месторождений должны соответствовать товару в разделе «Деятельность» > «Наземная добыча» > «Список горячих точек»; причина отклонения команды указывается в уведомлениях о состоянии."
+      "translation": "Количество и плотность минерала описывают каждое месторождение и принимают l, m или h как сокращения для low (низкий), medium (средний) или high (высокий). Для месторождения укажите английское название или код товара из раздела «Деятельность» > «Наземная добыча» > «Список горячих точек»; причина отклонения команды указывается в уведомлениях о состоянии."
     },
     {
       "source": "Mineral availability follows ring composition. Prices use the Ardent catalog when available; check current station quotes before selling.",
@@ -228190,7 +228190,7 @@
     },
     {
       "source": "Use a full commodity name or its three-character code in any deposit command. Codes are case insensitive and match the material tags. Examples: .mine mon m/h here and .mine ltd l/h here. Codes also work with bearing-and-distance placement and .mine move <commodity> here.",
-      "translation": "В командах для отметки месторождений используйте полное название материала или его трехсимвольный код. Коды нечувствительны к регистру и соответствуют обозначениям материалов. Примеры: .mine mon m/h here и .mine ltd l/h here. Коды также работают при размещении маркера по пеленгу и расстоянию и с командой .mine move <commodity> here."
+      "translation": "В командах для отметки месторождений используйте полное английское название материала или его трехсимвольный код. Коды нечувствительны к регистру и соответствуют обозначениям материалов. Примеры: .mine mon m/h here и .mine ltd l/h here. Коды также работают при размещении маркера по пеленгу и расстоянию и с командой .mine move <commodity> here."
     },
     {
       "source": "Use a period for decimal values, such as z2.5. Use the lowercase spellings shown here.",
@@ -243212,7 +243212,7 @@
     },
     {
       "source": "Commands and commodity names are case insensitive. Accepted commodity names are listed in Hotspot List. A saved map loads automatically while you are inside its border and unloads after you leave. Every accepted or declined command reports its result through Status notifications.",
-      "translation": "命令和商品名称不区分大小写。可接受的商品名称列在热点列表中。当您位于其边界内时，保存的地图会自动加载，并在您离开后卸载。每个被接受或拒绝的命令都会通过状态通知报告其结果。"
+      "translation": "命令和商品名称不区分大小写。可使用商品的英文名称，或热点列表中显示的代码。当您位于其边界内时，保存的地图会自动加载，并在您离开后卸载。每个被接受或拒绝的命令都会通过状态通知报告其结果。"
     },
     {
       "source": "Commands change SrvSurvey's saved data, guidance, or application state. They do not deploy mining rigs or change discoveries in Elite.",
@@ -243248,7 +243248,7 @@
     },
     {
       "source": "Commodity names are case insensitive but must match an entry in Activities > Surface Mining > Hotspot List. Invalid bearings, ratings, distances, or commodity names are declined with an explanation in the status notification overlay.",
-      "translation": "商品名称不区分大小写，但必须与“活动 > 地表采矿 > 热点列表”中的条目匹配。无效的方位、评级、距离或商品名称会被拒绝，并在状态通知叠加层中说明原因。"
+      "translation": "商品名称不区分大小写，但必须使用“活动 > 地表采矿 > 热点列表”中条目的英文名称或代码。无效的方位、评级、距离或商品名称会被拒绝，并在状态通知叠加层中说明原因。"
     },
     {
       "source": "Commodity row fill (colour + alpha)",
@@ -255572,7 +255572,7 @@
     },
     {
       "source": "Mineral amount and density describe each deposit and accept l, m, or h as shorthand for low, medium, or high. Deposit names must match a commodity in Activities > Surface Mining > Hotspot List; rejected commands explain the problem in Status notifications.",
-      "translation": "矿物量和密度描述每个矿床，并接受 l、m 或 h 作为 low（低）、medium（中）或 high（高）的简写。矿床名称必须与“活动 > 地表采矿 > 热点列表”中的商品匹配；被拒绝的命令会在状态通知中说明问题。"
+      "translation": "矿物量和密度描述每个矿床，并接受 l、m 或 h 作为 low（低）、medium（中）或 high（高）的简写。矿床名称必须使用“活动 > 地表采矿 > 热点列表”中商品的英文名称或代码；被拒绝的命令会在状态通知中说明问题。"
     },
     {
       "source": "Mineral availability follows ring composition. Prices use the Ardent catalog when available; check current station quotes before selling.",
@@ -275284,7 +275284,7 @@
     },
     {
       "source": "Use a full commodity name or its three-character code in any deposit command. Codes are case insensitive and match the material tags. Examples: .mine mon m/h here and .mine ltd l/h here. Codes also work with bearing-and-distance placement and .mine move <commodity> here.",
-      "translation": "在标记矿床的命令中，可以使用完整的材料名称或其三字符代码。代码不区分大小写，与材料标签上的代码一致。示例：.mine mon m/h here 和 .mine ltd l/h here。按方位角和距离放置标记以及使用 .mine move <commodity> here 时，也可以使用这些代码。"
+      "translation": "在标记矿床的命令中，可以使用完整的英文材料名称或其三字符代码。代码不区分大小写，与材料标签上的代码一致。示例：.mine mon m/h here 和 .mine ltd l/h here。按方位角和距离放置标记以及使用 .mine move <commodity> here 时，也可以使用这些代码。"
     },
     {
       "source": "Use a period for decimal values, such as z2.5. Use the lowercase spellings shown here.",

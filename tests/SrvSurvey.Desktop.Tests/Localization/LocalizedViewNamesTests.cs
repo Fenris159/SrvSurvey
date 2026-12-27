@@ -10,6 +10,7 @@ using SrvSurvey.Core.Quests;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Controls;
 using SrvSurvey.Desktop.Localization;
+using SrvSurvey.Desktop.Tests.ViewModels;
 using SrvSurvey.Desktop.ViewModels;
 using SrvSurvey.Desktop.Views;
 
@@ -189,6 +190,65 @@ public sealed class LocalizedViewNamesTests : IDisposable
             Assert.NotEqual(total, LocalizationCatalog.Translate(total));
             Assert.Contains(LocalizationCatalog.Translate(total), shown);
         }
+    }
+
+    /// <summary>These names are only shown if there is one, so a word such as "Unknown" is always a name.</summary>
+    [AvaloniaTheory]
+    [InlineData("Unknown", "Unknown")]
+    [InlineData(null, "Kein Kommandant geladen")]
+    public void CommanderNamesInTheUploadSettingsStayAsWritten(string? name, string expected)
+    {
+        using MainWindowViewModel model = MainWindowViewModelTestBuilder.Create(null);
+        model.Inara.SetCommanderProfile(name is null ? null : "F123", name, true, null);
+        model.Edsm.SetCommanderProfile(name is null ? null : "F123", name, true, null);
+        var view = new SettingsView { DataContext = model };
+        var window = new Window { Content = view };
+        try
+        {
+            window.Show();
+            Assert.Equal(expected, HeadingAbove(view, "InaraApiKeyTextBox"));
+            Assert.Equal(expected, HeadingAbove(view, "EdsmApiKeyTextBox"));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static string? HeadingAbove(SettingsView view, string textBox) =>
+        view.FindControl<TextBox>(textBox)!
+            .GetLogicalAncestors()
+            .OfType<StackPanel>()
+            .First()
+            .Children.OfType<TextBlock>()
+            .First()
+            .Text;
+
+    [AvaloniaFact]
+    public void CarrierNamesInTheManifestStayAsWritten()
+    {
+        const string name = "No notes";
+
+        Assert.Contains(
+            name,
+            ShownText(new ColonizationCarrierManifestWindow(), "CarrierSelector", new CarrierManifestChoice(42, name))
+        );
+    }
+
+    /// <summary>A log holds file names and error texts, and it is searched again after every new entry.</summary>
+    [AvaloniaFact]
+    public void TheSessionLogIsNotTranslated()
+    {
+        using MainWindowViewModel model = MainWindowViewModelTestBuilder.Create(null);
+        var view = new DiagnosticsView { DataContext = model };
+
+        TextBlock log = view.GetLogicalDescendants()
+            .OfType<TextBlock>()
+            .Single(text =>
+                LocalizationBehavior.GetIsUserText(text) && text.FontFamily.FamilyNames.Contains("Consolas")
+            );
+
+        Assert.Equal(model.DiagnosticsLog.LogText, log.Text);
     }
 
     [AvaloniaFact]

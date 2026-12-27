@@ -1,5 +1,7 @@
 using SrvSurvey.Core.Exploration.History;
 using SrvSurvey.Core.Guardian;
+using SrvSurvey.Core.Journal;
+using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Core.Updates;
@@ -322,6 +324,124 @@ public sealed class LocalizedStateTests : IDisposable
             LocalizationCatalog.Translate(model.CredentialStatus),
             StringComparison.Ordinal
         );
+    }
+
+    [Theory]
+    [InlineData(false, "Entdeckt von Life on Mars")]
+    [InlineData(true, "Entdeckt von Life on Mars am ")]
+    public async Task TheNameOfADiscovererStaysAsWritten(bool hasDate, string expected)
+    {
+        var summary = new SystemSummary(
+            "Beta",
+            3,
+            null,
+            "N",
+            true,
+            0,
+            0,
+            "Life on Mars",
+            hasDate ? DateTimeOffset.UnixEpoch : null,
+            null,
+            null,
+            new SystemPoiSummary(0, 0, 0, 0, 0, 0, 0),
+            []
+        );
+        using var model = new JumpInfoViewModel(
+            new SummaryClient(summary),
+            new JumpInfoSettingsStore(Path.Combine(directory, "ui-settings.json"))
+        );
+        Assert.True(
+            JournalEventEnvelope.TryParse(
+                """{"event":"FSDTarget","Name":"Beta","SystemAddress":3,"StarClass":"N"}""",
+                out JournalEventEnvelope? target,
+                out _
+            )
+        );
+        model.ApplyUpdate(
+            new JumpInfoApplyUpdateRequest(
+                "Sol",
+                1,
+                null,
+                null,
+                [target!],
+                new EliteStatus { Flags = StatusFlags.InMainShip },
+                null
+            )
+        );
+        await model.PendingSummaryLoad;
+
+        Assert.StartsWith(expected, model.DiscoveryText, StringComparison.Ordinal);
+        Assert.Equal(model.DiscoveryText, LocalizationCatalog.Translate(model.DiscoveryText));
+    }
+
+    [Theory]
+    [InlineData("Biologie #1")]
+    [InlineData("Biology #1")]
+    [InlineData("B1")]
+    public void RamTahLogsAreFoundByTheirShownAndTheirEnglishName(string search)
+    {
+        var ruins = new GuardianSiteReference(
+            1,
+            GuardianSiteKind.Ruins,
+            "Ruins",
+            1,
+            "A 1",
+            1,
+            "Beta",
+            1,
+            100,
+            new GalacticCoordinate(0, 0, 0),
+            0,
+            0,
+            0,
+            -1,
+            0,
+            null,
+            null,
+            null
+        );
+        var site = new GuardianPublishedSite(
+            1,
+            GuardianSiteKind.Ruins,
+            ruins.FullBodyName,
+            "Beta",
+            1,
+            0,
+            -1,
+            new GuardianSurfaceLocation(0, 0),
+            new Dictionary<string, GuardianPoiStatus>(),
+            new Dictionary<string, int>(),
+            [new GuardianObelisk("A01", "B1", false, [])],
+            string.Empty,
+            "1.json"
+        );
+        var model = new GuardianViewModel(
+            directory,
+            new GuardianViewModelOptions
+            {
+                References = new GuardianSiteCatalog([ruins]),
+                PublishedSites = new GuardianPublishedSiteCatalog([site]),
+                Templates = new GuardianSiteTemplateCatalog([]),
+            }
+        )
+        {
+            IncludeRamTahLogs = true,
+        };
+
+        model.FilterText = search;
+        Assert.Single(model.Rows);
+
+        model.FilterText = "Biologie #2";
+        Assert.Empty(model.Rows);
+    }
+
+    private sealed class SummaryClient(SystemSummary summary) : ISystemSummaryClient
+    {
+        public Task<SystemSummaryLoadResult> GetAsync(
+            string systemName,
+            long systemAddress,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(new SystemSummaryLoadResult(summary, []));
     }
 
     public void Dispose()

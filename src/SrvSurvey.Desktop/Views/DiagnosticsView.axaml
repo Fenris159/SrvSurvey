@@ -704,7 +704,8 @@
               <TextBlock FontFamily="Consolas, Menlo, monospace"
                          FontSize="12"
                          TextWrapping="NoWrap"
-                         Text="{Binding DiagnosticsLog.LogText, Mode=OneWay}" />
+                         Text="{Binding DiagnosticsLog.LogText, Mode=OneWay}"
+                         localization:LocalizationBehavior.IsUserText="True" />
             </ScrollViewer>
           </Border>
 

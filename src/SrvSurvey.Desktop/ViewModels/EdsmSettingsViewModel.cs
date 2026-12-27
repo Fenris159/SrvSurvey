@@ -73,10 +73,8 @@ public sealed class EdsmSettingsViewModel : WorkspaceObservable
 
     public bool HasStoredCredentials => storedApiKey is not null;
 
-    public string ActiveCommanderDisplayName => activeCommanderName ?? "No commander loaded";
-
-    /// <summary>Gets the name for a longer text. Only the text for a missing commander is translated.</summary>
-    private string ActiveCommanderText =>
+    /// <summary>Gets the name as it was written. Only the text for a missing commander is translated.</summary>
+    public string ActiveCommanderText =>
         activeCommanderName ?? LocalizationCatalog.TranslateLabel("No commander loaded");
 
     public bool IsClearCredentialsConfirmationVisible
@@ -133,7 +131,7 @@ public sealed class EdsmSettingsViewModel : WorkspaceObservable
         OnPropertyChanged(nameof(ApiKey));
         OnPropertyChanged(nameof(HasCommanderProfile));
         OnPropertyChanged(nameof(HasStoredCredentials));
-        OnPropertyChanged(nameof(ActiveCommanderDisplayName));
+        OnPropertyChanged(nameof(ActiveCommanderText));
         CredentialStatus = BuildCredentialStatus();
         RaiseCommandStates();
     }

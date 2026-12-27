@@ -1000,8 +1000,8 @@ public sealed class JumpInfoViewModel : INotifyPropertyChanged, IDisposable
         {
             (null, null) => "Discovered",
             (null, _) => $"Discovered on {date}",
-            (_, null) => $"Discovered by {discoverer}",
-            _ => $"Discovered by {discoverer} on {date}",
+            (not null, null) => LocalizationCatalog.TranslateTemplate("Discovered by {0}", discoverer),
+            (not null, _) => LocalizationCatalog.TranslateTemplate("Discovered by {0} on {1}", discoverer, date),
         };
     }
 

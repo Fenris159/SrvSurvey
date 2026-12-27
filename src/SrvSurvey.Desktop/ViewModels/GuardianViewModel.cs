@@ -3831,7 +3831,9 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         return ActiveSite?.Kind == GuardianSiteKind.Ruins ? RamTahMission.AncientRuins : RamTahMission.GuardianLogs;
     }
 
-    internal static string GetLogDisplayName(string code)
+    internal static string GetLogDisplayName(string code) => FormatLogName(code, LocalizationCatalog.TranslateLabel);
+
+    private static string FormatLogName(string code, Func<string, string> translate)
     {
         if (string.IsNullOrWhiteSpace(code))
         {
@@ -3849,7 +3851,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
             _ => "Log",
         };
         string number = code[0] == '#' ? code : $"#{code[1..]}";
-        return $"{LocalizationCatalog.TranslateLabel(category)} {number}".Trim();
+        return $"{translate(category)} {number}".Trim();
     }
 
     private GuardianRamTahLogViewModel[] BuildCurrentRamTahLogs()
@@ -5392,6 +5394,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
                 .Any(code =>
                     code.Contains(text, StringComparison.OrdinalIgnoreCase)
                     || GetLogDisplayName(code).Contains(text, StringComparison.OrdinalIgnoreCase)
+                    || FormatLogName(code, category => category).Contains(text, StringComparison.OrdinalIgnoreCase)
                 );
     }
 

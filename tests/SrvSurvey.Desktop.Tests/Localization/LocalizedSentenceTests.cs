@@ -177,6 +177,52 @@ public sealed class LocalizedSentenceTests : IDisposable
         Assert.DoesNotContain("exceeded", shown, StringComparison.Ordinal);
     }
 
+    /// <summary>A name can end like a sentence and begin like a text of the app, such as "Map {0}".</summary>
+    [Theory]
+    [InlineData("Saved {0}.", "Map the stars!")]
+    [InlineData("Saved {0}.", "The journal line is empty.")]
+    [InlineData("Copied system name: {0}", "Map the stars!")]
+    [InlineData("Copied system name: {0}", "Rename the old world!")]
+    public void ANameThatReadsLikeASentenceStaysAsWritten(string template, string name)
+    {
+        foreach (string language in TranslatedLanguages)
+        {
+            LocalizationCatalog.Initialize(language);
+
+            Assert.Equal(
+                LocalizationCatalog.FindExactTranslation(template)!.Replace("{0}", name, StringComparison.Ordinal),
+                LocalizationCatalog.Translate(template.Replace("{0}", name, StringComparison.Ordinal))
+            );
+        }
+    }
+
+    /// <summary>An inserted text is not searched again, so its length cannot use up the memory for nested calls.</summary>
+    [Fact]
+    public void AMessageWithRepeatedWordsDoesNotNestWithoutEnd()
+    {
+        string cause = string.Concat(Enumerable.Repeat("Could not open browser: ", 200)) + "The disk is full.";
+
+        string shown = LocalizationCatalog.Translate("Could not open browser: " + cause);
+
+        Assert.EndsWith("Could not open browser: The disk is full.", shown, StringComparison.Ordinal);
+        Assert.False(shown.StartsWith("Could", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A log has far more lines than any text of the app. Its many separators must not start a search that takes so
+    /// long that it ends with an error.
+    /// </summary>
+    [Theory]
+    [InlineData(" - 1 x 2", 600)]
+    [InlineData("12:00: Update - 1 x 2\n", 30)]
+    [InlineData("12:00: Update failed - 1 x 2\n", 20_000)]
+    public void ALogIsShownAsItIs(string entry, int count)
+    {
+        string log = string.Concat(Enumerable.Repeat(entry, count));
+
+        Assert.Equal(log, LocalizationCatalog.Translate(log));
+    }
+
     /// <summary>The limit keeps the interface responsive while it draws a very long text.</summary>
     [Theory]
     [InlineData(10, true)]

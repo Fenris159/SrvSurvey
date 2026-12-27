@@ -758,8 +758,8 @@
 
             <StackPanel Grid.Column="1" Spacing="10">
               <TextBlock FontWeight="SemiBold"
-                         Text="{Binding Inara.CommanderDisplayName}"
-                         localization:LocalizationBehavior.IsName="True" />
+                         Text="{Binding Inara.CommanderText}"
+                         localization:LocalizationBehavior.IsUserText="True" />
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                 <TextBox x:Name="InaraApiKeyTextBox"
                          Text="{Binding Inara.ApiKey, Mode=TwoWay}"
@@ -847,8 +847,8 @@
 
             <StackPanel Grid.Column="1" Spacing="10">
               <TextBlock FontWeight="SemiBold"
-                         Text="{Binding Edsm.ActiveCommanderDisplayName}"
-                         localization:LocalizationBehavior.IsName="True" />
+                         Text="{Binding Edsm.ActiveCommanderText}"
+                         localization:LocalizationBehavior.IsUserText="True" />
               <TextBox x:Name="EdsmApiKeyTextBox"
                        Text="{Binding Edsm.ApiKey, Mode=TwoWay}"
                        PasswordChar="*"

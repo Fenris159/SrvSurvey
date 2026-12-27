@@ -48,7 +48,7 @@
           <ComboBox x:Name="CarrierSelector" Grid.Column="1" HorizontalAlignment="Stretch" MinHeight="30"
                     ItemsSource="{Binding Carriers}" SelectedItem="{Binding SelectedCarrier}"
                     IsEnabled="{Binding !IsBusy}" SelectionChanged="Carrier_Changed">
-            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:CarrierManifestChoice"><TextBlock Text="{Binding Label}" localization:LocalizationBehavior.IsName="True" /></DataTemplate></ComboBox.ItemTemplate>
+            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:CarrierManifestChoice"><TextBlock Text="{Binding Label}" localization:LocalizationBehavior.IsUserText="True" /></DataTemplate></ComboBox.ItemTemplate>
           </ComboBox>
           <TextBlock Grid.Row="1" Text="Raw name:" VerticalAlignment="Center" FontWeight="SemiBold" />
           <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" Background="{DynamicResource RavenSurfaceBrush}">
