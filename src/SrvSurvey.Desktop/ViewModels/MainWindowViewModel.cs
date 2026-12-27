@@ -2441,7 +2441,10 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             ProfileStatusMessage = "Profile import stopped: " + exception.Message;
             if (exception.Data[LegacyProfileImporter.RecoveryDirectoryDataKey] is string recoveryDirectory)
             {
-                ProfileStatusMessage += $" Recovered files were retained at: {recoveryDirectory}";
+                ProfileStatusMessage = LocalizationCatalog.JoinSentences(
+                    ProfileStatusMessage,
+                    $"Recovered files were retained at: {recoveryDirectory}"
+                );
             }
         }
         finally
@@ -2617,8 +2620,10 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             " | ",
             warnings.Take(10).Select(warning => $"{warning.RelativePath}: {warning.Message}")
         );
-        ProfileStatusMessage +=
-            $" Recovered data was kept. Warnings ({warnings.Count:N0}): {details} Full report: {report}";
+        ProfileStatusMessage = LocalizationCatalog.JoinSentences(
+            ProfileStatusMessage,
+            $"Recovered data was kept. Warnings ({warnings.Count:N0}): {details} Full report: {report}"
+        );
     }
 
     private async Task PrepareForProfileImportAsync()
@@ -2640,11 +2645,17 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         Func<Task>? completedHandlers = ProfileImportCompleted;
         if (completedHandlers is null)
         {
-            ProfileStatusMessage += " Restart SrvSurvey to load the migrated profile.";
+            ProfileStatusMessage = LocalizationCatalog.JoinSentences(
+                ProfileStatusMessage,
+                "Restart SrvSurvey to load the migrated profile."
+            );
             return;
         }
 
-        ProfileStatusMessage += " Verification complete; restarting SrvSurvey with the migrated profile...";
+        ProfileStatusMessage = LocalizationCatalog.JoinSentences(
+            ProfileStatusMessage,
+            "Verification complete; restarting SrvSurvey with the migrated profile..."
+        );
         try
         {
             foreach (Func<Task> handler in completedHandlers.GetInvocationList().Cast<Func<Task>>())
@@ -2654,10 +2665,10 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         }
         catch (Exception exception)
         {
-            ProfileStatusMessage +=
-                " Automatic restart failed: "
-                + exception.Message
-                + " Close and reopen SrvSurvey manually; the verified import is safe.";
+            ProfileStatusMessage = LocalizationCatalog.JoinSentences(
+                ProfileStatusMessage,
+                $"Automatic restart failed: {exception.Message} Close and reopen SrvSurvey manually; the verified import is safe."
+            );
         }
     }
 

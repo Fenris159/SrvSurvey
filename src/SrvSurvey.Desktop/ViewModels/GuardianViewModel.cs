@@ -770,8 +770,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
             ? string.Empty
             : (site.Kind == GuardianSiteKind.Ruins) switch
             {
-                true =>
-                    $"Ruins #{site.Index} - {GetActiveSiteType() ?? LocalizationCatalog.TranslateLabel("unknown layout")}",
+                true => $"Ruins #{site.Index} - {SiteTypeText(GetActiveSiteType(), "unknown layout")}",
                 false => GetGuardianBlueprintText(GetActiveSiteType()),
             };
 
@@ -1002,7 +1001,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
 
     public string ActiveMapTitle =>
         ActiveSite is { } site
-            ? $"{FindSurvey(site)?.SiteType ?? site.SiteType} · {site.BodyName}"
+            ? $"{SiteTypeText(FindSurvey(site)?.SiteType ?? site.SiteType, UnknownLabel)} · {site.BodyName}"
             : "Guardian site map";
 
     public string ActiveMapSummary =>
@@ -1013,7 +1012,9 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
             : "No active Guardian map is available.";
 
     public string MapTitle =>
-        SelectedSite is { } row ? $"{row.DisplayId} · {row.SiteDescription}" : "Select a Guardian site";
+        SelectedSite is { } row
+            ? $"{row.DisplayId} · {LocalizationCatalog.TranslateLabel(row.SiteDescription)}"
+            : "Select a Guardian site";
 
     public string MapSummary =>
         MapProjection is { } projection
@@ -1065,8 +1066,8 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
 
     public string ActiveSiteDescription =>
         ActiveSite is { } site
-            ? $"{FindSurvey(site)?.SiteType ?? site.SiteType} "
-                + $"{site.Kind.ToString().ToLowerInvariant()} on "
+            ? $"{SiteTypeText(FindSurvey(site)?.SiteType ?? site.SiteType, UnknownLabel)} "
+                + $"{LocalizationCatalog.TranslateLabel(site.Kind.ToString().ToLowerInvariant())} on "
                 + $"{site.BodyName}"
             : "Approach a Guardian ruins or structure settlement to activate its survey.";
 
@@ -1141,7 +1142,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
 
     public string CurrentObeliskLogText =>
         CurrentObelisk is { } obelisk
-            ? $"Log: {GetLogDisplayName(obelisk.LogCode)}"
+            ? $"Log: {LocalizationCatalog.TranslateLabel(GetLogDisplayName(obelisk.LogCode))}"
             : "Move within 25 m of an active obelisk in an SRV or on foot.";
 
     public string CurrentObeliskRequirementsText
@@ -1160,7 +1161,8 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
                 ? string.Join(
                     " + ",
                     requirements.Select(requirement =>
-                        $"{requirement.DisplayName} " + $"{requirement.Available}/{requirement.Required}"
+                        $"{LocalizationCatalog.TranslateLabel(requirement.DisplayName)} "
+                        + $"{requirement.Available}/{requirement.Required}"
                     )
                 )
                 : "No artifact requirement is recorded.";
@@ -1297,8 +1299,8 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
                     )
                     ?.Status
                 ?? GuardianPoiStatus.Unknown;
-            return $"{nearby.Point.Type.ToString().ToUpperInvariant()} "
-                + $"{nearby.Point.Name} · {state.ToString().ToUpperInvariant()}";
+            return $"{LocalizationCatalog.TranslateLabel(nearby.Point.Type.ToString().ToUpperInvariant())} "
+                + $"{nearby.Point.Name} · {LocalizationCatalog.TranslateLabel(state.ToString().ToUpperInvariant())}";
         }
     }
 
@@ -1359,7 +1361,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
 
     public string GuardianStatusObeliskLogText =>
         GuardianStatusObelisk is { } obelisk
-            ? $"Log: {GetLogDisplayName(obelisk.LogCode)}"
+            ? $"Log: {LocalizationCatalog.TranslateLabel(GetLogDisplayName(obelisk.LogCode))}"
             : "This mapped obelisk is not active at the current site.";
 
     public string GuardianStatusObeliskRequirementsText
@@ -1378,7 +1380,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
                 ? string.Join(
                     " + ",
                     requirements.Select(requirement =>
-                        $"{requirement.DisplayName} {requirement.Available}/{requirement.Required}"
+                        $"{LocalizationCatalog.TranslateLabel(requirement.DisplayName)} {requirement.Available}/{requirement.Required}"
                     )
                 )
                 : "No artifact requirement is recorded.";
@@ -3358,7 +3360,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
                     ),
                 };
             },
-            $"{actionSource} marked {point.Name} {pointStatus.ToString().ToLowerInvariant()}.",
+            $"{LocalizationCatalog.TranslateLabel(actionSource)} marked {point.Name} {LocalizationCatalog.TranslateLabel(pointStatus.ToString().ToLowerInvariant())}.",
             cancellationToken
         );
     }
@@ -3596,7 +3598,11 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
             );
             ShareArchivePath = bundle.ArchivePath;
             ShareSiteNames = bundle
-                .Sites.Select(site => site.DisplayName + " — " + string.Join(", ", site.Reasons))
+                .Sites.Select(site =>
+                    site.DisplayName
+                    + " — "
+                    + string.Join(", ", site.Reasons.Select(LocalizationCatalog.TranslateLabel))
+                )
                 .ToArray();
             ShareStatusMessage = bundle.Sites.Count switch
             {
@@ -3871,7 +3877,9 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
                         : string.Join(
                             " + ",
                             requirements.Select(requirement =>
-                                $"{requirement.DisplayName} " + $"{requirement.Available}/" + $"{requirement.Required}"
+                                $"{LocalizationCatalog.TranslateLabel(requirement.DisplayName)} "
+                                + $"{requirement.Available}/"
+                                + $"{requirement.Required}"
                             )
                         ),
                     requirements.All(requirement => requirement.IsMet),
@@ -4391,6 +4399,12 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         return false;
     }
 
+    /// <summary>Gets the name of the layout as the game writes it, or a translated text if it is not known.</summary>
+    internal static string SiteTypeText(string? siteType, string unknownText) =>
+        string.IsNullOrWhiteSpace(siteType) || string.Equals(siteType, UnknownLabel, StringComparison.OrdinalIgnoreCase)
+            ? LocalizationCatalog.TranslateLabel(unknownText)
+            : siteType;
+
     internal static string GetGuardianBlueprintText(string? siteType)
     {
         string? blueprint = siteType?.ToLowerInvariant() switch
@@ -4401,7 +4415,7 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
             _ => null,
         };
         return blueprint is null
-            ? $"{siteType ?? LocalizationCatalog.TranslateLabel(UnknownLabel)} layout - no blueprint category recorded"
+            ? $"{SiteTypeText(siteType, UnknownLabel)} layout - no blueprint category recorded"
             : $"{siteType} layout - {LocalizationCatalog.TranslateLabel(blueprint)}";
     }
 
@@ -5501,7 +5515,7 @@ public sealed class GuardianSiteRowViewModel(
 
     public string SiteDescription =>
         Reference.Kind == GuardianSiteKind.Ruins
-            ? $"{Reference.SiteType} ruins #{Reference.Index}"
+            ? $"{GuardianViewModel.SiteTypeText(Reference.SiteType, "Unknown")} ruins #{Reference.Index}"
             : Reference.SiteType;
 
     public bool HasBlueprint =>
@@ -5577,13 +5591,16 @@ public sealed class GuardianSiteRowViewModel(
                 : Reference.BodyName;
             string site =
                 Reference.Kind == GuardianSiteKind.Ruins
-                    ? LocalizationCatalog.TranslateLabel($"Ruins #{Reference.Index} - {Reference.SiteType}")
-                    : Reference.SiteType;
+                    ? LocalizationCatalog.TranslateLabel(
+                        $"Ruins #{Reference.Index} - {GuardianViewModel.SiteTypeText(Reference.SiteType, "Unknown")}"
+                    )
+                    : GuardianViewModel.SiteTypeText(Reference.SiteType, "Unknown");
             return $"{body}: {site}";
         }
     }
 
-    public string LegacyBlueprintLine => HasBlueprint ? $"\u25ba Blueprint: {BlueprintText}" : string.Empty;
+    public string LegacyBlueprintLine =>
+        HasBlueprint ? $"\u25ba Blueprint: {LocalizationCatalog.TranslateLabel(BlueprintText)}" : string.Empty;
 
     public bool HasLegacySurveyLine => !Visit.IsSurveyComplete;
 

@@ -533,7 +533,7 @@ public sealed class BiologyCodexBingoViewModel : WorkspaceObservable, IDisposabl
             await LoadLedgerCoreAsync();
             if (catalog.Warnings.Count > 0)
             {
-                StatusMessage += " " + string.Join(" ", catalog.Warnings);
+                StatusMessage = LocalizationCatalog.JoinSentences([StatusMessage, .. catalog.Warnings]);
             }
         }
         finally
@@ -583,7 +583,7 @@ public sealed class BiologyCodexBingoViewModel : WorkspaceObservable, IDisposabl
                 ? $"Canonn matched {result.MatchedEntryCount:N0} entries and added "
                     + $"{result.AddedEntryCount:N0}; {result.UnmatchedEntryCount:N0} "
                     + "names were not in this Codex reference."
-                : "Canonn import failed: " + result.Error;
+                : "Canonn import failed: " + LocalizationCatalog.TranslateLabel(result.Error);
             if (result.IsSuccess)
             {
                 await LoadLedgerCoreAsync(preserveStatus: true);
@@ -625,7 +625,7 @@ public sealed class BiologyCodexBingoViewModel : WorkspaceObservable, IDisposabl
                         ? $" Ignored {result.MalformedLineCount:N0} malformed lines."
                         : string.Empty
                 )
-                + (result.Warnings.Count > 0 ? " " + string.Join(" ", result.Warnings) : string.Empty);
+                + (result.Warnings.Count > 0 ? " " + LocalizationCatalog.JoinSentences(result.Warnings) : string.Empty);
             await LoadLedgerCoreAsync(preserveStatus: true);
         }
         finally
@@ -663,7 +663,7 @@ public sealed class BiologyCodexBingoViewModel : WorkspaceObservable, IDisposabl
                 cancellationToken: CancellationToken.None
             );
             StatusMessage = !result.IsSuccess
-                ? "Manual discovery update failed: " + result.Error
+                ? "Manual discovery update failed: " + LocalizationCatalog.TranslateLabel(result.Error)
                 : (result.Changed) switch
                 {
                     true => (shouldDiscover) switch
@@ -738,10 +738,11 @@ public sealed class BiologyCodexBingoViewModel : WorkspaceObservable, IDisposabl
         {
             StatusMessage = result.Exists
                 ? $"Loaded {DiscoveredCount:N0} of {TotalCount:N0} entries for " + $"{commander.CommanderName}."
-                : $"No {region.Name} discoveries are recorded for " + $"{commander.CommanderName}.";
+                : $"No {LocalizationCatalog.TranslateNamePlaceholder(region.Name)} discoveries are recorded for "
+                    + $"{commander.CommanderName}.";
             if (result.Warnings.Count > 0)
             {
-                StatusMessage += " " + string.Join(" ", result.Warnings);
+                StatusMessage = LocalizationCatalog.JoinSentences([StatusMessage, .. result.Warnings]);
             }
         }
     }
@@ -821,7 +822,7 @@ public sealed class BiologyCodexBingoViewModel : WorkspaceObservable, IDisposabl
 
         if (result.Location is not { } location)
         {
-            DiscoveryRegion = "Location unavailable: " + result.Error;
+            DiscoveryRegion = "Location unavailable: " + LocalizationCatalog.TranslateLabel(result.Error);
             return;
         }
 

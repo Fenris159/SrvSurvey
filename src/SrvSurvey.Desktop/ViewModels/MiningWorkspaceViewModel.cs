@@ -502,12 +502,12 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
     private MiningProspectOverlayRowViewModel ToOverlayProspect(MiningProspect prospect)
     {
         bool core = !string.IsNullOrEmpty(prospect.Core);
-        string coreName = MiningCommodityName.Canonical(prospect.Core);
+        string coreName = LocalizationCatalog.TranslateLabel(MiningCommodityName.Canonical(prospect.Core));
         bool notificationsEnabled =
             Settings.NotifyProspecting && (core ? Settings.AnnounceCores : Settings.AnnounceNonCores);
         MiningProspectMaterialViewModel[] materials = prospect
             .Materials.Select(material => new MiningProspectMaterialViewModel(
-                $"{MiningCommodityName.Canonical(material.Name)} {material.Percentage:0.0}%",
+                $"{LocalizationCatalog.TranslateLabel(MiningCommodityName.Canonical(material.Name))} {material.Percentage:0.0}%",
                 notificationsEnabled && MaterialMeetsThreshold(material)
             ))
             .ToArray();
@@ -1107,7 +1107,9 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
         SaveSettings();
         RefreshAnnouncementEditors();
         SelectedThreshold = Thresholds.FirstOrDefault(row => row.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-        Status = remove ? $"Threshold for {name} removed." : $"Threshold for {name} saved.";
+        Status = remove
+            ? $"Threshold for {LocalizationCatalog.TranslateLabel(name)} removed."
+            : $"Threshold for {LocalizationCatalog.TranslateLabel(name)} saved.";
     }
 
     public void AddThresholdGroup()

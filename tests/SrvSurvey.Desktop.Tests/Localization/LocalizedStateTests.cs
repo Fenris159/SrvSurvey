@@ -1,0 +1,295 @@
+using SrvSurvey.Core.Exploration.History;
+using SrvSurvey.Core.Guardian;
+using SrvSurvey.Core.Search;
+using SrvSurvey.Core.Storage;
+using SrvSurvey.Core.Updates;
+using SrvSurvey.Desktop.Localization;
+using SrvSurvey.Desktop.Platform.Overlay;
+using SrvSurvey.Desktop.Tests.ViewModels;
+using SrvSurvey.Desktop.ViewModels;
+
+namespace SrvSurvey.Desktop.Tests.Localization;
+
+/// <summary>
+/// The language can change with the commander and between two starts, so text that is kept or saved stays in English
+/// until it is shown.
+/// </summary>
+[Collection(LocalizationTestCollection.Name)]
+public sealed class LocalizedStateTests : IDisposable
+{
+    private readonly string directory = Directory.CreateTempSubdirectory("SrvSurvey-state-").FullName;
+
+    public LocalizedStateTests()
+    {
+        LocalizationCatalog.Initialize("de");
+    }
+
+    [Theory]
+    [InlineData("Large", "Hub (L)", "Hub (L)")]
+    [InlineData("Pad unknown", "Hub (Pad unknown)", "Hub (Landeplatz unbekannt)")]
+    [InlineData("", "Hub (Pad unknown)", "Hub (Landeplatz unbekannt)")]
+    public void SavedStationHeadingsDoNotKeepTheLanguageOfTheSearch(string pad, string saved, string german)
+    {
+        var system = new PowerplayMeritSystem(
+            "Sol",
+            1,
+            "Aisling Duval",
+            "Stronghold",
+            "",
+            1_000,
+            [new PowerplayMeritRing("Sol 1 A Ring", "Monazite", SignalLines: ["Monazite: 1 Hotspot"])],
+            [new("Hub", "Coriolis", pad, 1_000, 100, "", "Monazite")]
+        );
+
+        string heading = Assert
+            .Single(MeritSystemRowViewModel.From(system).ExportSnapshot().StationBlocks)
+            .Restore()
+            .Heading;
+
+        Assert.Equal(saved, heading);
+        Assert.Equal(german, LocalizationCatalog.Translate(heading));
+    }
+
+    [Fact]
+    public async Task ReferenceUpdateResultsFollowTheLanguageOfTheNextCommander()
+    {
+        var result = new PublishedReferenceUpdateResult(
+            PublishedReferenceVersions.Empty,
+            PublishedReferenceVersions.Empty,
+            ["Codex reference"],
+            ["The staged Raven nickname catalog is empty."],
+            null
+        );
+        var model = new ReferenceDataUpdateViewModel(
+            new ReferenceDataUpdateViewModelTests.StubService(result),
+            directory,
+            "Ready"
+        );
+
+        await model.RefreshAsync();
+
+        string[] shown = [model.UpdatedCatalogs, model.BackupDirectory, model.StatusMessage];
+        Assert.All(shown, text => Assert.NotEqual(text, LocalizationCatalog.Translate(text)));
+        Assert.EndsWith(
+            "Der bereitgestellte Raven-Spitznamenkatalog ist leer.",
+            LocalizationCatalog.Translate(model.StatusMessage),
+            StringComparison.Ordinal
+        );
+        LocalizationCatalog.Initialize("en");
+        Assert.Equal(
+            [
+                "Catalogs updated this session: Codex reference",
+                "Backup created this session: Not needed; no prior downloaded catalogs were replaced.",
+                "Activated 1 verified reference update(s). Restart SrvSurvey to use them. "
+                    + "The staged Raven nickname catalog is empty.",
+            ],
+            shown.Select(LocalizationCatalog.Translate)
+        );
+    }
+
+    [Theory]
+    [InlineData("stable", "Auf den stabilen")]
+    [InlineData("development", "Auf den Entwicklungskanal")]
+    public void TheReleaseChannelMessageFollowsTheLanguageOfTheNextCommander(string channel, string german)
+    {
+        string english = $"Switched to the {channel} release channel; checking now.";
+
+        Assert.StartsWith(german, LocalizationCatalog.Translate(english), StringComparison.Ordinal);
+        LocalizationCatalog.Initialize("en");
+        Assert.Equal(english, LocalizationCatalog.Translate(english));
+    }
+
+    [Fact]
+    public async Task UnsoldEntriesTranslateTheirPeriodAndMissingPosition()
+    {
+        await using var model = new ExplorationHistoryViewModel(
+            directory,
+            new CommanderProfileStore(directory),
+            () => []
+        );
+        var data = new ExplorationHistoryRow
+        {
+            Status = ExplorationDataStatus.Unsold,
+            FirstCollected = new DateTimeOffset(2026, 10, 1, 13, 0, 0, TimeSpan.Zero),
+            LastCollected = new DateTimeOffset(2026, 10, 1, 14, 0, 0, TimeSpan.Zero),
+        };
+
+        model.SelectedRow = new ExplorationHistoryRowViewModel(data, model.CloseDetailsCommand);
+
+        Assert.Equal(
+            "Gesammelt: 2026-10-01 13:00 UTC bis 2026-10-01 14:00 UTC. " + LocalizationCatalog.Translate("Unsold"),
+            LocalizationCatalog.Translate(model.DetailPeriod)
+        );
+        Assert.StartsWith(
+            LocalizationCatalog.Translate("Coordinates unavailable"),
+            LocalizationCatalog.Translate(model.DetailLocation),
+            StringComparison.Ordinal
+        );
+        model.SelectedRow = new ExplorationHistoryRowViewModel(
+            data with
+            {
+                Status = ExplorationDataStatus.Sold,
+                SettledAt = new DateTimeOffset(2026, 10, 2, 9, 30, 0, TimeSpan.Zero),
+            },
+            model.CloseDetailsCommand
+        );
+        Assert.EndsWith(
+            LocalizationCatalog.Translate("Sold") + " 2026-10-02 09:30 UTC",
+            LocalizationCatalog.Translate(model.DetailPeriod),
+            StringComparison.Ordinal
+        );
+    }
+
+    [Theory]
+    [InlineData("de")]
+    [InlineData("pt-BR")]
+    [InlineData("ru")]
+    public void PanelNamesOfSeveralWordsStayTogetherInTheTextSizeMessage(string language)
+    {
+        const string panel = "PlotSphericalSearch";
+        LocalizationCatalog.Initialize(language);
+        var store = new LegacyOverlayLayoutStore(directory);
+        using var model = new OverlayInteractionViewModel(
+            new OverlayInteractionViewModelTests.FakeOverlayPlatform(),
+            new OverlayInteractionViewModelTests.FakeGameWindowTracker(GameWindowSnapshot.Unavailable),
+            store,
+            store.Load(),
+            new OverlayWindowRegistry(),
+            new OverlayInteractionViewModelTests.FakeEditorHost()
+        );
+        Assert.True(model.Begin());
+        model.OpenOverlaySettings(panel);
+        string panelName = OverlayLayoutCatalog.GetRequired(panel).DisplayName;
+        Assert.Contains(' ', panelName);
+
+        Assert.All(
+            model.TypographyRoles.Where(role => role.Percent == 0),
+            role =>
+            {
+                role.Percent = 25;
+                string label = LocalizationCatalog.Translate(role.Role.ToString().ToLowerInvariant());
+
+                Assert.Equal(
+                    LocalizationCatalog
+                        .FindExactTranslation(
+                            "{0}: {1} text set to {2}% from baseline. Use the top ✓ to save and close."
+                        )!
+                        .Replace("{0}", LocalizationCatalog.Translate(panelName), StringComparison.Ordinal)
+                        .Replace("{1}", label, StringComparison.Ordinal)
+                        .Replace("{2}", "+25", StringComparison.Ordinal),
+                    LocalizationCatalog.Translate(model.StatusMessage)
+                );
+            }
+        );
+        model.Cancel();
+    }
+
+    [Fact]
+    public void AFiregroupWithoutModulesIsTranslated()
+    {
+        using var overlay = new MiningActivityOverlayViewModel(null, true, new FiregroupsWorkspaceViewModel(directory));
+
+        Assert.EndsWith(
+            ": Nicht zugewiesen",
+            LocalizationCatalog.Translate(overlay.PrimaryLabel),
+            StringComparison.Ordinal
+        );
+        Assert.EndsWith(
+            ": Nicht zugewiesen",
+            LocalizationCatalog.Translate(overlay.SecondaryLabel),
+            StringComparison.Ordinal
+        );
+    }
+
+    [Theory]
+    [InlineData(30, "1d 6h remaining")]
+    [InlineData(5, "5h 0m remaining")]
+    [InlineData(-1, "Expired")]
+    public void MissionCountdownsAreTranslated(int hours, string english)
+    {
+        string remaining = MiningMissionDestinationTests.Card(1, "Gold", 100, expiryHours: hours).TimeRemaining;
+        Assert.Equal(english, remaining);
+        Assert.NotEqual(remaining, LocalizationCatalog.Translate(remaining));
+        if (hours < 0)
+        {
+            return;
+        }
+
+        MiningMissionDestinationViewModel destination = Assert.Single(
+            MiningMissionDestinationViewModel.Create(
+                [MiningMissionDestinationTests.Card(1, "Gold", 100, expiryHours: hours)],
+                true
+            )
+        );
+
+        Assert.Equal(
+            LocalizationCatalog
+                .FindExactTranslation("Earliest: {0}")!
+                .Replace("{0}", LocalizationCatalog.Translate(remaining), StringComparison.Ordinal),
+            LocalizationCatalog.Translate(destination.ExpiryLabel)
+        );
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Unknown")]
+    public void AnUnknownGuardianLayoutIsTranslated(string? siteType)
+    {
+        Assert.StartsWith(
+            LocalizationCatalog.Translate("Unknown") + " ",
+            GuardianViewModel.GetGuardianBlueprintText(siteType),
+            StringComparison.Ordinal
+        );
+        Assert.Equal("Turtle", GuardianViewModel.SiteTypeText("Turtle", "Unknown"));
+
+        var visit = new GuardianSiteVisit(
+            GuardianViewModelTests.CreateProximityReference() with
+            {
+                SiteType = "Unknown",
+            },
+            FirstVisited: DateTimeOffset.UnixEpoch,
+            LastVisited: DateTimeOffset.UnixEpoch,
+            Notes: string.Empty,
+            SurveyProgress: 0,
+            IsSurveyComplete: false,
+            CommanderFilePath: null,
+            HasCommanderData: true,
+            Completion: null,
+            RecordedObeliskOrLocationCount: 0
+        );
+        var row = new GuardianSiteRowViewModel(visit, distance: null, ramTahLogCodes: [], hasImages: false);
+        Assert.StartsWith(
+            LocalizationCatalog.Translate("Unknown") + " ",
+            row.SiteDescription,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Theory]
+    [InlineData("Unknown")]
+    [InlineData("No commander loaded")]
+    public void ACommanderNamedLikeTheMissingNameIsNotTranslatedForInara(string name)
+    {
+        var model = new InaraSettingsViewModel(new CommanderProfileStore(directory));
+        model.SetCommanderProfile("F123", name, isOdyssey: true, inaraApiKey: "key");
+
+        Assert.Equal(
+            LocalizationCatalog
+                .FindExactTranslation("An Inara API key is saved for {0}.")!
+                .Replace("{0}", name, StringComparison.Ordinal),
+            LocalizationCatalog.Translate(model.CredentialStatus)
+        );
+        model.SetCommanderProfile("F123", null, isOdyssey: true, inaraApiKey: "key");
+        Assert.Contains(
+            LocalizationCatalog.Translate("No commander loaded"),
+            LocalizationCatalog.Translate(model.CredentialStatus),
+            StringComparison.Ordinal
+        );
+    }
+
+    public void Dispose()
+    {
+        LocalizationCatalog.Initialize("en");
+        Directory.Delete(directory, recursive: true);
+    }
+}

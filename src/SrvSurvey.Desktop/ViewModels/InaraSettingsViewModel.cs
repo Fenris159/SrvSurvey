@@ -94,6 +94,9 @@ public sealed class InaraSettingsViewModel : WorkspaceObservable
 
     public string CommanderDisplayName => commanderName ?? "No commander loaded";
 
+    /// <summary>Gets the name for a longer text. Only the text for a missing commander is translated.</summary>
+    private string CommanderText => commanderName ?? LocalizationCatalog.TranslateLabel("No commander loaded");
+
     public string CredentialStatus
     {
         get => credentialStatus;
@@ -145,8 +148,8 @@ public sealed class InaraSettingsViewModel : WorkspaceObservable
         else
         {
             CredentialStatus = storedApiKey is null
-                ? $"No Inara API key is saved for {LocalizationCatalog.TranslateNamePlaceholder(CommanderDisplayName)}."
-                : $"An Inara API key is saved for {LocalizationCatalog.TranslateNamePlaceholder(CommanderDisplayName)}.";
+                ? $"No Inara API key is saved for {CommanderText}."
+                : $"An Inara API key is saved for {CommanderText}.";
         }
         saveApiKeyCommand.Refresh();
         confirmClearApiKeyCommand.Refresh();
@@ -221,8 +224,8 @@ public sealed class InaraSettingsViewModel : WorkspaceObservable
             confirmClearApiKeyCommand.Refresh();
             requestClearApiKeyCommand.Refresh();
             CredentialStatus = normalized is null
-                ? $"The Inara API key was removed from {LocalizationCatalog.TranslateNamePlaceholder(CommanderDisplayName)}."
-                : $"The Inara API key was saved for {LocalizationCatalog.TranslateNamePlaceholder(CommanderDisplayName)}.";
+                ? $"The Inara API key was removed from {CommanderText}."
+                : $"The Inara API key was saved for {CommanderText}.";
             ApiKeyChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception exception)

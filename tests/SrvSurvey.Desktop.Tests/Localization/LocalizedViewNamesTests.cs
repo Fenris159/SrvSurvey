@@ -3,6 +3,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Exploration.History;
+using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Controls;
@@ -39,6 +40,29 @@ public sealed class LocalizedViewNamesTests : IDisposable
             words,
             ShownText(new BookmarksView(), "BookmarkRows", new GalacticBookmark { System = "Sol", Notes = words })
         );
+    }
+
+    [AvaloniaFact]
+    public void RingNotesFromABookmarkStayAsWritten()
+    {
+        const string words = "No notes";
+        var ring = new MiningRing
+        {
+            System = "Sol",
+            Body = "Sol 1 A Ring",
+            Reserve = "Pristine",
+            Overlaps = words,
+            ResourceExtractionSites = words,
+            Hotspots = { ["Platinum"] = 3 },
+        };
+
+        string[] rings = ShownText(new MiningSearchView(), "RingResults", ring);
+        string[] spots = ShownText(new MiningSearchView(), "PlatinumResults", PlatinumSpotRowViewModel.Create(ring));
+
+        Assert.Equal(2, rings.Count(text => text == words));
+        Assert.Equal(2, spots.Count(text => text == words));
+        Assert.Contains(spots, text => text.Contains($" · {words} · {words} · ", StringComparison.Ordinal));
+        Assert.Contains(LocalizationCatalog.Translate("Pristine"), rings);
     }
 
     [AvaloniaFact]

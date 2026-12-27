@@ -146,7 +146,169 @@ namespace SrvSurvey.LocalizationTool
             "Routes/FleetCarrierFuelPlanner",
             "Routes/FollowRouteProgression",
         ];
+
+        /// <summary>Core files whose sentences go to a report, a shared message, a log or an exception instead of the interface.</summary>
+        private static readonly string[] CoreFilesWithoutInterfaceText =
+        [
+            "Discord/DiscordCarrierMessageFormatter",
+            "Colonization/ColonizationProjectCsvExporter",
+            "Colonization/RavenColonialClient",
+            "Diagnostics/ProviderFailureLog",
+            "Frontier/FrontierCapiSnapshotParser",
+            "Journeys/JourneyReport",
+            "Mining/MineMapCsvExporter",
+            "Mining/MiningReport",
+            "Network/EddnMessageSanitizer",
+        ];
+
+        /// <summary>
+        /// Labels from Core that the interface shows. Sentences are found automatically, but a short label looks the
+        /// same as a key or a file name, so it is listed here.
+        /// </summary>
+        private static readonly string[] CoreLabels =
+        [
+            "Abandoned",
+            "Activating reconstructed systems",
+            "Anarchy",
+            "Asteroid base",
+            "Basilisk Tissue Sample",
+            "Brain Tree",
+            "CO₂ geysers, Ammonia geysers, Methane geysers, Nitrogen geysers, Helium geysers, or Silicate-vapour geysers",
+            "Candidate for terraforming",
+            "Codex feature",
+            "Codex reference",
+            "Component materials",
+            "Composition Scanner",
+            "Coriolis Starport",
+            "Cyclops Tissue Sample",
+            "Data Link Scanner",
+            "Do not expect alongside Platinum",
+            "Draft building",
+            "Failed",
+            "Fixed",
+            "Foods",
+            "Gimballed",
+            "Green Gas Giant criteria",
+            "Guardian published surveys",
+            "Guardian site index",
+            "Guardian site indexes and surveys",
+            "Guardian site templates",
+            "Heliostatic furnaces",
+            "High Security",
+            "High-metal-content or Rocky",
+            "High-metal-content, Rocky, or Rocky ice",
+            "Icy ground",
+            "Inara event",
+            "Inara events",
+            "Industrial materials",
+            "Journals",
+            "Lawless",
+            "Legal drugs",
+            "Local markets",
+            "Low Security",
+            "Machinery",
+            "Map alignment offset",
+            "Matching Codex feature",
+            "Medicines",
+            "Medium Security",
+            "Medusa Tissue Sample",
+            "Metal-bearing ground",
+            "Metal-rich or High-metal-content",
+            "Metal-rich or Rocky",
+            "Metal-rich, High-metal-content, or Rocky ice",
+            "Metal-rich, Rocky, or Rocky ice",
+            "Multiple",
+            "Mutom imager",
+            "No landing pads",
+            "No published survey",
+            "None required",
+            "Obelisk groups",
+            "Ocellus Starport",
+            "One",
+            "Orbis Starport",
+            "Pad unknown",
+            "Planetary Outpost",
+            "Planetary Port",
+            "Point-of-interest status",
+            "Preparing verified backup",
+            "Primary port",
+            "Raven system nicknames",
+            "Raw points of interest",
+            "Reading journals",
+            "Relic heading",
+            "Relic tower heading",
+            "Remaining depleted",
+            "Remaining {0}%",
+            "Results",
+            "Rocky / volcanic ground",
+            "Rocky ground",
+            "Rocky ice",
+            "Rocky or Rocky ice",
+            "Surface location",
+            "System Colonisation Ship",
+            "System files",
+            "Terrain enrichment systems",
+            "Textiles",
+            "Trace iron in body composition",
+            "Trace yttrium in body composition",
+            "Turreted",
+            "Two",
+            "Unknown genus",
+            "Volcanic gemstones",
+            "Waste",
+            "Weapons",
+            "White-dwarf host (any type)",
+            "a different title and no carrier image",
+            "a different title",
+            "at bearing {0}°, {1} km from your position",
+            "at your current position",
+            "beta or alpha game client data is not uploaded to live EDDN",
+            "biology criteria",
+            "companion file",
+            "human settlement templates",
+            "journal event",
+            "journal events",
+            "journal message",
+            "journal messages",
+            "known system addresses",
+            "main star",
+            "no carrier image",
+            "no status text supplied",
+            "parsing response",
+            "preparing request",
+            "reading response",
+            "regional Codex candidates",
+            "request failed",
+            "request was rejected",
+            "sending request",
+            "the compressed message exceeded {0} bytes",
+            "the encoded message exceeded {0} uncompressed bytes",
+            "the journal event does not identify a supported companion file",
+            "unknown body",
+            "{0} · reported Codex location",
+            "{0}.json contained a different event",
+            "{0}.json could not be read",
+            "{0}.json did not have a valid timestamp",
+            "{0}.json did not match the event's MarketID",
+            "{0}.json was newer than the journal event window",
+            "{0}.json was not found",
+            "{0}.json was older than the journal event",
+        ];
+
         private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(1);
+
+        /// <summary>A sentence such as "Ignored {0} because it is empty." or "Could not read {0}: {1}".</summary>
+        private static readonly Regex Sentence = new(
+            @"^(?:[A-Z]|\{\d+\})(?=.*[a-z]{2,} [a-z{(]).*(?:[.!?]|[.:] ?\{\d+\}|\.\.\.)$",
+            RegexOptions.Compiled,
+            RegexTimeout
+        );
+        private static readonly Regex LogCall = new("(?<![Cc]ata)[Ll]og", RegexOptions.Compiled, RegexTimeout);
+        private static readonly Regex SqlStatement = new(
+            @"\b(?:SELECT|INSERT|UPDATE|DELETE FROM|CREATE|PRAGMA)\b",
+            RegexOptions.Compiled,
+            RegexTimeout
+        );
 
         private static readonly HashSet<string> LocalizableAttributes = new(StringComparer.Ordinal)
         {
@@ -162,6 +324,7 @@ namespace SrvSurvey.LocalizationTool
             "AutomationProperties.HelpText",
         };
 
+        private static readonly Regex Placeholder = new(@"\{\d+\}", RegexOptions.Compiled, RegexTimeout);
         private static readonly Regex Whitespace = new(@"\s+", RegexOptions.Compiled, RegexTimeout);
         private static readonly Regex HexColor = new(@"^#[0-9A-Fa-f]{3,8}$", RegexOptions.Compiled, RegexTimeout);
         private static readonly Regex FileOrUri = new(
@@ -186,6 +349,7 @@ namespace SrvSurvey.LocalizationTool
             var entries = new Dictionary<string, LocalizationSourceEntry>(StringComparer.Ordinal);
             ExtractXaml(entries);
             ExtractCSharp(entries);
+            ExtractCoreStatusTexts(entries);
             ExtractRingMiningReference(entries);
             ExtractChatCommands(entries);
             return entries.Values.OrderBy(entry => entry.Text, StringComparer.Ordinal).ToArray();
@@ -325,20 +489,113 @@ namespace SrvSurvey.LocalizationTool
                 SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(File.ReadAllText(path));
                 SyntaxNode syntaxRoot = syntaxTree.GetRoot();
 
-                foreach (ExpressionSyntax expression in syntaxRoot.DescendantNodes().OfType<ExpressionSyntax>())
+                foreach (string text in FindTexts(syntaxRoot, _ => true))
                 {
-                    if (
-                        IsNestedStringExpression(expression)
-                        || !TryCreateTemplate(expression, out string? template)
-                        || !TryNormalize(template, out string? text)
-                    )
-                    {
-                        continue;
-                    }
-
                     Add(entries, text, path, "csharp");
                 }
             }
+        }
+
+        /// <summary>
+        /// Extracts the status sentences that Core returns to the interface. Exception messages are left out: they
+        /// give the technical reason after a translated sentence.
+        /// </summary>
+        private void ExtractCoreStatusTexts(IDictionary<string, LocalizationSourceEntry> entries)
+        {
+            string root = Path.Combine(repositoryRoot, "src", "SrvSurvey.Core");
+            HashSet<string> missingLabels = CoreLabels.ToHashSet(StringComparer.Ordinal);
+            foreach (
+                string path in Directory
+                    .EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+                    .Where(path => !IsBuildOutput(path))
+                    .OrderBy(path => Path.GetRelativePath(root, path).Replace('\\', '/'), StringComparer.Ordinal)
+            )
+            {
+                SyntaxNode syntaxRoot = CSharpSyntaxTree.ParseText(File.ReadAllText(path)).GetRoot();
+                string name = Path.GetRelativePath(root, path).Replace('\\', '/');
+                foreach (string label in FindTexts(syntaxRoot, _ => true).Where(CoreLabels.Contains))
+                {
+                    missingLabels.Remove(label);
+                    Add(entries, label, path, "core");
+                }
+
+                if (CoreFilesWithoutInterfaceText.Any(file => name.StartsWith(file, StringComparison.Ordinal)))
+                {
+                    continue;
+                }
+
+                foreach (
+                    string text in FindTexts(syntaxRoot, expression => !IsTechnicalText(expression))
+                        .Where(text => Sentence.IsMatch(text) && !SqlStatement.IsMatch(text))
+                )
+                {
+                    Add(entries, text, path, "core");
+                }
+            }
+
+            if (missingLabels.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    "These labels are no longer in SrvSurvey.Core: " + string.Join(", ", missingLabels.Order())
+                );
+            }
+        }
+
+        private static bool IsTechnicalText(ExpressionSyntax expression) =>
+            expression
+                .Ancestors()
+                .Any(ancestor =>
+                    ancestor is ThrowStatementSyntax or ThrowExpressionSyntax
+                    || ancestor is ObjectCreationExpressionSyntax created
+                        && created.Type.ToString().EndsWith("Exception", StringComparison.Ordinal)
+                    || ancestor is InvocationExpressionSyntax invocation
+                        && LogCall.IsMatch(invocation.ToString().Split('(')[0])
+                );
+
+        private static IEnumerable<string> FindTexts(SyntaxNode root, Func<ExpressionSyntax, bool> include)
+        {
+            foreach (ExpressionSyntax expression in root.DescendantNodes().OfType<ExpressionSyntax>())
+            {
+                if (
+                    IsNestedStringExpression(expression)
+                    || !TryCreateTemplate(expression, out string template)
+                    || !include(expression)
+                )
+                {
+                    continue;
+                }
+
+                foreach (string line in SplitLines(template))
+                {
+                    if (TryNormalize(line, out string text))
+                    {
+                        yield return text;
+                    }
+                }
+            }
+        }
+
+        /// <summary>The app translates each line of a text on its own, so the blanks of each line start at zero.</summary>
+        private static IEnumerable<string> SplitLines(string template)
+        {
+            if (template.Contains('\r'))
+            {
+                // Only network and file contents set their line endings.
+                return [];
+            }
+
+            if (!template.Contains('\n'))
+            {
+                return [template];
+            }
+
+            return template
+                .Split('\n')
+                .Select(line =>
+                {
+                    int index = 0;
+                    return Placeholder.Replace(line, _ => $"{{{index++}}}");
+                });
         }
 
         private static bool IsBuildOutput(string path)
@@ -375,7 +632,7 @@ namespace SrvSurvey.LocalizationTool
                     when literal.IsKind(SyntaxKind.StringLiteralExpression)
                         || literal.IsKind(SyntaxKind.Utf8StringLiteralExpression):
                     string literalValue = literal.Token.ValueText;
-                    if (literalValue.Contains('\n'))
+                    if (literalValue.Count(character => character == '\n') > 2)
                     {
                         return string.Empty;
                     }

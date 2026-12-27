@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using System.Windows.Input;
 using SrvSurvey.Core.Colonization;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -114,7 +115,7 @@ public sealed partial class ColonizationShoppingViewModel : WorkspaceObservable,
         }
 
         bool descending = (column == MatchesSort) != reverseSort;
-        return label + (descending ? " ▾" : " ▴");
+        return LocalizationCatalog.TranslateLabel(label) + (descending ? " ▾" : " ▴");
     }
 
     public void SortBy(string column)

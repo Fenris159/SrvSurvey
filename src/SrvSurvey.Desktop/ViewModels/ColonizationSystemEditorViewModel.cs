@@ -827,17 +827,16 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         string name = string.IsNullOrWhiteSpace(row.Name)
             ? LocalizationCatalog.TranslateLabel("(unnamed site)")
             : row.Name.Trim();
-        string buildType =
-            row.SelectedBuildType?.SelectionLabel
-            ?? (
-                string.IsNullOrWhiteSpace(row.BuildType)
-                    ? LocalizationCatalog.TranslateLabel("Unknown")
-                    : row.BuildType.Trim()
-            );
+        string customType = string.IsNullOrWhiteSpace(row.BuildType)
+            ? LocalizationCatalog.TranslateLabel("Unknown")
+            : row.BuildType.Trim();
+        string buildType = row.SelectedBuildType is { } selected
+            ? LocalizationCatalog.TranslateLabel(selected.SelectionLabel)
+            : customType;
         string body = LocalizationCatalog.TranslateLabel(
             row.BodyNumber >= 0 ? $"Body {row.BodyNumber.ToString(CultureInfo.InvariantCulture)}" : "Body Unknown"
         );
-        return $"{name} — {buildType} ({body}, {row.Status})";
+        return $"{name} — {buildType} ({body}, {LocalizationCatalog.TranslateLabel(row.Status.ToString())})";
     }
 
     /// <summary>Reconciles local edits against current Raven sites and retains the edited snapshot for confirmation.</summary>

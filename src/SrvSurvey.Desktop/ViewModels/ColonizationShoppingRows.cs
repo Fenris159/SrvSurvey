@@ -1,4 +1,5 @@
 using SrvSurvey.Core.Colonization;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -16,7 +17,7 @@ public sealed class ShoppingNeedViewModel : WorkspaceObservable
 
     public ColonizationShoppingNeed Need { get; }
     public long Remaining => remaining;
-    public string Label => $"{Need.DisplayName}: {Remaining:N0}";
+    public string Label => $"{LocalizationCatalog.TranslateLabel(Need.DisplayName)}: {Remaining:N0}";
     public bool IsSelected
     {
         get => isSelected && !IsLocallyExcluded;
@@ -207,9 +208,9 @@ public sealed class ShoppingSupplyViewModel : WorkspaceObservable
 
     public long Stock => Quote?.Stock ?? 0;
     public bool IsEnough => Stock >= Need.Required;
-    public string Label => $"{Need.DisplayName}: {Stock:N0} / {Need.Required:N0}";
+    public string Label => $"{LocalizationCatalog.TranslateLabel(Need.DisplayName)}: {Stock:N0} / {Need.Required:N0}";
     public string TableLabel =>
-        $"{Need.DisplayName}: {(IsWishListed ? allocatedQuantity : Math.Min(Stock, Need.Required)):N0}";
+        $"{LocalizationCatalog.TranslateLabel(Need.DisplayName)}: {(IsWishListed ? allocatedQuantity : Math.Min(Stock, Need.Required)):N0}";
     public string PlanningDetail => $"Still to plan: {Math.Max(0, Need.Required - allocatedQuantity):N0}";
     public string AllocationDetail => $"On ShoppingList here: {allocatedQuantity:N0}";
     public string StockDetail =>

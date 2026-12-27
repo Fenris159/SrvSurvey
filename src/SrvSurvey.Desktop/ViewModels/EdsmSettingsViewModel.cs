@@ -75,6 +75,10 @@ public sealed class EdsmSettingsViewModel : WorkspaceObservable
 
     public string ActiveCommanderDisplayName => activeCommanderName ?? "No commander loaded";
 
+    /// <summary>Gets the name for a longer text. Only the text for a missing commander is translated.</summary>
+    private string ActiveCommanderText =>
+        activeCommanderName ?? LocalizationCatalog.TranslateLabel("No commander loaded");
+
     public bool IsClearCredentialsConfirmationVisible
     {
         get => isClearCredentialsConfirmationVisible;
@@ -201,8 +205,8 @@ public sealed class EdsmSettingsViewModel : WorkspaceObservable
             OnPropertyChanged(nameof(HasStoredCredentials));
             CredentialStatus =
                 commanderName is null || key is null
-                    ? $"EDSM synchronization was disabled for {LocalizationCatalog.TranslateNamePlaceholder(ActiveCommanderDisplayName)}."
-                    : $"EDSM synchronization was enabled for {LocalizationCatalog.TranslateNamePlaceholder(ActiveCommanderDisplayName)}.";
+                    ? $"EDSM synchronization was disabled for {ActiveCommanderText}."
+                    : $"EDSM synchronization was enabled for {ActiveCommanderText}.";
             CredentialsChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception exception)
@@ -236,8 +240,8 @@ public sealed class EdsmSettingsViewModel : WorkspaceObservable
         }
 
         return HasStoredCredentials
-            ? $"EDSM synchronization is enabled for {LocalizationCatalog.TranslateNamePlaceholder(ActiveCommanderDisplayName)}."
-            : $"No EDSM API key is saved for {LocalizationCatalog.TranslateNamePlaceholder(ActiveCommanderDisplayName)}.";
+            ? $"EDSM synchronization is enabled for {ActiveCommanderText}."
+            : $"No EDSM API key is saved for {ActiveCommanderText}.";
     }
 
     private void RequestClearCredentials()

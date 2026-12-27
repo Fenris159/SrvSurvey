@@ -100,7 +100,7 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
 
     public string StatusMessage
     {
-        get => statusMessage;
+        get => TranslateBeforePreviousOutcome(statusMessage);
         private set => SetField(ref statusMessage, value);
     }
 
@@ -137,8 +137,9 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
             try
             {
                 settingsStore?.SaveUseDevelopmentReleases(value);
-                StatusMessage =
-                    $"Switched to the {LocalizationCatalog.TranslateLabel(SelectedChannelName)} release channel; checking now.";
+                StatusMessage = value
+                    ? "Switched to the development release channel; checking now."
+                    : "Switched to the stable release channel; checking now.";
             }
             catch (Exception exception)
                 when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -259,9 +260,12 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
         IsUpdateAvailable && releaseVersion is { } available && dismissedReleaseVersion != available;
 
     public string UpdateNotificationText =>
-        releaseVersion is { } available
-            ? $"SrvSurvey-XP {available} is available on the {LocalizationCatalog.TranslateLabel(SelectedChannelName)} channel."
-            : string.Empty;
+        (releaseVersion, UseDevelopmentReleases) switch
+        {
+            (null, _) => string.Empty,
+            ({ } available, true) => $"SrvSurvey-XP {available} is available on the development channel.",
+            ({ } available, false) => $"SrvSurvey-XP {available} is available on the stable channel.",
+        };
 
     public string UpdateNotificationActionText => ShowAppImageManualInstall ? "Review manual update" : "Review update";
 
@@ -304,13 +308,13 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
                 $"Update {outcome.Version} was aborted before completion; the active installation was preserved."
                     + (string.IsNullOrWhiteSpace(outcome.Error) ? string.Empty : " " + outcome.Error),
             _ => $"Update {outcome.Version} installed successfully."
-                + LocalizationCatalog.TranslateLabel(
+                + (
                     string.IsNullOrWhiteSpace(outcome.BackupDirectory)
                         ? string.Empty
                         : " Rollback backup: " + outcome.BackupDirectory
                 ),
         };
-        StatusMessage = AppendPreviousOutcome(StatusMessage);
+        StatusMessage = AppendPreviousOutcome(statusMessage);
     }
 
     internal ReleaseUpdateSessionState CaptureSessionState() =>
@@ -440,7 +444,7 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
         previousInstallationOutcomeMessage = state.PreviousInstallationOutcomeMessage;
         if (!state.HasCompletedCheck || state.UseDevelopmentReleases != UseDevelopmentReleases)
         {
-            StatusMessage = AppendPreviousOutcome(StatusMessage);
+            StatusMessage = AppendPreviousOutcome(statusMessage);
             return false;
         }
 
@@ -582,7 +586,7 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
         {
             StatusMessage = CanInstallCurrentInstallation
                 ? "Confirm the guarded update installation first. No files were changed."
-                : LocalizationCatalog.TranslateLabel(GetInstallationUnavailableMessage()) + " No files were changed.";
+                : GetInstallationUnavailableMessage() + " No files were changed.";
             return;
         }
 
@@ -744,7 +748,7 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
                 InstallConfirmed = false;
                 StatusMessage =
                     "The update stopped, but its prepared files could not be cleaned up safely. Restart SrvSurvey or inspect Update Diagnostics before retrying. "
-                    + LocalizationCatalog.TranslateLabel(GetInstallationError(result));
+                    + GetInstallationError(result);
                 InstallProgressText = "Update candidate cleanup requires attention.";
                 break;
             case ReleaseInstallationWorkflowStatus.Rejected:
@@ -782,7 +786,7 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
 
         StatusMessage =
             result.RejectionReason == ReleaseInstallationRejectionReason.Unsupported
-                ? LocalizationCatalog.TranslateLabel(GetInstallationUnavailableMessage()) + " No files were changed."
+                ? GetInstallationUnavailableMessage() + " No files were changed."
                 : "Another update operation is already active.";
         InstallProgressText = "Update was not started.";
     }
@@ -803,7 +807,7 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
 
         StatusMessage =
             "The guarded update was not started: "
-            + LocalizationCatalog.TranslateLabel(GetInstallationError(result))
+            + GetInstallationError(result)
             + " The active installation and player profile were not changed.";
         InstallProgressText = "Update preparation stopped safely.";
     }
@@ -853,10 +857,12 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
         {
             return CanInstallCurrentInstallation
                 ? $"SrvSurvey-XP {LatestVersion} is available. Confirm the guarded install when ready."
-                : $"SrvSurvey-XP {LatestVersion} is available. {LocalizationCatalog.TranslateLabel(GetInstallationUnavailableMessage())}";
+                : $"SrvSurvey-XP {LatestVersion} is available. {GetInstallationUnavailableMessage()}";
         }
 
-        return $"SrvSurvey-XP {CurrentVersion} is current on the {LocalizationCatalog.TranslateLabel(SelectedChannelName)} channel.";
+        return UseDevelopmentReleases
+            ? $"SrvSurvey-XP {CurrentVersion} is current on the development channel."
+            : $"SrvSurvey-XP {CurrentVersion} is current on the stable channel.";
     }
 
     private static bool IsExpectedFailure(Exception exception)
@@ -903,6 +909,17 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
         dismissNotificationCommand.Refresh();
         openUpdateDiagnosticsCommand.Refresh();
     }
+
+    /// <summary>
+    /// Translates the message and the outcome of the previous update separately when both are shown. The stored text
+    /// stays in English, because it is kept when another commander with another language becomes active.
+    /// </summary>
+    private string TranslateBeforePreviousOutcome(string message) =>
+        previousInstallationOutcomeMessage is { } outcome
+        && message.EndsWith(" " + outcome, StringComparison.Ordinal)
+        && LocalizationCatalog.IsTranslationActive
+            ? LocalizationCatalog.JoinSentences(message[..^outcome.Length], outcome)
+            : message;
 
     private string AppendPreviousOutcome(string message)
     {

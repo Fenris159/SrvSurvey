@@ -146,6 +146,9 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
     public Task PendingDetails { get; private set; } = Task.CompletedTask;
     public bool HasCommander => frontierId is not null && !disposed;
     public string CommanderLabel => commanderName ?? "No commander selected";
+
+    /// <summary>Gets the name for a longer text. Only the text for a missing commander is translated.</summary>
+    private string CommanderText => commanderName ?? LocalizationCatalog.TranslateLabel("No commander selected");
     public bool IsBusy
     {
         get => isBusy;
@@ -656,8 +659,8 @@ public sealed partial class ExplorationHistoryViewModel : INotifyPropertyChanged
         summary.Notice
         ?? (
             summary.SourceFiles == 1
-                ? $"History cataloged from 1 journal file for {LocalizationCatalog.TranslateNamePlaceholder(CommanderLabel)}."
-                : $"History cataloged from {summary.SourceFiles:N0} journal files for {LocalizationCatalog.TranslateNamePlaceholder(CommanderLabel)}."
+                ? $"History cataloged from 1 journal file for {CommanderText}."
+                : $"History cataloged from {summary.SourceFiles:N0} journal files for {CommanderText}."
         );
 
     private ExplorationHistoryQuery CreateQuery(ExplorationHistoryAnchor? selection) =>

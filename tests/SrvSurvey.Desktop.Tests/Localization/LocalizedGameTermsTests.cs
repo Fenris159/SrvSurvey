@@ -12,6 +12,8 @@ public sealed class LocalizedGameTermsTests : IDisposable
 {
     private static readonly string[] TranslatedLanguages = ["de", "es", "fr", "pt-BR", "ru", "zh-Hans"];
 
+    private static readonly string[] SortTexts = ["Sorted by {0} ascending", "Sorted by {0} descending"];
+
     private static readonly Dictionary<string, string> SortLabels = new()
     {
         ["Id"] = "site ID",
@@ -143,15 +145,24 @@ public sealed class LocalizedGameTermsTests : IDisposable
                     SortLabels,
                     column =>
                     {
-                        viewModel.SortSitesCommand.Execute(column.Key);
                         string label = LocalizationCatalog.Translate(column.Value);
 
                         // French and others share a few of these words with English; German shares none.
                         Assert.False(language == "de" && label == column.Value, column.Value);
-                        Assert.Contains(
-                            label,
-                            LocalizationCatalog.Translate(viewModel.SortStatusText),
-                            StringComparison.Ordinal
+                        viewModel.SortSitesCommand.Execute(column.Key);
+                        string firstDirection = LocalizationCatalog.Translate(viewModel.SortStatusText);
+                        viewModel.SortSitesCommand.Execute(column.Key);
+                        string secondDirection = LocalizationCatalog.Translate(viewModel.SortStatusText);
+
+                        Assert.Equal(
+                            SortTexts
+                                .Select(template =>
+                                    LocalizationCatalog
+                                        .FindExactTranslation(template)!
+                                        .Replace("{0}", label, StringComparison.Ordinal)
+                                )
+                                .Order(StringComparer.Ordinal),
+                            new[] { firstDirection, secondDirection }.Order(StringComparer.Ordinal)
                         );
                     }
                 );
@@ -195,6 +206,8 @@ public sealed class LocalizedGameTermsTests : IDisposable
     [InlineData("Paused")]
     [InlineData("body")]
     [InlineData("on system")]
+    [InlineData("Unknown")]
+    [InlineData("No commander loaded")]
     public void ACommanderNamedLikeALabelIsNotTranslated(string commanderName)
     {
         string root = Directory.CreateTempSubdirectory("SrvSurvey-Names-").FullName;

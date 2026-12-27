@@ -397,8 +397,8 @@ public sealed class MineMapControl : Control
             : string.Empty;
         return (showMaterial, rigs.Length > 0) switch
         {
-            (true, true) => $"{marker.Material} {rigs}",
-            (true, false) => marker.Material,
+            (true, true) => $"{LocalizationCatalog.TranslateLabel(marker.Material)} {rigs}",
+            (true, false) => LocalizationCatalog.TranslateLabel(marker.Material),
             (false, true) => rigs,
             _ => string.Empty,
         };

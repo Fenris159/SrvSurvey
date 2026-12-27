@@ -495,7 +495,7 @@ public sealed class GlobalKeyboardHookService : IAsyncDisposable, IKeyboardActiv
         KeyboardFocus focus
     )
     {
-        string sourceName = KeyboardInputDiagnostics.GetLabel(source);
+        string sourceName = LocalizationCatalog.TranslateLabel(KeyboardInputDiagnostics.GetLabel(source));
         lastKeyboardInput = accepted
             ? $"Last shortcut: {LocalizationCatalog.TranslateLabel(GlobalInputActionCatalog.Get(action).DisplayName)} from {sourceName}."
             : $"Last shortcut: {LocalizationCatalog.TranslateLabel(GlobalInputActionCatalog.Get(action).DisplayName)} from {sourceName}; duplicate or unselected source ignored.";

@@ -173,10 +173,10 @@ public sealed class HumanSiteViewModel : INotifyPropertyChanged
     {
         if (site.Template is { } template)
         {
-            return $"{site.Economy} #{site.SubType} · {template.Name}";
+            return $"{LocalizationCatalog.TranslateLabel(site.Economy.ToString())} #{site.SubType} · {template.Name}";
         }
 
-        return $"{site.Economy} · type not identified";
+        return $"{LocalizationCatalog.TranslateLabel(site.Economy.ToString())} · type not identified";
     }
 
     public string GeometryStatus =>

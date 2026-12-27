@@ -1076,7 +1076,7 @@ public sealed class MineMapService : IDisposable
         ActiveSurvey = updated;
         Changed?.Invoke(this, EventArgs.Empty);
         return Success(
-            $"Added {material} ({markerPlacement.MineralAmount} amount, {markerPlacement.Density} density) to {updated.Name} {markerPlacement.Description}.",
+            $"Added {material} ({markerPlacement.MineralAmount} amount, {markerPlacement.Density} density) {markerPlacement.Description}. Map: {updated.Name}",
             updated
         );
     }

@@ -75,7 +75,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
             : VrOverlayConnectionState.Disabled;
         connectionHeadline = preferences.Enabled ? "Waiting for the VR runtime" : OverlaysOffHeadline;
         connectionDetail = preferences.Enabled
-            ? $"Start {selectedPlatformProfile.DisplayName} and complete the pairing checklist."
+            ? $"Start {LocalizationCatalog.TranslateLabel(selectedPlatformProfile.DisplayName)} and complete the pairing checklist."
             : "Choose a connection route, complete its pairing steps, then enable VR overlays.";
         if (!selectedPlatformProfile.IsAvailable)
         {
@@ -157,7 +157,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
                 SetConnectionStatus(
                     VrOverlayConnectionState.WaitingForRuntime,
                     "Waiting for the VR runtime",
-                    $"Start {SelectedPlatformProfile.DisplayName} and complete the pairing checklist."
+                    $"Start {LocalizationCatalog.TranslateLabel(SelectedPlatformProfile.DisplayName)} and complete the pairing checklist."
                 );
                 RequestConnectionCheck();
             }
@@ -216,7 +216,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
                     Enabled ? VrOverlayConnectionState.WaitingForRuntime : VrOverlayConnectionState.Disabled,
                     Enabled ? "Connection route changed" : OverlaysOffHeadline,
                     Enabled
-                        ? $"Complete the {value.DisplayName} pairing steps while SrvSurvey checks the runtime."
+                        ? $"Complete the {LocalizationCatalog.TranslateLabel(value.DisplayName)} pairing steps while SrvSurvey checks the runtime."
                         : "Complete this route's pairing steps, then enable VR overlays."
                 );
             }
@@ -421,7 +421,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
             if (IsAdjusting && pendingAdjustments.Count > 0)
             {
                 StatusMessage =
-                    $"{pendingAdjustments.Count} unsaved overlay edit(s) remain pending for {SelectedMode} and will be saved together. Close / discard unsaved reverts all pending edits.";
+                    $"{pendingAdjustments.Count} unsaved overlay edit(s) remain pending for {LocalizationCatalog.TranslateLabel(SelectedMode)} and will be saved together. Close / discard unsaved reverts all pending edits.";
             }
         }
     }
@@ -953,7 +953,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
     {
         if (totalCount > 1)
         {
-            StatusMessage = $"Saved {totalCount} overlays ({SelectedMode}).";
+            StatusMessage = $"Saved {totalCount} overlays ({LocalizationCatalog.TranslateLabel(SelectedMode)}).";
             return;
         }
 
@@ -961,7 +961,8 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
         string backupSuffix = lastResult?.BackupPath is null
             ? string.Empty
             : $" Verified backup: {lastResult.BackupPath}";
-        StatusMessage = $"Saved {savedName} ({SelectedMode}).{LocalizationCatalog.TranslateLabel(backupSuffix)}";
+        StatusMessage =
+            $"Saved {savedName} ({LocalizationCatalog.TranslateLabel(SelectedMode)}).{LocalizationCatalog.TranslateLabel(backupSuffix)}";
     }
 
     private void HandleSaveCalibrationFailure(
@@ -1026,7 +1027,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
 
             CalibrationChanged?.Invoke(this, EventArgs.Empty);
             StatusMessage =
-                $"Saved {SelectedOverlayName} ({SelectedMode})."
+                $"Saved {SelectedOverlayName} ({LocalizationCatalog.TranslateLabel(SelectedMode)})."
                 + LocalizationCatalog.TranslateLabel(
                     result.BackupPath is null ? string.Empty : $" Verified backup: {result.BackupPath}"
                 );

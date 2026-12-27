@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using SrvSurvey.Core.Settlements;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -192,7 +193,8 @@ public sealed class HumanSiteTemplateAuthoringViewModel : WorkspaceObservable
     public string TemplateTitle =>
         activeTemplate is null
             ? "No aligned settlement template"
-            : $"{activeTemplate.Economy} #{activeTemplate.SubType} · " + activeTemplate.Name;
+            : $"{LocalizationCatalog.TranslateLabel(activeTemplate.Economy.ToString())} #{activeTemplate.SubType} · "
+                + activeTemplate.Name;
 
     public string CurrentOffsetText =>
         currentOffset is { } offset

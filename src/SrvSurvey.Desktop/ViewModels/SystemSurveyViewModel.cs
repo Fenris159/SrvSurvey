@@ -3257,7 +3257,7 @@ public sealed record BodyCompositionRowViewModel(string Name, string Value, bool
 
 public sealed record BodyRingRowViewModel(string Name, string RingClass)
 {
-    public string DisplayText => $"{Name} · {RingClass}";
+    public string DisplayText => $"{Name} · {LocalizationCatalog.TranslateLabel(RingClass)}";
 }
 
 internal sealed record BodyInfoTarget(int BodyId, string Name, SystemScanBodySnapshot? Body);

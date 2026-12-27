@@ -1,0 +1,91 @@
+namespace SrvSurvey.Desktop.Localization;
+
+/// <summary>
+/// Tells what the blanks of a text can hold. Most of them hold a name or a number, which stays as it is, or a complete
+/// sentence of the app, which is translated.
+/// </summary>
+internal static class LocalizationBlanks
+{
+    private static readonly HashSet<string> TextsWithSomeonesWords = new(StringComparer.Ordinal) { "Copied {0}: {1}" };
+
+    /// <summary>
+    /// Blanks that always hold a short label of the app, such as a panel name or a service. SrvSurvey.Core cannot
+    /// translate a label before it goes into a text, and some status messages stay in English until they are shown.
+    /// </summary>
+    private static readonly Dictionary<string, int[]> Labels = new(StringComparer.Ordinal)
+    {
+        {
+            "A {0} marker is already {1} m from that position. Bearing-and-distance placements must be more than {2} m apart; use the 'here' command to deliberately record an overlapping deposit.",
+            [0]
+        },
+        { "Added {0} ({1} amount, {2} density) {3}. Map: {4}", [0, 1, 2, 3] },
+        { "Appears in: {0}", [0] },
+        { "Cancelled the {0} deposit boundary trace.", [0] },
+        { "Catalogs updated this session: {0}", [0] },
+        { "Choose a valid {0}.", [0] },
+        { "Discord accepted the message, but its confirmation has {0}. See Diagnostics → Logs.", [0] },
+        { "EDDN dropped {0} without retry: {1}", [1] },
+        { "EDDN skipped FSSSignalDiscovered batch: {0}", [0] },
+        { "EDDN skipped {0}: {1}", [1] },
+        { "EDDN skipped {0}: {1}.", [1] },
+        { "EDDN upload for {0} will retry after {1}: {2}", [2] },
+        {
+            "Identifies an imported route destination classified as {0}. The marker appears immediately before the body name.",
+            [0]
+        },
+        { "Ignored legacy {0} at {1}: {2} Embedded reference data remains active.", [0] },
+        { "Moved the nearest {0} marker {1} m to your current position.", [0] },
+        { "No {0} marker is within {1} m of your current position.", [0] },
+        { "Removed the nearest {0} marker ({1} m away).", [0] },
+        { "Set the nearest {0} marker to {1} rig{2} ({3} m away).", [0] },
+        {
+            "The {0} for {1} changed in another editor or instance. No changes were saved; reopen the editor to choose the desired value.",
+            [0, 1]
+        },
+        {
+            "The {0} profile value limit of {1} was exceeded by {2}. Large JSON files in systems or mining-search-cache can exceed this limit.",
+            [0, 2]
+        },
+        { "Toggle {0} visibility", [0] },
+        {
+            "Tracing the {0} deposit boundary. Drive its edge and return within {1} m of the starting point to finish.",
+            [0]
+        },
+        { "Update {0} installed successfully.{1}", [1] },
+        { "Update {0} was rolled back; the previous installation was restored.{1}", [1] },
+        { "When off, the {0} panel is rendered inactive and is not visible until toggled on.", [0] },
+        { "{0} Platinum Spots++ results · {1} · {2}.", [2] },
+        { "{0} boundary complete. {1} suggested rig position{2} mapped.", [0] },
+        { "{0} exceeds the carrier's {1} tonne capacity.", [0] },
+        { "{0} hex color", [0] },
+        { "{0} include outdated stock older than {1} days. These are estimates; verify stock before travelling.", [0] },
+        { "{0} is outside the allowed range.", [0] },
+        { "{0} is required.", [0] },
+        {
+            "{0} landable bodies for {1}. {2} nearby sell systems with short mining loops. Best sell from {3}.{4}",
+            [1, 3]
+        },
+        { "{0} landable bodies for {1}. {2} sell systems, best viable price first. Best sell from {3}.{4}", [1, 3] },
+        {
+            "{0} landable bodies for {1}. {2} sell systems, daily commodity value order. Best sell from {3}.{4}",
+            [1, 3]
+        },
+        { "{0} locations, best sell price first. {1}. {2}", [1] },
+        { "{0} matching rings · {1} · {2} · online page {3}.", [2] },
+        { "{0} must be a number.", [0] },
+        { "{0} opacity", [0] },
+        { "{0} opacity set to {1}%. Use the top ✓ to save and close.", [0] },
+        { "{0} prices for {1}.{2}", [0, 1] },
+        { "{0} uploaded {1} {2} in the previous 15-minute activity window.", [2] },
+        { "{0} · Tier {1}: {2}", [0] },
+        { "{0}: {1}, {2} g, {3} ls", [1] },
+    };
+
+    /// <summary>Gets every text with a blank for a label and the numbers of these blanks.</summary>
+    internal static IReadOnlyDictionary<string, int[]> AllLabels => Labels;
+
+    internal static IReadOnlyList<int> LabelsIn(string source) => Labels.GetValueOrDefault(source) ?? [];
+
+    /// <summary>Gets whether a blank can hold someone's note, which could read like a sentence of the app.</summary>
+    internal static bool CanHoldSomeonesWords(string source) => TextsWithSomeonesWords.Contains(source);
+}

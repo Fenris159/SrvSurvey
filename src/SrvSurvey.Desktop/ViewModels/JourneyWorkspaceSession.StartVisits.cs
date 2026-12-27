@@ -93,7 +93,8 @@ internal sealed partial class JourneyWorkspaceSession
             {
                 if (value is not null)
                 {
-                    StartStatus = $"Start at {value.Entry.System.Name} on {value.Arrived}.";
+                    StartStatus =
+                        $"Start at {value.Entry.System.Name} on {LocalizationCatalog.TranslateNamePlaceholder(value.Arrived)}.";
                 }
                 else if (HasStartVisits)
                 {

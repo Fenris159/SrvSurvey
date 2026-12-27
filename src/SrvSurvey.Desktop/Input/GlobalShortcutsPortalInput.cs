@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using SrvSurvey.Desktop.Localization;
 using Tmds.DBus;
 
 namespace SrvSurvey.Desktop.Input;
@@ -440,8 +441,8 @@ internal sealed class GlobalShortcutsPortalInput : IKeyboardActivationSource
                     .Where(binding => accepted.Contains(binding.Id))
                     .Select(binding =>
                         session.TriggerDescriptions.TryGetValue(binding.Id, out string? trigger)
-                            ? $"{binding.Description}: {trigger}"
-                            : $"{binding.Description}: approved by desktop (key not reported)"
+                            ? $"{LocalizationCatalog.TranslateLabel(binding.Description)}: {trigger}"
+                            : $"{LocalizationCatalog.TranslateLabel(binding.Description)}: approved by desktop (key not reported)"
                     )
             );
             string message =

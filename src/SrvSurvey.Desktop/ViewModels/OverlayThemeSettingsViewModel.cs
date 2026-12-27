@@ -629,7 +629,9 @@ public sealed class OverlayThemeSettingsViewModel : WorkspaceObservable
         ReplaceEditors(preset.Colors, acceptChanges: false);
         ReplaceTypographyEditors(OverlayTypographySettings.Default, acceptChanges: false);
         StateName = string.Empty;
-        StatusMessage = $"Loaded the built-in '{preset.Name}' overlay theme." + " Choose Apply to use it in-game.";
+        StatusMessage =
+            $"Loaded the built-in '{LocalizationCatalog.TranslateLabel(preset.Name)}' overlay theme."
+            + " Choose Apply to use it in-game.";
     }
 
     private void OnEditorsChanged()

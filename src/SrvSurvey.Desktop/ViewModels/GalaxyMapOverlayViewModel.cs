@@ -7,6 +7,7 @@ using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -38,7 +39,13 @@ public sealed class GalaxyMapOverlayViewModel : INotifyPropertyChanged, IDisposa
             poiCatalog
                 .ForSystem(primaryTarget?.Name, primaryTarget?.SystemAddress)
                 .Select(p => new ExplorationPoiItemViewModel(p, null))
-                .Select(p => p.Name + " · " + p.Categories + " · " + p.RatingText)
+                .Select(p =>
+                    p.Name
+                    + " · "
+                    + LocalizationCatalog.TranslateLabel(p.Categories)
+                    + " · "
+                    + LocalizationCatalog.TranslateLabel(p.RatingText)
+                )
         );
     public bool HasPrimaryPois => PrimaryPoiText.Length > 0;
     public string SecondaryPoiText =>

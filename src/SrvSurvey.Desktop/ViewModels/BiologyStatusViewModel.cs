@@ -485,7 +485,8 @@ public sealed record BiologyStatusSignalViewModel(
 {
     public bool HasDetail => !string.IsNullOrWhiteSpace(Detail);
 
-    public string DisplayText => HasDetail ? $"{Name} · {Detail}" : Name;
+    public string DisplayText =>
+        HasDetail ? $"{LocalizationCatalog.TranslateLabel(Name)} · {LocalizationCatalog.TranslateLabel(Detail)}" : Name;
 
     public double RowOpacity => IsAnalyzed ? 0.52 : 1;
 }

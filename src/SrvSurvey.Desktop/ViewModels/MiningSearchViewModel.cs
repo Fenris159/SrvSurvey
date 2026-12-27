@@ -506,7 +506,9 @@ public sealed class MiningSearchViewModel(
     public string CurrentSystem => Session.Reference.CurrentSystem;
     public bool HasPlan => planningTarget.Length > 0;
     public string PlanningContext =>
-        planningTarget.Length == 0 ? "" : $"{planningObjective} destination: {planningTarget} · Mining: {miningOrigin}";
+        planningTarget.Length == 0
+            ? ""
+            : $"{LocalizationCatalog.TranslateLabel(planningObjective)} destination: {planningTarget} · Mining: {miningOrigin}";
 
     public void UpdateCurrentLocation(string system)
     {
@@ -1167,11 +1169,10 @@ public sealed class MiningSearchViewModel(
                 .ToArray();
             token.ThrowIfCancellationRequested();
             Rings = annotated;
-            Status = $"{annotated.Length} matching rings · {Reference} · {Source} · online page {Page + 1}.";
-            if (offline)
-            {
-                Status += " Provider unavailable; showing local results.";
-            }
+            Status = LocalizationCatalog.JoinSentences(
+                $"{annotated.Length} matching rings · {Reference} · {Source} · online page {Page + 1}.",
+                offline ? "Provider unavailable; showing local results." : null
+            );
         });
 
     public Task SearchPlatinumAsync() =>
@@ -1219,11 +1220,10 @@ public sealed class MiningSearchViewModel(
             token.ThrowIfCancellationRequested();
             PlatinumSpots = result;
             SelectedPlatinumSpot = null;
-            Status = $"{result.Length} Platinum Spots++ results · {Reference} · {Source}.";
-            if (offline)
-            {
-                Status += " Spansh unavailable; showing built-in and commander observations.";
-            }
+            Status = LocalizationCatalog.JoinSentences(
+                $"{result.Length} Platinum Spots++ results · {Reference} · {Source}.",
+                offline ? "Spansh unavailable; showing built-in and commander observations." : null
+            );
         });
 
     private bool MatchesPlatinumMode(PlatinumSpotRowViewModel spot) =>
@@ -1595,7 +1595,7 @@ public sealed class MiningSearchViewModel(
             foreach (string commodity in commodities)
             {
                 token.ThrowIfCancellationRequested();
-                Status = $"Checking market prices for {commodity}…";
+                Status = $"Checking market prices for {LocalizationCatalog.TranslateLabel(commodity)}…";
                 var query = new MiningMarketQuery(
                     Reference,
                     commodity,
@@ -2218,9 +2218,9 @@ public sealed class MiningSearchViewModel(
                     }
                 }
 
-                string source = LocalizationCatalog.TranslateLabel(
-                    PowerplayPlan.UsesLiveConflict(Objective, PowerState) ? "Spansh conflict progress" : "Spansh"
-                );
+                string source = PowerplayPlan.UsesLiveConflict(Objective, PowerState)
+                    ? "Spansh conflict progress"
+                    : "Spansh";
 
                 MiningSystemResult[] result = online
                     .DistinctBy(s => s.System, StringComparer.OrdinalIgnoreCase)
@@ -2233,12 +2233,7 @@ public sealed class MiningSearchViewModel(
                 token.ThrowIfCancellationRequested();
                 await PublishMeritRowsAsync(token);
                 token.ThrowIfCancellationRequested();
-                Status =
-                    MeritRows.Count
-                    + " locations, best sell price first. "
-                    + source
-                    + ". "
-                    + LocalizationCatalog.TranslateLabel(Status);
+                Status = $"{MeritRows.Count} locations, best sell price first. {source}. {Status}";
             },
             cacheSearch: true
         );
@@ -2365,7 +2360,7 @@ public sealed class MiningSearchViewModel(
             Status =
                 priceSource
                 + " prices for "
-                + LocalizationCatalog.TranslateLabel(commodity.Length == 0 ? "the selected minerals" : commodity)
+                + (commodity.Length == 0 ? "the selected minerals" : commodity)
                 + "."
                 + PriceMarkNote;
         }
@@ -2798,8 +2793,8 @@ public sealed class MiningSearchViewModel(
             : [Mineral];
     }
 
-    private string PriceMarkNote =>
-        client.PriceMarksUnavailable ? " " + LocalizationCatalog.TranslateLabel(RequestFailed) : "";
+    /// <summary>Is English, because it becomes part of a status that is saved with the search.</summary>
+    private string PriceMarkNote => client.PriceMarksUnavailable ? " " + RequestFailed : "";
 
     private bool nearestFirst = true;
     public string DistanceSortLabel => nearestFirst ? "Nearest first" : "Farthest first";

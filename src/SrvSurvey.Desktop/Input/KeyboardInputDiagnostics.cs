@@ -1,3 +1,5 @@
+using SrvSurvey.Desktop.Localization;
+
 namespace SrvSurvey.Desktop.Input;
 
 /// <summary>Selects one keyboard pathway for every shortcut in an application instance.</summary>
@@ -42,7 +44,7 @@ public sealed record KeyboardInputDiagnostics(
                 KeyboardInputMode.GameDisplay,
                 GetLabel(KeyboardInputSource.NestedDisplay),
                 GameDisplayAvailable,
-                GameDisplayStatus
+                LocalizationCatalog.TranslateLabel(GameDisplayStatus)
                     + " Uses the game's separate X11 display. The overlay monitor helps select a client when desktop geometry is available."
             ),
             new(

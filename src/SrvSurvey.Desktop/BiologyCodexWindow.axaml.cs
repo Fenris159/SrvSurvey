@@ -139,7 +139,7 @@ public sealed partial class BiologyCodexWindow : Window
     {
         if (viewModel.SelectedOrganism?.EntryId == entryId)
         {
-            ImageStatusText.Text = "Image unavailable: " + message;
+            ImageStatusText.Text = "Image unavailable: " + LocalizationCatalog.TranslateLabel(message);
         }
     }
 
@@ -147,7 +147,7 @@ public sealed partial class BiologyCodexWindow : Window
     {
         if (!result.IsSuccess)
         {
-            ImageStatusText.Text = "Image unavailable: " + result.Error;
+            ImageStatusText.Text = "Image unavailable: " + LocalizationCatalog.TranslateLabel(result.Error);
             return;
         }
 
@@ -170,7 +170,7 @@ public sealed partial class BiologyCodexWindow : Window
             return "Local flora reference image";
         }
 
-        return organism.ImageCreditText
+        return LocalizationCatalog.TranslateLabel(organism.ImageCreditText)
             + LocalizationCatalog.TranslateLabel(result.IsFromCache ? " · cached" : " · downloaded");
     }
 

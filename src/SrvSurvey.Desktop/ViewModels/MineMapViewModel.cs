@@ -1329,14 +1329,14 @@ public sealed class MineMapViewModel : WorkspaceObservable, IDisposable
     {
         if (context?.PlayerLocation is not { } player || SurveyGuideTarget is not { } target)
         {
-            return action + ".";
+            return LocalizationCatalog.TranslateLabel(action) + ".";
         }
 
         double radius = ActiveSurvey?.PlanetRadiusMeters ?? context.PlanetRadiusMeters;
         double bearing = SurfaceNavigation.GetBearing(player, target);
         double distance = SurfaceNavigation.GetDistance(player, target, radius);
         string distanceText = distance >= 1_000 ? $"{distance / 1_000:0.00} km" : $"{distance:0} m";
-        return $"{action}: {bearing:000}° · {distanceText}.";
+        return $"{LocalizationCatalog.TranslateLabel(action)}: {bearing:000}° · {distanceText}.";
     }
 
     private void ClearPlanningCircleForInactiveSurvey()

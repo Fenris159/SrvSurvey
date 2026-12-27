@@ -249,6 +249,12 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
         activeFrontierId is not null
         && string.Equals(activeFrontierId, detectedFrontierId, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Gets the name for a longer text. Only the text for a missing commander is translated.</summary>
+    private string DetectedCommanderText =>
+        detectedFrontierId is null
+            ? LocalizationCatalog.TranslateLabel(DetectedCommanderDescription)
+            : DetectedCommanderDescription;
+
     public string DetectedCommanderDescription
     {
         get
@@ -285,12 +291,12 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
         {
             if (IsAutomaticCommanderSelection)
             {
-                return $"Automatic · Journal: {LocalizationCatalog.TranslateNamePlaceholder(DetectedCommanderDescription)}";
+                return $"Automatic · Journal: {DetectedCommanderText}";
             }
 
             return string.Equals(activeFrontierId, detectedFrontierId, StringComparison.OrdinalIgnoreCase)
                 ? "Manual selection · Matches the active journal commander"
-                : $"Manual selection · Journal remains {LocalizationCatalog.TranslateNamePlaceholder(DetectedCommanderDescription)}";
+                : $"Manual selection · Journal remains {DetectedCommanderText}";
         }
     }
 
@@ -3713,7 +3719,10 @@ public sealed record FrontierRankCardViewModel(
     bool IsHighestRank = false
 )
 {
-    public string Detail => HasMerits ? $"{RankText} · {MeritsText}" : RankText;
+    public string Detail =>
+        HasMerits
+            ? $"{LocalizationCatalog.TranslateLabel(RankText)} · {LocalizationCatalog.TranslateLabel(MeritsText)}"
+            : RankText;
 
     public bool HasDetail => RankText.Length > 0;
 

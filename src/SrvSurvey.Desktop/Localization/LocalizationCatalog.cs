@@ -10,6 +10,10 @@ public static class LocalizationCatalog
 {
     private const string LegacyResourceName = "SrvSurvey.Desktop.Resources.baseline-localization.json";
     private const string ApplicationResourceName = "SrvSurvey.Desktop.Resources.avalonia-localization.json";
+    private const int MaximumTranslatedLines = 40;
+
+    /// <summary>Each run of sentences is looked up, so a long text would take too long to draw.</summary>
+    private const int MaximumTranslatedSentences = 10;
     private const string SourceResourceName = "SrvSurvey.Desktop.Resources.avalonia-localization-source.json";
 
     private static readonly HashSet<string> NamePlaceholders = new(StringComparer.Ordinal)
@@ -49,6 +53,20 @@ public static class LocalizationCatalog
     private static readonly Regex NamePlaceholderPhrase = new(
         "^(?:(?:All|Choose|Current|No|None -|Not|Select|Unknown|Unnamed|Waiting) |.* not reported$)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant,
+        TimeSpan.FromSeconds(1)
+    );
+
+    /// <summary>The space between two sentences. The text parts and the spaces are both kept when it splits a text.</summary>
+    private static readonly Regex SentenceBreak = new(
+        @"(?<=[.!?…])(\s+)(?=[\p{Lu}\d])",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant,
+        TimeSpan.FromSeconds(1)
+    );
+
+    /// <summary>At least three words with a capital letter or number at the start and a full stop at the end.</summary>
+    private static readonly Regex InsertedSentence = new(
+        @"^[\p{Lu}\d].*\s\S+\s.*[.!?…]$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Singleline,
         TimeSpan.FromSeconds(1)
     );
     private static readonly IReadOnlyDictionary<string, string> EmptyTranslations = new Dictionary<string, string>();
@@ -178,6 +196,15 @@ public static class LocalizationCatalog
         return label.Replace(text, Translate(text), StringComparison.Ordinal);
     }
 
+    /// <summary>Puts sentences of the app one after the other and translates each on its own.</summary>
+    internal static string JoinSentences(params IEnumerable<string?> sentences) =>
+        string.Join(
+            ' ',
+            sentences
+                .Where(sentence => !string.IsNullOrWhiteSpace(sentence))
+                .Select(sentence => TranslateLabel(sentence).Trim())
+        );
+
     private static bool IsNamePlaceholder(string source) =>
         NamePlaceholders.Contains(source) || NamePlaceholderPhrase.IsMatch(source);
 
@@ -188,20 +215,123 @@ public static class LocalizationCatalog
             return source ?? string.Empty;
         }
 
-        if (FindExactTranslation(source) is { } exact)
+        return FindExactTranslation(source)
+            ?? TranslateLines(source)
+            ?? FindFormatTranslation(source, isInserted: false)
+            ?? source;
+    }
+
+    /// <summary>
+    /// Translates each line on its own, as in "Estimated reward:" above an amount. Returns nothing if no line has a
+    /// translation, because an error message with several lines can still be part of one sentence.
+    /// </summary>
+    private static string? TranslateLines(string source)
+    {
+        string[] lines = source.Split('\n');
+        if (!IsTranslationActive || lines.Length is < 2 or > MaximumTranslatedLines)
         {
-            return exact;
+            return null;
         }
 
+        string translated = string.Join('\n', lines.Select(TranslateLabel));
+        return string.Equals(translated, source, StringComparison.Ordinal) ? null : translated;
+    }
+
+    /// <summary>
+    /// Finds the pattern for a text with inserted values. An inserted sentence can also be a note, so it is only
+    /// compared with patterns that have enough words of the app.
+    /// </summary>
+    private static string? FindFormatTranslation(string source, bool isInserted)
+    {
         foreach (FormatTranslationPattern pattern in formatPatterns)
         {
-            if (pattern.TryTranslate(source, out string? formatted))
+            if (
+                (isInserted && !pattern.IsSpecific)
+                || !pattern.TryTranslate(source, out string formatted, out bool hasSentenceBreakInBlank)
+            )
+            {
+                continue;
+            }
+
+            if (!hasSentenceBreakInBlank)
             {
                 return formatted;
             }
+
+            // A few common words around several sentences, such as "{0} at {1}", are no text of the app.
+            if (pattern.IsSpecific)
+            {
+                return TranslateSentences(source, requireAll: true) ?? formatted;
+            }
         }
 
-        return source;
+        return TranslateSentences(source, requireAll: false);
+    }
+
+    /// <summary>
+    /// Translates sentences that were put one after the other, as in a result with a warning after it. Returns nothing
+    /// if no sentence has a translation, or with <paramref name="requireAll"/> if one of them has none.
+    /// </summary>
+    private static string? TranslateSentences(string source, bool requireAll)
+    {
+        // The split keeps the spaces, so every second piece is a sentence.
+        string[] pieces = SentenceBreak.Split(source);
+        if (pieces.Length is 1 or > (2 * MaximumTranslatedSentences) - 1)
+        {
+            return null;
+        }
+
+        var result = new StringBuilder();
+        bool isTranslated = false;
+        int start = 0;
+        while (start < pieces.Length)
+        {
+            (string? translation, int end) = TranslateLongestRun(pieces, start);
+            if (translation is null && requireAll && pieces[start].Any(char.IsLetter))
+            {
+                return null;
+            }
+
+            isTranslated |= translation is not null;
+            result.Append(translation ?? pieces[start]);
+            if (end < pieces.Length)
+            {
+                result.Append(pieces[end]);
+            }
+
+            start = end + 1;
+        }
+
+        return isTranslated ? result.ToString() : null;
+    }
+
+    /// <summary>
+    /// Translates as many sentences as possible with one entry, but not the whole text, because it has no entry.
+    /// </summary>
+    private static (string? Translation, int End) TranslateLongestRun(string[] pieces, int start)
+    {
+        int longest = start == 0 ? pieces.Length - 2 : pieces.Length;
+        for (int end = longest; end > start; end -= 2)
+        {
+            string run = string.Concat(pieces[start..end]);
+            string? translation =
+                FindExactTranslation(run)
+                ?? formatPatterns
+                    .Where(pattern => pattern.IsSpecific)
+                    .Select(pattern =>
+                        pattern.TryTranslate(run, out string formatted, out bool hasSentenceBreakInBlank)
+                        && !hasSentenceBreakInBlank
+                            ? formatted
+                            : null
+                    )
+                    .FirstOrDefault(formatted => formatted is not null);
+            if (translation is not null)
+            {
+                return (translation, end);
+            }
+        }
+
+        return (null, start + 1);
     }
 
     public static string NormalizeLanguage(string? language)
@@ -395,9 +525,13 @@ public static class LocalizationCatalog
             RegexTimeout
         );
 
+        private const int MinimumSpecificAnchorLength = 12;
+
         private readonly Regex matcher;
         private readonly string translation;
         private readonly HashSet<string> pluralEndings;
+        private readonly HashSet<string> labelBlanks;
+        private readonly bool canHoldSomeonesWords;
 
         private FormatTranslationPattern(string source, string translation, Regex matcher, string anchor)
         {
@@ -410,6 +544,11 @@ public static class LocalizationCatalog
                 .Matches(source)
                 .Select(match => match.Groups[1].Value)
                 .ToHashSet(StringComparer.Ordinal);
+            canHoldSomeonesWords = LocalizationBlanks.CanHoldSomeonesWords(source);
+            labelBlanks = LocalizationBlanks
+                .LabelsIn(source)
+                .Select(number => number.ToString(CultureInfo.InvariantCulture))
+                .ToHashSet(StringComparer.Ordinal);
         }
 
         public string Source { get; }
@@ -421,6 +560,11 @@ public static class LocalizationCatalog
         /// at its end can contain the words of a text that begins with a blank.
         /// </summary>
         public bool StartsWithWord { get; }
+
+        /// <summary>
+        /// Gets whether the text has enough words of the app to recognize it in a text that someone could have written.
+        /// </summary>
+        public bool IsSpecific => StartsWithWord || Anchor.Length >= MinimumSpecificAnchorLength;
 
         public static bool IsTemplate(string source)
         {
@@ -456,8 +600,9 @@ public static class LocalizationCatalog
             );
         }
 
-        public bool TryTranslate(string source, out string result)
+        public bool TryTranslate(string source, out string result, out bool hasSentenceBreakInBlank)
         {
+            hasSentenceBreakInBlank = false;
             if (Anchor.Length > 0 && !source.Contains(Anchor, StringComparison.Ordinal))
             {
                 result = string.Empty;
@@ -471,6 +616,7 @@ public static class LocalizationCatalog
                 return false;
             }
 
+            hasSentenceBreakInBlank = match.Groups.Values.Skip(1).Any(blank => SentenceBreak.IsMatch(blank.Value));
             result = Placeholder.Replace(
                 translation,
                 placeholder => FormatArgument(match, placeholder.Groups[1].Value)
@@ -478,11 +624,48 @@ public static class LocalizationCatalog
             return true;
         }
 
-        /// <summary>Returns what the app inserted as it is, except for an English plural ending.</summary>
+        /// <summary>
+        /// Translates a complete sentence of the app that was put into another text, such as the reason for a failure.
+        /// </summary>
+        private static string TranslateInsertedSentence(string value)
+        {
+            string text = value.Trim();
+            return InsertedSentence.IsMatch(text)
+                ? value.Replace(
+                    text,
+                    FindExactTranslation(text) ?? FindFormatTranslation(text, isInserted: true) ?? text,
+                    StringComparison.Ordinal
+                )
+                : value;
+        }
+
+        /// <summary>Translates a label, or a list of labels such as "Raw, Encoded".</summary>
+        private static string TranslateInsertedLabel(string value)
+        {
+            string translated = TranslateLabel(value);
+            return string.Equals(translated, value, StringComparison.Ordinal)
+                ? string.Join(", ", value.Split(", ").Select(item => FindExactTranslation(item) ?? item))
+                : translated;
+        }
+
+        /// <summary>
+        /// Returns what the app inserted as it is, because that is usually a name or a note. An English plural ending
+        /// is left out. A blank that always holds a label is translated, and so is a complete sentence of the app.
+        /// </summary>
         private string FormatArgument(Match match, string number)
         {
             string value = match.Groups[$"arg{number}"].Value;
-            return pluralEndings.Contains(number) && EnglishPluralEndings.Contains(value) ? string.Empty : value;
+            if (labelBlanks.Contains(number))
+            {
+                return TranslateInsertedLabel(value);
+            }
+
+            if (pluralEndings.Contains(number) && EnglishPluralEndings.Contains(value))
+            {
+                return string.Empty;
+            }
+
+            return canHoldSomeonesWords ? value : TranslateInsertedSentence(value);
         }
     }
 }

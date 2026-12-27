@@ -50,7 +50,7 @@ public sealed class MiningActivityOverlayViewModel : WorkspaceObservable, IDispo
     {
         if (modules is not { Count: > 0 })
         {
-            return "Not assigned";
+            return LocalizationCatalog.TranslateLabel("Not assigned");
         }
 
         return string.Join(

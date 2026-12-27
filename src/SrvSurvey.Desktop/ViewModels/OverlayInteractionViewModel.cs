@@ -630,7 +630,7 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
             // previews are shown so both surfaces cannot compete for input.
             EndLiveInteraction(saveChanges: true);
         }
-        else if (!ReloadPersistedLayout("Overlay positions cannot be edited"))
+        else if (!ReloadPersistedLayout("Overlay positions cannot be edited."))
         {
             return false;
         }
@@ -822,7 +822,7 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
         {
             return false;
         }
-        if (!IsEditing && !ReloadPersistedLayout("Live overlay positions cannot be edited"))
+        if (!IsEditing && !ReloadPersistedLayout("Live overlay positions cannot be edited."))
         {
             return false;
         }
@@ -1178,7 +1178,8 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
                 )
                 ?.DisplayName
             ?? eventArgs.PlotterName;
-        StatusMessage = $"Moved live overlay {name}. Use the shortcut again to save and restore click-through mode.";
+        StatusMessage =
+            $"Moved live overlay {LocalizationCatalog.TranslateLabel(name)}. Use the shortcut again to save and restore click-through mode.";
     }
 
     private void OnLivePanelClosed(object? sender, OverlayPanelClosedEventArgs eventArgs)
@@ -1212,14 +1213,14 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
     {
         if (layoutStore is null || activeLayout is null)
         {
-            StatusMessage = errorPrefix + " because the overlay layout store is unavailable.";
+            StatusMessage = LocalizationCatalog.JoinSentences(errorPrefix, "The overlay layout store is unavailable.");
             return false;
         }
 
         LegacyOverlayLayout updated = layoutStore.Load();
         if (updated.Error is not null)
         {
-            StatusMessage = errorPrefix + ": " + updated.Error;
+            StatusMessage = LocalizationCatalog.JoinSentences(errorPrefix, updated.Error);
             return false;
         }
 
@@ -1563,7 +1564,7 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
         editorHost?.RefreshPreviewTypography(editSession);
         string displayName = OverlayLayoutCatalog.GetRequired(plotterName).DisplayName;
         StatusMessage =
-            $"{LocalizationCatalog.TranslateLabel(displayName)} {role.ToString().ToLowerInvariant()} text set to {percent:+0;-0;0}% from baseline. Use the top ✓ to save and close.";
+            $"{LocalizationCatalog.TranslateLabel(displayName)}: {LocalizationCatalog.TranslateLabel(role.ToString().ToLowerInvariant())} text set to {percent:+0;-0;0}% from baseline. Use the top ✓ to save and close.";
     }
 
     /// <summary>Closes panel settings while retaining the current edit session.</summary>
@@ -1621,7 +1622,7 @@ public sealed class OverlayTypographyRoleViewModel : INotifyPropertyChanged
                     )
                     .Select(definition => new OverlayBrushChoice(
                         definition.Key,
-                        $"{definition.Category}: {definition.DisplayName}"
+                        $"{LocalizationCatalog.TranslateLabel(definition.Category)}: {LocalizationCatalog.TranslateLabel(definition.DisplayName)}"
                     ))
             )
             .Concat(

@@ -1641,7 +1641,7 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
         try
         {
             IsBusy = true;
-            StatusMessage = $"Searching Spansh {request.Planner.Name}…";
+            StatusMessage = $"Searching Spansh {LocalizationCatalog.TranslateLabel(request.Planner.Name)}…";
             SpanshRouteReference reference = await plannerClient.SubmitAsync(request, cancellationToken);
             IReadOnlyList<FollowRouteHop> importedHops = await spanshClient.GetRouteAsync(reference, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
@@ -1818,7 +1818,8 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
                 ? "Route progress saved as complete."
                 : (saved.IsActive) switch
                 {
-                    true => $"Changes saved. Next system: {saved.NextHop?.Name ?? Unavailable}.",
+                    true =>
+                        $"Changes saved. Next system: {saved.NextHop?.Name ?? LocalizationCatalog.TranslateLabel(Unavailable)}.",
                     false => "Route progress saved in a paused state.",
                 };
         }
@@ -2172,7 +2173,7 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
             {
                 StatusMessage =
                     $"Activated {activated.Name ?? Path.GetFileNameWithoutExtension(result.Path)}."
-                    + $" Next system: {activated.NextHop?.Name ?? Unavailable}.";
+                    + $" Next system: {activated.NextHop?.Name ?? LocalizationCatalog.TranslateLabel(Unavailable)}.";
                 return true;
             }
 

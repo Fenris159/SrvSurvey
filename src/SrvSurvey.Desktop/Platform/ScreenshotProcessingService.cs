@@ -5,6 +5,7 @@ using SkiaSharp;
 using SrvSurvey.Core.Guardian;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.Platform;
@@ -468,7 +469,9 @@ public sealed partial class ScreenshotProcessingService : IScreenshotProcessingS
 
     private static string DescribeFailure(JournalEventEnvelope entry, Exception exception, bool retained = true)
     {
-        string timestamp = entry.Timestamp?.ToString("u", CultureInfo.InvariantCulture) ?? "with unknown time";
+        string timestamp =
+            entry.Timestamp?.ToString("u", CultureInfo.InvariantCulture)
+            ?? LocalizationCatalog.TranslateLabel("with unknown time");
         return retained
             ? $"Screenshot {timestamp} was not converted; it remains pending and the original is retained: {exception.Message}"
             : $"Screenshot {timestamp} was not converted; the original is retained: {exception.Message}";

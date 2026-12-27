@@ -144,7 +144,7 @@ public sealed partial class ColonizationProjectPreviewViewModel : INotifyPropert
         string systemsText = LocalizationCatalog.TranslateLabel(systems == 1 ? "1 system" : $"{systems:N0} systems");
         if (selectedSystem.SystemName is not null)
         {
-            systemsText = selectedSystem.Label;
+            systemsText = LocalizationCatalog.TranslateNamePlaceholder(selectedSystem.Label);
         }
         return $"{projectsText} · {systemsText} · includes all projects regardless of Show selection";
     }

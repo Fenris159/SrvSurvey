@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.Configuration;
 
@@ -129,7 +130,7 @@ public sealed class CommanderPreferenceResolver(
             return new CommanderPreferenceResolution(
                 null,
                 false,
-                $"The imported commander preference '{preference.PreferredCommanderName}' was not applied because {reason}. Automatic newest-journal selection remains active."
+                $"The imported commander preference '{preference.PreferredCommanderName}' was not applied because {LocalizationCatalog.TranslateLabel(reason)}. Automatic newest-journal selection remains active."
             );
         }
 
@@ -160,7 +161,7 @@ public sealed class CommanderPreferenceResolver(
         return new CommanderPreferenceResolution(
             match.FrontierId,
             false,
-            $"Resolved the imported commander preference to {match.CommanderName} ({match.FrontierId}) and saved its stable identity.{warningSuffix}"
+            $"Resolved the imported commander preference to {match.CommanderName} ({match.FrontierId}) and saved its stable identity.{LocalizationCatalog.TranslateLabel(warningSuffix)}"
         );
     }
 }

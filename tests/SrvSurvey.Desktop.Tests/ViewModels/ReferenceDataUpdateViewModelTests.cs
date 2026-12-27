@@ -266,7 +266,7 @@ public sealed class ReferenceDataUpdateViewModelTests
         }
     }
 
-    private sealed class StubService(PublishedReferenceUpdateResult result) : IPublishedReferenceUpdateService
+    internal sealed class StubService(PublishedReferenceUpdateResult result) : IPublishedReferenceUpdateService
     {
         public Task<PublishedReferenceUpdateResult> RefreshAsync(
             string dataDirectory,

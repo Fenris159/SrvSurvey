@@ -348,9 +348,7 @@ public sealed partial class ScreenshotProcessingViewModel : INotifyPropertyChang
             _ => $"Saved {result.Conversions.Count:N0} screenshots.",
         };
         StatusMessage =
-            result.Warnings.Count == 0
-                ? converted
-                : LocalizationCatalog.TranslateLabel(converted) + " " + string.Join(" ", result.Warnings);
+            result.Warnings.Count == 0 ? converted : LocalizationCatalog.JoinSentences([converted, .. result.Warnings]);
         return result;
     }
 
