@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using SrvSurvey.Core.Search;
 
 namespace SrvSurvey.Core.Tests.Search;
@@ -6,6 +7,7 @@ public sealed class PegeBoxelPredictorTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
     private static readonly BoxelAddress Boxel = BoxelAddress.Parse("Dryio Flyuae AA-A h0");
+    private const string LateFailure = "The engine failed after the prediction was cancelled.";
 
     [Fact]
     public async Task SystemsOutsideTheRequestedNamedSectorKeepTheirProceduralNames()
@@ -48,11 +50,59 @@ public sealed class PegeBoxelPredictorTests
         Task<BoxelPrediction?> prediction = predictor.PredictAsync(Boxel, cancellation.Token);
         await runtime.Started.WaitAsync(Timeout);
 
-        await cancellation.CancelAsync();
+        await cancellation.CancelAsync().WaitAsync(Timeout);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => prediction.WaitAsync(Timeout));
         runtime.Finish();
         Assert.NotNull(await predictor.PredictAsync(Boxel, CancellationToken.None).WaitAsync(Timeout));
+    }
+
+    [Fact]
+    public async Task AFailureAfterCancellingIsNotReportedAsUnhandled()
+    {
+        int unhandled = 0;
+        void CountUnhandledFailure(object? sender, UnobservedTaskExceptionEventArgs arguments)
+        {
+            if (arguments.Exception.InnerExceptions.Any(exception => exception.Message == LateFailure))
+            {
+                Interlocked.Increment(ref unhandled);
+                arguments.SetObserved();
+            }
+        }
+
+        TaskScheduler.UnobservedTaskException += CountUnhandledFailure;
+        try
+        {
+            await CancelAPredictionThatFailsLaterAsync();
+#pragma warning disable S1215 // Unhandled failures are reported only when the garbage collector finds their task.
+            GC.Collect();
+#pragma warning restore S1215
+            GC.WaitForPendingFinalizers();
+        }
+        finally
+        {
+            TaskScheduler.UnobservedTaskException -= CountUnhandledFailure;
+        }
+
+        Assert.Equal(0, unhandled);
+    }
+
+    /// <summary>Runs in its own method so that nothing keeps the failed task alive afterwards.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task CancelAPredictionThatFailsLaterAsync()
+    {
+        using var runtime = new BlockingPegeRuntime(new InvalidOperationException(LateFailure));
+        using var predictor = new PegeBoxelPredictor(runtime);
+        using var cancellation = new CancellationTokenSource();
+        Task<BoxelPrediction?> prediction = predictor.PredictAsync(Boxel, cancellation.Token);
+        await runtime.Started.WaitAsync(Timeout);
+        await cancellation.CancelAsync().WaitAsync(Timeout);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => prediction.WaitAsync(Timeout));
+
+        runtime.Finish();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            predictor.PredictAsync(Boxel, CancellationToken.None).WaitAsync(Timeout)
+        );
     }
 
     [Fact]
@@ -86,7 +136,7 @@ public sealed class PegeBoxelPredictorTests
         public void Dispose() { }
     }
 
-    private sealed class BlockingPegeRuntime : IPegeRuntime
+    private sealed class BlockingPegeRuntime(Exception? failure = null) : IPegeRuntime
     {
         private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly ManualResetEventSlim finished = new();
@@ -101,7 +151,7 @@ public sealed class PegeBoxelPredictorTests
         {
             started.TrySetResult();
             finished.Wait(3 * Timeout);
-            return """{"Complete":true,"Systems":{}}""";
+            return failure is null ? """{"Complete":true,"Systems":{}}""" : throw failure;
         }
 
         public void Dispose() => IsDisposed = true;

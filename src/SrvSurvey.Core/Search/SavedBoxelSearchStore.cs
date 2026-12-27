@@ -358,14 +358,17 @@ public sealed class SavedBoxelSearchStore : IBoxelSearchLibraryStore
     public static (int Completed, int Total) CalculateProgress(BoxelSearchSnapshot search)
     {
         ArgumentNullException.ThrowIfNull(search);
-        int total = search.ProgressByPrefix.Values.Where(count => count > 0).Sum();
-        if (total == 0)
+        IReadOnlyDictionary<string, int> expectedCounts = search.ProgressByPrefix;
+        int total = expectedCounts.Values.Where(count => count > 0).Sum();
+        if (total == 0 && search is { Current: { } current, CurrentCount: > 0 })
         {
-            total = Math.Max(0, search.CurrentCount);
+            // Without counts for each boxel, only the current boxel's size is known.
+            total = search.CurrentCount;
+            expectedCounts = new Dictionary<string, int>(StringComparer.Ordinal) { [current.Prefix] = total };
         }
 
         var completedPrefixes = search.CompletedPrefixes.ToHashSet(StringComparer.Ordinal);
-        int completed = completedPrefixes.Sum(prefix => Math.Max(0, search.ProgressByPrefix.GetValueOrDefault(prefix)));
+        int completed = completedPrefixes.Sum(prefix => Math.Max(0, expectedCounts.GetValueOrDefault(prefix)));
         Dictionary<string, BoxelTargetSnapshot> predictions = GetPredictions(search);
         completed += search
             .GetHandledSystems()
@@ -373,7 +376,7 @@ public sealed class SavedBoxelSearchStore : IBoxelSearchLibraryStore
                 !completedPrefixes.Contains(system.Boxel.Prefix)
                 && system.CountsToward(
                     predictions.GetValueOrDefault(system.Boxel.Prefix),
-                    search.ProgressByPrefix.GetValueOrDefault(system.Boxel.Prefix)
+                    expectedCounts.GetValueOrDefault(system.Boxel.Prefix)
                 )
             );
         return (Math.Min(completed, total), total);

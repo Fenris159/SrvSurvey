@@ -24,8 +24,19 @@ public sealed class PegeBoxelPredictor(IPegeRuntime runtime) : IDisposable
     public Task<BoxelPrediction?> PredictAsync(BoxelAddress boxel, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(boxel);
-        return Task.Run(() => PredictAndRelease(boxel, cancellationToken), cancellationToken)
-            .WaitAsync(cancellationToken);
+        Task<BoxelPrediction?> prediction = Task.Run(
+            () => PredictAndRelease(boxel, cancellationToken),
+            cancellationToken
+        );
+
+        // Nobody waits for a cancelled prediction, so a failure it runs into later must not be reported as unhandled.
+        _ = prediction.ContinueWith(
+            static failed => _ = failed.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default
+        );
+        return prediction.WaitAsync(cancellationToken);
     }
 
     private BoxelPrediction? PredictAndRelease(BoxelAddress boxel, CancellationToken cancellationToken)
