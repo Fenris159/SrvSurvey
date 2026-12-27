@@ -166,7 +166,9 @@ public sealed class PegeBoxelPredictorTests
             }
 
             var exception = new InvalidOperationException(LateFailure);
-            failure.TrySetResult(new WeakReference(exception));
+
+            // Stays alive until the finalizer that reports unhandled failures has run.
+            failure.TrySetResult(new WeakReference(exception, trackResurrection: true));
             throw exception;
         }
 
