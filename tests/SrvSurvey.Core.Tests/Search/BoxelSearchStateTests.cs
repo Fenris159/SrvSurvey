@@ -1597,9 +1597,9 @@ public sealed class BoxelSearchStateTests
     }
 
     [Theory]
-    [InlineData(null)]
-    [InlineData(false)]
-    public void ScreensAndSavedSearchesCountSystemsLikeTheSurvey(bool? predictionComplete)
+    [InlineData(null, 1)]
+    [InlineData(false, 2)]
+    public void ScreensAndSavedSearchesCountSystemsLikeTheSurvey(bool? predictionComplete, int handled)
     {
         BoxelSearchState sector = CreateSectorState();
         BoxelAddress top = sector.TopBoxel!;
@@ -1609,7 +1609,7 @@ public sealed class BoxelSearchStateTests
             {
                 Current = child,
                 CompletedSystems = [top.Prefix + "2"],
-                EmptySystems = [top.Prefix + "1", top.Prefix + "2", top.Prefix + "7", child.Prefix + "9"],
+                EmptySystems = [top.Prefix + "2", top.Prefix + "7", child.Prefix + "9"],
                 ProgressByPrefix = new Dictionary<string, int> { [top.Prefix] = 3, [child.Prefix] = 1 },
                 Targets = predictionComplete is null
                     ? []
@@ -1628,12 +1628,30 @@ public sealed class BoxelSearchStateTests
         BoxelSearchSnapshot saved = state.CreateSnapshot();
         BoxelSearchSessionSearchSnapshot screen = BoxelSearchSessionSearchSnapshot.Empty with { Persistence = saved };
 
-        Assert.Equal(new BoxelProgress(3, 2, false, false), state.GetProgress(top));
+        Assert.Equal(new BoxelProgress(3, handled, false, false), state.GetProgress(top));
         Assert.Equal(new BoxelProgress(1, 0, false, false), state.GetProgress(child));
         Assert.Equal(state.GetProgress(top), screen.GetProgress(top));
         Assert.Equal(state.GetProgress(child), screen.GetProgress(child));
-        Assert.Equal(2, state.TotalCompletedSystemCount);
-        Assert.Equal((2, 4), SavedBoxelSearchStore.CalculateProgress(saved));
+        Assert.Equal(handled, state.TotalCompletedSystemCount);
+        Assert.Equal((handled, 4), SavedBoxelSearchStore.CalculateProgress(saved));
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 3)]
+    public void SavedSearchesWithOnlyACurrentCountUseItForTheCurrentBoxel(bool finished, int handled)
+    {
+        BoxelAddress top = CreateSectorState().TopBoxel!;
+        BoxelSearchSnapshot saved = CreateSectorState().CreateSnapshot() with
+        {
+            Current = top,
+            CurrentCount = 3,
+            CompletedPrefixes = finished ? [top.Prefix] : [],
+            EmptySystems = [top.Prefix + "0", top.Prefix + "5", top.Children[0].Prefix + "0"],
+            ProgressByPrefix = new Dictionary<string, int>(),
+        };
+
+        Assert.Equal((handled, 3), SavedBoxelSearchStore.CalculateProgress(saved));
     }
 
     [Fact]
