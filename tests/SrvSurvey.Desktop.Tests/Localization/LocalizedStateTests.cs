@@ -375,6 +375,35 @@ public sealed class LocalizedStateTests : IDisposable
         Assert.Equal(model.DiscoveryText, LocalizationCatalog.Translate(model.DiscoveryText));
     }
 
+    /// <summary>The words "for" and "on" in a name must not be read as words of the message.</summary>
+    [Fact]
+    public void TheNameOfASavedFiregroupStaysAsWritten()
+    {
+        var journal = new JournalSessionState();
+        JournalEventEnvelope[] events =
+        [
+            FiregroupsWorkspaceViewModelTests.Event(
+                """{"event":"LoadGame","Commander":"Test","FID":"F1","Ship":"python","ShipID":1}"""
+            ),
+            FiregroupsWorkspaceViewModelTests.Loadout(1, "Light on Water"),
+        ];
+        foreach (JournalEventEnvelope entry in events)
+        {
+            journal.Apply(entry);
+        }
+
+        var status = new EliteStatus { Flags = StatusFlags.InMainShip };
+        var model = new FiregroupsWorkspaceViewModel(directory);
+        model.Apply(new JournalMonitorUpdate(null, events, status, null, null, null, [], false), journal, status);
+        model.Primary[0].SelectedModule = model.Primary[0].Options[0];
+        model.ConfigurationName = "Trip for Canonn";
+        model.SaveCommand.Execute(null);
+
+        string shown = LocalizationCatalog.Translate(model.Status);
+        Assert.StartsWith("Trip for Canonn für Light on Water", shown, StringComparison.Ordinal);
+        Assert.EndsWith(" gespeichert.", shown, StringComparison.Ordinal);
+    }
+
     /// <summary>Only the text for an empty log belongs to the app.</summary>
     [Fact]
     public void LogEntriesStayAsWritten()

@@ -16,6 +16,17 @@ internal static class LocalizationBlanks
         "Loaded journey: {0}.",
     };
 
+    /// <summary>
+    /// Texts that are only translated where they are built. A displayed text is not compared with them, because "Saved
+    /// Trip for Canonn." and "Saved Colonia (return)." would seem to have two blanks, although they show one name.
+    /// </summary>
+    private static readonly HashSet<string> TextsTranslatedWhereBuilt = new(StringComparer.Ordinal)
+    {
+        "Discovered by {0} on {1}",
+        "Saved {0} for {1}.",
+        "Saved {0} ({1}).{2}",
+    };
+
     /// <summary>Texts that end with the reason for a failure, although their own words do not mention one.</summary>
     private static readonly HashSet<string> TextsWithReason = new(StringComparer.Ordinal)
     {
@@ -143,7 +154,11 @@ internal static class LocalizationBlanks
         || TextsWithReason.Contains(source);
 
     /// <summary>Gets the texts that are listed here, so that a changed text cannot leave an old entry behind.</summary>
-    internal static IEnumerable<string> ListedTexts => [.. TextsWithSomeonesWords, .. TextsWithReason, .. Labels.Keys];
+    internal static IEnumerable<string> ListedTexts =>
+        [.. TextsWithSomeonesWords, .. TextsTranslatedWhereBuilt, .. TextsWithReason, .. Labels.Keys];
+
+    /// <summary>Gets whether a displayed text must not be compared with this text.</summary>
+    internal static bool IsTranslatedWhereBuilt(string source) => TextsTranslatedWhereBuilt.Contains(source);
 
     /// <summary>Gets whether a blank can hold a note or a name that could read like a sentence of the app.</summary>
     internal static bool CanHoldSomeonesWords(string source) => TextsWithSomeonesWords.Contains(source);

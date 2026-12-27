@@ -21049,7 +21049,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JumpInfoViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
   },
   {
     "Text": "Discovered by {0}{1}",
@@ -60102,7 +60102,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/VrOverlayViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
   },
   {
     "Text": "Saved {0} Ram Tah progress.",
@@ -60134,7 +60134,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/FiregroupsWorkspaceViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
   },
   {
     "Text": "Saved {0} live overlay position(s) and restored click-through mode.{1}",

@@ -5,6 +5,7 @@ using SrvSurvey.Core.Firegroups;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Mining;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -641,7 +642,7 @@ public sealed class FiregroupsWorkspaceViewModel : WorkspaceObservable
             Profiles = document.Profiles.Where(p => p.Id != profile.Id).Append(profile).ToList(),
             ActiveProfiles = new(document.ActiveProfiles) { [editorShip.Key] = profile.Id },
         };
-        if (!Persist(candidate, $"Saved {name} for {editorShip.Display}."))
+        if (!Persist(candidate, LocalizationCatalog.TranslateTemplate("Saved {0} for {1}.", name, editorShip.Display)))
         {
             return;
         }

@@ -130,6 +130,7 @@ public static class LocalizationCatalog
             .ToDictionary(group => group.Key, group => group.Single(), StringComparer.Ordinal);
         FormatTranslationPattern[] loadedPatterns = loadedApplication
             .Where(entry => FormatTranslationPattern.IsTemplate(entry.Key))
+            .Where(entry => !LocalizationBlanks.IsTranslatedWhereBuilt(entry.Key))
             .Select(entry => FormatTranslationPattern.Create(entry.Key, entry.Value))
             .OrderByDescending(pattern => pattern.StartsWithWord)
             .ThenByDescending(pattern => pattern.Anchor.Length)

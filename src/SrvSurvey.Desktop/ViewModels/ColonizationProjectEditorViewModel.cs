@@ -395,10 +395,13 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
     public string ConfirmationSummary =>
         pendingProject is null
             ? string.Empty
-            : $"Publish {pendingProject.BuildName} in "
-                + $"{pendingProject.SystemName} with "
-                + $"{pendingProject.Commodities.Values.Sum():N0} cargo remaining?"
-                + LocalizationCatalog.TranslateLabel(CarrierConfirmationSummary);
+            : LocalizationCatalog.TranslateTemplate(
+                "Publish {0} in {1} with {2} cargo remaining?{3}",
+                pendingProject.BuildName,
+                pendingProject.SystemName,
+                pendingProject.Commodities.Values.Sum().ToString("N0", CultureInfo.CurrentCulture),
+                LocalizationCatalog.TranslateLabel(CarrierConfirmationSummary)
+            );
 
     public bool HasCreatedProject => createdProject is not null;
 
