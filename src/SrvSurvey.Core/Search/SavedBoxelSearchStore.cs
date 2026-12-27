@@ -368,11 +368,13 @@ public sealed class SavedBoxelSearchStore : IBoxelSearchLibraryStore
         int completed = completedPrefixes.Sum(prefix => Math.Max(0, search.ProgressByPrefix.GetValueOrDefault(prefix)));
         Dictionary<string, BoxelTargetSnapshot> predictions = GetPredictions(search);
         completed += search
-            .CompletedSystems.Union(search.EmptySystems, StringComparer.Ordinal)
-            .Count(systemName =>
-                BoxelAddress.TryParse(systemName, out BoxelAddress? boxel)
-                && !completedPrefixes.Contains(boxel!.Prefix)
-                && (predictions.GetValueOrDefault(boxel.Prefix)?.Contains(boxel.N2) ?? true)
+            .GetHandledSystems()
+            .Count(system =>
+                !completedPrefixes.Contains(system.Boxel.Prefix)
+                && system.CountsToward(
+                    predictions.GetValueOrDefault(system.Boxel.Prefix),
+                    search.ProgressByPrefix.GetValueOrDefault(system.Boxel.Prefix)
+                )
             );
         return (Math.Min(completed, total), total);
     }

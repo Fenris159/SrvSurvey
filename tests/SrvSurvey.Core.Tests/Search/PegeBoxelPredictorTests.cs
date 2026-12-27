@@ -4,6 +4,9 @@ namespace SrvSurvey.Core.Tests.Search;
 
 public sealed class PegeBoxelPredictorTests
 {
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+    private static readonly BoxelAddress Boxel = BoxelAddress.Parse("Dryio Flyuae AA-A h0");
+
     [Fact]
     public async Task SystemsOutsideTheRequestedNamedSectorKeepTheirProceduralNames()
     {
@@ -36,6 +39,39 @@ public sealed class PegeBoxelPredictorTests
         Assert.Equal(requested, target);
     }
 
+    [Fact]
+    public async Task CancellingDoesNotWaitForARunningPrediction()
+    {
+        using var runtime = new BlockingPegeRuntime();
+        using var predictor = new PegeBoxelPredictor(runtime);
+        using var cancellation = new CancellationTokenSource();
+        Task<BoxelPrediction?> prediction = predictor.PredictAsync(Boxel, cancellation.Token);
+        await runtime.Started.WaitAsync(Timeout);
+
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => prediction.WaitAsync(Timeout));
+        runtime.Finish();
+        Assert.NotNull(await predictor.PredictAsync(Boxel, CancellationToken.None).WaitAsync(Timeout));
+    }
+
+    [Fact]
+    public async Task DisposingLeavesARunningPredictionToCloseTheEngine()
+    {
+        using var runtime = new BlockingPegeRuntime();
+        var predictor = new PegeBoxelPredictor(runtime);
+        Task<BoxelPrediction?> prediction = predictor.PredictAsync(Boxel, CancellationToken.None);
+        await runtime.Started.WaitAsync(Timeout);
+
+        await Task.Run(predictor.Dispose).WaitAsync(Timeout);
+
+        Assert.False(runtime.IsDisposed);
+        runtime.Finish();
+        Assert.NotNull(await prediction.WaitAsync(Timeout));
+        Assert.True(runtime.IsDisposed);
+        Assert.Null(await predictor.PredictAsync(Boxel, CancellationToken.None));
+    }
+
     private static async Task<IReadOnlyList<BoxelAddress>> PredictAsync(BoxelAddress boxel, string json)
     {
         using var predictor = new PegeBoxelPredictor(new StubPegeRuntime(json));
@@ -48,5 +84,26 @@ public sealed class PegeBoxelPredictorTests
         public string Predict(long systemAddress, string generatedName) => prediction;
 
         public void Dispose() { }
+    }
+
+    private sealed class BlockingPegeRuntime : IPegeRuntime
+    {
+        private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly ManualResetEventSlim finished = new();
+
+        public Task Started => started.Task;
+
+        public bool IsDisposed { get; private set; }
+
+        public void Finish() => finished.Set();
+
+        public string Predict(long systemAddress, string generatedName)
+        {
+            started.TrySetResult();
+            finished.Wait(3 * Timeout);
+            return """{"Complete":true,"Systems":{}}""";
+        }
+
+        public void Dispose() => IsDisposed = true;
     }
 }

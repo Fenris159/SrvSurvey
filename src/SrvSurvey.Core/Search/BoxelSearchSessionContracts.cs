@@ -383,15 +383,17 @@ public sealed record BoxelSearchSessionSearchSnapshot
 
         int expected = Math.Max(0, expectedSystemCount);
         bool complete = Persistence.CompletedPrefixes.Contains(boxel.Prefix, StringComparer.Ordinal);
-        // A predicted boxel counts only its known systems, not gaps marked before the prediction.
         BoxelTargetSnapshot? prediction = Persistence.Targets.FirstOrDefault(targets =>
             targets.Complete.HasValue && string.Equals(targets.Prefix, boxel.Prefix, StringComparison.Ordinal)
         );
         int completed = complete
             ? expected
             : Persistence
-                .CompletedSystems.Union(Persistence.EmptySystems, StringComparer.Ordinal)
-                .Count(name => IsInBoxel(name, boxel.Prefix, prediction));
+                .GetHandledSystems(boxel.Prefix)
+                .Count(system =>
+                    string.Equals(system.Boxel.Prefix, boxel.Prefix, StringComparison.Ordinal)
+                    && system.CountsToward(prediction, expected)
+                );
         return new BoxelProgress(expected, Math.Min(completed, expected), complete, expectedSystemCount < 0);
     }
 
@@ -428,13 +430,6 @@ public sealed record BoxelSearchSessionSearchSnapshot
             Boxels = [],
             EmptyBoxelPrefixes = new HashSet<string>(StringComparer.Ordinal),
         };
-
-    private static bool IsInBoxel(string systemName, string prefix, BoxelTargetSnapshot? prediction)
-    {
-        return BoxelAddress.TryParse(systemName, out BoxelAddress? address)
-            && string.Equals(address!.Prefix, prefix, StringComparison.Ordinal)
-            && (prediction is null || prediction.Contains(address.N2));
-    }
 }
 
 public sealed record BoxelSearchContextSnapshot(
