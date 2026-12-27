@@ -216,10 +216,20 @@ public sealed class NhoeTelemetryTests : IDisposable
             """{"timestamp":"2026-07-25T12:00:00Z","event":"Disembark","SystemAddress":42,"Body":"Test 1","BodyID":1,"OnPlanet":true,"OnStation":false}"""
                 + "\n"
         );
-        Task? refresh = popupFirst ? null : main.RefreshAsync();
+        if (!popupFirst)
+        {
+            await main.RefreshAsync();
+            Assert.False(Assert.Single(main.SystemSurvey.Snapshot.Bodies).IsFirstFootfall);
+        }
+
+        // The app does both on its UI thread, so they never run at the same time.
         Post(file, 1, 1146059115);
         await main.NhoeTelemetry.PollAsync(Now);
-        await (refresh ?? main.RefreshAsync());
+        if (popupFirst)
+        {
+            await main.RefreshAsync();
+        }
+
         Assert.True(Assert.Single(main.SystemSurvey.Snapshot.Bodies).IsFirstFootfall);
         string systems = Path.Combine(main.AppDataPaths.DataDirectory, "systems");
         string saved = Assert.Single(Directory.GetFiles(systems, "*.json", SearchOption.AllDirectories));
