@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -65,6 +66,16 @@ public static class LocalizationCatalog
         RegexOptions.Compiled | RegexOptions.CultureInvariant,
         TimeSpan.FromSeconds(1)
     );
+
+    /// <summary>A blank such as "{0}" in a text of the app.</summary>
+    private static readonly Regex Placeholder = new(
+        @"\{(\d+)\}",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant,
+        TimeSpan.FromSeconds(1)
+    );
+
+    /// <summary>The finished texts, which are compared by reference and are forgotten when nothing shows them.</summary>
+    private static readonly ConditionalWeakTable<string, string> TranslatedTexts = [];
 
     private static readonly IReadOnlyDictionary<string, string> EmptyTranslations = new Dictionary<string, string>();
     private static readonly IReadOnlyDictionary<string, TranslationCandidate> EmptyNormalizedTranslations =
@@ -200,12 +211,21 @@ public static class LocalizationCatalog
     /// </summary>
     internal static string TranslateTemplate(string template, params IReadOnlyList<string> values)
     {
-        string text = FindExactTranslation(template) ?? template;
-        for (int number = 0; number < values.Count; number++)
-        {
-            text = text.Replace($"{{{number}}}", values[number], StringComparison.Ordinal);
-        }
+        string? translation = FindExactTranslation(template);
+        string text = Placeholder.Replace(
+            translation ?? template,
+            blank => values[int.Parse(blank.Groups[1].ValueSpan, CultureInfo.InvariantCulture)]
+        );
+        return translation is null ? text : MarkAsTranslated(text);
+    }
 
+    /// <summary>
+    /// Remembers a finished text, so that it is not translated again when a control shows it. In another language a
+    /// name can come first, and "Map the stars gespeichert." would then be read as a text about a map.
+    /// </summary>
+    private static string MarkAsTranslated(string text)
+    {
+        TranslatedTexts.TryAdd(text, text);
         return text;
     }
 
@@ -228,9 +248,20 @@ public static class LocalizationCatalog
             return source ?? string.Empty;
         }
 
-        return FindExactTranslation(source)
-            ?? (IsTooLong(source) ? null : TranslateLines(source) ?? FindFormatTranslation(source, isInserted: false))
-            ?? source;
+        if (TranslatedTexts.TryGetValue(source, out _))
+        {
+            return source;
+        }
+
+        if (FindExactTranslation(source) is { } exact)
+        {
+            return exact;
+        }
+
+        string? translation = IsTooLong(source)
+            ? null
+            : TranslateLines(source) ?? FindFormatTranslation(source, isInserted: false);
+        return translation is null ? source : MarkAsTranslated(translation);
     }
 
     /// <summary>
@@ -553,12 +584,6 @@ public static class LocalizationCatalog
     private sealed class FormatTranslationPattern
     {
         private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(1);
-
-        private static readonly Regex Placeholder = new(
-            @"\{(\d+)\}",
-            RegexOptions.Compiled | RegexOptions.CultureInvariant,
-            RegexTimeout
-        );
 
         /// <summary>A placeholder that completes a whole word, unlike the one in a size such as "{0}x{1}".</summary>
         private static readonly Regex PluralPlaceholder = new(

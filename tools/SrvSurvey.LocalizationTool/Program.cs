@@ -484,6 +484,10 @@ namespace SrvSurvey.LocalizationTool
                             .Where(File.Exists)
                     )
                     .Where(path => !IsBuildOutput(path))
+                    // This list repeats texts of other files. It must not keep a text that nothing shows any more.
+                    .Where(path =>
+                        !string.Equals(Path.GetFileName(path), "LocalizationBlanks.cs", StringComparison.Ordinal)
+                    )
                     .OrderBy(path => Path.GetRelativePath(root, path).Replace('\\', '/'), StringComparer.Ordinal)
             )
             {

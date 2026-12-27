@@ -376,8 +376,11 @@ public sealed class LocalizedStateTests : IDisposable
     }
 
     /// <summary>The words "for" and "on" in a name must not be read as words of the message.</summary>
-    [Fact]
-    public void TheNameOfASavedFiregroupStaysAsWritten()
+    [Theory]
+    [InlineData("Trip for Canonn")]
+    [InlineData("Map the stars")]
+    [InlineData("Depot {1}")]
+    public void TheNameOfASavedFiregroupStaysAsWritten(string name)
     {
         var journal = new JournalSessionState();
         JournalEventEnvelope[] events =
@@ -396,11 +399,11 @@ public sealed class LocalizedStateTests : IDisposable
         var model = new FiregroupsWorkspaceViewModel(directory);
         model.Apply(new JournalMonitorUpdate(null, events, status, null, null, null, [], false), journal, status);
         model.Primary[0].SelectedModule = model.Primary[0].Options[0];
-        model.ConfigurationName = "Trip for Canonn";
+        model.ConfigurationName = name;
         model.SaveCommand.Execute(null);
 
         string shown = LocalizationCatalog.Translate(model.Status);
-        Assert.StartsWith("Trip for Canonn für Light on Water", shown, StringComparison.Ordinal);
+        Assert.StartsWith($"{name} für Light on Water", shown, StringComparison.Ordinal);
         Assert.EndsWith(" gespeichert.", shown, StringComparison.Ordinal);
     }
 

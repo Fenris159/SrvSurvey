@@ -3060,10 +3060,9 @@
     "Text": "A {0} marker is already {1} m from that position. Bearing-and-distance placements must be more than {2} m apart; use the \u0027here\u0027 command to deliberately record an overlapping deposit.",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Mining/MineMapService.cs"
   },
   {
     "Text": "A. Lavigny-Duval",
@@ -4008,7 +4007,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JourneyWorkspaceSession.cs"
   },
   {
     "Text": "Active mining session",
@@ -4519,10 +4518,9 @@
     "Text": "Added {0} ({1} amount, {2} density) {3}. Map: {4}",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Mining/MineMapService.cs"
   },
   {
     "Text": "Added {0} as a local raw {1} point. Save the survey to persist it.",
@@ -5835,7 +5833,6 @@
     "Text": "Appears in: {0}",
     "IsFormat": true,
     "SourceKinds": [
-      "csharp",
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/GuidesView.axaml"
@@ -11259,10 +11256,9 @@
     "Text": "Cancelled the {0} deposit boundary trace.",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Mining/MineMapService.cs"
   },
   {
     "Text": "Cancelling the full-area audit after the current request\u2026",
@@ -12339,7 +12335,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReferenceDataUpdateViewModel.cs"
   },
   {
     "Text": "Categories",
@@ -15394,7 +15390,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/QuestWorkspaceViewModel.cs"
   },
   {
     "Text": "Commander record",
@@ -15904,7 +15900,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/VrOverlayViewModel.cs"
   },
   {
     "Text": "Complete this journey?",
@@ -17266,7 +17262,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuardianViewModel.cs"
   },
   {
     "Text": "Copper",
@@ -20877,10 +20873,9 @@
     "Text": "Discord accepted the message, but its confirmation has {0}. See Diagnostics \u2192 Logs.",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Discord/DiscordCarrierWebhookClient.Diagnostics.cs"
   },
   {
     "Text": "Discord announcements are queued faster than they can be sent. Some messages were skipped.",
@@ -21049,7 +21044,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JumpInfoViewModel.cs"
   },
   {
     "Text": "Discovered by {0}{1}",
@@ -22340,10 +22335,9 @@
     "Text": "EDDN dropped {0} without retry: {1}",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Network/EddnOutbox.cs"
   },
   {
     "Text": "EDDN is a third-party community relay for public Elite Dangerous game-world data. Sharing is global for this SrvSurvey installation and remains off until you opt in below.",
@@ -22445,10 +22439,9 @@
     "Text": "EDDN skipped FSSSignalDiscovered batch: {0}",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Network/EddnSessionPublisher.cs"
   },
   {
     "Text": "EDDN skipped {0}: shared companion files are suppressed while multiple Elite instances are active.",
@@ -22470,19 +22463,17 @@
     "Text": "EDDN skipped {0}: {1}",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Network/EddnSessionPublisher.cs"
   },
   {
     "Text": "EDDN skipped {0}: {1}.",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Network/EddnSessionPublisher.cs"
   },
   {
     "Text": "EDDN stopped loading pending uploads after reaching the {0} MiB storage limit; remaining files were left unchanged.",
@@ -22512,10 +22503,9 @@
     "Text": "EDDN upload for {0} will retry after {1}: {2}",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Network/EddnOutbox.cs"
   },
   {
     "Text": "EDDN uploads are paused because another SrvSurvey instance owns the local outbox.",
@@ -32841,7 +32831,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
     "Text": "Identifies construction/build context; the exact row color reports whether the item is actionable, satisfied, or unavailable.",
@@ -32983,10 +32973,9 @@
     "Text": "Ignored legacy {0} at {1}: {2} Embedded reference data remains active.",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Updates/LegacyReferenceCatalogLoader.cs"
   },
   {
     "Text": "Ignored malformed Commander Codex entry {0}.",
@@ -37559,7 +37548,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JourneyWorkspaceSession.cs"
   },
   {
     "Text": "Loaded legacy-compatible Ram Tah mission progress.",
@@ -41439,10 +41428,9 @@
     "Text": "Moved the nearest {0} marker {1} m to your current position.",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Mining/MineMapService.cs"
   },
   {
     "Text": "Moved {0} route file{1} to recovery storage.",
@@ -44645,10 +44633,9 @@
     "Text": "No {0} marker is within {1} m of your current position.",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Mining/MineMapService.cs"
   },
   {
     "Text": "NoDisplay",
@@ -51949,7 +51936,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/QuestWorkspaceViewModel.cs"
   },
   {
     "Text": "Quest communications appear when an enabled chapter emits messages or objective updates.",
@@ -55944,10 +55931,9 @@
     "Text": "Removed the nearest {0} marker ({1} m away).",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Mining/MineMapService.cs"
   },
   {
     "Text": "Removed the selected deposit.",
@@ -60102,7 +60088,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/VrOverlayViewModel.cs"
   },
   {
     "Text": "Saved {0} Ram Tah progress.",
@@ -60134,7 +60120,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/FiregroupsWorkspaceViewModel.cs"
   },
   {
     "Text": "Saved {0} live overlay position(s) and restored click-through mode.{1}",
@@ -60737,7 +60723,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/ScreenshotProcessingService.cs"
   },
   {
     "Text": "Screenshot {0} was not converted; the original is retained: {1}",
@@ -60745,7 +60731,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/ScreenshotProcessingService.cs"
   },
   {
     "Text": "ScreenshotEnabledCheckBox",
@@ -62534,10 +62520,9 @@
     "Text": "Set the nearest {0} marker to {1} rig{2} ({3} m away).",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Mining/MineMapService.cs"
   },
   {
     "Text": "Sets how many rigs fit at the mapped deposit nearest to your current surface position. The positive rig count appears in brackets beside the deposit on the map, even when marker names are hidden. Example: .mine rigs 4",
@@ -67015,7 +67000,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/VrOverlayViewModel.cs"
   },
   {
     "Text": "StartJump",
@@ -76010,7 +75995,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OverlayPositionEditSession.cs"
   },
   {
     "Text": "The {0} guide could not be opened: {1}",
@@ -76058,7 +76043,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ProfileSync/ProfileSyncStore.cs"
   },
   {
     "Text": "The {0} runtime rollback failed: {1}",
@@ -77375,10 +77360,9 @@
     "Text": "Tracing the {0} deposit boundary. Drive its edge and return within {1} m of the starting point to finish.",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Mining/MineMapService.cs"
   },
   {
     "Text": "Track",
@@ -79165,7 +79149,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.cs"
   },
   {
     "Text": "Update {0} outcome: {1}{2}",
@@ -79189,7 +79173,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.cs"
   },
   {
     "Text": "UpdateType",
@@ -82301,7 +82285,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/GameScreenCapture.cs"
   },
   {
     "Text": "Wayland screen capture for {0} {1} in Settings.",
@@ -91706,7 +91690,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSearchViewModel.cs"
   },
   {
     "Text": "{0} Platinum hotspot{1}",
@@ -91874,7 +91858,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayInteractionViewModel.cs"
   },
   {
     "Text": "{0} architect systems cached. Updated {1}.",
@@ -91992,10 +91976,9 @@
     "Text": "{0} boundary complete. {1} suggested rig position{2} mapped.",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Mining/MineMapService.cs"
   },
   {
     "Text": "{0} boxels have recorded statistics in this saved search.",
@@ -92274,7 +92257,6 @@
     "Text": "{0} hex color",
     "IsFormat": true,
     "SourceKinds": [
-      "csharp",
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/ThemeView.axaml"
@@ -92299,10 +92281,9 @@
     "Text": "{0} include outdated stock older than {1} days. These are estimates; verify stock before travelling.",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Colonization/ColonizationMarketSearchClient.cs"
   },
   {
     "Text": "{0} incompatible or incomplete legacy catalog(s) were ignored safely; see logs.",
@@ -92475,7 +92456,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SurfaceMiningSearchViewModel.cs"
   },
   {
     "Text": "{0} landable bodies for {1}. {2} sell systems, best viable price first. Best sell from {3}.{4}",
@@ -92483,7 +92464,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SurfaceMiningSearchViewModel.cs"
   },
   {
     "Text": "{0} landable bodies for {1}. {2} sell systems, daily commodity value order. Best sell from {3}.{4}",
@@ -92491,7 +92472,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SurfaceMiningSearchViewModel.cs"
   },
   {
     "Text": "{0} landings",
@@ -92539,7 +92520,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSearchViewModel.cs"
   },
   {
     "Text": "{0} lost entries",
@@ -92797,7 +92778,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSearchViewModel.cs"
   },
   {
     "Text": "{0} material traders \u00B7 {1}. {2}",
@@ -93003,7 +92984,6 @@
     "Text": "{0} opacity",
     "IsFormat": true,
     "SourceKinds": [
-      "csharp",
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/ThemeView.axaml"
@@ -93014,7 +92994,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayInteractionViewModel.cs"
   },
   {
     "Text": "{0} organisms",
@@ -93078,7 +93058,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSearchViewModel.cs"
   },
   {
     "Text": "{0} projects",
@@ -93614,10 +93594,9 @@
     "Text": "{0} uploaded {1} {2} in the previous 15-minute activity window.",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Network/UploadPublisherHelpers.cs"
   },
   {
     "Text": "{0} visits \u2022 set out {1}",
@@ -93721,7 +93700,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
   },
   {
     "Text": "{0} \u00B7 active",
@@ -93927,10 +93906,9 @@
     "Text": "{0}, line {1}: {2}",
     "IsFormat": true,
     "SourceKinds": [
-      "core",
-      "csharp"
+      "core"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Core/Journeys/JourneyJournalHistoryReader.cs"
   },
   {
     "Text": "{0}.desktop",
@@ -94090,7 +94068,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SurfaceMiningSearchViewModel.cs"
   },
   {
     "Text": "{0}; required header, commander, load, and location bootstrap events before the range will be added automatically. Validated Status, Cargo, ShipLocker, NavRoute, and Market snapshots retained during the most recent 24 hours will be synchronized with the journal timeline. {1} Credentials and API tokens are always removed. Replay ranges are limited to {2} days.",

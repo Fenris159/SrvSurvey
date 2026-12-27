@@ -165,6 +165,28 @@ public sealed class LocalizedSentenceTests : IDisposable
         Assert.Equal("K star", LocalizationCatalog.TranslateTemplate("{0} star", "K"));
     }
 
+    /// <summary>A button shows its text in a second control, which translates what it gets once more.</summary>
+    [Theory]
+    [InlineData("Map the stars")]
+    [InlineData("Waiting for Godot")]
+    public void AFinishedTextIsNotTranslatedAgain(string name)
+    {
+        string shown = LocalizationCatalog.Translate($"Saved {name}.");
+
+        Assert.Equal($"{name} gespeichert.", shown);
+        Assert.Equal(shown, LocalizationCatalog.Translate(shown));
+    }
+
+    [Theory]
+    [InlineData("en", "Saved Depot {1} for Python.")]
+    [InlineData("de", "Depot {1} für Python gespeichert.")]
+    public void BracesInANameStayAsWritten(string language, string expected)
+    {
+        LocalizationCatalog.Initialize(language);
+
+        Assert.Equal(expected, LocalizationCatalog.TranslateTemplate("Saved {0} for {1}.", "Depot {1}", "Python"));
+    }
+
     [Fact]
     public void AFilePathInALimitMessageStaysAsWritten()
     {
