@@ -681,7 +681,7 @@
               <StackPanel Spacing="14">
                 <StackPanel Spacing="4">
                   <TextBlock Classes="eyebrow" Text="LIVE DEPOT" />
-                  <TextBlock Classes="card-title" Text="{Binding Colonization.ConstructionTitle}" />
+                  <TextBlock Classes="card-title" Text="{Binding Colonization.ConstructionTitle}" localization:LocalizationBehavior.IsName="True" />
                   <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding Colonization.ConstructionStatus}" />
                 </StackPanel>
                 <StackPanel Spacing="0">

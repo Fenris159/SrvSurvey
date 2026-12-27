@@ -34,10 +34,14 @@ internal static class LocalizationBlanks
             [0]
         },
         { "Ignored legacy {0} at {1}: {2} Embedded reference data remains active.", [0] },
+        { "Complete the {0} pairing steps while SrvSurvey checks the runtime.", [0] },
         { "Moved the nearest {0} marker {1} m to your current position.", [0] },
         { "No {0} marker is within {1} m of your current position.", [0] },
         { "Removed the nearest {0} marker ({1} m away).", [0] },
+        { "Screenshot {0} was not converted; it remains pending and the original is retained: {1}", [0] },
+        { "Screenshot {0} was not converted; the original is retained: {1}", [0] },
         { "Set the nearest {0} marker to {1} rig{2} ({3} m away).", [0] },
+        { "Start {0} and complete the pairing checklist.", [0] },
         {
             "The {0} for {1} changed in another editor or instance. No changes were saved; reopen the editor to choose the desired value.",
             [0, 1]
@@ -46,6 +50,10 @@ internal static class LocalizationBlanks
             "The {0} profile value limit of {1} was exceeded by {2}. Large JSON files in systems or mining-search-cache can exceed this limit.",
             [0, 2]
         },
+        {
+            "The imported commander preference '{0}' was not applied because {1}. Automatic newest-journal selection remains active.",
+            [1]
+        },
         { "Toggle {0} visibility", [0] },
         {
             "Tracing the {0} deposit boundary. Drive its edge and return within {1} m of the starting point to finish.",
@@ -53,8 +61,10 @@ internal static class LocalizationBlanks
         },
         { "Update {0} installed successfully.{1}", [1] },
         { "Update {0} was rolled back; the previous installation was restored.{1}", [1] },
+        { "Wayland screen capture for {0} is turned off in Settings → Application.", [0] },
         { "When off, the {0} panel is rendered inactive and is not visible until toggled on.", [0] },
         { "{0} Platinum Spots++ results · {1} · {2}.", [2] },
+        { "{0} appearance", [0] },
         { "{0} boundary complete. {1} suggested rig position{2} mapped.", [0] },
         { "{0} exceeds the carrier's {1} tonne capacity.", [0] },
         { "{0} hex color", [0] },

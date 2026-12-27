@@ -63,12 +63,6 @@ public static class LocalizationCatalog
         TimeSpan.FromSeconds(1)
     );
 
-    /// <summary>At least three words with a capital letter or number at the start and a full stop at the end.</summary>
-    private static readonly Regex InsertedSentence = new(
-        @"^[\p{Lu}\d].*\s\S+\s.*[.!?…]$",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Singleline,
-        TimeSpan.FromSeconds(1)
-    );
     private static readonly IReadOnlyDictionary<string, string> EmptyTranslations = new Dictionary<string, string>();
     private static readonly IReadOnlyDictionary<string, TranslationCandidate> EmptyNormalizedTranslations =
         new Dictionary<string, TranslationCandidate>();
@@ -196,6 +190,21 @@ public static class LocalizationCatalog
         return label.Replace(text, Translate(text), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Translates a text of the app and then puts the values in its blanks. This is for short texts such as "{0} star",
+    /// which are not recognized in a displayed text, because "Death star" could also be the name of a ship.
+    /// </summary>
+    internal static string TranslateTemplate(string template, params IReadOnlyList<string> values)
+    {
+        string text = FindExactTranslation(template) ?? template;
+        for (int number = 0; number < values.Count; number++)
+        {
+            text = text.Replace($"{{{number}}}", values[number], StringComparison.Ordinal);
+        }
+
+        return text;
+    }
+
     /// <summary>Puts sentences of the app one after the other and translates each on its own.</summary>
     internal static string JoinSentences(params IEnumerable<string?> sentences) =>
         string.Join(
@@ -223,7 +232,8 @@ public static class LocalizationCatalog
 
     /// <summary>
     /// Translates each line on its own, as in "Estimated reward:" above an amount. Returns nothing if no line has a
-    /// translation, because an error message with several lines can still be part of one sentence.
+    /// translation, because an error message with several lines can still be part of one sentence. Someone's words
+    /// with several lines stay together as they are.
     /// </summary>
     private static string? TranslateLines(string source)
     {
@@ -233,9 +243,36 @@ public static class LocalizationCatalog
             return null;
         }
 
-        string translated = string.Join('\n', lines.Select(TranslateLabel));
+        foreach (FormatTranslationPattern pattern in formatPatterns.Where(pattern => pattern.CanHoldSomeonesWords))
+        {
+            if (pattern.TryTranslate(source, out string note, out _))
+            {
+                return note;
+            }
+        }
+
+        string translated = string.Join('\n', lines.Select(TranslatePart));
         return string.Equals(translated, source, StringComparison.Ordinal) ? null : translated;
     }
+
+    /// <summary>
+    /// Translates a line or an inserted value if it is certainly a text of the app, and keeps the spaces around it.
+    /// </summary>
+    private static string TranslatePart(string part)
+    {
+        string text = part.Trim();
+        return (FindExactPartTranslation(text) ?? FindFormatTranslation(text, isInserted: true)) is { } translation
+            ? part.Replace(text, translation, StringComparison.Ordinal)
+            : part;
+    }
+
+    /// <summary>Finds the entry for a part of a text. A single word is left out, because it can also be a name.</summary>
+    private static string? FindExactPartTranslation(string part) =>
+        part.Contains(' ', StringComparison.Ordinal) || part.EndsWith(':') || EndsSentence(part)
+            ? FindExactTranslation(part)
+            : null;
+
+    private static bool EndsSentence(string text) => text.Length > 0 && text[^1] is '.' or '!' or '?' or '…';
 
     /// <summary>
     /// Finds the pattern for a text with inserted values. An inserted sentence can also be a note, so it is only
@@ -253,7 +290,7 @@ public static class LocalizationCatalog
                 continue;
             }
 
-            if (!hasSentenceBreakInBlank)
+            if (!hasSentenceBreakInBlank || pattern.CanHoldSomeonesWords)
             {
                 return formatted;
             }
@@ -315,7 +352,7 @@ public static class LocalizationCatalog
         {
             string run = string.Concat(pieces[start..end]);
             string? translation =
-                FindExactTranslation(run)
+                FindExactPartTranslation(run)
                 ?? formatPatterns
                     .Where(pattern => pattern.IsSpecific)
                     .Select(pattern =>
@@ -525,13 +562,20 @@ public static class LocalizationCatalog
             RegexTimeout
         );
 
+        /// <summary>A blank before ordinary words, as in "{0} ships" or "{0} of {1}".</summary>
+        private static readonly Regex BlankBeforeWord = new(
+            @"^\{\d+\} (?:[a-z]|\{)",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant,
+            RegexTimeout
+        );
+
         private const int MinimumSpecificAnchorLength = 12;
 
         private readonly Regex matcher;
         private readonly string translation;
         private readonly HashSet<string> pluralEndings;
         private readonly HashSet<string> labelBlanks;
-        private readonly bool canHoldSomeonesWords;
+        private readonly bool couldBeName;
 
         private FormatTranslationPattern(string source, string translation, Regex matcher, string anchor)
         {
@@ -544,7 +588,8 @@ public static class LocalizationCatalog
                 .Matches(source)
                 .Select(match => match.Groups[1].Value)
                 .ToHashSet(StringComparer.Ordinal);
-            canHoldSomeonesWords = LocalizationBlanks.CanHoldSomeonesWords(source);
+            couldBeName = !IsSpecific && BlankBeforeWord.IsMatch(source);
+            CanHoldSomeonesWords = LocalizationBlanks.CanHoldSomeonesWords(source);
             labelBlanks = LocalizationBlanks
                 .LabelsIn(source)
                 .Select(number => number.ToString(CultureInfo.InvariantCulture))
@@ -565,6 +610,9 @@ public static class LocalizationCatalog
         /// Gets whether the text has enough words of the app to recognize it in a text that someone could have written.
         /// </summary>
         public bool IsSpecific => StartsWithWord || Anchor.Length >= MinimumSpecificAnchorLength;
+
+        /// <summary>Gets whether a blank can hold a note, which stays as it is.</summary>
+        public bool CanHoldSomeonesWords { get; }
 
         public static bool IsTemplate(string source)
         {
@@ -610,13 +658,17 @@ public static class LocalizationCatalog
             }
 
             Match match = matcher.Match(source);
-            if (!match.Success)
+            if (!match.Success || (couldBeName && !StartsWithNumberOrLabel(match)))
             {
                 result = string.Empty;
                 return false;
             }
 
-            hasSentenceBreakInBlank = match.Groups.Values.Skip(1).Any(blank => SentenceBreak.IsMatch(blank.Value));
+            hasSentenceBreakInBlank = match
+                .Groups.Values.Skip(1)
+                .Any(blank =>
+                    blank.Value.Contains('\n', StringComparison.Ordinal) || SentenceBreak.IsMatch(blank.Value)
+                );
             result = Placeholder.Replace(
                 translation,
                 placeholder => FormatArgument(match, placeholder.Groups[1].Value)
@@ -625,24 +677,38 @@ public static class LocalizationCatalog
         }
 
         /// <summary>
+        /// Checks a short text that begins with a blank. "3 ships" and "Theme opacity" are texts of the app, but
+        /// "Ghost ships" and "Pride of Sol" are names that a player gave to a ship or a carrier.
+        /// </summary>
+        private bool StartsWithNumberOrLabel(Match match)
+        {
+            Group first = match.Groups[1];
+            string value = first.Value.TrimStart('+', '-', '−', '~', '≈', '<', '>');
+            return (value.Length > 0 && char.IsDigit(value[0]))
+                || (
+                    labelBlanks.Any(number => first.Name == $"arg{number}")
+                    && FindExactTranslation(first.Value) is not null
+                );
+        }
+
+        /// <summary>
         /// Translates a complete sentence of the app that was put into another text, such as the reason for a failure.
         /// </summary>
         private static string TranslateInsertedSentence(string value)
         {
             string text = value.Trim();
-            return InsertedSentence.IsMatch(text)
-                ? value.Replace(
-                    text,
-                    FindExactTranslation(text) ?? FindFormatTranslation(text, isInserted: true) ?? text,
-                    StringComparison.Ordinal
-                )
+            return
+                EndsSentence(text)
+                && (char.IsUpper(text[0]) || char.IsDigit(text[0]))
+                && text.Count(char.IsWhiteSpace) >= 2
+                ? TranslatePart(value)
                 : value;
         }
 
         /// <summary>Translates a label, or a list of labels such as "Raw, Encoded".</summary>
         private static string TranslateInsertedLabel(string value)
         {
-            string translated = TranslateLabel(value);
+            string translated = TranslatePart(value);
             return string.Equals(translated, value, StringComparison.Ordinal)
                 ? string.Join(", ", value.Split(", ").Select(item => FindExactTranslation(item) ?? item))
                 : translated;
@@ -665,7 +731,7 @@ public static class LocalizationCatalog
                 return string.Empty;
             }
 
-            return canHoldSomeonesWords ? value : TranslateInsertedSentence(value);
+            return CanHoldSomeonesWords ? value : TranslateInsertedSentence(value);
         }
     }
 }

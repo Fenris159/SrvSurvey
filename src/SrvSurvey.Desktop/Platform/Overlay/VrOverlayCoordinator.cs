@@ -700,7 +700,7 @@ public sealed class VrOverlayCoordinator : IDisposable
             viewModel.SetConnectionStatus(
                 VrOverlayConnectionState.Ready,
                 $"Connected through {LocalizationCatalog.TranslateLabel(viewModel.SelectedPlatformProfile.DisplayName)}",
-                $"{runtime.DisplayName} is active with {active.Count:N0} live overlays.{LocalizationCatalog.TranslateLabel(interactionStatus)}"
+                $"{runtime.DisplayName} is active with {active.Count:N0} live overlays.{interactionStatus}"
             );
             if (viewModel.IsAdjusting && capacity == 1 && !string.IsNullOrWhiteSpace(viewModel.SelectedOverlayName))
             {

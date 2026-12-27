@@ -5,7 +5,7 @@
         <controls:ResponsiveColumnsPanel MinimumColumnWidth="300" MaximumColumns="2" Spacing="18">
           <StackPanel Spacing="3">
             <TextBlock Classes="console-label" Text="Current ship" />
-            <TextBlock TextWrapping="Wrap" Text="{Binding CurrentShipDescription}" Classes="console-page-title" />
+            <TextBlock TextWrapping="Wrap" Text="{Binding CurrentShipDescription}" localization:LocalizationBehavior.IsName="True" Classes="console-page-title" />
             <TextBlock Classes="muted" Text="{Binding CurrentLocation}" localization:LocalizationBehavior.IsName="True" />
           </StackPanel>
           <StackPanel VerticalAlignment="Center">

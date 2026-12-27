@@ -107,7 +107,7 @@
               </Grid>
               <Border CornerRadius="3" ClipToBounds="True" BorderThickness="1"
                       BorderBrush="{DynamicResource RavenBorderBrush}">
-                <controls:CarrierReadinessBar x:Name="CarrierReadyProgress" Carriers="{Binding ReadyCarriers}"
+                <controls:CarrierReadinessBar x:Name="CarrierReadyProgress" localization:LocalizationBehavior.IsUserText="True" Carriers="{Binding ReadyCarriers}"
                                              Maximum="{Binding MaximumRequired}" Height="16"
                                              Background="{DynamicResource RavenRaisedSurfaceBrush}"
                                              AutomationProperties.Name="Ready on fleet carriers" />
@@ -117,7 +117,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:PreviewCarrierReadiness">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="7" MaxWidth="360" Margin="0,3,20,3"
-                          ToolTip.Tip="{Binding LegendText}">
+                          ToolTip.Tip="{Binding LegendText}" localization:LocalizationBehavior.IsUserText="True">
                       <controls:CarrierColorSwatch MarketId="{Binding MarketId}" Width="13" Height="13"
                                                   CornerRadius="2" VerticalAlignment="Top" Margin="0,3,0,0" />
                       <TextBlock Grid.Column="1" FontSize="13" Text="{Binding LegendText}" TextWrapping="Wrap" />
@@ -141,7 +141,7 @@
                   <TextBlock Grid.Column="3" Classes="eyebrow" Text="FC DIFF" />
                   <ItemsControl Grid.Column="4" ItemsSource="{Binding CarrierHeaders}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="eyebrow" Width="120" Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
+                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="eyebrow" Width="120" Text="{Binding}" localization:LocalizationBehavior.IsUserText="True" /></DataTemplate></ItemsControl.ItemTemplate>
                   </ItemsControl>
                 </Grid>
                 <ItemsControl x:Name="CommodityRows" ItemsSource="{Binding Rows}">

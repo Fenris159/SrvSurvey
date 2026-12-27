@@ -52,7 +52,7 @@
           </ComboBox>
           <TextBlock Grid.Row="1" Text="Raw name:" VerticalAlignment="Center" FontWeight="SemiBold" />
           <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" Background="{DynamicResource RavenSurfaceBrush}">
-            <TextBlock Text="{Binding RawName}" Margin="4,0" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding RawName}" localization:LocalizationBehavior.IsName="True" Margin="4,0" VerticalAlignment="Center" />
             <Button Grid.Column="1" Classes="manifest-icon" Content="⧉" behaviors:ClipboardCopyBehavior.Text="{Binding RawName}" ToolTip.Tip="Copy raw name" />
           </Grid>
           <TextBlock Grid.Row="2" Text="MarketId:" FontWeight="SemiBold" VerticalAlignment="Center" />

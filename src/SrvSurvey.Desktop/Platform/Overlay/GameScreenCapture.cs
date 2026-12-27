@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Avalonia;
-using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
 
@@ -191,7 +190,7 @@ public static class GameScreenCapture
 
     internal static string GetWaylandPortalDisabledReason(WaylandCaptureFeatures feature, string capturePurpose) =>
         WaylandPortalEnabled && feature != WaylandCaptureFeatures.None && !WaylandPortalFeatures.HasFlag(feature)
-            ? $"Wayland screen capture for {LocalizationCatalog.TranslateLabel(capturePurpose)} is turned off in Settings → Application."
+            ? $"Wayland screen capture for {capturePurpose} is turned off in Settings → Application."
             : WaylandPortalDisabledReason;
 
     [SupportedOSPlatform("linux")]

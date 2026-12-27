@@ -1208,7 +1208,8 @@ public sealed class CodexBingoTreeNodeViewModel : WorkspaceObservable
 
 public sealed record CommanderCodexOptionViewModel(string FrontierId, string CommanderName, bool IsActive)
 {
-    public string DisplayName => IsActive ? CommanderName + " · active" : CommanderName;
+    public string DisplayName =>
+        IsActive ? LocalizationCatalog.TranslateTemplate("{0} · active", CommanderName) : CommanderName;
 }
 
 public sealed record CodexBingoRegionOptionViewModel(int RegionId, string Name, bool IsCurrent)

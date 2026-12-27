@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              x:DataType="vm:ColonizationCommodityOverlayViewModel"
              mc:Ignorable="d"
@@ -43,14 +44,14 @@
             MaxWidth="{Binding #CommodityColumnHeaders.Bounds.Width}">
         <StackPanel Spacing="0" MaxWidth="{Binding #CommodityColumnHeaders.Bounds.Width}">
           <TextBlock x:Name="ProjectHeaderText" Classes="overlay-header type-header"
-                     Text="{Binding HeaderTitle}"
+                     Text="{Binding HeaderTitle}" localization:LocalizationBehavior.IsUserText="True"
                      TextWrapping="Wrap" />
           <ItemsControl IsVisible="{Binding HasMultipleProjects}"
                         ItemsSource="{Binding ProjectNames}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <TextBlock FontSize="9" Classes="muted type-caption"
-                           Text="{Binding StringFormat='&#x203A; {0}'}"
+                           Text="{Binding StringFormat='&#x203A; {0}'}" localization:LocalizationBehavior.IsUserText="True"
                            TextWrapping="Wrap" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -264,7 +265,7 @@
                    Text="{Binding RemainingSummary}" TextWrapping="Wrap" />
         <TextBlock FontSize="8" Classes="muted type-caption"
                    IsVisible="{Binding HasFleetCarriers}"
-                   Text="{Binding FleetCarrierSummary}" TextWrapping="Wrap" />
+                   Text="{Binding FleetCarrierSummary}" localization:LocalizationBehavior.IsUserText="True" TextWrapping="Wrap" />
       </StackPanel>
     </Grid>
   </Border>

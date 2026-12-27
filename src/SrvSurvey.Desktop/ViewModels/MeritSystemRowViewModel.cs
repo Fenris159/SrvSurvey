@@ -689,7 +689,7 @@ public sealed class MeritSystemRowViewModel : WorkspaceObservable
             new[]
             {
                 $"{station.Name} ({station.Pad})",
-                station.Commodity,
+                LocalizationCatalog.TranslateLabel(station.Commodity),
                 $"Price: {station.Price.ToString("N0", CultureInfo.CurrentCulture)} CR",
                 $"Demand: {station.Demand.ToString("N0", CultureInfo.CurrentCulture)}",
             }.Where(line => line.Length > 0)

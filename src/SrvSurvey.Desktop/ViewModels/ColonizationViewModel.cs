@@ -1279,7 +1279,9 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
             recovery
                 .GetPendingContributions()
                 .Select(item =>
-                    $"{item.Commander}: {item.Cargo.Values.Sum(value => (long)value):N0} units for {item.BuildId}: {string.Join(", ", item.Cargo.Select(pair => $"{pair.Key} {pair.Value:N0}"))} ({LocalizationCatalog.TranslateLabel(item.OutcomeUnknown ? "unconfirmed" : "waiting to retry")})."
+                    LocalizationCatalog.TranslateLabel(
+                        $"{item.Commander}: {item.Cargo.Values.Sum(value => (long)value):N0} units for {item.BuildId}: {string.Join(", ", item.Cargo.Select(pair => $"{pair.Key} {pair.Value:N0}"))} ({LocalizationCatalog.TranslateLabel(item.OutcomeUnknown ? "unconfirmed" : "waiting to retry")})."
+                    )
                 )
         );
 

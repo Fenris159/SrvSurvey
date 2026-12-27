@@ -69,7 +69,7 @@
                                   <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Top">
                                     <Button Classes="link" Width="18" Padding="0" FontSize="16" Content="{Binding Chevron}" Command="{Binding ToggleCommand}" IsVisible="{Binding HasAdditionalBodies}"/>
                                     <Button Classes="link" HorizontalAlignment="Left" VerticalAlignment="Center" behaviors:ClipboardCopyBehavior.Text="{Binding System}">
-                                      <TextBlock Text="{Binding System}" TextWrapping="Wrap"/>
+                                      <TextBlock Text="{Binding System}" localization:LocalizationBehavior.IsName="True" TextWrapping="Wrap"/>
                                     </Button>
                                   </StackPanel>
                                 </Border>

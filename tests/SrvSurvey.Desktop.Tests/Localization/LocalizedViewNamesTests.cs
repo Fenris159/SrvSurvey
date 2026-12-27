@@ -2,9 +2,11 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
+using SrvSurvey.Core.Colonization;
 using SrvSurvey.Core.Exploration.History;
 using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Navigation;
+using SrvSurvey.Core.Quests;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Controls;
 using SrvSurvey.Desktop.Localization;
@@ -63,6 +65,94 @@ public sealed class LocalizedViewNamesTests : IDisposable
         Assert.Equal(2, spots.Count(text => text == words));
         Assert.Contains(spots, text => text.Contains($" · {words} · {words} · ", StringComparison.Ordinal));
         Assert.Contains(LocalizationCatalog.Translate("Pristine"), rings);
+    }
+
+    [AvaloniaFact]
+    public void CarrierAndProjectNamesInTheCommodityOverlayStayAsWritten()
+    {
+        string[] shown = ShownOverlayText("Outpost - Gold", ["Outpost - Gold", "Solace at Dawn"], "Solace at Dawn");
+
+        Assert.Contains("OUTPOST -\nGOLD", shown);
+        Assert.Contains("› Solace at Dawn", shown);
+        Assert.Contains(shown, text => text.EndsWith("\nSolace at Dawn", StringComparison.Ordinal));
+    }
+
+    /// <summary>A name can be the same as a commodity or another entry of the catalog.</summary>
+    [AvaloniaFact]
+    public void CarrierNamesInTheBuildPreviewStayAsWritten()
+    {
+        const string words = "No notes";
+
+        string[] shown = ShownText(
+            new ColonizationProjectPreviewWindow(),
+            "CarrierReadyLegend",
+            new PreviewCarrierReadiness(1, words, 12)
+        );
+
+        Assert.Equal([$"{words} · 12 t"], shown);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("Pride of Sol", "Pride of Sol")]
+    [InlineData("Gold", "Gold")]
+    [InlineData("Destination not reported", "Ziel nicht gemeldet")]
+    public void OnlyAMissingPlaceNameIsTranslated(string name, string expected)
+    {
+        var heading = new TextBlock();
+        LocalizationBehavior.SetIsName(heading, true);
+        heading.Bind(TextBlock.TextProperty, new Avalonia.Data.Binding { Source = name });
+
+        Assert.Equal([expected], ShownText(heading));
+    }
+
+    [AvaloniaTheory]
+    [InlineData("Construction site", "BAUSTELLE")]
+    [InlineData("2 projects", "2 PROJEKTE")]
+    public void CommodityOverlayTitlesOfTheAppAreTranslated(string title, string expected)
+    {
+        Assert.Contains(expected, ShownOverlayText(title, ["One", "Two"], "Carrier"));
+    }
+
+    [AvaloniaFact]
+    public void QuestMessagesStayAsWritten()
+    {
+        const string words = "No notes";
+        var message = new QuestMessageRowViewModel(
+            new QuestRuntimeMessageSnapshot(
+                new RavenQuestReference("author", "quest", 1),
+                "message",
+                DateTimeOffset.UnixEpoch,
+                words,
+                words,
+                words,
+                null,
+                new Dictionary<string, string>(),
+                new HashSet<string>(),
+                false,
+                null
+            )
+        );
+
+        string[] shown = ShownText(new QuestView(), "QuestMessageRows", message);
+
+        Assert.Equal(2, shown.Count(text => text == words));
+        Assert.Contains(LocalizationCatalog.Translate("UNREAD"), shown);
+    }
+
+    private static string[] ShownOverlayText(string title, string[] projects, string carrier)
+    {
+        var model = new ColonizationCommodityOverlayViewModel();
+        model.Apply(
+            new ColonizationCommodityPlan
+            {
+                Title = title,
+                ProjectNames = projects,
+                FleetCarriers = [new ColonizationFleetCarrier { Name = "ABC-123", DisplayName = carrier }],
+                Rows = [],
+            },
+            null
+        );
+        return ShownText(new ColonizationCommodityOverlayPresentation { DataContext = model });
     }
 
     [AvaloniaFact]
@@ -148,10 +238,12 @@ public sealed class LocalizedViewNamesTests : IDisposable
     private static string[] ShownText(Control view, string listName, object item)
     {
         ItemsControl list = view.FindControl<ItemsControl>(listName)!;
-        var window = new Window
-        {
-            Content = new ContentControl { Content = item, ContentTemplate = list.ItemTemplate },
-        };
+        return ShownText(new ContentControl { Content = item, ContentTemplate = list.ItemTemplate });
+    }
+
+    private static string[] ShownText(Control content)
+    {
+        var window = new Window { Content = content };
         try
         {
             window.Show();

@@ -111,7 +111,7 @@
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="18">
           <StackPanel Spacing="4">
             <TextBlock Classes="card-title" Text="Current ship" />
-            <TextBlock TextWrapping="Wrap" Text="{Binding CurrentShipExport.ShipDescription}" />
+            <TextBlock TextWrapping="Wrap" Text="{Binding CurrentShipExport.ShipDescription}" localization:LocalizationBehavior.IsName="True" />
             <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding CurrentShipExport.Status}" />
           </StackPanel>
           <Button Grid.Column="1" Classes="secondary" VerticalAlignment="Center"

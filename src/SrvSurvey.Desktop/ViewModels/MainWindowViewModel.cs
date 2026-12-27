@@ -2471,8 +2471,14 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         };
         string message =
             progress.TotalFiles > 0
-                ? $"{LocalizationCatalog.TranslateLabel(stageMessage)} {progress.CompletedFiles:N0}/{progress.TotalFiles:N0} files"
-                    + $" · {progress.CompletedBytes / (1024d * 1024d):N1}/{progress.TotalBytes / (1024d * 1024d):N1} MiB"
+                ? LocalizationCatalog.TranslateTemplate(
+                    "{0} {1}/{2} files · {3}/{4} MiB",
+                    LocalizationCatalog.TranslateLabel(stageMessage),
+                    progress.CompletedFiles.ToString("N0", CultureInfo.CurrentCulture),
+                    progress.TotalFiles.ToString("N0", CultureInfo.CurrentCulture),
+                    (progress.CompletedBytes / (1024d * 1024d)).ToString("N1", CultureInfo.CurrentCulture),
+                    (progress.TotalBytes / (1024d * 1024d)).ToString("N1", CultureInfo.CurrentCulture)
+                )
                 : stageMessage;
         ProfileStatusMessage = message;
         if (lastLoggedProfileImportStage != progress.Stage)

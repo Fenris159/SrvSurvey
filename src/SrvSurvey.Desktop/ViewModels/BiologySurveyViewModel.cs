@@ -334,7 +334,8 @@ public sealed partial record BiologySurveyViewModel
 
         return body.Kind switch
         {
-            SystemBodyKind.Star when !string.IsNullOrWhiteSpace(body.StarClass) => $"{body.StarClass} star",
+            SystemBodyKind.Star when !string.IsNullOrWhiteSpace(body.StarClass) =>
+                LocalizationCatalog.TranslateTemplate("{0} star", body.StarClass),
             SystemBodyKind.Star => "Star",
             SystemBodyKind.GasGiant => "Gas giant",
             SystemBodyKind.Asteroid => "Asteroid cluster",

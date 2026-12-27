@@ -90,6 +90,93 @@ public sealed class LocalizedSentenceTests : IDisposable
         Assert.Equal(text, LocalizationCatalog.Translate(text));
     }
 
+    /// <summary>Every line of a note stays as written, also one that reads like a text of the app.</summary>
+    [Fact]
+    public void ACopiedNoteWithSeveralLinesIsNotTranslated()
+    {
+        const string note = "missing totem at west ramp\r\nUnknown\nThe journal line is empty.";
+        foreach (string language in TranslatedLanguages)
+        {
+            LocalizationCatalog.Initialize(language);
+
+            string shown = LocalizationCatalog.Translate($"Copied note: {note}");
+
+            Assert.EndsWith(note, shown, StringComparison.Ordinal);
+            Assert.False(shown.StartsWith("Copied", StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>A single word or a few common words in a line or a sentence can be a name.</summary>
+    [Theory]
+    [InlineData("Unknown\nSolace at Dawn")]
+    [InlineData("My map. Unknown")]
+    [InlineData("Gold\nWater")]
+    public void NamesInLinesAndSentencesStayAsWritten(string text)
+    {
+        foreach (string language in TranslatedLanguages)
+        {
+            LocalizationCatalog.Initialize(language);
+
+            Assert.Equal(text, LocalizationCatalog.Translate(text));
+        }
+    }
+
+    /// <summary>Players choose the names of commanders, ships and carriers, and the game chooses place names.</summary>
+    [Theory]
+    [InlineData("Solace at Dawn")]
+    [InlineData("Pride of Sol · Anaconda")]
+    [InlineData("Ghost ships")]
+    [InlineData("Death star")]
+    [InlineData("Queen of Spades (XBH-42Z)")]
+    [InlineData("Light from Achenar")]
+    [InlineData("Nothing remaining")]
+    [InlineData("Cat on Mars")]
+    public void NamesThatReadLikeAShortTextStayAsWritten(string name)
+    {
+        foreach (string language in TranslatedLanguages)
+        {
+            LocalizationCatalog.Initialize(language);
+
+            Assert.Equal(name, LocalizationCatalog.Translate(name));
+        }
+    }
+
+    [Theory]
+    [InlineData("3 ships")]
+    [InlineData("1,234 remaining")]
+    [InlineData("2 of 5 selected")]
+    [InlineData("4.5 ly from Pride of Sol")]
+    [InlineData("Primary text opacity")]
+    public void ShortTextsWithANumberOrALabelAreTranslated(string source)
+    {
+        foreach (string language in TranslatedLanguages)
+        {
+            LocalizationCatalog.Initialize(language);
+
+            Assert.NotEqual(source, LocalizationCatalog.Translate(source));
+        }
+    }
+
+    [Fact]
+    public void AShortTextIsTranslatedWhereItIsBuilt()
+    {
+        Assert.Equal("K Stern", LocalizationCatalog.TranslateTemplate("{0} star", "K"));
+        LocalizationCatalog.Initialize("en");
+        Assert.Equal("K star", LocalizationCatalog.TranslateTemplate("{0} star", "K"));
+    }
+
+    [Fact]
+    public void AFilePathInALimitMessageStaysAsWritten()
+    {
+        const string path = "/home/a/routes/F1/Trip at dawn.json";
+        string shown = LocalizationCatalog.Translate(
+            $"The portable profile value limit of 5 was exceeded by {path}. Large JSON files in systems or mining-search-cache can exceed this limit."
+        );
+
+        Assert.Contains(path, shown, StringComparison.Ordinal);
+        Assert.DoesNotContain("exceeded", shown, StringComparison.Ordinal);
+    }
+
     /// <summary>The limit keeps the interface responsive while it draws a very long text.</summary>
     [Theory]
     [InlineData(10, true)]

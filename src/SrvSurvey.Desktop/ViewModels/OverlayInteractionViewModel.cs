@@ -374,7 +374,7 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
             OverlayLayoutDefinition definition = OverlayLayoutCatalog.Supported.First(candidate =>
                 candidate.Name == selectedOverlaySettingsPlotterName
             );
-            return $"{LocalizationCatalog.TranslateLabel(definition.DisplayName)} appearance";
+            return $"{definition.DisplayName} appearance";
         }
     }
 

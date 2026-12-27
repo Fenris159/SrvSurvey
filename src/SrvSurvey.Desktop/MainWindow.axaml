@@ -162,7 +162,7 @@
                 <TextBlock Classes="muted"
                            FontSize="11"
                            TextTrimming="CharacterEllipsis"
-                           Text="{Binding SystemDescription}" />
+                           Text="{Binding SystemDescription}" localization:LocalizationBehavior.IsName="True" />
               </StackPanel>
             </Grid>
           </Button>

@@ -17,7 +17,7 @@
         <controls:MiningMissionDestinationPanel>
          <StackPanel Spacing="2">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-           <TextBlock Classes="type-title" Text="{Binding Heading}" Foreground="{DynamicResource RavenAccentBrush}" TextWrapping="Wrap" />
+           <TextBlock Classes="type-title" Text="{Binding Heading}" localization:LocalizationBehavior.IsName="True" Foreground="{DynamicResource RavenAccentBrush}" TextWrapping="Wrap" />
            <TextBlock Grid.Column="1" Classes="type-icon" Text="&#x2713;" IsVisible="{Binding IsComplete}" FontWeight="Bold" FontFamily="avares://SrvSurvey.Desktop/Assets/Fonts/NotoSansSymbols2#Noto Sans Symbols 2" Foreground="{DynamicResource RavenSuccessBrush}" />
           </Grid>
           <TextBlock Classes="type-body" Text="{Binding System}" IsVisible="{Binding HasStation}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />

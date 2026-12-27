@@ -3,6 +3,7 @@ using SrvSurvey.Core.Guardian;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Core.Updates;
+using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 using SrvSurvey.Desktop.Tests.ViewModels;
@@ -228,6 +229,42 @@ public sealed class LocalizedStateTests : IDisposable
                 .Replace("{0}", LocalizationCatalog.Translate(remaining), StringComparison.Ordinal),
             LocalizationCatalog.Translate(destination.ExpiryLabel)
         );
+    }
+
+    [Theory]
+    [InlineData(null, "unknown layout")]
+    [InlineData("Unknown", "Unknown")]
+    [InlineData("Alpha", "Alpha")]
+    public void TheApproachToRuinsNamesTheirLayout(string? siteType, string layout)
+    {
+        LocalizationCatalog.Initialize("en");
+        Assert.Equal($"Ruins #3 - {layout}", GuardianViewModel.RuinsApproachText(3, siteType));
+
+        LocalizationCatalog.Initialize("de");
+        Assert.EndsWith(
+            " - " + (siteType == "Alpha" ? siteType : LocalizationCatalog.Translate(layout)),
+            GuardianViewModel.RuinsApproachText(3, siteType),
+            StringComparison.Ordinal
+        );
+    }
+
+    /// <summary>The application log keeps this message, so it is only translated when it is shown.</summary>
+    [Fact]
+    public async Task AnUnusedCommanderPreferenceIsReportedInEnglishAndShownTranslated()
+    {
+        var store = new CommanderPreferenceSettingsStore(Path.Combine(directory, "ui.json"));
+        store.Save(new CommanderPreferencePreferences("Drew", null));
+
+        CommanderPreferenceResolution result = await new CommanderPreferenceResolver(
+            store,
+            new CommanderProfileCatalog(Path.Combine(directory, "profiles"))
+        ).ResolveAsync(null);
+
+        const string reason = "no imported profile has that exact name";
+        Assert.Contains(reason, result.StatusMessage, StringComparison.Ordinal);
+        string shown = LocalizationCatalog.Translate(result.StatusMessage);
+        Assert.Contains(LocalizationCatalog.Translate(reason), shown, StringComparison.Ordinal);
+        Assert.DoesNotContain(reason, shown, StringComparison.Ordinal);
     }
 
     [Theory]

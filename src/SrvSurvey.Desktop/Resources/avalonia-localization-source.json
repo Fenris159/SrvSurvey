@@ -15904,7 +15904,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/VrOverlayViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
   },
   {
     "Text": "Complete this journey?",
@@ -16921,7 +16921,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationCommodityOverlayViewModel.cs"
   },
   {
     "Text": "Consumer items",
@@ -60737,7 +60737,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Platform/ScreenshotProcessingService.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
   },
   {
     "Text": "Screenshot {0} was not converted; the original is retained: {1}",
@@ -60745,7 +60745,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Platform/ScreenshotProcessingService.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
   },
   {
     "Text": "ScreenshotEnabledCheckBox",
@@ -67015,7 +67015,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/VrOverlayViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
   },
   {
     "Text": "StartJump",
@@ -82301,7 +82301,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/GameScreenCapture.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
   },
   {
     "Text": "Wayland screen capture for {0} {1} in Settings.",
@@ -91874,7 +91874,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayInteractionViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
   },
   {
     "Text": "{0} architect systems cached. Updated {1}.",
@@ -93079,6 +93079,15 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Localization/LocalizationBlanks.cs"
+  },
+  {
+    "Text": "{0} projects",
+    "IsFormat": true,
+    "SourceKinds": [
+      "core",
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationCommodityOverlayViewModel.cs"
   },
   {
     "Text": "{0} prospectors \u00B7 {1} collectors",

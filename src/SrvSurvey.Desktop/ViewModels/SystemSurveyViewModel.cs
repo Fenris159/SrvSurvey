@@ -2354,7 +2354,10 @@ public sealed class SystemSurveyViewModel : INotifyPropertyChanged
 
     private static string FormatBodyClassLabel(SystemScanBodySnapshot body) =>
         body.Kind == SystemBodyKind.Star
-            ? $"{body.StarClass ?? LocalizationCatalog.TranslateLabel("Unknown")} star"
+            ? LocalizationCatalog.TranslateTemplate(
+                "{0} star",
+                body.StarClass ?? LocalizationCatalog.TranslateLabel("Unknown")
+            )
             : body.PlanetClass ?? "Unknown body";
 
     private static string FormatBodyScanValue(SystemScanBodySnapshot body) =>
@@ -2726,7 +2729,10 @@ public sealed class SystemSurveyViewModel : INotifyPropertyChanged
             && body.Kind != SystemBodyKind.Star;
         string className =
             body.Kind == SystemBodyKind.Star
-                ? $"{body.StarClass ?? LocalizationCatalog.TranslateLabel("Unknown")} star"
+                ? LocalizationCatalog.TranslateTemplate(
+                    "{0} star",
+                    body.StarClass ?? LocalizationCatalog.TranslateLabel("Unknown")
+                )
                 : (body.PlanetClass ?? "Unknown body").Replace("Sudarsky class", "Class", StringComparison.Ordinal);
         var markers = new List<string>();
         if (body.IsTerraformable || body.IsEarthLike)

@@ -46381,6 +46381,10 @@
       "translation": "Preise von {0} für {1}.{2}"
     },
     {
+      "source": "{0} projects",
+      "translation": "{0} Projekte"
+    },
+    {
       "source": "{0} prospectors · {1} collectors",
       "translation": "{0} Prospektoren · {1} Sammler"
     },
@@ -93469,6 +93473,10 @@
     {
       "source": "{0} prices for {1}.{2}",
       "translation": "Precios de {0} para {1}.{2}"
+    },
+    {
+      "source": "{0} projects",
+      "translation": "{0} proyectos"
     },
     {
       "source": "{0} prospectors · {1} collectors",
@@ -140561,6 +140569,10 @@
       "translation": "Prix {0} pour {1}.{2}"
     },
     {
+      "source": "{0} projects",
+      "translation": "{0} projets"
+    },
+    {
       "source": "{0} prospectors · {1} collectors",
       "translation": "{0} prospecteurs · {1} collecteurs"
     },
@@ -187649,6 +187661,10 @@
     {
       "source": "{0} prices for {1}.{2}",
       "translation": "Preços do {0} para {1}.{2}"
+    },
+    {
+      "source": "{0} projects",
+      "translation": "{0} projetos"
     },
     {
       "source": "{0} prospectors · {1} collectors",
@@ -234741,6 +234757,10 @@
       "translation": "Цены {0}: {1}.{2}"
     },
     {
+      "source": "{0} projects",
+      "translation": "Проектов: {0}"
+    },
+    {
       "source": "{0} prospectors · {1} collectors",
       "translation": "Дроны-разведчики: {0} · дроны-сборщики: {1}"
     },
@@ -281831,6 +281851,10 @@
       "translation": "{0} 的{1}价格。{2}"
     },
     {
+      "source": "{0} projects",
+      "translation": "{0} 个项目"
+    },
+    {
       "source": "{0} prospectors · {1} collectors",
       "translation": "{0} 个勘探无人机 · {1} 个采集无人机"
     },
@@ -328919,6 +328943,10 @@
     {
       "source": "{0} prices for {1}.{2}",
       "translation": "* {0} PRICES FOR {1}.{2} >>>!"
+    },
+    {
+      "source": "{0} projects",
+      "translation": "* {0} PROJECTS >>>!"
     },
     {
       "source": "{0} prospectors · {1} collectors",

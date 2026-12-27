@@ -58,7 +58,10 @@ public sealed class MiningActivityOverlayViewModel : WorkspaceObservable, IDispo
             modules
                 .Select(OverlayName)
                 .GroupBy(name => name, StringComparer.OrdinalIgnoreCase)
-                .Select(group => group.Count() > 1 ? $"{group.Key} ×{group.Count()}" : group.Key)
+                .Select(group =>
+                    LocalizationCatalog.TranslateLabel(group.Key)
+                    + (group.Count() > 1 ? $" ×{group.Count()}" : string.Empty)
+                )
         );
     }
 

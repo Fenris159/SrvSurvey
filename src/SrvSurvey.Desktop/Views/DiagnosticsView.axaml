@@ -545,7 +545,7 @@
             <TextBlock Grid.Row="4" Classes="muted" Text="Mode" />
             <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding GameMode}" />
             <TextBlock Grid.Row="5" Classes="muted" Text="System" />
-            <TextBlock Grid.Row="5" Grid.Column="1" TextWrapping="Wrap" Text="{Binding SystemDescription}" />
+            <TextBlock Grid.Row="5" Grid.Column="1" TextWrapping="Wrap" Text="{Binding SystemDescription}" localization:LocalizationBehavior.IsName="True" />
             <TextBlock Grid.Row="6" Classes="muted" Text="Body" />
             <TextBlock Grid.Row="6" Grid.Column="1" TextWrapping="Wrap" Text="{Binding BodyName}" localization:LocalizationBehavior.IsName="True" />
             <TextBlock Grid.Row="7" Classes="muted" Text="Session" />

@@ -1,5 +1,6 @@
 <Window Classes="app-window"
         xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:localization="using:SrvSurvey.Desktop.Localization"
         x:Class="SrvSurvey.Desktop.RavenBodyRemovalDialog"
         Title="Remove bodies from Raven?" Width="620" SizeToContent="Height" MaxHeight="700"
         CanResize="True" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
@@ -11,7 +12,7 @@
     <ScrollViewer Grid.Row="3" MaxHeight="360" VerticalScrollBarVisibility="Auto">
       <ItemsControl x:Name="RemovedBodies">
         <ItemsControl.ItemTemplate>
-          <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,4" /></DataTemplate>
+          <DataTemplate><TextBlock Text="{Binding}" localization:LocalizationBehavior.IsUserText="True" TextWrapping="Wrap" Margin="0,4" /></DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </ScrollViewer>

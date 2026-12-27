@@ -285,6 +285,7 @@ namespace SrvSurvey.LocalizationTool
             "the encoded message exceeded {0} uncompressed bytes",
             "the journal event does not identify a supported companion file",
             "unknown body",
+            "{0} projects",
             "{0} · reported Codex location",
             "{0}.json contained a different event",
             "{0}.json could not be read",

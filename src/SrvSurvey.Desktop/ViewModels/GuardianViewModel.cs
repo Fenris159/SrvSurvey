@@ -770,9 +770,12 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
             ? string.Empty
             : (site.Kind == GuardianSiteKind.Ruins) switch
             {
-                true => $"Ruins #{site.Index} - {SiteTypeText(GetActiveSiteType(), "unknown layout")}",
+                true => RuinsApproachText(site.Index, GetActiveSiteType()),
                 false => GetGuardianBlueprintText(GetActiveSiteType()),
             };
+
+    internal static string RuinsApproachText(int index, string? siteType) =>
+        $"Ruins #{index} - {(siteType is null ? LocalizationCatalog.TranslateLabel("unknown layout") : SiteTypeText(siteType, UnknownLabel))}";
 
     public string GlideApproachFooter => "Remain in glide; the live survey map will continue after approach.";
 
@@ -1057,18 +1060,21 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
             {
                 true => (site.Kind == GuardianSiteKind.Ruins) switch
                 {
-                    true => $"Ancient Ruins ({site.Index})",
-                    false => "Guardian Structure",
+                    true => LocalizationCatalog.TranslateLabel($"Ancient Ruins ({site.Index})"),
+                    false => LocalizationCatalog.TranslateLabel("Guardian Structure"),
                 },
                 false => site.LocalizedName,
             }
-            : "No live Guardian site detected";
+            : LocalizationCatalog.TranslateLabel("No live Guardian site detected");
 
     public string ActiveSiteDescription =>
         ActiveSite is { } site
-            ? $"{SiteTypeText(FindSurvey(site)?.SiteType ?? site.SiteType, UnknownLabel)} "
-                + $"{LocalizationCatalog.TranslateLabel(site.Kind.ToString().ToLowerInvariant())} on "
-                + $"{site.BodyName}"
+            ? LocalizationCatalog.TranslateTemplate(
+                "{0} {1} on {2}",
+                SiteTypeText(FindSurvey(site)?.SiteType ?? site.SiteType, UnknownLabel),
+                LocalizationCatalog.TranslateLabel(site.Kind.ToString().ToLowerInvariant()),
+                site.BodyName
+            )
             : "Approach a Guardian ruins or structure settlement to activate its survey.";
 
     public string ActiveSiteReference =>
@@ -3360,7 +3366,12 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
                     ),
                 };
             },
-            $"{LocalizationCatalog.TranslateLabel(actionSource)} marked {point.Name} {LocalizationCatalog.TranslateLabel(pointStatus.ToString().ToLowerInvariant())}.",
+            LocalizationCatalog.TranslateTemplate(
+                "{0} marked {1} {2}.",
+                LocalizationCatalog.TranslateLabel(actionSource),
+                point.Name,
+                LocalizationCatalog.TranslateLabel(pointStatus.ToString().ToLowerInvariant())
+            ),
             cancellationToken
         );
     }
@@ -4416,7 +4427,11 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
         };
         return blueprint is null
             ? $"{SiteTypeText(siteType, UnknownLabel)} layout - no blueprint category recorded"
-            : $"{siteType} layout - {LocalizationCatalog.TranslateLabel(blueprint)}";
+            : LocalizationCatalog.TranslateTemplate(
+                "{0} layout - {1}",
+                siteType!,
+                LocalizationCatalog.TranslateLabel(blueprint)
+            );
     }
 
     private void NotifyGuardianGuidanceChanged()
@@ -5515,7 +5530,11 @@ public sealed class GuardianSiteRowViewModel(
 
     public string SiteDescription =>
         Reference.Kind == GuardianSiteKind.Ruins
-            ? $"{GuardianViewModel.SiteTypeText(Reference.SiteType, "Unknown")} ruins #{Reference.Index}"
+            ? LocalizationCatalog.TranslateTemplate(
+                "{0} ruins #{1}",
+                GuardianViewModel.SiteTypeText(Reference.SiteType, "Unknown"),
+                Reference.Index.ToString(CultureInfo.CurrentCulture)
+            )
             : Reference.SiteType;
 
     public bool HasBlueprint =>
