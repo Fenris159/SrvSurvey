@@ -135,8 +135,8 @@ public sealed class LocalizationCatalogTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Codex details available · type .show", "Codex-Details verfügbar · Typ .show")]
-    [InlineData("Reference image available · type .show", "Referenzbild verfügbar · Typ .show")]
+    [InlineData("Codex details available · type .show", "Codex-Details verfügbar · .show eingeben")]
+    [InlineData("Reference image available · type .show", "Referenzbild verfügbar · .show eingeben")]
     [InlineData("· FF bonus", "· FF-Bonus")]
     public void BiologyStatusTextUsesTheCorrectUnicodeCatalogKeys(string source, string expected)
     {

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using SrvSurvey.Core.Routes;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -149,7 +150,7 @@ public sealed class FleetCarrierRouteOverlayViewModel : INotifyPropertyChanged, 
         get
         {
             int count = editorPreview?.RemainingJumps ?? route.RemainingJumps;
-            string jumps = $"{count:N0} {(count == 1 ? "JUMP" : "JUMPS")} LEFT";
+            string jumps = LocalizationCatalog.Translate(count == 1 ? "1 JUMP LEFT" : $"{count:N0} JUMPS LEFT");
             string estimate = RouteWorkspaceViewModel.FormatCarrierEstimatedTimeRemaining(count);
             return estimate.Length == 0 ? jumps : $"{jumps} • {estimate}";
         }

@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using SrvSurvey.Core.Colonization;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -118,7 +119,10 @@ public sealed class ColonizationCommodityOverlayViewModel : INotifyPropertyChang
                     string.IsNullOrWhiteSpace(carrier.DisplayName) ? carrier.Name : carrier.DisplayName
                 )
             );
-            return $"{Plan.FleetCarriers.Count:N0} FCs: " + $"{Plan.FleetCarrierDeficit:N0} deficit{trips}\n{names}";
+            string deficit = LocalizationCatalog.Translate(
+                $"{Plan.FleetCarriers.Count:N0} FCs: {Plan.FleetCarrierDeficit:N0} deficit{trips}"
+            );
+            return $"{deficit}\n{names}";
         }
     }
 

@@ -56,7 +56,7 @@ public sealed class LocalizationBehaviorTests : IDisposable
     [InlineData("fr", "Utiliser les commandes du chat")]
     [InlineData("pt-BR", "Como usar comandos de chat")]
     [InlineData("ru", "Использование команд чата")]
-    [InlineData("zh-Hans", "使用聊天指令")]
+    [InlineData("zh-Hans", "使用聊天命令")]
     public void CommandGuideTranslatesInstructionsAndPreservesCommandSyntax(string language, string title)
     {
         LocalizationCatalog.Initialize(language);
@@ -132,8 +132,8 @@ public sealed class LocalizationBehaviorTests : IDisposable
 
         LocalizationBehavior.SetEnabled(button, true);
 
-        Assert.Equal("Öffnen Sie die Kategorie-Overlay-Einstellungen", ToolTip.GetTip(button));
-        Assert.Equal("Öffnen Sie die Kategorie-Overlay-Einstellungen", AutomationProperties.GetName(button));
+        Assert.Equal("Overlay-Einstellungen der Kategorie öffnen", ToolTip.GetTip(button));
+        Assert.Equal("Overlay-Einstellungen der Kategorie öffnen", AutomationProperties.GetName(button));
     }
 
     [AvaloniaFact]
@@ -146,7 +146,7 @@ public sealed class LocalizationBehaviorTests : IDisposable
         Assert.Null(ToolTip.GetTip(button));
 
         button.Tag = "Open category overlay settings";
-        Assert.Equal("Öffnen Sie die Kategorie-Overlay-Einstellungen", ToolTip.GetTip(button));
+        Assert.Equal("Overlay-Einstellungen der Kategorie öffnen", ToolTip.GetTip(button));
 
         button.Tag = "   ";
         Assert.Null(ToolTip.GetTip(button));
@@ -172,7 +172,7 @@ public sealed class LocalizationBehaviorTests : IDisposable
             window.Show();
             Assert.Equal("Silver", name.Text);
             Assert.Equal("Silber", heading.Text);
-            Assert.Equal("Öffnen Sie die Kategorie-Overlay-Einstellungen", ToolTip.GetTip(name));
+            Assert.Equal("Overlay-Einstellungen der Kategorie öffnen", ToolTip.GetTip(name));
 
             name.Tag = "Unknown system";
             Assert.Equal(LocalizationCatalog.Translate("Unknown system"), name.Text);
@@ -210,7 +210,7 @@ public sealed class LocalizationBehaviorTests : IDisposable
             Assert.True(LocalizationBehavior.GetIsUserText(text));
             Assert.Equal(words, text.Text);
             Assert.Equal([words], VisibleText(list));
-            Assert.Equal("Öffnen Sie die Kategorie-Overlay-Einstellungen", ToolTip.GetTip(list));
+            Assert.Equal("Overlay-Einstellungen der Kategorie öffnen", ToolTip.GetTip(list));
             TextBox input = Assert.Single(entry.GetVisualDescendants().OfType<TextBox>());
             Assert.Equal(LocalizationCatalog.Translate("Select or type a system"), input.PlaceholderText);
         }

@@ -295,7 +295,9 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
     public ICommand SortSitesCommand { get; }
 
     public string SortStatusText =>
-        $"Sorted by {GetSortLabel(siteBrowserSort)} " + (siteBrowserSortDescending ? "descending" : "ascending");
+        siteBrowserSortDescending
+            ? $"Sorted by {GetSortLabel(siteBrowserSort)} descending"
+            : $"Sorted by {GetSortLabel(siteBrowserSort)} ascending";
 
     public string IdSortIndicator => GetSortIndicator(GuardianSiteBrowserSort.Id);
 
@@ -3592,17 +3594,13 @@ public sealed class GuardianViewModel : IGuardianOverlayPresentationState, IDisp
             ShareSiteNames = bundle
                 .Sites.Select(site => site.DisplayName + " — " + string.Join(", ", site.Reasons))
                 .ToArray();
-            ShareStatusMessage =
-                bundle.Sites.Count == 0
-                    ? "No unpublished Guardian survey data was found. An empty bundle was prepared for parity with the legacy workflow."
-                    : $"Prepared {bundle.Sites.Count:N0} Guardian survey "
-                        + (
-                            (bundle.Sites.Count == 1) switch
-                            {
-                                true => "file.",
-                                false => "files.",
-                            }
-                        );
+            ShareStatusMessage = bundle.Sites.Count switch
+            {
+                0 =>
+                    "No unpublished Guardian survey data was found. An empty bundle was prepared for parity with the legacy workflow.",
+                1 => "Prepared 1 Guardian survey file.",
+                _ => $"Prepared {bundle.Sites.Count:N0} Guardian survey files.",
+            };
         }
         catch (Exception exception)
             when (exception is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)

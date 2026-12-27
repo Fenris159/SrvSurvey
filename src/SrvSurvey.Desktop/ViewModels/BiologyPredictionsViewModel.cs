@@ -365,10 +365,13 @@ public sealed class BiologyPredictionsViewModel : WorkspaceObservable, IDisposab
             ? PredictionUnavailable
             : overview.RewardSummary;
         FirstFootfallEstimate = CalculateFirstFootfallEstimate(snapshot, overview.Bodies);
-        string predictedBodyCountLabel = bodyRows.Length == 1 ? "body." : "bodies.";
+        string evaluatedBodies =
+            bodyRows.Length == 1
+                ? "Exact criteria evaluated for 1 biological body."
+                : $"Exact criteria evaluated for {bodyRows.Length:N0} biological bodies.";
         string predictionStatus = bodyRows.Any(body => body.HasPredictionStatus)
             ? "Some bodies still need complete planet or parent-star scans."
-            : $"Exact criteria evaluated for {bodyRows.Length:N0} biological " + predictedBodyCountLabel;
+            : evaluatedBodies;
         StatusMessage = survey.DisableBioPredictions
             ? "Exact predictions are disabled in system-survey settings."
             : predictionStatus;
