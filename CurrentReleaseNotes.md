@@ -1,29 +1,38 @@
-# SrvSurvey-XP 2.1.3.0-rc.77.40
+# SrvSurvey-XP 2.1.3.0-rc.77.41
 
-This release candidate adds unrestricted and extended market-age filtering to
-Colonization Market Search, speeds up age-bounded Spansh searches, surfaces
-search validation errors inline, and fixes a race condition when undocking
-during Colonization project preparation.
+This release candidate works out which systems a boxel contains, for every mass
+code from A to H, so boxel surveys no longer depend on finding the last system
+by hand. It also brings translations back to the whole app in German, Spanish,
+French, Brazilian Portuguese, Russian and Simplified Chinese.
 
 ## What's changed
 
-- **Colonization Market Search any-age and extended age filtering** —
-  `Market age (days, 0 = any)` now accepts `0` for unrestricted market age as
-  well as values up to 3,650 days (previously capped at 1–30 days), so older
-  markets in quieter colonization corridors are no longer hidden. When set to
-  `0`, markets older than 7 days are clearly marked as **Outdated** estimates
-  with their observation date, and Ardent nearby queries use the extended age
-  window rather than sending `maxDaysAgo=0`.
-- **Faster age-bounded Spansh market searches** — When searching with a
-  positive market-age limit, Spansh queries now filter by `market_updated_at`
-  server-side to cut response sizes and load times. When **Include outdated
-  local markets** is also enabled for radii above 1 ly, a separate lightweight
-  local query preserves older estimates in the reference system.
-- **Inline Market Search criteria validation** — Invalid reference system,
-  radius, market age, or arrival distance values now display an error message
-  directly below the criteria inputs and re-expand collapsed criteria on
-  refresh instead of only updating the bottom status line.
-- **Colonization project preparation stability** — Capturing and validating
-  the live docking context atomically prevents a `NullReferenceException` if
-  the commander undocks or the active context changes while project
-  preparation is starting.
+- **Boxel predictions for mass codes A–H** — Boxel Search now uses PEGE, on
+  your own computer, to list the systems that the game generated in each boxel.
+  System numbers can have gaps, so a boxel may hold systems 2 and 7 and nothing
+  between them. When every predicted system is done, the search moves on to the
+  next unfinished boxel. The most crowded boxels can take up to about 20 seconds
+  to predict, and the rest of the app stays usable meanwhile.
+- **Boxel surveys at mass code H** — You can start and resume a boxel search at
+  mass code H, including boxels in named sectors. Each system is copied under
+  the name that the galaxy map knows.
+- **Last system available is now optional** — The number is filled in for you
+  and greyed out. Tick **Set the last system myself** to change it, for example
+  when a boxel has no prediction.
+- **Boxel progress is kept** — Refreshes, audits and older saved searches keep
+  the systems that you completed, marked empty or added yourself. A boxel with
+  only a partial prediction no longer counts as finished.
+- **Translations across the whole app** — Menus, buttons, settings, companion
+  panels, file pickers, tray actions and status messages now follow the language
+  that you choose instead of staying in English. Restart SrvSurvey after
+  changing the language.
+- **Clearer translated wording** — Every translation was reviewed with its
+  meaning in the app, which corrected many machine-translated terms. Native
+  speakers are welcome to report wording that still reads wrong.
+- **Names stay as written** — Commander, ship, carrier, project, system, station
+  and dock names are not translated. Journal data and saved files are unchanged.
+- **Search and sorting in your language** — Settings can be found by any card
+  heading, and minerals by their translated name, English name or three-letter
+  code. Cargo, material and shopping lists sort by the name shown.
+- **Commodity codes in the Hotspot List** — The list now shows the three-letter
+  code of each commodity, which `.mine` accepts in every language.
