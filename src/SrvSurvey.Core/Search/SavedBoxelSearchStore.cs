@@ -313,7 +313,7 @@ public sealed class SavedBoxelSearchStore : IBoxelSearchLibraryStore
             document.UpdatedAt,
             progress.Completed,
             progress.Total,
-            document.Search.ProgressByPrefix.Values.Any(count => count == 0),
+            HasUncountedBoxels(document.Search),
             document.FileName,
             document.FilePath,
             document.Search.TopBoxel?.Prefix,
@@ -322,29 +322,66 @@ public sealed class SavedBoxelSearchStore : IBoxelSearchLibraryStore
         );
     }
 
+    private static bool HasUncountedBoxels(BoxelSearchSnapshot search)
+    {
+        // Sector searches record boxels only as they are opened, so missing entries are uncounted too.
+        if (
+            search.TopBoxel is { MassCode: BoxelAddress.MaximumMassCode } top
+            && search.ProgressByPrefix.Count < BoxelAddress.GetTotalChildCount(top.MassCode - search.LowMassCode)
+        )
+        {
+            return true;
+        }
+
+        // A prediction knows whether its count is final, even when that count is zero.
+        Dictionary<string, BoxelTargetSnapshot> predictions = GetPredictions(search);
+        return search.ProgressByPrefix.Any(entry =>
+            entry.Value >= 0
+            && (
+                predictions.TryGetValue(entry.Key, out BoxelTargetSnapshot? targets)
+                    ? targets.Complete == false
+                    : entry.Value == 0
+            )
+        );
+    }
+
+    private static Dictionary<string, BoxelTargetSnapshot> GetPredictions(BoxelSearchSnapshot search)
+    {
+        var predictions = new Dictionary<string, BoxelTargetSnapshot>(StringComparer.Ordinal);
+        foreach (BoxelTargetSnapshot targets in search.Targets.Where(targets => targets.Complete.HasValue))
+        {
+            predictions[targets.Prefix] = targets;
+        }
+        return predictions;
+    }
+
     public static (int Completed, int Total) CalculateProgress(BoxelSearchSnapshot search)
     {
         ArgumentNullException.ThrowIfNull(search);
-        int total = search.ProgressByPrefix.Values.Where(count => count > 0).Sum();
+        IReadOnlyDictionary<string, int> expectedCounts = search.ProgressByPrefix;
+        int total = expectedCounts.Values.Where(count => count > 0).Sum();
         if (total == 0)
         {
             total = Math.Max(0, search.CurrentCount);
+            if (expectedCounts.Count == 0 && search.Current is { } current)
+            {
+                // A save without any counts for its boxels still knows the size of the current one.
+                expectedCounts = new Dictionary<string, int>(StringComparer.Ordinal) { [current.Prefix] = total };
+            }
         }
 
         var completedPrefixes = search.CompletedPrefixes.ToHashSet(StringComparer.Ordinal);
-        int completed = completedPrefixes.Sum(prefix => Math.Max(0, search.ProgressByPrefix.GetValueOrDefault(prefix)));
-        completed += search.CompletedSystems.Count(systemName =>
-            BoxelAddress.TryParse(systemName, out BoxelAddress? boxel)
-            && boxel is not null
-            && !completedPrefixes.Contains(boxel.Prefix)
-        );
-        var completedSystems = search.CompletedSystems.ToHashSet(StringComparer.Ordinal);
-        completed += search.EmptySystems.Count(systemName =>
-            !completedSystems.Contains(systemName)
-            && BoxelAddress.TryParse(systemName, out BoxelAddress? boxel)
-            && boxel is not null
-            && !completedPrefixes.Contains(boxel.Prefix)
-        );
+        int completed = completedPrefixes.Sum(prefix => Math.Max(0, expectedCounts.GetValueOrDefault(prefix)));
+        Dictionary<string, BoxelTargetSnapshot> predictions = GetPredictions(search);
+        completed += search
+            .GetHandledSystems()
+            .Count(system =>
+                !completedPrefixes.Contains(system.Boxel.Prefix)
+                && system.CountsToward(
+                    predictions.GetValueOrDefault(system.Boxel.Prefix),
+                    expectedCounts.GetValueOrDefault(system.Boxel.Prefix)
+                )
+            );
         return (Math.Min(completed, total), total);
     }
 
@@ -357,15 +394,14 @@ public sealed class SavedBoxelSearchStore : IBoxelSearchLibraryStore
             current = topBoxel;
         }
 
-        string? lowMassCodeText = GetString(node, "lowMassCode");
-        return new BoxelSearchSnapshot
+        var search = new BoxelSearchSnapshot
         {
             Active = GetBoolean(node, "active") ?? false,
             TopBoxel = topBoxel,
             StartedOn = GetDateTimeOffset(node, "startedOn") ?? DateTimeOffset.MinValue,
             Current = current,
             CurrentCount = GetInt32(node, "currentCount") ?? 0,
-            LowMassCode = string.IsNullOrWhiteSpace(lowMassCodeText) ? 'c' : char.ToLowerInvariant(lowMassCodeText[0]),
+            LowMassCode = BoxelAddress.ParseLowMassCode(GetString(node, "lowMassCode")),
             CompletedPrefixes = ReadStringArray(node, "completedPrefixes"),
             CompletedSystems = ReadStringArray(node, "completedSystems"),
             EmptySystems = ReadStringArray(node, "emptySystems"),
@@ -383,6 +419,7 @@ public sealed class SavedBoxelSearchStore : IBoxelSearchLibraryStore
                     : BoxelCompletionMode.EnterSystem,
             SavedSearchFileName = fileName,
         };
+        return BoxelTargetJson.Read(node, search);
     }
 
     private static async Task WriteAsync(SavedBoxelSearchDocument document, CancellationToken cancellationToken)
@@ -431,7 +468,7 @@ public sealed class SavedBoxelSearchStore : IBoxelSearchLibraryStore
 
     private static JsonObject WriteSnapshot(BoxelSearchSnapshot search)
     {
-        return new JsonObject
+        var node = new JsonObject
         {
             ["active"] = search.Active,
             ["topBoxel"] = search.TopBoxel?.ToStoredString(),
@@ -452,6 +489,8 @@ public sealed class SavedBoxelSearchStore : IBoxelSearchLibraryStore
             ["skipKnownToSpansh"] = search.SkipKnownToSpansh,
             ["completeOnFssAllBodies"] = search.CompletionMode == BoxelCompletionMode.FssAllBodies,
         };
+        BoxelTargetJson.Write(node, search);
+        return node;
     }
 
     private string GetCommanderDirectory(string frontierId)

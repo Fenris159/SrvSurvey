@@ -56,6 +56,8 @@ public sealed class BoxelSystemRowOptions
 
     public required bool IsKnown { get; init; }
 
+    public bool IsPredicted { get; init; }
+
     public required bool IsEmpty { get; init; }
 
     public required bool IsDeferred { get; init; }

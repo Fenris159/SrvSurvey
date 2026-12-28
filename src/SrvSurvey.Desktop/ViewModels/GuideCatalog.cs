@@ -556,7 +556,7 @@ public static class GuideCatalog
                             "Select Start search. SrvSurvey opens the top boxel, merges local Commander history with available Spansh observations, and chooses the lowest incomplete suffix.",
                         ],
                         [
-                            "Mass-code h searches are intentionally unavailable because reliable empty-boxel tracking is not practical at the full 1,280-light-year sector scale.",
+                            "Choose h as the lowest mass code to survey just the sector root. With PEGE installed, predicted targets can include named systems and skip unused suffixes.",
                             "Every lower level multiplies the work: one boxel has eight direct children, and selecting several levels can create a very large search tree.",
                         ]
                     ),

@@ -343,6 +343,8 @@ public sealed record BoxelSearchSessionSearchSnapshot
 
     public required bool CurrentSystemsComplete { get; init; }
 
+    public bool? PredictionComplete { get; init; }
+
     public required IReadOnlyList<BoxelSystemState> Systems { get; init; }
 
     public required IReadOnlyList<BoxelAddress> Boxels { get; init; }
@@ -381,10 +383,17 @@ public sealed record BoxelSearchSessionSearchSnapshot
 
         int expected = Math.Max(0, expectedSystemCount);
         bool complete = Persistence.CompletedPrefixes.Contains(boxel.Prefix, StringComparer.Ordinal);
+        BoxelTargetSnapshot? prediction = Persistence.Targets.FirstOrDefault(targets =>
+            targets.Complete.HasValue && string.Equals(targets.Prefix, boxel.Prefix, StringComparison.Ordinal)
+        );
         int completed = complete
             ? expected
-            : Persistence.CompletedSystems.Count(name => IsInBoxel(name, boxel.Prefix))
-                + Persistence.EmptySystems.Count(name => IsInBoxel(name, boxel.Prefix));
+            : Persistence
+                .GetHandledSystems(boxel.Prefix)
+                .Count(system =>
+                    string.Equals(system.Boxel.Prefix, boxel.Prefix, StringComparison.Ordinal)
+                    && system.CountsToward(prediction, expected)
+                );
         return new BoxelProgress(expected, Math.Min(completed, expected), complete, expectedSystemCount < 0);
     }
 
@@ -421,13 +430,6 @@ public sealed record BoxelSearchSessionSearchSnapshot
             Boxels = [],
             EmptyBoxelPrefixes = new HashSet<string>(StringComparer.Ordinal),
         };
-
-    private static bool IsInBoxel(string systemName, string prefix)
-    {
-        return BoxelAddress.TryParse(systemName, out BoxelAddress? address)
-            && address is not null
-            && string.Equals(address.Prefix, prefix, StringComparison.Ordinal);
-    }
 }
 
 public sealed record BoxelSearchContextSnapshot(
@@ -530,6 +532,8 @@ public sealed record BoxelSearchSessionOptions
 
 public sealed record BoxelSearchSessionServices
 {
+    public PegeBoxelPredictor? Predictor { get; init; }
+
     public IBoxelClipboard? Clipboard { get; init; }
 
     public IBoxelSearchDiagnosticSink? Diagnostics { get; init; }

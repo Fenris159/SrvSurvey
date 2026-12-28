@@ -6101,6 +6101,10 @@
       "translation": "Spielordner auswählen"
     },
     {
+      "source": "Choose h as the lowest mass code to survey just the sector root. With PEGE installed, predicted targets can include named systems and skip unused suffixes.",
+      "translation": "Wähle h als niedrigsten Massencode, um nur die Wurzel des Sektors zu untersuchen. Mit PEGE können Vorhersagen benannte Systeme einbeziehen und ungenutzte Nummern überspringen."
+    },
+    {
       "source": "Choose image…",
       "translation": "Bild auswählen…"
     },
@@ -7515,10 +7519,6 @@
     {
       "source": "Confirm the external body import request?",
       "translation": "Bestätigen Sie die Importanforderung für externe Stellen?"
-    },
-    {
-      "source": "Confirm the final generated system before applying the last available system.",
-      "translation": "Bestätigen Sie das endgültig generierte System, bevor Sie das letzte verfügbare System anwenden."
     },
     {
       "source": "Confirm the guarded update installation first. No files were changed.",
@@ -11131,6 +11131,10 @@
     {
       "source": "Estimated net worth",
       "translation": "Geschätztes Nettovermögen"
+    },
+    {
+      "source": "Estimated range without PEGE · {0} through {1}",
+      "translation": "Geschätzter Bereich ohne PEGE · {0} bis {1}"
     },
     {
       "source": "Estimated share of remaining project needs covered by the selected carriers, capped per commodity.",
@@ -17933,10 +17937,6 @@
       "translation": "Die Massencodes a bis h beschreiben verschachtelte Würfelgrößen von 10 bis 1.280 Lichtjahren pro Seite. Ein höherer Buchstabe bedeutet einen größeren übergeordneten Würfel; Jede unterstützte Ebene enthält acht Kinder, die einen Massencode niedriger sind."
     },
     {
-      "source": "Mass-code h searches are intentionally unavailable because reliable empty-boxel tracking is not practical at the full 1,280-light-year sector scale.",
-      "translation": "Massencode-h-Suchen sind absichtlich nicht verfügbar, da eine zuverlässige Verfolgung leerer Boxen auf der gesamten Sektorskala von 1.280 Lichtjahren nicht praktikabel ist."
-    },
-    {
       "source": "MassEM",
       "translation": "MassEM"
     },
@@ -22089,6 +22089,18 @@
       "translation": "PC-VR-Headsets laufen über Monado oder Envision unter Linux"
     },
     {
+      "source": "PEGE and observations · {0} targets",
+      "translation": "PEGE und Beobachtungen · {0} Ziele"
+    },
+    {
+      "source": "PEGE normally fills this in for you.",
+      "translation": "PEGE füllt dies normalerweise für Sie aus."
+    },
+    {
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
+      "translation": "PEGE ermittelt, welche Systeme ein Boxel enthält, daher müssen Sie hier nichts eingeben. Aktivieren Sie „Letztes System selbst festlegen“ nur, wenn PEGE für das Boxel keine Prognose hat oder wenn Sie ein System gefunden haben, das PEGE nicht kennt."
+    },
+    {
       "source": "PIN",
       "translation": "PIN"
     },
@@ -22263,6 +22275,10 @@
     {
       "source": "Parents",
       "translation": "Eltern"
+    },
+    {
+      "source": "Partial PEGE prediction · at least {0} targets",
+      "translation": "Teilprognose von PEGE · mindestens {0} Ziele"
     },
     {
       "source": "Passive notification overlay",
@@ -28893,6 +28909,10 @@
       "translation": "Stellen Sie die Filter „Projekte“ auf „Alle Projekte“, „Gebäude“ oder „Planung“ ein und wählen Sie die gewünschte Systemansicht aus."
     },
     {
+      "source": "Set the last system myself",
+      "translation": "Letztes System selbst festlegen"
+    },
+    {
       "source": "Set the look of the app and your game overlays.",
       "translation": "Legen Sie das Aussehen der App und Ihrer Spiel-Overlays fest."
     },
@@ -29731,6 +29751,10 @@
     {
       "source": "Showing systems {0}–{1} of {2}.",
       "translation": "Zeigt die Systeme {0}–{1} von {2}."
+    },
+    {
+      "source": "Showing targets {0}–{1} of {2} ({3}).",
+      "translation": "Ziele {0}–{1} von {2} ({3})."
     },
     {
       "source": "Showing the most recent {0}; export scans the full indexed history.",
@@ -31989,10 +32013,6 @@
       "translation": "Die Systemdateianalyse wurde abgebrochen; Es wurden keine System- oder Profildaten geändert."
     },
     {
-      "source": "System-name range: {0} through {1}",
-      "translation": "Systemnamensbereich: {0} bis {1}"
-    },
-    {
       "source": "System: {0}",
       "translation": "System: {0}"
     },
@@ -33955,10 +33975,6 @@
     {
       "source": "The notes could not be saved: {0}",
       "translation": "Die Notizen konnten nicht gespeichert werden: {0}"
-    },
-    {
-      "source": "The number produced is an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
-      "translation": "Bei der produzierten Zahl handelt es sich um eine Schätzung. Um sicherzugehen, müssen Sie das letzte System des Boxels in der Galaxienkartensuche manuell „bruteforce“ durchführen. Beginnen Sie mit einer hohen Zahl und verringern Sie diese, bis Sie das letzte vorhandene System finden. Geben Sie die endgültige Systemnummer genau wie gezeigt ein; SrvSurvey berücksichtigt System 0 bei der Berechnung der Gesamtsumme."
     },
     {
       "source": "The on-screen log was reset. Earlier entries remain in the session file.",
@@ -38223,6 +38239,10 @@
     {
       "source": "Without Hotspots",
       "translation": "Ohne Hotspots"
+    },
+    {
+      "source": "Without PEGE, the number shown is only an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
+      "translation": "Ohne PEGE ist die angezeigte Zahl nur eine Schätzung. Um sicherzugehen, müssen Sie das letzte System des Boxels in der Galaxiekartensuche durch Ausprobieren („bruteforce“) selbst ermitteln. Beginnen Sie mit einer hohen Zahl und verringern Sie diese, bis Sie das letzte vorhandene System finden. Geben Sie die endgültige Systemnummer genau wie gezeigt ein; SrvSurvey berücksichtigt System 0 bei der Berechnung der Gesamtsumme."
     },
     {
       "source": "Working...",
@@ -49775,6 +49795,10 @@
       "translation": "Elegir carpeta del juego"
     },
     {
+      "source": "Choose h as the lowest mass code to survey just the sector root. With PEGE installed, predicted targets can include named systems and skip unused suffixes.",
+      "translation": "Elige h como código de masa mínimo para explorar solo la raíz del sector. Con PEGE, las predicciones pueden incluir sistemas con nombre y omitir sufijos sin usar."
+    },
+    {
       "source": "Choose image…",
       "translation": "Elige imagen…"
     },
@@ -51189,10 +51213,6 @@
     {
       "source": "Confirm the external body import request?",
       "translation": "¿Confirmar la solicitud de importación de cuerpo externo?"
-    },
-    {
-      "source": "Confirm the final generated system before applying the last available system.",
-      "translation": "Confirme el sistema final generado antes de aplicar el último sistema disponible."
     },
     {
       "source": "Confirm the guarded update installation first. No files were changed.",
@@ -54805,6 +54825,10 @@
     {
       "source": "Estimated net worth",
       "translation": "Patrimonio neto estimado"
+    },
+    {
+      "source": "Estimated range without PEGE · {0} through {1}",
+      "translation": "Intervalo estimado sin PEGE · de {0} a {1}"
     },
     {
       "source": "Estimated share of remaining project needs covered by the selected carriers, capped per commodity.",
@@ -61607,10 +61631,6 @@
       "translation": "Los códigos de masa del a al h describen tamaños de cubos anidados de 10 a 1280 años luz por lado. Una letra más alta significa un cubo principal más grande; cada nivel admitido contiene ocho niños un código de masa inferior."
     },
     {
-      "source": "Mass-code h searches are intentionally unavailable because reliable empty-boxel tracking is not practical at the full 1,280-light-year sector scale.",
-      "translation": "Las búsquedas de código de masa h no están disponibles intencionalmente porque el seguimiento confiable de cajas vacías no es práctico en la escala completa del sector de 1.280 años luz."
-    },
-    {
       "source": "MassEM",
       "translation": "MasaEM"
     },
@@ -65763,6 +65783,18 @@
       "translation": "Auriculares VR para PC que funcionan con Monado o Envision en Linux"
     },
     {
+      "source": "PEGE and observations · {0} targets",
+      "translation": "PEGE y observaciones · {0} objetivos"
+    },
+    {
+      "source": "PEGE normally fills this in for you.",
+      "translation": "PEGE suele rellenarlo por usted."
+    },
+    {
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
+      "translation": "PEGE determina qué sistemas contiene un boxel, así que no necesita introducir nada aquí. Active «Indicar yo mismo el último sistema» solo cuando PEGE no tenga una predicción para el boxel o cuando haya encontrado un sistema que PEGE pasó por alto."
+    },
+    {
       "source": "PIN",
       "translation": "PIN"
     },
@@ -65937,6 +65969,10 @@
     {
       "source": "Parents",
       "translation": "padres"
+    },
+    {
+      "source": "Partial PEGE prediction · at least {0} targets",
+      "translation": "Predicción parcial de PEGE · al menos {0} objetivos"
     },
     {
       "source": "Passive notification overlay",
@@ -72567,6 +72603,10 @@
       "translation": "Establezca los filtros de Proyectos en Todos los proyectos, Edificio o Planificación y seleccione la vista del sistema que necesita."
     },
     {
+      "source": "Set the last system myself",
+      "translation": "Indicar yo mismo el último sistema"
+    },
+    {
       "source": "Set the look of the app and your game overlays.",
       "translation": "Configura el aspecto de la aplicación y las superposiciones de tu juego."
     },
@@ -73405,6 +73445,10 @@
     {
       "source": "Showing systems {0}–{1} of {2}.",
       "translation": "Mostrando los sistemas {0}–{1} de {2}."
+    },
+    {
+      "source": "Showing targets {0}–{1} of {2} ({3}).",
+      "translation": "Se muestran los objetivos {0}–{1} de {2} ({3})."
     },
     {
       "source": "Showing the most recent {0}; export scans the full indexed history.",
@@ -75663,10 +75707,6 @@
       "translation": "Se canceló el análisis de archivos del sistema; no se modificaron datos del sistema ni del perfil."
     },
     {
-      "source": "System-name range: {0} through {1}",
-      "translation": "Rango de nombres de sistema: {0} a {1}"
-    },
-    {
       "source": "System: {0}",
       "translation": "Sistema: {0}"
     },
@@ -77629,10 +77669,6 @@
     {
       "source": "The notes could not be saved: {0}",
       "translation": "Las notas no se pudieron guardar: {0}"
-    },
-    {
-      "source": "The number produced is an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
-      "translation": "El número producido es una estimación. Para estar seguro, debes aplicar \"fuerza bruta\" manualmente al último sistema del cuadro en la búsqueda del mapa de galaxias. Comience con un número alto y disminuya hasta encontrar el último sistema existente. Ingrese ese número de sistema final exactamente como se muestra; SrvSurvey incluye el sistema 0 cuando calcula el total."
     },
     {
       "source": "The on-screen log was reset. Earlier entries remain in the session file.",
@@ -81897,6 +81933,10 @@
     {
       "source": "Without Hotspots",
       "translation": "Sin puntos de acceso"
+    },
+    {
+      "source": "Without PEGE, the number shown is only an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
+      "translation": "Sin PEGE, el número mostrado es solo una estimación. Para estar seguro, debe buscar manualmente el último sistema del boxel por \"fuerza bruta\" en la búsqueda del mapa de la galaxia. Comience con un número alto y disminúyalo hasta encontrar el último sistema existente. Introduzca ese número de sistema final exactamente como se muestra; SrvSurvey incluye el sistema 0 cuando calcula el total."
     },
     {
       "source": "Working...",
@@ -93449,6 +93489,10 @@
       "translation": "Choisir le dossier du jeu"
     },
     {
+      "source": "Choose h as the lowest mass code to survey just the sector root. With PEGE installed, predicted targets can include named systems and skip unused suffixes.",
+      "translation": "Choisissez h comme code de masse minimal pour étudier uniquement la racine du secteur. Avec PEGE, les prévisions peuvent inclure les systèmes nommés et ignorer les suffixes inutilisés."
+    },
+    {
       "source": "Choose image…",
       "translation": "Choisissez une image…"
     },
@@ -94863,10 +94907,6 @@
     {
       "source": "Confirm the external body import request?",
       "translation": "Confirmer la demande d'importation d'organisme externe ?"
-    },
-    {
-      "source": "Confirm the final generated system before applying the last available system.",
-      "translation": "Confirmez le système final généré avant d’appliquer le dernier système disponible."
     },
     {
       "source": "Confirm the guarded update installation first. No files were changed.",
@@ -98479,6 +98519,10 @@
     {
       "source": "Estimated net worth",
       "translation": "Valeur nette estimée"
+    },
+    {
+      "source": "Estimated range without PEGE · {0} through {1}",
+      "translation": "Plage estimée sans PEGE · de {0} à {1}"
     },
     {
       "source": "Estimated share of remaining project needs covered by the selected carriers, capped per commodity.",
@@ -105281,10 +105325,6 @@
       "translation": "Les codes de masse a à h décrivent des tailles de cubes imbriqués allant de 10 à 1 280 années-lumière par côté. Une lettre plus haute signifie un cube parent plus grand ; chaque niveau pris en charge contient huit enfants, un code de masse inférieur."
     },
     {
-      "source": "Mass-code h searches are intentionally unavailable because reliable empty-boxel tracking is not practical at the full 1,280-light-year sector scale.",
-      "translation": "Les recherches de code de masse h sont intentionnellement indisponibles car un suivi fiable des boîtes vides n'est pas pratique à l'échelle totale d'un secteur de 1 280 années-lumière."
-    },
-    {
       "source": "MassEM",
       "translation": "MassEM"
     },
@@ -109437,6 +109477,18 @@
       "translation": "Casques PC VR fonctionnant via Monado ou Envision sous Linux"
     },
     {
+      "source": "PEGE and observations · {0} targets",
+      "translation": "PEGE et observations · {0} cibles"
+    },
+    {
+      "source": "PEGE normally fills this in for you.",
+      "translation": "PEGE remplit normalement ce champ pour vous."
+    },
+    {
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
+      "translation": "PEGE détermine les systèmes que contient un boxel ; vous n’avez donc rien à saisir ici. Activez « Définir moi-même le dernier système » uniquement lorsque PEGE n’a aucune prévision pour le boxel ou lorsque vous avez trouvé un système qu’il a manqué."
+    },
+    {
       "source": "PIN",
       "translation": "NIP"
     },
@@ -109611,6 +109663,10 @@
     {
       "source": "Parents",
       "translation": "Parents"
+    },
+    {
+      "source": "Partial PEGE prediction · at least {0} targets",
+      "translation": "Prévision partielle de PEGE · au moins {0} cibles"
     },
     {
       "source": "Passive notification overlay",
@@ -116241,6 +116297,10 @@
       "translation": "Définissez les filtres Projets sur Tous les projets, Bâtiment ou Planification et sélectionnez la vue système dont vous avez besoin."
     },
     {
+      "source": "Set the last system myself",
+      "translation": "Définir moi-même le dernier système"
+    },
+    {
       "source": "Set the look of the app and your game overlays.",
       "translation": "Définissez l'apparence de l'application et de vos superpositions de jeu."
     },
@@ -117079,6 +117139,10 @@
     {
       "source": "Showing systems {0}–{1} of {2}.",
       "translation": "Affichage des systèmes {0}–{1} de {2}."
+    },
+    {
+      "source": "Showing targets {0}–{1} of {2} ({3}).",
+      "translation": "Cibles {0}–{1} sur {2} ({3})."
     },
     {
       "source": "Showing the most recent {0}; export scans the full indexed history.",
@@ -119337,10 +119401,6 @@
       "translation": "L'analyse des fichiers système a été annulée ; aucune donnée du système ou du profil n'a été modifiée."
     },
     {
-      "source": "System-name range: {0} through {1}",
-      "translation": "Plage de noms de système : {0} à {1}"
-    },
-    {
       "source": "System: {0}",
       "translation": "Système : {0}"
     },
@@ -121303,10 +121363,6 @@
     {
       "source": "The notes could not be saved: {0}",
       "translation": "Les notes n'ont pas pu être enregistrées : {0}"
-    },
-    {
-      "source": "The number produced is an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
-      "translation": "Le nombre produit est une estimation. Vous devez manuellement \"bruteforce\" le dernier système du boxel dans la recherche sur la carte de la galaxie pour en être certain. Commencez par un nombre élevé et diminuez-le jusqu'à ce que vous trouviez le dernier système existant. Entrez ce numéro de système final exactement comme indiqué ; SrvSurvey inclut le système 0 lors du calcul du total."
     },
     {
       "source": "The on-screen log was reset. Earlier entries remain in the session file.",
@@ -125571,6 +125627,10 @@
     {
       "source": "Without Hotspots",
       "translation": "Sans points d'accès"
+    },
+    {
+      "source": "Without PEGE, the number shown is only an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
+      "translation": "Sans PEGE, le nombre affiché n’est qu’une estimation. Pour en être certain, vous devez trouver manuellement le dernier système du boxel par essais successifs (« bruteforce ») dans la recherche de la carte de la galaxie. Commencez par un nombre élevé et diminuez-le jusqu’à ce que vous trouviez le dernier système existant. Entrez ce numéro de système final exactement comme indiqué ; SrvSurvey inclut le système 0 lors du calcul du total."
     },
     {
       "source": "Working...",
@@ -137123,6 +137183,10 @@
       "translation": "Escolher pasta do jogo"
     },
     {
+      "source": "Choose h as the lowest mass code to survey just the sector root. With PEGE installed, predicted targets can include named systems and skip unused suffixes.",
+      "translation": "Escolha h como código de massa mínimo para pesquisar apenas a raiz do setor. Com o PEGE instalado, as previsões podem incluir sistemas com nome e ignorar sufixos não usados."
+    },
+    {
       "source": "Choose image…",
       "translation": "Escolha a imagem…"
     },
@@ -138537,10 +138601,6 @@
     {
       "source": "Confirm the external body import request?",
       "translation": "Confirmar a solicitação de importação de corpo externo?"
-    },
-    {
-      "source": "Confirm the final generated system before applying the last available system.",
-      "translation": "Confirme o sistema final gerado antes de aplicar o último sistema disponível."
     },
     {
       "source": "Confirm the guarded update installation first. No files were changed.",
@@ -142153,6 +142213,10 @@
     {
       "source": "Estimated net worth",
       "translation": "Patrimônio líquido estimado"
+    },
+    {
+      "source": "Estimated range without PEGE · {0} through {1}",
+      "translation": "Intervalo estimado sem PEGE · de {0} a {1}"
     },
     {
       "source": "Estimated share of remaining project needs covered by the selected carriers, capped per commodity.",
@@ -148955,10 +149019,6 @@
       "translation": "Os códigos de massa de a a h descrevem tamanhos de cubos aninhados de 10 a 1.280 anos-luz de cada lado. Uma letra mais alta significa um cubo pai maior; cada nível suportado contém oito filhos, um código de massa inferior."
     },
     {
-      "source": "Mass-code h searches are intentionally unavailable because reliable empty-boxel tracking is not practical at the full 1,280-light-year sector scale.",
-      "translation": "As pesquisas de código de massa h estão intencionalmente indisponíveis porque o rastreamento confiável de caixas vazias não é prático na escala total do setor de 1.280 anos-luz."
-    },
-    {
       "source": "MassEM",
       "translation": "MassaEM"
     },
@@ -153111,6 +153171,18 @@
       "translation": "Headsets VR para PC rodando através do Monado ou Envision no Linux"
     },
     {
+      "source": "PEGE and observations · {0} targets",
+      "translation": "PEGE e observações · {0} alvos"
+    },
+    {
+      "source": "PEGE normally fills this in for you.",
+      "translation": "Normalmente, o PEGE preenche isto para você."
+    },
+    {
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
+      "translation": "O PEGE descobre quais sistemas um boxel contém, então você não precisa inserir nada aqui. Ative \"Definir o último sistema por conta própria\" somente quando o PEGE não tiver uma previsão para o boxel ou quando você encontrar um sistema que ele não listou."
+    },
+    {
       "source": "PIN",
       "translation": "PIN"
     },
@@ -153285,6 +153357,10 @@
     {
       "source": "Parents",
       "translation": "Pais"
+    },
+    {
+      "source": "Partial PEGE prediction · at least {0} targets",
+      "translation": "Previsão parcial do PEGE · pelo menos {0} alvos"
     },
     {
       "source": "Passive notification overlay",
@@ -159915,6 +159991,10 @@
       "translation": "Defina os filtros de Projetos como Todos os projetos, Construção ou Planejamento e selecione a visualização do sistema necessária."
     },
     {
+      "source": "Set the last system myself",
+      "translation": "Definir o último sistema por conta própria"
+    },
+    {
       "source": "Set the look of the app and your game overlays.",
       "translation": "Defina a aparência do aplicativo e das sobreposições do jogo."
     },
@@ -160753,6 +160833,10 @@
     {
       "source": "Showing systems {0}–{1} of {2}.",
       "translation": "Mostrando sistemas {0}–{1} de {2}."
+    },
+    {
+      "source": "Showing targets {0}–{1} of {2} ({3}).",
+      "translation": "Exibindo alvos {0}–{1} de {2} ({3})."
     },
     {
       "source": "Showing the most recent {0}; export scans the full indexed history.",
@@ -163011,10 +163095,6 @@
       "translation": "A análise do arquivo do sistema foi cancelada; nenhum sistema ou dados de perfil foram alterados."
     },
     {
-      "source": "System-name range: {0} through {1}",
-      "translation": "Intervalo de nomes do sistema: {0} a {1}"
-    },
-    {
       "source": "System: {0}",
       "translation": "Sistema: {0}"
     },
@@ -164977,10 +165057,6 @@
     {
       "source": "The notes could not be saved: {0}",
       "translation": "As notas não puderam ser salvas: {0}"
-    },
-    {
-      "source": "The number produced is an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
-      "translation": "O número produzido é uma estimativa. Você precisa fazer \"força bruta\" manualmente no último sistema do boxel na pesquisa do mapa da galáxia para ter certeza. Comece com um número alto e vá diminuindo até encontrar o último sistema existente. Insira o número final do sistema exatamente como mostrado; SrvSurvey inclui o sistema 0 quando calcula o total."
     },
     {
       "source": "The on-screen log was reset. Earlier entries remain in the session file.",
@@ -169245,6 +169321,10 @@
     {
       "source": "Without Hotspots",
       "translation": "Sem pontos de acesso"
+    },
+    {
+      "source": "Without PEGE, the number shown is only an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
+      "translation": "Sem o PEGE, o número mostrado é apenas uma estimativa. Você precisa encontrar manualmente o último sistema do boxel por \"força bruta\" na pesquisa do Mapa da Galáxia para ter certeza. Comece com um número alto e vá diminuindo até encontrar o último sistema existente. Insira o número final do sistema exatamente como mostrado; o SrvSurvey inclui o sistema 0 quando calcula o total."
     },
     {
       "source": "Working...",
@@ -180797,6 +180877,10 @@
       "translation": "Выбрать папку игры"
     },
     {
+      "source": "Choose h as the lowest mass code to survey just the sector root. With PEGE installed, predicted targets can include named systems and skip unused suffixes.",
+      "translation": "Выберите h в качестве минимального кода массы, чтобы исследовать только корневой боксель сектора. PEGE может учитывать системы с собственными именами и пропускать неиспользуемые номера."
+    },
+    {
       "source": "Choose image…",
       "translation": "Выбрать изображение…"
     },
@@ -182211,10 +182295,6 @@
     {
       "source": "Confirm the external body import request?",
       "translation": "Подтвердить запрос на импорт внешнего тела?"
-    },
-    {
-      "source": "Confirm the final generated system before applying the last available system.",
-      "translation": "Подтвердите окончательную сгенерированную систему перед применением последней доступной системы."
     },
     {
       "source": "Confirm the guarded update installation first. No files were changed.",
@@ -185827,6 +185907,10 @@
     {
       "source": "Estimated net worth",
       "translation": "Предполагаемая чистая стоимость"
+    },
+    {
+      "source": "Estimated range without PEGE · {0} through {1}",
+      "translation": "Оценка без PEGE · от {0} до {1}"
     },
     {
       "source": "Estimated share of remaining project needs covered by the selected carriers, capped per commodity.",
@@ -192629,10 +192713,6 @@
       "translation": "Массовые коды от a до h описывают размеры вложенных кубов от 10 до 1280 световых лет на сторону. Более высокая буква означает больший родительский куб; каждый поддерживаемый уровень содержит восемь дочерних элементов на один массовый код ниже."
     },
     {
-      "source": "Mass-code h searches are intentionally unavailable because reliable empty-boxel tracking is not practical at the full 1,280-light-year sector scale.",
-      "translation": "Поиск по массовому коду h намеренно недоступен, поскольку надежное отслеживание пустого ящика непрактично на полном масштабе сектора в 1280 световых лет."
-    },
-    {
       "source": "MassEM",
       "translation": "МассЭМ"
     },
@@ -196785,6 +196865,18 @@
       "translation": "Гарнитуры VR для ПК, работающие через Monado или Envision в Linux"
     },
     {
+      "source": "PEGE and observations · {0} targets",
+      "translation": "PEGE и наблюдения · целей: {0}"
+    },
+    {
+      "source": "PEGE normally fills this in for you.",
+      "translation": "Обычно PEGE заполняет это поле за вас."
+    },
+    {
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
+      "translation": "PEGE определяет, какие системы есть в бокселе, поэтому вводить здесь ничего не нужно. Включайте «Указать последнюю систему вручную», только если у PEGE нет предсказания для этого бокселя или если вы нашли систему, которую он пропустил."
+    },
+    {
       "source": "PIN",
       "translation": "ПИН-код"
     },
@@ -196959,6 +197051,10 @@
     {
       "source": "Parents",
       "translation": "Родители"
+    },
+    {
+      "source": "Partial PEGE prediction · at least {0} targets",
+      "translation": "Неполный прогноз PEGE · целей не менее {0}"
     },
     {
       "source": "Passive notification overlay",
@@ -203589,6 +203685,10 @@
       "translation": "Установите для фильтров «Проекты» значение «Все проекты», «Здание» или «Планирование» и выберите нужный вид системы."
     },
     {
+      "source": "Set the last system myself",
+      "translation": "Указать последнюю систему вручную"
+    },
+    {
       "source": "Set the look of the app and your game overlays.",
       "translation": "Настройте внешний вид приложения и игровых оверлеев."
     },
@@ -204427,6 +204527,10 @@
     {
       "source": "Showing systems {0}–{1} of {2}.",
       "translation": "Показаны системы {0}–{1} из {2}."
+    },
+    {
+      "source": "Showing targets {0}–{1} of {2} ({3}).",
+      "translation": "Показаны цели {0}–{1} из {2} ({3})."
     },
     {
       "source": "Showing the most recent {0}; export scans the full indexed history.",
@@ -206685,10 +206789,6 @@
       "translation": "Анализ системных файлов отменен; никакие системные или профильные данные не изменились."
     },
     {
-      "source": "System-name range: {0} through {1}",
-      "translation": "Диапазон имен системы: от {0} до {1}"
-    },
-    {
       "source": "System: {0}",
       "translation": "Система: {0}"
     },
@@ -208651,10 +208751,6 @@
     {
       "source": "The notes could not be saved: {0}",
       "translation": "Не удалось сохранить заметки: {0}"
-    },
-    {
-      "source": "The number produced is an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
-      "translation": "Произведенное количество является приблизительным. Чтобы быть уверенным, вам нужно вручную «перебрать» последнюю систему бокселя в поиске по карте галактики. Начните с большого числа и уменьшайте его, пока не найдете последнюю существующую систему. Введите окончательный номер системы точно так, как показано; SrvSurvey включает систему 0 при вычислении суммы."
     },
     {
       "source": "The on-screen log was reset. Earlier entries remain in the session file.",
@@ -212919,6 +213015,10 @@
     {
       "source": "Without Hotspots",
       "translation": "Без точек доступа"
+    },
+    {
+      "source": "Without PEGE, the number shown is only an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
+      "translation": "Без PEGE показанное число — лишь оценка. Чтобы знать точно, нужно вручную подобрать последнюю систему бокселя в поиске на карте Галактики. Начните с большого числа и уменьшайте его, пока не найдете последнюю существующую систему. Введите номер этой системы точно так, как показано; SrvSurvey учитывает систему 0 при подсчете общего количества."
     },
     {
       "source": "Working...",
@@ -224471,6 +224571,10 @@
       "translation": "选择游戏文件夹"
     },
     {
+      "source": "Choose h as the lowest mass code to survey just the sector root. With PEGE installed, predicted targets can include named systems and skip unused suffixes.",
+      "translation": "将最低质量代码设为 h 可仅调查星区根区块。安装 PEGE 后，预测目标可包括有专名的星系，并跳过未使用的后缀。"
+    },
+    {
       "source": "Choose image…",
       "translation": "选择图像..."
     },
@@ -225885,10 +225989,6 @@
     {
       "source": "Confirm the external body import request?",
       "translation": "确认外部机构导入请求吗？"
-    },
-    {
-      "source": "Confirm the final generated system before applying the last available system.",
-      "translation": "在应用最后一个可用系统之前确认最终生成的系统。"
     },
     {
       "source": "Confirm the guarded update installation first. No files were changed.",
@@ -229501,6 +229601,10 @@
     {
       "source": "Estimated net worth",
       "translation": "估计净资产"
+    },
+    {
+      "source": "Estimated range without PEGE · {0} through {1}",
+      "translation": "未使用 PEGE 的估计范围 · {0} 至 {1}"
     },
     {
       "source": "Estimated share of remaining project needs covered by the selected carriers, capped per commodity.",
@@ -236303,10 +236407,6 @@
       "translation": "质量代码 a 到 h 描述了每边 10 到 1,280 光年的嵌套立方体尺寸。较高的字母表示较大的父立方体；每个受支持的级别包含八个儿童，质量代码低一级。"
     },
     {
-      "source": "Mass-code h searches are intentionally unavailable because reliable empty-boxel tracking is not practical at the full 1,280-light-year sector scale.",
-      "translation": "大规模代码 h 搜索故意不可用，因为可靠的空盒跟踪在整个 1,280 光年扇区范围内并不实用。"
-    },
-    {
       "source": "MassEM",
       "translation": "麻省电镜"
     },
@@ -240459,6 +240559,18 @@
       "translation": "在 Linux 上通过 Monado 或 Envision 运行的 PC VR 耳机"
     },
     {
+      "source": "PEGE and observations · {0} targets",
+      "translation": "PEGE 和观测数据 · {0} 个目标"
+    },
+    {
+      "source": "PEGE normally fills this in for you.",
+      "translation": "通常由 PEGE 自动填写。"
+    },
+    {
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
+      "translation": "PEGE 会算出 boxel 包含哪些星系，因此您无需在此输入任何内容。仅当 PEGE 没有该 boxel 的预测，或您发现了它遗漏的星系时，才需要启用“自行设置最后一个星系”。"
+    },
+    {
       "source": "PIN",
       "translation": "密码"
     },
@@ -240633,6 +240745,10 @@
     {
       "source": "Parents",
       "translation": "家长"
+    },
+    {
+      "source": "Partial PEGE prediction · at least {0} targets",
+      "translation": "PEGE 部分预测 · 至少 {0} 个目标"
     },
     {
       "source": "Passive notification overlay",
@@ -247263,6 +247379,10 @@
       "translation": "将项目过滤器设置为所有项目、建筑或规划，然后选择您需要的系统视图。"
     },
     {
+      "source": "Set the last system myself",
+      "translation": "自行设置最后一个星系"
+    },
+    {
       "source": "Set the look of the app and your game overlays.",
       "translation": "设置应用程序和游戏叠加层的外观。"
     },
@@ -248101,6 +248221,10 @@
     {
       "source": "Showing systems {0}–{1} of {2}.",
       "translation": "显示 {2} 的系统 {0}–{1}。"
+    },
+    {
+      "source": "Showing targets {0}–{1} of {2} ({3}).",
+      "translation": "显示第 {0}–{1} 个目标，共 {2} 个（{3}）。"
     },
     {
       "source": "Showing the most recent {0}; export scans the full indexed history.",
@@ -250359,10 +250483,6 @@
       "translation": "系统文件分析被取消；系统或配置文件数据没有改变。"
     },
     {
-      "source": "System-name range: {0} through {1}",
-      "translation": "系统名称范围：{0} 到 {1}"
-    },
-    {
       "source": "System: {0}",
       "translation": "系统：{0}"
     },
@@ -252325,10 +252445,6 @@
     {
       "source": "The notes could not be saved: {0}",
       "translation": "无法保存笔记：{0}"
-    },
-    {
-      "source": "The number produced is an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
-      "translation": "产生的数字是估计值。您需要手动“暴力破解”星系图搜索中 boxel 的最后一个系统才能确定。从一个较大的数字开始，然后逐渐减少，直到找到最后一个现有系统。完全按照所示输入最终系统编号； SrvSurvey 在计算总数时包括系统 0。"
     },
     {
       "source": "The on-screen log was reset. Earlier entries remain in the session file.",
@@ -256593,6 +256709,10 @@
     {
       "source": "Without Hotspots",
       "translation": "无热点"
+    },
+    {
+      "source": "Without PEGE, the number shown is only an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
+      "translation": "没有 PEGE 时，显示的数字只是估计值。要确定，您需要在银河地图搜索中手动逐一尝试，找出 boxel 的最后一个星系。从一个较大的数字开始逐渐减小，直到找到最后一个存在的星系。请完全按照显示的内容输入该最终星系编号；SrvSurvey 在计算总数时会包括星系 0。"
     },
     {
       "source": "Working...",
@@ -268145,6 +268265,10 @@
       "translation": "* CHOOSE GAME FOLDER >>>!"
     },
     {
+      "source": "Choose h as the lowest mass code to survey just the sector root. With PEGE installed, predicted targets can include named systems and skip unused suffixes.",
+      "translation": "* CHOOSE H AS THE LOWEST MASS CODE TO SURVEY JUST THE SECTOR ROOT. WITH PEGE INSTALLED, PREDICTED TARGETS CAN INCLUDE NAMED SYSTEMS AND SKIP UNUSED SUFFIXES. >>>!"
+    },
+    {
       "source": "Choose image…",
       "translation": "* CHOOSE IMAGE… >>>!"
     },
@@ -269559,10 +269683,6 @@
     {
       "source": "Confirm the external body import request?",
       "translation": "* CONFIRM THE EXTERNAL BODY IMPORT REQUEST? >>>!"
-    },
-    {
-      "source": "Confirm the final generated system before applying the last available system.",
-      "translation": "* CONFIRM THE FINAL GENERATED SYSTEM BEFORE APPLYING THE LAST AVAILABLE SYSTEM. >>>!"
     },
     {
       "source": "Confirm the guarded update installation first. No files were changed.",
@@ -273175,6 +273295,10 @@
     {
       "source": "Estimated net worth",
       "translation": "* ESTIMATED NET WORTH >>>!"
+    },
+    {
+      "source": "Estimated range without PEGE · {0} through {1}",
+      "translation": "* ESTIMATED RANGE WITHOUT PEGE · {0} THROUGH {1} >>>!"
     },
     {
       "source": "Estimated share of remaining project needs covered by the selected carriers, capped per commodity.",
@@ -279977,10 +280101,6 @@
       "translation": "* MASS CODES A THROUGH H DESCRIBE NESTED CUBE SIZES FROM 10 TO 1,280 LIGHT-YEARS PER SIDE. A HIGHER LETTER MEANS A LARGER PARENT CUBE; EACH SUPPORTED LEVEL CONTAINS EIGHT CHILDREN ONE MASS CODE LOWER. >>>!"
     },
     {
-      "source": "Mass-code h searches are intentionally unavailable because reliable empty-boxel tracking is not practical at the full 1,280-light-year sector scale.",
-      "translation": "* MASS-CODE H SEARCHES ARE INTENTIONALLY UNAVAILABLE BECAUSE RELIABLE EMPTY-BOXEL TRACKING IS NOT PRACTICAL AT THE FULL 1,280-LIGHT-YEAR SECTOR SCALE. >>>!"
-    },
-    {
       "source": "MassEM",
       "translation": "* MASSEM >>>!"
     },
@@ -284133,6 +284253,18 @@
       "translation": "* PC VR HEADSETS RUNNING THROUGH MONADO OR ENVISION ON LINUX >>>!"
     },
     {
+      "source": "PEGE and observations · {0} targets",
+      "translation": "* PEGE AND OBSERVATIONS · {0} TARGETS >>>!"
+    },
+    {
+      "source": "PEGE normally fills this in for you.",
+      "translation": "* PEGE NORMALLY FILLS THIS IN FOR YOU. >>>!"
+    },
+    {
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
+      "translation": "* PEGE WORKS OUT WHICH SYSTEMS A BOXEL CONTAINS, SO YOU DON'T NEED TO ENTER ANYTHING HERE. TURN ON \"SET THE LAST SYSTEM MYSELF\" ONLY WHEN PEGE HAS NO PREDICTION FOR THE BOXEL, OR WHEN YOU FOUND A SYSTEM THAT IT MISSED. >>>!"
+    },
+    {
       "source": "PIN",
       "translation": "* PIN >>>!"
     },
@@ -284307,6 +284439,10 @@
     {
       "source": "Parents",
       "translation": "* PARENTS >>>!"
+    },
+    {
+      "source": "Partial PEGE prediction · at least {0} targets",
+      "translation": "* PARTIAL PEGE PREDICTION · AT LEAST {0} TARGETS >>>!"
     },
     {
       "source": "Passive notification overlay",
@@ -290937,6 +291073,10 @@
       "translation": "* SET THE PROJECTS FILTERS TO ALL PROJECTS, BUILDING, OR PLANNING AND SELECT THE SYSTEM VIEW YOU NEED. >>>!"
     },
     {
+      "source": "Set the last system myself",
+      "translation": "* SET THE LAST SYSTEM MYSELF >>>!"
+    },
+    {
       "source": "Set the look of the app and your game overlays.",
       "translation": "* SET THE LOOK OF THE APP AND YOUR GAME OVERLAYS. >>>!"
     },
@@ -291775,6 +291915,10 @@
     {
       "source": "Showing systems {0}–{1} of {2}.",
       "translation": "* SHOWING SYSTEMS {0}–{1} OF {2}. >>>!"
+    },
+    {
+      "source": "Showing targets {0}–{1} of {2} ({3}).",
+      "translation": "* SHOWING TARGETS {0}–{1} OF {2} ({3}). >>>!"
     },
     {
       "source": "Showing the most recent {0}; export scans the full indexed history.",
@@ -294033,10 +294177,6 @@
       "translation": "* SYSTEM-FILE ANALYSIS WAS CANCELLED; NO SYSTEM OR PROFILE DATA CHANGED. >>>!"
     },
     {
-      "source": "System-name range: {0} through {1}",
-      "translation": "* SYSTEM-NAME RANGE: {0} THROUGH {1} >>>!"
-    },
-    {
       "source": "System: {0}",
       "translation": "* SYSTEM: {0} >>>!"
     },
@@ -295999,10 +296139,6 @@
     {
       "source": "The notes could not be saved: {0}",
       "translation": "* THE NOTES COULD NOT BE SAVED: {0} >>>!"
-    },
-    {
-      "source": "The number produced is an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
-      "translation": "* THE NUMBER PRODUCED IS AN ESTIMATE. YOU NEED TO MANUALLY \"BRUTEFORCE\" THE LAST SYSTEM OF THE BOXEL IN THE GALAXY MAP SEARCH TO BE CERTAIN. BEGIN WITH A HIGH NUMBER AND DECREASE IT UNTIL YOU FIND THE LAST EXISTING SYSTEM. ENTER THAT FINAL SYSTEM NUMBER EXACTLY AS SHOWN; SRVSURVEY INCLUDES SYSTEM 0 WHEN IT CALCULATES THE TOTAL. >>>!"
     },
     {
       "source": "The on-screen log was reset. Earlier entries remain in the session file.",
@@ -300267,6 +300403,10 @@
     {
       "source": "Without Hotspots",
       "translation": "* WITHOUT HOTSPOTS >>>!"
+    },
+    {
+      "source": "Without PEGE, the number shown is only an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
+      "translation": "* WITHOUT PEGE, THE NUMBER SHOWN IS ONLY AN ESTIMATE. YOU NEED TO MANUALLY \"BRUTEFORCE\" THE LAST SYSTEM OF THE BOXEL IN THE GALAXY MAP SEARCH TO BE CERTAIN. BEGIN WITH A HIGH NUMBER AND DECREASE IT UNTIL YOU FIND THE LAST EXISTING SYSTEM. ENTER THAT FINAL SYSTEM NUMBER EXACTLY AS SHOWN; SRVSURVEY INCLUDES SYSTEM 0 WHEN IT CALCULATES THE TOTAL. >>>!"
     },
     {
       "source": "Working...",

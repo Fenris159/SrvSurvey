@@ -17,14 +17,16 @@
                  Text="Last system available" />
       <TextBlock Classes="muted"
                  TextWrapping="Wrap"
-                 Text="Confirm the final generated system before applying the last available system." />
+                 Text="PEGE normally fills this in for you." />
     </StackPanel>
 
     <ScrollViewer Grid.Row="1" Margin="0,22,0,0">
       <Border Classes="card raised">
         <StackPanel Spacing="14">
           <TextBlock TextWrapping="Wrap"
-                     Text="The number produced is an estimate. You need to manually &quot;bruteforce&quot; the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total." />
+                     Text="PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on &quot;Set the last system myself&quot; only when PEGE has no prediction for the boxel, or when you found a system that it missed." />
+          <TextBlock TextWrapping="Wrap"
+                     Text="Without PEGE, the number shown is only an estimate. You need to manually &quot;bruteforce&quot; the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total." />
           <TextBlock x:Name="ExpectedSystemsExample"
                      TextWrapping="Wrap" />
         </StackPanel>

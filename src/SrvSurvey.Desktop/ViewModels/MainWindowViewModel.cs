@@ -641,6 +641,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 .Load()
                 .TreatNavBeaconAsFullyScanned;
             BoxelClipboard = new BoxelClipboardAdapter();
+            ownedCleanup.Add(exploration.BoxelPredictor);
             boxelSearchSession = new BoxelSearchSession(
                 commanderProfileStore,
                 new LegacySystemDataReader(AppDataPaths.DataDirectory),
@@ -650,6 +651,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 new BoxelSearchSessionServices
                 {
                     Clipboard = BoxelClipboard,
+                    Predictor = exploration.BoxelPredictor,
                     Diagnostics = applicationLogService is null
                         ? null
                         : new ApplicationLogBoxelSearchDiagnosticSink(applicationLogService),

@@ -216,8 +216,17 @@ public sealed class BoxelSearchLibraryViewModel : WorkspaceObservable, IDisposab
             HashSet<string> knownPrefixes =
                 surveyStats?.Index.Select(entry => entry.Prefix).ToHashSet(StringComparer.Ordinal) ?? [];
             Searches.Clear();
-            foreach (SavedBoxelSearchCatalogEntry entry in entries)
+            foreach (SavedBoxelSearchCatalogEntry saved in entries)
             {
+                SavedBoxelSearchCatalogEntry entry = saved with
+                {
+                    MatchingPrefixes = BoxelAddress.GetSearchScope(
+                        saved.Prefixes,
+                        saved.TopBoxelPrefix,
+                        saved.LowMassCode,
+                        knownPrefixes
+                    ),
+                };
                 var item = new BoxelSearchLibraryItemViewModel(
                     entry,
                     SelectOnly,

@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using SrvSurvey.Core.Diagnostics;
 using SrvSurvey.Core.Exploration;
 using SrvSurvey.Core.Journal;
+using SrvSurvey.Core.Search;
 using SrvSurvey.Core.Settlements;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Core.Updates;
@@ -339,6 +340,7 @@ internal sealed partial class DesktopRuntime
             },
             new MainWindowExplorationInputs
             {
+                BoxelPredictor = new PegeBoxelPredictor(),
                 FirstFootfallInferenceService = firstFootfallInferenceService,
                 SystemBodyDataClient = new SystemBodyDataClient(externalNetworkClient),
                 EliteGameProcessDetector = startup.EliteGameProcessDetector,

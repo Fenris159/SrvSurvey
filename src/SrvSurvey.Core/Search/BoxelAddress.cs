@@ -15,6 +15,7 @@ public sealed partial record BoxelAddress(
 {
     public const char MinimumMassCode = 'a';
     public const char MaximumMassCode = 'h';
+    private const char DefaultLowMassCode = 'c';
 
     public string Id => N1 == 0 ? $"{Letters} {MassCode}" : $"{Letters} {MassCode}{N1}";
 
@@ -310,6 +311,26 @@ public sealed partial record BoxelAddress(
         return massCode is >= MinimumMassCode and <= MaximumMassCode;
     }
 
+    /// <summary>Returns how far an id64 shifts its system number. All systems in a boxel share the lower bits.</summary>
+    internal static int GetSystemNumberShift(char massCode)
+    {
+        return 44 - 3 * (massCode - MinimumMassCode);
+    }
+
+    /// <summary>Splits an id64 into the id64 of its boxel's system 0 and its own system number.</summary>
+    internal static (long BoxelAddress, long SystemNumber) SplitSystemAddress(long systemAddress)
+    {
+        int shift = GetSystemNumberShift((char)(MinimumMassCode + (systemAddress & 7)));
+        return (systemAddress & ((1L << shift) - 1), systemAddress >> shift);
+    }
+
+    /// <summary>Reads a saved lower mass code, falling back to the default when it is missing or damaged.</summary>
+    internal static char ParseLowMassCode(string? text)
+    {
+        char massCode = string.IsNullOrWhiteSpace(text) ? DefaultLowMassCode : char.ToLowerInvariant(text[0]);
+        return IsValidMassCode(massCode) ? massCode : DefaultLowMassCode;
+    }
+
     public static int GetCubeSize(char massCode)
     {
         if (!IsValidMassCode(massCode))
@@ -318,6 +339,50 @@ public sealed partial record BoxelAddress(
         }
 
         return (int)Math.Pow(2, massCode - MinimumMassCode) * 10;
+    }
+
+    internal IEnumerable<BoxelAddress> EnumerateHierarchy(char lowMassCode)
+    {
+        yield return this;
+        if (MassCode > lowMassCode)
+        {
+            foreach (BoxelAddress descendant in Children.SelectMany(child => child.EnumerateHierarchy(lowMassCode)))
+            {
+                yield return descendant;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Returns the boxels in a search's scope that <paramref name="recordedPrefixes"/> can describe.
+    /// Sector searches register boxels only as they are opened, so previously recorded ones are added.
+    /// </summary>
+    public static IReadOnlyList<string> GetSearchScope(
+        IReadOnlyList<string> registeredPrefixes,
+        string? topPrefix,
+        char lowMassCode,
+        IEnumerable<string> recordedPrefixes
+    )
+    {
+        ArgumentNullException.ThrowIfNull(registeredPrefixes);
+        ArgumentNullException.ThrowIfNull(recordedPrefixes);
+        if (!TryParse(topPrefix + "0", out BoxelAddress? top) || top!.MassCode != MaximumMassCode)
+        {
+            return registeredPrefixes;
+        }
+
+        string sector = top.Sector + " ";
+        return registeredPrefixes
+            .Concat(
+                recordedPrefixes.Where(prefix =>
+                    prefix.StartsWith(sector, StringComparison.Ordinal)
+                    && TryParse(prefix + "0", out BoxelAddress? boxel)
+                    && boxel!.MassCode >= lowMassCode
+                    && top.Contains(boxel)
+                )
+            )
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
     }
 
     public static int GetTotalChildCount(int massCodeDifference)

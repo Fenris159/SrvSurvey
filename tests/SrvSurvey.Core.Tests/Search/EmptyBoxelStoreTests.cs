@@ -11,6 +11,27 @@ public sealed class EmptyBoxelStoreTests : IDisposable
     );
 
     [Fact]
+    public async Task SectorResumeRetainsEmptyChildrenFromSeparateGroups()
+    {
+        var top = BoxelAddress.Parse("Dryio Flyuae AA-A h0");
+        var store = new EmptyBoxelStore(temporaryDirectory);
+        await store.SetEmptyAsync(top, true);
+        await store.SetEmptyAsync(BoxelAddress.Parse("Dryio Flyuae BA-A g0"), true);
+        var state = new BoxelSearchState(
+            new BoxelSearchSnapshot
+            {
+                Active = true,
+                TopBoxel = top,
+                LowMassCode = 'g',
+            }
+        );
+        state.ApplyEmptyBoxels(await store.LoadGroupAsync(top));
+        Assert.True(state.CurrentIsEmpty);
+        Assert.Contains("Dryio Flyuae BA-A g", state.EmptyBoxelPrefixes);
+        Assert.Equal("Dryio Flyuae AA-A g", state.NextSystem);
+    }
+
+    [Fact]
     public async Task SetEmptyUsesTheLegacyMassCodeGGroupAndIdFormat()
     {
         var boxel = BoxelAddress.Parse("Praea Euq IL-P c5-0");
@@ -48,6 +69,28 @@ public sealed class EmptyBoxelStoreTests : IDisposable
 
         Assert.Contains("was not changed", exception.Message, StringComparison.Ordinal);
         Assert.Equal(malformed, await File.ReadAllTextAsync(path));
+    }
+
+    [Fact]
+    public async Task MissingIdsInAnExistingFileAreIgnored()
+    {
+        var top = BoxelAddress.Parse("Dryio Flyuae AA-A h0");
+        BoxelAddress child = top.Children[0];
+        var store = new EmptyBoxelStore(temporaryDirectory);
+        await store.SetEmptyAsync(child, true);
+        await File.WriteAllTextAsync(store.GetFilePath(child), $"""[null, "", "{child.Id}"]""");
+        var state = new BoxelSearchState(
+            new BoxelSearchSnapshot
+            {
+                Active = true,
+                TopBoxel = top,
+                LowMassCode = 'g',
+            }
+        );
+
+        state.ApplyEmptyBoxels(await store.LoadGroupAsync(top));
+
+        Assert.Equal([child.Prefix], state.EmptyBoxelPrefixes);
     }
 
     [Fact]
