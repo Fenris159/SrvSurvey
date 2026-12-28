@@ -78,5 +78,5 @@ for rid in linux-x64 win-x64; do
 done
 gcc "${flags[@]}" -fvisibility=hidden -fPIC "${sources[@]}" -lm -o "$output/linux-x64/libpege.so" &
 linux=$!
-x86_64-w64-mingw32-gcc "${flags[@]}" -static -D__USE_MINGW_ANSI_STDIO "${sources[@]}" -o "$output/win-x64/pege.dll"
+x86_64-w64-mingw32-gcc "${flags[@]}" -static -D__USE_MINGW_ANSI_STDIO "${sources[@]}" -lwinpthread -o "$output/win-x64/pege.dll"
 wait $linux
