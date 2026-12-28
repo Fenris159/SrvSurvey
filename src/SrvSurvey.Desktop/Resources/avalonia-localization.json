@@ -24013,8 +24013,8 @@
       "translation": "PEGE füllt dies normalerweise für Sie aus."
     },
     {
-      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
-      "translation": "PEGE ermittelt, welche Systeme ein Boxel enthält, daher müssen Sie hier nichts eingeben. Aktivieren Sie „Letztes System selbst festlegen“ nur, wenn PEGE für das Boxel keine Prognose hat oder wenn Sie ein System gefunden haben, das PEGE nicht kennt."
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
+      "translation": "PEGE ermittelt, welche Systeme ein Boxel enthält, daher müssen Sie hier nichts eingeben. Aktivieren Sie „Letztes System selbst festlegen“ nur, wenn PEGE für das Boxel keine Prognose hat oder wenn Sie ein System mit einer höheren Nummer als der zuletzt angezeigten gefunden haben."
     },
     {
       "source": "PIN",
@@ -71119,8 +71119,8 @@
       "translation": "PEGE suele rellenarlo por usted."
     },
     {
-      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
-      "translation": "PEGE determina qué sistemas contiene un boxel, así que no necesita introducir nada aquí. Active «Indicar yo mismo el último sistema» solo cuando PEGE no tenga una predicción para el boxel o cuando haya encontrado un sistema que PEGE pasó por alto."
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
+      "translation": "PEGE determina qué sistemas contiene un boxel, así que no necesita introducir nada aquí. Active «Indicar yo mismo el último sistema» solo cuando PEGE no tenga una predicción para el boxel o cuando haya encontrado un sistema con un número mayor que el último mostrado."
     },
     {
       "source": "PIN",
@@ -118225,8 +118225,8 @@
       "translation": "PEGE remplit normalement ce champ pour vous."
     },
     {
-      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
-      "translation": "PEGE détermine les systèmes que contient un boxel ; vous n’avez donc rien à saisir ici. Activez « Définir moi-même le dernier système » uniquement lorsque PEGE n’a aucune prévision pour le boxel ou lorsque vous avez trouvé un système qu’il a manqué."
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
+      "translation": "PEGE détermine les systèmes que contient un boxel ; vous n’avez donc rien à saisir ici. Activez « Définir moi-même le dernier système » uniquement lorsque PEGE n’a aucune prévision pour le boxel ou lorsque vous avez trouvé un système dont le numéro est supérieur au dernier affiché."
     },
     {
       "source": "PIN",
@@ -165331,8 +165331,8 @@
       "translation": "Normalmente, o PEGE preenche isto para você."
     },
     {
-      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
-      "translation": "O PEGE descobre quais sistemas um boxel contém, então você não precisa inserir nada aqui. Ative \"Definir o último sistema por conta própria\" somente quando o PEGE não tiver uma previsão para o boxel ou quando você encontrar um sistema que ele não listou."
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
+      "translation": "O PEGE descobre quais sistemas um boxel contém, então você não precisa inserir nada aqui. Ative \"Definir o último sistema por conta própria\" somente quando o PEGE não tiver uma previsão para o boxel ou quando você encontrar um sistema com um número maior que o último mostrado."
     },
     {
       "source": "PIN",
@@ -212437,8 +212437,8 @@
       "translation": "Обычно PEGE заполняет это поле за вас."
     },
     {
-      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
-      "translation": "PEGE определяет, какие системы есть в бокселе, поэтому вводить здесь ничего не нужно. Включайте «Указать последнюю систему вручную», только если у PEGE нет предсказания для этого бокселя или если вы нашли систему, которую он пропустил."
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
+      "translation": "PEGE определяет, какие системы есть в бокселе, поэтому вводить здесь ничего не нужно. Включайте «Указать последнюю систему вручную», только если у PEGE нет предсказания для этого бокселя или если вы нашли систему с номером больше последнего показанного."
     },
     {
       "source": "PIN",
@@ -259543,8 +259543,8 @@
       "translation": "通常由 PEGE 自动填写。"
     },
     {
-      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
-      "translation": "PEGE 会算出 boxel 包含哪些星系，因此您无需在此输入任何内容。仅当 PEGE 没有该 boxel 的预测，或您发现了它遗漏的星系时，才需要启用“自行设置最后一个星系”。"
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
+      "translation": "PEGE 会算出 boxel 包含哪些星系，因此您无需在此输入任何内容。仅当 PEGE 没有该 boxel 的预测，或您发现了编号大于当前所示最后编号的星系时，才需要启用“自行设置最后一个星系”。"
     },
     {
       "source": "PIN",
@@ -306649,8 +306649,8 @@
       "translation": "* PEGE NORMALLY FILLS THIS IN FOR YOU. >>>!"
     },
     {
-      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
-      "translation": "* PEGE WORKS OUT WHICH SYSTEMS A BOXEL CONTAINS, SO YOU DON'T NEED TO ENTER ANYTHING HERE. TURN ON \"SET THE LAST SYSTEM MYSELF\" ONLY WHEN PEGE HAS NO PREDICTION FOR THE BOXEL, OR WHEN YOU FOUND A SYSTEM THAT IT MISSED. >>>!"
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
+      "translation": "* PEGE WORKS OUT WHICH SYSTEMS A BOXEL CONTAINS, SO YOU DON'T NEED TO ENTER ANYTHING HERE. TURN ON \"SET THE LAST SYSTEM MYSELF\" ONLY WHEN PEGE HAS NO PREDICTION FOR THE BOXEL, OR WHEN YOU FOUND A SYSTEM WITH A HIGHER NUMBER THAN THE LAST ONE SHOWN. >>>!"
     },
     {
       "source": "PIN",

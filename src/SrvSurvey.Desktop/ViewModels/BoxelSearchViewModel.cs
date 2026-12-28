@@ -1549,8 +1549,8 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
             return;
         }
 
-        SetLastSystemAvailableEditState(false);
         SetField(ref lastSystemAvailable, FormatLastSystemAvailable(), nameof(LastSystemAvailable));
+        SetLastSystemAvailableEditState(false);
     }
 
     public async Task MarkNextEmptyAsync()

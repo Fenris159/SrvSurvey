@@ -48210,7 +48210,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/ExpectedSystemsInformationWindow.axaml"
   },
   {
-    "Text": "PEGE works out which systems a boxel contains, so you don\u0027t need to enter anything here. Turn on \u0022Set the last system myself\u0022 only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
+    "Text": "PEGE works out which systems a boxel contains, so you don\u0027t need to enter anything here. Turn on \u0022Set the last system myself\u0022 only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
