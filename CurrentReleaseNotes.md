@@ -22,6 +22,6 @@ after a delivery.
   `HTTP 401 Unauthorized`. SrvSurvey now sends your commander name and saved key
   with these changes.
 - **Save your Raven API key for those builds** — If you still see that message,
-  open Colonization, enter your key under **Fleet Carrier cargo sync** and choose
-  **Save key**. If you replaced your key on Raven, save the new one here as well.
-  Builds that don't ask for a key work without one, as before.
+  open **Colonization → Settings**, enter your key under **Fleet Carrier cargo
+  sync** and choose **Save key**. If you replaced your key on Raven, save the new
+  one here as well. Builds that don't ask for a key work without one, as before.
