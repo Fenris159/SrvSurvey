@@ -49,6 +49,9 @@ internal static partial class X11Native
     [LibraryImport("libX11.so.6")]
     internal static partial int XCloseDisplay(nint display);
 
+    [LibraryImport("libX11.so.6")]
+    internal static partial void XUnlockDisplay(nint display);
+
     /// <summary>Reads active monitor geometry from the XRandR extension.</summary>
     [LibraryImport("libXrandr.so.2")]
     private static partial nint XRRGetMonitors(nint display, nuint window, int getActive, out int count);

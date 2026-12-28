@@ -36,3 +36,5 @@ French, Brazilian Portuguese, Russian and Simplified Chinese.
   code. Cargo, material and shopping lists sort by the name shown.
 - **Commodity codes in the Hotspot List** — The list now shows the three-letter
   code of each commodity, which `.mine` accepts in every language.
+- **Linux with Gamescope** — Fixed a freeze that could prevent SrvSurvey from
+  closing after you quit Elite Dangerous.
