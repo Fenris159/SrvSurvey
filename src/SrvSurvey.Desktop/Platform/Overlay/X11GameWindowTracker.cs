@@ -308,7 +308,8 @@ internal static class X11TransientDisplayRecovery
     private static readonly HashSet<nint> RecoverableDisplays = [];
     private static readonly HashSet<nint> FailedDisplays = [];
     private static readonly XIoErrorHandler IoErrorHandler = HandleIoError;
-    private static readonly XIoErrorExitHandler IoErrorExitHandler = static (_, _) => { };
+    private static readonly XIoErrorExitHandler IoErrorExitHandler = static (display, _) =>
+        X11Native.XUnlockDisplay(display);
     private static nint previousHandler;
     private static bool installed;
 
