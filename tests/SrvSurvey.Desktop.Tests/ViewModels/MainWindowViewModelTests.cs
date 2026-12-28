@@ -934,6 +934,7 @@ public sealed class MainWindowViewModelTests
         Assert.Empty(requestedSwitches);
         await viewModel.Colonization.SaveProjectVisibilityAsync();
         Assert.False(viewModel.Colonization.HasUnsavedProjectVisibility);
+        Assert.Equal(("test-raven-key", Convert.ToBase64String("Probe"u8)), ravenHandler.HiddenProjectsSignature);
 
         // Unsaved Colonization System Editor site edits must also defer switching until cleared or published.
         await viewModel.Colonization.SystemEditor.LoadAsync();
@@ -1311,6 +1312,8 @@ public sealed class MainWindowViewModelTests
 
         public List<string> Mutations { get; } = [];
 
+        public (string Key, string Commander)? HiddenProjectsSignature { get; private set; }
+
         public Action? OnWorkspaceRead { get; set; }
 
         public bool ServeLinkedCarrier { get; set; }
@@ -1324,6 +1327,13 @@ public sealed class MainWindowViewModelTests
             if (request.Method != HttpMethod.Get && path.StartsWith("/api/", StringComparison.Ordinal))
             {
                 Mutations.Add(path);
+            }
+            if (request.Method == HttpMethod.Post && path == "/api/cmdr/Probe/hiddenIDs")
+            {
+                HiddenProjectsSignature = (
+                    Assert.Single(request.Headers.GetValues("rcc-key")),
+                    Assert.Single(request.Headers.GetValues("rcc-cmdr0"))
+                );
             }
             if (request.Method == HttpMethod.Post && path == "/api/cmdr/currentShip")
             {

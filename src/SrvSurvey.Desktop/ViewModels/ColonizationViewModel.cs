@@ -651,6 +651,10 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
 
     public bool HasConstructionResources => ConstructionResources.Count > 0;
 
+    /// <summary>The current commander and their saved key, or null while either is missing.</summary>
+    internal RavenCommanderIdentity? RavenIdentity =>
+        recovery is { CommanderName: { } name, ApiKey: { } key } ? new(name, key) : null;
+
     /// <summary>Updates credentials and invalidates requests owned by a superseded Frontier profile.</summary>
     public void SetCommanderProfile(string? frontierId, bool isOdyssey, string? apiKey)
     {

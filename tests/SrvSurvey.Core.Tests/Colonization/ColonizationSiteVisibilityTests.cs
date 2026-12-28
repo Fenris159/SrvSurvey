@@ -182,15 +182,11 @@ public sealed class ColonizationSiteVisibilityTests
 
         public Task<ColonizationProject> UpdateProjectAsync(
             ColonizationProjectUpdate update,
-            string? apiKey,
             CancellationToken cancellationToken = default
         ) => throw new NotSupportedException();
 
-        public Task MarkProjectCompleteAsync(
-            string buildId,
-            string? apiKey,
-            CancellationToken cancellationToken = default
-        ) => throw new NotSupportedException();
+        public Task MarkProjectCompleteAsync(string buildId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
 
         public Task ContributeToProjectAsync(
             string buildId,
@@ -208,7 +204,6 @@ public sealed class ColonizationSiteVisibilityTests
         public Task LinkCommanderAsync(
             string buildId,
             string commanderName,
-            string? apiKey,
             CancellationToken cancellationToken = default
         ) => throw new NotSupportedException();
 

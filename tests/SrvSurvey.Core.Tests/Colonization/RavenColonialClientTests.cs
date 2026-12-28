@@ -536,11 +536,10 @@ public sealed partial class RavenColonialClientTests
                 MaximumRequired = 100,
                 Commodities = new Dictionary<string, int> { ["steel"] = 75 },
                 ConstructionDepot = ColonizationConstructionDepotPayload.FromSnapshot(depot),
-            },
-            apiKey: null
+            }
         );
         await client.ContributeToProjectAsync("build-1", "Test Cmdr", new Dictionary<string, int> { ["steel"] = 25 });
-        await client.MarkProjectCompleteAsync("build-1", apiKey: null);
+        await client.MarkProjectCompleteAsync("build-1");
         await client.SetPrimaryProjectAsync("Test Cmdr", "build-1");
         await client.SetPrimaryProjectAsync("Test Cmdr", null);
 
@@ -567,35 +566,88 @@ public sealed partial class RavenColonialClientTests
         Assert.Equal(25, contributionJson.RootElement.GetProperty("steel").GetInt32());
     }
 
-    /// <summary>Raven can require the commander's key for project edits. Delivery credit does not need one.</summary>
+    /// <summary>Raven can require the commander's name and key for changes, and its website always sends both.</summary>
     [Theory]
-    [InlineData(" secret-key ", "secret-key")]
-    [InlineData(" ", null)]
-    [InlineData(null, null)]
-    public async Task ProjectEditsSendTheCommanderKeyWhenOneIsSaved(string? apiKey, string? expected)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ChangesCarryTheCommanderNameAndKeyWhenAKeyIsSaved(bool hasKey)
     {
-        var keys = new List<string?>();
-        RavenColonialClient client = Create(
+        var signatures = new List<string>();
+        using var http = new HttpClient(
             new StubHandler(request =>
             {
-                keys.Add(
-                    request.Headers.TryGetValues("rcc-key", out IEnumerable<string>? values)
-                        ? Assert.Single(values)
-                        : null
+                signatures.Add($"{Header(request, "rcc-key")}|{Header(request, "rcc-cmdr0")}");
+                return Json(
+                    request.RequestUri!.AbsolutePath switch
+                    {
+                        "/root/api/cmdr/Test%20Cmdr/hiddenIDs" => "[]",
+                        "/root/api/v2/system/99/bodies" => """[{"num":0,"name":"Sol","type":"Star"}]""",
+                        _ => """{"buildId":"build-1","id64":99,"name":"Sol"}""",
+                    }
                 );
-                return Json("{\"buildId\":\"build-1\"}");
             })
         );
+        var client = new RavenColonialClient(
+            http,
+            new Uri("https://example.test/root/"),
+            identity: () => hasKey ? new RavenCommanderIdentity("Têst Cmdr", "secret-key") : null
+        );
 
-        await client.UpdateProjectAsync(new ColonizationProjectUpdate { BuildId = "build-1" }, apiKey);
-        await client.MarkProjectCompleteAsync("build-1", apiKey);
-        await client.LinkCommanderAsync("build-1", "Test Cmdr", apiKey);
-        await client.LinkProjectCarrierAsync("build-1", 42, apiKey);
-        await client.UnlinkProjectCarrierAsync("build-1", 42, apiKey);
+        await client.UpdateProjectAsync(new ColonizationProjectUpdate { BuildId = "build-1" });
+        await client.MarkProjectCompleteAsync("build-1");
+        await client.LinkCommanderAsync("build-1", "Test Cmdr");
+        await client.LinkProjectCarrierAsync("build-1", 42);
+        await client.UnlinkProjectCarrierAsync("build-1", 42);
         await client.ContributeToProjectAsync("build-1", "Test Cmdr", new Dictionary<string, int> { ["steel"] = 1 });
+        await client.CreateProjectAsync(CreateProjectRequest());
+        await client.ImportSystemBodiesAsync("Sol");
+        await client.UpdateSystemBodiesAsync(
+            99,
+            [
+                new()
+                {
+                    Number = 0,
+                    Name = "Sol",
+                    Type = "Star",
+                },
+            ]
+        );
+        await client.SaveHiddenProjectIdsAsync("Test Cmdr", ["build-1"]);
+        await client.SetPrimaryProjectAsync("Test Cmdr", "build-1");
 
-        Assert.Equal([expected, expected, expected, expected, expected, null], keys);
+        string expected = hasKey ? "secret-key|" + Convert.ToBase64String("Têst Cmdr"u8) : "|";
+        Assert.Equal(Enumerable.Repeat(expected, 11), signatures);
     }
+
+    /// <summary>Reads stay unsigned, and a request with its own key is not given another commander's name.</summary>
+    [Fact]
+    public async Task ReadsAndRequestsWithTheirOwnKeyAreUnchanged()
+    {
+        var signatures = new List<string>();
+        using var http = new HttpClient(
+            new StubHandler(request =>
+            {
+                signatures.Add($"{Header(request, "rcc-key")}|{Header(request, "rcc-cmdr0")}");
+                return request.RequestUri!.AbsolutePath == "/root/api/cmdr/"
+                    ? Json("""{"displayName":"Other Cmdr"}""")
+                    : Json("{}");
+            })
+        );
+        var client = new RavenColonialClient(
+            http,
+            new Uri("https://example.test/root/"),
+            identity: () => new RavenCommanderIdentity("Test Cmdr", "saved-key")
+        );
+
+        await client.GetFleetCarrierAsync(42);
+        await client.GetCommanderByApiKeyAsync("candidate-key");
+        await client.AdjustFleetCarrierCargoAsync(42, new Dictionary<string, int> { ["steel"] = 1 }, "cargo-key");
+
+        Assert.Equal(["|", "candidate-key|", "cargo-key|"], signatures);
+    }
+
+    private static string Header(HttpRequestMessage request, string name) =>
+        request.Headers.TryGetValues(name, out IEnumerable<string>? values) ? Assert.Single(values) : string.Empty;
 
     [Fact]
     public async Task UpdateProjectClampsNegativeCommodityNeedBeforePatch()
@@ -614,8 +666,7 @@ public sealed partial class RavenColonialClientTests
             {
                 BuildId = "build-1",
                 Commodities = new Dictionary<string, int> { ["steel"] = -1, ["$Titanium_name;"] = -4 },
-            },
-            apiKey: null
+            }
         );
 
         using var document = JsonDocument.Parse(body!);
@@ -702,7 +753,7 @@ public sealed partial class RavenColonialClientTests
         });
         RavenColonialClient client = Create(handler);
 
-        await client.LinkCommanderAsync("build-1", "Test Cmdr", apiKey: null);
+        await client.LinkCommanderAsync("build-1", "Test Cmdr");
         await client.UnlinkCommanderAsync("build-1", "Test Cmdr");
 
         Assert.Equal(

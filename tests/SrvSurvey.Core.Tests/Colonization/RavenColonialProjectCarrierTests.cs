@@ -57,9 +57,7 @@ public sealed class RavenColonialProjectCarrierTests
 
     /// <summary>Runs the same HTTP contract checks against linking and unlinking.</summary>
     private static Task ChangeAsync(RavenColonialClient client, bool link, string buildId, long marketId) =>
-        link
-            ? client.LinkProjectCarrierAsync(buildId, marketId, apiKey: null)
-            : client.UnlinkProjectCarrierAsync(buildId, marketId, apiKey: null);
+        link ? client.LinkProjectCarrierAsync(buildId, marketId) : client.UnlinkProjectCarrierAsync(buildId, marketId);
 
     private sealed class Handler(Func<HttpRequestMessage, HttpResponseMessage> send) : HttpMessageHandler
     {

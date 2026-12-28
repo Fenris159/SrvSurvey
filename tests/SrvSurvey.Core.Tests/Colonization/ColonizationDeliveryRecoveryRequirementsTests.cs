@@ -103,21 +103,6 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         Assert.Empty(store.LoadPendingContributions());
     }
 
-    /// <summary>Raven can require the commander's key for project edits, including a retried requirement update.</summary>
-    [Fact]
-    public async Task RequirementUpdateAndItsRetryCarryTheSavedKey()
-    {
-        RecordingRavenClient client = RequirementsClient();
-        client.ProjectUpdateFailures.Enqueue(RejectedCredit());
-        await ApplyAndSynchronizeAsync(Create(client, apiKey: "secret-key"), Contribution(25));
-        Assert.Equal("secret-key", Assert.Single(client.ProjectEditKeys));
-
-        await Create(client, apiKey: "secret-key").RetryPendingWritesAsync();
-
-        Assert.Equal(["secret-key", "secret-key"], client.ProjectEditKeys);
-        Assert.Empty(store.LoadPendingContributions());
-    }
-
     /// <summary>Failure before the write-ahead marker stops credit, reports the persistence error, and leaves a safe retry in memory.</summary>
     [Fact]
     public async Task RecoveryMustBeDurableBeforeCreditCanBeSent()

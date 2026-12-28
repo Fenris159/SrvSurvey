@@ -48,7 +48,6 @@ public sealed partial class ColonizationProjectEditorViewModelTests
             carrierId == 0 ? new[] { ("created-build", 42L), ("created-build", 43L) } : [("created-build", 43L)],
             client.CreatedCarrierLinks
         );
-        Assert.All(client.CarrierLinkKeys, key => Assert.Equal("test-key", key));
         Assert.NotNull(installed);
         Assert.Equal(
             carrierId == 0 ? new long[] { 42, 43 } : [43],
@@ -285,24 +284,20 @@ public sealed partial class ColonizationProjectEditorViewModelTests
         public Task<ColonizationProject?>? CreationResponse { get; set; }
         public Func<string, long, Task>? LinkCreatedCarrier { get; set; }
         public List<(string BuildId, long MarketId)> CreatedCarrierLinks { get; } = [];
-        public List<string?> CarrierLinkKeys { get; } = [];
 
         public Task LinkProjectCarrierAsync(
             string buildId,
             long marketId,
-            string? apiKey,
             CancellationToken cancellationToken = default
         )
         {
             CreatedCarrierLinks.Add((buildId, marketId));
-            CarrierLinkKeys.Add(apiKey);
             return LinkCreatedCarrier?.Invoke(buildId, marketId) ?? Task.CompletedTask;
         }
 
         public Task UnlinkProjectCarrierAsync(
             string buildId,
             long marketId,
-            string? apiKey,
             CancellationToken cancellationToken = default
         ) => throw new NotSupportedException();
     }
@@ -826,14 +821,12 @@ public sealed partial class ColonizationWorkflowSimulationTests
         public Task LinkProjectCarrierAsync(
             string buildId,
             long marketId,
-            string? apiKey,
             CancellationToken cancellationToken = default
         ) => LinkCarrier?.Invoke(buildId, marketId) ?? Task.CompletedTask;
 
         public Task UnlinkProjectCarrierAsync(
             string buildId,
             long marketId,
-            string? apiKey,
             CancellationToken cancellationToken = default
         ) => throw new NotSupportedException();
     }

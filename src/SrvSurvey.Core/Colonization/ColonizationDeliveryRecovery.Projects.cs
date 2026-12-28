@@ -57,7 +57,7 @@ public sealed partial class ColonizationDeliveryRecovery
         {
             return Notices(loadNotice);
         }
-        ColonizationProject updated = await client.UpdateProjectAsync(update, apiKey, cancellationToken);
+        ColonizationProject updated = await client.UpdateProjectAsync(update, cancellationToken);
         if (version != profileVersion)
         {
             return [];
@@ -296,7 +296,7 @@ public sealed partial class ColonizationDeliveryRecovery
             }
         }
 
-        await client.MarkProjectCompleteAsync(project.BuildId, apiKey, cancellationToken);
+        await client.MarkProjectCompleteAsync(project.BuildId, cancellationToken);
         if (version != profileVersion)
         {
             return null;
@@ -369,7 +369,6 @@ public sealed partial class ColonizationDeliveryRecovery
                 Commodities = remaining,
                 ConstructionDepot = depot is null ? null : ColonizationConstructionDepotPayload.FromSnapshot(depot),
             },
-            apiKey,
             cancellationToken
         );
         if (version != profileVersion)
@@ -413,7 +412,6 @@ public sealed partial class ColonizationDeliveryRecovery
         }
         ColonizationProject updated = await client.UpdateProjectAsync(
             new ColonizationProjectUpdate { BuildId = project.BuildId, Commodities = zeroes },
-            apiKey,
             cancellationToken
         );
         // Prefer the cleared need map when the API echoes a partial merge response.
@@ -507,7 +505,7 @@ public sealed partial class ColonizationDeliveryRecovery
         bool linkedCommander = false;
         if (ShouldAutoLinkDockedProject(project))
         {
-            await client.LinkCommanderAsync(project.BuildId, commanderName!, apiKey, cancellationToken);
+            await client.LinkCommanderAsync(project.BuildId, commanderName!, cancellationToken);
             if (version != profileVersion)
             {
                 return new ColonizationProjectLookup(null, LinkedCommander: false);
@@ -886,7 +884,6 @@ public sealed partial class ColonizationDeliveryRecovery
         {
             ColonizationProject updated = await client.UpdateProjectAsync(
                 new ColonizationProjectUpdate { BuildId = project.BuildId, BuildType = confirmedBuildType },
-                apiKey,
                 cancellationToken
             );
             if (version != profileVersion)
@@ -983,7 +980,6 @@ public sealed partial class ColonizationDeliveryRecovery
             string targetBuildType = ResolveRetryTargetLegacyTellusBuildType(owner, buildId, serverProject, current);
             ColonizationProject updated = await client.UpdateProjectAsync(
                 new ColonizationProjectUpdate { BuildId = buildId, BuildType = targetBuildType },
-                apiKey,
                 cancellationToken
             );
             if (version != profileVersion)

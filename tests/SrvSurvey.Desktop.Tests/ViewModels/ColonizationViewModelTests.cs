@@ -1479,7 +1479,6 @@ public sealed partial class ColonizationViewModelTests : IDisposable
         /// <summary>Applies supplied metadata and commodity fields to the fake project without altering omitted fields.</summary>
         public Task<ColonizationProject> UpdateProjectAsync(
             ColonizationProjectUpdate update,
-            string? apiKey,
             CancellationToken cancellationToken = default
         )
         {
@@ -1545,11 +1544,7 @@ public sealed partial class ColonizationViewModelTests : IDisposable
         /// <summary>
         /// Records completion attempts and supplies queued failures to exercise retry behavior.
         /// </summary>
-        public Task MarkProjectCompleteAsync(
-            string buildId,
-            string? apiKey,
-            CancellationToken cancellationToken = default
-        )
+        public Task MarkProjectCompleteAsync(string buildId, CancellationToken cancellationToken = default)
         {
             MarkCompleteCount++;
             return ProjectCompletionFailures.TryDequeue(out Exception? failure)
@@ -1585,7 +1580,6 @@ public sealed partial class ColonizationViewModelTests : IDisposable
         public Task LinkCommanderAsync(
             string buildId,
             string commanderName,
-            string? apiKey,
             CancellationToken cancellationToken = default
         )
         {

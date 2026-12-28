@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text;
 
 namespace SrvSurvey.Core.Colonization;
 
@@ -117,10 +116,7 @@ public sealed partial class RavenColonialClient : IRavenColonialNexusReader
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         var request = new HttpRequestMessage(HttpMethod.Get, CreateUri(path));
         request.Headers.TryAddWithoutValidation(RccKeyHeader, apiKey.Trim());
-        request.Headers.TryAddWithoutValidation(
-            "rcc-cmdr0",
-            Convert.ToBase64String(Encoding.UTF8.GetBytes(commander.Trim()))
-        );
+        request.Headers.TryAddWithoutValidation(RccCommanderHeader, EncodeCommander(commander));
         return request;
     }
 }

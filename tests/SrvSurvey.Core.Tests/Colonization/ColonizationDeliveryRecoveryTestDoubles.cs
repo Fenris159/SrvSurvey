@@ -445,9 +445,6 @@ public sealed partial class ColonizationDeliveryRecoveryTests
 
         public List<LinkCall> LinkRequests { get; } = [];
 
-        /// <summary>Records the key sent with each project edit.</summary>
-        public List<string?> ProjectEditKeys { get; } = [];
-
         public List<SystemUpdateCall> SystemUpdates { get; } = [];
 
         public List<SystemSitePatchCall> SystemSitePatches { get; } = [];
@@ -536,11 +533,9 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         /// <summary>Applies supplied metadata and commodity fields to the fake project without altering omitted fields.</summary>
         public async Task<ColonizationProject> UpdateProjectAsync(
             ColonizationProjectUpdate update,
-            string? apiKey,
             CancellationToken cancellationToken = default
         )
         {
-            ProjectEditKeys.Add(apiKey);
             if (UpdateProjectGate is { } gate)
             {
                 await gate;
@@ -619,14 +614,9 @@ public sealed partial class ColonizationDeliveryRecoveryTests
             return updated;
         }
 
-        public Task MarkProjectCompleteAsync(
-            string buildId,
-            string? apiKey,
-            CancellationToken cancellationToken = default
-        )
+        public Task MarkProjectCompleteAsync(string buildId, CancellationToken cancellationToken = default)
         {
             MarkCompleteCount++;
-            ProjectEditKeys.Add(apiKey);
             return ProjectCompletionFailures.TryDequeue(out Exception? failure)
                 ? Task.FromException(failure)
                 : Task.CompletedTask;
@@ -660,12 +650,10 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         public Task LinkCommanderAsync(
             string buildId,
             string commanderName,
-            string? apiKey,
             CancellationToken cancellationToken = default
         )
         {
             LinkRequests.Add(new LinkCall(buildId, commanderName));
-            ProjectEditKeys.Add(apiKey);
             return Task.CompletedTask;
         }
 

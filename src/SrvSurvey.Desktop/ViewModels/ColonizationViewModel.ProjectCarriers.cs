@@ -128,19 +128,13 @@ public sealed partial class ColonizationViewModel
         {
             if (link)
             {
-                await carrierClient.LinkProjectCarrierAsync(
-                    project.BuildId,
-                    carrier.MarketId,
-                    recovery.ApiKey,
-                    CancellationToken.None
-                );
+                await carrierClient.LinkProjectCarrierAsync(project.BuildId, carrier.MarketId, CancellationToken.None);
             }
             else
             {
                 await carrierClient.UnlinkProjectCarrierAsync(
                     project.BuildId,
                     carrier.MarketId,
-                    recovery.ApiKey,
                     CancellationToken.None
                 );
             }

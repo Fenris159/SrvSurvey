@@ -577,7 +577,11 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 );
             Colonization = new ColonizationViewModel(
                 new ColonizationSettingsStore(AppDataPaths.UiSettingsPath),
-                client: new RavenColonialClient(httpClient: externalNetworkClient, serviceUri: ravenServiceUri),
+                client: new RavenColonialClient(
+                    httpClient: externalNetworkClient,
+                    serviceUri: ravenServiceUri,
+                    identity: () => Colonization?.RavenIdentity
+                ),
                 commanderProfileStore: commanderProfileStore,
                 legacyProfileStore: new LegacyColonizationProfileStore(AppDataPaths.DataDirectory)
             )

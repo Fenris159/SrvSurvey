@@ -32,11 +32,10 @@ public interface IRavenColonialClient
 
     Task<ColonizationProject> UpdateProjectAsync(
         ColonizationProjectUpdate update,
-        string? apiKey,
         CancellationToken cancellationToken = default
     );
 
-    Task MarkProjectCompleteAsync(string buildId, string? apiKey, CancellationToken cancellationToken = default);
+    Task MarkProjectCompleteAsync(string buildId, CancellationToken cancellationToken = default);
 
     Task ContributeToProjectAsync(
         string buildId,
@@ -47,12 +46,7 @@ public interface IRavenColonialClient
 
     Task SetPrimaryProjectAsync(string commanderName, string? buildId, CancellationToken cancellationToken = default);
 
-    Task LinkCommanderAsync(
-        string buildId,
-        string commanderName,
-        string? apiKey,
-        CancellationToken cancellationToken = default
-    );
+    Task LinkCommanderAsync(string buildId, string commanderName, CancellationToken cancellationToken = default);
 
     Task UnlinkCommanderAsync(string buildId, string commanderName, CancellationToken cancellationToken = default);
 
@@ -122,9 +116,13 @@ public interface IRavenColonialClient
     );
 }
 
+/// <summary>A commander and the Raven API key that belongs to them.</summary>
+public sealed record RavenCommanderIdentity(string CommanderName, string ApiKey);
+
 public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenColonialProjectReader
 {
     private const string RccKeyHeader = "rcc-key";
+    private const string RccCommanderHeader = "rcc-cmdr0";
 
     private const int MaximumJsonResponseBytes = 8 * 1024 * 1024;
     private const int MaximumErrorDetailBytes = 2048;
@@ -145,13 +143,23 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
     private readonly HttpClient httpClient;
     private readonly Uri serviceUri;
     private readonly TimeProvider timeProvider;
+    private readonly Func<RavenCommanderIdentity?>? identity;
 
-    /// <summary>Creates a Raven client with an optional clock for deterministic request-deadline handling.</summary>
-    public RavenColonialClient(HttpClient? httpClient = null, Uri? serviceUri = null, TimeProvider? timeProvider = null)
+    /// <summary>
+    /// Creates a Raven client with an optional clock for deterministic request-deadline handling, and an optional
+    /// source for the commander who signs changes.
+    /// </summary>
+    public RavenColonialClient(
+        HttpClient? httpClient = null,
+        Uri? serviceUri = null,
+        TimeProvider? timeProvider = null,
+        Func<RavenCommanderIdentity?>? identity = null
+    )
     {
         this.httpClient = httpClient ?? SharedHttpClient;
         this.serviceUri = EnsureTrailingSlash(serviceUri ?? DefaultServiceUri);
         this.timeProvider = timeProvider ?? TimeProvider.System;
+        this.identity = identity;
     }
 
     /// <summary>Loads the commander workspace, accepting an absent primary selection while requiring project and carrier lists.</summary>
@@ -294,13 +302,9 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
             .ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Patches only the supplied project fields and validates the returned project. Raven can require the
-    /// commander's key for project edits, so it is sent whenever one is saved.
-    /// </summary>
+    /// <summary>Patches only the supplied project fields and validates the returned project.</summary>
     public async Task<ColonizationProject> UpdateProjectAsync(
         ColonizationProjectUpdate update,
-        string? apiKey,
         CancellationToken cancellationToken = default
     )
     {
@@ -318,13 +322,12 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
         {
             Content = JsonContent.Create(update, options: JsonOptions),
         };
-        AddApiKey(request, apiKey);
         using HttpResponseMessage response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
         return await ReadRequiredAsync<ColonizationProject>(response, "patch a colonisation project", cancellationToken)
             .ConfigureAwait(false);
     }
 
-    public Task MarkProjectCompleteAsync(string buildId, string? apiKey, CancellationToken cancellationToken = default)
+    public Task MarkProjectCompleteAsync(string buildId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(buildId);
         return SendWithoutResponseAsync(
@@ -332,8 +335,7 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
             $"api/project/{Uri.EscapeDataString(buildId.Trim())}/complete",
             content: null,
             "mark a colonisation project complete",
-            cancellationToken,
-            apiKey
+            cancellationToken
         );
     }
 
@@ -408,12 +410,7 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
         );
     }
 
-    public Task LinkCommanderAsync(
-        string buildId,
-        string commanderName,
-        string? apiKey,
-        CancellationToken cancellationToken = default
-    )
+    public Task LinkCommanderAsync(string buildId, string commanderName, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(buildId);
         ArgumentException.ThrowIfNullOrWhiteSpace(commanderName);
@@ -422,8 +419,7 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
             $"api/project/{Uri.EscapeDataString(buildId.Trim())}/link/" + Uri.EscapeDataString(commanderName.Trim()),
             content: null,
             "link a commander to a colonisation project",
-            cancellationToken,
-            apiKey
+            cancellationToken
         );
     }
 
@@ -776,26 +772,16 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
         return await ReadRequiredAsync<T>(response, operation, cancellationToken, allowNull).ConfigureAwait(false);
     }
 
-    private static void AddApiKey(HttpRequestMessage request, string? apiKey)
-    {
-        if (!string.IsNullOrWhiteSpace(apiKey))
-        {
-            request.Headers.TryAddWithoutValidation(RccKeyHeader, apiKey.Trim());
-        }
-    }
-
     /// <summary>Requires an HTTP success acknowledgement without reading an unused success body.</summary>
     private async Task SendWithoutResponseAsync(
         HttpMethod method,
         string relativeUri,
         HttpContent? content,
         string operation,
-        CancellationToken cancellationToken,
-        string? apiKey = null
+        CancellationToken cancellationToken
     )
     {
         using var request = new HttpRequestMessage(method, CreateUri(relativeUri)) { Content = content };
-        AddApiKey(request, apiKey);
         using HttpResponseMessage response = await SendAsync(request, cancellationToken, readSuccessBody: false)
             .ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
@@ -806,6 +792,26 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
         }
     }
 
+    /// <summary>
+    /// Adds the commander's name and key to a change that carries no key of its own. Raven can require them, and its
+    /// website sends both with every request.
+    /// </summary>
+    private void AddCommanderIdentity(HttpRequestMessage request)
+    {
+        if (
+            request.Method != HttpMethod.Get
+            && !request.Headers.Contains(RccKeyHeader)
+            && identity?.Invoke() is { } commander
+        )
+        {
+            request.Headers.TryAddWithoutValidation(RccKeyHeader, commander.ApiKey);
+            request.Headers.TryAddWithoutValidation(RccCommanderHeader, EncodeCommander(commander.CommanderName));
+        }
+    }
+
+    private static string EncodeCommander(string commander) =>
+        Convert.ToBase64String(Encoding.UTF8.GetBytes(commander.Trim()));
+
     /// <summary>Bounds and buffers response bodies within the HTTP deadline, and normalizes transport I/O failures.</summary>
     /// <summary>Bounds headers and response-body reads by one deadline while preserving caller cancellation.</summary>
     private async Task<HttpResponseMessage> SendAsync(
@@ -814,6 +820,7 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
         bool readSuccessBody = true
     )
     {
+        AddCommanderIdentity(request);
         using var timeout = new CancellationTokenSource(
             httpClient.Timeout == Timeout.InfiniteTimeSpan ? TimeSpan.FromSeconds(100) : httpClient.Timeout,
             timeProvider
