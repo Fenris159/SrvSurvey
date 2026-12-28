@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Windows.Input;
 using SrvSurvey.Core.Routes;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -450,7 +451,8 @@ public sealed class RouteManagerViewModel : WorkspaceObservable
 
     public void ReportFilePickerError(string operation, Exception exception)
     {
-        StatusMessage = $"The route {operation} picker was unavailable: " + exception.Message;
+        StatusMessage =
+            $"The route {LocalizationCatalog.TranslateLabel(operation)} picker was unavailable: " + exception.Message;
     }
 
     private async Task OpenWorkspaceAsync()
@@ -1058,7 +1060,7 @@ public sealed class RouteManagerItemViewModel : WorkspaceObservable
 
     public string NotesPreview =>
         string.IsNullOrWhiteSpace(Notes)
-            ? "No notes"
+            ? LocalizationCatalog.Translate("No notes")
             : string.Join(
                 " ",
                 Notes.Split(['\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

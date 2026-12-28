@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using SrvSurvey.Desktop.Localization;
+using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Tests.Localization;
 
@@ -20,7 +22,7 @@ public sealed class LocalizationCatalogTests : IDisposable
         LocalizationCatalog.Initialize("de");
 
         Assert.Equal("de", LocalizationCatalog.CurrentLanguage);
-        Assert.Equal(1_090, LocalizationCatalog.LegacyTranslationCount);
+        Assert.Equal(1_118, LocalizationCatalog.LegacyTranslationCount);
         Assert.Equal(LocalizationCatalog.SourceCount, LocalizationCatalog.ApplicationTranslationCount);
         Assert.True(LocalizationCatalog.SourceCount > 0);
         Assert.Equal("Himmelskörper", LocalizationCatalog.Translate("Bodies"));
@@ -36,7 +38,7 @@ public sealed class LocalizationCatalogTests : IDisposable
         {
             LocalizationCatalog.Initialize(language.Code);
 
-            Assert.Equal(1_090, LocalizationCatalog.LegacyTranslationCount);
+            Assert.Equal(1_118, LocalizationCatalog.LegacyTranslationCount);
             Assert.Equal(LocalizationCatalog.SourceCount, LocalizationCatalog.ApplicationTranslationCount);
         }
     }
@@ -52,6 +54,15 @@ public sealed class LocalizationCatalogTests : IDisposable
         LocalizationCatalog.Initialize("de");
 
         Assert.Equal(expected, LocalizationCatalog.Translate(source));
+    }
+
+    [Fact]
+    public void LabelsWithoutAnAcceleratorDropTheLegacyChineseShortcutSuffix()
+    {
+        LocalizationCatalog.Initialize("zh-Hans");
+
+        Assert.Equal("关闭", LocalizationCatalog.Translate("Close"));
+        Assert.Equal("关闭(&Q)", LocalizationCatalog.Translate("&Close"));
     }
 
     [Fact]
@@ -124,8 +135,8 @@ public sealed class LocalizationCatalogTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Codex details available · type .show", "Codex-Details verfügbar · Typ .show")]
-    [InlineData("Reference image available · type .show", "Referenzbild verfügbar · Typ .show")]
+    [InlineData("Codex details available · type .show", "Codex-Details verfügbar · .show eingeben")]
+    [InlineData("Reference image available · type .show", "Referenzbild verfügbar · .show eingeben")]
     [InlineData("· FF bonus", "· FF-Bonus")]
     public void BiologyStatusTextUsesTheCorrectUnicodeCatalogKeys(string source, string expected)
     {
@@ -134,6 +145,55 @@ public sealed class LocalizationCatalogTests : IDisposable
         string translated = LocalizationCatalog.Translate(source);
         Assert.Equal(expected, translated);
         Assert.NotEqual(source, translated);
+    }
+
+    [Theory]
+    [InlineData("géométrie", "UploadHumanSettlementsCheckBox")]
+    [InlineData("horodatage", "SpanshLastUpdatedCheckBox")]
+    [InlineData("geometry", "UploadHumanSettlementsCheckBox")]
+    public void SettingsAreFoundByTheirTranslatedAndEnglishKeywords(string query, string control)
+    {
+        LocalizationCatalog.Initialize("fr");
+
+        var settings = new SettingsWorkspaceViewModel { SearchQuery = query };
+
+        Assert.Contains(
+            settings.GroupedSearchResults.SelectMany(group => group.Results),
+            result => result.TargetControlName == control
+        );
+    }
+
+    /// <summary>The game writes a journal of events, which is not a magazine.</summary>
+    [Theory]
+    [InlineData("de", "Journale", "zeitschrift", "Analysieren Sie Zeitschriften")]
+    [InlineData("es", "diarios", @"\brevistas?\b", "Revista de catalogación {0} de {1}: {2}")]
+    [InlineData("fr", "journaux", @"\brevues?\b", "Aperçu et revues")]
+    [InlineData("pt-BR", "diários", @"\brevistas?\b|periódico", "Lendo revistas selecionadas…")]
+    public void GameJournalsAreNotCalledMagazines(string language, string expected, string magazine, string mistake)
+    {
+        var magazines = new Regex(magazine, RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+        Assert.Matches(magazines, mistake);
+        LocalizationCatalog.Initialize(language);
+
+        string analyze = LocalizationCatalog.Translate(
+            "Analyze journals, review the candidate count, and confirm historical publication first."
+        );
+
+        Assert.Contains(expected, analyze, StringComparison.Ordinal);
+        using Stream stream = typeof(LocalizationCatalog).Assembly.GetManifestResourceStream(
+            "SrvSurvey.Desktop.Resources.avalonia-localization.json"
+        )!;
+        using var catalog = System.Text.Json.JsonDocument.Parse(stream);
+        string[] translations = catalog
+            .RootElement.GetProperty(language)
+            .EnumerateArray()
+            .Where(entry =>
+                entry.GetProperty("source").GetString()!.Contains("journal", StringComparison.OrdinalIgnoreCase)
+            )
+            .Select(entry => entry.GetProperty("translation").GetString()!)
+            .ToArray();
+        Assert.True(translations.Length > 100);
+        Assert.All(translations, translation => Assert.DoesNotMatch(magazines, translation));
     }
 
     [Fact]

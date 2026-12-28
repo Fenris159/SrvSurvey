@@ -95,8 +95,9 @@
           <StackPanel Spacing="4">
             <TextBlock Classes="card-title" Text="Language" />
             <TextBlock Classes="muted"
+                       IsVisible="{Binding !Localization.IsRestartRequired}"
                        TextWrapping="Wrap"
-                       Text="Uses the original SrvSurvey translations where available. New port-only text falls back to English." />
+                       Text="Restart SrvSurvey to apply your language selection." />
           </StackPanel>
           <ComboBox x:Name="LanguageComboBox"
                     Grid.Column="1"
@@ -104,7 +105,7 @@
                     SelectedItem="{Binding Localization.SelectedLanguage, Mode=TwoWay}">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="localization:LocalizationLanguage">
-                <TextBlock Text="{Binding DisplayName}" />
+                <TextBlock Text="{Binding DisplayName}" localization:LocalizationBehavior.IsName="True" />
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
@@ -625,14 +626,16 @@
           <Grid ColumnDefinitions="*,*" ColumnSpacing="28">
             <StackPanel Spacing="12">
               <TextBlock Classes="card-title" Text="Spansh lookup" />
-              <CheckBox IsChecked="{Binding JumpInfo.UseSpanshLastUpdated, Mode=TwoWay}"
+              <CheckBox x:Name="SpanshLastUpdatedCheckBox"
+                        IsChecked="{Binding JumpInfo.UseSpanshLastUpdated, Mode=TwoWay}"
                         Content="Use last updated time from Spansh not EDSM" />
               <TextBlock Classes="muted"
                          TextWrapping="Wrap"
                          Text="Uses the Spansh system timestamp instead of the newest EDSM body timestamp in Jump Info and Galaxy Map summaries. This is a read-only lookup and does not publish journal data." />
               <Separator Margin="0,4" />
               <TextBlock Classes="card-title" Text="Green Gas Giants" />
-              <CheckBox IsChecked="{Binding NetworkPrivacy.UploadGreenGasGiantCandidates, Mode=TwoWay}"
+              <CheckBox x:Name="UploadGreenGasGiantsCheckBox"
+                        IsChecked="{Binding NetworkPrivacy.UploadGreenGasGiantCandidates, Mode=TwoWay}"
                         Content="Upload GGG candidates" />
               <TextBlock Classes="muted"
                          TextWrapping="Wrap"
@@ -645,7 +648,8 @@
 
             <StackPanel Grid.Column="1" Spacing="12">
               <TextBlock Classes="card-title" Text="Human settlements" />
-              <CheckBox IsChecked="{Binding NetworkPrivacy.UploadHumanSettlementGeometry, Mode=TwoWay}"
+              <CheckBox x:Name="UploadHumanSettlementsCheckBox"
+                        IsChecked="{Binding NetworkPrivacy.UploadHumanSettlementGeometry, Mode=TwoWay}"
                         Content="Upload newly calculated settlement geometry to Canonn" />
               <TextBlock Classes="muted"
                          TextWrapping="Wrap"
@@ -754,7 +758,8 @@
 
             <StackPanel Grid.Column="1" Spacing="10">
               <TextBlock FontWeight="SemiBold"
-                         Text="{Binding Inara.CommanderDisplayName}" />
+                         Text="{Binding Inara.CommanderText}"
+                         localization:LocalizationBehavior.IsUserText="True" />
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                 <TextBox x:Name="InaraApiKeyTextBox"
                          Text="{Binding Inara.ApiKey, Mode=TwoWay}"
@@ -842,7 +847,8 @@
 
             <StackPanel Grid.Column="1" Spacing="10">
               <TextBlock FontWeight="SemiBold"
-                         Text="{Binding Edsm.ActiveCommanderDisplayName}" />
+                         Text="{Binding Edsm.ActiveCommanderText}"
+                         localization:LocalizationBehavior.IsUserText="True" />
               <TextBox x:Name="EdsmApiKeyTextBox"
                        Text="{Binding Edsm.ApiKey, Mode=TwoWay}"
                        PasswordChar="*"

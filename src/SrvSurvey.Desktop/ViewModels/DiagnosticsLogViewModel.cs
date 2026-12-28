@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using Avalonia.Threading;
 using SrvSurvey.Core.Diagnostics;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -189,7 +190,9 @@ public sealed class DiagnosticsLogViewModel : WorkspaceObservable, IDisposable
     private string GetLogText()
     {
         string? text = applicationLog?.Text;
-        return string.IsNullOrEmpty(text) ? "No log entries have been recorded for this session." : text;
+        return string.IsNullOrEmpty(text)
+            ? LocalizationCatalog.TranslateLabel("No log entries have been recorded for this session.")
+            : text;
     }
 
     private string GetSessionDescription()
@@ -200,8 +203,7 @@ public sealed class DiagnosticsLogViewModel : WorkspaceObservable, IDisposable
             return "Application logging is unavailable.";
         }
 
-        string unit = count == 1 ? "entry" : "entries";
-        return $"{count:N0} session {unit}";
+        return count == 1 ? "1 session entry" : $"{count:N0} session entries";
     }
 
     private string GetPersistenceStatus()

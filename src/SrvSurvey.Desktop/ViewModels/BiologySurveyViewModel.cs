@@ -3,14 +3,13 @@ using SrvSurvey.Core.Exobiology;
 using SrvSurvey.Core.Exploration;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Presentation;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
 public sealed partial record BiologySurveyViewModel
 {
-    private const string PendingRewardSuffix = " + pending";
-
     // Group rows follow their immutable organism list without becoming mutable record state.
     private static readonly ConditionalWeakTable<
         IReadOnlyList<BiologyOrganismRowViewModel>,
@@ -335,7 +334,8 @@ public sealed partial record BiologySurveyViewModel
 
         return body.Kind switch
         {
-            SystemBodyKind.Star when !string.IsNullOrWhiteSpace(body.StarClass) => $"{body.StarClass} star",
+            SystemBodyKind.Star when !string.IsNullOrWhiteSpace(body.StarClass) =>
+                LocalizationCatalog.TranslateTemplate("{0} star", body.StarClass),
             SystemBodyKind.Star => "Star",
             SystemBodyKind.GasGiant => "Gas giant",
             SystemBodyKind.Asteroid => "Asteroid cluster",
@@ -452,7 +452,7 @@ public sealed partial record BiologySurveyViewModel
         }
 
         string value = FormatCompactCredits(rewardEstimate.KnownReward);
-        return "Known reward:\n" + (rewardEstimate.HasUnknownReward ? value + PendingRewardSuffix : value);
+        return "Known reward:\n" + (rewardEstimate.HasUnknownReward ? WithPendingReward(value) : value);
     }
 
     private static string FormatFirstFootfallRewardSummary(
@@ -467,12 +467,12 @@ public sealed partial record BiologySurveyViewModel
 
         if (rewardEstimate.HasPredictedReward)
         {
-            return "First-footfall estimate: "
-                + FormatRewardRange(
-                    rewardEstimate.MinimumReward * 5,
-                    rewardEstimate.MaximumReward * 5,
-                    rewardEstimate.HasUnknownReward
-                );
+            string range = FormatRewardRange(
+                rewardEstimate.MinimumReward * 5,
+                rewardEstimate.MaximumReward * 5,
+                rewardEstimate.HasUnknownReward
+            );
+            return $"First-footfall estimate: {LocalizationCatalog.TranslateLabel(range)}";
         }
 
         return "First-footfall value: " + FormatCredits(rewardEstimate.KnownReward * 5);
@@ -493,8 +493,7 @@ public sealed partial record BiologySurveyViewModel
             string minimum = FormatCompactCredits(rewardEstimate.MinimumReward * 5);
             string maximum = FormatCompactCredits(rewardEstimate.MaximumReward * 5);
             string range = minimum == maximum ? minimum : $"{minimum} – {maximum}";
-            return "First-footfall estimate:\n"
-                + (rewardEstimate.HasUnknownReward ? range + PendingRewardSuffix : range);
+            return "First-footfall estimate:\n" + (rewardEstimate.HasUnknownReward ? WithPendingReward(range) : range);
         }
 
         return "First-footfall total:\n" + FormatCompactCredits(rewardEstimate.KnownReward * 5);
@@ -1126,6 +1125,9 @@ public sealed partial record BiologySurveyViewModel
             );
     }
 
+    private static string WithPendingReward(string reward) =>
+        LocalizationCatalog.TranslateTemplate("{0} + pending", reward);
+
     private static string FormatCompactKnownReward(long reward, bool hasUnknown)
     {
         if (reward <= 0)
@@ -1143,14 +1145,14 @@ public sealed partial record BiologySurveyViewModel
             minimum == maximum
                 ? FormatCompactCredits(minimum)
                 : $"{FormatCompactCredits(minimum)} – {FormatCompactCredits(maximum)}";
-        return "Estimated reward:\n" + (hasUnknown ? range + PendingRewardSuffix : range);
+        return "Estimated reward:\n" + (hasUnknown ? WithPendingReward(range) : range);
     }
 
     private static string FormatRewardRange(long minimum, long maximum, bool hasUnknown)
     {
         string range =
             minimum == maximum ? FormatCredits(minimum) : $"{FormatCredits(minimum)} – {FormatCredits(maximum)}";
-        return hasUnknown ? range + PendingRewardSuffix : range;
+        return hasUnknown ? WithPendingReward(range) : range;
     }
 
     private static string FormatCredits(long value)

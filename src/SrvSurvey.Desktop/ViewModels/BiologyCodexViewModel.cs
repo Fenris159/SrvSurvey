@@ -4,6 +4,7 @@ using SrvSurvey.Core.Exobiology;
 using SrvSurvey.Core.Exploration;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Network;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -541,19 +542,21 @@ public sealed class BiologyCodexViewModel : WorkspaceObservable, IDisposable
     {
         if (uriLauncher is null)
         {
-            LaunchStatus = $"{label} is unavailable on this platform.";
+            LaunchStatus = $"{LocalizationCatalog.TranslateLabel(label)} is unavailable on this platform.";
             return false;
         }
 
         try
         {
             bool launched = await uriLauncher(uri);
-            LaunchStatus = launched ? $"Opened {label}." : $"The platform could not open {label}.";
+            LaunchStatus = launched
+                ? $"Opened {LocalizationCatalog.TranslateLabel(label)}."
+                : $"The platform could not open {LocalizationCatalog.TranslateLabel(label)}.";
             return launched;
         }
         catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException)
         {
-            LaunchStatus = $"{label} could not be opened: {exception.Message}";
+            LaunchStatus = $"{LocalizationCatalog.TranslateLabel(label)} could not be opened: {exception.Message}";
             return false;
         }
     }

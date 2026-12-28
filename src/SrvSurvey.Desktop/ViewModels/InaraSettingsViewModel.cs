@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using SrvSurvey.Core.Inara;
 using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -91,7 +92,8 @@ public sealed class InaraSettingsViewModel : WorkspaceObservable
         }
     }
 
-    public string CommanderDisplayName => commanderName ?? "No commander loaded";
+    /// <summary>Gets the name as it was written. Only the text for a missing commander is translated.</summary>
+    public string CommanderText => commanderName ?? LocalizationCatalog.TranslateLabel("No commander loaded");
 
     public string CredentialStatus
     {
@@ -135,7 +137,7 @@ public sealed class InaraSettingsViewModel : WorkspaceObservable
         OnPropertyChanged(nameof(ApiKey));
         OnPropertyChanged(nameof(HasCommanderProfile));
         OnPropertyChanged(nameof(HasStoredApiKey));
-        OnPropertyChanged(nameof(CommanderDisplayName));
+        OnPropertyChanged(nameof(CommanderText));
         string noCommanderText = "Load a commander profile to configure an Inara API key.";
         if (profileFrontierId is null)
         {
@@ -144,8 +146,8 @@ public sealed class InaraSettingsViewModel : WorkspaceObservable
         else
         {
             CredentialStatus = storedApiKey is null
-                ? $"No Inara API key is saved for {CommanderDisplayName}."
-                : $"An Inara API key is saved for {CommanderDisplayName}.";
+                ? $"No Inara API key is saved for {CommanderText}."
+                : $"An Inara API key is saved for {CommanderText}.";
         }
         saveApiKeyCommand.Refresh();
         confirmClearApiKeyCommand.Refresh();
@@ -220,8 +222,8 @@ public sealed class InaraSettingsViewModel : WorkspaceObservable
             confirmClearApiKeyCommand.Refresh();
             requestClearApiKeyCommand.Refresh();
             CredentialStatus = normalized is null
-                ? $"The Inara API key was removed from {CommanderDisplayName}."
-                : $"The Inara API key was saved for {CommanderDisplayName}.";
+                ? $"The Inara API key was removed from {CommanderText}."
+                : $"The Inara API key was saved for {CommanderText}.";
             ApiKeyChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception exception)

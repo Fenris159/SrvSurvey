@@ -164,7 +164,7 @@
     <StyleInclude Source="avares://SrvSurvey.Desktop/Styles/OverlayTypographyStyles.axaml" />
     <StyleInclude Source="avares://SrvSurvey.Desktop/Styles/ApplicationWindowStyles.axaml" />
     <StyleInclude Source="avares://SrvSurvey.Desktop/Styles/CommanderConsoleStyles.axaml" />
-    <Style Selector="Control">
+    <Style Selector=":is(Control)">
       <Setter Property="localization:LocalizationBehavior.Enabled" Value="True" />
     </Style>
     <Style Selector="TextBox">
@@ -175,7 +175,6 @@
       <Setter Property="ScrollViewer.IsScrollChainingEnabled" Value="False" />
     </Style>
     <Style Selector="Window">
-      <Setter Property="localization:LocalizationBehavior.Enabled" Value="True" />
       <Setter Property="Icon" Value="/Assets/logo.ico" />
     </Style>
     <Style Selector="WindowDrawnDecorations TextBlock">

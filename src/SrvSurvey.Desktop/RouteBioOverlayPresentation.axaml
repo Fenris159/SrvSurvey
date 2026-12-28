@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:DataType="vm:RouteBioOverlayViewModel"
              mc:Ignorable="d"
              Width="260"
@@ -24,7 +25,8 @@
                    Classes="overlay-body type-title"
                    FontWeight="SemiBold"
                    Text="{Binding SystemName}"
-                   TextTrimming="CharacterEllipsis" />
+                   TextTrimming="CharacterEllipsis"
+                   localization:LocalizationBehavior.IsName="True" />
         <TextBlock Classes="muted overlay-detail type-detail"
                    Text="Route body destinations" />
       </StackPanel>

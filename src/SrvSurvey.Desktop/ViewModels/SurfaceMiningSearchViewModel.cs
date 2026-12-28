@@ -4,6 +4,7 @@ using System.Windows.Input;
 using Avalonia.Media;
 using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -267,12 +268,13 @@ public sealed record SurfaceSellRowOptions(IReadOnlyList<long>? StationScores, S
 
 internal static class MiningSearchStatusText
 {
+    /// <summary>Adds the time to a status from disk. The saved status is in English and is translated only here.</summary>
     public static string Saved(string status, DateTimeOffset? savedAt) =>
         savedAt is { } saved
-            ? status
-                + " Saved "
-                + saved.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
-                + "; press Search to refresh."
+            ? LocalizationCatalog.JoinSentences(
+                status,
+                $"Saved {saved.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)}; press Search to refresh."
+            )
             : status;
 }
 
@@ -787,30 +789,25 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         }
     }
 
+    /// <summary>Describes the result in English, because the text is also saved with the search.</summary>
     private string ResultMessage(SurfaceSellSearchResult result, SurfaceSellSearchRequest request)
     {
         int bodyCount = result.Matches.Sum(match => match.Bodies.Count);
-        string rankingDescription = result.CatalogOrder
-            ? " sell systems, daily commodity value order. Best sell from "
-            : " sell systems, best viable price first. Best sell from ";
-        if (result.ProximityFirst)
+        int systemCount = result.Matches.Count;
+        string materials = MiningMaterialSelection.IsAny(request.SelectedMaterials)
+            ? "Any surface material"
+            : string.Join(", ", result.Materials);
+        string source = result.UsedFallback ? "Ardent/Spansh fallback" : "Ardent";
+        string note = client.PriceMarksUnavailable ? " " + RequestFailed : "";
+        return (result.ProximityFirst, result.CatalogOrder) switch
         {
-            rankingDescription = " nearby sell systems with short mining loops. Best sell from ";
-        }
-
-        return bodyCount
-            + " landable bodies for "
-            + (
-                MiningMaterialSelection.IsAny(request.SelectedMaterials)
-                    ? "Any surface material"
-                    : string.Join(", ", result.Materials)
-            )
-            + ". "
-            + result.Matches.Count
-            + rankingDescription
-            + (result.UsedFallback ? "Ardent/Spansh fallback" : "Ardent")
-            + "."
-            + (client.PriceMarksUnavailable ? " " + RequestFailed : "");
+            (true, _) =>
+                $"{bodyCount} landable bodies for {materials}. {systemCount} nearby sell systems with short mining loops. Best sell from {source}.{note}",
+            (false, true) =>
+                $"{bodyCount} landable bodies for {materials}. {systemCount} sell systems, daily commodity value order. Best sell from {source}.{note}",
+            (false, false) =>
+                $"{bodyCount} landable bodies for {materials}. {systemCount} sell systems, best viable price first. Best sell from {source}.{note}",
+        };
     }
 
     public void Cancel() => session.Cancel();

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows.Input;
 using SrvSurvey.Core.Colonization;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -394,10 +395,13 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
     public string ConfirmationSummary =>
         pendingProject is null
             ? string.Empty
-            : $"Publish {pendingProject.BuildName} in "
-                + $"{pendingProject.SystemName} with "
-                + $"{pendingProject.Commodities.Values.Sum():N0} cargo remaining?"
-                + CarrierConfirmationSummary;
+            : LocalizationCatalog.TranslateTemplate(
+                "Publish {0} in {1} with {2} cargo remaining?{3}",
+                pendingProject.BuildName,
+                pendingProject.SystemName,
+                pendingProject.Commodities.Values.Sum().ToString("N0", CultureInfo.CurrentCulture),
+                LocalizationCatalog.TranslateLabel(CarrierConfirmationSummary)
+            );
 
     public bool HasCreatedProject => createdProject is not null;
 
@@ -699,13 +703,14 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
         bool missingApiKey
     )
     {
-        string kind = canCreateWithoutPlan ? "planned" : "orbital planned";
         string message = count switch
         {
             0 => canCreateWithoutPlan
                 ? "No planned Raven site is available; choose a build layout manually."
                 : "No orbital planned Raven sites are available to link. Only the system architect or a Nexus member can start a build without a plan.",
-            1 when autoSelectedPlannedSite => $"Loaded and selected the one {kind} Raven site.",
+            1 when autoSelectedPlannedSite => canCreateWithoutPlan
+                ? "Loaded and selected the one planned Raven site."
+                : "Loaded and selected the one orbital planned Raven site.",
             1 => canCreateWithoutPlan
                 ? "The planned Raven site could not be matched to the local build catalog; configure the build manually."
                 : "The orbital planned Raven site could not be matched to the local build catalog. Only the system architect or a Nexus member can start a build without a plan.",
@@ -720,12 +725,14 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
 
         if (nexusCheckFailed)
         {
-            return message + " Raven Colonial could not verify Nexus membership; try again.";
+            return LocalizationCatalog.TranslateLabel(message)
+                + " Raven Colonial could not verify Nexus membership; try again.";
         }
 
         if (missingApiKey)
         {
-            return message + " Save a Raven API key in Colonization settings to verify Nexus membership.";
+            return LocalizationCatalog.TranslateLabel(message)
+                + " Save a Raven API key in Colonization settings to verify Nexus membership.";
         }
 
         return message;
@@ -1168,7 +1175,9 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
         SetRequiredFlag(ref bodyNameMissing, nameMissing, nameof(IsBodyNameMissing));
         if (projectMissing || architectNameMissing || idMissing || nameMissing)
         {
-            return idFormatInvalid ? "This field is required. " + InvalidBodyNumberMessage : "This field is required.";
+            return idFormatInvalid
+                ? "This field is required. " + LocalizationCatalog.TranslateLabel(InvalidBodyNumberMessage)
+                : "This field is required.";
         }
 
         return idFormatInvalid ? InvalidBodyNumberMessage : null;

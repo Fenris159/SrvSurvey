@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              xmlns:colonization="using:SrvSurvey.Core.Colonization"
              xmlns:views="using:SrvSurvey.Desktop.Views"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
@@ -425,7 +426,7 @@
                                 MinHeight="40">
                         <ComboBox.ItemTemplate>
                           <DataTemplate x:DataType="vm:ColonizationProjectSystemOption">
-                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True" />
                           </DataTemplate>
                         </ComboBox.ItemTemplate>
                       </ComboBox>
@@ -624,7 +625,7 @@
                                         HorizontalAlignment="Left"
                                         Click="OpenProjectPreview_Click"
                                         ToolTip.Tip="{Binding ProjectPreviewHint}">
-                                  <TextBlock FontWeight="SemiBold" Text="{Binding BuildName}" TextWrapping="Wrap" />
+                                  <TextBlock FontWeight="SemiBold" Text="{Binding BuildName}" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
                                 </Button>
                                 <TextBlock Foreground="{DynamicResource RavenAccentBrush}"
                                            FontSize="10"
@@ -641,7 +642,7 @@
                               <TextBlock Grid.Column="4" VerticalAlignment="Center" Text="{Binding TypeDescription}" TextWrapping="Wrap" />
                               <StackPanel Grid.Column="5" VerticalAlignment="Center" Spacing="2">
                                 <Button Classes="link" HorizontalAlignment="Left" behaviors:ClipboardCopyBehavior.Text="{Binding SystemName}">
-                                  <TextBlock Text="{Binding SystemName}" TextWrapping="Wrap" />
+                                  <TextBlock Text="{Binding SystemName}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
                                 </Button>
                                 <Button Classes="link"
                                         HorizontalAlignment="Left"
@@ -680,7 +681,7 @@
               <StackPanel Spacing="14">
                 <StackPanel Spacing="4">
                   <TextBlock Classes="eyebrow" Text="LIVE DEPOT" />
-                  <TextBlock Classes="card-title" Text="{Binding Colonization.ConstructionTitle}" />
+                  <TextBlock Classes="card-title" Text="{Binding Colonization.ConstructionTitle}" localization:LocalizationBehavior.IsName="True" />
                   <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding Colonization.ConstructionStatus}" />
                 </StackPanel>
                 <StackPanel Spacing="0">
@@ -725,7 +726,8 @@
                   <DataTemplate x:DataType="vm:ColonizationProjectRowViewModel">
                     <ToggleButton Classes="colonization-tag colonization-project-tag" Content="{Binding BuildName}"
                                   IsChecked="{Binding IsShoppingSelected, Mode=TwoWay}"
-                                  ToolTip.Tip="{Binding BuildName}" />
+                                  ToolTip.Tip="{Binding BuildName}"
+                                  localization:LocalizationBehavior.IsUserText="True" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
@@ -741,7 +743,8 @@
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ColonizationProjectRowViewModel">
                       <ToggleButton Classes="colonization-tag colonization-project-tag" Content="{Binding BuildName}"
-                                    IsChecked="{Binding IsShoppingSelected, Mode=TwoWay}" />
+                                    IsChecked="{Binding IsShoppingSelected, Mode=TwoWay}"
+                                    localization:LocalizationBehavior.IsUserText="True" />
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -790,6 +793,7 @@
                                          IsTextCompletionEnabled="False"
                                          MaxDropDownHeight="194"
                                          PlaceholderText="Select or type a system"
+                                         localization:LocalizationBehavior.IsName="True"
                                          AutomationProperties.Name="System name"
                                          TextChanged="EditorSystemName_TextChanged">
                           <AutoCompleteBox.Styles>
@@ -838,7 +842,8 @@
                       </Grid>
                       <TextBlock Classes="muted"
                                  IsVisible="{Binding Colonization.SystemEditor.IsLoaded}"
-                                 Text="{Binding Colonization.SystemEditor.SystemTitle}" />
+                                 Text="{Binding Colonization.SystemEditor.SystemTitle}"
+                                 localization:LocalizationBehavior.IsName="True" />
                       <TextBlock x:Name="EditorSystemCatalogStatus"
                                  Classes="muted"
                                  TextWrapping="Wrap"
@@ -928,7 +933,7 @@
                     <controls:ResponsiveColumnsPanel x:Name="EditorSystemContext" MinimumColumnWidth="240" MaximumColumns="3" Spacing="16">
                       <StackPanel Spacing="3">
                         <TextBlock Classes="colonization-field-label" Text="Architect" />
-                        <TextBlock FontWeight="SemiBold" Text="{Binding Colonization.SystemEditor.Architect}" />
+                        <TextBlock FontWeight="SemiBold" Text="{Binding Colonization.SystemEditor.Architect}" localization:LocalizationBehavior.IsName="True" />
                         <TextBlock Classes="muted" Text="{Binding Colonization.SystemEditor.AccessSummary}" TextWrapping="Wrap" />
                       </StackPanel>
                       <StackPanel Spacing="3">

@@ -210,10 +210,11 @@ public sealed class NotificationViewModel : INotifyPropertyChanged
 
         foreach (ScreenshotConversion conversion in result.Conversions)
         {
+            string fileName = Path.GetFileName(conversion.OutputPath);
             ShowMessage(
-                $"Saved '{Path.GetFileName(conversion.OutputPath)}' with"
-                    + ((conversion.IncludedBanner ?? includedBanner) ? string.Empty : " no")
-                    + " banner"
+                conversion.IncludedBanner ?? includedBanner
+                    ? $"Saved '{fileName}' with banner"
+                    : $"Saved '{fileName}' with no banner"
             );
         }
     }

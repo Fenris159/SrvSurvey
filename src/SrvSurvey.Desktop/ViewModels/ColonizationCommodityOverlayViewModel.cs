@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using SrvSurvey.Core.Colonization;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -49,7 +50,8 @@ public sealed class ColonizationCommodityOverlayViewModel : INotifyPropertyChang
     {
         get
         {
-            string title = Title.ToUpperInvariant();
+            bool isProjectName = Title != "Construction site" && Title != $"{Plan.ProjectNames.Count:N0} projects";
+            string title = (isProjectName ? Title : LocalizationCatalog.TranslateLabel(Title)).ToUpperInvariant();
             int separator = title.IndexOf(" - ", StringComparison.Ordinal);
             return separator < 0 ? title : $"{title[..(separator + 2)]}\n{title[(separator + 3)..]}";
         }
@@ -98,7 +100,7 @@ public sealed class ColonizationCommodityOverlayViewModel : INotifyPropertyChang
             string trips = Plan.TripsInCurrentShip is long tripCount
                 ? $" | {tripCount:N0} trips in this ship"
                 : string.Empty;
-            return $"{Plan.TotalRemaining:N0} remaining{trips}";
+            return $"{Plan.TotalRemaining:N0} remaining{LocalizationCatalog.TranslateLabel(trips)}";
         }
     }
 
@@ -118,7 +120,10 @@ public sealed class ColonizationCommodityOverlayViewModel : INotifyPropertyChang
                     string.IsNullOrWhiteSpace(carrier.DisplayName) ? carrier.Name : carrier.DisplayName
                 )
             );
-            return $"{Plan.FleetCarriers.Count:N0} FCs: " + $"{Plan.FleetCarrierDeficit:N0} deficit{trips}\n{names}";
+            string deficit = LocalizationCatalog.Translate(
+                $"{Plan.FleetCarriers.Count:N0} FCs: {Plan.FleetCarrierDeficit:N0} deficit{LocalizationCatalog.TranslateLabel(trips)}"
+            );
+            return $"{deficit}\n{names}";
         }
     }
 
@@ -195,7 +200,8 @@ public sealed class ColonizationCommodityOverlayViewModel : INotifyPropertyChang
 
     /// <summary>Identifies whether the cargo column shows carrier or combined quantities and their delta.</summary>
     public string FleetCarrierColumnHeader =>
-        FleetCarrierColumnLabel + (ShowFleetCarrierDeltaIndicator ? " Δ" : string.Empty);
+        LocalizationCatalog.TranslateLabel(FleetCarrierColumnLabel)
+        + (ShowFleetCarrierDeltaIndicator ? " Δ" : string.Empty);
 
     /// <summary>Supplies the carrier heading without mixing fallback symbol metrics into the text line.</summary>
     public string FleetCarrierColumnLabel =>

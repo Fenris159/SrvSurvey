@@ -5,6 +5,7 @@ using System.Windows.Input;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Routes;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Presentation;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -475,8 +476,8 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
 
     private string CreateRepeatStatusMessage() =>
         RepeatAndReverse
-            ? $"Route reversed. Next system: {NextHopName}."
-            : $"Route restarted. Next system: {NextHopName}.";
+            ? $"Route reversed. Next system: {LocalizationCatalog.TranslateNamePlaceholder(NextHopName)}."
+            : $"Route restarted. Next system: {LocalizationCatalog.TranslateNamePlaceholder(NextHopName)}.";
 
     /// <summary>Applies a reversible carrier fuel forecast while retaining the imported source rows.</summary>
     public bool RestockOnlyWhenLow
@@ -696,7 +697,7 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
             : (HasSavedRoute) switch
             {
                 true => Path.GetFileName(loadedRoute.FilePath),
-                false => "Not saved",
+                false => LocalizationCatalog.Translate("Not saved"),
             };
 
     public string RouteName =>
@@ -706,8 +707,8 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
                 ? Path.GetFileNameWithoutExtension(RouteFileName)
                 : (HasRoute) switch
                 {
-                    true => "New route",
-                    false => "No active route",
+                    true => LocalizationCatalog.Translate("New route"),
+                    false => LocalizationCatalog.Translate("No active route"),
                 }
         );
 
@@ -1318,7 +1319,7 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
         {
             return CreateRepeatStatusMessage();
         }
-        string name = currentSystemName ?? "the route";
+        string name = currentSystemName ?? LocalizationCatalog.TranslateLabel("the route");
         if (reachedIndex is { } index && index >= 0 && index < route.Hops.Count)
         {
             name = route.GetNavigationHop(index).Name;
@@ -1582,7 +1583,8 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
 
         if (IsFleetCarrierWorkspace && reference.Kind != SpanshRouteKind.FleetCarrier)
         {
-            StatusMessage = $"{CarrierRouteLabel} accepts Spansh Fleet Carrier Router result URLs only.";
+            StatusMessage =
+                $"{LocalizationCatalog.TranslateLabel(CarrierRouteLabel)} accepts Spansh Fleet Carrier Router result URLs only.";
             return;
         }
 
@@ -1596,7 +1598,8 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
         try
         {
             IsBusy = true;
-            StatusMessage = $"Importing Spansh {GetRouteKindLabel(reference.Kind)} route\u2026";
+            StatusMessage =
+                $"Importing Spansh {LocalizationCatalog.TranslateLabel(GetRouteKindLabel(reference.Kind))} route\u2026";
             IReadOnlyList<FollowRouteHop> importedHops = await spanshClient.GetRouteAsync(reference);
             if (revision != profileRevision)
             {
@@ -1638,7 +1641,7 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
         try
         {
             IsBusy = true;
-            StatusMessage = $"Searching Spansh {request.Planner.Name}…";
+            StatusMessage = $"Searching Spansh {LocalizationCatalog.TranslateLabel(request.Planner.Name)}…";
             SpanshRouteReference reference = await plannerClient.SubmitAsync(request, cancellationToken);
             IReadOnlyList<FollowRouteHop> importedHops = await spanshClient.GetRouteAsync(reference, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
@@ -1815,7 +1818,8 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
                 ? "Route progress saved as complete."
                 : (saved.IsActive) switch
                 {
-                    true => $"Changes saved. Next system: {saved.NextHop?.Name ?? Unavailable}.",
+                    true =>
+                        $"Changes saved. Next system: {saved.NextHop?.Name ?? LocalizationCatalog.TranslateLabel(Unavailable)}.",
                     false => "Route progress saved in a paused state.",
                 };
         }
@@ -2169,7 +2173,7 @@ public sealed partial class RouteWorkspaceViewModel : WorkspaceObservable
             {
                 StatusMessage =
                     $"Activated {activated.Name ?? Path.GetFileNameWithoutExtension(result.Path)}."
-                    + $" Next system: {activated.NextHop?.Name ?? Unavailable}.";
+                    + $" Next system: {activated.NextHop?.Name ?? LocalizationCatalog.TranslateLabel(Unavailable)}.";
                 return true;
             }
 

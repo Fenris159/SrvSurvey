@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
              x:Class="SrvSurvey.Desktop.ColonizationWishListOverlayPresentation"
              x:DataType="vm:ColonizationWishListViewModel"
@@ -42,11 +43,13 @@
                   </Button>
                   <TextBlock Text="{Binding Label}" FontSize="11" Classes="type-title" FontWeight="SemiBold"
                              VerticalAlignment="Center" Margin="0,0,6,0"
-                             Foreground="{DynamicResource RavenColoniseCategoryBrush}" />
+                             Foreground="{DynamicResource RavenColoniseCategoryBrush}"
+                             localization:LocalizationBehavior.IsName="True" />
                   <Button Classes="wish-action" behaviors:ClipboardCopyBehavior.Text="{Binding System}"
                           AutomationProperties.Name="Copy system name">
                     <TextBlock Text="{Binding System}" FontSize="10" Classes="type-detail" TextDecorations="Underline"
-                               Foreground="{DynamicResource RavenAccentBrush}" />
+                               Foreground="{DynamicResource RavenAccentBrush}"
+                               localization:LocalizationBehavior.IsName="True" />
                   </Button>
                 </StackPanel>
                 <Border Margin="4,0,0,0" Padding="9,0,0,0" BorderThickness="1,0,0,0"
@@ -60,7 +63,8 @@
                             <TextBlock Text="×" FontSize="12" Classes="type-icon" Foreground="{DynamicResource RavenDangerBrush}" />
                           </Button>
                           <TextBlock Text="{Binding Label}" FontSize="11" Classes="type-body"
-                                     Foreground="{DynamicResource RavenColoniseItemBrush}" />
+                                     Foreground="{DynamicResource RavenColoniseItemBrush}"
+                                     localization:LocalizationBehavior.IsName="True" />
                         </StackPanel>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>

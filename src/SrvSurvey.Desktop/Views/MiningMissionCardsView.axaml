@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
+ xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+ xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
  x:Class="SrvSurvey.Desktop.Views.MiningMissionCardsView" x:DataType="vm:MiningWorkspaceViewModel">
  <StackPanel Spacing="8">
   <TextBlock Text="Mining missions" Classes="card-title" />
@@ -12,9 +13,9 @@
      <Border Classes="mining-destination-summary" BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="0,0,0,1" Padding="0,6,0,8">
       <Grid ColumnDefinitions="2*,4*,Auto" ColumnSpacing="12" RowSpacing="6" SizeChanged="Summary_SizeChanged">
        <StackPanel Spacing="2">
-        <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Heading}" localization:LocalizationBehavior.IsName="True" FontWeight="SemiBold" TextWrapping="Wrap" />
         <Button Classes="link" Padding="0" MinHeight="0" HorizontalAlignment="Left" behaviors:ClipboardCopyBehavior.Text="{Binding System}" IsVisible="{Binding HasSystem}">
-         <TextBlock Text="{Binding System}" TextWrapping="Wrap" />
+         <TextBlock Text="{Binding System}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
         </Button>
        </StackPanel>
        <StackPanel Grid.Column="2" Spacing="2" MaxWidth="150">
@@ -79,7 +80,7 @@
        </Grid>
        <ProgressBar Value="{Binding DeliveryPercentage}" Maximum="100" Height="4" Foreground="{DynamicResource RavenSuccessBrush}" Background="{DynamicResource RavenRaisedSurfaceBrush}" />
        <Button Classes="link" HorizontalAlignment="Left" Padding="0" MinHeight="0" IsEnabled="{Binding HasSystem}" behaviors:ClipboardCopyBehavior.Text="{Binding System}">
-        <TextBlock Text="{Binding Destination}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Destination}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
        </Button>
        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
         <TextBlock Text="{Binding TimeRemaining}" Classes="muted" TextWrapping="Wrap" />

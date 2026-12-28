@@ -1,4 +1,5 @@
 using SDL3;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.Input;
 
@@ -200,8 +201,8 @@ public sealed class SdlControllerDeviceProvider : IControllerDeviceProvider
     {
         string description =
             hardware.Vendor == 0 && hardware.Product == 0
-                ? type.ToString()
-                : $"{type} - USB {hardware.Vendor:X4}:{hardware.Product:X4}";
+                ? LocalizationCatalog.TranslateLabel(type.ToString())
+                : $"{LocalizationCatalog.TranslateLabel(type.ToString())} - USB {hardware.Vendor:X4}:{hardware.Product:X4}";
         string stableId = CreateStableId(
             path,
             hardware.Vendor,

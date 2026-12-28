@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:Class="SrvSurvey.Desktop.Views.OverviewView"
              x:DataType="vm:MainWindowViewModel"
              mc:Ignorable="d">
@@ -52,7 +53,8 @@
               <TextBlock Classes="commander-name"
                          FontSize="26"
                          FontWeight="SemiBold"
-                         Text="{Binding CommanderName}" />
+                         Text="{Binding CommanderName}"
+                         localization:LocalizationBehavior.IsName="True" />
               <TextBlock Classes="muted" Text="{Binding FrontierId, StringFormat=Frontier ID: {0}}" />
             </StackPanel>
             <StackPanel Grid.Column="1"
@@ -79,7 +81,8 @@
                         behaviors:ClipboardCopyBehavior.Text="{Binding OverviewSystemName}">
                   <TextBlock Classes="card-title"
                              TextWrapping="Wrap"
-                             Text="{Binding OverviewSystemName}" />
+                             Text="{Binding OverviewSystemName}"
+                             localization:LocalizationBehavior.IsName="True" />
                 </Button>
                 <Button Classes="link" HorizontalAlignment="Left"
                         IsVisible="{Binding HasOverviewSystemAddress}"
@@ -92,7 +95,8 @@
                 <TextBlock Classes="muted" FontSize="12" Text="BODY" />
                 <TextBlock FontWeight="SemiBold"
                            TextWrapping="Wrap"
-                           Text="{Binding BodyName}" />
+                           Text="{Binding BodyName}"
+                           localization:LocalizationBehavior.IsName="True" />
               </StackPanel>
               <StackPanel Grid.Column="2" Spacing="4">
                 <TextBlock Classes="muted" FontSize="12" Text="MODE" />
@@ -107,7 +111,7 @@
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="18">
           <StackPanel Spacing="4">
             <TextBlock Classes="card-title" Text="Current ship" />
-            <TextBlock TextWrapping="Wrap" Text="{Binding CurrentShipExport.ShipDescription}" />
+            <TextBlock TextWrapping="Wrap" Text="{Binding CurrentShipExport.ShipDescription}" localization:LocalizationBehavior.IsName="True" />
             <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding CurrentShipExport.Status}" />
           </StackPanel>
           <Button Grid.Column="1" Classes="secondary" VerticalAlignment="Center"
@@ -209,7 +213,8 @@
             <TextBlock Grid.Column="1"
                        FontWeight="SemiBold"
                        VerticalAlignment="Center"
-                       Text="{Binding CommanderInstances.CurrentCommander}" />
+                       Text="{Binding CommanderInstances.CurrentCommander}"
+                       localization:LocalizationBehavior.IsName="True" />
             <Button Grid.Column="2"
                     Classes="secondary"
                     Command="{Binding CommanderInstances.SwitchWindowCommand}"

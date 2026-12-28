@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 using Avalonia;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.Input;
@@ -494,10 +495,10 @@ public sealed class GlobalKeyboardHookService : IAsyncDisposable, IKeyboardActiv
         KeyboardFocus focus
     )
     {
-        string sourceName = KeyboardInputDiagnostics.GetLabel(source);
+        string sourceName = LocalizationCatalog.TranslateLabel(KeyboardInputDiagnostics.GetLabel(source));
         lastKeyboardInput = accepted
-            ? $"Last shortcut: {GlobalInputActionCatalog.Get(action).DisplayName} from {sourceName}."
-            : $"Last shortcut: {GlobalInputActionCatalog.Get(action).DisplayName} from {sourceName}; duplicate or unselected source ignored.";
+            ? $"Last shortcut: {LocalizationCatalog.TranslateLabel(GlobalInputActionCatalog.Get(action).DisplayName)} from {sourceName}."
+            : $"Last shortcut: {LocalizationCatalog.TranslateLabel(GlobalInputActionCatalog.Get(action).DisplayName)} from {sourceName}; duplicate or unselected source ignored.";
         keyboardFocusStatus = (focus.GameFocused, focus.ApplicationActive) switch
         {
             (true, _) => "Elite Dangerous focus confirmed.",

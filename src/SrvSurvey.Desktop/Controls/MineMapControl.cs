@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Navigation;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.Controls;
 
@@ -224,7 +225,13 @@ public sealed class MineMapControl : Control
         IBrush text = TextBrush ?? Brushes.White;
         if (survey is null)
         {
-            DrawText(context, "No live mining map", new Point(8, Bounds.Height / 2), text, 14);
+            DrawText(
+                context,
+                LocalizationCatalog.Translate("No live mining map"),
+                new Point(8, Bounds.Height / 2),
+                text,
+                14
+            );
             return;
         }
 
@@ -390,8 +397,8 @@ public sealed class MineMapControl : Control
             : string.Empty;
         return (showMaterial, rigs.Length > 0) switch
         {
-            (true, true) => $"{marker.Material} {rigs}",
-            (true, false) => marker.Material,
+            (true, true) => $"{LocalizationCatalog.TranslateLabel(marker.Material)} {rigs}",
+            (true, false) => LocalizationCatalog.TranslateLabel(marker.Material),
             (false, true) => rigs,
             _ => string.Empty,
         };

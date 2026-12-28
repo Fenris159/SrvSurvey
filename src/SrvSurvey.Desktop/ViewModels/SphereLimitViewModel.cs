@@ -3,6 +3,7 @@ using System.Windows.Input;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -28,7 +29,7 @@ public sealed class SphereLimitViewModel : WorkspaceObservable
     private string distanceToCenter = Unavailable;
     private string limitSummary = "No spherical limit configured";
     private string currentSystemResult = "Waiting for system coordinates";
-    private string destinationSystemName = "n/a";
+    private string destinationSystemName = LocalizationCatalog.Translate("n/a");
     private string destinationDistance = Unavailable;
     private string destinationResult = "No Galaxy Map destination selected";
     private bool isDestinationInside;
@@ -477,7 +478,7 @@ public sealed class SphereLimitViewModel : WorkspaceObservable
     {
         destinationSystemAddress = 0;
         resolvedDestinationPosition = null;
-        DestinationSystemName = "n/a";
+        DestinationSystemName = LocalizationCatalog.Translate("n/a");
         DestinationDistance = Unavailable;
         DestinationResult = "No Galaxy Map destination selected";
         IsDestinationInside = false;

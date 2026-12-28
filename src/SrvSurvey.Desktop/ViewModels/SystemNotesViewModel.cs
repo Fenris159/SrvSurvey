@@ -4,6 +4,7 @@ using SrvSurvey.Core.Journeys;
 using SrvSurvey.Core.Network;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -425,12 +426,14 @@ public sealed class SystemNotesViewModel : WorkspaceObservable
         try
         {
             bool launched = await uriLauncher(uri);
-            StatusMessage = launched ? $"Opened {label}." : $"The operating system could not open {label}.";
+            StatusMessage = launched
+                ? $"Opened {LocalizationCatalog.TranslateLabel(label)}."
+                : $"The operating system could not open {LocalizationCatalog.TranslateLabel(label)}.";
         }
         catch (Exception exception)
             when (exception is InvalidOperationException or NotSupportedException or UriFormatException)
         {
-            StatusMessage = $"{label} could not be opened: " + exception.Message;
+            StatusMessage = $"{LocalizationCatalog.TranslateLabel(label)} could not be opened: " + exception.Message;
         }
     }
 

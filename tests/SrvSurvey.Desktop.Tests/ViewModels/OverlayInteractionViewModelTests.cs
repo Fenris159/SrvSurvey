@@ -1200,7 +1200,7 @@ public sealed class OverlayInteractionViewModelTests : IDisposable
         }
     }
 
-    private sealed class FakeOverlayPlatform
+    internal sealed class FakeOverlayPlatform
         : IOverlayPlatformService,
             ICombinedOverlayNativeService,
             IOverlayWindowManagement
@@ -1320,7 +1320,7 @@ public sealed class OverlayInteractionViewModelTests : IDisposable
         public void Dispose() => Stop();
     }
 
-    private sealed class FakeGameWindowTracker(GameWindowSnapshot snapshot) : IGameWindowTracker
+    internal sealed class FakeGameWindowTracker(GameWindowSnapshot snapshot) : IGameWindowTracker
     {
         public GameWindowSnapshot Snapshot { get; set; } = snapshot;
 
@@ -1332,7 +1332,7 @@ public sealed class OverlayInteractionViewModelTests : IDisposable
         public void Dispose() { }
     }
 
-    private sealed class FakeEditorHost : IOverlayPositionEditorHost
+    internal sealed class FakeEditorHost : IOverlayPositionEditorHost
     {
         public event EventHandler<OverlayPreviewMovedEventArgs>? PreviewMoved;
 

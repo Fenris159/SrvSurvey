@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              x:DataType="vm:CombatOverlayViewModel"
              mc:Ignorable="d"
@@ -38,16 +39,19 @@
                            FontWeight="SemiBold"
                            IsVisible="{Binding !IsComplete}"
                            Text="{Binding TargetFaction}"
-                           TextWrapping="Wrap" />
+                           TextWrapping="Wrap"
+                           localization:LocalizationBehavior.IsName="True" />
                 <TextBlock FontSize="11" Classes="muted type-body"
                            FontWeight="SemiBold"
                            IsVisible="{Binding IsComplete}"
                            Text="{Binding TargetFaction}"
                            TextDecorations="Strikethrough"
-                           TextWrapping="Wrap" />
+                           TextWrapping="Wrap"
+                           localization:LocalizationBehavior.IsName="True" />
                 <TextBlock FontSize="8" Classes="muted type-detail"
                            Text="{Binding MissionGiver}"
-                           TextWrapping="Wrap" />
+                           TextWrapping="Wrap"
+                           localization:LocalizationBehavior.IsName="True" />
               </StackPanel>
               <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
                <TextBlock FontSize="11"

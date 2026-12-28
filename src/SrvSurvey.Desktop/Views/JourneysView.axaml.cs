@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using SrvSurvey.Desktop.Controls;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform;
 using SrvSurvey.Desktop.Runtime;
 using SrvSurvey.Desktop.ViewModels;
@@ -174,7 +175,7 @@ public sealed partial class JourneysView : UserControl
             JourneyReportDestination? destination = await openDestination(
                 new FolderPickerOpenOptions
                 {
-                    Title = "Choose a destination for the journey report folder",
+                    Title = LocalizationCatalog.Translate("Choose a destination for the journey report folder"),
                     AllowMultiple = false,
                 }
             );

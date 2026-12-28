@@ -8,6 +8,7 @@ using SrvSurvey.Core.Frontier;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Frontier;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -248,6 +249,12 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
         activeFrontierId is not null
         && string.Equals(activeFrontierId, detectedFrontierId, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Gets the name for a longer text. Only the text for a missing commander is translated.</summary>
+    private string DetectedCommanderText =>
+        detectedFrontierId is null
+            ? LocalizationCatalog.TranslateLabel(DetectedCommanderDescription)
+            : DetectedCommanderDescription;
+
     public string DetectedCommanderDescription
     {
         get
@@ -284,12 +291,12 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
         {
             if (IsAutomaticCommanderSelection)
             {
-                return $"Automatic · Journal: {DetectedCommanderDescription}";
+                return $"Automatic · Journal: {DetectedCommanderText}";
             }
 
             return string.Equals(activeFrontierId, detectedFrontierId, StringComparison.OrdinalIgnoreCase)
                 ? "Manual selection · Matches the active journal commander"
-                : $"Manual selection · Journal remains {DetectedCommanderDescription}";
+                : $"Manual selection · Journal remains {DetectedCommanderText}";
         }
     }
 
@@ -432,8 +439,8 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
     public string CommanderState =>
         Snapshot is null
             ? UnavailableLabel
-            : $"{((Snapshot.IsDocked) switch { true => "Docked", false => "In flight" })} · "
-                + (
+            : $"{LocalizationCatalog.TranslateLabel((Snapshot.IsDocked) switch { true => "Docked", false => "In flight" })} · "
+                + LocalizationCatalog.TranslateLabel(
                     (Snapshot.IsAlive) switch
                     {
                         true => "Active",
@@ -1100,7 +1107,7 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
             Carrier
                 ?.ServiceCrew?.Select(item => new FrontierCarrierCrewRowViewModel(
                     item.Service,
-                    FirstNonEmpty(item.Name, "Unassigned"),
+                    FirstNonEmpty(item.Name, LocalizationCatalog.Translate("Unassigned")),
                     FirstNonEmpty(item.Faction, "Unknown faction"),
                     FormatCredits(item.Salary),
                     item.Enabled ? "ACTIVE" : "SUSPENDED",
@@ -1184,7 +1191,7 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
     public string MarketSubtitle =>
         Market is null
             ? "Dock at a market and refresh Frontier data."
-            : $"{FirstNonEmpty(Market.OutpostType, "Station")} · "
+            : $"{LocalizationCatalog.TranslateLabel(FirstNonEmpty(Market.OutpostType, "Station"))} · "
                 + $"{Market.Commodities.Count:N0} commodities · "
                 + $"updated {Market.FetchedAt.ToLocalTime():g}";
 
@@ -1203,7 +1210,7 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
                     item.Stock.ToString("N0", CultureInfo.CurrentCulture),
                     item.Demand.ToString("N0", CultureInfo.CurrentCulture),
                     FirstNonEmpty(item.Legality, "Legal"),
-                    $"Stock {BracketName(item.StockBracket)} · Demand {BracketName(item.DemandBracket)}"
+                    $"Stock {LocalizationCatalog.TranslateLabel(BracketName(item.StockBracket))} · Demand {LocalizationCatalog.TranslateLabel(BracketName(item.DemandBracket))}"
                 ))
                 .ToArray()
             ?? [];
@@ -1241,7 +1248,7 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
     public string ShipyardSubtitle =>
         Shipyard is null
             ? "Dock at a supported station and refresh Frontier data."
-            : $"{FirstNonEmpty(Shipyard.OutpostType, "Station")} · "
+            : $"{LocalizationCatalog.TranslateLabel(FirstNonEmpty(Shipyard.OutpostType, "Station"))} · "
                 + $"{Shipyard.Ships.Count:N0} ships · {Shipyard.Modules.Count:N0} modules · "
                 + $"updated {Shipyard.FetchedAt.ToLocalTime():g}";
 
@@ -1506,15 +1513,23 @@ public sealed partial class CommanderProfileViewModel : INotifyPropertyChanged, 
         if (hasInaraData)
         {
             sourceStatusParts.Add(
-                (IsInaraOnlyGoal(item) ? "Global goal supplied by Inara" : "Frontier goal supplemented by Inara")
-                    + (inaraLastUpdated is { } updated ? $" · updated {updated.ToLocalTime():g}" : string.Empty)
+                (
+                    LocalizationCatalog.TranslateLabel(
+                        IsInaraOnlyGoal(item) ? "Global goal supplied by Inara" : "Frontier goal supplemented by Inara"
+                    )
+                )
+                    + LocalizationCatalog.TranslateLabel(
+                        inaraLastUpdated is { } updated ? $" · updated {updated.ToLocalTime():g}" : string.Empty
+                    )
             );
         }
 
         if (journalRecordedAt is { } recordedAt)
         {
             sourceStatusParts.Add(
-                $"Personal progress restored from local journals · recorded {recordedAt.ToLocalTime():g}"
+                LocalizationCatalog.TranslateLabel(
+                    $"Personal progress restored from local journals · recorded {recordedAt.ToLocalTime():g}"
+                )
             );
         }
 
@@ -3655,7 +3670,7 @@ public sealed record FrontierCommanderSelectionOption(
     public static FrontierCommanderSelectionOption Automatic(string? frontierId, string? commanderName)
     {
         string? commander = string.IsNullOrWhiteSpace(commanderName) ? frontierId : commanderName.Trim();
-        string detail = "waiting for journal";
+        string detail = LocalizationCatalog.TranslateLabel("waiting for journal");
         if (!string.IsNullOrWhiteSpace(commander))
         {
             detail = string.IsNullOrWhiteSpace(frontierId) ? commander : $"{commander} ({frontierId})";
@@ -3704,7 +3719,10 @@ public sealed record FrontierRankCardViewModel(
     bool IsHighestRank = false
 )
 {
-    public string Detail => HasMerits ? $"{RankText} · {MeritsText}" : RankText;
+    public string Detail =>
+        HasMerits
+            ? $"{LocalizationCatalog.TranslateLabel(RankText)} · {LocalizationCatalog.TranslateLabel(MeritsText)}"
+            : RankText;
 
     public bool HasDetail => RankText.Length > 0;
 
@@ -3742,7 +3760,8 @@ public sealed record FrontierRankCardViewModel(
         (IsHighestRank, HasRankProgress) switch
         {
             (true, _) => "Highest rank reached",
-            (false, true) => $"{Category}: {ProgressText} to next rank. Last reported by local journals.",
+            (false, true) =>
+                $"{LocalizationCatalog.TranslateLabel(Category)}: {ProgressText} to next rank. Last reported by local journals.",
             _ => "Rank progress has not been reported for this rank in the loaded commander journals.",
         };
 }

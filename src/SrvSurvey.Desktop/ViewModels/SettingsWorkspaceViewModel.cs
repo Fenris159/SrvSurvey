@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -239,7 +240,8 @@ public sealed class SettingsWorkspaceViewModel : INotifyPropertyChanged
                 DesktopCategoryKey,
                 "FocusGameOnStartCheckBox",
                 "DesktopBehaviorCard",
-                "monitor scale minimize tray game elite focus startup jump reduce motion animation"
+                "monitor scale minimize tray game elite focus startup jump reduce motion animation",
+                "Desktop behavior"
             ),
             new(
                 "Discord carrier announcements",
@@ -260,14 +262,16 @@ public sealed class SettingsWorkspaceViewModel : INotifyPropertyChanged
                 GlobalOverlaysCategoryKey,
                 "OpenThemeWorkspaceButton",
                 "GlobalOverlaysCard",
-                "overlay theme appearance opacity layout typography colors"
+                "overlay theme appearance opacity layout typography colors",
+                "Global overlays"
             ),
             new(
                 "Keyboard shortcuts",
                 InputCategoryKey,
                 "KeyboardEnabledCheckBox",
                 "KeyboardHookCard",
-                "hotkey key chord global keyboard hook"
+                "hotkey key chord global keyboard hook",
+                "Keyboard hook"
             ),
             new(
                 "Shortcut bindings",
@@ -298,11 +302,39 @@ public sealed class SettingsWorkspaceViewModel : INotifyPropertyChanged
                 "private discoveries queue persistent docking exploration EDDN Inara EDAstro EDSM Raven"
             ),
             new(
+                "Spansh lookup",
+                PrivacyCategoryKey,
+                "SpanshLastUpdatedCheckBox",
+                "NetworkPrivacyCard",
+                "jump info galaxy map edsm timestamp last updated"
+            ),
+            new(
+                "Green Gas Giants",
+                PrivacyCategoryKey,
+                "UploadGreenGasGiantsCheckBox",
+                "NetworkPrivacyCard",
+                "ggg candidates scan upload"
+            ),
+            new(
+                "Human settlements",
+                PrivacyCategoryKey,
+                "UploadHumanSettlementsCheckBox",
+                "NetworkPrivacyCard",
+                "canonn settlement geometry landing pad heading upload"
+            ),
+            new(
                 "EDDN sharing",
                 PrivacyCategoryKey,
                 "ConfigureEddnSharingButton",
                 "EddnCard",
                 "network publication journal upload privacy consent"
+            ),
+            new(
+                "EDAstro",
+                PrivacyCategoryKey,
+                "ConfigureEdAstroSharingButton",
+                "EdAstroCard",
+                "fleet carrier exploration journal upload sharing privacy consent"
             ),
             new(
                 "Inara API key",
@@ -323,7 +355,8 @@ public sealed class SettingsWorkspaceViewModel : INotifyPropertyChanged
                 ScreenshotsCategoryKey,
                 "ScreenshotEnabledCheckBox",
                 "ScreenshotProcessingCard",
-                "image convert source target folder graphics"
+                "image convert source target folder graphics",
+                "Screenshot processor"
             ),
             new(
                 "Codex reference images",
@@ -344,7 +377,8 @@ public sealed class SettingsWorkspaceViewModel : INotifyPropertyChanged
                 DataCategoryKey,
                 "ProfileSyncCard",
                 "ProfileSyncCard",
-                "backup restore synchronize sync cloud machine google drive computer profile"
+                "backup restore synchronize sync cloud machine google drive computer profile",
+                "Backup & sync with Google Drive"
             ),
             new(
                 "Elite journal source",
@@ -358,7 +392,8 @@ public sealed class SettingsWorkspaceViewModel : INotifyPropertyChanged
                 DataCategoryKey,
                 "LegacyProfilePathTextBox",
                 "LegacyImportSection",
-                "legacy migrate migration old profile backup restore"
+                "legacy migrate migration old profile backup restore",
+                "Detected source"
             ),
         ];
 
@@ -415,8 +450,21 @@ public sealed record SettingsSearchEntry(
     string CategoryKey,
     string TargetControlName,
     string HighlightControlName,
-    string Keywords
+    string Keywords,
+    string? CardHeading = null
 )
 {
-    public string SearchText => $"{Title} {Keywords}";
+    /// <summary>
+    /// Keeps the English words and adds the translated ones, so any of them can be typed.
+    /// </summary>
+    public string SearchText =>
+        string.Join(
+            ' ',
+            Title,
+            LocalizationCatalog.Translate(Title),
+            CardHeading,
+            LocalizationCatalog.Translate(CardHeading),
+            Keywords,
+            LocalizationCatalog.Translate(Keywords)
+        );
 }

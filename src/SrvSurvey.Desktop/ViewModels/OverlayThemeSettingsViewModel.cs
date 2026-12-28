@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows.Input;
 using Avalonia.Media;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Theming;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -289,7 +290,9 @@ public sealed class OverlayThemeSettingsViewModel : WorkspaceObservable
 
             StatusMessage =
                 "Applied overlay colours to theme.json and all open overlays."
-                + (result.BackupPath is null ? string.Empty : $" Previous theme backup: {result.BackupPath}");
+                + LocalizationCatalog.TranslateLabel(
+                    result.BackupPath is null ? string.Empty : $" Previous theme backup: {result.BackupPath}"
+                );
             OnEditorsChanged();
         }
         catch (Exception exception)
@@ -626,7 +629,9 @@ public sealed class OverlayThemeSettingsViewModel : WorkspaceObservable
         ReplaceEditors(preset.Colors, acceptChanges: false);
         ReplaceTypographyEditors(OverlayTypographySettings.Default, acceptChanges: false);
         StateName = string.Empty;
-        StatusMessage = $"Loaded the built-in '{preset.Name}' overlay theme." + " Choose Apply to use it in-game.";
+        StatusMessage =
+            $"Loaded the built-in '{LocalizationCatalog.TranslateLabel(preset.Name)}' overlay theme."
+            + " Choose Apply to use it in-game.";
     }
 
     private void OnEditorsChanged()

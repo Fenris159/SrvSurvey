@@ -4,6 +4,7 @@ using SrvSurvey.Core.Diagnostics;
 using SrvSurvey.Core.Exobiology;
 using SrvSurvey.Core.Exploration;
 using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -428,7 +429,7 @@ public sealed class JournalPostProcessorViewModel : WorkspaceObservable
             SetHistoricalGreenGasGiantMatches(remaining);
             StatusMessage =
                 $"Published {published:N0} historical Green Gas Giant candidate(s)."
-                + (
+                + LocalizationCatalog.TranslateLabel(
                     remaining.Count > 0
                         ? $" {remaining.Count:N0} failed candidate(s) remain available for a confirmed retry."
                         : string.Empty
@@ -486,7 +487,7 @@ public sealed class JournalPostProcessorViewModel : WorkspaceObservable
                 $"Scanned {result.JournalFileCount:N0} journal(s) and "
                 + $"{result.DiscoveryEventCount:N0} Codex event(s); merged "
                 + $"{result.ChangedEntryCount:N0} earlier global/regional first(s)."
-                + (
+                + LocalizationCatalog.TranslateLabel(
                     result.MalformedLineCount > 0
                         ? $" Ignored {result.MalformedLineCount:N0} malformed line(s)."
                         : string.Empty
@@ -564,7 +565,7 @@ public sealed class JournalPostProcessorViewModel : WorkspaceObservable
                 + $"{result.CandidateFileCount:N0} system file(s), "
                 + $"{result.BodyCount:N0} bodies, and {result.OrganismCount:N0} organisms; "
                 + $"found {result.Species.Count:N0} localized species."
-                + (
+                + LocalizationCatalog.TranslateLabel(
                     result.Warnings.Count > 0
                         ? $" {result.Warnings.Count:N0} file warning(s) are shown in the status."
                         : string.Empty
@@ -614,7 +615,7 @@ public sealed class JournalPostProcessorViewModel : WorkspaceObservable
                 ProgressMaximum = value.TotalCount;
                 ProgressValue = value.ProcessedCount;
                 StatusMessage =
-                    $"{value.Stage}: {value.ProcessedCount:N0} of "
+                    $"{LocalizationCatalog.TranslateLabel(value.Stage)}: {value.ProcessedCount:N0} of "
                     + $"{value.TotalCount:N0}"
                     + (string.IsNullOrWhiteSpace(value.CurrentFile) ? string.Empty : $" - {value.CurrentFile}");
             });
@@ -633,17 +634,17 @@ public sealed class JournalPostProcessorViewModel : WorkspaceObservable
                 + $"event(s) into {result.ReconstructedSystemCount:N0} system(s); updated "
                 + $"{result.UpdatedSystemFileCount:N0} and created "
                 + $"{result.CreatedSystemFileCount:N0} system file(s)."
-                + (
+                + LocalizationCatalog.TranslateLabel(
                     string.IsNullOrWhiteSpace(result.BackupDirectory)
                         ? " No system files required activation."
                         : $" Verified backup: {result.BackupDirectory}"
                 )
-                + (
+                + LocalizationCatalog.TranslateLabel(
                     result.SkippedRecentFileCount > 0
                         ? $" Skipped {result.SkippedRecentFileCount:N0} recent active journal(s)."
                         : string.Empty
                 )
-                + (
+                + LocalizationCatalog.TranslateLabel(
                     result.SkippedLegacyFileCount > 0
                         ? $" Skipped {result.SkippedLegacyFileCount:N0} pre-Odyssey journal(s); their Codex firsts remain available through the separate Codex merge."
                         : string.Empty
@@ -704,7 +705,7 @@ public sealed class JournalPostProcessorViewModel : WorkspaceObservable
             : string.Join(
                 "; ",
                 atmospheres.Select(atmosphere =>
-                    $"{(string.IsNullOrEmpty(atmosphere.Components) ? "Empty composition" : atmosphere.Components)} x{atmosphere.Count:N0}"
+                    $"{(string.IsNullOrEmpty(atmosphere.Components) ? LocalizationCatalog.TranslateLabel("Empty composition") : atmosphere.Components)} x{atmosphere.Count:N0}"
                 )
             );
     }
@@ -745,22 +746,22 @@ public sealed class JournalPostProcessorViewModel : WorkspaceObservable
         StatusMessage =
             $"Analyzed {result.ProcessedFileCount:N0} matching journal(s) "
             + $"and {result.ParsedEventCount:N0} event(s)."
-            + (
+            + LocalizationCatalog.TranslateLabel(
                 result.SkippedCommanderFileCount > 0
                     ? $" Skipped {result.SkippedCommanderFileCount:N0} other-commander journal(s)."
                     : string.Empty
             )
-            + (
+            + LocalizationCatalog.TranslateLabel(
                 result.SkippedRecentActiveFileCount > 0
                     ? $" Skipped {result.SkippedRecentActiveFileCount:N0} recent active journal(s)."
                     : string.Empty
             )
-            + (
+            + LocalizationCatalog.TranslateLabel(
                 result.MalformedLineCount > 0
                     ? $" Ignored {result.MalformedLineCount:N0} malformed line(s)."
                     : string.Empty
             )
-            + (
+            + LocalizationCatalog.TranslateLabel(
                 result.GreenGasGiantMatches.Count > 0
                     ? $" Found {result.GreenGasGiantMatches.Count:N0} Green Gas Giant candidate(s); no candidate was published."
                     : string.Empty

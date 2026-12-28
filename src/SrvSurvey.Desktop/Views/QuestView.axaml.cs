@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Views;
@@ -23,7 +24,7 @@ public sealed partial class QuestView : UserControl
         IReadOnlyList<IStorageFolder> folders = await topLevel.StorageProvider.OpenFolderPickerAsync(
             new FolderPickerOpenOptions
             {
-                Title = "Select folder containing quest definition files",
+                Title = LocalizationCatalog.Translate("Select folder containing quest definition files"),
                 AllowMultiple = false,
             }
         );

@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Views;
@@ -44,7 +45,7 @@ public sealed partial class BookmarksView : UserControl
             IReadOnlyList<IStorageFile> files = await storage.OpenFilePickerAsync(
                 new FilePickerOpenOptions
                 {
-                    Title = "Attach location screenshots",
+                    Title = LocalizationCatalog.Translate("Attach location screenshots"),
                     AllowMultiple = true,
                     FileTypeFilter = [FilePickerFileTypes.ImageAll],
                 }
@@ -69,7 +70,7 @@ public sealed partial class BookmarksView : UserControl
             IReadOnlyList<IStorageFile> files = await storage.OpenFilePickerAsync(
                 new FilePickerOpenOptions
                 {
-                    Title = "Import bookmarks",
+                    Title = LocalizationCatalog.Translate("Import bookmarks"),
                     AllowMultiple = false,
                     FileTypeFilter = [FilePickerFileTypes.Json],
                 }
@@ -103,7 +104,7 @@ public sealed partial class BookmarksView : UserControl
             IStorageFile? file = await storage.SaveFilePickerAsync(
                 new FilePickerSaveOptions
                 {
-                    Title = "Export bookmarks",
+                    Title = LocalizationCatalog.Translate("Export bookmarks"),
                     SuggestedFileName = "srvsurvey-bookmarks.json",
                     DefaultExtension = "json",
                 }

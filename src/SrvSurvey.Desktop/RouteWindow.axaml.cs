@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using SrvSurvey.Core.Routes;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop;
@@ -119,11 +120,15 @@ public sealed partial class RouteWindow : Window
             IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(
                 new FilePickerOpenOptions
                 {
-                    Title = "Choose a system-name text file",
+                    Title = LocalizationCatalog.Translate("Choose a system-name text file"),
                     AllowMultiple = false,
                     FileTypeFilter =
                     [
-                        new FilePickerFileType("Text files") { Patterns = ["*.txt"], MimeTypes = ["text/plain"] },
+                        new FilePickerFileType(LocalizationCatalog.Translate("Text files"))
+                        {
+                            Patterns = ["*.txt"],
+                            MimeTypes = ["text/plain"],
+                        },
                     ],
                 }
             );

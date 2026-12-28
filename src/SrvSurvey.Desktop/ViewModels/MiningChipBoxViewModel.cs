@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using SrvSurvey.Core.Mining;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -93,7 +94,8 @@ public sealed class MiningChipBoxViewModel : WorkspaceObservable
                         && (
                             query.Length == 0
                             || choice.Contains(query, StringComparison.OrdinalIgnoreCase)
-                            || ChipLabel(choice).Contains(query, StringComparison.OrdinalIgnoreCase)
+                            || ShortCode(choice)?.Contains(query, StringComparison.OrdinalIgnoreCase) == true
+                            || LocalizationCatalog.Translate(choice).Contains(query, StringComparison.OrdinalIgnoreCase)
                         )
                     )
                     .ToArray();
@@ -139,12 +141,29 @@ public sealed class MiningChipBoxViewModel : WorkspaceObservable
     public void AddQuery()
     {
         string requested = Query.Trim();
-        string? exact = choices.FirstOrDefault(choice => choice.Equals(requested, StringComparison.OrdinalIgnoreCase));
-        string? choice = exact ?? (Suggestions.Count == 1 ? Suggestions[0] : null);
+        string? exact =
+            choices.FirstOrDefault(choice => choice.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            ?? choices.FirstOrDefault(choice =>
+                LocalizationCatalog.Translate(choice).Equals(requested, StringComparison.OrdinalIgnoreCase)
+            );
+        string? choice = exact ?? FindByShortCode(requested) ?? (Suggestions.Count == 1 ? Suggestions[0] : null);
         if (choice is not null || (allowCustom && Suggestions.Count == 0))
         {
             Add(choice ?? requested);
         }
+    }
+
+    /// <summary>
+    /// Finds the choice for a code, such as PLA for Platinum, unless several share it. Pickers that show
+    /// full names accept codes too, because the Hotspot List and chat commands use them.
+    /// </summary>
+    private string? FindByShortCode(string code)
+    {
+        string[] matches = choices
+            .Where(choice => string.Equals(ShortCode(choice), code, StringComparison.OrdinalIgnoreCase))
+            .Take(2)
+            .ToArray();
+        return matches.Length == 1 ? matches[0] : null;
     }
 
     public void ReplaceChoices(IReadOnlyList<string> next, string nextFallback)
@@ -181,14 +200,12 @@ public sealed class MiningChipBoxViewModel : WorkspaceObservable
         Changed(nameof(Selected));
     }
 
-    public string ChipLabel(string name)
-    {
-        if (showFullNames || Title is "Mining type" or "System state" || IsWordToken(name))
-        {
-            return name;
-        }
+    public string ChipLabel(string name) => showFullNames ? name : ShortCode(name) ?? name;
 
-        return MiningCommodityCode.Abbreviate(name);
+    private string? ShortCode(string name)
+    {
+        bool isCommodity = Title is not ("Mining type" or "System state" or "Commodity category" or "Station types");
+        return isCommodity && !IsWordToken(name) ? MiningCommodityCode.Abbreviate(name) : null;
     }
 
     private void PublishTags()

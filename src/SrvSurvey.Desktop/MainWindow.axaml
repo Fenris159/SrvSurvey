@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+        xmlns:localization="using:SrvSurvey.Desktop.Localization"
         xmlns:converters="using:Avalonia.Data.Converters"
         x:Class="SrvSurvey.Desktop.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -156,11 +157,12 @@
                 <TextBlock Classes="muted" FontSize="10" Text="ACTIVE COMMANDER" />
                 <TextBlock FontWeight="SemiBold"
                            TextTrimming="CharacterEllipsis"
-                           Text="{Binding CommanderName}" />
+                           Text="{Binding CommanderName}"
+                           localization:LocalizationBehavior.IsName="True" />
                 <TextBlock Classes="muted"
                            FontSize="11"
                            TextTrimming="CharacterEllipsis"
-                           Text="{Binding SystemDescription}" />
+                           Text="{Binding SystemDescription}" localization:LocalizationBehavior.IsName="True" />
               </StackPanel>
             </Grid>
           </Button>

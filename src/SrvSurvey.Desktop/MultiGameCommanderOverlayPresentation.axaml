@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:DataType="vm:CommanderInstancesViewModel"
              mc:Ignorable="d"
              HorizontalAlignment="Left"
@@ -17,7 +18,8 @@
       <TextBlock FontSize="12" Classes="type-title"
                  FontWeight="Bold"
                  Foreground="{DynamicResource RavenTextBrush}"
-                 Text="{Binding MultiGameOverlayLabel}" />
+                 Text="{Binding MultiGameOverlayLabel}"
+                 localization:LocalizationBehavior.IsName="True" />
       <TextBlock FontSize="9" Classes="type-caption" Grid.Column="1"
                  VerticalAlignment="Center"
                  Foreground="{DynamicResource RavenMutedTextBrush}"

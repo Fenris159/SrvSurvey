@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+        xmlns:localization="using:SrvSurvey.Desktop.Localization"
         xmlns:controls="using:SrvSurvey.Desktop.Controls"
         x:Class="SrvSurvey.Desktop.DiscordCarrierMessageEditorWindow"
         x:DataType="vm:DiscordCarrierMessageEditorViewModel"
@@ -47,7 +48,7 @@
             <ComboBoxItem Content="Personal fleet carrier" />
             <ComboBoxItem Content="Squadron carrier" />
           </ComboBox>
-          <TextBlock Classes="muted" Text="{Binding ImageName}" TextWrapping="Wrap" />
+          <TextBlock Classes="muted" Text="{Binding ImageName}" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button x:Name="ChooseImageButton" Classes="secondary" Content="Choose image…" Click="ChooseImage_Click" />
             <Button x:Name="RemoveImageButton" Classes="secondary" Content="Remove image" Click="RemoveImage_Click" />

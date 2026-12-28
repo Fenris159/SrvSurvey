@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Text.Json;
 using System.Windows.Input;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -420,7 +421,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
             if (IsAdjusting && pendingAdjustments.Count > 0)
             {
                 StatusMessage =
-                    $"{pendingAdjustments.Count} unsaved overlay edit(s) remain pending for {SelectedMode} and will be saved together. Close / discard unsaved reverts all pending edits.";
+                    $"{pendingAdjustments.Count} unsaved overlay edit(s) remain pending for {LocalizationCatalog.TranslateLabel(SelectedMode)} and will be saved together. Close / discard unsaved reverts all pending edits.";
             }
         }
     }
@@ -952,16 +953,20 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
     {
         if (totalCount > 1)
         {
-            StatusMessage = $"Saved {totalCount} overlays ({SelectedMode}).";
+            StatusMessage = $"Saved {totalCount} overlays ({LocalizationCatalog.TranslateLabel(SelectedMode)}).";
             return;
         }
 
-        string savedName = savedNames[0];
-        string backupSuffix = lastResult?.BackupPath is null
-            ? string.Empty
-            : $" Verified backup: {lastResult.BackupPath}";
-        StatusMessage = $"Saved {savedName} ({SelectedMode}).{backupSuffix}";
+        StatusMessage = DescribeSavedOverlay(savedNames[0], lastResult?.BackupPath);
     }
+
+    private string DescribeSavedOverlay(string overlayName, string? backupPath) =>
+        LocalizationCatalog.TranslateTemplate(
+            "Saved {0} ({1}).{2}",
+            overlayName,
+            LocalizationCatalog.TranslateLabel(SelectedMode),
+            LocalizationCatalog.TranslateLabel(backupPath is null ? string.Empty : $" Verified backup: {backupPath}")
+        );
 
     private void HandleSaveCalibrationFailure(
         Dictionary<string, VrOverlayCalibration> toSave,
@@ -1024,9 +1029,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
             }
 
             CalibrationChanged?.Invoke(this, EventArgs.Empty);
-            StatusMessage =
-                $"Saved {SelectedOverlayName} ({SelectedMode})."
-                + (result.BackupPath is null ? string.Empty : $" Verified backup: {result.BackupPath}");
+            StatusMessage = DescribeSavedOverlay(SelectedOverlayName, result.BackupPath);
         }
         catch (Exception exception)
             when (exception

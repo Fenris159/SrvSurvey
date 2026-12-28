@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:Class="SrvSurvey.Desktop.Views.QuestView"
              x:DataType="vm:MainWindowViewModel"
              mc:Ignorable="d">
@@ -59,7 +60,7 @@
             <Grid RowDefinitions="Auto,*" RowSpacing="10">
               <TextBlock Classes="card-title"
                          Text="{Binding QuestWorkspace.MessageSummary}" />
-              <ListBox Grid.Row="1"
+              <ListBox x:Name="QuestMessageRows" Grid.Row="1"
                        ItemsSource="{Binding QuestWorkspace.Messages}"
                        SelectedItem="{Binding QuestWorkspace.SelectedMessage}">
                 <ListBox.ItemTemplate>
@@ -68,10 +69,10 @@
                       <StackPanel Spacing="2">
                         <TextBlock FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis"
-                                   Text="{Binding Subject}" />
+                                   Text="{Binding Subject}" localization:LocalizationBehavior.IsUserText="True" />
                         <TextBlock Classes="muted"
                                    FontSize="11"
-                                   Text="{Binding From}" />
+                                   Text="{Binding From}" localization:LocalizationBehavior.IsUserText="True" />
                       </StackPanel>
                       <StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="2">
                         <TextBlock FontSize="10"
@@ -97,11 +98,11 @@
                     <ContentControl.ContentTemplate>
                       <DataTemplate x:DataType="vm:QuestMessageRowViewModel">
                         <StackPanel Spacing="4">
-                          <TextBlock Classes="eyebrow" Text="{Binding From}" />
+                          <TextBlock Classes="eyebrow" Text="{Binding From}" localization:LocalizationBehavior.IsUserText="True" />
                           <TextBlock Classes="card-title"
                                      FontSize="21"
                                      TextWrapping="Wrap"
-                                     Text="{Binding Subject}" />
+                                     Text="{Binding Subject}" localization:LocalizationBehavior.IsUserText="True" />
                         </StackPanel>
                       </DataTemplate>
                     </ContentControl.ContentTemplate>
@@ -122,7 +123,7 @@
                         <TextBlock FontSize="14"
                                    LineHeight="22"
                                    TextWrapping="Wrap"
-                                   Text="{Binding Body}" />
+                                   Text="{Binding Body}" localization:LocalizationBehavior.IsUserText="True" />
                         <TextBlock Classes="muted"
                                    FontWeight="SemiBold"
                                    Text="{Binding Replied, StringFormat='Response: {0}'}" />
@@ -141,7 +142,7 @@
                       <Button Classes="primary"
                               Margin="0,0,8,8"
                               Command="{Binding Command}"
-                              Content="{Binding Label}" />
+                              Content="{Binding Label}" localization:LocalizationBehavior.IsUserText="True" />
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -162,7 +163,7 @@
                     <Grid ColumnDefinitions="*,Auto">
                       <TextBlock FontWeight="SemiBold"
                                  TextTrimming="CharacterEllipsis"
-                                 Text="{Binding Title}" />
+                                 Text="{Binding Title}" localization:LocalizationBehavior.IsUserText="True" />
                       <TextBlock Grid.Column="1"
                                  FontSize="10"
                                  FontWeight="Bold"
@@ -172,7 +173,7 @@
                     <TextBlock Classes="muted"
                                FontSize="11"
                                TextTrimming="CharacterEllipsis"
-                               Text="{Binding Subtitle}" />
+                               Text="{Binding Subtitle}" localization:LocalizationBehavior.IsUserText="True" />
                   </StackPanel>
                 </DataTemplate>
               </ListBox.ItemTemplate>
@@ -190,10 +191,10 @@
                           <TextBlock Classes="eyebrow" Text="{Binding StateLabel}" />
                           <TextBlock Classes="card-title"
                                      FontSize="21"
-                                     Text="{Binding Title}" />
+                                     Text="{Binding Title}" localization:LocalizationBehavior.IsUserText="True" />
                           <TextBlock Classes="muted"
                                      TextWrapping="Wrap"
-                                     Text="{Binding Subtitle}" />
+                                     Text="{Binding Subtitle}" localization:LocalizationBehavior.IsUserText="True" />
                         </StackPanel>
                       </DataTemplate>
                     </ContentControl.ContentTemplate>
@@ -223,7 +224,7 @@
                                       BorderThickness="0,1,0,0"
                                       Padding="0,10">
                                 <Grid ColumnDefinitions="*,100,90" ColumnSpacing="10">
-                                  <TextBlock TextWrapping="Wrap" Text="{Binding Label}" />
+                                  <TextBlock TextWrapping="Wrap" Text="{Binding Label}" localization:LocalizationBehavior.IsUserText="True" />
                                   <TextBlock Grid.Column="1"
                                              FontWeight="SemiBold"
                                              Foreground="{DynamicResource RavenAccentBrush}"
@@ -241,7 +242,7 @@
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:QuestLocationRowViewModel">
                               <Grid ColumnDefinitions="*,Auto" Margin="0,4">
-                                <TextBlock Text="{Binding Label}" />
+                                <TextBlock Text="{Binding Label}" localization:LocalizationBehavior.IsUserText="True" />
                                 <TextBlock Grid.Column="1"
                                            Classes="muted"
                                            Text="{Binding Coordinates}" />
@@ -269,11 +270,11 @@
                   <StackPanel Margin="4,7" Spacing="3">
                     <TextBlock FontWeight="SemiBold"
                                TextTrimming="CharacterEllipsis"
-                               Text="{Binding Title}" />
+                               Text="{Binding Title}" localization:LocalizationBehavior.IsUserText="True" />
                     <TextBlock Classes="muted"
                                FontSize="11"
                                TextTrimming="CharacterEllipsis"
-                               Text="{Binding SubtitleOrDescription}" />
+                               Text="{Binding SubtitleOrDescription}" localization:LocalizationBehavior.IsUserText="True" />
                   </StackPanel>
                 </DataTemplate>
               </ListBox.ItemTemplate>
@@ -288,9 +289,9 @@
                       <TextBlock Classes="eyebrow" Text="{Binding Duration}" />
                       <TextBlock Classes="card-title"
                                  FontSize="21"
-                                 Text="{Binding Title}" />
-                      <TextBlock Classes="muted" Text="{Binding Identity}" />
-                      <TextBlock TextWrapping="Wrap" Text="{Binding Description}" />
+                                 Text="{Binding Title}" localization:LocalizationBehavior.IsUserText="True" />
+                      <TextBlock Classes="muted" Text="{Binding Identity}" localization:LocalizationBehavior.IsUserText="True" />
+                      <TextBlock TextWrapping="Wrap" Text="{Binding Description}" localization:LocalizationBehavior.IsUserText="True" />
                       <TextBlock Classes="muted" Text="{Binding TagsLabel}" />
                     </StackPanel>
                   </DataTemplate>
@@ -313,7 +314,7 @@
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:QuestHistoryRowViewModel">
                   <Grid ColumnDefinitions="*,110,160" ColumnSpacing="12" Margin="4,7">
-                    <TextBlock FontWeight="SemiBold" Text="{Binding Identity}" />
+                    <TextBlock FontWeight="SemiBold" Text="{Binding Identity}" localization:LocalizationBehavior.IsUserText="True" />
                     <TextBlock Grid.Column="1"
                                Foreground="{DynamicResource RavenAccentBrush}"
                                Text="{Binding StateLabel}" />

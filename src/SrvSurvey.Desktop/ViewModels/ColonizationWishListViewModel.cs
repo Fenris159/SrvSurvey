@@ -1,5 +1,6 @@
 using SrvSurvey.Core.Colonization;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -65,12 +66,13 @@ public sealed class ColonizationWishListViewModel(Action<IReadOnlyList<Colonizat
                 markets[group.First().Key()].Station,
                 markets[group.First().Key()].System,
                 group
-                    .OrderBy(item => DisplayName(item.Commodity), StringComparer.OrdinalIgnoreCase)
-                    .Select(item => new ColonizationWishListNode(
-                        $"{DisplayName(item.Commodity)}: {item.Quantity:N0}",
+                    .Select(item => (Item: item, Name: DisplayName(item.Commodity)))
+                    .OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(entry => new ColonizationWishListNode(
+                        $"{entry.Name}: {entry.Item.Quantity:N0}",
                         string.Empty,
                         [],
-                        new WorkspaceCommand(() => removeItems?.Invoke([item]))
+                        new WorkspaceCommand(() => removeItems?.Invoke([entry.Item]))
                     ))
                     .ToArray(),
                 new WorkspaceCommand(() => removeItems?.Invoke(group.ToArray())),
@@ -88,7 +90,9 @@ public sealed class ColonizationWishListViewModel(Action<IReadOnlyList<Colonizat
         NotifyTrips();
 
         string DisplayName(string commodity) =>
-            requirements.GetValueOrDefault(commodity)?.DisplayName ?? ColonizationShopping.DisplayName(commodity);
+            LocalizationCatalog.Translate(
+                requirements.GetValueOrDefault(commodity)?.DisplayName ?? ColonizationShopping.DisplayName(commodity)
+            );
     }
 
     private void NotifyTrips()

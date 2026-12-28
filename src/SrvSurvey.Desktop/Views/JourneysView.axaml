@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              x:Class="SrvSurvey.Desktop.Views.JourneysView"
@@ -44,7 +45,7 @@
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
       <StackPanel Spacing="3">
         <TextBlock Classes="page-title" Text="Journeys" />
-        <TextBlock Classes="muted" Text="{Binding ActiveJourneyName}" TextWrapping="Wrap" />
+        <TextBlock Classes="muted" Text="{Binding ActiveJourneyName}" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
       </StackPanel>
       <WrapPanel Grid.Column="1" VerticalAlignment="Center">
         <Button Classes="secondary" Margin="0,0,8,0" Command="{Binding RefreshCommand}" Content="Refresh" />
@@ -68,7 +69,7 @@
               <DataTemplate x:DataType="vm:JourneyListItemViewModel">
                 <Border BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="0,0,0,1" Padding="4,12">
                   <StackPanel Spacing="5">
-                    <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
                     <TextBlock Text="{Binding State}" Foreground="{DynamicResource RavenAccentBrush}" FontSize="12" />
                     <TextBlock Classes="muted" Text="{Binding Started}" FontSize="12" />
                     <TextBlock Classes="muted" Text="{Binding VisitSummary}" FontSize="12" />
@@ -86,7 +87,7 @@
         <Grid RowDefinitions="Auto,Auto,*" RowSpacing="16" IsVisible="{Binding HasSelectedJourney}">
           <StackPanel Spacing="8">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-              <TextBlock Classes="journey-title" Text="{Binding JourneyName}" TextWrapping="Wrap" MaxLines="2" />
+              <TextBlock Classes="journey-title" Text="{Binding JourneyName}" TextWrapping="Wrap" MaxLines="2" localization:LocalizationBehavior.IsUserText="True" />
               <TextBlock Grid.Column="1" Text="{Binding SelectedJourneyState}" VerticalAlignment="Center"
                          Foreground="{DynamicResource RavenAccentBrush}" />
             </Grid>
@@ -94,13 +95,13 @@
             <Grid ColumnDefinitions="*,36,*" ColumnSpacing="12" IsVisible="{Binding HasVisitedSystems}">
               <StackPanel Spacing="2">
                 <TextBlock Classes="muted" Text="Departure" FontSize="12" />
-                <TextBlock Text="{Binding RouteOrigin}" FontSize="18" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding RouteOrigin}" FontSize="18" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True" />
               </StackPanel>
               <Path Grid.Column="1" Data="M0,8 L32,8 M24,1 L32,8 L24,15" Stroke="{DynamicResource RavenAccentBrush}"
                     StrokeThickness="1.5" VerticalAlignment="Center" />
               <StackPanel Grid.Column="2" Spacing="2">
                 <TextBlock Classes="muted" Text="Latest recorded system" FontSize="12" />
-                <TextBlock Text="{Binding RouteDestination}" FontSize="18" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding RouteDestination}" FontSize="18" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True" />
               </StackPanel>
             </Grid>
             <WrapPanel IsVisible="{Binding IsCompletedJourney}">
@@ -132,7 +133,7 @@
                     <DataTemplate x:DataType="vm:JourneySystemItemViewModel">
                       <Border BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="0,0,0,1" Padding="0,10">
                         <StackPanel Spacing="4">
-                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
                           <TextBlock Classes="muted" Text="{Binding Arrived}" FontSize="12" />
                           <TextBlock Classes="muted" Text="{Binding ActivitySummary}" FontSize="12" TextWrapping="Wrap" />
                         </StackPanel>
@@ -144,7 +145,7 @@
                   <StackPanel Spacing="14" IsVisible="{Binding HasSelectedSystem}">
                     <StackPanel Spacing="3">
                       <Button Classes="link" HorizontalAlignment="Left" behaviors:ClipboardCopyBehavior.Text="{Binding SelectedSystemName}">
-                        <TextBlock Text="{Binding SelectedSystemName}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding SelectedSystemName}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
                       </Button>
                       <Button Classes="link" HorizontalAlignment="Left" behaviors:ClipboardCopyBehavior.Text="{Binding SelectedSystemAddress}">
                         <TextBlock Classes="muted" Text="{Binding SelectedSystemAddressText}" FontSize="12" />
@@ -255,7 +256,8 @@
                       IsChecked="{Binding UsePreviousStart, Mode=TwoWay}" Content="Use previous visit" />
                 </WrapPanel>
                 <TextBlock Text="{Binding CurrentStartSystem}" FontWeight="SemiBold" FontSize="16"
-                    IsVisible="{Binding UseCurrentStart}" />
+                    IsVisible="{Binding UseCurrentStart}"
+                    localization:LocalizationBehavior.IsName="True" />
               </StackPanel>
               <StackPanel Spacing="12" IsVisible="{Binding UsePreviousStart}">
                 <StackPanel Spacing="6">
@@ -297,7 +299,7 @@
                     <ListBox.ItemTemplate>
                       <DataTemplate x:DataType="vm:JourneyStartVisitViewModel">
                         <StackPanel Spacing="3" Margin="4,3">
-                          <TextBlock Text="{Binding SystemName}" FontWeight="SemiBold" FontSize="15" />
+                          <TextBlock Text="{Binding SystemName}" FontWeight="SemiBold" FontSize="15" localization:LocalizationBehavior.IsName="True" />
                           <TextBlock Text="{Binding Arrived}" />
                           <TextBlock Text="{Binding ArrivalType}" Classes="muted" FontSize="12" />
                         </StackPanel>
@@ -402,7 +404,7 @@
       <Border Classes="card raised" MaxWidth="520" Margin="24" Padding="26" HorizontalAlignment="Stretch" VerticalAlignment="Center">
         <StackPanel Spacing="16">
           <TextBlock Classes="page-title" FontSize="22" Text="Delete this journey?" />
-          <TextBlock FontWeight="SemiBold" Text="{Binding JourneyName}" TextWrapping="Wrap" />
+          <TextBlock FontWeight="SemiBold" Text="{Binding JourneyName}" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
           <TextBlock Classes="muted" TextWrapping="Wrap" Text="This permanently removes the saved journey record. Journals, system notes, and screenshots stay available." />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button Classes="secondary" Command="{Binding CancelDeleteCommand}" Content="Cancel" />

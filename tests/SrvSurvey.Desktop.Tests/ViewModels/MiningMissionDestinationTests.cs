@@ -233,7 +233,7 @@ public sealed class MiningMissionDestinationTests
         Assert.Equal("Estimated Trips: —", Assert.Single(overlay.Destinations).EstimatedTripsLabel);
     }
 
-    private static MiningMissionCardViewModel Card(
+    internal static MiningMissionCardViewModel Card(
         long id,
         string commodity,
         int required,

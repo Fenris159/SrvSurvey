@@ -5,6 +5,7 @@ using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -505,7 +506,9 @@ public sealed class MiningSearchViewModel(
     public string CurrentSystem => Session.Reference.CurrentSystem;
     public bool HasPlan => planningTarget.Length > 0;
     public string PlanningContext =>
-        planningTarget.Length == 0 ? "" : $"{planningObjective} destination: {planningTarget} · Mining: {miningOrigin}";
+        planningTarget.Length == 0
+            ? ""
+            : $"{LocalizationCatalog.TranslateLabel(planningObjective)} destination: {planningTarget} · Mining: {miningOrigin}";
 
     public void UpdateCurrentLocation(string system)
     {
@@ -1166,11 +1169,10 @@ public sealed class MiningSearchViewModel(
                 .ToArray();
             token.ThrowIfCancellationRequested();
             Rings = annotated;
-            Status = $"{annotated.Length} matching rings · {Reference} · {Source} · online page {Page + 1}.";
-            if (offline)
-            {
-                Status += " Provider unavailable; showing local results.";
-            }
+            Status = LocalizationCatalog.JoinSentences(
+                $"{annotated.Length} matching rings · {Reference} · {Source} · online page {Page + 1}.",
+                offline ? "Provider unavailable; showing local results." : null
+            );
         });
 
     public Task SearchPlatinumAsync() =>
@@ -1218,11 +1220,10 @@ public sealed class MiningSearchViewModel(
             token.ThrowIfCancellationRequested();
             PlatinumSpots = result;
             SelectedPlatinumSpot = null;
-            Status = $"{result.Length} Platinum Spots++ results · {Reference} · {Source}.";
-            if (offline)
-            {
-                Status += " Spansh unavailable; showing built-in and commander observations.";
-            }
+            Status = LocalizationCatalog.JoinSentences(
+                $"{result.Length} Platinum Spots++ results · {Reference} · {Source}.",
+                offline ? "Spansh unavailable; showing built-in and commander observations." : null
+            );
         });
 
     private bool MatchesPlatinumMode(PlatinumSpotRowViewModel spot) =>
@@ -1594,7 +1595,7 @@ public sealed class MiningSearchViewModel(
             foreach (string commodity in commodities)
             {
                 token.ThrowIfCancellationRequested();
-                Status = $"Checking market prices for {commodity}…";
+                Status = $"Checking market prices for {LocalizationCatalog.TranslateLabel(commodity)}…";
                 var query = new MiningMarketQuery(
                     Reference,
                     commodity,
@@ -2232,7 +2233,7 @@ public sealed class MiningSearchViewModel(
                 token.ThrowIfCancellationRequested();
                 await PublishMeritRowsAsync(token);
                 token.ThrowIfCancellationRequested();
-                Status = MeritRows.Count + " locations, best sell price first. " + source + ". " + Status;
+                Status = $"{MeritRows.Count} locations, best sell price first. {source}. {Status}";
             },
             cacheSearch: true
         );
@@ -2792,6 +2793,7 @@ public sealed class MiningSearchViewModel(
             : [Mineral];
     }
 
+    /// <summary>Is English, because it becomes part of a status that is saved with the search.</summary>
     private string PriceMarkNote => client.PriceMarksUnavailable ? " " + RequestFailed : "";
 
     private bool nearestFirst = true;
@@ -2890,10 +2892,11 @@ public sealed class MiningSearchViewModel(
                 result.Count
                 + " material traders · "
                 + source
+                + ". "
                 + (
                     source == "Ardent"
-                        ? ". Ardent does not separate Raw, Manufactured, and Encoded."
-                        : ". " + TraderType + "."
+                        ? LocalizationCatalog.TranslateLabel("Ardent does not separate Raw, Manufactured, and Encoded.")
+                        : LocalizationCatalog.TranslateLabel(TraderType) + "."
                 );
         });
 
@@ -2988,7 +2991,7 @@ public sealed class MiningSearchViewModel(
     }
 
     public string PowerplaySummary =>
-        $"{Objective} · {(IsAny(PledgedPower) ? "Any Power" : PledgedPower)} · {Mineral} · {RingType} · {Reserve} reserve · within {Radius:0} ly";
+        $"{LocalizationCatalog.TranslateLabel(Objective)} · {(IsAny(PledgedPower) ? LocalizationCatalog.TranslateLabel("Any Power") : PledgedPower)} · {LocalizationCatalog.TranslateLabel(Mineral)} · {LocalizationCatalog.TranslateLabel(RingType)} · {LocalizationCatalog.TranslateLabel(Reserve)} reserve · within {Radius:0} ly";
 
     public void ResetPowerplay() => Session.Reset(ResetPowerplayFilters);
 
@@ -3428,10 +3431,10 @@ public sealed record PlatinumSpotRowViewModel(
             " · ",
             new[]
             {
-                $"{hotspotCount} Platinum hotspot{(hotspotCount == 1 ? "" : "s")}",
+                LocalizationCatalog.TranslateLabel($"{hotspotCount} Platinum hotspot{(hotspotCount == 1 ? "" : "s")}"),
                 hasRes ? ring.ResourceExtractionSites : "",
                 hasOverlap ? ring.Overlaps : "",
-                ring.Reserve,
+                LocalizationCatalog.TranslateLabel(ring.Reserve),
             }.Where(value => value.Length > 0)
         );
         return new(ring, hotspotCount, hasRes, hasOverlap, features);

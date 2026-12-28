@@ -8,6 +8,7 @@ using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Controls;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -362,10 +363,10 @@ public sealed class MineMapViewModel : WorkspaceObservable, IDisposable
         Changed(nameof(SurfaceHuntRows));
         string checkedAt =
             client.CommodityReportFetchedAt?.UtcDateTime.ToString("dd MMM yyyy HH:mm", CultureInfo.CurrentCulture)
-            ?? "unknown";
+            ?? LocalizationCatalog.TranslateLabel("unknown");
         string sourceAt =
             client.CommodityLiveQuoteUpdatedAt?.UtcDateTime.ToString("dd MMM yyyy HH:mm", CultureInfo.CurrentCulture)
-            ?? "unknown";
+            ?? LocalizationCatalog.TranslateLabel("unknown");
         string coverage = $"{client.LiveSurfaceQuoteCount}/{MiningSearchClient.SurfaceQuoteCount}";
         if (stored)
         {
@@ -557,8 +558,13 @@ public sealed class MineMapViewModel : WorkspaceObservable, IDisposable
         catch (Exception exception)
         {
             StatusText =
-                (remove ? "The selected marker could not be removed: " : "The selected marker could not be saved: ")
-                + exception.Message;
+                (
+                    LocalizationCatalog.TranslateLabel(
+                        remove
+                            ? "The selected marker could not be removed: "
+                            : "The selected marker could not be saved: "
+                    )
+                ) + exception.Message;
         }
         finally
         {
@@ -1323,14 +1329,14 @@ public sealed class MineMapViewModel : WorkspaceObservable, IDisposable
     {
         if (context?.PlayerLocation is not { } player || SurveyGuideTarget is not { } target)
         {
-            return action + ".";
+            return LocalizationCatalog.TranslateLabel(action) + ".";
         }
 
         double radius = ActiveSurvey?.PlanetRadiusMeters ?? context.PlanetRadiusMeters;
         double bearing = SurfaceNavigation.GetBearing(player, target);
         double distance = SurfaceNavigation.GetDistance(player, target, radius);
         string distanceText = distance >= 1_000 ? $"{distance / 1_000:0.00} km" : $"{distance:0} m";
-        return $"{action}: {bearing:000}° · {distanceText}.";
+        return $"{LocalizationCatalog.TranslateLabel(action)}: {bearing:000}° · {distanceText}.";
     }
 
     private void ClearPlanningCircleForInactiveSurvey()
@@ -1463,6 +1469,7 @@ public sealed class SurfaceMiningCommodityRowViewModel : WorkspaceObservable
     {
         Category = commodity.Category;
         Name = commodity.Name;
+        Code = MiningCommodityCode.Abbreviate(commodity.Name);
         ColorHex = commodity.ColorHex;
         HighMetalContent = Available(commodity.HighMetalContent);
         MetalRich = Available(commodity.MetalRich);
@@ -1488,6 +1495,9 @@ public sealed class SurfaceMiningCommodityRowViewModel : WorkspaceObservable
 
     public string Category { get; }
     public string Name { get; }
+
+    /// <summary>The short name that chat commands accept in every language.</summary>
+    public string Code { get; }
     public string ColorHex { get; }
     public string HighMetalContent { get; }
     public string MetalRich { get; }

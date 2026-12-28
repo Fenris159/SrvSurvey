@@ -556,7 +556,7 @@ public sealed class MeritSystemRowViewModel : WorkspaceObservable
                 new MeritStationBlockViewModel(
                     new MeritStationBlockSnapshot(
                         StationIcon(primary.Type),
-                        primary.Name + " (" + PadLetter(primary.Pad) + ")",
+                        StationHeading(primary),
                         primary.Commodity,
                         "Price: "
                             + primary.Price.ToString("N0", CultureInfo.CurrentCulture)
@@ -640,6 +640,13 @@ public sealed class MeritSystemRowViewModel : WorkspaceObservable
     private static long Average(IReadOnlyDictionary<string, long>? prices, string commodity) =>
         prices is not null && prices.TryGetValue(commodity, out long average) ? average : 0;
 
+    /// <summary>Gets the English heading, because a saved search can be opened again in another language.</summary>
+    private static string StationHeading(PowerplayMeritStation station)
+    {
+        string pad = PadLetter(station.Pad);
+        return pad is "L" or "M" or "S" or "S/M" ? $"{station.Name} ({pad})" : $"{station.Name} (Pad unknown)";
+    }
+
     private static string PadLetter(string pad) =>
         pad switch
         {
@@ -676,19 +683,17 @@ public sealed class MeritSystemRowViewModel : WorkspaceObservable
         return "Updated: " + (int)age.TotalDays + "d ago";
     }
 
-    private static string StationText(PowerplayMeritStation station)
-    {
-        string commodity = station.Commodity.Length == 0 ? "" : station.Commodity + "\n";
-        return station.Name
-            + " ("
-            + station.Pad
-            + ")\n"
-            + commodity
-            + "Price: "
-            + station.Price.ToString("N0", CultureInfo.CurrentCulture)
-            + " CR\nDemand: "
-            + station.Demand.ToString("N0", CultureInfo.CurrentCulture);
-    }
+    private static string StationText(PowerplayMeritStation station) =>
+        string.Join(
+            '\n',
+            new[]
+            {
+                $"{station.Name} ({station.Pad})",
+                LocalizationCatalog.TranslateLabel(station.Commodity),
+                $"Price: {station.Price.ToString("N0", CultureInfo.CurrentCulture)} CR",
+                $"Demand: {station.Demand.ToString("N0", CultureInfo.CurrentCulture)}",
+            }.Where(line => line.Length > 0)
+        );
 
     private static string StationIcon(string type)
     {

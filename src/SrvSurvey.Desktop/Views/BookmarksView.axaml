@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:nav="using:SrvSurvey.Core.Navigation" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" Grid.IsSharedSizeScope="True" x:Class="SrvSurvey.Desktop.Views.BookmarksView" x:DataType="vm:BookmarksViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:nav="using:SrvSurvey.Core.Navigation" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" Grid.IsSharedSizeScope="True" x:Class="SrvSurvey.Desktop.Views.BookmarksView" x:DataType="vm:BookmarksViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24" Spacing="16">
       <TextBlock Classes="eyebrow" Text="NAVIGATION"/>
@@ -24,12 +24,12 @@
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="nav:GalacticBookmark">
             <Grid Classes="table-row" Margin="10,7" RowDefinitions="Auto" ColumnSpacing="10"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Bookmarks0" /><ColumnDefinition Width="Auto" SharedSizeGroup="Bookmarks1" /><ColumnDefinition Width="Auto" SharedSizeGroup="Bookmarks2" /><ColumnDefinition Width="Auto" SharedSizeGroup="Bookmarks3" /><ColumnDefinition Width="Auto" SharedSizeGroup="Bookmarks4" /><ColumnDefinition Width="180" /></Grid.ColumnDefinitions>
-              <TextBlock Text="{Binding System}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding System}"/>
-              <TextBlock Grid.Column="1" Text="{Binding DisplayBody}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayBody}"/>
-              <TextBlock Grid.Column="2" Text="{Binding DisplayRing}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayRing}"/>
+              <TextBlock Text="{Binding System}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/>
+              <TextBlock Grid.Column="1" Text="{Binding DisplayBody}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayBody}" localization:LocalizationBehavior.IsName="True"/>
+              <TextBlock Grid.Column="2" Text="{Binding DisplayRing}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayRing}" localization:LocalizationBehavior.IsName="True"/>
               <TextBlock Grid.Column="3" Text="{Binding CategoryDisplay}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CategoryDisplay}"/>
               <TextBlock Grid.Column="4" Classes="muted" Text="{Binding DisplayDetails}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayDetails}"/>
-              <TextBlock Grid.Column="5" Width="180" Classes="muted" Text="{Binding Notes}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Notes}"/>
+              <TextBlock Grid.Column="5" Width="180" Classes="muted" Text="{Binding Notes}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Notes}" localization:LocalizationBehavior.IsUserText="True"/>
             </Grid>
           </DataTemplate>
         </ListBox.ItemTemplate>

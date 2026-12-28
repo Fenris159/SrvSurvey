@@ -5,6 +5,7 @@
              xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              xmlns:search="using:SrvSurvey.Core.Search"
              x:Class="SrvSurvey.Desktop.Views.BoxelView"
              x:DataType="vm:MainWindowViewModel"
@@ -149,7 +150,8 @@
                       behaviors:ClipboardCopyBehavior.Text="{Binding BoxelSearch.CurrentBoxelName}">
                 <TextBlock FontSize="24" FontWeight="SemiBold"
                            TextWrapping="Wrap"
-                           Text="{Binding BoxelSearch.CurrentBoxelName}" />
+                           Text="{Binding BoxelSearch.CurrentBoxelName}"
+                           localization:LocalizationBehavior.IsName="True" />
               </Button>
               <TextBlock Classes="muted"
                          FontSize="10"
@@ -173,7 +175,8 @@
                       behaviors:ClipboardCopyBehavior.Text="{Binding BoxelSearch.NextSystem}">
                 <TextBlock Classes="card-title monospace"
                            TextWrapping="Wrap"
-                           Text="{Binding BoxelSearch.NextSystem}" />
+                           Text="{Binding BoxelSearch.NextSystem}"
+                           localization:LocalizationBehavior.IsName="True" />
               </Button>
               <TextBlock Classes="muted" Text="{Binding BoxelSearch.BoxelProgress}" />
               <TextBlock Classes="muted"
@@ -185,7 +188,8 @@
               <Button Classes="link" HorizontalAlignment="Left"
                       behaviors:ClipboardCopyBehavior.Text="{Binding BoxelSearch.CurrentSystemName}">
                 <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"
-                           Text="{Binding BoxelSearch.CurrentSystemName}" />
+                           Text="{Binding BoxelSearch.CurrentSystemName}"
+                           localization:LocalizationBehavior.IsName="True" />
               </Button>
               <Button Classes="link" HorizontalAlignment="Left"
                       IsVisible="{Binding BoxelSearch.HasCurrentSystemAddress}"
@@ -235,7 +239,8 @@
                           <TextBlock Classes="monospace"
                                      FontWeight="SemiBold"
                                      TextWrapping="Wrap"
-                                     Text="{Binding Name}" />
+                                     Text="{Binding Name}"
+                                     localization:LocalizationBehavior.IsName="True" />
                           <StackPanel Grid.Column="1"
                                       HorizontalAlignment="Right"
                                       Orientation="Horizontal"
@@ -616,7 +621,8 @@
                       <StackPanel Spacing="2">
                         <TextBlock Classes="monospace"
                                    FontWeight="SemiBold"
-                                   Text="{Binding Name}" />
+                                   Text="{Binding Name}"
+                                   localization:LocalizationBehavior.IsName="True" />
                         <TextBlock Classes="muted"
                                    FontSize="10"
                                    IsVisible="{Binding HasRowIndicator}"

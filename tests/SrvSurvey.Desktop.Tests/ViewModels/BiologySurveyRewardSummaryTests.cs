@@ -144,7 +144,7 @@ public sealed class BiologySurveyRewardSummaryTests
         Assert.Empty(survey.RewardSummary);
     }
 
-    private static BiologySurveyViewModel CreateBodyDetail(SystemScanSnapshot snapshot, bool disablePredictions)
+    internal static BiologySurveyViewModel CreateBodyDetail(SystemScanSnapshot snapshot, bool disablePredictions)
     {
         return CreateBodyDetail(
             snapshot,
@@ -157,7 +157,7 @@ public sealed class BiologySurveyRewardSummaryTests
         );
     }
 
-    private static BiologySurveyViewModel CreateBodyDetail(
+    internal static BiologySurveyViewModel CreateBodyDetail(
         SystemScanSnapshot snapshot,
         BiologySurveyBodyDetailOptions options
     )
@@ -206,7 +206,7 @@ public sealed class BiologySurveyRewardSummaryTests
         };
     }
 
-    private static SystemScanSnapshot CreateSnapshot(
+    internal static SystemScanSnapshot CreateSnapshot(
         int biologicalSignalCount,
         bool isDssComplete,
         bool isFirstFootfall,
@@ -247,7 +247,7 @@ public sealed class BiologySurveyRewardSummaryTests
         return snapshot with { Bodies = bodies };
     }
 
-    private static SystemOrganismSnapshot KnownOrganism(long? reward)
+    internal static SystemOrganismSnapshot KnownOrganism(long? reward)
     {
         return new SystemOrganismSnapshot(
             "$Codex_Ent_Aleoids_Genus_Name;",

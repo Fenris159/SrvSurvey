@@ -2,6 +2,7 @@
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+        xmlns:localization="using:SrvSurvey.Desktop.Localization"
         xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
         xmlns:controls="using:SrvSurvey.Desktop.Controls"
         x:Class="SrvSurvey.Desktop.ColonizationCarrierManifestWindow"
@@ -47,11 +48,11 @@
           <ComboBox x:Name="CarrierSelector" Grid.Column="1" HorizontalAlignment="Stretch" MinHeight="30"
                     ItemsSource="{Binding Carriers}" SelectedItem="{Binding SelectedCarrier}"
                     IsEnabled="{Binding !IsBusy}" SelectionChanged="Carrier_Changed">
-            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:CarrierManifestChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:CarrierManifestChoice"><TextBlock Text="{Binding Label}" localization:LocalizationBehavior.IsUserText="True" /></DataTemplate></ComboBox.ItemTemplate>
           </ComboBox>
           <TextBlock Grid.Row="1" Text="Raw name:" VerticalAlignment="Center" FontWeight="SemiBold" />
           <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" Background="{DynamicResource RavenSurfaceBrush}">
-            <TextBlock Text="{Binding RawName}" Margin="4,0" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding RawName}" localization:LocalizationBehavior.IsName="True" Margin="4,0" VerticalAlignment="Center" />
             <Button Grid.Column="1" Classes="manifest-icon" Content="⧉" behaviors:ClipboardCopyBehavior.Text="{Binding RawName}" ToolTip.Tip="Copy raw name" />
           </Grid>
           <TextBlock Grid.Row="2" Text="MarketId:" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -60,7 +61,7 @@
             <Button Grid.Column="1" Classes="manifest-icon" Content="⧉" behaviors:ClipboardCopyBehavior.Text="{Binding MarketId}" ToolTip.Tip="Copy MarketID" />
           </Grid>
           <TextBlock Grid.Row="3" Text="Owner:" FontWeight="SemiBold" VerticalAlignment="Center" />
-          <Border Grid.Row="3" Grid.Column="1" Background="{DynamicResource RavenSurfaceBrush}" Padding="4,2"><TextBlock Text="{Binding Owner}" /></Border>
+          <Border Grid.Row="3" Grid.Column="1" Background="{DynamicResource RavenSurfaceBrush}" Padding="4,2"><TextBlock Text="{Binding Owner}" localization:LocalizationBehavior.IsName="True" /></Border>
           <WrapPanel Grid.Row="4" Grid.ColumnSpan="2" Margin="0,3,0,0">
             <TextBlock Text="Access:" Margin="0,0,5,0" VerticalAlignment="Center" /><TextBlock Text="{Binding Access}" Foreground="{DynamicResource RavenAccentBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
             <TextBlock Text="Notorious:" Margin="0,0,5,0" VerticalAlignment="Center" /><TextBlock Text="{Binding Notorious}" Foreground="{DynamicResource RavenAccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />

@@ -1,6 +1,7 @@
 using Avalonia.Threading;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform;
 using SrvSurvey.Desktop.Platform.Overlay;
 
@@ -156,7 +157,7 @@ public sealed class NhoeTelemetryViewModel : WorkspaceObservable, IDisposable
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                failure = $"{wayland.StatusMessage} ({e.Message})";
+                failure = $"{LocalizationCatalog.TranslateLabel(wayland.StatusMessage)} ({e.Message})";
             }
         }
         Changed(null);

@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:Class="SrvSurvey.Desktop.Views.ExobiologyView"
              x:DataType="vm:MainWindowViewModel"
              mc:Ignorable="d">
@@ -44,7 +45,8 @@
               <TextBlock Classes="muted" Text="CURRENT BODY" />
               <TextBlock Classes="card-title"
                          TextWrapping="Wrap"
-                         Text="{Binding BodyName}" />
+                         Text="{Binding BodyName}"
+                         localization:LocalizationBehavior.IsName="True" />
               <TextBlock Classes="muted"
                          TextWrapping="Wrap"
                          Text="{Binding BioFirstFootfall}" />
@@ -183,7 +185,8 @@
             <Button Classes="link" HorizontalAlignment="Left"
                     behaviors:ClipboardCopyBehavior.Text="{Binding BiologyPredictions.SystemName}">
               <TextBlock FontWeight="SemiBold"
-                         Text="{Binding BiologyPredictions.SystemName}" />
+                         Text="{Binding BiologyPredictions.SystemName}"
+                         localization:LocalizationBehavior.IsName="True" />
             </Button>
             <Button Classes="link" HorizontalAlignment="Left"
                     IsVisible="{Binding BiologyPredictions.HasSystemAddress}"

@@ -70,6 +70,7 @@ public sealed class BoxelSearchViewModelHeadlessTests : IAsyncLifetime
             window.Show();
             TextBox lastSystem = view.FindControl<TextBox>("LastSystemAvailableTextBox")!;
             CheckBox setManually = view.FindControl<CheckBox>("SetLastSystemManuallyCheckBox")!;
+            Button apply = view.FindControl<Button>("ApplyLastSystemAvailableButton")!;
             Assert.False(setManually.IsChecked);
             Assert.False(lastSystem.IsEffectivelyEnabled);
             Assert.Equal(found, lastSystem.Text);
@@ -77,12 +78,12 @@ public sealed class BoxelSearchViewModelHeadlessTests : IAsyncLifetime
             setManually.IsChecked = true;
             Assert.True(lastSystem.IsEffectivelyEnabled);
             lastSystem.Text = "30";
-            Assert.True(search.ApplyLastSystemAvailableCommand.CanExecute(null));
+            Assert.True(apply.IsEffectivelyEnabled);
 
             setManually.IsChecked = false;
             Assert.False(lastSystem.IsEffectivelyEnabled);
             Assert.Equal(found, lastSystem.Text);
-            Assert.False(search.ApplyLastSystemAvailableCommand.CanExecute(null));
+            Assert.False(apply.IsEffectivelyEnabled);
         }
         finally
         {

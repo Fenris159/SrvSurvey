@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -203,7 +204,7 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
                 CloseOverlaySettings();
                 editorHost?.ShowCategory(editSession, value.Category);
                 StatusMessage =
-                    $"Showing {value.DisplayName} with simulated game data. Drag the previews, then use ✓ to save or ✕ to cancel.";
+                    $"Showing {LocalizationCatalog.TranslateLabel(value.DisplayName)} with simulated game data. Drag the previews, then use ✓ to save or ✕ to cancel.";
             }
         }
     }
@@ -254,8 +255,8 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
             if (IsEditing)
             {
                 return IsLiveInteractionEnabled
-                    ? $"Editing {SelectedCategory.DisplayName} with live overlays"
-                    : $"Editing {SelectedCategory.DisplayName}";
+                    ? $"Editing {LocalizationCatalog.TranslateLabel(SelectedCategory.DisplayName)} with live overlays"
+                    : $"Editing {LocalizationCatalog.TranslateLabel(SelectedCategory.DisplayName)}";
             }
 
             return IsLiveInteractionEnabled
@@ -550,7 +551,8 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
         resetOverlaySizeCommand.Refresh();
         cycleOverlayGrowthCommand.Refresh();
         NotifyGrowthDirection();
-        StatusMessage = $"Editing {definition.DisplayName}. Use the top ✓ to save all changes and close the editor.";
+        StatusMessage =
+            $"Editing {LocalizationCatalog.TranslateLabel(definition.DisplayName)}. Use the top ✓ to save all changes and close the editor.";
     }
 
     public bool Toggle()
@@ -582,7 +584,7 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
         }
 
         StatusMessage =
-            $"Snapped {snappedCount:N0} {SelectedCategory.DisplayName} overlay(s) to the center. Rearrange them, then use ✓ to save or × to cancel.";
+            $"Snapped {snappedCount:N0} {LocalizationCatalog.TranslateLabel(SelectedCategory.DisplayName)} overlay(s) to the center. Rearrange them, then use ✓ to save or × to cancel.";
     }
 
     /// <summary>Saves moved live positions when interaction is turned off; entering interaction does not autosave drags.</summary>
@@ -628,7 +630,7 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
             // previews are shown so both surfaces cannot compete for input.
             EndLiveInteraction(saveChanges: true);
         }
-        else if (!ReloadPersistedLayout("Overlay positions cannot be edited"))
+        else if (!ReloadPersistedLayout("Overlay positions cannot be edited."))
         {
             return false;
         }
@@ -651,7 +653,7 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
         GameWindowSnapshot game = gameWindowTracker.GetSnapshot();
         PixelRect? preferredBounds = game.IsAvailable ? game.ClientBounds : (PixelRect?)null;
         StatusMessage =
-            $"Showing {SelectedCategory.DisplayName} with simulated game data. Drag the previews, then use ✓ to save or ✕ to cancel.";
+            $"Showing {LocalizationCatalog.TranslateLabel(SelectedCategory.DisplayName)} with simulated game data. Drag the previews, then use ✓ to save or ✕ to cancel.";
         try
         {
             if (editorHost.Open(this, session, SelectedCategory.Category, preferredBounds))
@@ -765,9 +767,13 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
             EndSession(closeHost: true, restoreRuntimeWindows: true);
             StatusMessage =
                 $"Saved {result.UpdatedPlacementCount:N0} overlay position and appearance override(s)"
-                + (saveDefaultOpacity ? " and the global opacity." : ".")
-                + (saveMiningCalibration ? " Saved mining HUD calibration." : string.Empty)
-                + (result.BackupPath is null ? string.Empty : $" Previous layout backup: {result.BackupPath}");
+                + LocalizationCatalog.TranslateLabel(saveDefaultOpacity ? " and the global opacity." : ".")
+                + LocalizationCatalog.TranslateLabel(
+                    saveMiningCalibration ? " Saved mining HUD calibration." : string.Empty
+                )
+                + LocalizationCatalog.TranslateLabel(
+                    result.BackupPath is null ? string.Empty : $" Previous layout backup: {result.BackupPath}"
+                );
         }
         catch (Exception exception) when (LegacyOverlayLayoutStore.IsPersistenceFailure(exception))
         {
@@ -816,7 +822,7 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
         {
             return false;
         }
-        if (!IsEditing && !ReloadPersistedLayout("Live overlay positions cannot be edited"))
+        if (!IsEditing && !ReloadPersistedLayout("Live overlay positions cannot be edited."))
         {
             return false;
         }
@@ -867,7 +873,10 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
         {
             List<string> failures = DetachAndRestoreClickThrough();
             ReleaseLivePlacement();
-            StatusMessage = "No live overlays could be made clickable. " + lastStatus + FormatFailureSuffix(failures);
+            StatusMessage =
+                "No live overlays could be made clickable. "
+                + LocalizationCatalog.TranslateLabel(lastStatus)
+                + LocalizationCatalog.TranslateLabel(FormatFailureSuffix(failures));
             return false;
         }
 
@@ -1011,7 +1020,7 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
             LegacyOverlayLayoutSaveResult result = placement.Save();
             StatusMessage =
                 $"Saved {result.UpdatedPlacementCount:N0} live overlay position(s) and restored click-through mode."
-                + FormatFailureSuffix(failures);
+                + LocalizationCatalog.TranslateLabel(FormatFailureSuffix(failures));
         }
         catch (Exception exception) when (LegacyOverlayLayoutStore.IsPersistenceFailure(exception))
         {
@@ -1169,7 +1178,8 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
                 )
                 ?.DisplayName
             ?? eventArgs.PlotterName;
-        StatusMessage = $"Moved live overlay {name}. Use the shortcut again to save and restore click-through mode.";
+        StatusMessage =
+            $"Moved live overlay {LocalizationCatalog.TranslateLabel(name)}. Use the shortcut again to save and restore click-through mode.";
     }
 
     private void OnLivePanelClosed(object? sender, OverlayPanelClosedEventArgs eventArgs)
@@ -1203,14 +1213,14 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
     {
         if (layoutStore is null || activeLayout is null)
         {
-            StatusMessage = errorPrefix + " because the overlay layout store is unavailable.";
+            StatusMessage = LocalizationCatalog.JoinSentences(errorPrefix, "The overlay layout store is unavailable.");
             return false;
         }
 
         LegacyOverlayLayout updated = layoutStore.Load();
         if (updated.Error is not null)
         {
-            StatusMessage = errorPrefix + ": " + updated.Error;
+            StatusMessage = LocalizationCatalog.JoinSentences(errorPrefix, updated.Error);
             return false;
         }
 
@@ -1289,7 +1299,8 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
                 string.Equals(definition.Name, eventArgs.PlotterName, StringComparison.Ordinal)
             )
             .DisplayName;
-        StatusMessage = $"Moved {displayName}. Use ✓ to save all changes or ✕ to cancel them.";
+        StatusMessage =
+            $"Moved {LocalizationCatalog.TranslateLabel(displayName)}. Use ✓ to save all changes or ✕ to cancel them.";
     }
 
     private void OnPreviewSizeChanged(object? sender, OverlayPreviewSizeChangedEventArgs eventArgs)
@@ -1302,7 +1313,7 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
         SynchronizeLiveOverlayFromPreview(eventArgs.PlotterName);
         string displayName = OverlayLayoutCatalog.GetRequired(eventArgs.PlotterName).DisplayName;
         StatusMessage =
-            $"Resized {displayName} to {eventArgs.Size.Width:N0} × {eventArgs.Size.Height:N0}. Use ✓ to save all changes or ✕ to cancel them.";
+            $"Resized {LocalizationCatalog.TranslateLabel(displayName)} to {eventArgs.Size.Width:N0} × {eventArgs.Size.Height:N0}. Use ✓ to save all changes or ✕ to cancel them.";
     }
 
     private void SynchronizeLiveOverlayFromPreview(string plotterName)
@@ -1380,8 +1391,8 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
             .Supported.First(definition => definition.Name == plotterName)
             .DisplayName;
         StatusMessage = opacityOverride is null
-            ? $"{displayName} now uses global opacity. Use the top ✓ to save and close."
-            : $"{displayName} opacity set to {opacityOverride.Value * 100d:N0}%. Use the top ✓ to save and close.";
+            ? $"{LocalizationCatalog.TranslateLabel(displayName)} now uses global opacity. Use the top ✓ to save and close."
+            : $"{LocalizationCatalog.TranslateLabel(displayName)} opacity set to {opacityOverride.Value * 100d:N0}%. Use the top ✓ to save and close.";
     }
 
     private void SetSelectedOverlayScale(int? scaleOverride)
@@ -1404,8 +1415,8 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
             .Supported.First(definition => definition.Name == plotterName)
             .DisplayName;
         StatusMessage = scaleOverride is null
-            ? $"{displayName} now uses global scale. Use the top ✓ to save and close."
-            : $"{displayName} now uses its own scale. Use the top ✓ to save and close.";
+            ? $"{LocalizationCatalog.TranslateLabel(displayName)} now uses global scale. Use the top ✓ to save and close."
+            : $"{LocalizationCatalog.TranslateLabel(displayName)} now uses its own scale. Use the top ✓ to save and close.";
     }
 
     private IReadOnlyList<OverlayTypographyRoleViewModel> CreateTypographyRoles() =>
@@ -1467,7 +1478,8 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
 
         editorHost?.RefreshPreviewTypography(editSession);
         string displayName = OverlayLayoutCatalog.GetRequired(plotterName).DisplayName;
-        StatusMessage = $"Reset {displayName} text and icon scales to 0%. Use the top ✓ to save and close.";
+        StatusMessage =
+            $"Reset {LocalizationCatalog.TranslateLabel(displayName)} text and icon scales to 0%. Use the top ✓ to save and close.";
     }
 
     /// <summary>Changes the growth direction in place and retains it through drag, scale and save workflows.</summary>
@@ -1513,7 +1525,8 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
         editorHost?.RefreshPreviewSizes(editSession);
         SynchronizeLiveOverlayFromPreview(plotterName);
         string displayName = OverlayLayoutCatalog.GetRequired(plotterName).DisplayName;
-        StatusMessage = $"Restored {displayName} to its original measured size. Use the top ✓ to save and close.";
+        StatusMessage =
+            $"Restored {LocalizationCatalog.TranslateLabel(displayName)} to its original measured size. Use the top ✓ to save and close.";
     }
 
     private void SetTypographyBrush(OverlayTypographyRole role, string? brush)
@@ -1551,7 +1564,7 @@ public sealed class OverlayInteractionViewModel : WorkspaceObservable, IDisposab
         editorHost?.RefreshPreviewTypography(editSession);
         string displayName = OverlayLayoutCatalog.GetRequired(plotterName).DisplayName;
         StatusMessage =
-            $"{displayName} {role.ToString().ToLowerInvariant()} text set to {percent:+0;-0;0}% from baseline. Use the top ✓ to save and close.";
+            $"{LocalizationCatalog.TranslateLabel(displayName)}: {LocalizationCatalog.TranslateLabel(role.ToString().ToLowerInvariant())} text set to {percent:+0;-0;0}% from baseline. Use the top ✓ to save and close.";
     }
 
     /// <summary>Closes panel settings while retaining the current edit session.</summary>
@@ -1609,7 +1622,7 @@ public sealed class OverlayTypographyRoleViewModel : INotifyPropertyChanged
                     )
                     .Select(definition => new OverlayBrushChoice(
                         definition.Key,
-                        $"{definition.Category}: {definition.DisplayName}"
+                        $"{LocalizationCatalog.TranslateLabel(definition.Category)}: {LocalizationCatalog.TranslateLabel(definition.DisplayName)}"
                     ))
             )
             .Concat(

@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using SrvSurvey.Core.Edsm;
 using SrvSurvey.Core.Storage;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -72,7 +73,9 @@ public sealed class EdsmSettingsViewModel : WorkspaceObservable
 
     public bool HasStoredCredentials => storedApiKey is not null;
 
-    public string ActiveCommanderDisplayName => activeCommanderName ?? "No commander loaded";
+    /// <summary>Gets the name as it was written. Only the text for a missing commander is translated.</summary>
+    public string ActiveCommanderText =>
+        activeCommanderName ?? LocalizationCatalog.TranslateLabel("No commander loaded");
 
     public bool IsClearCredentialsConfirmationVisible
     {
@@ -128,7 +131,7 @@ public sealed class EdsmSettingsViewModel : WorkspaceObservable
         OnPropertyChanged(nameof(ApiKey));
         OnPropertyChanged(nameof(HasCommanderProfile));
         OnPropertyChanged(nameof(HasStoredCredentials));
-        OnPropertyChanged(nameof(ActiveCommanderDisplayName));
+        OnPropertyChanged(nameof(ActiveCommanderText));
         CredentialStatus = BuildCredentialStatus();
         RaiseCommandStates();
     }
@@ -200,8 +203,8 @@ public sealed class EdsmSettingsViewModel : WorkspaceObservable
             OnPropertyChanged(nameof(HasStoredCredentials));
             CredentialStatus =
                 commanderName is null || key is null
-                    ? $"EDSM synchronization was disabled for {ActiveCommanderDisplayName}."
-                    : $"EDSM synchronization was enabled for {ActiveCommanderDisplayName}.";
+                    ? $"EDSM synchronization was disabled for {ActiveCommanderText}."
+                    : $"EDSM synchronization was enabled for {ActiveCommanderText}.";
             CredentialsChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception exception)
@@ -235,8 +238,8 @@ public sealed class EdsmSettingsViewModel : WorkspaceObservable
         }
 
         return HasStoredCredentials
-            ? $"EDSM synchronization is enabled for {ActiveCommanderDisplayName}."
-            : $"No EDSM API key is saved for {ActiveCommanderDisplayName}.";
+            ? $"EDSM synchronization is enabled for {ActiveCommanderText}."
+            : $"No EDSM API key is saved for {ActiveCommanderText}.";
     }
 
     private void RequestClearCredentials()

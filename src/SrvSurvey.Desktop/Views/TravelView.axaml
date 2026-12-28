@@ -5,6 +5,7 @@
              xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
              xmlns:views="using:SrvSurvey.Desktop.Views"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:Class="SrvSurvey.Desktop.Views.TravelView"
              x:DataType="vm:MainWindowViewModel"
              mc:Ignorable="d">
@@ -50,10 +51,12 @@
                     <TextBlock Classes="muted" Text="CURRENT ROUTE" />
                     <TextBlock Classes="card-title"
                                Text="{Binding Route.RouteName}"
-                               TextTrimming="CharacterEllipsis" />
+                               TextTrimming="CharacterEllipsis"
+                               localization:LocalizationBehavior.IsUserText="True" />
                     <TextBlock Classes="muted"
                                Text="{Binding Route.RouteFileName}"
-                               TextTrimming="CharacterEllipsis" />
+                               TextTrimming="CharacterEllipsis"
+                               localization:LocalizationBehavior.IsUserText="True" />
                   </StackPanel>
                   <Grid Grid.Column="1"
                         ColumnDefinitions="*,Auto"
@@ -64,7 +67,8 @@
                               behaviors:ClipboardCopyBehavior.Text="{Binding Route.NextHopName}">
                         <TextBlock FontWeight="SemiBold"
                                    Text="{Binding Route.NextHopName}"
-                                   TextTrimming="CharacterEllipsis" />
+                                   TextTrimming="CharacterEllipsis"
+                                   localization:LocalizationBehavior.IsName="True" />
                       </Button>
                       <Button Classes="link" HorizontalAlignment="Left"
                               IsVisible="{Binding Route.HasNextHopSystemAddress}"
@@ -253,7 +257,8 @@
                                 <TextBlock FontWeight="SemiBold"
                                            VerticalAlignment="Center"
                                            Text="{Binding Name}"
-                                           TextTrimming="CharacterEllipsis" />
+                                           TextTrimming="CharacterEllipsis"
+                                           localization:LocalizationBehavior.IsUserText="True" />
                                 <Button Grid.Column="1"
                                         Classes="link"
                                         Width="28"
@@ -272,7 +277,8 @@
                                            Classes="muted"
                                            FontSize="10"
                                            Text="{Binding FileName}"
-                                           TextTrimming="CharacterEllipsis" />
+                                           TextTrimming="CharacterEllipsis"
+                                           localization:LocalizationBehavior.IsUserText="True" />
                               </Grid>
                               <TextBlock Grid.Column="3"
                                          Classes="muted"
@@ -284,7 +290,8 @@
                                          MaxLines="2"
                                          Text="{Binding NotesPreview}"
                                          TextTrimming="CharacterEllipsis"
-                                         TextWrapping="Wrap" />
+                                         TextWrapping="Wrap"
+                                         localization:LocalizationBehavior.IsUserText="True" />
                               <Button Grid.Column="5"
                                       Classes="secondary"
                                       HorizontalAlignment="Center"
@@ -420,7 +427,8 @@
                       <TextBlock Classes="muted" Text="BODY" />
                       <TextBlock FontWeight="SemiBold"
                                  TextWrapping="Wrap"
-                                 Text="{Binding BodyName}" />
+                                 Text="{Binding BodyName}"
+                                 localization:LocalizationBehavior.IsName="True" />
                     </StackPanel>
                     <TextBlock Classes="muted"
                                TextWrapping="Wrap"
@@ -454,7 +462,7 @@
                 <TextBlock Classes="card-title" Text="System notes" />
                 <Button Classes="link" HorizontalAlignment="Left"
                         behaviors:ClipboardCopyBehavior.Text="{Binding SystemNotes.SystemName}">
-                  <TextBlock Classes="muted" Text="{Binding SystemNotes.SystemName}" />
+                  <TextBlock Classes="muted" Text="{Binding SystemNotes.SystemName}" localization:LocalizationBehavior.IsName="True" />
                 </Button>
                 <Button Classes="link" HorizontalAlignment="Left"
                         behaviors:ClipboardCopyBehavior.Text="{Binding SystemNotes.SystemAddress}">
@@ -479,7 +487,8 @@
               <StackPanel Spacing="4">
                 <TextBlock Classes="card-title" Text="Commander journeys" />
                 <TextBlock Classes="muted"
-                           Text="{Binding Journey.ActiveJourneyName}" />
+                           Text="{Binding Journey.ActiveJourneyName}"
+                           localization:LocalizationBehavior.IsUserText="True" />
               </StackPanel>
               <TextBlock Grid.Row="1"
                          Classes="muted"

@@ -1,6 +1,7 @@
 <Window Classes="app-window"
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
         xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
         xmlns:routes="using:SrvSurvey.Core.Routes"
         xmlns:controls="using:SrvSurvey.Desktop.Controls"
@@ -28,7 +29,7 @@
         <Border Classes="card" Padding="16" IsVisible="{Binding IsGalaxy}">
           <StackPanel Spacing="6">
             <CheckBox Content="Use current equipped ship" IsChecked="{Binding UseCurrentShip, Mode=TwoWay}" />
-            <TextBlock Text="{Binding ShipDescription}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ShipDescription}" localization:LocalizationBehavior.IsName="True" TextWrapping="Wrap" />
             <TextBlock Classes="muted" Text="{Binding ShipStatus}" TextWrapping="Wrap" />
           </StackPanel>
         </Border>

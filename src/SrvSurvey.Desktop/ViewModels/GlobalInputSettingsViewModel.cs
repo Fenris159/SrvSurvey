@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Desktop.Input;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -170,11 +171,11 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
             if (settings.KeyboardSource == KeyboardInputMode.Automatic)
             {
                 return keyboardDiagnostics.SelectedSource is { } source
-                    ? $"Automatic - using {keyboardSourceOptions.First(option => option.Mode == source).Label}."
+                    ? $"Automatic - using {LocalizationCatalog.TranslateLabel(keyboardSourceOptions.First(option => option.Mode == source).Label)}."
                     : "Automatic - waiting for a shortcut with Elite Dangerous focused.";
             }
             string unavailable = SelectedKeyboardSource.IsAvailable ? string.Empty : " (unavailable)";
-            return $"Manual - {SelectedKeyboardSource.Label}{unavailable}.";
+            return $"Manual - {LocalizationCatalog.TranslateLabel(SelectedKeyboardSource.Label)}{LocalizationCatalog.TranslateLabel(unavailable)}.";
         }
     }
 
@@ -392,8 +393,8 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
     {
         GlobalInputActionDefinition definition = GlobalInputActionCatalog.Get(action);
         LastActionStatus = handled
-            ? $"Shortcut received: {definition.DisplayName}."
-            : $"Shortcut received: {definition.DisplayName}; it is not available in the current game context.";
+            ? $"Shortcut received: {LocalizationCatalog.TranslateLabel(definition.DisplayName)}."
+            : $"Shortcut received: {LocalizationCatalog.TranslateLabel(definition.DisplayName)}; it is not available in the current game context.";
     }
 
     private void SaveBinding(InputBindingViewModel binding, string chord, string? deviceId)

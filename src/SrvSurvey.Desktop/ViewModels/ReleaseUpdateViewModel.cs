@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Windows.Input;
 using SrvSurvey.Core.Updates;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -99,7 +100,7 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
 
     public string StatusMessage
     {
-        get => statusMessage;
+        get => TranslateBeforePreviousOutcome(statusMessage);
         private set => SetField(ref statusMessage, value);
     }
 
@@ -136,7 +137,9 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
             try
             {
                 settingsStore?.SaveUseDevelopmentReleases(value);
-                StatusMessage = $"Switched to the {SelectedChannelName} release channel; checking now.";
+                StatusMessage = value
+                    ? "Switched to the development release channel; checking now."
+                    : "Switched to the stable release channel; checking now.";
             }
             catch (Exception exception)
                 when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -257,9 +260,12 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
         IsUpdateAvailable && releaseVersion is { } available && dismissedReleaseVersion != available;
 
     public string UpdateNotificationText =>
-        releaseVersion is { } available
-            ? $"SrvSurvey-XP {available} is available on the {SelectedChannelName} channel."
-            : string.Empty;
+        (releaseVersion, UseDevelopmentReleases) switch
+        {
+            (null, _) => string.Empty,
+            ({ } available, true) => $"SrvSurvey-XP {available} is available on the development channel.",
+            ({ } available, false) => $"SrvSurvey-XP {available} is available on the stable channel.",
+        };
 
     public string UpdateNotificationActionText => ShowAppImageManualInstall ? "Review manual update" : "Review update";
 
@@ -308,7 +314,7 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
                         : " Rollback backup: " + outcome.BackupDirectory
                 ),
         };
-        StatusMessage = AppendPreviousOutcome(StatusMessage);
+        StatusMessage = AppendPreviousOutcome(statusMessage);
     }
 
     internal ReleaseUpdateSessionState CaptureSessionState() =>
@@ -438,7 +444,7 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
         previousInstallationOutcomeMessage = state.PreviousInstallationOutcomeMessage;
         if (!state.HasCompletedCheck || state.UseDevelopmentReleases != UseDevelopmentReleases)
         {
-            StatusMessage = AppendPreviousOutcome(StatusMessage);
+            StatusMessage = AppendPreviousOutcome(statusMessage);
             return false;
         }
 
@@ -854,7 +860,9 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
                 : $"SrvSurvey-XP {LatestVersion} is available. {GetInstallationUnavailableMessage()}";
         }
 
-        return $"SrvSurvey-XP {CurrentVersion} is current on the {SelectedChannelName} channel.";
+        return UseDevelopmentReleases
+            ? $"SrvSurvey-XP {CurrentVersion} is current on the development channel."
+            : $"SrvSurvey-XP {CurrentVersion} is current on the stable channel.";
     }
 
     private static bool IsExpectedFailure(Exception exception)
@@ -901,6 +909,17 @@ public sealed partial class ReleaseUpdateViewModel : WorkspaceObservable
         dismissNotificationCommand.Refresh();
         openUpdateDiagnosticsCommand.Refresh();
     }
+
+    /// <summary>
+    /// Translates the message and the outcome of the previous update separately when both are shown. The stored text
+    /// stays in English, because it is kept when another commander with another language becomes active.
+    /// </summary>
+    private string TranslateBeforePreviousOutcome(string message) =>
+        previousInstallationOutcomeMessage is { } outcome
+        && message.EndsWith(" " + outcome, StringComparison.Ordinal)
+        && LocalizationCatalog.IsTranslationActive
+            ? LocalizationCatalog.JoinSentences(message[..^outcome.Length], outcome)
+            : message;
 
     private string AppendPreviousOutcome(string message)
     {

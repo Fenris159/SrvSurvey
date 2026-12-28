@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Avalonia.Media;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -169,7 +170,9 @@ public sealed class MiningDetectionViewModel(SurfaceMiningSettingsStore? store, 
         confirmation.Apply(analysis);
         SlotsText = string.Join(
             "   ",
-            analysis.Slots.Select((state, i) => $"{i + 1} {SlotLabel(state, confirmation.States[i])}")
+            analysis.Slots.Select(
+                (state, i) => $"{i + 1} {LocalizationCatalog.TranslateLabel(SlotLabel(state, confirmation.States[i]))}"
+            )
         );
         StatusText = DetectionStatus(analysis);
         Notify();

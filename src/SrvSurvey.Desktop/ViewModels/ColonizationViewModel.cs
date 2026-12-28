@@ -9,6 +9,7 @@ using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -1278,7 +1279,9 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
             recovery
                 .GetPendingContributions()
                 .Select(item =>
-                    $"{item.Commander}: {item.Cargo.Values.Sum(value => (long)value):N0} units for {item.BuildId}: {string.Join(", ", item.Cargo.Select(pair => $"{pair.Key} {pair.Value:N0}"))} ({(item.OutcomeUnknown ? "unconfirmed" : "waiting to retry")})."
+                    LocalizationCatalog.TranslateLabel(
+                        $"{item.Commander}: {item.Cargo.Values.Sum(value => (long)value):N0} units for {item.BuildId}: {string.Join(", ", item.Cargo.Select(pair => $"{pair.Key} {pair.Value:N0}"))} ({LocalizationCatalog.TranslateLabel(item.OutcomeUnknown ? "unconfirmed" : "waiting to retry")})."
+                    )
                 )
         );
 
@@ -1527,7 +1530,7 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
             result.Warnings.Count == 0 ? string.Empty : $" Ignored {result.Warnings.Count:N0} invalid cached item(s).";
         StatusMessage =
             $"Restored {Projects.Count:N0} imported colonization "
-            + $"project(s) from {Path.GetFileName(result.Path)}.{warning}";
+            + $"project(s) from {Path.GetFileName(result.Path)}.{LocalizationCatalog.TranslateLabel(warning)}";
     }
 
     /// <summary>Saves visibility for a captured commander and prevents a stale response replacing another workspace.</summary>
@@ -1706,7 +1709,7 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
         string trips = totals.TripsInCurrentShip is long tripCount
             ? $" | {tripCount:N0} trips in current ship"
             : string.Empty;
-        ProjectSummary = $"Cargo required: {totals.RemainingCargo:N0}" + trips;
+        ProjectSummary = $"Cargo required: {totals.RemainingCargo:N0}" + LocalizationCatalog.TranslateLabel(trips);
         UpdateCommodityPlan();
     }
 

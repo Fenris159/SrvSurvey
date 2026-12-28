@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="SrvSurvey.Desktop.Views.FrontierCommunityGoalsTabView" x:DataType="vm:CommanderProfileViewModel" Classes="commander-subpage" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:core="using:SrvSurvey.Core.Frontier">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:localization="using:SrvSurvey.Desktop.Localization" x:Class="SrvSurvey.Desktop.Views.FrontierCommunityGoalsTabView" x:DataType="vm:CommanderProfileViewModel" Classes="commander-subpage" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:core="using:SrvSurvey.Core.Frontier">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled" x:Name="FrontierPageScroller">
     <StackPanel Margin="0,14,8,18" Spacing="22">
       <Border Classes="card" IsVisible="{Binding HasCommunityGoalsError}">
@@ -29,7 +29,7 @@
                       <TextBlock Classes="console-label" Text="·" />
                       <TextBlock Classes="console-label" Text="{Binding Activity}" />
                     </StackPanel>
-                    <TextBlock FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Title}" />
+                    <TextBlock FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Title}" localization:LocalizationBehavior.IsName="True" />
                   </StackPanel>
                   <Border Classes="detail-tile" Padding="12,8" VerticalAlignment="Top">
                     <StackPanel Spacing="2">
@@ -41,8 +41,8 @@
                   <Border Classes="detail-tile" IsVisible="{Binding HasLocation}">
                     <StackPanel Spacing="4">
                       <TextBlock Classes="console-label" Text="Destination" />
-                      <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Market}" />
-                      <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding System}" />
+                      <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Market}" localization:LocalizationBehavior.IsName="True" />
+                      <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding System}" localization:LocalizationBehavior.IsName="True" />
                     </StackPanel>
                   </Border>
                   <Border Classes="detail-tile" IsVisible="{Binding HasObjective}">

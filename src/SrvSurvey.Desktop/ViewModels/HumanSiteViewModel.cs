@@ -9,6 +9,7 @@ using SrvSurvey.Core.Search;
 using SrvSurvey.Core.Settlements;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -172,10 +173,10 @@ public sealed class HumanSiteViewModel : INotifyPropertyChanged
     {
         if (site.Template is { } template)
         {
-            return $"{site.Economy} #{site.SubType} · {template.Name}";
+            return $"{LocalizationCatalog.TranslateLabel(site.Economy.ToString())} #{site.SubType} · {template.Name}";
         }
 
-        return $"{site.Economy} · type not identified";
+        return $"{LocalizationCatalog.TranslateLabel(site.Economy.ToString())} · type not identified";
     }
 
     public string GeometryStatus =>
@@ -198,7 +199,7 @@ public sealed class HumanSiteViewModel : INotifyPropertyChanged
                     true => site.FactionName,
                     false => $"{site.FactionName} · {site.FactionState}",
                 }
-                : "Controlling faction unavailable"
+                : LocalizationCatalog.Translate("Controlling faction unavailable")
         );
 
     public string GovernmentText => ActiveSite is { } site ? GetGovernmentText(site) : string.Empty;

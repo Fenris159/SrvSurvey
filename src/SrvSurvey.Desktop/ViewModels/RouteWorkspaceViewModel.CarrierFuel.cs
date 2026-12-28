@@ -2,6 +2,7 @@ using System.Globalization;
 using SrvSurvey.Core.Frontier;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Routes;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -90,7 +91,7 @@ public sealed partial class RouteWorkspaceViewModel
                 return "Refresh to load fuel data for the selected carrier.";
             }
             string estimate = fuel.IsEstimated ? " (fuel estimated)" : string.Empty;
-            return $"{fuel.Callsign} · Depot: {FormatFuel(fuel.TankTonnes)} t · Hold: {FormatFuel(fuel.StoredTritiumTonnes)} t · {fuel.ObservedAt.LocalDateTime:t}{estimate}";
+            return $"{fuel.Callsign} · Depot: {FormatFuel(fuel.TankTonnes)} t · Hold: {FormatFuel(fuel.StoredTritiumTonnes)} t · {fuel.ObservedAt.LocalDateTime:t}{LocalizationCatalog.TranslateLabel(estimate)}";
         }
     }
 

@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using SrvSurvey.Core.Guardian;
 using SrvSurvey.Core.Search;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -354,7 +355,7 @@ public sealed class GuardianSurveyEditorViewModel : WorkspaceObservable
     public string DistanceOriginText =>
         distanceOrigin is null
             ? "Distance LY is unavailable until the journal or a custom origin supplies galactic coordinates."
-            : $"Distance LY is measured from {distanceOriginName ?? "the selected origin"}. Editing it preserves the journal-derived galactic bearing while correcting the stored distance.";
+            : $"Distance LY is measured from {distanceOriginName ?? LocalizationCatalog.TranslateLabel("the selected origin")}. Editing it preserves the journal-derived galactic bearing while correcting the stored distance.";
 
     private void SetGalacticCoordinate(ref decimal? field, decimal? value)
     {
@@ -929,7 +930,8 @@ public sealed class GuardianSurveyEditorViewModel : WorkspaceObservable
             .OrderBy(item => item.Name, StringComparer.Ordinal)
             .ToArray();
         SelectedPoint = row;
-        StatusMessage = $"Added {name} as a local raw {NewRawPointType} point. Save the survey to persist it.";
+        StatusMessage =
+            $"Added {name} as a local raw {LocalizationCatalog.TranslateLabel(NewRawPointType.ToString())} point. Save the survey to persist it.";
         return Task.CompletedTask;
     }
 
@@ -1108,7 +1110,8 @@ public sealed class GuardianSurveyEditorViewModel : WorkspaceObservable
         {
             if (point.Status == GuardianPoiStatus.Empty && !point.SupportsEmptyStatus)
             {
-                StatusMessage = $"{point.Name} ({point.Type}) cannot be marked empty.";
+                StatusMessage =
+                    $"{point.Name} ({LocalizationCatalog.TranslateLabel(point.Type.ToString())}) cannot be marked empty.";
                 return false;
             }
 
@@ -1632,9 +1635,9 @@ public sealed class GuardianSurveyPoiViewModel : INotifyPropertyChanged
             ? string.Empty
             : (SupportsMultipleComponentMaterials) switch
             {
-                true => $"Top {GetMaterialName(TopComponentMaterial)} / "
-                    + $"middle {GetMaterialName(MiddleComponentMaterial)} / "
-                    + $"bottom {GetMaterialName(BottomComponentMaterial)}",
+                true => $"Top {LocalizationCatalog.TranslateLabel(GetMaterialName(TopComponentMaterial))} / "
+                    + $"middle {LocalizationCatalog.TranslateLabel(GetMaterialName(MiddleComponentMaterial))} / "
+                    + $"bottom {LocalizationCatalog.TranslateLabel(GetMaterialName(BottomComponentMaterial))}",
                 false => GetMaterialName(TopComponentMaterial),
             };
 

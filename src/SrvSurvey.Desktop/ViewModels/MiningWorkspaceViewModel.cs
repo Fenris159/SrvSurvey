@@ -6,6 +6,7 @@ using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Presentation;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -390,7 +391,7 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
     public string SessionSummary =>
         Current is not { } session
             ? "No active session"
-            : $"{SessionStateLabel(session)} · {session.ActiveDuration:hh\\:mm\\:ss} · {session.RefinedTons:N0} t · {session.TonsPerHour:0.0} t/h · Prospected asteroids: {session.Asteroids} · Core finds: {session.CoreHits}";
+            : $"{LocalizationCatalog.TranslateLabel(SessionStateLabel(session))} · {session.ActiveDuration:hh\\:mm\\:ss} · {session.RefinedTons:N0} t · {session.TonsPerHour:0.0} t/h · Prospected asteroids: {session.Asteroids} · Core finds: {session.CoreHits}";
 
     public string YieldConfirmation =>
         Current switch
@@ -409,7 +410,10 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
 
     private static string SessionStateLabel(MiningSession session) => session.PausedAt is null ? "Active" : "Paused";
 
-    private string CapacityLabel => capacity > 0 ? capacity.ToString("N0", CultureInfo.CurrentCulture) : "unknown";
+    private string CapacityLabel =>
+        capacity > 0
+            ? capacity.ToString("N0", CultureInfo.CurrentCulture)
+            : LocalizationCatalog.TranslateLabel("unknown");
     public string CargoSummary =>
         cargo is null
             ? "Cargo unavailable"
@@ -425,10 +429,18 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
     public int CargoRemaining => Math.Max(0, capacity - CargoUsed);
     public double CargoFillPercentage => capacity > 0 ? Math.Clamp(CargoUsed * 100d / capacity, 0, 100) : 0;
     public IReadOnlyList<MiningMaterialSummary> Materials =>
-        materialsSorter.Apply(Current?.Summarize(Settings.Thresholds) ?? []);
+        materialsSorter.Apply(
+            Current?.Summarize(Settings.Thresholds) ?? [],
+            nameof(MiningMaterialSummary.Name),
+            item => MiningItemNameConverter.FormatMaterialName(item.Name, CultureInfo.CurrentCulture)
+        );
     private IReadOnlyList<MiningCollectionEntry>? cachedEngineeringMaterials;
     public IReadOnlyList<MiningCollectionEntry> EngineeringMaterials =>
-        engineeringSorter.Apply(cachedEngineeringMaterials ??= ReadEngineeringMaterials());
+        engineeringSorter.Apply(
+            cachedEngineeringMaterials ??= ReadEngineeringMaterials(),
+            nameof(MiningCollectionEntry.Name),
+            item => MiningItemNameConverter.FormatMaterialName(item.Name, CultureInfo.CurrentCulture)
+        );
 
     private MiningCollectionEntry[] ReadEngineeringMaterials() =>
         Current?.Collections.Where(c => c.Engineering).ToArray() ?? [];
@@ -490,12 +502,12 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
     private MiningProspectOverlayRowViewModel ToOverlayProspect(MiningProspect prospect)
     {
         bool core = !string.IsNullOrEmpty(prospect.Core);
-        string coreName = MiningCommodityName.Canonical(prospect.Core);
+        string coreName = LocalizationCatalog.TranslateLabel(MiningCommodityName.Canonical(prospect.Core));
         bool notificationsEnabled =
             Settings.NotifyProspecting && (core ? Settings.AnnounceCores : Settings.AnnounceNonCores);
         MiningProspectMaterialViewModel[] materials = prospect
             .Materials.Select(material => new MiningProspectMaterialViewModel(
-                $"{MiningCommodityName.Canonical(material.Name)} {material.Percentage:0.0}%",
+                $"{LocalizationCatalog.TranslateLabel(MiningCommodityName.Canonical(material.Name))} {material.Percentage:0.0}%",
                 notificationsEnabled && MaterialMeetsThreshold(material)
             ))
             .ToArray();
@@ -527,18 +539,20 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
     {
         string targets =
             preset.Thresholds.Count == 0
-                ? "all minerals"
+                ? LocalizationCatalog.TranslateLabel("all minerals")
                 : string.Join(
                     ", ",
                     preset.Thresholds.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} ≥ {pair.Value:0.#}%")
                 );
-        string asteroidTypes = (preset.Cores, preset.NonCores) switch
-        {
-            (true, true) => "core + laser",
-            (true, false) => "core only",
-            (false, true) => "laser only",
-            _ => "muted",
-        };
+        string asteroidTypes = LocalizationCatalog.TranslateLabel(
+            (preset.Cores, preset.NonCores) switch
+            {
+                (true, true) => "core + laser",
+                (true, false) => "core only",
+                (false, true) => "laser only",
+                _ => "muted",
+            }
+        );
         return $"{targets} · {asteroidTypes}";
     }
 
@@ -903,7 +917,8 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
     public void PreviewChime()
     {
         chime.Play(Settings.Chime, Settings.ChimeVolume);
-        Status = $"Played the {Settings.Chime} chime at {Settings.ChimeVolume}% volume.";
+        Status =
+            $"Played the {LocalizationCatalog.TranslateLabel(Settings.Chime)} chime at {Settings.ChimeVolume}% volume.";
     }
 
     public void Tick()
@@ -1092,7 +1107,9 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
         SaveSettings();
         RefreshAnnouncementEditors();
         SelectedThreshold = Thresholds.FirstOrDefault(row => row.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-        Status = remove ? $"Threshold for {name} removed." : $"Threshold for {name} saved.";
+        Status = remove
+            ? $"Threshold for {LocalizationCatalog.TranslateLabel(name)} removed."
+            : $"Threshold for {LocalizationCatalog.TranslateLabel(name)} saved.";
     }
 
     public void AddThresholdGroup()
@@ -1435,8 +1452,8 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
         string failure = Status;
         bool rolledBack = RestorePreviousFiregroups(targetCommander, originalFiregroups, firegroupsRestored);
         Status =
-            failure
-            + (
+            LocalizationCatalog.TranslateLabel(failure)
+            + LocalizationCatalog.TranslateLabel(
                 rolledBack
                     ? " Previous Firegroups were restored."
                     : " Firegroups rollback also failed; use the before-restore file to recover them."
@@ -1454,8 +1471,8 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
         bool miningRolledBack = Restore(originalMining);
         bool firegroupsRolledBack = RestorePreviousFiregroups(targetCommander, originalFiregroups, firegroupsRestored);
         Status =
-            failure
-            + (
+            LocalizationCatalog.TranslateLabel(failure)
+            + LocalizationCatalog.TranslateLabel(
                 miningRolledBack && firegroupsRolledBack
                     ? " Previous Mining and Firegroups data were restored."
                     : " Automatic rollback was incomplete; use the before-restore files to recover the previous data."

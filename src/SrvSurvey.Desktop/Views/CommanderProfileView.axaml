@@ -3,6 +3,7 @@
              xmlns:views="using:SrvSurvey.Desktop.Views"
              xmlns:converters="using:Avalonia.Data.Converters"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:Class="SrvSurvey.Desktop.Views.CommanderProfileView"
              x:DataType="vm:CommanderProfileViewModel"
              Classes="commander-console" SizeChanged="Console_SizeChanged">
@@ -15,7 +16,7 @@
             <StackPanel Spacing="8">
               <TextBlock Classes="console-identity" Text="Commander" />
               <TextBlock FontSize="21" TextWrapping="Wrap" Text="Connect to Frontier to view this page." />
-              <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding ActiveCommanderDescription}" />
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding ActiveCommanderDescription}" localization:LocalizationBehavior.IsName="True" />
             </StackPanel>
             <StackPanel Spacing="7" MaxWidth="440" HorizontalAlignment="Left">
               <TextBlock Classes="console-label" Text="View commander" />
@@ -47,7 +48,7 @@
         <Grid x:Name="ConsoleHeader" ColumnDefinitions="*,300,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="18" RowSpacing="8">
           <StackPanel Spacing="3">
             <TextBlock Classes="console-label" Text="Commander" />
-            <TextBlock x:Name="CommanderIdentity" Classes="console-identity" TextWrapping="Wrap" Text="{Binding CommanderName}" />
+            <TextBlock x:Name="CommanderIdentity" Classes="console-identity" TextWrapping="Wrap" Text="{Binding CommanderName}" localization:LocalizationBehavior.IsName="True" />
             <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{Binding CommanderId, StringFormat=Frontier commander ID: {0}}" />
             <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{Binding LastUpdated}" />
           </StackPanel>

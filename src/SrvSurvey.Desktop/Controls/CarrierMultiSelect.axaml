@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:Class="SrvSurvey.Desktop.Controls.CarrierMultiSelect"
              x:DataType="vm:ColonizationCarrierSelectionViewModel">
   <StackPanel Spacing="4">
@@ -24,7 +25,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:ColonizationCarrierSelectionItem">
                     <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,3" Padding="4,5">
-                      <TextBlock Text="{Binding Label}" TextWrapping="Wrap" MaxWidth="340" />
+                      <TextBlock Text="{Binding Label}" TextWrapping="Wrap" MaxWidth="340" localization:LocalizationBehavior.IsName="True" />
                     </CheckBox>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>

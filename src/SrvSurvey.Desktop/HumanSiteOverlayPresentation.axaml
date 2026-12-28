@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:DataType="vm:HumanSiteOverlayViewModel"
              mc:Ignorable="d"
              MaxWidth="260"
@@ -36,7 +37,8 @@
             <TextBlock FontSize="14" Classes="type-title" Foreground="{DynamicResource RavenAccentBrush}"
                        FontWeight="SemiBold"
                        Text="{Binding HumanSite.SiteName}"
-                       TextTrimming="CharacterEllipsis" />
+                       TextTrimming="CharacterEllipsis"
+                       localization:LocalizationBehavior.IsName="True" />
         </StackPanel>
         <TextBlock FontSize="10" Grid.Row="2"
                    Grid.ColumnSpan="2"
@@ -117,7 +119,8 @@
                      TextTrimming="CharacterEllipsis" />
           <TextBlock FontSize="9" Classes="type-detail"
                      Text="{Binding HumanSite.FactionText}"
-                     TextTrimming="CharacterEllipsis" />
+                     TextTrimming="CharacterEllipsis"
+                     localization:LocalizationBehavior.IsName="True" />
           <TextBlock FontSize="10" Classes="type-detail" Foreground="{DynamicResource RavenWarningBrush}"
                      FontWeight="SemiBold"
                      IsVisible="{Binding HumanSite.HasDockingStatus}"

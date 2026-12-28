@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using SrvSurvey.Core.Mining;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Views;
@@ -55,12 +56,16 @@ public sealed partial class MineMapView : UserControl
             IStorageFile? file = await storage.SaveFilePickerAsync(
                 new FilePickerSaveOptions
                 {
-                    Title = "Export Surface Mining survey",
+                    Title = LocalizationCatalog.Translate("Export Surface Mining survey"),
                     SuggestedFileName = MineMapCsvExporter.CreateSuggestedFileName(survey),
                     DefaultExtension = "csv",
                     FileTypeChoices =
                     [
-                        new FilePickerFileType("CSV table") { Patterns = ["*.csv"], MimeTypes = ["text/csv"] },
+                        new FilePickerFileType(LocalizationCatalog.Translate("CSV table"))
+                        {
+                            Patterns = ["*.csv"],
+                            MimeTypes = ["text/csv"],
+                        },
                     ],
                 }
             );

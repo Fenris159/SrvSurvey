@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using SrvSurvey.Core.Colonization;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -36,7 +37,9 @@ public sealed partial class ColonizationViewModel
         {
             status = $"Loaded {Projects.Count - plannedCount:N0} active projects and {plannedCount:N0} planned sites.";
         }
-        return plannedReadWarning is null ? status : status + " " + plannedReadWarning;
+        return plannedReadWarning is null
+            ? status
+            : LocalizationCatalog.TranslateLabel(status) + " " + LocalizationCatalog.TranslateLabel(plannedReadWarning);
     }
 
     private void SetPlannedProjectShown(ColonizationProject project, bool shown)

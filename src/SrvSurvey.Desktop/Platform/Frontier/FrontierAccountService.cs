@@ -1283,7 +1283,7 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
                 && reference.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_')
             )
             {
-                message += " Reference: " + reference;
+                message += $" Reference: {reference}";
             }
         }
         catch (JsonException)

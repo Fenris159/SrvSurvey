@@ -7,6 +7,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using SrvSurvey.Core.Discord;
 using SrvSurvey.Desktop.Controls;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform;
 using SrvSurvey.Desktop.Presentation;
 using SrvSurvey.Desktop.ViewModels;
@@ -197,11 +198,11 @@ public sealed partial class DiscordCarrierMessageEditorWindow : Window, IDisposa
         IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(
             new FilePickerOpenOptions
             {
-                Title = "Choose your carrier image",
+                Title = LocalizationCatalog.Translate("Choose your carrier image"),
                 AllowMultiple = false,
                 FileTypeFilter =
                 [
-                    new FilePickerFileType("Carrier images")
+                    new FilePickerFileType(LocalizationCatalog.Translate("Carrier images"))
                     {
                         Patterns = ["*.png", "*.jpg", "*.jpeg"],
                         MimeTypes = ["image/png", "image/jpeg"],

@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 
 namespace SrvSurvey.Desktop.Localization;
 
@@ -15,6 +16,27 @@ public static class LocalizationBehavior
         AvaloniaObject,
         bool
     >("Enabled", defaultValue: false);
+
+    /// <summary>
+    /// Marks a control whose bound text is game data or the user's own words, such as a system, body, station or
+    /// commander name. That text stays as written even when it matches a catalog entry. The control's literal labels
+    /// and the app's own placeholders, such as "Unknown system", are still translated.
+    /// </summary>
+    public static readonly AttachedProperty<bool> IsNameProperty = AvaloniaProperty.RegisterAttached<
+        AvaloniaObject,
+        AvaloniaObject,
+        bool
+    >("IsName", defaultValue: false, inherits: true);
+
+    /// <summary>
+    /// Marks a control whose bound text the user wrote, such as notes or the name of a preset. Any wording is possible
+    /// there, so nothing bound is translated: the view model translates the text it supplies in place of a missing one.
+    /// </summary>
+    public static readonly AttachedProperty<bool> IsUserTextProperty = AvaloniaProperty.RegisterAttached<
+        AvaloniaObject,
+        AvaloniaObject,
+        bool
+    >("IsUserText", defaultValue: false, inherits: true);
 
     static LocalizationBehavior()
     {
@@ -48,6 +70,26 @@ public static class LocalizationBehavior
         return target.GetValue(EnabledProperty);
     }
 
+    public static void SetIsName(AvaloniaObject target, bool value)
+    {
+        target.SetValue(IsNameProperty, value);
+    }
+
+    public static bool GetIsName(AvaloniaObject target)
+    {
+        return target.GetValue(IsNameProperty);
+    }
+
+    public static void SetIsUserText(AvaloniaObject target, bool value)
+    {
+        target.SetValue(IsUserTextProperty, value);
+    }
+
+    public static bool GetIsUserText(AvaloniaObject target)
+    {
+        return target.GetValue(IsUserTextProperty);
+    }
+
     internal static void TranslateLiteralProperties(AvaloniaObject target)
     {
         EnableTranslation(target);
@@ -63,6 +105,7 @@ public static class LocalizationBehavior
         TranslationState state = States.GetValue(target, _ => new TranslationState());
         WatchObjectProperty(target, ToolTip.TipProperty, state);
         WatchStringProperty(target, AutomationProperties.NameProperty, state);
+        WatchStringProperty(target, AutomationProperties.HelpTextProperty, state);
 
         if (target is TextBlock textBlock)
         {
@@ -82,6 +125,12 @@ public static class LocalizationBehavior
         if (target is MenuItem menuItem)
         {
             WatchObjectProperty(menuItem, MenuItem.HeaderProperty, state);
+        }
+
+        if (target is ToggleSwitch toggle)
+        {
+            WatchObjectProperty(toggle, ToggleSwitch.OnContentProperty, state);
+            WatchObjectProperty(toggle, ToggleSwitch.OffContentProperty, state);
         }
 
         if (target is TextBox textBox)
@@ -158,7 +207,7 @@ public static class LocalizationBehavior
             return;
         }
 
-        string translated = LocalizationCatalog.Translate(current);
+        string? translated = TranslateValue(target, property, current);
         if (!string.Equals(current, translated, StringComparison.Ordinal))
         {
             state.IsApplying = true;
@@ -171,6 +220,29 @@ public static class LocalizationBehavior
                 state.IsApplying = false;
             }
         }
+    }
+
+    private static string? TranslateValue(AvaloniaObject target, AvaloniaProperty property, string? current)
+    {
+        if (ShowsMarkedText(target, property, IsUserTextProperty))
+        {
+            return current;
+        }
+
+        return ShowsMarkedText(target, property, IsNameProperty)
+            ? LocalizationCatalog.TranslateNamePlaceholder(current)
+            : LocalizationCatalog.Translate(current);
+    }
+
+    private static bool ShowsMarkedText(AvaloniaObject target, AvaloniaProperty property, AttachedProperty<bool> mark)
+    {
+        if (!target.GetValue(mark) || property == TextBox.PlaceholderTextProperty)
+        {
+            return false;
+        }
+
+        // Parts that inherit the mark, such as list items and tooltips, only repeat the marked control's text.
+        return !target.IsSet(mark) || BindingOperations.GetBindingExpressionBase(target, property) is not null;
     }
 
     private static bool IsInvariantOverlayWindowTitle(
@@ -198,7 +270,7 @@ public static class LocalizationBehavior
             return;
         }
 
-        string translated = LocalizationCatalog.Translate(current);
+        string? translated = TranslateValue(target, property, current);
         if (!string.Equals(current, translated, StringComparison.Ordinal))
         {
             state.IsApplying = true;

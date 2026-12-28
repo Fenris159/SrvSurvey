@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using SrvSurvey.Core.Diagnostics;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -346,7 +347,8 @@ public sealed partial class ScreenshotProcessingViewModel : INotifyPropertyChang
             1 => $"Saved screenshot: {result.Conversions[0].OutputPath}",
             _ => $"Saved {result.Conversions.Count:N0} screenshots.",
         };
-        StatusMessage = result.Warnings.Count == 0 ? converted : converted + " " + string.Join(" ", result.Warnings);
+        StatusMessage =
+            result.Warnings.Count == 0 ? converted : LocalizationCatalog.JoinSentences([converted, .. result.Warnings]);
         return result;
     }
 

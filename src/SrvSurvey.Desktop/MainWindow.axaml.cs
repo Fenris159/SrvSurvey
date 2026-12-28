@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 using SrvSurvey.Core.Network;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Input;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform;
 using SrvSurvey.Desktop.Runtime;
 using SrvSurvey.Desktop.ViewModels;
@@ -790,11 +791,11 @@ public sealed partial class MainWindow : Window
         try
         {
             var menu = new NativeMenu();
-            var showItem = new NativeMenuItem("Show SrvSurvey");
+            var showItem = new NativeMenuItem(LocalizationCatalog.Translate("Show SrvSurvey"));
             showItem.Click += (_, _) => RestoreFromTray();
             menu.Items.Add(showItem);
 
-            var settingsItem = new NativeMenuItem("Settings");
+            var settingsItem = new NativeMenuItem(LocalizationCatalog.Translate("Settings"));
             settingsItem.Click += (_, _) =>
             {
                 Dispatcher.UIThread.Post(() =>
@@ -806,14 +807,14 @@ public sealed partial class MainWindow : Window
             menu.Items.Add(settingsItem);
             menu.Items.Add(new NativeMenuItemSeparator());
 
-            var closeItem = new NativeMenuItem("Close");
+            var closeItem = new NativeMenuItem(LocalizationCatalog.Translate("Close"));
             closeItem.Click += (_, _) => Dispatcher.UIThread.Post(Close);
             menu.Items.Add(closeItem);
 
             var icon = new TrayIcon
             {
                 Icon = new WindowIcon(AssetLoader.Open(WellKnownUris.DesktopLogoAsset)),
-                ToolTipText = "SrvSurvey - click to show",
+                ToolTipText = LocalizationCatalog.Translate("SrvSurvey - click to show"),
                 Menu = menu,
                 IsVisible = true,
             };

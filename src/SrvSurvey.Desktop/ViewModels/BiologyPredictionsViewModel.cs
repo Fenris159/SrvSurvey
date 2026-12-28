@@ -5,6 +5,7 @@ using SrvSurvey.Core.Exploration;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Network;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -365,10 +366,13 @@ public sealed class BiologyPredictionsViewModel : WorkspaceObservable, IDisposab
             ? PredictionUnavailable
             : overview.RewardSummary;
         FirstFootfallEstimate = CalculateFirstFootfallEstimate(snapshot, overview.Bodies);
-        string predictedBodyCountLabel = bodyRows.Length == 1 ? "body." : "bodies.";
+        string evaluatedBodies =
+            bodyRows.Length == 1
+                ? "Exact criteria evaluated for 1 biological body."
+                : $"Exact criteria evaluated for {bodyRows.Length:N0} biological bodies.";
         string predictionStatus = bodyRows.Any(body => body.HasPredictionStatus)
             ? "Some bodies still need complete planet or parent-star scans."
-            : $"Exact criteria evaluated for {bodyRows.Length:N0} biological " + predictedBodyCountLabel;
+            : evaluatedBodies;
         StatusMessage = survey.DisableBioPredictions
             ? "Exact predictions are disabled in system-survey settings."
             : predictionStatus;
@@ -438,19 +442,21 @@ public sealed class BiologyPredictionsViewModel : WorkspaceObservable, IDisposab
     {
         if (uriLauncher is null || !HasSystem)
         {
-            LaunchStatus = $"{label} is unavailable until a system is loaded.";
+            LaunchStatus = $"{LocalizationCatalog.TranslateLabel(label)} is unavailable until a system is loaded.";
             return false;
         }
 
         try
         {
             bool launched = await uriLauncher(uri);
-            LaunchStatus = launched ? $"Opened {label}." : $"The platform could not open {label}.";
+            LaunchStatus = launched
+                ? $"Opened {LocalizationCatalog.TranslateLabel(label)}."
+                : $"The platform could not open {LocalizationCatalog.TranslateLabel(label)}.";
             return launched;
         }
         catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException)
         {
-            LaunchStatus = $"{label} could not be opened: {exception.Message}";
+            LaunchStatus = $"{LocalizationCatalog.TranslateLabel(label)} could not be opened: {exception.Message}";
             return false;
         }
     }

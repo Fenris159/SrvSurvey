@@ -4,6 +4,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
         xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+        xmlns:localization="using:SrvSurvey.Desktop.Localization"
         Classes="app-window"
         x:Class="SrvSurvey.Desktop.BiologyCodexBingoWindow"
         x:DataType="vm:BiologyCodexBingoViewModel"
@@ -92,7 +93,7 @@
             <ComboBox x:Name="BingoCommander" ItemsSource="{Binding Commanders}" SelectedItem="{Binding SelectedCommander, Mode=TwoWay}">
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:CommanderCodexOptionViewModel">
-                  <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayName}" />
+                  <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayName}" localization:LocalizationBehavior.IsUserText="True" />
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
@@ -227,7 +228,7 @@
                   <TextBlock Classes="card-title" Text="Discovery location" />
                   <StackPanel Spacing="3">
                     <TextBlock Classes="bingo-label" Text="Body / system" />
-                    <TextBlock Text="{Binding DiscoveryBody}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding DiscoveryBody}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
                   </StackPanel>
                   <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                     <StackPanel Spacing="3">
@@ -306,7 +307,7 @@
           <TextBlock x:Name="BingoStatusText" Classes="muted" Margin="0,0,16,0"
                      Text="{Binding StatusMessage}" TextWrapping="Wrap" />
         </ScrollViewer>
-        <TextBlock Grid.Column="1" Classes="muted" VerticalAlignment="Center" Text="{Binding CommanderSummary}" />
+        <TextBlock Grid.Column="1" Classes="muted" VerticalAlignment="Center" Text="{Binding CommanderSummary}" localization:LocalizationBehavior.IsName="True" />
       </Grid>
     </Border>
   </Grid>

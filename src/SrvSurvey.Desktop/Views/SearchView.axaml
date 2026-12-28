@@ -6,6 +6,7 @@
              xmlns:controls="using:SrvSurvey.Desktop.Controls"
              xmlns:views="using:SrvSurvey.Desktop.Views"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              xmlns:search="using:SrvSurvey.Core.Search"
              x:Class="SrvSurvey.Desktop.Views.SearchView"
              x:DataType="vm:MainWindowViewModel"
@@ -57,7 +58,8 @@
               <Button Classes="link" HorizontalAlignment="Left"
                       behaviors:ClipboardCopyBehavior.Text="{Binding Search.CurrentSystemName}">
                 <TextBlock Classes="card-title" TextWrapping="Wrap"
-                           Text="{Binding Search.CurrentSystemName}" />
+                           Text="{Binding Search.CurrentSystemName}"
+                           localization:LocalizationBehavior.IsName="True" />
               </Button>
               <Button Classes="link" HorizontalAlignment="Left"
                       IsVisible="{Binding Search.HasCurrentSystemAddress}"
@@ -107,7 +109,7 @@
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="search:StarSystemReference">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                      <TextBlock Text="{Binding Name}" />
+                      <TextBlock Text="{Binding Name}" localization:LocalizationBehavior.IsName="True" />
                       <TextBlock Grid.Column="1"
                                  Classes="muted monospace"
                                  Text="{Binding Position}" />
@@ -145,7 +147,8 @@
               <Button Classes="link" HorizontalAlignment="Left"
                       behaviors:ClipboardCopyBehavior.Text="{Binding Search.CenterSystemName}">
                 <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"
-                           Text="{Binding Search.CenterSystemName}" />
+                           Text="{Binding Search.CenterSystemName}"
+                           localization:LocalizationBehavior.IsName="True" />
               </Button>
               <Button Classes="link" HorizontalAlignment="Left"
                       IsVisible="{Binding Search.HasCenterSystemAddress}"

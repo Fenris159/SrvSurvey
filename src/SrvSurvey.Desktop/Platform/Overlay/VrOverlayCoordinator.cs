@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Threading;
 using SrvSurvey.Desktop.Input;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
@@ -698,7 +699,7 @@ public sealed class VrOverlayCoordinator : IDisposable
                 : string.Empty;
             viewModel.SetConnectionStatus(
                 VrOverlayConnectionState.Ready,
-                $"Connected through {viewModel.SelectedPlatformProfile.DisplayName}",
+                $"Connected through {LocalizationCatalog.TranslateLabel(viewModel.SelectedPlatformProfile.DisplayName)}",
                 $"{runtime.DisplayName} is active with {active.Count:N0} live overlays.{interactionStatus}"
             );
             if (viewModel.IsAdjusting && capacity == 1 && !string.IsNullOrWhiteSpace(viewModel.SelectedOverlayName))
@@ -876,7 +877,7 @@ public sealed class VrOverlayCoordinator : IDisposable
             ShutdownRuntime();
             viewModel.SetConnectionStatus(
                 VrOverlayConnectionState.WaitingForRuntime,
-                $"Waiting for {viewModel.SelectedPlatformProfile.DisplayName}",
+                $"Waiting for {LocalizationCatalog.TranslateLabel(viewModel.SelectedPlatformProfile.DisplayName)}",
                 $"Start the OpenVR runtime process '{viewModel.RuntimeProcessName}'."
             );
             return false;

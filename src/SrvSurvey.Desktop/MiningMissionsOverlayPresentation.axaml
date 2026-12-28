@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:controls="using:SrvSurvey.Desktop.Controls"
+ xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+ xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:controls="using:SrvSurvey.Desktop.Controls"
  x:Class="SrvSurvey.Desktop.MiningMissionsOverlayPresentation"
  x:DataType="vm:MiningMissionsOverlayViewModel" MaxWidth="1000">
  <Border x:Name="MissionPanel" Background="{DynamicResource RavenWindowBrush}" CornerRadius="5" Padding="8" MaxHeight="600">
@@ -16,10 +17,10 @@
         <controls:MiningMissionDestinationPanel>
          <StackPanel Spacing="2">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-           <TextBlock Classes="type-title" Text="{Binding Heading}" Foreground="{DynamicResource RavenAccentBrush}" TextWrapping="Wrap" />
+           <TextBlock Classes="type-title" Text="{Binding Heading}" localization:LocalizationBehavior.IsName="True" Foreground="{DynamicResource RavenAccentBrush}" TextWrapping="Wrap" />
            <TextBlock Grid.Column="1" Classes="type-icon" Text="&#x2713;" IsVisible="{Binding IsComplete}" FontWeight="Bold" FontFamily="avares://SrvSurvey.Desktop/Assets/Fonts/NotoSansSymbols2#Noto Sans Symbols 2" Foreground="{DynamicResource RavenSuccessBrush}" />
           </Grid>
-          <TextBlock Classes="type-body" Text="{Binding System}" IsVisible="{Binding HasStation}" TextWrapping="Wrap" />
+          <TextBlock Classes="type-body" Text="{Binding System}" IsVisible="{Binding HasStation}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
           <WrapPanel>
            <TextBlock Classes="type-value" Text="{Binding TrackedCount}" Foreground="{DynamicResource RavenWarningBrush}" Margin="0,0,4,0" />
            <TextBlock Classes="type-detail muted" Text="missions tracked" VerticalAlignment="Center" />

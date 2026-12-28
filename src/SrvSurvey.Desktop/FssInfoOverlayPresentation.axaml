@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:DataType="vm:SystemSurveyOverlayViewModel"
              mc:Ignorable="d"
              MinWidth="270"
@@ -28,7 +29,8 @@
           <TextBlock Classes="overlay-title type-title"
                      Foreground="{DynamicResource RavenAccentBrush}"
                      Text="{Binding Survey.SystemTitle}"
-                     TextTrimming="CharacterEllipsis" />
+                     TextTrimming="CharacterEllipsis"
+                     localization:LocalizationBehavior.IsName="True" />
         </StackPanel>
       </Grid>
 
@@ -76,13 +78,15 @@
                                IsVisible="{Binding !IsHighlighted}"
                                FontWeight="SemiBold"
                                Text="{Binding Name}"
-                               TextTrimming="CharacterEllipsis" />
+                               TextTrimming="CharacterEllipsis"
+                               localization:LocalizationBehavior.IsName="True" />
                     <TextBlock Classes="overlay-body type-body"
                                IsVisible="{Binding IsHighlighted}"
                                Foreground="{DynamicResource RavenAccentBrush}"
                                FontWeight="SemiBold"
                                Text="{Binding Name}"
-                               TextTrimming="CharacterEllipsis" />
+                               TextTrimming="CharacterEllipsis"
+                               localization:LocalizationBehavior.IsName="True" />
                   </Grid>
                   <TextBlock Grid.Column="1"
                              Classes="monospace overlay-body type-value"

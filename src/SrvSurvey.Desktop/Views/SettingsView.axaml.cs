@@ -5,6 +5,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using SrvSurvey.Core.Colonization;
 using SrvSurvey.Core.Network;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Runtime;
 using SrvSurvey.Desktop.ViewModels;
 
@@ -153,7 +154,7 @@ public sealed partial class SettingsView : UserControl
         IReadOnlyList<IStorageFolder> folders = await topLevel.StorageProvider.OpenFolderPickerAsync(
             new FolderPickerOpenOptions
             {
-                Title = "Choose an SrvSurvey profile or application-data folder",
+                Title = LocalizationCatalog.Translate("Choose an SrvSurvey profile or application-data folder"),
                 AllowMultiple = false,
             }
         );
@@ -278,7 +279,7 @@ public sealed partial class SettingsView : UserControl
         }
 
         IReadOnlyList<IStorageFolder> folders = await topLevel.StorageProvider.OpenFolderPickerAsync(
-            new FolderPickerOpenOptions { Title = title, AllowMultiple = false }
+            new FolderPickerOpenOptions { Title = LocalizationCatalog.Translate(title), AllowMultiple = false }
         );
         return folders.Count > 0 ? folders[0].Path.LocalPath : null;
     }

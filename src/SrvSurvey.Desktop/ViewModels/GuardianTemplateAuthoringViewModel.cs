@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Windows.Input;
 using SrvSurvey.Core.Guardian;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -524,8 +525,8 @@ public sealed class GuardianTemplateAuthoringViewModel : WorkspaceObservable
             );
             string action = installed ? "Saved and installed" : "Exported a copy of";
             StatusMessage = result.BackupPath is null
-                ? $"{action} {result.TemplateCount:N0} verified Guardian templates."
-                : $"{action} {result.TemplateCount:N0} verified Guardian templates; the previous file was backed up.";
+                ? $"{LocalizationCatalog.TranslateLabel(action)} {result.TemplateCount:N0} verified Guardian templates."
+                : $"{LocalizationCatalog.TranslateLabel(action)} {result.TemplateCount:N0} verified Guardian templates; the previous file was backed up.";
             draftChanged(true);
         }
         catch (Exception exception)

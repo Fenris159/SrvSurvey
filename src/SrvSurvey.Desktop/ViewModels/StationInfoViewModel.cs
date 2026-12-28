@@ -4,6 +4,7 @@ using SrvSurvey.Core.Colonization;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Navigation;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -188,7 +189,7 @@ public sealed class StationInfoViewModel : INotifyPropertyChanged, IDisposable
                     true => station.ControllingFaction,
                     false => $"{station.ControllingFaction} · {station.Government}",
                 }
-                : "Controlling faction unavailable"
+                : LocalizationCatalog.Translate("Controlling faction unavailable")
         );
 
     public IReadOnlyList<StationInfoLineViewModel> EconomyLines => editorEconomyLines ?? economyLines;

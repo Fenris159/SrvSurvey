@@ -34,6 +34,10 @@ public sealed partial class NearestSystemsClient : INearestSystemsClient
 {
     private const int MaximumResponseBytes = 8 * 1024 * 1024;
     private const int ResultLimit = 20;
+
+    /// <summary>Marks a system where players reported a Codex entry. It follows the name of the entry.</summary>
+    public const string ReportedCodexLocation = " · reported Codex location";
+
     private static readonly Uri DefaultCanonnBaseUri = new(
         "https://us-central1-canonn-api-236217.cloudfunctions.net/query/"
     );
@@ -87,7 +91,7 @@ public sealed partial class NearestSystemsClient : INearestSystemsClient
             .Select(entry => new NearestSystemSearchRow(
                 entry.System!,
                 entry.Distance,
-                (entry.EnglishName ?? codexName.Trim()) + " · reported Codex location",
+                (entry.EnglishName ?? codexName.Trim()) + ReportedCodexLocation,
                 new(entry.X, entry.Y, entry.Z),
                 null,
                 NearestSystemSource.Canonn

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 
 namespace SrvSurvey.Desktop.ViewModels;
@@ -164,7 +165,9 @@ public sealed class DesktopBehaviorViewModel : INotifyPropertyChanged
     public void ReportTrayUnavailable(string reason)
     {
         StatusMessage =
-            "The system tray is unavailable; minimize-to-tray will " + "leave SrvSurvey in the taskbar. " + reason;
+            "The system tray is unavailable; minimize-to-tray will "
+            + "leave SrvSurvey in the taskbar. "
+            + LocalizationCatalog.TranslateLabel(reason);
     }
 
     public bool RequestStartupFocus()
@@ -196,7 +199,9 @@ public sealed class DesktopBehaviorViewModel : INotifyPropertyChanged
         bool focused = gameWindowSwitcher.TryActivateCurrent();
         StatusMessage = focused
             ? string.Empty
-            : "Elite Dangerous could not be focused after " + reason + "; no matching game window was available.";
+            : "Elite Dangerous could not be focused after "
+                + LocalizationCatalog.TranslateLabel(reason)
+                + "; no matching game window was available.";
         return focused;
     }
 

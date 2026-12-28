@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:converters="using:Avalonia.Data.Converters"
         xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+        xmlns:localization="using:SrvSurvey.Desktop.Localization"
         xmlns:controls="using:SrvSurvey.Desktop.Controls"
         x:Class="SrvSurvey.Desktop.ColonizationProjectPreviewWindow"
         x:DataType="vm:ColonizationProjectPreviewViewModel"
@@ -38,7 +39,7 @@
       <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="18">
         <StackPanel Spacing="6">
           <TextBlock Classes="eyebrow" Text="RAVEN BUILD PREVIEW" />
-          <TextBlock Classes="page-title" FontSize="26" Text="{Binding Title}" TextWrapping="Wrap" />
+          <TextBlock Classes="page-title" FontSize="26" Text="{Binding Title}" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
         </StackPanel>
         <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0">
         <ScrollViewer x:Name="PreviewSubtitleScroller"
@@ -55,7 +56,7 @@
                     ToolTip.Tip="Filter combined report by system">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="vm:PreviewSystemOption">
-                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" />
+                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" localization:LocalizationBehavior.IsName="True" />
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
@@ -106,7 +107,7 @@
               </Grid>
               <Border CornerRadius="3" ClipToBounds="True" BorderThickness="1"
                       BorderBrush="{DynamicResource RavenBorderBrush}">
-                <controls:CarrierReadinessBar x:Name="CarrierReadyProgress" Carriers="{Binding ReadyCarriers}"
+                <controls:CarrierReadinessBar x:Name="CarrierReadyProgress" localization:LocalizationBehavior.IsUserText="True" Carriers="{Binding ReadyCarriers}"
                                              Maximum="{Binding MaximumRequired}" Height="16"
                                              Background="{DynamicResource RavenRaisedSurfaceBrush}"
                                              AutomationProperties.Name="Ready on fleet carriers" />
@@ -116,7 +117,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:PreviewCarrierReadiness">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="7" MaxWidth="360" Margin="0,3,20,3"
-                          ToolTip.Tip="{Binding LegendText}">
+                          ToolTip.Tip="{Binding LegendText}" localization:LocalizationBehavior.IsUserText="True">
                       <controls:CarrierColorSwatch MarketId="{Binding MarketId}" Width="13" Height="13"
                                                   CornerRadius="2" VerticalAlignment="Top" Margin="0,3,0,0" />
                       <TextBlock Grid.Column="1" FontSize="13" Text="{Binding LegendText}" TextWrapping="Wrap" />
@@ -140,7 +141,7 @@
                   <TextBlock Grid.Column="3" Classes="eyebrow" Text="FC DIFF" />
                   <ItemsControl Grid.Column="4" ItemsSource="{Binding CarrierHeaders}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="eyebrow" Width="120" Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
+                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="eyebrow" Width="120" Text="{Binding}" localization:LocalizationBehavior.IsUserText="True" /></DataTemplate></ItemsControl.ItemTemplate>
                   </ItemsControl>
                 </Grid>
                 <ItemsControl x:Name="CommodityRows" ItemsSource="{Binding Rows}">
@@ -213,7 +214,7 @@
                     <TextBlock Text="{Binding Time}" />
                     <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Height="14" Value="{Binding Percentage}" />
                     <TextBlock Grid.Column="2" Classes="monospace" Text="{Binding Cargo}" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="muted" Text="{Binding Commanders}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="muted" Text="{Binding Commanders}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
                   </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

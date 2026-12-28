@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
         xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+        xmlns:localization="using:SrvSurvey.Desktop.Localization"
         x:Class="SrvSurvey.Desktop.SystemNotesWindow"
         x:DataType="vm:SystemNotesViewModel"
         mc:Ignorable="d"
@@ -31,7 +32,8 @@
             <TextBlock Classes="page-title"
                        FontSize="24"
                        Text="{Binding SystemName}"
-                       TextTrimming="CharacterEllipsis" />
+                       TextTrimming="CharacterEllipsis"
+                       localization:LocalizationBehavior.IsName="True" />
           </Button>
           <Button Classes="link"
                   HorizontalAlignment="Left"

@@ -1,4 +1,5 @@
 using SrvSurvey.Core.Mining;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -49,7 +50,7 @@ public sealed class MiningMissionDestinationViewModel : WorkspaceObservable
     public string TrackedCount => $"{TrackedMissions}/{TotalMissions}";
     public string TrackedLabel => TrackedCount + " missions tracked";
     public string TimeRemaining => earliestMission?.TimeRemaining ?? "No expiry reported";
-    public string ExpiryLabel => "Earliest: " + TimeRemaining;
+    public string ExpiryLabel => "Earliest: " + LocalizationCatalog.TranslateLabel(TimeRemaining);
     public IReadOnlyList<MiningMissionCommodityTotalsViewModel> Commodities { get; }
     public bool IsComplete => Commodities.All(commodity => commodity.Delivered >= commodity.Required);
     public long? EstimatedTrips

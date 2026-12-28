@@ -2,6 +2,7 @@
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+        xmlns:localization="using:SrvSurvey.Desktop.Localization"
         xmlns:core="using:SrvSurvey.Core.Colonization"
         xmlns:controls="using:SrvSurvey.Desktop.Controls"
         x:Class="SrvSurvey.Desktop.ColonizationNexusEditorWindow"
@@ -21,7 +22,7 @@
             <TextBox x:Name="NewNexusName" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditName}" />
             <WrapPanel>
               <TextBlock Text="Owner:" Margin="0,0,8,0" />
-              <TextBlock Text="{Binding Owner}" Foreground="{DynamicResource RavenAccentBrush}" />
+              <TextBlock Text="{Binding Owner}" Foreground="{DynamicResource RavenAccentBrush}" localization:LocalizationBehavior.IsName="True" />
             </WrapPanel>
             <StackPanel Spacing="5">
               <TextBlock FontWeight="SemiBold" Text="Visibility" />
@@ -53,7 +54,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:SpanshDestinationViewModel">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
-                      <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
                       <Button Grid.Column="1" Content="Remove" Command="{Binding RemoveCommand}" />
                     </Grid>
                   </DataTemplate>
@@ -73,7 +74,7 @@
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
               <ComboBox x:Name="NexusCarrierChoice" ItemsSource="{Binding CarrierOptions}" SelectedItem="{Binding SelectedCarrier, Mode=TwoWay}"
                         HorizontalAlignment="Stretch" MaxDropDownHeight="260" PlaceholderText="Select a carrier">
-                <ComboBox.ItemTemplate><DataTemplate x:DataType="core:ColonizationNexusCarrierMatch"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                <ComboBox.ItemTemplate><DataTemplate x:DataType="core:ColonizationNexusCarrierMatch"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True" /></DataTemplate></ComboBox.ItemTemplate>
               </ComboBox>
               <Button x:Name="AddNexusCarrier" Grid.Column="1" Content="+ Add" Command="{Binding AddCarrierCommand}" />
             </Grid>
@@ -82,7 +83,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="core:ColonizationNexusCarrierMatch">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
-                      <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
                       <Button Grid.Column="1" Content="Remove" Command="{Binding $parent[Window].((vm:ColonizationNexusEditorViewModel)DataContext).RemoveCarrierCommand}" CommandParameter="{Binding}" />
                     </Grid>
                   </DataTemplate>

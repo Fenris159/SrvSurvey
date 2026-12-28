@@ -2118,7 +2118,7 @@ public sealed class GuardianViewModelTests
         }
     }
 
-    private static GuardianSiteReference CreateProximityReference()
+    internal static GuardianSiteReference CreateProximityReference()
     {
         return new GuardianSiteReference(
             1,

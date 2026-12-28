@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using SrvSurvey.Core.Exploration;
@@ -8,6 +9,7 @@ using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Routes;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -992,9 +994,15 @@ public sealed class JumpInfoViewModel : INotifyPropertyChanged, IDisposable
 
     private static string FormatDiscoveredText(SystemSummary value)
     {
-        string byline = string.IsNullOrWhiteSpace(value.DiscoveredBy) ? string.Empty : " by " + value.DiscoveredBy;
-        string date = value.DiscoveredAt is { } discoveredAt ? $" on {discoveredAt.ToLocalTime():g}" : string.Empty;
-        return "Discovered" + byline + date;
+        string? discoverer = string.IsNullOrWhiteSpace(value.DiscoveredBy) ? null : value.DiscoveredBy;
+        string? date = value.DiscoveredAt?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
+        return (discoverer, date) switch
+        {
+            (null, null) => "Discovered",
+            (null, _) => $"Discovered on {date}",
+            (not null, null) => LocalizationCatalog.TranslateTemplate("Discovered by {0}", discoverer),
+            (not null, _) => LocalizationCatalog.TranslateTemplate("Discovered by {0} on {1}", discoverer, date),
+        };
     }
 
     private static string AppendUpdatedSuffix(SystemSummary value, string discovered)
@@ -1009,7 +1017,7 @@ public sealed class JumpInfoViewModel : INotifyPropertyChanged, IDisposable
             return discovered;
         }
 
-        return discovered + $" \u2022 updated {updated.ToLocalTime():g}";
+        return $"{LocalizationCatalog.TranslateLabel(discovered)} \u2022 updated {updated.ToLocalTime():g}";
     }
 
     private static string CreatePointsOfInterestText(SystemSummary? value)
@@ -1035,7 +1043,7 @@ public sealed class JumpInfoViewModel : INotifyPropertyChanged, IDisposable
     {
         if (count > 0)
         {
-            values.Add($"{label}: {count:N0}");
+            values.Add($"{LocalizationCatalog.TranslateLabel(label)}: {count:N0}");
         }
     }
 

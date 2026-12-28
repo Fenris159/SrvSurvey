@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:DataType="vm:QuestIndicatorViewModel"
              mc:Ignorable="d"
              MaxWidth="220"
@@ -34,7 +35,7 @@
                    VerticalAlignment="Center"
                    FontWeight="SemiBold"
                    TextTrimming="CharacterEllipsis"
-                   Text="{Binding QuestTitle}" />
+                   Text="{Binding QuestTitle}" localization:LocalizationBehavior.IsUserText="True" />
         <TextBlock FontSize="9" Classes="type-detail" Grid.Row="1"
                    Grid.Column="1"
                    IsVisible="{Binding HasUnreadMessages}"
@@ -52,7 +53,7 @@
                          FontWeight="Bold"
                          Text="&#x203A;" />
               <TextBlock FontSize="11" Classes="type-body" Grid.Column="1"
-                         Text="{Binding Label}"
+                         Text="{Binding Label}" localization:LocalizationBehavior.IsUserText="True"
                          TextTrimming="CharacterEllipsis" />
               <TextBlock FontSize="10" Grid.Column="2"
                          Classes="monospace type-detail"
@@ -72,7 +73,7 @@
               <StackPanel Grid.Column="1" Spacing="0">
                 <TextBlock FontSize="11" Classes="type-body"
                            FontWeight="SemiBold"
-                           Text="{Binding Label}"
+                           Text="{Binding Label}" localization:LocalizationBehavior.IsUserText="True"
                            TextTrimming="CharacterEllipsis" />
                 <TextBlock FontSize="9" Classes="muted type-value"
                            Text="{Binding Bearing}"

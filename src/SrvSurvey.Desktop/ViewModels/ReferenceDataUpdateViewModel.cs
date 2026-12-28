@@ -5,8 +5,6 @@ namespace SrvSurvey.Desktop.ViewModels;
 
 public sealed class ReferenceDataUpdateViewModel : WorkspaceObservable
 {
-    private const string CatalogStatusPrefix = "Catalogs updated this session: ";
-    private const string BackupStatusPrefix = "Backup created this session: ";
     private const string RefreshingStatusMessage = "Checking and validating published reference data...";
 
     private readonly IPublishedReferenceUpdateService service;
@@ -16,8 +14,8 @@ public sealed class ReferenceDataUpdateViewModel : WorkspaceObservable
     private readonly WorkspaceAsyncCommand restartCommand;
     private Func<Task>? restartHandler;
     private string statusMessage;
-    private string updatedCatalogs = CatalogStatusPrefix + "None yet; the automatic check is pending.";
-    private string backupDirectory = BackupStatusPrefix + "Not needed unless catalogs are replaced.";
+    private string updatedCatalogs = "Catalogs updated this session: None yet; the automatic check is pending.";
+    private string backupDirectory = "Backup created this session: Not needed unless catalogs are replaced.";
     private bool isRefreshing;
     private bool hasCompletedRefresh;
     private bool hasAttemptedRefresh;
@@ -240,8 +238,8 @@ public sealed class ReferenceDataUpdateViewModel : WorkspaceObservable
             PublishedReferenceUpdateResult result = await service.RefreshAsync(dataDirectory);
             if (result.UpdatedCatalogs.Count == 0)
             {
-                UpdatedCatalogs = CatalogStatusPrefix + "None needed; already current.";
-                BackupDirectory = BackupStatusPrefix + "Not needed; no catalogs were replaced.";
+                UpdatedCatalogs = "Catalogs updated this session: None needed; already current.";
+                BackupDirectory = "Backup created this session: Not needed; no catalogs were replaced.";
                 IsRestartRequired = false;
                 hasCompletedRefresh = true;
                 hasAttemptedRefresh = true;
@@ -252,29 +250,25 @@ public sealed class ReferenceDataUpdateViewModel : WorkspaceObservable
                 return;
             }
 
-            UpdatedCatalogs = CatalogStatusPrefix + string.Join(", ", result.UpdatedCatalogs);
+            UpdatedCatalogs = $"Catalogs updated this session: {string.Join(", ", result.UpdatedCatalogs)}";
             BackupDirectory = result.BackupDirectory is { } backup
-                ? BackupStatusPrefix + backup
-                : BackupStatusPrefix + "Not needed; no prior downloaded catalogs were replaced.";
+                ? $"Backup created this session: {backup}"
+                : "Backup created this session: Not needed; no prior downloaded catalogs were replaced.";
             IsRestartRequired = result.RestartRequired;
             hasCompletedRefresh = true;
             hasAttemptedRefresh = true;
             StatusMessage =
-                $"Activated {result.UpdatedCatalogs.Count:N0} verified "
-                + "reference update(s). Restart SrvSurvey to use them.";
-            if (result.Warnings.Count > 0)
-            {
-                StatusMessage += " " + string.Join(" ", result.Warnings);
-            }
-
-            log?.Invoke(StatusMessage + " " + BackupDirectory);
+                result.Warnings.Count == 0
+                    ? $"Activated {result.UpdatedCatalogs.Count:N0} verified reference update(s). Restart SrvSurvey to use them."
+                    : $"Activated {result.UpdatedCatalogs.Count:N0} verified reference update(s). Restart SrvSurvey to use them. {string.Join(" ", result.Warnings)}";
+            log?.Invoke($"{StatusMessage} {BackupDirectory}");
         }
         catch (Exception exception)
         {
             hasAttemptedRefresh = true;
             IsRestartRequired = false;
-            UpdatedCatalogs = CatalogStatusPrefix + "None; refresh failed before activation.";
-            BackupDirectory = BackupStatusPrefix + "Not needed; existing reference data remains active.";
+            UpdatedCatalogs = "Catalogs updated this session: None; refresh failed before activation.";
+            BackupDirectory = "Backup created this session: Not needed; existing reference data remains active.";
             StatusMessage =
                 "Reference refresh failed safely: "
                 + exception.Message

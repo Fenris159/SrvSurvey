@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Runtime;
 using SrvSurvey.Desktop.ViewModels;
 
@@ -74,11 +75,11 @@ public sealed partial class TravelView : UserControl
             IReadOnlyList<IStorageFile> files = await storage.OpenFilePickerAsync(
                 new FilePickerOpenOptions
                 {
-                    Title = "Import saved routes",
+                    Title = LocalizationCatalog.Translate("Import saved routes"),
                     AllowMultiple = true,
                     FileTypeFilter =
                     [
-                        new FilePickerFileType("SrvSurvey route files")
+                        new FilePickerFileType(LocalizationCatalog.Translate("SrvSurvey route files"))
                         {
                             Patterns = ["*.json"],
                             MimeTypes = ["application/json"],
@@ -118,7 +119,11 @@ public sealed partial class TravelView : UserControl
         try
         {
             IReadOnlyList<IStorageFolder> folders = await storage.OpenFolderPickerAsync(
-                new FolderPickerOpenOptions { Title = "Export selected routes", AllowMultiple = false }
+                new FolderPickerOpenOptions
+                {
+                    Title = LocalizationCatalog.Translate("Export selected routes"),
+                    AllowMultiple = false,
+                }
             );
             string? path = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
             if (!string.IsNullOrWhiteSpace(path))
@@ -179,7 +184,7 @@ public sealed partial class TravelView : UserControl
         try
         {
             IReadOnlyList<IStorageFolder> folders = await storage.OpenFolderPickerAsync(
-                new FolderPickerOpenOptions { Title = title, AllowMultiple = false }
+                new FolderPickerOpenOptions { Title = LocalizationCatalog.Translate(title), AllowMultiple = false }
             );
             string? path = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
             if (!string.IsNullOrWhiteSpace(path))

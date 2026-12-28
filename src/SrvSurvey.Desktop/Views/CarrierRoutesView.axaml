@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
              x:Class="SrvSurvey.Desktop.Views.CarrierRoutesView"
              x:DataType="vm:RouteManagerViewModel">
@@ -24,10 +25,12 @@
                              Text="{Binding CurrentRouteLabel}" />
                   <TextBlock Classes="card-title"
                              Text="{Binding Workspace.RouteName}"
-                             TextTrimming="CharacterEllipsis" />
+                             TextTrimming="CharacterEllipsis"
+                             localization:LocalizationBehavior.IsUserText="True" />
                   <TextBlock Classes="muted"
                              Text="{Binding Workspace.RouteFileName}"
-                             TextTrimming="CharacterEllipsis" />
+                             TextTrimming="CharacterEllipsis"
+                             localization:LocalizationBehavior.IsUserText="True" />
                   <TextBlock x:Name="CarrierEstimatedTimeRemainingReadout"
                              Classes="muted"
                              IsVisible="{Binding Workspace.HasCarrierEstimatedTimeRemaining}"
@@ -42,7 +45,8 @@
                             behaviors:ClipboardCopyBehavior.Text="{Binding Workspace.NextHopName}">
                       <TextBlock FontWeight="SemiBold"
                                  Text="{Binding Workspace.NextHopName}"
-                                 TextTrimming="CharacterEllipsis" />
+                                 TextTrimming="CharacterEllipsis"
+                                 localization:LocalizationBehavior.IsName="True" />
                     </Button>
                   <Button Classes="link" HorizontalAlignment="Left"
                           IsVisible="{Binding Workspace.HasNextHopSystemAddress}"
@@ -69,7 +73,7 @@
                              TextTrimming="CharacterEllipsis" />
                   <Button Classes="link" HorizontalAlignment="Left" IsVisible="{Binding Workspace.HasCarrierJumpCountdown}"
                           behaviors:ClipboardCopyBehavior.Text="{Binding Workspace.CarrierJumpDestination}">
-                    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Workspace.CarrierJumpDestination}" />
+                    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Workspace.CarrierJumpDestination}" localization:LocalizationBehavior.IsName="True" />
                   </Button>
                   <TextBlock Foreground="{DynamicResource RavenAccentBrush}"
                              FontSize="22"
@@ -259,7 +263,8 @@
                               <TextBlock FontWeight="SemiBold"
                                          VerticalAlignment="Center"
                                          Text="{Binding Name}"
-                                         TextTrimming="CharacterEllipsis" />
+                                         TextTrimming="CharacterEllipsis"
+                                         localization:LocalizationBehavior.IsUserText="True" />
                               <Button Grid.Column="1"
                                       Classes="link"
                                       Width="28"
@@ -278,7 +283,8 @@
                                          Classes="muted"
                                          FontSize="10"
                                          Text="{Binding FileName}"
-                                         TextTrimming="CharacterEllipsis" />
+                                         TextTrimming="CharacterEllipsis"
+                                         localization:LocalizationBehavior.IsUserText="True" />
                             </Grid>
                             <TextBlock Grid.Column="3"
                                        Classes="muted"
@@ -290,7 +296,8 @@
                                        MaxLines="2"
                                        Text="{Binding NotesPreview}"
                                        TextTrimming="CharacterEllipsis"
-                                       TextWrapping="Wrap" />
+                                       TextWrapping="Wrap"
+                                       localization:LocalizationBehavior.IsUserText="True" />
                             <Button Grid.Column="5"
                                     Classes="secondary"
                                     HorizontalAlignment="Center"

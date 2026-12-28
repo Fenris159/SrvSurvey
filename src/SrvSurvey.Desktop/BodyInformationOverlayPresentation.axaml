@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:DataType="vm:SystemSurveyOverlayViewModel"
              mc:Ignorable="d"
              MaxWidth="260"
@@ -27,7 +28,8 @@
                    Classes="overlay-title type-title"
                    Foreground="{DynamicResource RavenAccentBrush}"
                    Text="{Binding Survey.BodyInformationDisplay.Name}"
-                   TextTrimming="CharacterEllipsis" />
+                   TextTrimming="CharacterEllipsis"
+                   localization:LocalizationBehavior.IsName="True" />
       </Grid>
 
       <WrapPanel Orientation="Horizontal">

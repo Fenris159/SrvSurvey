@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.ViewModels;
 using SrvSurvey.Desktop.Views;
 
@@ -18,7 +19,7 @@ public sealed partial class OverlayCategorySettingsWindow : Window
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(viewModel);
-        Title = $"{definition.DisplayName} overlay settings";
+        Title = $"{LocalizationCatalog.TranslateLabel(definition.DisplayName)} overlay settings";
         DataContext = viewModel;
         CategorySettingsContent.Content = new OverlaySettingsView(definition.Category) { DataContext = viewModel };
     }

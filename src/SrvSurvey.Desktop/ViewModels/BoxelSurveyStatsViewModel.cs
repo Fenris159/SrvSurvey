@@ -5,6 +5,7 @@ using System.Windows.Input;
 using Avalonia.Threading;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -578,7 +579,7 @@ public sealed class BoxelSurveyStatsViewModel : WorkspaceObservable, IDisposable
                 ReportStatus(
                     string.Create(
                         CultureInfo.CurrentCulture,
-                        $"{update.Stage}: {update.Processed}/{update.Total} {update.CurrentFile}"
+                        $"{LocalizationCatalog.TranslateLabel(update.Stage)}: {update.Processed}/{update.Total} {update.CurrentFile}"
                     )
                 );
             });

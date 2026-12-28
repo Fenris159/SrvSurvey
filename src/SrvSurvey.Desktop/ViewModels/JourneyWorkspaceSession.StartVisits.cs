@@ -1,5 +1,6 @@
 using System.Globalization;
 using SrvSurvey.Core.Journeys;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -92,7 +93,8 @@ internal sealed partial class JourneyWorkspaceSession
             {
                 if (value is not null)
                 {
-                    StartStatus = $"Start at {value.Entry.System.Name} on {value.Arrived}.";
+                    StartStatus =
+                        $"Start at {value.Entry.System.Name} on {LocalizationCatalog.TranslateNamePlaceholder(value.Arrived)}.";
                 }
                 else if (HasStartVisits)
                 {
@@ -218,7 +220,7 @@ internal sealed partial class JourneyWorkspaceSession
         {
             StartStatus =
                 "The current location could not be found. Load the current journal or choose a previous visit."
-                + FormatJournalWarnings(errors);
+                + LocalizationCatalog.TranslateLabel(FormatJournalWarnings(errors));
             return null;
         }
         return new(draft.FrontierId, draft.CommanderName, draft.IsOdyssey, draft.Name, draft.Description, entry);

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using SrvSurvey.Core.Exploration.History;
 using SrvSurvey.Core.Journal;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -36,16 +37,26 @@ public sealed partial class ExplorationHistoryViewModel
     }
     public string DetailLocation =>
         SelectedRow is { IsPaid: false } row
-            ? $"{row.Position}; system address {row.Data.SystemAddress?.ToString(CultureInfo.InvariantCulture) ?? "unavailable"}."
+            ? $"{LocalizationCatalog.TranslateLabel(row.Position)}; system address {row.Data.SystemAddress?.ToString(CultureInfo.InvariantCulture) ?? LocalizationCatalog.TranslateLabel("unavailable")}."
             : string.Empty;
     public string DetailPeriod =>
         SelectedRow switch
         {
-            { IsPaid: true } row => $"Paid {FormatTime(row.Data.LastCollected)}",
-            { } row =>
-                $"Collected {FormatTime(row.Data.FirstCollected)} to {FormatTime(row.Data.LastCollected)}. {row.Status} {row.SettlementDate}".Trim(),
+            { IsPaid: true } row =>
+                $"Paid {LocalizationCatalog.TranslateNamePlaceholder(FormatTime(row.Data.LastCollected))}",
+            { SettlementDate.Length: 0 } row =>
+                $"{CollectedPeriod(row)} {LocalizationCatalog.TranslateLabel(row.Status)}",
+            { } row => $"{CollectedPeriod(row)} {LocalizationCatalog.TranslateLabel(row.Status)} {row.SettlementDate}",
             _ => string.Empty,
         };
+
+    private static string CollectedPeriod(ExplorationHistoryRowViewModel row)
+    {
+        string first = LocalizationCatalog.TranslateNamePlaceholder(FormatTime(row.Data.FirstCollected));
+        string last = LocalizationCatalog.TranslateNamePlaceholder(FormatTime(row.Data.LastCollected));
+        return LocalizationCatalog.TranslateLabel($"Collected {first} to {last}.");
+    }
+
     public bool HasSelection => SelectedRow is not null;
     public bool HasPaymentSelection => SelectedRow?.IsPaid == true;
     public IReadOnlyList<ExplorationHistoryFact> PaymentFacts =>
@@ -105,7 +116,7 @@ public sealed partial class ExplorationHistoryViewModel
                 ?? (
                     row.IsPaid
                         ? "Exploration sale receipt. Body totals cover identified sold systems; travel covers the available journals since the previous sale."
-                        : $"{row.Status}: {row.Estimate} estimated from {row.Contents}."
+                        : $"{LocalizationCatalog.TranslateLabel(row.Status)}: {LocalizationCatalog.TranslateLabel(row.Estimate)} estimated from {LocalizationCatalog.TranslateLabel(row.Contents)}."
                 );
             DetailStatus += DescribeRecordedSale(row, details.Events);
         }
@@ -159,7 +170,9 @@ public sealed partial class ExplorationHistoryViewModel
         return Current(version, token) && request == detailGeneration;
     }
 
-    private static ExplorationHistoryBodyViewModel[] BuildBodies(IReadOnlyList<JournalEventEnvelope> entries)
+    private const string UnknownBody = "Unknown body";
+
+    internal static ExplorationHistoryBodyViewModel[] BuildBodies(IReadOnlyList<JournalEventEnvelope> entries)
     {
         return entries
             .Where(entry =>
@@ -169,7 +182,7 @@ public sealed partial class ExplorationHistoryViewModel
                 JsonValue(entry.Payload, "BodyID")
                 ?? JsonValue(entry.Payload, "BodyName")
                 ?? JsonValue(entry.Payload, "Body")
-                ?? "Unknown body"
+                ?? UnknownBody
             )
             .Select(group =>
             {
@@ -180,7 +193,11 @@ public sealed partial class ExplorationHistoryViewModel
                     events
                         .Select(entry => JsonValue(entry.Payload, "BodyName") ?? JsonValue(entry.Payload, "Body"))
                         .FirstOrDefault(value => value is not null)
-                    ?? "Body " + group.Key;
+                    ?? (
+                        group.Key == UnknownBody
+                            ? UnknownBody
+                            : LocalizationCatalog.TranslateTemplate("Body {0}", group.Key)
+                    );
                 var facts = new List<ExplorationHistoryFact>();
                 if (scan is not null)
                 {

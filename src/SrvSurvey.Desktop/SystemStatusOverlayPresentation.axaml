@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:DataType="vm:SystemSurveyOverlayViewModel"
              mc:Ignorable="d"
              MinWidth="120"
@@ -92,12 +93,14 @@
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource RavenSecondaryBrush}"
                                    IsVisible="{Binding !IsDestination}"
-                                   Text="{Binding Name}" />
+                                   Text="{Binding Name}"
+                                   localization:LocalizationBehavior.IsName="True" />
                         <TextBlock FontSize="9" Classes="type-body"
                                    FontWeight="Bold"
                                    Foreground="{DynamicResource RavenWarningBrush}"
                                    IsVisible="{Binding IsDestination}"
-                                   Text="{Binding Name}" />
+                                   Text="{Binding Name}"
+                                   localization:LocalizationBehavior.IsName="True" />
                       </Grid>
                     </Border>
                   </Border>
@@ -124,7 +127,8 @@
               <TextBlock FontSize="9" Classes="type-body" Margin="0,0,8,2"
                          Foreground="{DynamicResource RavenPrimaryBrush}"
                          FontWeight="SemiBold"
-                         Text="{Binding Name}" />
+                         Text="{Binding Name}"
+                         localization:LocalizationBehavior.IsName="True" />
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>

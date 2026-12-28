@@ -2,6 +2,7 @@
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+        xmlns:localization="using:SrvSurvey.Desktop.Localization"
         xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
         x:Class="SrvSurvey.Desktop.ColonizationWishListWindow"
         x:DataType="vm:ColonizationWishListViewModel"
@@ -11,9 +12,10 @@
     <TreeDataTemplate x:Key="ShoppingListRowTemplate" x:DataType="vm:ColonizationWishListNode" ItemsSource="{Binding Children}">
       <StackPanel Orientation="Horizontal" Spacing="8">
         <Button Classes="remove-wish" Content="×" Command="{Binding RemoveCommand}" ToolTip.Tip="Remove from ShoppingList" AutomationProperties.Name="Remove from ShoppingList" />
-        <TextBlock Text="{Binding Label}" FontSize="12" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding Label}" FontSize="12" VerticalAlignment="Center" localization:LocalizationBehavior.IsName="True" />
         <Button Classes="system-link" IsVisible="{Binding HasSystem}" Content="{Binding System}"
-                behaviors:ClipboardCopyBehavior.Text="{Binding System}" />
+                behaviors:ClipboardCopyBehavior.Text="{Binding System}"
+                localization:LocalizationBehavior.IsName="True" />
       </StackPanel>
     </TreeDataTemplate>
   </Window.Resources>

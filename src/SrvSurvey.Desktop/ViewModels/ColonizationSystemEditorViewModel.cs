@@ -9,6 +9,7 @@ using System.Windows.Input;
 using SrvSurvey.Core.Colonization;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
@@ -173,7 +174,8 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
     public string SystemTitle =>
         system is null ? context.SystemName ?? "No live system" : $"{system.Name} ({system.SystemAddress})";
 
-    public string Architect => string.IsNullOrWhiteSpace(system?.Architect) ? "Unassigned" : system.Architect;
+    public string Architect =>
+        string.IsNullOrWhiteSpace(system?.Architect) ? LocalizationCatalog.Translate("Unassigned") : system.Architect;
 
     public bool IsOpenSystem => system?.IsOpen == true;
 
@@ -822,13 +824,19 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
 
     private static string FormatSiteRemovalDescription(ColonizationSystemSiteRowViewModel row)
     {
-        string name = string.IsNullOrWhiteSpace(row.Name) ? "(unnamed site)" : row.Name.Trim();
-        string buildType =
-            row.SelectedBuildType?.SelectionLabel
-            ?? (string.IsNullOrWhiteSpace(row.BuildType) ? "Unknown" : row.BuildType.Trim());
-        string body =
-            row.BodyNumber >= 0 ? $"Body {row.BodyNumber.ToString(CultureInfo.InvariantCulture)}" : "Body Unknown";
-        return $"{name} — {buildType} ({body}, {row.Status})";
+        string name = string.IsNullOrWhiteSpace(row.Name)
+            ? LocalizationCatalog.TranslateLabel("(unnamed site)")
+            : row.Name.Trim();
+        string customType = string.IsNullOrWhiteSpace(row.BuildType)
+            ? LocalizationCatalog.TranslateLabel("Unknown")
+            : row.BuildType.Trim();
+        string buildType = row.SelectedBuildType is { } selected
+            ? LocalizationCatalog.TranslateLabel(selected.SelectionLabel)
+            : customType;
+        string body = LocalizationCatalog.TranslateLabel(
+            row.BodyNumber >= 0 ? $"Body {row.BodyNumber.ToString(CultureInfo.InvariantCulture)}" : "Body Unknown"
+        );
+        return $"{name} — {buildType} ({body}, {LocalizationCatalog.TranslateLabel(row.Status.ToString())})";
     }
 
     /// <summary>Reconciles local edits against current Raven sites and retains the edited snapshot for confirmation.</summary>
@@ -1341,7 +1349,8 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
         IsBodyImportConfirmationPending = false;
         HasLocalChanges = true;
         ClearReview();
-        StatusMessage = message + " Review and confirmation are required to publish.";
+        StatusMessage =
+            LocalizationCatalog.TranslateLabel(message) + " Review and confirmation are required to publish.";
     }
 
     private void Subscribe(ColonizationSystemSiteRowViewModel row)

@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" xmlns:views="using:SrvSurvey.Desktop.Views" x:Class="SrvSurvey.Desktop.Views.SurfaceMiningSplitResults" x:DataType="vm:SurfaceMiningSearchViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" xmlns:views="using:SrvSurvey.Desktop.Views" x:Class="SrvSurvey.Desktop.Views.SurfaceMiningSplitResults" x:DataType="vm:SurfaceMiningSearchViewModel">
               <StackPanel x:Name="ResultsTable" MinWidth="1280" Grid.IsSharedSizeScope="True">
                 <Grid x:Name="SplitHeader" IsVisible="{Binding HasRows}" ColumnDefinitions="42*,4*,54*">
                   <Grid>
@@ -49,7 +49,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Classes="acquire-cell">
                                   <Button Classes="link" HorizontalAlignment="Left" VerticalAlignment="Top" behaviors:ClipboardCopyBehavior.Text="{Binding Target}">
-                                    <TextBlock Text="{Binding Target}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Target}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True"/>
                                   </Button>
                                 </Border>
                                 <Border Grid.Column="1" Classes="acquire-cell"><TextBlock Text="{Binding Distance}" Foreground="{DynamicResource RavenAccentBrush}" VerticalAlignment="Top"/></Border>
@@ -69,7 +69,7 @@
                                   <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Top">
                                     <Button Classes="link" Width="18" Padding="0" FontSize="16" Content="{Binding Chevron}" Command="{Binding ToggleCommand}" IsVisible="{Binding HasAdditionalBodies}"/>
                                     <Button Classes="link" HorizontalAlignment="Left" VerticalAlignment="Center" behaviors:ClipboardCopyBehavior.Text="{Binding System}">
-                                      <TextBlock Text="{Binding System}" TextWrapping="Wrap"/>
+                                      <TextBlock Text="{Binding System}" localization:LocalizationBehavior.IsName="True" TextWrapping="Wrap"/>
                                     </Button>
                                   </StackPanel>
                                 </Border>

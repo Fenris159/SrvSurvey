@@ -29,6 +29,7 @@ using SrvSurvey.Core.Travel;
 using SrvSurvey.Core.Updates;
 using SrvSurvey.Desktop.Configuration;
 using SrvSurvey.Desktop.Input;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform;
 using SrvSurvey.Desktop.Platform.Frontier;
 using SrvSurvey.Desktop.Platform.Overlay;
@@ -1535,12 +1536,15 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
         if (launched)
         {
-            SettingsLinkStatusMessage = $"Opened {description} in the default browser.";
+            SettingsLinkStatusMessage =
+                $"Opened {LocalizationCatalog.TranslateLabel(description)} in the default browser.";
             return;
         }
 
-        string reason = string.IsNullOrWhiteSpace(error) ? "the desktop launcher declined the request." : error;
-        SettingsLinkStatusMessage = $"Could not open {description}: {reason}";
+        string reason = string.IsNullOrWhiteSpace(error)
+            ? LocalizationCatalog.TranslateLabel("the desktop launcher declined the request.")
+            : error;
+        SettingsLinkStatusMessage = $"Could not open {LocalizationCatalog.TranslateLabel(description)}: {reason}";
     }
 
     public string ImportProfileButtonText
@@ -2437,7 +2441,10 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             ProfileStatusMessage = "Profile import stopped: " + exception.Message;
             if (exception.Data[LegacyProfileImporter.RecoveryDirectoryDataKey] is string recoveryDirectory)
             {
-                ProfileStatusMessage += $" Recovered files were retained at: {recoveryDirectory}";
+                ProfileStatusMessage = LocalizationCatalog.JoinSentences(
+                    ProfileStatusMessage,
+                    $"Recovered files were retained at: {recoveryDirectory}"
+                );
             }
         }
         finally
@@ -2464,8 +2471,14 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         };
         string message =
             progress.TotalFiles > 0
-                ? $"{stageMessage} {progress.CompletedFiles:N0}/{progress.TotalFiles:N0} files"
-                    + $" · {progress.CompletedBytes / (1024d * 1024d):N1}/{progress.TotalBytes / (1024d * 1024d):N1} MiB"
+                ? LocalizationCatalog.TranslateTemplate(
+                    "{0} {1}/{2} files · {3}/{4} MiB",
+                    LocalizationCatalog.TranslateLabel(stageMessage),
+                    progress.CompletedFiles.ToString("N0", CultureInfo.CurrentCulture),
+                    progress.TotalFiles.ToString("N0", CultureInfo.CurrentCulture),
+                    (progress.CompletedBytes / (1024d * 1024d)).ToString("N1", CultureInfo.CurrentCulture),
+                    (progress.TotalBytes / (1024d * 1024d)).ToString("N1", CultureInfo.CurrentCulture)
+                )
                 : stageMessage;
         ProfileStatusMessage = message;
         if (lastLoggedProfileImportStage != progress.Stage)
@@ -2511,7 +2524,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             + $"retained {retainedFiles:N0} local-only files, and recorded "
             + $"{result.Manifest.Conflicts.Count:N0} path collisions. "
             + "Overlay settings and layouts were skipped; current settings and layouts were kept. "
-            + settingsStatus
+            + LocalizationCatalog.TranslateLabel(settingsStatus)
             + $" Verified backups: {result.BackupDirectory}";
         await AppendProfileImportWarningsAsync(result, warnings);
     }
@@ -2554,9 +2567,9 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             + $"retained {retainedFiles:N0} current-only files, and recorded "
             + $"{result.Manifest.Conflicts.Count:N0} path collisions. "
             + "Overlay settings and layouts were skipped; current settings and layouts were kept. "
-            + GetSettingsMigrationStatus(settingsMigration)
+            + LocalizationCatalog.TranslateLabel(GetSettingsMigrationStatus(settingsMigration))
             + " "
-            + GetOrganicMigrationStatus(organicMigration)
+            + LocalizationCatalog.TranslateLabel(GetOrganicMigrationStatus(organicMigration))
             + $"Verified backups: {result.BackupDirectory}";
         await AppendProfileImportWarningsAsync(result, warnings);
     }
@@ -2613,8 +2626,10 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             " | ",
             warnings.Take(10).Select(warning => $"{warning.RelativePath}: {warning.Message}")
         );
-        ProfileStatusMessage +=
-            $" Recovered data was kept. Warnings ({warnings.Count:N0}): {details} Full report: {report}";
+        ProfileStatusMessage = LocalizationCatalog.JoinSentences(
+            ProfileStatusMessage,
+            $"Recovered data was kept. Warnings ({warnings.Count:N0}): {details} Full report: {report}"
+        );
     }
 
     private async Task PrepareForProfileImportAsync()
@@ -2636,11 +2651,17 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         Func<Task>? completedHandlers = ProfileImportCompleted;
         if (completedHandlers is null)
         {
-            ProfileStatusMessage += " Restart SrvSurvey to load the migrated profile.";
+            ProfileStatusMessage = LocalizationCatalog.JoinSentences(
+                ProfileStatusMessage,
+                "Restart SrvSurvey to load the migrated profile."
+            );
             return;
         }
 
-        ProfileStatusMessage += " Verification complete; restarting SrvSurvey with the migrated profile...";
+        ProfileStatusMessage = LocalizationCatalog.JoinSentences(
+            ProfileStatusMessage,
+            "Verification complete; restarting SrvSurvey with the migrated profile..."
+        );
         try
         {
             foreach (Func<Task> handler in completedHandlers.GetInvocationList().Cast<Func<Task>>())
@@ -2650,10 +2671,10 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         }
         catch (Exception exception)
         {
-            ProfileStatusMessage +=
-                " Automatic restart failed: "
-                + exception.Message
-                + " Close and reopen SrvSurvey manually; the verified import is safe.";
+            ProfileStatusMessage = LocalizationCatalog.JoinSentences(
+                ProfileStatusMessage,
+                $"Automatic restart failed: {exception.Message} Close and reopen SrvSurvey manually; the verified import is safe."
+            );
         }
     }
 
@@ -2968,7 +2989,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             $"Loaded {snapshot.ValidLineCount} events from "
             + $"{Path.GetFileName(snapshot.SourcePath)}; "
             + $"{snapshot.RecognizedEventCount} bootstrap events recognized"
-            + malformedSuffix
+            + LocalizationCatalog.TranslateLabel(malformedSuffix)
             + ".";
     }
 

@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using SrvSurvey.Desktop.Configuration;
+using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Platform.Overlay;
 using SrvSurvey.Desktop.ViewModels;
 
@@ -435,10 +436,11 @@ public sealed partial class OverlayPositionPreviewWindow : Window
 
         OverlayEditorPreviewStateDefinition state = previewStates[previewStateIndex];
         OverlayEditorPreviewStateDefinition next = previewStates[(previewStateIndex + 1) % previewStates.Count];
-        EditorFolderTabStateLabel.Text = $"{state.DisplayName} {previewStateIndex + 1}/{previewStates.Count}";
+        EditorFolderTabStateLabel.Text =
+            $"{LocalizationCatalog.TranslateLabel(state.DisplayName)} {previewStateIndex + 1}/{previewStates.Count}";
         ToolTip.SetTip(
             EditorFolderTabStateButton,
-            $"Preview state: {state.DisplayName}. Click to show {next.DisplayName}."
+            $"Preview state: {LocalizationCatalog.TranslateLabel(state.DisplayName)}. Click to show {LocalizationCatalog.TranslateLabel(next.DisplayName)}."
         );
     }
 
