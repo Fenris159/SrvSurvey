@@ -4,10 +4,19 @@ namespace SrvSurvey.Core.Navigation;
 public static class SurfaceMiningGeometry
 {
     public const double PickupDistanceMeters = 5;
+
+    /// <summary>
+    /// How far a tracked rig may be from the Rhino when its pickup is reported. NHOE verifies pickups within
+    /// 30 m, and the marker and the last status position can each be a few metres out.
+    /// </summary>
+    public const double PickupReachMeters = 40;
     public const double ExclusionDistanceMeters = 78;
     public const double RigRadiusMeters = ExclusionDistanceMeters;
     public const double ResourceRadiusMeters = 70;
     public const double RigWarningDistanceMeters = 4_000;
+
+    /// <summary>Elite destroys a deployed rig once the Rhino is farther away than this.</summary>
+    public const double RigLossDistanceMeters = 4_500;
 
     public static SurfaceCoordinate VehicleCenter(SurfaceCoordinate cockpit, double heading, double radius) =>
         OffsetBehind(cockpit, heading, radius, 4);

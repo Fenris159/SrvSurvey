@@ -228,10 +228,11 @@ The placement calculation accounts for the Rhino's cockpit and deployment offset
 
 By default, returning to your own ship on foot or docking the Rhino automatically
 clears all six saved rigs, matching the game's destruction of deployed rigs.
-Disable **Clear rigs automatically when boarding your ship** in Mining overlay
-settings to retain your saved markers instead. This preference persists between
-sessions. Re-entering the Rhino on foot keeps the markers. Taxi and multicrew
-boarding do not clear them.
+Driving the Rhino more than 4.5 km from a rig also destroys it, so that rig's
+marker is cleared too. Disable **Clear rigs automatically when boarding your ship**
+in Mining overlay settings to keep your saved markers in both cases. This preference
+persists between sessions. Re-entering the Rhino on foot keeps the markers. Taxi and
+multicrew boarding do not clear them.
 
 To clear everything on the current body manually, send `---` in game chat.
 This clears all six rigs, named resource and biology bookmarks, and regular

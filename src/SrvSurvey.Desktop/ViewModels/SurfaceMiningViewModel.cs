@@ -250,10 +250,50 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
 
             UpdateDetectionMotion();
             Recalculate();
+            await ClearRigsLeftBehindAsync().ConfigureAwait(true);
         }
         finally
         {
             updateLock.Release();
+        }
+    }
+
+    /// <summary>Clears the rigs Elite destroyed for being too far away. The caller holds the update lock.</summary>
+    private async Task ClearRigsLeftBehindAsync()
+    {
+        if (!AutoClearRigsOnShipBoarding || !ShouldShowRigWarning)
+        {
+            return;
+        }
+        MiningRigViewModel[] lost = Rigs.Where(rig =>
+                rig.Marker?.DistanceMeters > SurfaceMiningGeometry.RigLossDistanceMeters
+            )
+            .ToArray();
+        if (lost.Length == 0)
+        {
+            return;
+        }
+        try
+        {
+            foreach (int number in lost.Select(rig => rig.Number))
+            {
+                await store.RemoveBookmarkGroupAsync(context!, $"#{number}").ConfigureAwait(true);
+                rigObjects[number - 1] = 0;
+                StatusText = $"Rig {number} location cleared.";
+            }
+            surface = (await store.LoadBodyAsync(context!).ConfigureAwait(true)).Snapshot;
+            Recalculate();
+        }
+        catch (Exception exception)
+            when (exception
+                    is IOException
+                        or UnauthorizedAccessException
+                        or InvalidDataException
+                        or InvalidOperationException
+            )
+        {
+            StatusText = "Rig locations could not be cleared: " + exception.Message;
+            Notify();
         }
     }
 
@@ -332,24 +372,19 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
             return;
         }
         if (
-            rigObjects.Contains(item.ObjectId)
-            || item.SemanticId is not (NhoeEvent.RigSpawned or NhoeEvent.RigUnpacked)
+            item.SemanticId is not (NhoeEvent.RigSpawned or NhoeEvent.RigUnpacked)
             || !TryGetDeploymentPoint(out SurfaceCoordinate proposed)
         )
         {
             return;
         }
-        MiningRigViewModel? nearby = Rigs.FirstOrDefault(rig =>
-            rig.Marker is { } marker
-            && SurfaceNavigation.GetDistance(proposed, marker.Location, context!.RadiusMeters)
-                < SurfaceMiningGeometry.ExclusionDistanceMeters
-        );
-        if (nearby is not null)
+        if (item.SemanticId == NhoeEvent.RigSpawned)
         {
-            if (item.SemanticId == NhoeEvent.RigUnpacked && nearby.CanCollect)
-            {
-                rigObjects[nearby.Number - 1] = item.ObjectId;
-            }
+            // Every drop is a new rig, however close the others are. Elite reuses the object IDs of rigs that are gone.
+            rigObjects.AsSpan().Replace(item.ObjectId, 0UL);
+        }
+        else if (TryLinkUnpackedRig(item.ObjectId, proposed))
+        {
             return;
         }
         if (Rigs.FirstOrDefault(rig => !rig.IsSet) is { } free)
@@ -358,17 +393,42 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    /// <summary>Reports whether an unpacked rig already has a marker, linking a restored one when it is right here.</summary>
+    private bool TryLinkUnpackedRig(ulong objectId, SurfaceCoordinate proposed)
+    {
+        if (rigObjects.Contains(objectId))
+        {
+            return true;
+        }
+        MiningRigViewModel? nearby = Rigs.FirstOrDefault(rig =>
+            rig.Marker is { } marker
+            && SurfaceNavigation.GetDistance(proposed, marker.Location, context!.RadiusMeters)
+                < SurfaceMiningGeometry.ExclusionDistanceMeters
+        );
+        if (nearby?.CanCollect == true)
+        {
+            rigObjects[nearby.Number - 1] = objectId;
+        }
+        return nearby is not null;
+    }
+
+    /// <summary>
+    /// Finds the marker of a retrieved rig: the one linked to its object ID when that is in reach, otherwise the
+    /// nearest in reach. The ID alone decides only when the Rhino has already driven away from every marker.
+    /// </summary>
     private int FindPackedRig(ulong objectId)
     {
-        int index = Array.IndexOf(rigObjects, objectId);
-        if (index >= 0 || !isRhino || status?.InSrv != true)
+        int linked = Array.IndexOf(rigObjects, objectId);
+        if (!isRhino || status?.InSrv != true)
         {
-            return index;
+            return linked;
         }
-        int[] restored = Rigs.Where(rig => rig.CanCollect && rigObjects[rig.Number - 1] == 0)
-            .Select(rig => rig.Number - 1)
+        MiningRigViewModel[] inReach = Rigs.Where(rig =>
+                rig.Marker?.DistanceMeters <= SurfaceMiningGeometry.PickupReachMeters
+            )
+            .OrderBy(rig => rig.Marker!.DistanceMeters)
             .ToArray();
-        return restored.Length == 1 ? restored[0] : -1;
+        return inReach.Length == 0 || inReach.Any(rig => rig.Number - 1 == linked) ? linked : inReach[0].Number - 1;
     }
 
     private bool TryGetDeploymentPoint(out SurfaceCoordinate location)
