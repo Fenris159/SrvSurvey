@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.ViewModels;
+using SrvSurvey.Desktop.Views;
 using static SrvSurvey.Desktop.Tests.JournalEventEnvelopeTestParser;
 
 namespace SrvSurvey.Desktop.Tests.ViewModels;
@@ -50,6 +51,43 @@ public sealed class BoxelSearchViewModelHeadlessTests : IAsyncLifetime
         Assert.False(workspaceToggle.IsChecked);
         Assert.False(overlayToggle.IsChecked);
         Assert.False(viewModel.Session.Current.Search.AutoCopy);
+    }
+
+    [AvaloniaFact]
+    public async Task LastSystemIsGreyedOutUntilTheCommanderChoosesToSetIt()
+    {
+        await using MainWindowViewModel main = MainWindowViewModelTestBuilder.Create(null);
+        BoxelSearchViewModel search = main.BoxelSearch;
+        await search.LoadProfileAsync("F123", "Drew", true, BoxelSearchSnapshot.Empty);
+        search.TopBoxelText = "Col 359 Sector NR-T c4-3";
+        search.LowMassCode = "c";
+        await search.ActivateAsync();
+        string found = search.LastSystemAvailable;
+        var view = new BoxelView { DataContext = main };
+        var window = new Window { Content = view };
+        try
+        {
+            window.Show();
+            TextBox lastSystem = view.FindControl<TextBox>("LastSystemAvailableTextBox")!;
+            CheckBox setManually = view.FindControl<CheckBox>("SetLastSystemManuallyCheckBox")!;
+            Assert.False(setManually.IsChecked);
+            Assert.False(lastSystem.IsEffectivelyEnabled);
+            Assert.Equal(found, lastSystem.Text);
+
+            setManually.IsChecked = true;
+            Assert.True(lastSystem.IsEffectivelyEnabled);
+            lastSystem.Text = "30";
+            Assert.True(search.ApplyLastSystemAvailableCommand.CanExecute(null));
+
+            setManually.IsChecked = false;
+            Assert.False(lastSystem.IsEffectivelyEnabled);
+            Assert.Equal(found, lastSystem.Text);
+            Assert.False(search.ApplyLastSystemAvailableCommand.CanExecute(null));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]

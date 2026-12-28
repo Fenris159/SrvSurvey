@@ -7521,10 +7521,6 @@
       "translation": "Bestätigen Sie die Importanforderung für externe Stellen?"
     },
     {
-      "source": "Confirm the final generated system before applying the last available system.",
-      "translation": "Bestätigen Sie das endgültig generierte System, bevor Sie das letzte verfügbare System anwenden."
-    },
-    {
       "source": "Confirm the guarded update installation first. No files were changed.",
       "translation": "Bestätigen Sie zunächst die geschützte Update-Installation. Es wurden keine Dateien geändert."
     },
@@ -22097,6 +22093,14 @@
       "translation": "PEGE und Beobachtungen · {0} Ziele"
     },
     {
+      "source": "PEGE normally fills this in for you.",
+      "translation": "PEGE füllt dies normalerweise für Sie aus."
+    },
+    {
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
+      "translation": "PEGE ermittelt, welche Systeme ein Boxel enthält, daher müssen Sie hier nichts eingeben. Aktivieren Sie „Letztes System selbst festlegen“ nur, wenn PEGE für das Boxel keine Prognose hat oder wenn Sie ein System gefunden haben, das PEGE nicht kennt."
+    },
+    {
       "source": "PIN",
       "translation": "PIN"
     },
@@ -28905,6 +28909,10 @@
       "translation": "Stellen Sie die Filter „Projekte“ auf „Alle Projekte“, „Gebäude“ oder „Planung“ ein und wählen Sie die gewünschte Systemansicht aus."
     },
     {
+      "source": "Set the last system myself",
+      "translation": "Letztes System selbst festlegen"
+    },
+    {
       "source": "Set the look of the app and your game overlays.",
       "translation": "Legen Sie das Aussehen der App und Ihrer Spiel-Overlays fest."
     },
@@ -33969,10 +33977,6 @@
       "translation": "Die Notizen konnten nicht gespeichert werden: {0}"
     },
     {
-      "source": "The number produced is an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
-      "translation": "Bei der produzierten Zahl handelt es sich um eine Schätzung. Um sicherzugehen, müssen Sie das letzte System des Boxels in der Galaxienkartensuche manuell „bruteforce“ durchführen. Beginnen Sie mit einer hohen Zahl und verringern Sie diese, bis Sie das letzte vorhandene System finden. Geben Sie die endgültige Systemnummer genau wie gezeigt ein; SrvSurvey berücksichtigt System 0 bei der Berechnung der Gesamtsumme."
-    },
-    {
       "source": "The on-screen log was reset. Earlier entries remain in the session file.",
       "translation": "Das Bildschirmprotokoll wurde zurückgesetzt. Frühere Einträge verbleiben in der Sitzungsdatei."
     },
@@ -38235,6 +38239,10 @@
     {
       "source": "Without Hotspots",
       "translation": "Ohne Hotspots"
+    },
+    {
+      "source": "Without PEGE, the number shown is only an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
+      "translation": "Ohne PEGE ist die angezeigte Zahl nur eine Schätzung. Um sicherzugehen, müssen Sie das letzte System des Boxels in der Galaxiekartensuche durch Ausprobieren („bruteforce“) selbst ermitteln. Beginnen Sie mit einer hohen Zahl und verringern Sie diese, bis Sie das letzte vorhandene System finden. Geben Sie die endgültige Systemnummer genau wie gezeigt ein; SrvSurvey berücksichtigt System 0 bei der Berechnung der Gesamtsumme."
     },
     {
       "source": "Working...",
@@ -51205,10 +51213,6 @@
     {
       "source": "Confirm the external body import request?",
       "translation": "¿Confirmar la solicitud de importación de cuerpo externo?"
-    },
-    {
-      "source": "Confirm the final generated system before applying the last available system.",
-      "translation": "Confirme el sistema final generado antes de aplicar el último sistema disponible."
     },
     {
       "source": "Confirm the guarded update installation first. No files were changed.",
@@ -65783,6 +65787,14 @@
       "translation": "PEGE y observaciones · {0} objetivos"
     },
     {
+      "source": "PEGE normally fills this in for you.",
+      "translation": "PEGE suele rellenarlo por usted."
+    },
+    {
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
+      "translation": "PEGE determina qué sistemas contiene un boxel, así que no necesita introducir nada aquí. Active «Indicar yo mismo el último sistema» solo cuando PEGE no tenga una predicción para el boxel o cuando haya encontrado un sistema que PEGE pasó por alto."
+    },
+    {
       "source": "PIN",
       "translation": "PIN"
     },
@@ -72591,6 +72603,10 @@
       "translation": "Establezca los filtros de Proyectos en Todos los proyectos, Edificio o Planificación y seleccione la vista del sistema que necesita."
     },
     {
+      "source": "Set the last system myself",
+      "translation": "Indicar yo mismo el último sistema"
+    },
+    {
       "source": "Set the look of the app and your game overlays.",
       "translation": "Configura el aspecto de la aplicación y las superposiciones de tu juego."
     },
@@ -77655,10 +77671,6 @@
       "translation": "Las notas no se pudieron guardar: {0}"
     },
     {
-      "source": "The number produced is an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
-      "translation": "El número producido es una estimación. Para estar seguro, debes aplicar \"fuerza bruta\" manualmente al último sistema del cuadro en la búsqueda del mapa de galaxias. Comience con un número alto y disminuya hasta encontrar el último sistema existente. Ingrese ese número de sistema final exactamente como se muestra; SrvSurvey incluye el sistema 0 cuando calcula el total."
-    },
-    {
       "source": "The on-screen log was reset. Earlier entries remain in the session file.",
       "translation": "Se restableció el registro en pantalla. Las entradas anteriores permanecen en el archivo de sesión."
     },
@@ -81921,6 +81933,10 @@
     {
       "source": "Without Hotspots",
       "translation": "Sin puntos de acceso"
+    },
+    {
+      "source": "Without PEGE, the number shown is only an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
+      "translation": "Sin PEGE, el número mostrado es solo una estimación. Para estar seguro, debe buscar manualmente el último sistema del boxel por \"fuerza bruta\" en la búsqueda del mapa de la galaxia. Comience con un número alto y disminúyalo hasta encontrar el último sistema existente. Introduzca ese número de sistema final exactamente como se muestra; SrvSurvey incluye el sistema 0 cuando calcula el total."
     },
     {
       "source": "Working...",
@@ -94891,10 +94907,6 @@
     {
       "source": "Confirm the external body import request?",
       "translation": "Confirmer la demande d'importation d'organisme externe ?"
-    },
-    {
-      "source": "Confirm the final generated system before applying the last available system.",
-      "translation": "Confirmez le système final généré avant d’appliquer le dernier système disponible."
     },
     {
       "source": "Confirm the guarded update installation first. No files were changed.",
@@ -109469,6 +109481,14 @@
       "translation": "PEGE et observations · {0} cibles"
     },
     {
+      "source": "PEGE normally fills this in for you.",
+      "translation": "PEGE remplit normalement ce champ pour vous."
+    },
+    {
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
+      "translation": "PEGE détermine les systèmes que contient un boxel ; vous n’avez donc rien à saisir ici. Activez « Définir moi-même le dernier système » uniquement lorsque PEGE n’a aucune prévision pour le boxel ou lorsque vous avez trouvé un système qu’il a manqué."
+    },
+    {
       "source": "PIN",
       "translation": "NIP"
     },
@@ -116277,6 +116297,10 @@
       "translation": "Définissez les filtres Projets sur Tous les projets, Bâtiment ou Planification et sélectionnez la vue système dont vous avez besoin."
     },
     {
+      "source": "Set the last system myself",
+      "translation": "Définir moi-même le dernier système"
+    },
+    {
       "source": "Set the look of the app and your game overlays.",
       "translation": "Définissez l'apparence de l'application et de vos superpositions de jeu."
     },
@@ -121341,10 +121365,6 @@
       "translation": "Les notes n'ont pas pu être enregistrées : {0}"
     },
     {
-      "source": "The number produced is an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
-      "translation": "Le nombre produit est une estimation. Vous devez manuellement \"bruteforce\" le dernier système du boxel dans la recherche sur la carte de la galaxie pour en être certain. Commencez par un nombre élevé et diminuez-le jusqu'à ce que vous trouviez le dernier système existant. Entrez ce numéro de système final exactement comme indiqué ; SrvSurvey inclut le système 0 lors du calcul du total."
-    },
-    {
       "source": "The on-screen log was reset. Earlier entries remain in the session file.",
       "translation": "Le journal à l'écran a été réinitialisé. Les entrées antérieures restent dans le fichier de session."
     },
@@ -125607,6 +125627,10 @@
     {
       "source": "Without Hotspots",
       "translation": "Sans points d'accès"
+    },
+    {
+      "source": "Without PEGE, the number shown is only an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
+      "translation": "Sans PEGE, le nombre affiché n’est qu’une estimation. Pour en être certain, vous devez trouver manuellement le dernier système du boxel par essais successifs (« bruteforce ») dans la recherche de la carte de la galaxie. Commencez par un nombre élevé et diminuez-le jusqu’à ce que vous trouviez le dernier système existant. Entrez ce numéro de système final exactement comme indiqué ; SrvSurvey inclut le système 0 lors du calcul du total."
     },
     {
       "source": "Working...",
@@ -138577,10 +138601,6 @@
     {
       "source": "Confirm the external body import request?",
       "translation": "Confirmar a solicitação de importação de corpo externo?"
-    },
-    {
-      "source": "Confirm the final generated system before applying the last available system.",
-      "translation": "Confirme o sistema final gerado antes de aplicar o último sistema disponível."
     },
     {
       "source": "Confirm the guarded update installation first. No files were changed.",
@@ -153155,6 +153175,14 @@
       "translation": "PEGE e observações · {0} alvos"
     },
     {
+      "source": "PEGE normally fills this in for you.",
+      "translation": "Normalmente, o PEGE preenche isto para você."
+    },
+    {
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
+      "translation": "O PEGE descobre quais sistemas um boxel contém, então você não precisa inserir nada aqui. Ative \"Definir o último sistema por conta própria\" somente quando o PEGE não tiver uma previsão para o boxel ou quando você encontrar um sistema que ele não listou."
+    },
+    {
       "source": "PIN",
       "translation": "PIN"
     },
@@ -159963,6 +159991,10 @@
       "translation": "Defina os filtros de Projetos como Todos os projetos, Construção ou Planejamento e selecione a visualização do sistema necessária."
     },
     {
+      "source": "Set the last system myself",
+      "translation": "Definir o último sistema por conta própria"
+    },
+    {
       "source": "Set the look of the app and your game overlays.",
       "translation": "Defina a aparência do aplicativo e das sobreposições do jogo."
     },
@@ -165027,10 +165059,6 @@
       "translation": "As notas não puderam ser salvas: {0}"
     },
     {
-      "source": "The number produced is an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
-      "translation": "O número produzido é uma estimativa. Você precisa fazer \"força bruta\" manualmente no último sistema do boxel na pesquisa do mapa da galáxia para ter certeza. Comece com um número alto e vá diminuindo até encontrar o último sistema existente. Insira o número final do sistema exatamente como mostrado; SrvSurvey inclui o sistema 0 quando calcula o total."
-    },
-    {
       "source": "The on-screen log was reset. Earlier entries remain in the session file.",
       "translation": "O registro na tela foi redefinido. As entradas anteriores permanecem no arquivo da sessão."
     },
@@ -169293,6 +169321,10 @@
     {
       "source": "Without Hotspots",
       "translation": "Sem pontos de acesso"
+    },
+    {
+      "source": "Without PEGE, the number shown is only an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
+      "translation": "Sem o PEGE, o número mostrado é apenas uma estimativa. Você precisa encontrar manualmente o último sistema do boxel por \"força bruta\" na pesquisa do Mapa da Galáxia para ter certeza. Comece com um número alto e vá diminuindo até encontrar o último sistema existente. Insira o número final do sistema exatamente como mostrado; o SrvSurvey inclui o sistema 0 quando calcula o total."
     },
     {
       "source": "Working...",
@@ -182263,10 +182295,6 @@
     {
       "source": "Confirm the external body import request?",
       "translation": "Подтвердить запрос на импорт внешнего тела?"
-    },
-    {
-      "source": "Confirm the final generated system before applying the last available system.",
-      "translation": "Подтвердите окончательную сгенерированную систему перед применением последней доступной системы."
     },
     {
       "source": "Confirm the guarded update installation first. No files were changed.",
@@ -196841,6 +196869,14 @@
       "translation": "PEGE и наблюдения · целей: {0}"
     },
     {
+      "source": "PEGE normally fills this in for you.",
+      "translation": "Обычно PEGE заполняет это поле за вас."
+    },
+    {
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
+      "translation": "PEGE определяет, какие системы есть в бокселе, поэтому вводить здесь ничего не нужно. Включайте «Указать последнюю систему вручную», только если у PEGE нет предсказания для этого бокселя или если вы нашли систему, которую он пропустил."
+    },
+    {
       "source": "PIN",
       "translation": "ПИН-код"
     },
@@ -203649,6 +203685,10 @@
       "translation": "Установите для фильтров «Проекты» значение «Все проекты», «Здание» или «Планирование» и выберите нужный вид системы."
     },
     {
+      "source": "Set the last system myself",
+      "translation": "Указать последнюю систему вручную"
+    },
+    {
       "source": "Set the look of the app and your game overlays.",
       "translation": "Настройте внешний вид приложения и игровых оверлеев."
     },
@@ -208713,10 +208753,6 @@
       "translation": "Не удалось сохранить заметки: {0}"
     },
     {
-      "source": "The number produced is an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
-      "translation": "Произведенное количество является приблизительным. Чтобы быть уверенным, вам нужно вручную «перебрать» последнюю систему бокселя в поиске по карте галактики. Начните с большого числа и уменьшайте его, пока не найдете последнюю существующую систему. Введите окончательный номер системы точно так, как показано; SrvSurvey включает систему 0 при вычислении суммы."
-    },
-    {
       "source": "The on-screen log was reset. Earlier entries remain in the session file.",
       "translation": "Экранный журнал был сброшен. Более ранние записи остаются в файле сеанса."
     },
@@ -212979,6 +213015,10 @@
     {
       "source": "Without Hotspots",
       "translation": "Без точек доступа"
+    },
+    {
+      "source": "Without PEGE, the number shown is only an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
+      "translation": "Без PEGE показанное число — лишь оценка. Чтобы знать точно, нужно вручную подобрать последнюю систему бокселя в поиске на карте Галактики. Начните с большого числа и уменьшайте его, пока не найдете последнюю существующую систему. Введите номер этой системы точно так, как показано; SrvSurvey учитывает систему 0 при подсчете общего количества."
     },
     {
       "source": "Working...",
@@ -225949,10 +225989,6 @@
     {
       "source": "Confirm the external body import request?",
       "translation": "确认外部机构导入请求吗？"
-    },
-    {
-      "source": "Confirm the final generated system before applying the last available system.",
-      "translation": "在应用最后一个可用系统之前确认最终生成的系统。"
     },
     {
       "source": "Confirm the guarded update installation first. No files were changed.",
@@ -240527,6 +240563,14 @@
       "translation": "PEGE 和观测数据 · {0} 个目标"
     },
     {
+      "source": "PEGE normally fills this in for you.",
+      "translation": "通常由 PEGE 自动填写。"
+    },
+    {
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
+      "translation": "PEGE 会算出 boxel 包含哪些星系，因此您无需在此输入任何内容。仅当 PEGE 没有该 boxel 的预测，或您发现了它遗漏的星系时，才需要启用“自行设置最后一个星系”。"
+    },
+    {
       "source": "PIN",
       "translation": "密码"
     },
@@ -247335,6 +247379,10 @@
       "translation": "将项目过滤器设置为所有项目、建筑或规划，然后选择您需要的系统视图。"
     },
     {
+      "source": "Set the last system myself",
+      "translation": "自行设置最后一个星系"
+    },
+    {
       "source": "Set the look of the app and your game overlays.",
       "translation": "设置应用程序和游戏叠加层的外观。"
     },
@@ -252399,10 +252447,6 @@
       "translation": "无法保存笔记：{0}"
     },
     {
-      "source": "The number produced is an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
-      "translation": "产生的数字是估计值。您需要手动“暴力破解”星系图搜索中 boxel 的最后一个系统才能确定。从一个较大的数字开始，然后逐渐减少，直到找到最后一个现有系统。完全按照所示输入最终系统编号； SrvSurvey 在计算总数时包括系统 0。"
-    },
-    {
       "source": "The on-screen log was reset. Earlier entries remain in the session file.",
       "translation": "屏幕上的日志已重置。较早的条目保留在会话文件中。"
     },
@@ -256665,6 +256709,10 @@
     {
       "source": "Without Hotspots",
       "translation": "无热点"
+    },
+    {
+      "source": "Without PEGE, the number shown is only an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
+      "translation": "没有 PEGE 时，显示的数字只是估计值。要确定，您需要在银河地图搜索中手动逐一尝试，找出 boxel 的最后一个星系。从一个较大的数字开始逐渐减小，直到找到最后一个存在的星系。请完全按照显示的内容输入该最终星系编号；SrvSurvey 在计算总数时会包括星系 0。"
     },
     {
       "source": "Working...",
@@ -269635,10 +269683,6 @@
     {
       "source": "Confirm the external body import request?",
       "translation": "* CONFIRM THE EXTERNAL BODY IMPORT REQUEST? >>>!"
-    },
-    {
-      "source": "Confirm the final generated system before applying the last available system.",
-      "translation": "* CONFIRM THE FINAL GENERATED SYSTEM BEFORE APPLYING THE LAST AVAILABLE SYSTEM. >>>!"
     },
     {
       "source": "Confirm the guarded update installation first. No files were changed.",
@@ -284213,6 +284257,14 @@
       "translation": "* PEGE AND OBSERVATIONS · {0} TARGETS >>>!"
     },
     {
+      "source": "PEGE normally fills this in for you.",
+      "translation": "* PEGE NORMALLY FILLS THIS IN FOR YOU. >>>!"
+    },
+    {
+      "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system that it missed.",
+      "translation": "* PEGE WORKS OUT WHICH SYSTEMS A BOXEL CONTAINS, SO YOU DON'T NEED TO ENTER ANYTHING HERE. TURN ON \"SET THE LAST SYSTEM MYSELF\" ONLY WHEN PEGE HAS NO PREDICTION FOR THE BOXEL, OR WHEN YOU FOUND A SYSTEM THAT IT MISSED. >>>!"
+    },
+    {
       "source": "PIN",
       "translation": "* PIN >>>!"
     },
@@ -291021,6 +291073,10 @@
       "translation": "* SET THE PROJECTS FILTERS TO ALL PROJECTS, BUILDING, OR PLANNING AND SELECT THE SYSTEM VIEW YOU NEED. >>>!"
     },
     {
+      "source": "Set the last system myself",
+      "translation": "* SET THE LAST SYSTEM MYSELF >>>!"
+    },
+    {
       "source": "Set the look of the app and your game overlays.",
       "translation": "* SET THE LOOK OF THE APP AND YOUR GAME OVERLAYS. >>>!"
     },
@@ -296085,10 +296141,6 @@
       "translation": "* THE NOTES COULD NOT BE SAVED: {0} >>>!"
     },
     {
-      "source": "The number produced is an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
-      "translation": "* THE NUMBER PRODUCED IS AN ESTIMATE. YOU NEED TO MANUALLY \"BRUTEFORCE\" THE LAST SYSTEM OF THE BOXEL IN THE GALAXY MAP SEARCH TO BE CERTAIN. BEGIN WITH A HIGH NUMBER AND DECREASE IT UNTIL YOU FIND THE LAST EXISTING SYSTEM. ENTER THAT FINAL SYSTEM NUMBER EXACTLY AS SHOWN; SRVSURVEY INCLUDES SYSTEM 0 WHEN IT CALCULATES THE TOTAL. >>>!"
-    },
-    {
       "source": "The on-screen log was reset. Earlier entries remain in the session file.",
       "translation": "* THE ON-SCREEN LOG WAS RESET. EARLIER ENTRIES REMAIN IN THE SESSION FILE. >>>!"
     },
@@ -300351,6 +300403,10 @@
     {
       "source": "Without Hotspots",
       "translation": "* WITHOUT HOTSPOTS >>>!"
+    },
+    {
+      "source": "Without PEGE, the number shown is only an estimate. You need to manually \"bruteforce\" the last system of the boxel in the galaxy map search to be certain. Begin with a high number and decrease it until you find the last existing system. Enter that final system number exactly as shown; SrvSurvey includes system 0 when it calculates the total.",
+      "translation": "* WITHOUT PEGE, THE NUMBER SHOWN IS ONLY AN ESTIMATE. YOU NEED TO MANUALLY \"BRUTEFORCE\" THE LAST SYSTEM OF THE BOXEL IN THE GALAXY MAP SEARCH TO BE CERTAIN. BEGIN WITH A HIGH NUMBER AND DECREASE IT UNTIL YOU FIND THE LAST EXISTING SYSTEM. ENTER THAT FINAL SYSTEM NUMBER EXACTLY AS SHOWN; SRVSURVEY INCLUDES SYSTEM 0 WHEN IT CALCULATES THE TOTAL. >>>!"
     },
     {
       "source": "Working...",

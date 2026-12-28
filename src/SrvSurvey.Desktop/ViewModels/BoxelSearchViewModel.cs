@@ -68,6 +68,7 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
     private string nextSystem = Unavailable;
     private string lastSystemAvailable = "0";
     private bool hasUnappliedLastSystemAvailableEdit;
+    private bool setLastSystemManually;
     private volatile bool isActivating;
     private string systemProgress = "0 of 0 complete";
     private string boxelProgress = "0 of 0 boxels complete";
@@ -598,6 +599,19 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
     {
         get => nextSystem;
         private set => SetField(ref nextSystem, value);
+    }
+
+    /// <summary>PEGE finds the last system, so commanders have to choose to change it themselves.</summary>
+    public bool SetLastSystemManually
+    {
+        get => setLastSystemManually;
+        set
+        {
+            if (SetField(ref setLastSystemManually, value) && !value)
+            {
+                RestoreLastSystemAvailable();
+            }
+        }
     }
 
     public string LastSystemAvailable
