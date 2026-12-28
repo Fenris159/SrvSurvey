@@ -429,7 +429,7 @@ public sealed class HostedOverlayWindowTests
             );
             using var coordinator = new SurfaceMiningOverlayCoordinator(mining, session);
             Assert.False(coordinator.IsWarningVisible);
-            EliteStatus far = status with { Latitude = .3 };
+            EliteStatus far = status with { Latitude = .25 };
             await mining.ApplyUpdateAsync(commander, scan.CreateSnapshot(), far, "mev_rhino");
             Assert.True(coordinator.IsWarningVisible);
             MiningWarningOverlayWindow warning = Assert.Single(

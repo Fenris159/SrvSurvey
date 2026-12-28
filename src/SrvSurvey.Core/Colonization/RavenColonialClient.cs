@@ -116,9 +116,13 @@ public interface IRavenColonialClient
     );
 }
 
+/// <summary>A commander and the Raven API key that belongs to them.</summary>
+public sealed record RavenCommanderIdentity(string CommanderName, string ApiKey);
+
 public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenColonialProjectReader
 {
     private const string RccKeyHeader = "rcc-key";
+    private const string RccCommanderHeader = "rcc-cmdr0";
 
     private const int MaximumJsonResponseBytes = 8 * 1024 * 1024;
     private const int MaximumErrorDetailBytes = 2048;
@@ -139,13 +143,23 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
     private readonly HttpClient httpClient;
     private readonly Uri serviceUri;
     private readonly TimeProvider timeProvider;
+    private readonly Func<RavenCommanderIdentity?>? identity;
 
-    /// <summary>Creates a Raven client with an optional clock for deterministic request-deadline handling.</summary>
-    public RavenColonialClient(HttpClient? httpClient = null, Uri? serviceUri = null, TimeProvider? timeProvider = null)
+    /// <summary>
+    /// Creates a Raven client with an optional clock for deterministic request-deadline handling, and an optional
+    /// source for the commander who signs changes.
+    /// </summary>
+    public RavenColonialClient(
+        HttpClient? httpClient = null,
+        Uri? serviceUri = null,
+        TimeProvider? timeProvider = null,
+        Func<RavenCommanderIdentity?>? identity = null
+    )
     {
         this.httpClient = httpClient ?? SharedHttpClient;
         this.serviceUri = EnsureTrailingSlash(serviceUri ?? DefaultServiceUri);
         this.timeProvider = timeProvider ?? TimeProvider.System;
+        this.identity = identity;
     }
 
     /// <summary>Loads the commander workspace, accepting an absent primary selection while requiring project and carrier lists.</summary>
@@ -778,6 +792,26 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
         }
     }
 
+    /// <summary>
+    /// Adds the commander's name and key to a change that carries no key of its own. Raven can require them, and its
+    /// website sends both with every request.
+    /// </summary>
+    private void AddCommanderIdentity(HttpRequestMessage request)
+    {
+        if (
+            request.Method != HttpMethod.Get
+            && !request.Headers.Contains(RccKeyHeader)
+            && identity?.Invoke() is { } commander
+        )
+        {
+            request.Headers.TryAddWithoutValidation(RccKeyHeader, commander.ApiKey);
+            request.Headers.TryAddWithoutValidation(RccCommanderHeader, EncodeCommander(commander.CommanderName));
+        }
+    }
+
+    private static string EncodeCommander(string commander) =>
+        Convert.ToBase64String(Encoding.UTF8.GetBytes(commander.Trim()));
+
     /// <summary>Bounds and buffers response bodies within the HTTP deadline, and normalizes transport I/O failures.</summary>
     /// <summary>Bounds headers and response-body reads by one deadline while preserving caller cancellation.</summary>
     private async Task<HttpResponseMessage> SendAsync(
@@ -786,6 +820,7 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
         bool readSuccessBody = true
     )
     {
+        AddCommanderIdentity(request);
         using var timeout = new CancellationTokenSource(
             httpClient.Timeout == Timeout.InfiniteTimeSpan ? TimeSpan.FromSeconds(100) : httpClient.Timeout,
             timeProvider

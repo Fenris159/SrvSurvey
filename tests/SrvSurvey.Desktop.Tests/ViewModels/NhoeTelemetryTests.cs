@@ -122,6 +122,11 @@ public sealed class NhoeTelemetryTests : IDisposable
         file.Write(320, 4L);
         Assert.Equal(new NhoeEvent(Now, 35, 1588410310, 0x103), Assert.Single(reader.Read(Bridge, Now)));
         Assert.Empty(reader.Read(Bridge, Now));
+        Post(file, 6, 1588410310, NhoeEvent.RigSpawned, 0x25);
+        Post(file, 7, 677351325, 0x104, 0x21);
+        Post(file, 8, 677351322, NhoeEvent.RigUnpacked, 1);
+        Post(file, 9, 677351322, NhoeEvent.RigUnpacked, 0x21);
+        Assert.Equal(NhoeEvent.RigUnpacked, Assert.Single(reader.Read(Bridge, Now)).SemanticId);
         file.Write(24, 88L);
         Post(file, 1, 1146059115);
         Assert.Empty(reader.Read(Bridge, Now));
@@ -189,6 +194,52 @@ public sealed class NhoeTelemetryTests : IDisposable
         await telemetry.PollAsync(Now + 4000);
         survey.ApplyUpdate([scan], null);
         Assert.NotNull(survey.CreateFssTuningCaptureRequest());
+    }
+
+    // Replays a drop and pickup captured from Elite. About six seconds after the pickup, the Rhino's
+    // own cockpit posts Spawned again, which is the rig returning on board and not another drop.
+    [Fact]
+    public async Task RigReturningOnBoardIsNotTrackedAsAnotherDrop()
+    {
+        const long rhino = 0x2c9f0a80;
+        const long rig = 0xcdcd0f40;
+        const uint outside = 0x31;
+        const uint cockpit = 0x35;
+        using MemoryMappedViewAccessor file = CreateBridge();
+        using var mining = new SurfaceMiningViewModel(new SystemSurfaceStore(root));
+        using var telemetry = new NhoeTelemetryViewModel(
+            new NhoeSettingsStore(Settings),
+            new WaylandCaptureSettingsViewModel(root, false),
+            new SystemSurveyViewModel(new SystemSurveySettingsStore(Settings)),
+            mining,
+            Journals,
+            false
+        );
+        telemetry.IsSurfaceMiningRigEnabled = true;
+        telemetry.ObserveJournal(
+            new JournalMonitorUpdate(Path.Combine(Journals, "Journal.log"), [], null, null, null, null, [], false)
+        );
+        await telemetry.PollAsync(Now);
+        await mining.ApplyUpdateAsync(
+            new("F123", "Test", "Test", 42, null),
+            SurfaceMiningViewModelTests.Snapshot(),
+            SurfaceMiningViewModelTests.Status(),
+            "mev_rhino"
+        );
+
+        Post(file, 1, 1588410310, NhoeEvent.RigSpawned, outside, gameObject: rig);
+        Post(file, 2, 677351322, NhoeEvent.RigUnpacked, outside, gameObject: rig);
+        await telemetry.PollAsync(Now);
+        Assert.Equal(1, Assert.Single(mining.Rigs, candidate => candidate.IsSet).Number);
+
+        Post(file, 3, 138697363, NhoeEvent.RigPacked, outside, gameObject: rig);
+        Post(file, 4, 1588410310, NhoeEvent.RigSpawned, cockpit, gameObject: rhino);
+        await telemetry.PollAsync(Now);
+        Assert.DoesNotContain(mining.Rigs, candidate => candidate.IsSet);
+
+        Post(file, 5, 1588410310, NhoeEvent.RigSpawned, outside, gameObject: rig + 64);
+        await telemetry.PollAsync(Now);
+        Assert.Single(mining.Rigs, candidate => candidate.IsSet);
     }
 
     [Theory]
@@ -453,14 +504,15 @@ public sealed class NhoeTelemetryTests : IDisposable
         uint id,
         ushort semantic = 0,
         uint flags = 1,
-        long at = Now
+        long at = Now,
+        long gameObject = 35
     )
     {
         int offset = sequence * 64;
         file.Write(offset, 2L);
         file.Write(offset + 8, (long)sequence);
         file.Write(offset + 24, at);
-        file.Write(offset + 32, 35L);
+        file.Write(offset + 32, gameObject);
         file.Write(offset + 40, id);
         file.Write(offset + 44, (ushort)1);
         file.Write(offset + 46, semantic);

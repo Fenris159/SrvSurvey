@@ -14,6 +14,7 @@ internal readonly record struct NhoeEvent(long UnixMs, ulong ObjectId, uint Even
 internal sealed class NhoeEventReader : IDisposable
 {
     private const uint Playing = 1;
+    private const uint InsidePlayer = 4;
     private const uint DockedInShip = 8;
     private const uint LocalVerified = 0x20;
     private const uint Duplicate = 0x40;
@@ -131,7 +132,11 @@ internal sealed class NhoeEventReader : IDisposable
             && (
                 item.EventId is NhoeEvent.FullyTunedReticuleAppear or NhoeEvent.FirstFootfallIdent
                 || (flags & LocalVerified) != 0
-                    && item.SemanticId is NhoeEvent.RigSpawned or NhoeEvent.RigUnpacked or NhoeEvent.RigPacked
+                    && (
+                        item.SemanticId is NhoeEvent.RigUnpacked or NhoeEvent.RigPacked
+                        // The Rhino's own cockpit also posts Spawned when a retrieved rig is back on board.
+                        || item.SemanticId == NhoeEvent.RigSpawned && (flags & InsidePlayer) == 0
+                    )
             )
         )
         {

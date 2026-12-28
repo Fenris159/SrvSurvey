@@ -16,6 +16,27 @@ public sealed partial class ColonizationViewModelTests : IDisposable
         Guid.NewGuid().ToString("N")
     );
 
+    /// <summary>A commander switch loads the next key before the next projects, so nothing is signed in between.</summary>
+    [Fact]
+    public async Task RavenIdentityNeverPairsOneCommanderWithAnothersKey()
+    {
+        ColonizationViewModel viewModel = Create(new StubRavenColonialClient());
+        viewModel.SetCommanderProfile("F123", true, "first-key");
+        await viewModel.SetCommanderAsync("First Cmdr");
+        Assert.Equal(new RavenCommanderIdentity("First Cmdr", "first-key"), viewModel.GetRavenIdentity("First Cmdr"));
+
+        viewModel.SetCommanderProfile("F456", true, "second-key");
+        Assert.Null(viewModel.GetRavenIdentity("Second Cmdr"));
+
+        await viewModel.SetCommanderAsync("Second Cmdr");
+        Assert.Equal(
+            new RavenCommanderIdentity("Second Cmdr", "second-key"),
+            viewModel.GetRavenIdentity("Second Cmdr")
+        );
+        viewModel.SetCommanderProfile("F456", true, null);
+        Assert.Null(viewModel.GetRavenIdentity("Second Cmdr"));
+    }
+
     [Fact]
     public async Task DoesNotFetchWithoutExplicitConsent()
     {

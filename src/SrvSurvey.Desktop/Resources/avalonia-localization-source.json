@@ -7424,7 +7424,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/ExplorationView.axaml"
   },
   {
-    "Text": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
+    "Text": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Driving the Rhino more than 4.5 km from a rig clears that rig too. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
@@ -10359,7 +10359,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSearchViewModel.cs"
   },
   {
-    "Text": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander\u0027s ship does not clear them.",
+    "Text": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Driving the Rhino more than 4.5 km from a rig also destroys it, so its location is cleared too. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers in both cases; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander\u0027s ship does not clear them.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"

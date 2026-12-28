@@ -17,27 +17,178 @@ public sealed class SurfaceMiningViewModelTests : IDisposable
     private readonly string root = Path.Combine(Path.GetTempPath(), $"SrvSurvey-mining-{Guid.NewGuid():N}");
     private static SurfaceSurveySessionContext Session => new("F123", "Test", "Test", 42, null);
 
+    // At this body radius, .001 degrees of latitude is 17.5 m.
     [Fact]
-    public async Task NhoeTracksDistinctObjectsAndOnlyPicksUpTheMatchingRig()
+    public async Task NhoePickupClearsOnlyTheNearestRigInReach()
     {
         using var mining = new SurfaceMiningViewModel(new SystemSurfaceStore(root)) { UseNhoeRigs = true };
-        await mining.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+        Task MoveTo(double latitude) =>
+            mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = latitude }, "mev_rhino");
+        await MoveTo(0);
         await mining.ApplyNhoeRigAsync(new(1000, 10, 1588410310, 0x103));
         await mining.ApplyNhoeRigAsync(new(2500, 10, 677351322, 0x105));
         Assert.Single(mining.Rigs, rig => rig.IsSet);
         SurfaceCoordinate first = mining.Rigs[0].Marker!.Location;
-        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .02 }, "mev_rhino");
+        await MoveTo(.02);
         await mining.ApplyNhoeRigAsync(new(7000, 20, 1588410310, 0x103));
-        await mining.ApplyNhoeRigAsync(new(8000, 99, 138697363, 0x107));
         Assert.Equal(2, mining.Rigs.Count(rig => rig.IsSet));
         Assert.Equal(first, mining.Rigs[0].Marker!.Location);
+
+        // A rig nobody tracked, picked up out of reach of both markers.
+        await MoveTo(.01);
+        await mining.ApplyNhoeRigAsync(new(8000, 99, 138697363, 0x107));
+        Assert.Equal(2, mining.Rigs.Count(rig => rig.IsSet));
+
+        // Position decides, even when the object ID points at the other rig.
+        await MoveTo(.0215);
         await mining.ApplyNhoeRigAsync(new(9000, 10, 138697363, 0x107));
-        Assert.Equal(2, Assert.Single(mining.Rigs, rig => rig.IsSet).Number);
-        await mining.ApplyNhoeRigAsync(new(9500, 10, 138697363, 0x107));
-        Assert.True(mining.Rigs[1].IsSet);
-        using var reloaded = new SurfaceMiningViewModel(new SystemSurfaceStore(root));
-        await reloaded.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
-        Assert.Equal(2, Assert.Single(reloaded.Rigs, rig => rig.IsSet).Number);
+        Assert.Equal(1, Assert.Single(mining.Rigs, rig => rig.IsSet).Number);
+
+        // A marker restored from disk has no object ID to match.
+        using var reloaded = new SurfaceMiningViewModel(new SystemSurfaceStore(root)) { UseNhoeRigs = true };
+        await reloaded.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .0015 }, "mev_rhino");
+        Assert.False(Assert.Single(reloaded.Rigs, rig => rig.IsSet).CanCollect);
+        await reloaded.ApplyNhoeRigAsync(new(9500, 77, 138697363, 0x107));
+        Assert.DoesNotContain(reloaded.Rigs, rig => rig.IsSet);
+    }
+
+    // Elite accepted two rigs 55 m apart, and gave the second one the object ID of a rig already gone.
+    [Theory]
+    [InlineData(20)]
+    [InlineData(10)]
+    public async Task NhoeMarksEveryDropAtOnceEvenBesideAnotherMarker(ulong secondObject)
+    {
+        using var mining = new SurfaceMiningViewModel(new SystemSurfaceStore(root)) { UseNhoeRigs = true };
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(1000, 10, 1588410310, 0x103));
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .00315 }, "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(9000, secondObject, 1588410310, 0x103));
+        Assert.Equal(2, mining.Rigs.Count(rig => rig.IsSet));
+        SurfaceCoordinate second = mining.Rigs[1].Marker!.Location;
+
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .006 }, "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(20000, secondObject, 677351322, 0x105));
+        Assert.Equal(2, mining.Rigs.Count(rig => rig.IsSet));
+        Assert.Equal(second, mining.Rigs[1].Marker!.Location);
+
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .0042 }, "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(30000, secondObject, 138697363, 0x107));
+        Assert.Equal(1, Assert.Single(mining.Rigs, rig => rig.IsSet).Number);
+    }
+
+    // SrvSurvey can start after a rig is dropped but before it finishes unpacking, so it never sees Spawned.
+    [Theory]
+    [InlineData(null, 1, 0)]
+    [InlineData(0d, 1, 0)]
+    [InlineData(.0029, 1, 1)]
+    [InlineData(.0058, 2, 1)]
+    public async Task NhoeUnpackWithoutADropAddsAMarkerOnlyWhenNoneIsNearby(
+        double? savedLatitude,
+        int unpacked,
+        int afterPickup
+    )
+    {
+        var store = new SystemSurfaceStore(root);
+        if (savedLatitude is { } latitude)
+        {
+            using var earlier = new SurfaceMiningViewModel(store);
+            EliteStatus parked = Status() with { Latitude = latitude };
+            await earlier.ApplyUpdateAsync(Session, Snapshot(), parked, "mev_rhino");
+            Assert.True(await earlier.ToggleRigAsync(1));
+        }
+        using var mining = new SurfaceMiningViewModel(store) { UseNhoeRigs = true };
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(1000, 10, 677351322, 0x105));
+        Assert.Equal(unpacked, mining.Rigs.Count(rig => rig.IsSet));
+
+        // Out of reach of every marker, only a rig linked by its object ID can still be cleared.
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .02 }, "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(9000, 10, 138697363, 0x107));
+        Assert.Equal(afterPickup, mining.Rigs.Count(rig => rig.IsSet));
+    }
+
+    [Fact]
+    public async Task NhoeUnpackLinksTheRigBesideTheRhinoWhenTwoMarkersAreNearby()
+    {
+        var store = new SystemSurfaceStore(root);
+        EliteStatus besideSecond = Status() with { Latitude = .00315 };
+        using (var earlier = new SurfaceMiningViewModel(store) { UseNhoeRigs = true })
+        {
+            await earlier.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+            await earlier.ApplyNhoeRigAsync(new(1000, 10, 1588410310, 0x103));
+            await earlier.ApplyUpdateAsync(Session, Snapshot(), besideSecond, "mev_rhino");
+            await earlier.ApplyNhoeRigAsync(new(9000, 20, 1588410310, 0x103));
+        }
+        using var mining = new SurfaceMiningViewModel(store) { UseNhoeRigs = true };
+        await mining.ApplyUpdateAsync(Session, Snapshot(), besideSecond, "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(10000, 20, 677351322, 0x105));
+        Assert.Equal(2, mining.Rigs.Count(rig => rig.IsSet));
+
+        // Out of reach of both, only the linked object ID can choose the marker.
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .02 }, "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(20000, 20, 138697363, 0x107));
+        Assert.Equal(1, Assert.Single(mining.Rigs, rig => rig.IsSet).Number);
+    }
+
+    [Fact]
+    public async Task NhoeUnpackKeepsTheLinkOfARigThatIsAlreadyTracked()
+    {
+        using var mining = new SurfaceMiningViewModel(new SystemSurfaceStore(root)) { UseNhoeRigs = true };
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(1000, 10, 1588410310, 0x103));
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .00315 }, "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(9000, 20, 1588410310, 0x103));
+        await mining.ApplyNhoeRigAsync(new(10000, 30, 677351322, 0x105));
+
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .02 }, "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(20000, 20, 138697363, 0x107));
+        Assert.Equal(1, Assert.Single(mining.Rigs, rig => rig.IsSet).Number);
+    }
+
+    [Fact]
+    public async Task NhoeUnpackMarksARigWhoseReusedObjectIdWasDroppedWithNoFreeSlot()
+    {
+        using var mining = new SurfaceMiningViewModel(new SystemSurfaceStore(root)) { UseNhoeRigs = true };
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(1000, 10, 1588410310, 0x103));
+        for (int number = 2; number <= 6; number++)
+        {
+            await mining.ToggleRigAsync(number);
+        }
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .02 }, "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(9000, 10, 1588410310, 0x103));
+        await mining.ToggleRigAsync(2);
+
+        await mining.ApplyNhoeRigAsync(new(20000, 10, 677351322, 0x105));
+
+        Assert.All(mining.Rigs, rig => Assert.True(rig.IsSet));
+        Assert.InRange(mining.Rigs[1].Marker!.DistanceMeters, 0, 10);
+    }
+
+    [Fact]
+    public async Task NhoePickupClearsTheLinkedRigAfterLeavingTheRhino()
+    {
+        var store = new SystemSurfaceStore(root);
+        using var mining = new SurfaceMiningViewModel(store) { UseNhoeRigs = true };
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(1000, 10, 1588410310, 0x103));
+        EliteStatus outside = Status() with { Flags = StatusFlags.HasLatLong };
+        await mining.ApplyUpdateAsync(Session, Snapshot(), outside, null);
+        await mining.ApplyNhoeRigAsync(new(2000, 99, 138697363, 0x107));
+        Assert.NotEmpty((await store.LoadBodyAsync(mining.DetectionContext!)).Snapshot!.Bookmarks);
+        await mining.ApplyNhoeRigAsync(new(3000, 10, 138697363, 0x107));
+        Assert.Empty((await store.LoadBodyAsync(mining.DetectionContext!)).Snapshot!.Bookmarks);
+    }
+
+    [Fact]
+    public async Task NhoePickupStillClearsTheDroppedRigAfterDrivingOutOfReach()
+    {
+        using var mining = new SurfaceMiningViewModel(new SystemSurfaceStore(root)) { UseNhoeRigs = true };
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(1000, 10, 1588410310, 0x103));
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .01 }, "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(4000, 10, 138697363, 0x107));
+        Assert.DoesNotContain(mining.Rigs, rig => rig.IsSet);
     }
 
     [Theory]
@@ -282,7 +433,7 @@ public sealed class SurfaceMiningViewModelTests : IDisposable
     [Theory]
     [InlineData(3999, false)]
     [InlineData(4001, true)]
-    [InlineData(4500, true)]
+    [InlineData(4499, true)]
     public async Task RigRangeWarningUsesFarthestRigAndClearsOnReturn(double distance, bool expected)
     {
         using var mining = new SurfaceMiningViewModel(new SystemSurfaceStore(root));
@@ -329,7 +480,7 @@ public sealed class SurfaceMiningViewModelTests : IDisposable
         await mining.ToggleRigAsync(1);
         EliteStatus moved = Status() with
         {
-            Latitude = .3,
+            Latitude = .25,
             Flags = StatusFlags.HasLatLong | (inSrv ? StatusFlags.InSrv : StatusFlags.InMainShip),
             Flags2 = onFoot ? StatusFlags2.OnFoot | StatusFlags2.OnFootOnPlanet : 0,
         };
@@ -337,6 +488,93 @@ public sealed class SurfaceMiningViewModelTests : IDisposable
         Assert.Equal(expected, mining.ShouldShowRigWarning);
         await mining.ApplyUpdateAsync(null, Snapshot(), moved, srvType);
         Assert.False(mining.ShouldShowRigWarning);
+    }
+
+    [Theory]
+    [InlineData(true, "mev_rhino", 4499, 2)]
+    [InlineData(true, "mev_rhino", 4501, 1)]
+    [InlineData(false, "mev_rhino", 4501, 2)]
+    [InlineData(true, "testbuggy", 4501, 2)]
+    public async Task DrivingTheRhinoPastTheRigLimitClearsOnlyTheRigsLeftBehind(
+        bool autoClear,
+        string srvType,
+        double distance,
+        int remaining
+    )
+    {
+        var store = new SystemSurfaceStore(root);
+        using var mining = new SurfaceMiningViewModel(store) { AutoClearRigsOnShipBoarding = autoClear };
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+        await mining.ToggleRigAsync(1);
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .1 }, "mev_rhino");
+        await mining.ToggleRigAsync(2);
+        // The saved rig is 7 m behind the cockpit; vehicle centre is 4 m behind.
+        EliteStatus moved = Status() with
+        {
+            Latitude = (distance - 3) / 1_000_000 * 180 / Math.PI,
+        };
+        await mining.ApplyUpdateAsync(Session, Snapshot(), moved, srvType);
+
+        using var reloaded = new SurfaceMiningViewModel(store) { AutoClearRigsOnShipBoarding = false };
+        await reloaded.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+        Assert.Equal(remaining, reloaded.Rigs.Count(rig => rig.IsSet));
+        Assert.True(reloaded.Rigs[1].IsSet);
+    }
+
+    [Fact]
+    public async Task RigDroppedWhileLostRigsAreClearingTakesAFreedSlot()
+    {
+        using var mining = new SurfaceMiningViewModel(new SystemSurfaceStore(root)) { UseNhoeRigs = true };
+        for (int number = 1; number <= 6; number++)
+        {
+            EliteStatus parked = Status() with { Latitude = number * .01 };
+            await mining.ApplyUpdateAsync(Session, Snapshot(), parked, "mev_rhino");
+            Assert.True(await mining.ToggleRigAsync(number));
+        }
+
+        Task drop = Task.CompletedTask;
+        await DriveOutOfRangeAsync(
+            mining,
+            () => mining.Rigs.All(rig => rig.IsSet),
+            () => drop = mining.ApplyNhoeRigAsync(new(1000, 10, 1588410310, 0x103))
+        );
+        await drop;
+
+        MiningRigViewModel rig = Assert.Single(mining.Rigs, rig => rig.IsSet);
+        Assert.InRange(rig.Marker!.DistanceMeters, 0, 10);
+    }
+
+    [Fact]
+    public async Task FailureWhileClearingLostRigsKeepsOnlyTheMarkersStillOnDisk()
+    {
+        var store = new SystemSurfaceStore(root);
+        using var mining = new SurfaceMiningViewModel(store);
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+        await mining.ToggleRigAsync(1);
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .01 }, "mev_rhino");
+        await mining.ToggleRigAsync(2);
+        string path = (await store.LoadBodyAsync(mining.DetectionContext!)).Path;
+
+        await DriveOutOfRangeAsync(mining, () => !mining.Rigs[0].IsSet, () => File.WriteAllText(path, "{"));
+
+        Assert.StartsWith("Rig locations could not be cleared", mining.StatusText, StringComparison.Ordinal);
+        Assert.Equal(2, Assert.Single(mining.Rigs, rig => rig.IsSet).Number);
+    }
+
+    /// <summary>Drives past the rig limit and runs an action at the first refresh that matches a condition.</summary>
+    private static async Task DriveOutOfRangeAsync(SurfaceMiningViewModel mining, Func<bool> condition, Action action)
+    {
+        bool ran = false;
+        mining.PropertyChanged += (_, _) =>
+        {
+            if (!ran && condition())
+            {
+                ran = true;
+                action();
+            }
+        };
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .4 }, "mev_rhino");
+        Assert.True(ran);
     }
 
     [Fact]
@@ -957,7 +1195,7 @@ public sealed class SurfaceMiningViewModelTests : IDisposable
         return envelope!;
     }
 
-    private static EliteStatus Status() =>
+    internal static EliteStatus Status() =>
         new()
         {
             Flags = StatusFlags.InSrv | StatusFlags.HasLatLong,
@@ -965,7 +1203,7 @@ public sealed class SurfaceMiningViewModelTests : IDisposable
             PlanetRadius = 1_000_000,
         };
 
-    private static SystemScanSnapshot Snapshot()
+    internal static SystemScanSnapshot Snapshot()
     {
         var state = new SystemScanState();
         foreach (
