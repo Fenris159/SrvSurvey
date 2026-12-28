@@ -186,7 +186,12 @@ public sealed partial class ColonizationProjectEditorViewModel
             }
             try
             {
-                await carrierClient.LinkProjectCarrierAsync(created.BuildId, carrier.MarketId, CancellationToken.None);
+                await carrierClient.LinkProjectCarrierAsync(
+                    created.BuildId,
+                    carrier.MarketId,
+                    context.RavenApiKey,
+                    CancellationToken.None
+                );
                 if (version != publicationVersion)
                 {
                     return (created, null, linked);

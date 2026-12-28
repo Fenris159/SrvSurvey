@@ -1501,13 +1501,14 @@ public sealed partial class ColonizationViewModelTests
     public async Task BulkCarrierLinksUseVisibleShowSelectionAndPreserveOtherCarriers(bool link)
     {
         StubRavenColonialClient client = ProjectCarrierClient();
-        using ColonizationViewModel model = await CreateProjectCarrierModelAsync(client);
+        using ColonizationViewModel model = await CreateProjectCarrierModelAsync(client, "secret-key");
         model.Projects.Single(row => row.Project.BuildId == "unchecked").IsShoppingSelected = true;
         Assert.Contains(model.Projects, row => row.Project.IsPlanned);
 
         await ChangeProjectCarriersAsync(model, link);
 
         Assert.Equal(new[] { ("first", 42L, link), ("second", 42L, link) }, client.ProjectCarrierRequests);
+        Assert.Equal(["secret-key", "secret-key"], client.ProjectCarrierKeys);
         foreach (
             ColonizationProjectRowViewModel row in model.Projects.Where(row =>
                 row.Project.BuildId is "first" or "second"
@@ -1687,9 +1688,16 @@ public sealed partial class ColonizationViewModelTests
         }
     }
 
-    private async Task<ColonizationViewModel> CreateProjectCarrierModelAsync(StubRavenColonialClient client)
+    private async Task<ColonizationViewModel> CreateProjectCarrierModelAsync(
+        StubRavenColonialClient client,
+        string? apiKey = null
+    )
     {
         ColonizationViewModel model = Create(client);
+        if (apiKey is not null)
+        {
+            model.SetCommanderProfile("F123", true, apiKey);
+        }
         model.IsEnabled = true;
         await model.SetCommanderAsync("Test Cmdr");
         model.ProjectSystemFilter = model.ProjectSystemOptions.Single(option => option.SystemName == "Sol");
@@ -1737,22 +1745,26 @@ public sealed partial class ColonizationViewModelTests
     internal sealed partial class StubRavenColonialClient : IRavenColonialProjectCarrierClient
     {
         public List<(string BuildId, long MarketId, bool Link)> ProjectCarrierRequests { get; } = [];
+        public List<string?> ProjectCarrierKeys { get; } = [];
         public Func<string, long, bool, Task>? ChangeProjectCarrier { get; set; }
 
         public Task LinkProjectCarrierAsync(
             string buildId,
             long marketId,
+            string? apiKey,
             CancellationToken cancellationToken = default
-        ) => RecordProjectCarrierAsync(buildId, marketId, true);
+        ) => RecordProjectCarrierAsync(buildId, marketId, true, apiKey);
 
         public Task UnlinkProjectCarrierAsync(
             string buildId,
             long marketId,
+            string? apiKey,
             CancellationToken cancellationToken = default
-        ) => RecordProjectCarrierAsync(buildId, marketId, false);
+        ) => RecordProjectCarrierAsync(buildId, marketId, false, apiKey);
 
-        private Task RecordProjectCarrierAsync(string buildId, long marketId, bool link)
+        private Task RecordProjectCarrierAsync(string buildId, long marketId, bool link, string? apiKey)
         {
+            ProjectCarrierKeys.Add(apiKey);
             ProjectCarrierRequests.Add((buildId, marketId, link));
             return ChangeProjectCarrier?.Invoke(buildId, marketId, link) ?? Task.CompletedTask;
         }

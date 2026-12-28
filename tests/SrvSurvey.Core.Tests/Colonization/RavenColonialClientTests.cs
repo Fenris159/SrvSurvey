@@ -536,10 +536,11 @@ public sealed partial class RavenColonialClientTests
                 MaximumRequired = 100,
                 Commodities = new Dictionary<string, int> { ["steel"] = 75 },
                 ConstructionDepot = ColonizationConstructionDepotPayload.FromSnapshot(depot),
-            }
+            },
+            apiKey: null
         );
         await client.ContributeToProjectAsync("build-1", "Test Cmdr", new Dictionary<string, int> { ["steel"] = 25 });
-        await client.MarkProjectCompleteAsync("build-1");
+        await client.MarkProjectCompleteAsync("build-1", apiKey: null);
         await client.SetPrimaryProjectAsync("Test Cmdr", "build-1");
         await client.SetPrimaryProjectAsync("Test Cmdr", null);
 
@@ -566,6 +567,36 @@ public sealed partial class RavenColonialClientTests
         Assert.Equal(25, contributionJson.RootElement.GetProperty("steel").GetInt32());
     }
 
+    /// <summary>Raven can require the commander's key for project edits. Delivery credit does not need one.</summary>
+    [Theory]
+    [InlineData(" secret-key ", "secret-key")]
+    [InlineData(" ", null)]
+    [InlineData(null, null)]
+    public async Task ProjectEditsSendTheCommanderKeyWhenOneIsSaved(string? apiKey, string? expected)
+    {
+        var keys = new List<string?>();
+        RavenColonialClient client = Create(
+            new StubHandler(request =>
+            {
+                keys.Add(
+                    request.Headers.TryGetValues("rcc-key", out IEnumerable<string>? values)
+                        ? Assert.Single(values)
+                        : null
+                );
+                return Json("{\"buildId\":\"build-1\"}");
+            })
+        );
+
+        await client.UpdateProjectAsync(new ColonizationProjectUpdate { BuildId = "build-1" }, apiKey);
+        await client.MarkProjectCompleteAsync("build-1", apiKey);
+        await client.LinkCommanderAsync("build-1", "Test Cmdr", apiKey);
+        await client.LinkProjectCarrierAsync("build-1", 42, apiKey);
+        await client.UnlinkProjectCarrierAsync("build-1", 42, apiKey);
+        await client.ContributeToProjectAsync("build-1", "Test Cmdr", new Dictionary<string, int> { ["steel"] = 1 });
+
+        Assert.Equal([expected, expected, expected, expected, expected, null], keys);
+    }
+
     [Fact]
     public async Task UpdateProjectClampsNegativeCommodityNeedBeforePatch()
     {
@@ -583,7 +614,8 @@ public sealed partial class RavenColonialClientTests
             {
                 BuildId = "build-1",
                 Commodities = new Dictionary<string, int> { ["steel"] = -1, ["$Titanium_name;"] = -4 },
-            }
+            },
+            apiKey: null
         );
 
         using var document = JsonDocument.Parse(body!);
@@ -670,7 +702,7 @@ public sealed partial class RavenColonialClientTests
         });
         RavenColonialClient client = Create(handler);
 
-        await client.LinkCommanderAsync("build-1", "Test Cmdr");
+        await client.LinkCommanderAsync("build-1", "Test Cmdr", apiKey: null);
         await client.UnlinkCommanderAsync("build-1", "Test Cmdr");
 
         Assert.Equal(

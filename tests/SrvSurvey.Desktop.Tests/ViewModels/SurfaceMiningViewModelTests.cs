@@ -108,6 +108,49 @@ public sealed class SurfaceMiningViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task NhoeUnpackLinksTheRigBesideTheRhinoWhenTwoMarkersAreNearby()
+    {
+        var store = new SystemSurfaceStore(root);
+        EliteStatus besideSecond = Status() with { Latitude = .00315 };
+        using (var earlier = new SurfaceMiningViewModel(store) { UseNhoeRigs = true })
+        {
+            await earlier.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+            await earlier.ApplyNhoeRigAsync(new(1000, 10, 1588410310, 0x103));
+            await earlier.ApplyUpdateAsync(Session, Snapshot(), besideSecond, "mev_rhino");
+            await earlier.ApplyNhoeRigAsync(new(9000, 20, 1588410310, 0x103));
+        }
+        using var mining = new SurfaceMiningViewModel(store) { UseNhoeRigs = true };
+        await mining.ApplyUpdateAsync(Session, Snapshot(), besideSecond, "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(10000, 20, 677351322, 0x105));
+        Assert.Equal(2, mining.Rigs.Count(rig => rig.IsSet));
+
+        // Out of reach of both, only the linked object ID can choose the marker.
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .02 }, "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(20000, 20, 138697363, 0x107));
+        Assert.Equal(1, Assert.Single(mining.Rigs, rig => rig.IsSet).Number);
+    }
+
+    [Fact]
+    public async Task NhoeUnpackMarksARigWhoseReusedObjectIdWasDroppedWithNoFreeSlot()
+    {
+        using var mining = new SurfaceMiningViewModel(new SystemSurfaceStore(root)) { UseNhoeRigs = true };
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(1000, 10, 1588410310, 0x103));
+        for (int number = 2; number <= 6; number++)
+        {
+            await mining.ToggleRigAsync(number);
+        }
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .02 }, "mev_rhino");
+        await mining.ApplyNhoeRigAsync(new(9000, 10, 1588410310, 0x103));
+        await mining.ToggleRigAsync(2);
+
+        await mining.ApplyNhoeRigAsync(new(20000, 10, 677351322, 0x105));
+
+        Assert.All(mining.Rigs, rig => Assert.True(rig.IsSet));
+        Assert.InRange(mining.Rigs[1].Marker!.DistanceMeters, 0, 10);
+    }
+
+    [Fact]
     public async Task NhoePickupClearsTheLinkedRigAfterLeavingTheRhino()
     {
         var store = new SystemSurfaceStore(root);
@@ -461,6 +504,70 @@ public sealed class SurfaceMiningViewModelTests : IDisposable
         await reloaded.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
         Assert.Equal(remaining, reloaded.Rigs.Count(rig => rig.IsSet));
         Assert.True(reloaded.Rigs[1].IsSet);
+    }
+
+    [Fact]
+    public async Task RigDroppedWhileLostRigsAreClearingTakesAFreedSlot()
+    {
+        using var mining = new SurfaceMiningViewModel(new SystemSurfaceStore(root)) { UseNhoeRigs = true };
+        for (int number = 1; number <= 6; number++)
+        {
+            EliteStatus parked = Status() with { Latitude = number * .01 };
+            await mining.ApplyUpdateAsync(Session, Snapshot(), parked, "mev_rhino");
+            Assert.True(await mining.ToggleRigAsync(number));
+        }
+
+        Task drop = Task.CompletedTask;
+        await DriveOutOfRangeAsync(mining, () => drop = mining.ApplyNhoeRigAsync(new(1000, 10, 1588410310, 0x103)));
+        await drop;
+
+        MiningRigViewModel rig = Assert.Single(mining.Rigs, rig => rig.IsSet);
+        Assert.InRange(rig.Marker!.DistanceMeters, 0, 10);
+    }
+
+    [Fact]
+    public async Task FailureWhileClearingLostRigsKeepsOnlyTheMarkersStillOnDisk()
+    {
+        var store = new SystemSurfaceStore(root);
+        using var mining = new SurfaceMiningViewModel(store);
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status(), "mev_rhino");
+        await mining.ToggleRigAsync(1);
+        await mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .01 }, "mev_rhino");
+        await mining.ToggleRigAsync(2);
+        string path = (await store.LoadBodyAsync(mining.DetectionContext!)).Path;
+
+        await DriveOutOfRangeAsync(mining, () => File.WriteAllText(path, "{"));
+
+        Assert.StartsWith("Rig locations could not be cleared", mining.StatusText, StringComparison.Ordinal);
+        Assert.Equal(2, Assert.Single(mining.Rigs, rig => rig.IsSet).Number);
+    }
+
+    /// <summary>Drives past the rig limit and runs an action right after the first lost rig leaves the disk.</summary>
+    private static async Task DriveOutOfRangeAsync(SurfaceMiningViewModel mining, Action afterFirstRemoval)
+    {
+        SynchronizationContext? previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new FirstContinuationContext(afterFirstRemoval));
+        Task update;
+        try
+        {
+            update = mining.ApplyUpdateAsync(Session, Snapshot(), Status() with { Latitude = .4 }, "mev_rhino");
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+        await update;
+    }
+
+    private sealed class FirstContinuationContext(Action action) : SynchronizationContext
+    {
+        private Action? pending = action;
+
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            Interlocked.Exchange(ref pending, null)?.Invoke();
+            base.Post(d, state);
+        }
     }
 
     [Fact]

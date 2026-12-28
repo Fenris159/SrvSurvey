@@ -3709,8 +3709,8 @@
       "translation": "Geschätzten Wert nach Datenverkäufen und bestätigten Schiffsverlusten automatisch anpassen"
     },
     {
-      "source": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
-      "translation": "Löschen Sie gespeicherte Rigs automatisch, wenn Sie an Bord Ihres eigenen Schiffes gehen oder den Rhino andocken. Senden Sie --- im Spielchat, um jederzeit alle Lesezeichen und Rigs auf dem aktuellen Körper zu löschen."
+      "source": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Driving the Rhino more than 4.5 km from a rig clears that rig too. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
+      "translation": "Löschen Sie gespeicherte Rigs automatisch, wenn Sie an Bord Ihres eigenen Schiffes gehen oder den Rhino andocken. Wenn Sie sich mit dem Rhino mehr als 4,5 km von einem Rig entfernen, wird auch dieses Rig gelöscht. Senden Sie --- im Spielchat, um jederzeit alle Lesezeichen und Rigs auf dem aktuellen Körper zu löschen."
     },
     {
       "source": "Automatically track rigs from the Rhino HUD",
@@ -5169,8 +5169,8 @@
       "translation": "Vorräte kaufen"
     },
     {
-      "source": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander's ship does not clear them.",
-      "translation": "Standardmäßig werden bei der Rückkehr zu Ihrem eigenen Schiff zu Fuß oder beim Andocken des Rhino automatisch alle sechs Rig-Standorte gelöscht, da das Spiel dann die eingesetzten Rigs zerstört. Deaktivieren Sie in den Overlay-Einstellungen für den Oberflächenbergbau „Rigs beim Einsteigen in Ihr Schiff automatisch löschen“, um Ihre gespeicherten Markierungen beizubehalten. Diese Präferenz bleibt zwischen den Sitzungen bestehen. Beim erneuten Betreten des Rhino zu Fuß bleiben die Standorte erhalten; Das Einsteigen in ein Taxi oder das Schiff eines anderen Kommandanten löscht sie nicht."
+      "source": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Driving the Rhino more than 4.5 km from a rig also destroys it, so its location is cleared too. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers in both cases; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander's ship does not clear them.",
+      "translation": "Standardmäßig werden bei der Rückkehr zu Ihrem eigenen Schiff zu Fuß oder beim Andocken des Rhino automatisch alle sechs Rig-Standorte gelöscht, da das Spiel dann die eingesetzten Rigs zerstört. Wenn Sie sich mit dem Rhino mehr als 4,5 km von einem Rig entfernen, wird es ebenfalls zerstört und sein Standort gelöscht. Deaktivieren Sie in den Overlay-Einstellungen für den Oberflächenbergbau „Rigs beim Einsteigen in Ihr Schiff automatisch löschen“, um Ihre gespeicherten Markierungen in beiden Fällen beizubehalten. Diese Präferenz bleibt zwischen den Sitzungen bestehen. Beim erneuten Betreten des Rhino zu Fuß bleiben die Standorte erhalten; Das Einsteigen in ein Taxi oder das Schiff eines anderen Kommandanten löscht sie nicht."
     },
     {
       "source": "Bypass Window Management",
@@ -50815,8 +50815,8 @@
       "translation": "Ajustar automáticamente el valor estimado después de las ventas de datos y las pérdidas confirmadas de las naves"
     },
     {
-      "source": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
-      "translation": "Borre automáticamente las plataformas guardadas cuando aborde su propia nave o atraque el Rhino. Envíe --- en el chat del juego para borrar todos los marcadores y plataformas del cuerpo actual en cualquier momento."
+      "source": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Driving the Rhino more than 4.5 km from a rig clears that rig too. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
+      "translation": "Borre automáticamente las plataformas guardadas cuando aborde su propia nave o atraque el Rhino. Si conduce el Rhino a más de 4,5 km de una plataforma, también se borra esa plataforma. Envíe --- en el chat del juego para borrar todos los marcadores y plataformas del cuerpo actual en cualquier momento."
     },
     {
       "source": "Automatically track rigs from the Rhino HUD",
@@ -52275,8 +52275,8 @@
       "translation": "Comprar suministros"
     },
     {
-      "source": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander's ship does not clear them.",
-      "translation": "De forma predeterminada, regresar a su propia nave a pie o atracar el Rhino borra automáticamente las seis ubicaciones de plataformas porque el juego destruye las plataformas desplegadas en ese momento. Desactive Borrar plataformas automáticamente al abordar su nave en la configuración de superposición de minería de superficie para conservar sus marcadores guardados; esta preferencia persiste entre sesiones. Volver a entrar al Rhino a pie conserva las ubicaciones; subir a un taxi o a la nave de otro comandante no las borra."
+      "source": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Driving the Rhino more than 4.5 km from a rig also destroys it, so its location is cleared too. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers in both cases; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander's ship does not clear them.",
+      "translation": "De forma predeterminada, regresar a su propia nave a pie o atracar el Rhino borra automáticamente las seis ubicaciones de plataformas porque el juego destruye las plataformas desplegadas en ese momento. Conducir el Rhino a más de 4,5 km de una plataforma también la destruye, por lo que su ubicación también se borra. Desactive Borrar plataformas automáticamente al abordar su nave en la configuración de superposición de minería de superficie para conservar sus marcadores guardados en ambos casos; esta preferencia persiste entre sesiones. Volver a entrar al Rhino a pie conserva las ubicaciones; subir a un taxi o a la nave de otro comandante no las borra."
     },
     {
       "source": "Bypass Window Management",
@@ -97921,8 +97921,8 @@
       "translation": "Ajuster automatiquement la valeur estimée après la vente de données et les pertes de vaisseaux confirmées"
     },
     {
-      "source": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
-      "translation": "Effacez automatiquement les foreuses enregistrées lorsque vous montez à bord de votre propre vaisseau ou amarrez le Rhino. Envoyez --- dans le chat du jeu pour effacer tous les signets et foreuses du corps actuel à tout moment."
+      "source": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Driving the Rhino more than 4.5 km from a rig clears that rig too. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
+      "translation": "Effacez automatiquement les foreuses enregistrées lorsque vous montez à bord de votre propre vaisseau ou amarrez le Rhino. Conduire le Rhino à plus de 4,5 km d'une foreuse efface également cette foreuse. Envoyez --- dans le chat du jeu pour effacer tous les signets et foreuses du corps actuel à tout moment."
     },
     {
       "source": "Automatically track rigs from the Rhino HUD",
@@ -99381,8 +99381,8 @@
       "translation": "Acheter des fournitures"
     },
     {
-      "source": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander's ship does not clear them.",
-      "translation": "Par défaut, retourner à pied à votre propre vaisseau ou amarrer le Rhino efface automatiquement les six emplacements des foreuses, car le jeu détruit alors les foreuses déployées. Désactivez « Effacer automatiquement les foreuses lorsque vous montez à bord de votre vaisseau » dans les paramètres de superposition Exploitation minière de surface pour conserver vos marqueurs enregistrés ; cette préférence persiste entre les sessions. Rentrer dans le Rhino à pied conserve les emplacements ; monter à bord d'un taxi ou du vaisseau d'un autre commandant ne les efface pas."
+      "source": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Driving the Rhino more than 4.5 km from a rig also destroys it, so its location is cleared too. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers in both cases; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander's ship does not clear them.",
+      "translation": "Par défaut, retourner à pied à votre propre vaisseau ou amarrer le Rhino efface automatiquement les six emplacements des foreuses, car le jeu détruit alors les foreuses déployées. Conduire le Rhino à plus de 4,5 km d'une foreuse la détruit également ; son emplacement est donc aussi effacé. Désactivez « Effacer automatiquement les foreuses lorsque vous montez à bord de votre vaisseau » dans les paramètres de superposition Exploitation minière de surface pour conserver vos marqueurs enregistrés dans les deux cas ; cette préférence persiste entre les sessions. Rentrer dans le Rhino à pied conserve les emplacements ; monter à bord d'un taxi ou du vaisseau d'un autre commandant ne les efface pas."
     },
     {
       "source": "Bypass Window Management",
@@ -145027,8 +145027,8 @@
       "translation": "Ajustar automaticamente o valor estimado após vendas de dados e perdas confirmadas de naves"
     },
     {
-      "source": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
-      "translation": "Limpe automaticamente as plataformas salvas ao embarcar em sua própria nave ou atracar o Rhino. Envie --- no chat do jogo para limpar todos os marcadores e rigs do corpo atual a qualquer momento."
+      "source": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Driving the Rhino more than 4.5 km from a rig clears that rig too. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
+      "translation": "Limpe automaticamente as plataformas salvas ao embarcar em sua própria nave ou atracar o Rhino. Dirigir o Rhino a mais de 4,5 km de uma plataforma também limpa essa plataforma. Envie --- no chat do jogo para limpar todos os marcadores e rigs do corpo atual a qualquer momento."
     },
     {
       "source": "Automatically track rigs from the Rhino HUD",
@@ -146487,8 +146487,8 @@
       "translation": "Compre suprimentos"
     },
     {
-      "source": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander's ship does not clear them.",
-      "translation": "Por padrão, retornar à sua própria nave a pé ou atracar o Rhino limpa automaticamente todos os seis locais de plataforma porque o jogo destrói as plataformas implantadas. Desative Limpar plataformas automaticamente ao embarcar em sua nave nas configurações de sobreposição de Mineração de Superfície para manter seus marcadores salvos; essa preferência persiste entre as sessões. Entrar novamente no Rhino mantém as localizações; embarcar em um táxi ou na nave de outro Comandante não as limpa."
+      "source": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Driving the Rhino more than 4.5 km from a rig also destroys it, so its location is cleared too. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers in both cases; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander's ship does not clear them.",
+      "translation": "Por padrão, retornar à sua própria nave a pé ou atracar o Rhino limpa automaticamente todos os seis locais de plataforma porque o jogo destrói as plataformas implantadas. Dirigir o Rhino a mais de 4,5 km de uma plataforma também a destrói, então a localização dela também é limpa. Desative Limpar plataformas automaticamente ao embarcar em sua nave nas configurações de sobreposição de Mineração de Superfície para manter seus marcadores salvos nos dois casos; essa preferência persiste entre as sessões. Entrar novamente no Rhino mantém as localizações; embarcar em um táxi ou na nave de outro Comandante não as limpa."
     },
     {
       "source": "Bypass Window Management",
@@ -192133,8 +192133,8 @@
       "translation": "Автоматически корректировать оценочную стоимость после продажи данных и подтвержденных потерь корабля"
     },
     {
-      "source": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
-      "translation": "Автоматически очищать сохраненные буровые установки, когда вы садитесь на свой корабль или стыкуете Rhino. Отправьте --- в игровой чат, чтобы в любой момент удалить все закладки и буровые установки на текущем теле."
+      "source": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Driving the Rhino more than 4.5 km from a rig clears that rig too. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
+      "translation": "Автоматически очищать сохраненные буровые установки, когда вы садитесь на свой корабль или стыкуете Rhino. Если отъехать на Rhino более чем на 4,5 км от буровой установки, она тоже будет удалена. Отправьте --- в игровой чат, чтобы в любой момент удалить все закладки и буровые установки на текущем теле."
     },
     {
       "source": "Automatically track rigs from the Rhino HUD",
@@ -193593,8 +193593,8 @@
       "translation": "Купить припасы"
     },
     {
-      "source": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander's ship does not clear them.",
-      "translation": "По умолчанию возвращение на свой корабль пешком или стыковка Rhino автоматически очищает все шесть мест буровых установок, поскольку в этот момент игра уничтожает развернутые установки. Чтобы сохранить маркеры, отключите параметр автоматической очистки буровых установок при посадке на корабль в настройках наложения наземной добычи; этот выбор сохраняется между сеансами. Возвращение в Rhino пешком сохраняет места; посадка в такси или на корабль другого командира их не очищает."
+      "source": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Driving the Rhino more than 4.5 km from a rig also destroys it, so its location is cleared too. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers in both cases; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander's ship does not clear them.",
+      "translation": "По умолчанию возвращение на свой корабль пешком или стыковка Rhino автоматически очищает все шесть мест буровых установок, поскольку в этот момент игра уничтожает развернутые установки. Если отъехать на Rhino более чем на 4,5 км от установки, она тоже уничтожается, поэтому ее место также очищается. Чтобы сохранить маркеры в обоих случаях, отключите параметр автоматической очистки буровых установок при посадке на корабль в настройках наложения наземной добычи; этот выбор сохраняется между сеансами. Возвращение в Rhino пешком сохраняет места; посадка в такси или на корабль другого командира их не очищает."
     },
     {
       "source": "Bypass Window Management",
@@ -239239,8 +239239,8 @@
       "translation": "出售数据和确认飞船损失后自动调整估计价值"
     },
     {
-      "source": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
-      "translation": "当您登上自己的飞船或停靠 Rhino 时，自动清除已保存的钻机。在游戏聊天中发送 --- 可以随时清除当前天体上的所有书签和钻机。"
+      "source": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Driving the Rhino more than 4.5 km from a rig clears that rig too. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
+      "translation": "当您登上自己的飞船或停靠 Rhino 时，自动清除已保存的钻机。驾驶 Rhino 离开某台钻机超过 4.5 km 时，也会清除该钻机。在游戏聊天中发送 --- 可以随时清除当前天体上的所有书签和钻机。"
     },
     {
       "source": "Automatically track rigs from the Rhino HUD",
@@ -240699,8 +240699,8 @@
       "translation": "购买补给"
     },
     {
-      "source": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander's ship does not clear them.",
-      "translation": "默认情况下，步行返回自己的飞船或停靠 Rhino 会自动清除所有六个钻机位置，因为此时游戏会销毁已部署的钻机。在地表采矿叠加层设置中关闭“登船时自动清除钻机”可保留已保存的标记；此首选项在会话之间保留。步行重新进入 Rhino 会保留位置；登上出租飞船或其他指挥官的飞船不会清除它们。"
+      "source": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Driving the Rhino more than 4.5 km from a rig also destroys it, so its location is cleared too. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers in both cases; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander's ship does not clear them.",
+      "translation": "默认情况下，步行返回自己的飞船或停靠 Rhino 会自动清除所有六个钻机位置，因为此时游戏会销毁已部署的钻机。驾驶 Rhino 离开某台钻机超过 4.5 km 也会使其被销毁，因此其位置也会被清除。在地表采矿叠加层设置中关闭“登船时自动清除钻机”可在这两种情况下保留已保存的标记；此首选项在会话之间保留。步行重新进入 Rhino 会保留位置；登上出租飞船或其他指挥官的飞船不会清除它们。"
     },
     {
       "source": "Bypass Window Management",
@@ -286345,8 +286345,8 @@
       "translation": "* AUTOMATICALLY ADJUST ESTIMATED VALUE AFTER DATA SALES AND CONFIRMED SHIP LOSSES >>>!"
     },
     {
-      "source": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
-      "translation": "* AUTOMATICALLY CLEAR SAVED RIGS WHEN YOU BOARD YOUR OWN SHIP OR DOCK THE RHINO. SEND --- IN GAME CHAT TO CLEAR ALL BOOKMARKS AND RIGS ON THE CURRENT BODY AT ANY TIME. >>>!"
+      "source": "Automatically clear saved rigs when you board your own ship or dock the Rhino. Driving the Rhino more than 4.5 km from a rig clears that rig too. Send --- in game chat to clear all bookmarks and rigs on the current body at any time.",
+      "translation": "* AUTOMATICALLY CLEAR SAVED RIGS WHEN YOU BOARD YOUR OWN SHIP OR DOCK THE RHINO. DRIVING THE RHINO MORE THAN 4.5 KM FROM A RIG CLEARS THAT RIG TOO. SEND --- IN GAME CHAT TO CLEAR ALL BOOKMARKS AND RIGS ON THE CURRENT BODY AT ANY TIME. >>>!"
     },
     {
       "source": "Automatically track rigs from the Rhino HUD",
@@ -287805,8 +287805,8 @@
       "translation": "* BUY SUPPLIES >>>!"
     },
     {
-      "source": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander's ship does not clear them.",
-      "translation": "* BY DEFAULT, RETURNING TO YOUR OWN SHIP ON FOOT OR DOCKING THE RHINO AUTOMATICALLY CLEARS ALL SIX RIG LOCATIONS BECAUSE THE GAME DESTROYS DEPLOYED RIGS THEN. TURN OFF CLEAR RIGS AUTOMATICALLY WHEN BOARDING YOUR SHIP IN SURFACE MINING OVERLAY SETTINGS TO KEEP YOUR SAVED MARKERS; THIS PREFERENCE PERSISTS BETWEEN SESSIONS. RE-ENTERING THE RHINO ON FOOT KEEPS THE LOCATIONS; BOARDING A TAXI OR ANOTHER COMMANDER'S SHIP DOES NOT CLEAR THEM. >>>!"
+      "source": "By default, returning to your own ship on foot or docking the Rhino automatically clears all six rig locations because the game destroys deployed rigs then. Driving the Rhino more than 4.5 km from a rig also destroys it, so its location is cleared too. Turn off Clear rigs automatically when boarding your ship in Surface Mining overlay settings to keep your saved markers in both cases; this preference persists between sessions. Re-entering the Rhino on foot keeps the locations; boarding a taxi or another Commander's ship does not clear them.",
+      "translation": "* BY DEFAULT, RETURNING TO YOUR OWN SHIP ON FOOT OR DOCKING THE RHINO AUTOMATICALLY CLEARS ALL SIX RIG LOCATIONS BECAUSE THE GAME DESTROYS DEPLOYED RIGS THEN. DRIVING THE RHINO MORE THAN 4.5 KM FROM A RIG ALSO DESTROYS IT, SO ITS LOCATION IS CLEARED TOO. TURN OFF CLEAR RIGS AUTOMATICALLY WHEN BOARDING YOUR SHIP IN SURFACE MINING OVERLAY SETTINGS TO KEEP YOUR SAVED MARKERS IN BOTH CASES; THIS PREFERENCE PERSISTS BETWEEN SESSIONS. RE-ENTERING THE RHINO ON FOOT KEEPS THE LOCATIONS; BOARDING A TAXI OR ANOTHER COMMANDER'S SHIP DOES NOT CLEAR THEM. >>>!"
     },
     {
       "source": "Bypass Window Management",

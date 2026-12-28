@@ -32,10 +32,11 @@ public interface IRavenColonialClient
 
     Task<ColonizationProject> UpdateProjectAsync(
         ColonizationProjectUpdate update,
+        string? apiKey,
         CancellationToken cancellationToken = default
     );
 
-    Task MarkProjectCompleteAsync(string buildId, CancellationToken cancellationToken = default);
+    Task MarkProjectCompleteAsync(string buildId, string? apiKey, CancellationToken cancellationToken = default);
 
     Task ContributeToProjectAsync(
         string buildId,
@@ -46,7 +47,12 @@ public interface IRavenColonialClient
 
     Task SetPrimaryProjectAsync(string commanderName, string? buildId, CancellationToken cancellationToken = default);
 
-    Task LinkCommanderAsync(string buildId, string commanderName, CancellationToken cancellationToken = default);
+    Task LinkCommanderAsync(
+        string buildId,
+        string commanderName,
+        string? apiKey,
+        CancellationToken cancellationToken = default
+    );
 
     Task UnlinkCommanderAsync(string buildId, string commanderName, CancellationToken cancellationToken = default);
 
@@ -288,9 +294,13 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
             .ConfigureAwait(false);
     }
 
-    /// <summary>Patches only the supplied project fields and validates the returned project.</summary>
+    /// <summary>
+    /// Patches only the supplied project fields and validates the returned project. Raven can require the
+    /// commander's key for project edits, so it is sent whenever one is saved.
+    /// </summary>
     public async Task<ColonizationProject> UpdateProjectAsync(
         ColonizationProjectUpdate update,
+        string? apiKey,
         CancellationToken cancellationToken = default
     )
     {
@@ -308,12 +318,13 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
         {
             Content = JsonContent.Create(update, options: JsonOptions),
         };
+        AddApiKey(request, apiKey);
         using HttpResponseMessage response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
         return await ReadRequiredAsync<ColonizationProject>(response, "patch a colonisation project", cancellationToken)
             .ConfigureAwait(false);
     }
 
-    public Task MarkProjectCompleteAsync(string buildId, CancellationToken cancellationToken = default)
+    public Task MarkProjectCompleteAsync(string buildId, string? apiKey, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(buildId);
         return SendWithoutResponseAsync(
@@ -321,7 +332,8 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
             $"api/project/{Uri.EscapeDataString(buildId.Trim())}/complete",
             content: null,
             "mark a colonisation project complete",
-            cancellationToken
+            cancellationToken,
+            apiKey
         );
     }
 
@@ -396,7 +408,12 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
         );
     }
 
-    public Task LinkCommanderAsync(string buildId, string commanderName, CancellationToken cancellationToken = default)
+    public Task LinkCommanderAsync(
+        string buildId,
+        string commanderName,
+        string? apiKey,
+        CancellationToken cancellationToken = default
+    )
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(buildId);
         ArgumentException.ThrowIfNullOrWhiteSpace(commanderName);
@@ -405,7 +422,8 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
             $"api/project/{Uri.EscapeDataString(buildId.Trim())}/link/" + Uri.EscapeDataString(commanderName.Trim()),
             content: null,
             "link a commander to a colonisation project",
-            cancellationToken
+            cancellationToken,
+            apiKey
         );
     }
 
@@ -758,16 +776,26 @@ public sealed partial class RavenColonialClient : IRavenColonialClient, IRavenCo
         return await ReadRequiredAsync<T>(response, operation, cancellationToken, allowNull).ConfigureAwait(false);
     }
 
+    private static void AddApiKey(HttpRequestMessage request, string? apiKey)
+    {
+        if (!string.IsNullOrWhiteSpace(apiKey))
+        {
+            request.Headers.TryAddWithoutValidation(RccKeyHeader, apiKey.Trim());
+        }
+    }
+
     /// <summary>Requires an HTTP success acknowledgement without reading an unused success body.</summary>
     private async Task SendWithoutResponseAsync(
         HttpMethod method,
         string relativeUri,
         HttpContent? content,
         string operation,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? apiKey = null
     )
     {
         using var request = new HttpRequestMessage(method, CreateUri(relativeUri)) { Content = content };
+        AddApiKey(request, apiKey);
         using HttpResponseMessage response = await SendAsync(request, cancellationToken, readSuccessBody: false)
             .ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)

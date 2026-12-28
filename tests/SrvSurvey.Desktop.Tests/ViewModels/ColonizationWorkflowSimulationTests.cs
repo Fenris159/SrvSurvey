@@ -450,6 +450,7 @@ public sealed partial class ColonizationWorkflowSimulationTests : IDisposable
 
         public Task<ColonizationProject> UpdateProjectAsync(
             ColonizationProjectUpdate update,
+            string? apiKey,
             CancellationToken cancellationToken = default
         )
         {
@@ -476,7 +477,11 @@ public sealed partial class ColonizationWorkflowSimulationTests : IDisposable
             return Task.FromResult(source with { Commodities = commodities });
         }
 
-        public Task MarkProjectCompleteAsync(string buildId, CancellationToken cancellationToken = default)
+        public Task MarkProjectCompleteAsync(
+            string buildId,
+            string? apiKey,
+            CancellationToken cancellationToken = default
+        )
         {
             return Task.CompletedTask;
         }
@@ -497,6 +502,7 @@ public sealed partial class ColonizationWorkflowSimulationTests : IDisposable
         public Task LinkCommanderAsync(
             string buildId,
             string commanderName,
+            string? apiKey,
             CancellationToken cancellationToken = default
         )
         {

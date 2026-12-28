@@ -806,7 +806,7 @@
             <TextBlock Text="Rig tracking" Classes="card-title" TextWrapping="Wrap" />
             <TextBlock Classes="muted"
                        TextWrapping="Wrap"
-                       Text="Automatically clear saved rigs when you board your own ship or dock the Rhino. Send --- in game chat to clear all bookmarks and rigs on the current body at any time." />
+                       Text="Automatically clear saved rigs when you board your own ship or dock the Rhino. Driving the Rhino more than 4.5 km from a rig clears that rig too. Send --- in game chat to clear all bookmarks and rigs on the current body at any time." />
             <CheckBox IsChecked="{Binding Mining.AutoClearRigsOnShipBoarding, Mode=TwoWay}"
                       Content="Clear rigs automatically when boarding your ship"
                       Classes="overlay-wrap" />

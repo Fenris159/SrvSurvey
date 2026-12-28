@@ -277,12 +277,18 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
         {
             foreach (int number in lost.Select(rig => rig.Number))
             {
-                await store.RemoveBookmarkGroupAsync(context!, $"#{number}").ConfigureAwait(true);
+                string name = $"#{number}";
+                await store.RemoveBookmarkGroupAsync(context!, name).ConfigureAwait(true);
                 rigObjects[number - 1] = 0;
+                // Drop each marker as soon as it is off the disk, so a later failure cannot leave it on the map.
+                surface = surface! with
+                {
+                    Bookmarks = surface
+                        .Bookmarks.Where(bookmark => bookmark.Key != name)
+                        .ToDictionary(StringComparer.OrdinalIgnoreCase),
+                };
                 StatusText = $"Rig {number} location cleared.";
             }
-            surface = (await store.LoadBodyAsync(context!).ConfigureAwait(true)).Snapshot;
-            Recalculate();
         }
         catch (Exception exception)
             when (exception
@@ -293,8 +299,8 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
             )
         {
             StatusText = "Rig locations could not be cleared: " + exception.Message;
-            Notify();
         }
+        Recalculate();
     }
 
     private void ApplyShipCargoUpdate(
@@ -358,25 +364,42 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
 
     internal async Task ApplyNhoeRigAsync(NhoeEvent item)
     {
-        if (!UseNhoeRigs || item.ObjectId is 0 or ulong.MaxValue || Detection.IsCalibrating)
+        SystemSurfaceContext? expectedContext = context;
+        // Choose the slot only after earlier updates finish, because clearing a lost rig may be freeing one.
+        await updateLock.WaitAsync().ConfigureAwait(true);
+        try
         {
-            return;
+            if (
+                UseNhoeRigs
+                && item.ObjectId is not (0 or ulong.MaxValue)
+                && !Detection.IsCalibrating
+                && context == expectedContext
+                && FindNhoeRigSlot(item) is { } number
+            )
+            {
+                await ToggleRigCoreAsync(number, item).ConfigureAwait(true);
+            }
         }
+        finally
+        {
+            updateLock.Release();
+        }
+    }
+
+    /// <summary>Finds the slot an event sets or clears, or null when it changes no marker.</summary>
+    private int? FindNhoeRigSlot(NhoeEvent item)
+    {
         if (item.SemanticId == NhoeEvent.RigPacked)
         {
             int index = FindPackedRig(item.ObjectId);
-            if (index >= 0)
-            {
-                await ToggleRigAsync(index + 1, item, context);
-            }
-            return;
+            return index >= 0 ? index + 1 : null;
         }
         if (
             item.SemanticId is not (NhoeEvent.RigSpawned or NhoeEvent.RigUnpacked)
             || !TryGetDeploymentPoint(out SurfaceCoordinate proposed)
         )
         {
-            return;
+            return null;
         }
         if (item.SemanticId == NhoeEvent.RigSpawned)
         {
@@ -385,12 +408,9 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
         }
         else if (TryLinkUnpackedRig(item.ObjectId, proposed))
         {
-            return;
+            return null;
         }
-        if (Rigs.FirstOrDefault(rig => !rig.IsSet) is { } free)
-        {
-            await ToggleRigAsync(free.Number, item, context);
-        }
+        return Rigs.FirstOrDefault(rig => !rig.IsSet)?.Number;
     }
 
     /// <summary>Reports whether an unpacked rig already has a marker, linking a restored one when it is right here.</summary>
@@ -400,16 +420,17 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
         {
             return true;
         }
-        MiningRigViewModel? nearby = Rigs.FirstOrDefault(rig =>
-            rig.Marker is { } marker
-            && SurfaceNavigation.GetDistance(proposed, marker.Location, context!.RadiusMeters)
-                < SurfaceMiningGeometry.ExclusionDistanceMeters
-        );
-        if (nearby?.CanCollect == true)
+        MiningRigViewModel[] nearby = Rigs.Where(rig =>
+                rig.Marker is { } marker
+                && SurfaceNavigation.GetDistance(proposed, marker.Location, context!.RadiusMeters)
+                    < SurfaceMiningGeometry.ExclusionDistanceMeters
+            )
+            .ToArray();
+        if (Array.Find(nearby, rig => rig.CanCollect) is { } restored)
         {
-            rigObjects[nearby.Number - 1] = objectId;
+            rigObjects[restored.Number - 1] = objectId;
         }
-        return nearby is not null;
+        return nearby.Length > 0;
     }
 
     /// <summary>
@@ -442,28 +463,30 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
         return true;
     }
 
-    private bool CanApplyRigEvent(int number, NhoeEvent item, SystemSurfaceContext? expectedContext) =>
-        UseNhoeRigs
-        && context == expectedContext
-        && (
-            item.SemanticId == NhoeEvent.RigPacked
-                ? FindPackedRig(item.ObjectId) == number - 1
-                : !Rigs[number - 1].IsSet
-        );
-
-    public Task<bool> ToggleRigAsync(int number) => ToggleRigAsync(number, null, null);
-
-    private async Task<bool> ToggleRigAsync(int number, NhoeEvent? telemetry, SystemSurfaceContext? expectedContext)
+    public async Task<bool> ToggleRigAsync(int number)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(number, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(number, 6);
         await updateLock.WaitAsync().ConfigureAwait(true);
         try
         {
-            if (context is null || (telemetry is { } item && !CanApplyRigEvent(number, item, expectedContext)))
-            {
-                return false;
-            }
+            return await ToggleRigCoreAsync(number, null).ConfigureAwait(true);
+        }
+        finally
+        {
+            updateLock.Release();
+        }
+    }
+
+    /// <summary>Sets or clears one rig marker. The caller holds the update lock.</summary>
+    private async Task<bool> ToggleRigCoreAsync(int number, NhoeEvent? telemetry)
+    {
+        if (context is null)
+        {
+            return false;
+        }
+        try
+        {
             bool added;
             if (telemetry?.SemanticId == NhoeEvent.RigPacked)
             {
@@ -498,10 +521,6 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
             StatusText = "Rig location could not be saved: " + exception.Message;
             Notify();
             return false;
-        }
-        finally
-        {
-            updateLock.Release();
         }
     }
 

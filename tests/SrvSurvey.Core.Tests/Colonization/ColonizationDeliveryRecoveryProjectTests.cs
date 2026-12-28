@@ -315,7 +315,7 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         {
             Workspace = new([Project("build-1", "Port", remaining, 10, 20)], [], null, []),
         };
-        ColonizationDeliveryRecovery recovery = Create(client);
+        ColonizationDeliveryRecovery recovery = Create(client, apiKey: "secret-key");
         JournalEventEnvelope[] events = [ConstructionDock(), Depot(1000, 1000, complete: true)];
         recovery.ApplyJournalEvents(events, null);
 
@@ -335,6 +335,7 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         Assert.Equal(0, completed.RemainingRequired);
         Assert.Empty(completed.Commodities);
         Assert.Empty(client.ProjectUpdates);
+        Assert.Equal("secret-key", Assert.Single(client.ProjectEditKeys));
         AssertNotice(notices, ColonizationDeliveryNoticeKind.ProjectMarkedComplete);
     }
 
@@ -1026,13 +1027,14 @@ public sealed partial class ColonizationDeliveryRecoveryTests
         {
             SiteProjectResponse = Project("architect-build", "My port", 50, 10, 20, architectName: "Test Cmdr"),
         };
-        ColonizationDeliveryRecovery recovery = Create(client);
+        ColonizationDeliveryRecovery recovery = Create(client, apiKey: "secret-key");
 
         IReadOnlyList<ColonizationDeliveryNotice> notices = await ApplyAndSynchronizeAsync(
             recovery,
             ConstructionDock()
         );
 
+        Assert.All(client.ProjectEditKeys, key => Assert.Equal("secret-key", key));
         LinkCall link = Assert.Single(client.LinkRequests);
         Assert.Equal("architect-build", link.BuildId);
         Assert.Equal("Test Cmdr", link.CommanderName);
