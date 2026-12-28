@@ -580,7 +580,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 client: new RavenColonialClient(
                     httpClient: externalNetworkClient,
                     serviceUri: ravenServiceUri,
-                    identity: () => Colonization?.RavenIdentity
+                    identity: () => Colonization?.GetRavenIdentity(activeProfileCommanderName)
                 ),
                 commanderProfileStore: commanderProfileStore,
                 legacyProfileStore: new LegacyColonizationProfileStore(AppDataPaths.DataDirectory)

@@ -288,6 +288,7 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
                         .ToDictionary(StringComparer.OrdinalIgnoreCase),
                 };
                 StatusText = $"Rig {number} location cleared.";
+                Recalculate();
             }
         }
         catch (Exception exception)
@@ -299,8 +300,8 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
             )
         {
             StatusText = "Rig locations could not be cleared: " + exception.Message;
+            Notify();
         }
-        Recalculate();
     }
 
     private void ApplyShipCargoUpdate(
@@ -426,7 +427,7 @@ public sealed class SurfaceMiningViewModel : INotifyPropertyChanged, IDisposable
                     < SurfaceMiningGeometry.ExclusionDistanceMeters
             )
             .ToArray();
-        if (Array.Find(nearby, rig => rig.CanCollect) is { } restored)
+        if (Array.Find(nearby, rig => rig.CanCollect && rigObjects[rig.Number - 1] == 0) is { } restored)
         {
             rigObjects[restored.Number - 1] = objectId;
         }

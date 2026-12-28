@@ -651,9 +651,15 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
 
     public bool HasConstructionResources => ConstructionResources.Count > 0;
 
-    /// <summary>The current commander and their saved key, or null while either is missing.</summary>
-    internal RavenCommanderIdentity? RavenIdentity =>
-        recovery is { CommanderName: { } name, ApiKey: { } key } ? new(name, key) : null;
+    /// <summary>
+    /// Returns the current commander and their saved key. It is null without a key, and while a commander switch has
+    /// loaded the next profile but not its projects, so no change is signed for the wrong commander.
+    /// </summary>
+    internal RavenCommanderIdentity? GetRavenIdentity(string? profileCommanderName) =>
+        recovery is { CommanderName: { } name, ApiKey: { } key }
+        && string.Equals(name, profileCommanderName, StringComparison.OrdinalIgnoreCase)
+            ? new(name, key)
+            : null;
 
     /// <summary>Updates credentials and invalidates requests owned by a superseded Frontier profile.</summary>
     public void SetCommanderProfile(string? frontierId, bool isOdyssey, string? apiKey)
