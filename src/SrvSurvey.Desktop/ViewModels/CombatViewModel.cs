@@ -242,7 +242,7 @@ public sealed class CombatViewModel : INotifyPropertyChanged
         await WaitForActiveBackfillAsync();
 
         int batchProfileGeneration = profileGeneration;
-        int remainingVehicleEvents = journalEvents.Count(entry => IsVehicleEvent(entry.EventName));
+        int remainingVehicleEvents = journalEvents.Count(IsVehicleEvent);
         bool? shipContext = InitialShipContext(remainingVehicleEvents > 0, currentStatus);
         ApplyCompanionStatus(currentStatus, remainingVehicleEvents > 0);
         if (processHistoricalProgress || !AutoShowMassacreMissions)
@@ -954,8 +954,8 @@ public sealed class CombatViewModel : INotifyPropertyChanged
     private static bool? ShipContext(EliteStatus? value) =>
         value is null ? null : !value.OnFoot && !value.InSrv && !value.InTaxi && (value.InMainShip || value.InFighter);
 
-    private static bool IsVehicleEvent(string eventName) =>
-        eventName
+    private static bool IsVehicleEvent(JournalEventEnvelope entry) =>
+        JournalSessionState.GetVehicleEventName(entry)
             is "Fileheader"
                 or "LoadGame"
                 or "Disembark"
@@ -975,7 +975,7 @@ public sealed class CombatViewModel : INotifyPropertyChanged
         bool statusWasUpdated
     )
     {
-        if (!IsVehicleEvent(entry.EventName))
+        if (!IsVehicleEvent(entry))
         {
             return null;
         }
@@ -1001,11 +1001,11 @@ public sealed class CombatViewModel : INotifyPropertyChanged
 
     private bool? ApplyVehicleContext(JournalEventEnvelope entry, bool? previous, EliteStatus? confirmedStatus)
     {
-        if (IsVehicleEvent(entry.EventName))
+        if (IsVehicleEvent(entry))
         {
             vehicleSession.Apply(entry);
         }
-        switch (entry.EventName)
+        switch (JournalSessionState.GetVehicleEventName(entry))
         {
             case "Fileheader":
                 fighterParentShipContext = null;
