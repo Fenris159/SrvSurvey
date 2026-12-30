@@ -170,14 +170,7 @@ public sealed class JournalSessionState
                 break;
 
             case "LaunchSRV":
-                ParkedSrvType = null;
-                string? launchedSrvType = GetString(root, "SRVType") ?? GetString(root, "VesselType");
-                ActiveSrvType = launchedSrvType ?? ActiveSrvType;
-                RememberSrvType(root, launchedSrvType);
-                pendingPlayerControlledFighterId = null;
-                activePlayerControlledFighterId = null;
-                activePlayerControlledFighterLaunchTime = null;
-                isNomadStatusConfirmationPending = EliteSrvTypes.IsNomad(launchedSrvType);
+                ApplySrvLaunch(journalEvent);
                 break;
 
             case "DockSRV":
@@ -317,6 +310,23 @@ public sealed class JournalSessionState
 
         RecognizedEventCount++;
         return true;
+    }
+
+    private void ApplySrvLaunch(JournalEventEnvelope entry)
+    {
+        ParkedSrvType = null;
+        string? launchedSrvType =
+            entry.EventName == "LaunchVessel" ? EliteSrvTypes.Nomad : GetString(entry.Payload, "SRVType");
+        ActiveSrvType = launchedSrvType ?? ActiveSrvType;
+        RememberSrvType(entry.Payload, launchedSrvType);
+        pendingPlayerControlledFighterId = null;
+        isNomadStatusConfirmationPending = EliteSrvTypes.IsNomad(launchedSrvType);
+        activePlayerControlledFighterId = isNomadStatusConfirmationPending ? GetInt64(entry.Payload, "ID") : null;
+        activePlayerControlledFighterLaunchTime = isNomadStatusConfirmationPending ? entry.Timestamp : null;
+        if (isNomadStatusConfirmationPending)
+        {
+            IsFighterLaunched = false;
+        }
     }
 
     private void ApplySrvEmbark(JsonElement root)
