@@ -91,6 +91,13 @@ public sealed class JournalSessionState
         IsHorizons = null;
     }
 
+    public static string GetVehicleEventName(JournalEventEnvelope entry) =>
+        entry.EventName == "LaunchVessel"
+        && GetBoolean(entry.Payload, "PlayerControlled") == true
+        && EliteSrvTypes.IsNomad(GetString(entry.Payload, "VesselType"))
+            ? "LaunchSRV"
+            : entry.EventName;
+
     /// <summary>
     /// Projects one journal event into commander, vehicle and complete-loadout session state.
     /// </summary>
@@ -102,7 +109,7 @@ public sealed class JournalSessionState
         JsonElement root = journalEvent.Payload;
         ShipLoadout.Apply(journalEvent);
 
-        switch (journalEvent.EventName)
+        switch (GetVehicleEventName(journalEvent))
         {
             case "Fileheader":
                 ResetVehicleSessionState();
@@ -164,7 +171,7 @@ public sealed class JournalSessionState
 
             case "LaunchSRV":
                 ParkedSrvType = null;
-                string? launchedSrvType = GetString(root, "SRVType");
+                string? launchedSrvType = GetString(root, "SRVType") ?? GetString(root, "VesselType");
                 ActiveSrvType = launchedSrvType ?? ActiveSrvType;
                 RememberSrvType(root, launchedSrvType);
                 pendingPlayerControlledFighterId = null;

@@ -519,7 +519,7 @@ public static class MassacreMissionJournalImporter
         private void ApplyVehicle(JournalEventEnvelope entry)
         {
             session.Apply(entry);
-            shipContext = entry.EventName switch
+            shipContext = JournalSessionState.GetVehicleEventName(entry) switch
             {
                 FileheaderEvent => ResetShipContext(),
                 "LoadGame" => ApplyLoadGame(entry.Payload),
