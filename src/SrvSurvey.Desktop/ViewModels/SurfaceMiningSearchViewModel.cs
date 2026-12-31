@@ -105,10 +105,16 @@ public sealed class SurfaceMiningSystemRowViewModel : WorkspaceObservable
     private string connector = "Single";
     private IReadOnlyList<SurfaceBodyLine> visibleBodies;
 
-    public SurfaceMiningSystemRowViewModel(string system, double distanceLy, IReadOnlyList<SurfaceBodyLine> bodies)
+    public SurfaceMiningSystemRowViewModel(
+        string system,
+        double distanceLy,
+        IReadOnlyList<SurfaceBodyLine> bodies,
+        string powerState = ""
+    )
     {
         System = system;
         DistanceLy = distanceLy;
+        PowerState = powerState;
         Bodies = bodies;
         visibleBodies = bodies.Count > 0 ? [bodies[0]] : [];
         ToggleCommand = new WorkspaceCommand(() => IsExpanded = !IsExpanded);
@@ -116,6 +122,7 @@ public sealed class SurfaceMiningSystemRowViewModel : WorkspaceObservable
 
     public string System { get; }
     public double DistanceLy { get; }
+    public string PowerState { get; }
     public string Distance =>
         DistanceLy < double.MaxValue ? DistanceLy.ToString("0.0", CultureInfo.CurrentCulture) + " ly" : "";
     public IReadOnlyList<SurfaceBodyLine> Bodies { get; }
@@ -861,7 +868,8 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                 group.First().Body.DistanceLy ?? double.MaxValue,
                 group
                     .Select(body => new SurfaceBodyLine(body.Codes, BodyDetails(body.Body), match.StationCodes))
-                    .ToArray()
+                    .ToArray(),
+                match.MiningSystemPowerStates.GetValueOrDefault(group.Key) ?? ""
             ))
             .ToArray();
         var row = new SurfaceSellRowViewModel(

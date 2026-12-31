@@ -21,6 +21,8 @@ public sealed record SurfaceSellMarketRules
 
     public Func<string, IReadOnlySet<string>>? MiningSystemsForSell { get; init; }
 
+    public Func<string, string?>? MiningSystemPowerStateFor { get; init; }
+
     public Func<string, SurfaceSellSystemDetails?>? SellSystemDetailsFor { get; init; }
 
     public Func<
@@ -86,6 +88,8 @@ public sealed record SurfaceSellMatch(
     public double? DistanceLy => Details?.DistanceLy ?? Sell.Distance;
     public double ReferenceDistanceLy => DistanceLy ?? double.MaxValue;
     public PowerplayStationRanking StationRanking { get; } = PowerplayStationRanking.FromScores(StationScores);
+    public IReadOnlyDictionary<string, string> MiningSystemPowerStates { get; init; } =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 }
 
 public enum SurfaceSellSearchStage
@@ -1151,6 +1155,18 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
         long bestViablePrice = stationQuotes
             .Where(quote => availableCodes.Contains(MiningCommodityCode.Abbreviate(quote.Commodity)))
             .Max(quote => quote.Price);
+        Dictionary<string, string> miningStates = new(StringComparer.OrdinalIgnoreCase);
+        if (search.Rules.MiningSystemPowerStateFor is { } powerStateFor)
+        {
+            foreach (string system in bodies.Select(body => body.Body.System).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (powerStateFor(system) is { Length: > 0 } state)
+                {
+                    miningStates[system] = state;
+                }
+            }
+        }
+
         return new SurfaceSellMatch(
             best,
             stations,
@@ -1159,7 +1175,10 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
             bestViablePrice,
             stationScores ?? [bestViablePrice],
             search.Rules.SellSystemDetailsFor?.Invoke(best.System)
-        );
+        )
+        {
+            MiningSystemPowerStates = miningStates,
+        };
     }
 
     private static bool SameSystem(string left, string right) => left.Equals(right, StringComparison.OrdinalIgnoreCase);
