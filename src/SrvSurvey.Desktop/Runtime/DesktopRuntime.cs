@@ -63,6 +63,18 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
     private Window? attachedMainWindow;
     private Task? shutdownTask;
     private DesktopShutdownReason? activeShutdownReason;
+    private bool shutdownReady;
+
+    internal bool IsShutdownReady
+    {
+        get
+        {
+            lock (sync)
+            {
+                return shutdownReady;
+            }
+        }
+    }
     private (DesktopShutdownReason Reason, int ExitCode)? pendingShutdown;
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -308,6 +320,10 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
     private async Task StopAsync(DesktopShutdownReason reason, int exitCode)
     {
         _ = await TeardownOutgoingRuntimeAsync(reason, preserveForSwitch: false, nextFrontierId: null);
+        lock (sync)
+        {
+            shutdownReady = true;
+        }
         TryRun(() => lifetime.Shutdown(exitCode));
     }
 
@@ -445,6 +461,10 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
                 }
 
                 log?.Append($"Application exit ({pending.Reason}).");
+                lock (sync)
+                {
+                    shutdownReady = true;
+                }
                 TryRun(() => lifetime.Shutdown(pending.ExitCode));
                 return;
             }
@@ -620,7 +640,13 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
     {
         public void Shutdown(int exitCode = 0)
         {
-            lifetime.Shutdown(exitCode);
+            if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+            {
+                lifetime.Shutdown(exitCode);
+                return;
+            }
+
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => lifetime.Shutdown(exitCode));
         }
     }
 
