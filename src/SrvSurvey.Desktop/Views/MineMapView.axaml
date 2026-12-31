@@ -521,7 +521,7 @@
               </StackPanel>
               <StackPanel Grid.Row="1" Grid.Column="2" Spacing="4">
                 <TextBlock Text="Max. demand"/>
-                <controls:RestoringNumberBox Number="{Binding MaximumDemand}" Minimum="0" Maximum="1000000000" MinHeight="32" HorizontalAlignment="Stretch"/>
+                <controls:RestoringNumberBox Number="{Binding MaximumDemand}" BlankZero="True" PlaceholderText="Unlimited" Minimum="0" Maximum="1000000000" MinHeight="32" HorizontalAlignment="Stretch"/>
               </StackPanel>
               <StackPanel Grid.Row="2" Spacing="4">
                 <TextBlock Text="Landing pad"/>
