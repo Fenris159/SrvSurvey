@@ -56,4 +56,46 @@ public sealed class SurfaceSellSearchTests
             Assert.Contains("imports Sol", provider.Calls);
         }
     }
+
+    [Fact]
+    public async Task VolcanismFilterNarrowsMonaziteSearchToMetallicMagma()
+    {
+        IReadOnlyList<string>? queriedVolcanism = null;
+        var provider = new StubMiningSearchProvider
+        {
+            Markets = _ => ([StubMiningSearchProvider.Quote("Sol", "Port", "Monazite", 500_000)], "Ardent"),
+            BodyPages = query =>
+            {
+                queriedVolcanism = query.VolcanismTypes;
+                return new MiningPlanetaryBodyPage(
+                    [
+                        StubMiningSearchProvider.Body("Sol", "1", 0, "Rocky body") with
+                        {
+                            VolcanismType = "Major Metallic Magma",
+                        },
+                        StubMiningSearchProvider.Body("Sol", "2", 0, "Rocky body") with
+                        {
+                            VolcanismType = "Major Rocky Magma",
+                        },
+                    ],
+                    false
+                );
+            },
+        };
+        var request = new SurfaceSellSearchRequest("Sol", ["Monazite"])
+        {
+            VolcanismTypes = PlanetaryMiningPlan.MetallicMagmaTypes,
+            ResultLimit = 1,
+        };
+        SurfaceSellSearchResult result = await new SurfaceSellSearch(provider).FindAsync(
+            request,
+            new RecordingProgress<SurfaceSellSearchProgress>()
+        );
+        Assert.Equal(SurfaceSellSearchResultKind.Found, result.Kind);
+        Assert.NotNull(queriedVolcanism);
+        Assert.Equal(PlanetaryMiningPlan.MetallicMagmaTypes, queriedVolcanism);
+        SurfaceBodyMatch body = Assert.Single(Assert.Single(result.Matches).Bodies);
+        Assert.Equal("Sol 1", body.Body.Body);
+        Assert.Equal("Major Metallic Magma", body.Body.VolcanismType);
+    }
 }

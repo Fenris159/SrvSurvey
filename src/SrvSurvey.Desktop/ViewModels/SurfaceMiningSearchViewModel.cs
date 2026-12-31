@@ -308,6 +308,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
     private string padSize = "Any";
     private long minimumDemand;
     private long maximumDemand = 90_000;
+    private string volcanism = "Any";
     private string status = IdleStatus;
     private bool nearestFirst = true;
     private bool hideIrrelevantMaterialTags;
@@ -341,6 +342,9 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         );
 
     public static IReadOnlyList<string> PadSizes { get; } = MiningSearchViewModel.PadSizes;
+
+    public static IReadOnlyList<string> VolcanismOptions { get; } =
+    ["Any", "Metallic Magma", "Rocky Magma", "Silicate Vapour Geysers"];
 
     public ICommand SearchCommand { get; }
     public ICommand ResetCommand { get; }
@@ -424,6 +428,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             ResultLimit = 1;
             MineSellRadius = 50;
             PadSize = "Any";
+            Volcanism = "Any";
             MinimumDemand = 0;
             MaximumDemand = 90_000;
             Reference = session.Reference.CurrentSystem;
@@ -512,6 +517,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             ResultLimit,
             Materials = Materials.Selected.OrderBy(material => material, StringComparer.OrdinalIgnoreCase).ToArray(),
             PadSize,
+            Volcanism,
             MinimumDemand,
             MaximumDemand,
             MaximumAge,
@@ -527,6 +533,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                 or nameof(MineSellRadius)
                 or nameof(ResultLimit)
                 or nameof(PadSize)
+                or nameof(Volcanism)
                 or nameof(MinimumDemand)
                 or nameof(MaximumDemand)
         )
@@ -609,6 +616,12 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
     {
         get => padSize;
         set => Set(ref padSize, string.IsNullOrWhiteSpace(value) ? "Any" : value);
+    }
+
+    public string Volcanism
+    {
+        get => volcanism;
+        set => Set(ref volcanism, string.IsNullOrWhiteSpace(value) ? "Any" : value);
     }
 
     public long MinimumDemand
@@ -743,6 +756,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             MaximumDemand = MaximumDemand,
             MaximumAge = MaximumAge,
             BodyControllingPowers = BodyControllingPowers.ToArray(),
+            VolcanismTypes = VolcanismTypesForSelection(Volcanism),
             BodySearchRadius = BodySearchRadius,
             GroupStationsBySystem = GroupStationsBySystem,
             MarketGalaxyWide = MarketGalaxyWide,
@@ -877,12 +891,22 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         return row;
     }
 
+    private static IReadOnlyList<string> VolcanismTypesForSelection(string selection) =>
+        selection switch
+        {
+            "Metallic Magma" => PlanetaryMiningPlan.MetallicMagmaTypes,
+            "Rocky Magma" => PlanetaryMiningPlan.RockyMagmaTypes,
+            "Silicate Vapour Geysers" => PlanetaryMiningPlan.SilicateVapourTypes,
+            _ => [],
+        };
+
     private static string BodyDetails(MiningPlanetaryBody body)
     {
         string name = body.Body.StartsWith(body.System + " ", StringComparison.OrdinalIgnoreCase)
             ? body.Body[(body.System.Length + 1)..]
             : body.Body;
-        return name
+        string details =
+            name
             + ": "
             + body.Subtype
             + ", "
@@ -890,6 +914,15 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             + " g, "
             + body.ArrivalLs.ToString("0", CultureInfo.CurrentCulture)
             + " ls";
+        if (
+            !string.IsNullOrWhiteSpace(body.VolcanismType)
+            && !body.VolcanismType.Equals("No volcanism", StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            details += ", " + body.VolcanismType;
+        }
+
+        return details;
     }
 
     private void ToggleDistanceSort()

@@ -53,6 +53,10 @@
         <TextBlock Text="Ring type"/>
         <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Search.RingTypes}" SelectedItem="{Binding Search.RingType}" IsEnabled="{Binding Search.UsesRingFilters}"/>
       </StackPanel>
+      <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4" IsVisible="{Binding Search.IsPlanetaryMining}">
+        <TextBlock Text="Volcanism"/>
+        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Search.PlanetarySearch.VolcanismOptions}" SelectedItem="{Binding Search.PlanetarySearch.Volcanism}"/>
+      </StackPanel>
       <StackPanel Grid.Row="2" Grid.Column="2" Spacing="4" IsVisible="{Binding Search.UsesRingFilters}">
         <TextBlock Text="Reserve level"/>
         <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Search.Reserves}" SelectedItem="{Binding Search.Reserve}"/>

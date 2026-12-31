@@ -3003,6 +3003,7 @@ public sealed class MiningSearchViewModel(
         MiningType = "All";
         AlsoMineral = AnyPower;
         PadSize = AnyPower;
+        PlanetarySearch.Volcanism = "Any";
         LimitMarketAge = true;
         MarketAge = 48;
         MarketAgeUnit = "Hours";

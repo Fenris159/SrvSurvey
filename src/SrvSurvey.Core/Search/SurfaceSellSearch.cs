@@ -47,6 +47,7 @@ public sealed record SurfaceSellSearchRequest(string Reference, IReadOnlyList<st
     public long MaximumDemand { get; init; } = 90_000;
     public TimeSpan? MaximumAge { get; init; } = TimeSpan.FromDays(2);
     public IReadOnlyList<string> BodyControllingPowers { get; init; } = [];
+    public IReadOnlyList<string> VolcanismTypes { get; init; } = [];
     public double? BodySearchRadius { get; init; }
     public bool GroupStationsBySystem { get; init; }
     public bool MarketGalaxyWide { get; init; }
@@ -1006,6 +1007,15 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
         IReadOnlySet<string>? miningSystems
     )
     {
+        (IReadOnlyList<string>? effectiveVolcanism, bool incompatibleVolcanism) = ResolveVolcanismTypes(
+            criteria.VolcanismTypes,
+            search.Request.VolcanismTypes
+        );
+        if (incompatibleVolcanism)
+        {
+            return new SurfaceBodySearch([], true);
+        }
+
         var matches = new List<SurfaceBodyMatch>();
         double bodyRadius = search.Request.BodySearchRadius ?? search.Request.MineSellRadius;
         int page = 0;
@@ -1023,7 +1033,7 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
                     bodyRadius,
                     search.Request.BodyControllingPowers,
                     Page: page,
-                    VolcanismTypes: criteria.VolcanismTypes,
+                    VolcanismTypes: effectiveVolcanism,
                     SystemNames: miningSystems?.ToArray(),
                     MinimumDistance: minimumDistance
                 ),
@@ -1033,6 +1043,10 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
                 .Bodies.Where(body =>
                     (miningSystems is null || miningSystems.Contains(body.System))
                     && (body.DistanceLy is null || body.DistanceLy <= bodyRadius)
+                    && (
+                        search.Request.VolcanismTypes.Count == 0
+                        || search.Request.VolcanismTypes.Contains(body.VolcanismType, StringComparer.OrdinalIgnoreCase)
+                    )
                 )
                 .ToArray();
             MiningPlanetaryBody[] whiteDwarfCandidates = rules
@@ -1070,6 +1084,27 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
                 .ToArray(),
             complete || !hasMore
         );
+    }
+
+    private static (IReadOnlyList<string>? Types, bool Incompatible) ResolveVolcanismTypes(
+        IReadOnlyList<string>? criteriaTypes,
+        IReadOnlyList<string> requestedTypes
+    )
+    {
+        if (requestedTypes.Count == 0)
+        {
+            return (criteriaTypes, false);
+        }
+
+        if (criteriaTypes is not { Count: > 0 })
+        {
+            return (requestedTypes, false);
+        }
+
+        string[] intersection = criteriaTypes
+            .Intersect(requestedTypes, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        return intersection.Length > 0 ? (intersection, false) : ([], true);
     }
 
     private static bool HasCompleteSingleMaterialResult(
