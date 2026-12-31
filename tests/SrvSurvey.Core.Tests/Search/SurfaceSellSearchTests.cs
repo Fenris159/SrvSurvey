@@ -137,7 +137,7 @@ public sealed class SurfaceSellSearchTests
                 queriedVolcanism = query.VolcanismTypes;
                 return new MiningPlanetaryBodyPage(
                     [
-                        StubMiningSearchProvider.Body("Sol", "1", 0, "Icy body") with
+                        StubMiningSearchProvider.Body("Sol", "1", 0, "High metal content world") with
                         {
                             VolcanismType = "Minor Metallic Magma",
                         },
@@ -158,5 +158,73 @@ public sealed class SurfaceSellSearchTests
         Assert.Equal(SurfaceSellSearchResultKind.Found, result.Kind);
         Assert.Equal(PlanetaryMiningPlan.MetallicMagmaTypes, queriedVolcanism);
         Assert.Single(Assert.Single(result.Matches).Bodies);
+    }
+
+    [Fact]
+    public async Task VolcanismFilterExcludesIncompatibleMaterialBeforeSelectingNearbyStation()
+    {
+        var provider = new StubMiningSearchProvider
+        {
+            Markets = query =>
+            {
+                List<MiningMarketResult> quotes = [];
+                if (query.Commodity.Equals("Monazite", StringComparison.OrdinalIgnoreCase))
+                {
+                    quotes.Add(StubMiningSearchProvider.Quote("Sol", "Monazite Port", "Monazite", 800_000));
+                }
+                if (query.Commodity.Equals("Jadeite", StringComparison.OrdinalIgnoreCase))
+                {
+                    quotes.Add(StubMiningSearchProvider.Quote("Sol", "Jadeite Port", "Jadeite", 300_000));
+                }
+                return (quotes, "Ardent");
+            },
+            BodyPages = _ => new MiningPlanetaryBodyPage(
+                [
+                    StubMiningSearchProvider.Body("Sol", "1", 0, "Rocky body") with
+                    {
+                        VolcanismType = "Major Silicate Vapour Geysers",
+                    },
+                ],
+                false
+            ),
+        };
+        var request = new SurfaceSellSearchRequest("Sol", ["Monazite", "Jadeite"])
+        {
+            VolcanismTypes = PlanetaryMiningPlan.SilicateVapourTypes,
+            ResultLimit = 1,
+        };
+        SurfaceSellSearchResult result = await new SurfaceSellSearch(provider).FindAsync(
+            request,
+            new RecordingProgress<SurfaceSellSearchProgress>()
+        );
+        Assert.Equal(SurfaceSellSearchResultKind.Found, result.Kind);
+        SurfaceSellMatch match = Assert.Single(result.Matches);
+        Assert.Equal("Jadeite Port", match.Sell.Station);
+    }
+
+    [Fact]
+    public async Task VolcanismFilterShortCircuitsAdditionalMarketBatchesWhenImpossible()
+    {
+        int additionalCalls = 0;
+        var provider = new StubMiningSearchProvider();
+        var progress = new RecordingProgress<SurfaceSellSearchProgress>();
+        var request = new SurfaceSellSearchRequest("Sol", ["Monazite"])
+        {
+            VolcanismTypes = PlanetaryMiningPlan.SilicateVapourTypes,
+            UseAdditionalMarketsOnly = true,
+            GroupStationsBySystem = true,
+            Rules = new SurfaceSellMarketRules
+            {
+                AdditionalMarketQuotesAsync = (_, _) =>
+                {
+                    additionalCalls++;
+                    return Task.FromResult<IReadOnlyList<MiningMarketResult>>([]);
+                },
+            },
+        };
+        SurfaceSellSearchResult result = await new SurfaceSellSearch(provider).FindAsync(request, progress);
+        Assert.Equal(SurfaceSellSearchResultKind.NoMatchingBodies, result.Kind);
+        Assert.Equal(0, additionalCalls);
+        Assert.Contains(progress.Reports, item => item.Stage == SurfaceSellSearchStage.Ranking);
     }
 }

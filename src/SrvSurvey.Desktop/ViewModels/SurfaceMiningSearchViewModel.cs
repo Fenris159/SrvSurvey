@@ -510,20 +510,38 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         );
 
     private object CacheFilters() =>
-        new
-        {
-            Reference = Reference.Trim().ToUpperInvariant(),
-            ForceIncludeReference,
-            Radius,
-            MineSellRadius,
-            ResultLimit,
-            Materials = Materials.Selected.OrderBy(material => material, StringComparer.OrdinalIgnoreCase).ToArray(),
-            PadSize,
-            Volcanism,
-            MinimumDemand,
-            MaximumDemand,
-            MaximumAge,
-        };
+        Volcanism.Equals("Any", StringComparison.OrdinalIgnoreCase)
+            ? new
+            {
+                Reference = Reference.Trim().ToUpperInvariant(),
+                ForceIncludeReference,
+                Radius,
+                MineSellRadius,
+                ResultLimit,
+                Materials = Materials
+                    .Selected.OrderBy(material => material, StringComparer.OrdinalIgnoreCase)
+                    .ToArray(),
+                PadSize,
+                MinimumDemand,
+                MaximumDemand,
+                MaximumAge,
+            }
+            : new
+            {
+                Reference = Reference.Trim().ToUpperInvariant(),
+                ForceIncludeReference,
+                Radius,
+                MineSellRadius,
+                ResultLimit,
+                Materials = Materials
+                    .Selected.OrderBy(material => material, StringComparer.OrdinalIgnoreCase)
+                    .ToArray(),
+                PadSize,
+                Volcanism,
+                MinimumDemand,
+                MaximumDemand,
+                MaximumAge,
+            };
 
     private void RestoreWhenFiltersChange(object? sender, PropertyChangedEventArgs args)
     {
@@ -907,24 +925,17 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         string name = body.Body.StartsWith(body.System + " ", StringComparison.OrdinalIgnoreCase)
             ? body.Body[(body.System.Length + 1)..]
             : body.Body;
-        string details =
-            name
-            + ": "
-            + body.Subtype
-            + ", "
-            + body.Gravity.ToString("0.00", CultureInfo.CurrentCulture)
-            + " g, "
-            + body.ArrivalLs.ToString("0", CultureInfo.CurrentCulture)
-            + " ls";
+        string gravity = body.Gravity.ToString("0.00", CultureInfo.CurrentCulture);
+        string arrival = body.ArrivalLs.ToString("0", CultureInfo.CurrentCulture);
         if (
             !string.IsNullOrWhiteSpace(body.VolcanismType)
             && !body.VolcanismType.Equals("No volcanism", StringComparison.OrdinalIgnoreCase)
         )
         {
-            details += ", " + body.VolcanismType;
+            return name + ": " + body.Subtype + ", " + gravity + " g, " + arrival + " ls, " + body.VolcanismType;
         }
 
-        return details;
+        return name + ": " + body.Subtype + ", " + gravity + " g, " + arrival + " ls";
     }
 
     private void ToggleDistanceSort()

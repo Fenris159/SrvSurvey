@@ -2378,21 +2378,7 @@ public sealed class MiningSearchViewModel(
         MeritRows = [];
         Changed(nameof(HasAcquireRows));
         Changed(nameof(ShowMeritRows));
-        if (!planetaryStatusHooked)
-        {
-            PlanetarySearch.PropertyChanged += (_, args) =>
-            {
-                if (IsPlanetaryMining && args.PropertyName == nameof(SurfaceMiningSearchViewModel.Status))
-                {
-                    Status = PlanetarySearch.Status;
-                }
-                else if (IsPlanetaryMining && args.PropertyName == nameof(SurfaceMiningSearchViewModel.Volcanism))
-                {
-                    TryRestorePowerplaySearch();
-                }
-            };
-            planetaryStatusHooked = true;
-        }
+        EnsurePlanetarySearchHooked();
 
         PlanetarySearch.Reference = Reference;
         PlanetarySearch.Radius = Radius;
@@ -3075,7 +3061,29 @@ public sealed class MiningSearchViewModel(
         MiningTypeChips.Selected.CollectionChanged += (_, _) => TryRestorePowerplaySearch();
         MineralChips.Selected.CollectionChanged += (_, _) => TryRestorePowerplaySearch();
         StateChips.Selected.CollectionChanged += (_, _) => TryRestorePowerplaySearch();
+        EnsurePlanetarySearchHooked();
         RestoreLastCompletedPowerplaySearch();
+    }
+
+    private void EnsurePlanetarySearchHooked()
+    {
+        if (planetaryStatusHooked)
+        {
+            return;
+        }
+
+        PlanetarySearch.PropertyChanged += (_, args) =>
+        {
+            if (IsPlanetaryMining && args.PropertyName == nameof(SurfaceMiningSearchViewModel.Status))
+            {
+                Status = PlanetarySearch.Status;
+            }
+            else if (IsPlanetaryMining && args.PropertyName == nameof(SurfaceMiningSearchViewModel.Volcanism))
+            {
+                TryRestorePowerplaySearch();
+            }
+        };
+        planetaryStatusHooked = true;
     }
 
     public void RestoreLastCompletedPowerplaySearch()
@@ -3091,20 +3099,38 @@ public sealed class MiningSearchViewModel(
     internal string PowerplayCacheKey() => Session.FilterKey();
 
     private object PowerplayCacheFilters() =>
-        new
-        {
-            Options = options with
+        IsPlanetaryMining && !PlanetarySearch.Volcanism.Equals("Any", StringComparison.OrdinalIgnoreCase)
+            ? new
             {
-                Reference = Reference.Trim().ToUpperInvariant(),
-                PledgedPower = PledgedPower,
-            },
-            PledgedPower,
-            Objective,
-            MiningTypes = MiningTypeChips.Selected.OrderBy(item => item, StringComparer.OrdinalIgnoreCase).ToArray(),
-            Minerals = MineralChips.Selected.OrderBy(item => item, StringComparer.OrdinalIgnoreCase).ToArray(),
-            States = StateChips.Selected.OrderBy(item => item, StringComparer.OrdinalIgnoreCase).ToArray(),
-            Volcanism = IsPlanetaryMining ? PlanetarySearch.Volcanism : "Any",
-        };
+                Options = options with
+                {
+                    Reference = Reference.Trim().ToUpperInvariant(),
+                    PledgedPower = PledgedPower,
+                },
+                PledgedPower,
+                Objective,
+                MiningTypes = MiningTypeChips
+                    .Selected.OrderBy(item => item, StringComparer.OrdinalIgnoreCase)
+                    .ToArray(),
+                Minerals = MineralChips.Selected.OrderBy(item => item, StringComparer.OrdinalIgnoreCase).ToArray(),
+                States = StateChips.Selected.OrderBy(item => item, StringComparer.OrdinalIgnoreCase).ToArray(),
+                PlanetarySearch.Volcanism,
+            }
+            : new
+            {
+                Options = options with
+                {
+                    Reference = Reference.Trim().ToUpperInvariant(),
+                    PledgedPower = PledgedPower,
+                },
+                PledgedPower,
+                Objective,
+                MiningTypes = MiningTypeChips
+                    .Selected.OrderBy(item => item, StringComparer.OrdinalIgnoreCase)
+                    .ToArray(),
+                Minerals = MineralChips.Selected.OrderBy(item => item, StringComparer.OrdinalIgnoreCase).ToArray(),
+                States = StateChips.Selected.OrderBy(item => item, StringComparer.OrdinalIgnoreCase).ToArray(),
+            };
 
     private PowerplaySearchSnapshot ExportPowerplaySnapshot() =>
         new(

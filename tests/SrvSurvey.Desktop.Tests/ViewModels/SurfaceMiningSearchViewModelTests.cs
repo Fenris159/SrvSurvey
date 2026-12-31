@@ -117,25 +117,43 @@ public sealed class SurfaceMiningSearchViewModelTests
         await model.SearchAsync();
         Assert.Equal(PlanetaryMiningPlan.RockyMagmaTypes, handler.LastQueriedVolcanism);
 
-        model.Volcanism = "Silicate Vapour Geysers";
-        await model.SearchAsync();
-        Assert.Empty(model.Rows);
+        string directory = Path.Combine(Path.GetTempPath(), "srv-volcanism-cache-" + Guid.NewGuid());
+        try
+        {
+            var cache = new MiningSearchResultCache(directory);
+            model.ConfigureCache(cache);
+            model.Volcanism = "Silicate Vapour Geysers";
+            await model.SearchAsync();
+            Assert.Empty(model.Rows);
 
-        model.Volcanism = "Metallic Magma";
-        await model.SearchAsync();
-        Assert.Equal(PlanetaryMiningPlan.MetallicMagmaTypes, handler.LastQueriedVolcanism);
+            model.Volcanism = "Metallic Magma";
+            await model.SearchAsync();
+            Assert.Equal(PlanetaryMiningPlan.MetallicMagmaTypes, handler.LastQueriedVolcanism);
 
-        SurfaceBodyLine body = Assert.Single(Assert.Single(Assert.Single(model.Rows).Systems).Bodies);
-        Assert.Contains("Major Metallic Magma", body.Details, StringComparison.Ordinal);
+            SurfaceBodyLine body = Assert.Single(Assert.Single(Assert.Single(model.Rows).Systems).Bodies);
+            Assert.Contains("Major Metallic Magma", body.Details, StringComparison.Ordinal);
 
-        SurfaceMiningSearchSnapshot snapshot = model.ExportSnapshot();
-        Assert.Equal("Metallic Magma", snapshot.Volcanism);
+            SurfaceMiningSearchSnapshot snapshot = model.ExportSnapshot();
+            Assert.Equal("Metallic Magma", snapshot.Volcanism);
 
-        model.Reset();
-        Assert.Equal("Any", model.Volcanism);
+            model.Reset();
+            Assert.Equal("Any", model.Volcanism);
 
-        model.RestoreSnapshot(snapshot, restoreFilters: true);
-        Assert.Equal("Metallic Magma", model.Volcanism);
+            model.RestoreSnapshot(snapshot, restoreFilters: true);
+            Assert.Equal("Metallic Magma", model.Volcanism);
+
+            using var restored = new SurfaceMiningSearchViewModel(new MiningSearchClient(http));
+            restored.ConfigureCache(new MiningSearchResultCache(directory));
+            Assert.Equal("Metallic Magma", restored.Volcanism);
+            Assert.Single(restored.Rows);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
     }
 
     private sealed class VolcanismHandler : HttpMessageHandler
@@ -148,6 +166,18 @@ public sealed class SurfaceMiningSearchViewModelTests
         )
         {
             string uri = request.RequestUri?.AbsoluteUri ?? "";
+            if (uri.EndsWith("/commodities", StringComparison.OrdinalIgnoreCase))
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(
+                        """[{"commodityName":"Monazite","avgSellPrice":400000}]""",
+                        Encoding.UTF8,
+                        "application/json"
+                    ),
+                };
+            }
+
             if (uri.Contains("ardent-insight.com", StringComparison.OrdinalIgnoreCase))
             {
                 string updated = DateTimeOffset.UtcNow.ToString("O");

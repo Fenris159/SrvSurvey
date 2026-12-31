@@ -185,6 +185,34 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
             return new SurfaceSellSearchResult(SurfaceSellSearchResultKind.NoMaterial);
         }
 
+        bool proximityFirst = !catalogOrder && !request.GroupStationsBySystem && !request.UseAdditionalMarketsOnly;
+        if (request.VolcanismTypes.Count > 0)
+        {
+            materials = materials
+                .Where(material =>
+                    !ResolveVolcanismTypes(PlanetaryMiningPlan.For([material])?.VolcanismTypes, request.VolcanismTypes)
+                        .Incompatible
+                )
+                .ToArray();
+            if (materials.Count == 0)
+            {
+                progress.Report(
+                    new SurfaceSellSearchProgress(SurfaceSellSearchStage.Ranking) { ProximityFirst = proximityFirst }
+                );
+                return new SurfaceSellSearchResult(SurfaceSellSearchResultKind.NoMatchingBodies)
+                {
+                    CatalogOrder = catalogOrder,
+                    ProximityFirst = proximityFirst,
+                };
+            }
+
+            criteria = PlanetaryMiningPlan.For(materials);
+            if (criteria is null)
+            {
+                return new SurfaceSellSearchResult(SurfaceSellSearchResultKind.NoMaterial);
+            }
+        }
+
         SurfaceMaterialRule[] rules = materials
             .Select(material => new SurfaceMaterialRule(
                 MiningCommodityCode.Abbreviate(material),
@@ -193,7 +221,6 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
             .Where(rule => rule.Criteria is not null)
             .ToArray();
 
-        bool proximityFirst = !catalogOrder && !request.GroupStationsBySystem && !request.UseAdditionalMarketsOnly;
         progress.Report(
             new SurfaceSellSearchProgress(SurfaceSellSearchStage.Ranking) { ProximityFirst = proximityFirst }
         );

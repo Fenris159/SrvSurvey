@@ -138,6 +138,113 @@ public sealed class MiningSearchViewModelTests
         }
     }
 
+    [Fact]
+    public void ChangingVolcanismAfterRestoringSavedPowerplaySearchClearsStaleRows()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "srv-powerplay-volcanism-" + Guid.NewGuid());
+        var handler = new OfflineHandler();
+        using var http = new HttpClient(handler);
+        try
+        {
+            var cache = new MiningSearchResultCache(directory);
+            var options = new MiningSearchPreferences
+            {
+                Reference = "Sol",
+                PledgedPower = "Aisling Duval",
+                Mineral = "Monazite",
+            };
+            var planetarySnapshot = new SurfaceMiningSearchSnapshot(
+                "Sol",
+                100,
+                1,
+                ["Monazite"],
+                "Any",
+                0,
+                90_000,
+                "1 landable body for Monazite.",
+                [
+                    new SurfaceSellSnapshot(
+                        "Sol",
+                        "0 ly",
+                        [],
+                        [
+                            new SurfaceMiningSystemSnapshot(
+                                "Sol",
+                                0,
+                                [
+                                    new SurfaceBodySnapshot(
+                                        ["MON"],
+                                        "1: Rocky body, 0.34 g, 420 ls, Major Metallic Magma",
+                                        ["MON"]
+                                    ),
+                                ]
+                            ),
+                        ],
+                        0,
+                        500_000,
+                        [500_000],
+                        null
+                    ),
+                ]
+            )
+            {
+                Volcanism = "Metallic Magma",
+                SurfaceSearchVersion = 1,
+            };
+            var snapshot = new PowerplaySearchSnapshot(
+                options,
+                "Reinforce",
+                [PlanetaryMiningPlan.MiningType],
+                ["Monazite"],
+                ["Any"],
+                "1 landable body for Monazite.",
+                [],
+                [],
+                planetarySnapshot
+            )
+            {
+                SavedAt = DateTimeOffset.UtcNow,
+                PledgedPower = "Aisling Duval",
+            };
+
+            using var writer = new MiningSearchViewModel(
+                new MiningSearchClient(http),
+                new BookmarksViewModel(directory),
+                _ => { },
+                () => [],
+                new Resolver()
+            );
+            writer.LoadOptions(options);
+            writer.PledgedPower = "Aisling Duval";
+            writer.Objective = "Reinforce";
+            writer.MiningTypeChips.Add(PlanetaryMiningPlan.MiningType);
+            writer.MineralChips.Add("Monazite");
+            writer.PlanetarySearch.Volcanism = "Metallic Magma";
+            cache.Save("powerplay", writer.PowerplayCacheKey(), snapshot);
+
+            using var restored = new MiningSearchViewModel(
+                new MiningSearchClient(http),
+                new BookmarksViewModel(directory),
+                _ => { },
+                () => [],
+                new Resolver()
+            );
+            restored.ConfigureResultCache(new MiningSearchResultCache(directory));
+            Assert.Equal("Metallic Magma", restored.PlanetarySearch.Volcanism);
+            Assert.Single(restored.PlanetarySearch.Rows);
+
+            restored.PlanetarySearch.Volcanism = "Rocky Magma";
+            Assert.Empty(restored.PlanetarySearch.Rows);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, true);
+            }
+        }
+    }
+
     /// <summary>Restores a saved readout while rejecting every HTTP request, then checks its independent filter state.</summary>
     [Fact]
     public void PowerplaySearchRowsReturnFromDiskWithoutAProviderRequest()
