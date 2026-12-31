@@ -4315,14 +4315,6 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/GuardianView.axaml"
   },
   {
-    "Text": "Add mineral/metal",
-    "IsFormat": false,
-    "SourceKinds": [
-      "xaml"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningPowerplayView.axaml"
-  },
-  {
     "Text": "Add notes about this visit...",
     "IsFormat": false,
     "SourceKinds": [
@@ -4585,6 +4577,14 @@
       "guide"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Resources/chat-commands-guide.json"
+  },
+  {
+    "Text": "Additional minerals",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningPowerplayView.axaml"
   },
   {
     "Text": "Additional tritium needed: {0} t.",
@@ -50772,6 +50772,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/StationInfoViewModel.cs"
+  },
+  {
+    "Text": "Primary mineral",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningPowerplayView.axaml"
   },
   {
     "Text": "Primary port",

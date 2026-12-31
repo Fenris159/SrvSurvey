@@ -3068,7 +3068,14 @@ public sealed class MiningSearchViewModel(
         PlanetarySearch.HideIrrelevantMaterialTags = cache.HideIrrelevantMaterialTags;
         PropertyChanged += RestorePowerplayWhenFiltersChange;
         MiningTypeChips.Selected.CollectionChanged += (_, _) => TryRestorePowerplaySearch();
-        MineralChips.Selected.CollectionChanged += (_, _) => TryRestorePowerplaySearch();
+        MineralChips.Selected.CollectionChanged += (_, _) =>
+        {
+            if (IsPlanetaryMining && !Session.IsRestoring && !IsAny(Mineral))
+            {
+                Mineral = AnyPower;
+            }
+            TryRestorePowerplaySearch();
+        };
         StateChips.Selected.CollectionChanged += (_, _) => TryRestorePowerplaySearch();
         RestoreLastCompletedPowerplaySearch();
     }
