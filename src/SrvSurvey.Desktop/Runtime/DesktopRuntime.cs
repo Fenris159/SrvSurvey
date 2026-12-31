@@ -304,6 +304,23 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
         return true;
     }
 
+    internal bool RequestApplicationShutdown(bool isOperatingSystemShutdown)
+    {
+        if (IsShutdownReady)
+        {
+            return false;
+        }
+
+        if (isOperatingSystemShutdown)
+        {
+            _ = RequestShutdownAsync(DesktopShutdownReason.OperatingSystemShutdown);
+            return false;
+        }
+
+        _ = RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
+        return true;
+    }
+
     internal async Task RestartAsync(Action startReplacement)
     {
         ArgumentNullException.ThrowIfNull(startReplacement);
