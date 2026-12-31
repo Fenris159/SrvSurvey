@@ -156,12 +156,21 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            double overflow = Math.Max(
-                0,
-                Math.Max(target.Table.Bounds.Width, target.Table.MinWidth) - target.Scroller.Viewport.Width
-            );
+            double overflow = GetMiningResultsOverflow(target);
             double scale = (ApplicationScaleContainer.LayoutTransform as ScaleTransform)?.ScaleX ?? 1;
             double targetWidth = Bounds.Width + (overflow + 2) * scale;
+            if (Screens.ScreenFromWindow(this) is { } screen && screen.Scaling > 0)
+            {
+                double maxLogicalWidth = screen.WorkingArea.Width / screen.Scaling;
+                targetWidth = Math.Min(targetWidth, maxLogicalWidth);
+                int targetPixelWidth = (int)Math.Ceiling(targetWidth * screen.Scaling);
+                if (Position.X + targetPixelWidth > screen.WorkingArea.Right)
+                {
+                    int nextX = Math.Max(screen.WorkingArea.X, screen.WorkingArea.Right - targetPixelWidth);
+                    Position = new PixelPoint(nextX, Position.Y);
+                }
+            }
+
             if (targetWidth <= Bounds.Width + 2)
             {
                 return;
@@ -320,6 +329,15 @@ public sealed partial class MainWindow : Window
     private void OnMiningResultsSizeChanged(object? sender, SizeChangedEventArgs eventArgs) =>
         Dispatcher.UIThread.Post(UpdateMiningWidthButton, DispatcherPriority.Loaded);
 
+    private static double GetMiningResultsOverflow((ScrollViewer Scroller, Control Table) target)
+    {
+        double contentWidth = Math.Max(
+            target.Scroller.Extent.Width,
+            Math.Max(target.Table.Bounds.Width, target.Table.MinWidth)
+        );
+        return Math.Max(0, contentWidth - target.Scroller.Viewport.Width);
+    }
+
     private void UpdateMiningWidthButton()
     {
         if (GetMiningResultsWidthTarget() is not { } target)
@@ -334,10 +352,7 @@ public sealed partial class MainWindow : Window
             miningWidthExpanded = false;
         }
 
-        double overflow = Math.Max(
-            0,
-            Math.Max(target.Table.Bounds.Width, target.Table.MinWidth) - target.Scroller.Viewport.Width
-        );
+        double overflow = GetMiningResultsOverflow(target);
         bool restore = Bounds.Width > defaultWindowWidth + 2 && (miningWidthExpanded || overflow <= 2);
         MiningWidthExpandButton.IsVisible = !restore;
         MiningWidthRestoreButton.IsVisible = restore;
