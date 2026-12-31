@@ -107,9 +107,9 @@ public static class VrOverlayTransform
 
     /// <summary>
     /// How far a point moved, in metres, when it is carried by a hand like something on the end of a stick.
-    /// <paramref name="reach"/> makes the stick longer or shorter.
+    /// <paramref name="reach"/> makes the stick longer or shorter, and comes back limited to what was possible.
     /// </summary>
-    public static Vector3 GetHandCarryMovement(Matrix4x4 startHand, Matrix4x4 hand, Vector3 point, float reach)
+    public static Vector3 GetHandCarryMovement(Matrix4x4 startHand, Matrix4x4 hand, Vector3 point, ref float reach)
     {
         const float shortestStick = 0.2f;
         if (!Matrix4x4.Invert(startHand, out Matrix4x4 toHand))
@@ -125,6 +125,7 @@ public static class VrOverlayTransform
         }
 
         float wanted = MathF.Max(MathF.Min(shortestStick, length), length + reach);
+        reach = wanted - length;
         return Vector3.Transform(stick * (wanted / length), hand) - point;
     }
 

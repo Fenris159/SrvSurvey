@@ -1753,25 +1753,122 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         }
     }
 
+    [AvaloniaFact]
+    public void CarryEndsWhenSomethingElseMovesThePanel()
+    {
+        const string name = "PlotJumpInfo";
+        long now = 1000;
+        VrOverlayViewModel model = CreateViewModel(
+            """{ "PlotJumpInfo": "center:0, top:8 { s: 4, p: <0, 4, 10>, r: <0, 0, 0>}" }"""
+        );
+        model.Enabled = true;
+        var runtime = new StubOpenVrRuntime { FollowsHands = true };
+        using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime, clock: () => now);
+        Assert.True(model.BeginAdjustment());
+        model.SelectedOverlayName = name;
+        model.IsDragModeEnabled = true;
+        void PickUp()
+        {
+            runtime.HandMovement = default;
+            runtime.PointerEvents.Enqueue(
+                new VrOverlayPointerEvent(name, VrOverlayPointerEventKind.LeftButtonDown, 20, 20, Device: 5)
+            );
+            runtime.PointerEvents.Enqueue(
+                new VrOverlayPointerEvent(name, VrOverlayPointerEventKind.LeftButtonUp, 20, 20, Device: 6)
+            );
+            coordinator.PollInteractionEvents();
+            Assert.Equal(5u, runtime.LastClick?.Device);
+            runtime.HandMovement = new System.Numerics.Vector3(0.1f, 0, 0);
+            coordinator.PollInteractionEvents();
+        }
+
+        double before = model.PositionX;
+        PickUp();
+        Assert.Equal(before + 1, model.PositionX, 3);
+
+        // A mode change, a reset or a typed number replaces the position. The hand must not write over it.
+        model.PositionX = 7;
+        runtime.HandMovement = new System.Numerics.Vector3(0.5f, 0, 0);
+        coordinator.PollInteractionEvents();
+        Assert.Equal(7, model.PositionX, 3);
+
+        PickUp();
+        Assert.Equal(8, model.PositionX, 3);
+        Assert.True(coordinator.ResetOrientation());
+        runtime.HandMovement = new System.Numerics.Vector3(0.5f, 0, 0);
+        coordinator.PollInteractionEvents();
+        Assert.Equal(8, model.PositionX, 3);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(500, true, false)]
+    [InlineData(100, true, true)]
+    [InlineData(100, false, false)]
+    public void PressLengthComesFromSteamVrWhenTheAppWasBusy(double heldMs, bool followsHands, bool carried)
+    {
+        const string name = "PlotJumpInfo";
+        VrOverlayViewModel model = CreateViewModel(
+            """{ "PlotJumpInfo": "center:0, top:8 { s: 4, p: <0, 4, 10>, r: <0, 0, 0>}" }"""
+        );
+        model.Enabled = true;
+        var runtime = new StubOpenVrRuntime { FollowsHands = followsHands };
+        using var coordinator = new VrOverlayCoordinator(
+            model,
+            new OverlayWindowRegistry(),
+            runtime,
+            clock: () => 5000
+        );
+        Assert.True(model.BeginAdjustment());
+        model.SelectedOverlayName = name;
+        model.IsDragModeEnabled = true;
+
+        // Both arrive in one poll: the press is older than the release by the time it was held.
+        runtime.PointerEvents.Enqueue(
+            new VrOverlayPointerEvent(name, VrOverlayPointerEventKind.LeftButtonDown, 20, 20, AgeMs: 40 + heldMs)
+        );
+        runtime.PointerEvents.Enqueue(
+            new VrOverlayPointerEvent(name, VrOverlayPointerEventKind.LeftButtonUp, 20, 20, AgeMs: 40)
+        );
+        coordinator.PollInteractionEvents();
+        double before = model.PositionX;
+        runtime.HandMovement = new System.Numerics.Vector3(0.1f, 0, 0);
+        coordinator.PollInteractionEvents();
+
+        Assert.Equal(before + (carried ? 1 : 0), model.PositionX, 3);
+        Assert.Equal(!followsHands, model.StatusMessage.Contains("Hold the trigger", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void CarriedPointStaysOnTheLaserAndReachesFurther()
     {
         var start = System.Numerics.Matrix4x4.CreateTranslation(0, 1, 0);
         var point = new System.Numerics.Vector3(0, 1, -1);
 
+        static System.Numerics.Vector3 Move(
+            System.Numerics.Matrix4x4 from,
+            System.Numerics.Matrix4x4 to,
+            System.Numerics.Vector3 spot,
+            float reach
+        ) => VrOverlayTransform.GetHandCarryMovement(from, to, spot, ref reach);
+
         // Pushing the hand 30 cm forward pushes the point 30 cm away.
         var pushed = System.Numerics.Matrix4x4.CreateTranslation(0, 1, -0.3f);
-        Assert.Equal(-0.3f, VrOverlayTransform.GetHandCarryMovement(start, pushed, point, 0).Z, 4);
+        Assert.Equal(-0.3f, Move(start, pushed, point, 0).Z, 4);
 
         // Turning the hand 90 degrees left swings the point around the hand.
         System.Numerics.Matrix4x4 turned = System.Numerics.Matrix4x4.CreateRotationY(MathF.PI / 2) * start;
-        System.Numerics.Vector3 swung = point + VrOverlayTransform.GetHandCarryMovement(start, turned, point, 0);
+        System.Numerics.Vector3 swung = point + Move(start, turned, point, 0);
         Assert.Equal(-1, swung.X, 4);
         Assert.Equal(0, swung.Z, 4);
 
         // Reach works along the same line and never pulls the point into the hand.
-        Assert.Equal(-0.5f, VrOverlayTransform.GetHandCarryMovement(start, start, point, 0.5f).Z, 4);
-        Assert.Equal(0.8f, VrOverlayTransform.GetHandCarryMovement(start, start, point, -5).Z, 4);
+        Assert.Equal(-0.5f, Move(start, start, point, 0.5f).Z, 4);
+        Assert.Equal(0.8f, Move(start, start, point, -5).Z, 4);
+
+        // Scrolling far past the hand is not remembered, so the first step back moves the panel again.
+        float limited = -5;
+        _ = VrOverlayTransform.GetHandCarryMovement(start, start, point, ref limited);
+        Assert.Equal(-0.8f, limited, 4);
     }
 
     [Fact]
@@ -2438,12 +2535,17 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         }
 
         public bool FollowsHands { get; init; }
+        public VrOverlayPointerEvent? LastClick { get; private set; }
         public System.Numerics.Vector3 HandMovement { get; set; }
         public float LastReach { get; private set; }
 
-        public bool TryStartCarry(string plotterName, double x, double y) => FollowsHands;
+        public bool TryStartCarry(VrOverlayPointerEvent click)
+        {
+            LastClick = click;
+            return FollowsHands;
+        }
 
-        public bool TryGetCarryMovement(float reach, out System.Numerics.Vector3 movement)
+        public bool TryGetCarryMovement(ref float reach, out System.Numerics.Vector3 movement)
         {
             LastReach = reach;
             movement = HandMovement;

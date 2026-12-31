@@ -47,7 +47,9 @@ public sealed class VrOverlayCoordinator : IDisposable
     private bool appliedDragInCurrentPollBatch;
     private bool sawDragMoveSinceLastApply;
     private double pendingDragDepthWheel;
-    private long dragPressedMs;
+    private double dragPressedMs;
+    private uint dragDevice;
+    private Vector3 carriedPosition;
     private VrOverlayCalibration? carryStart;
     private float carryReach;
     private float lastOpenVrYawOffset;
@@ -185,6 +187,8 @@ public sealed class VrOverlayCoordinator : IDisposable
         VrRuntimeResult result = runtime.ResetOrientation();
         if (result.Succeeded)
         {
+            // A carried panel is tied to the old orientation.
+            ClearDragState();
             lastOpenVrYawOffset = 0f;
             if (runtime.TryGetHeadPose(out VrOverlayHeadPose? pose) && pose is not null)
             {
@@ -339,14 +343,50 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
     }
 
+    private bool TryPickUp(VrOverlayPointerEvent release)
+    {
+        // The app can be busy while SteamVR queues events, so their own age decides how long the press was.
+        if (
+            clock() - release.AgeMs - dragPressedMs >= ClickMaxMs
+            || VrPlatformProfileCatalog.UsesSeatedDefaults(viewModel.SelectedPlatformProfile.Id)
+        )
+        {
+            return false;
+        }
+
+        if (!runtime.TryStartCarry(release with { Device = dragDevice }))
+        {
+            viewModel.ReportAdjustmentStatus(
+                "SteamVR did not say which controller clicked. Hold the trigger to drag the panel instead."
+            );
+            return false;
+        }
+
+        carryStart = viewModel.GetCalibrationForAdjustment(release.PlotterName);
+        carriedPosition = carryStart?.Position ?? default;
+        carryReach = 0;
+        return true;
+    }
+
     private void CarryPanel()
     {
         if (
             carryStart is null
             || activeDragPlotter is null
-            || !runtime.TryGetCarryMovement(carryReach, out Vector3 movement)
             || viewModel.GetCalibrationForAdjustment(activeDragPlotter) is not { } current
         )
+        {
+            return;
+        }
+
+        if (Vector3.Distance(current.Position, carriedPosition) > 0.01f)
+        {
+            // Something else moved the panel: another mode, a reset, or its number fields. That wins.
+            ClearDragState();
+            return;
+        }
+
+        if (!runtime.TryGetCarryMovement(ref carryReach, out Vector3 movement))
         {
             return;
         }
@@ -355,6 +395,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         if (Vector3.Distance(position, current.Position) >= 0.01f)
         {
             viewModel.ApplyCalibrationEdit(current with { Position = position });
+            carriedPosition = viewModel.GetCalibrationForAdjustment(activeDragPlotter)?.Position ?? position;
         }
     }
 
@@ -379,6 +420,8 @@ public sealed class VrOverlayCoordinator : IDisposable
         {
             case VrOverlayPointerEventKind.LeftButtonDown:
                 BeginDrag(registration.PlotterName, normX, normY);
+                dragPressedMs = clock() - pointerEvent.AgeMs;
+                dragDevice = pointerEvent.Device;
                 return true;
             case VrOverlayPointerEventKind.Move when isActiveTarget:
                 HandleDragMove(registration.PlotterName, normX, normY, width, height);
@@ -386,12 +429,7 @@ public sealed class VrOverlayCoordinator : IDisposable
             case VrOverlayPointerEventKind.Wheel when isActiveTarget:
                 HandleDragDepth(registration.PlotterName, pointerEvent.WheelY);
                 return true;
-            case VrOverlayPointerEventKind.LeftButtonUp
-                when isActiveTarget
-                    && clock() - dragPressedMs < ClickMaxMs
-                    && runtime.TryStartCarry(registration.PlotterName, pointerEvent.X, pointerEvent.Y):
-                carryStart = viewModel.GetCalibrationForAdjustment(registration.PlotterName);
-                carryReach = 0;
+            case VrOverlayPointerEventKind.LeftButtonUp when isActiveTarget && TryPickUp(pointerEvent):
                 return true;
             case VrOverlayPointerEventKind.LeftButtonUp when isActiveTarget:
                 HandleDragMove(registration.PlotterName, normX, normY, width, height, throttle: false);
@@ -422,7 +460,6 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
 
         activeDragPlotter = plotterName;
-        dragPressedMs = clock();
         dragGrabNormX = normX;
         dragGrabNormY = normY;
         lastAppliedDragNormX = normX;

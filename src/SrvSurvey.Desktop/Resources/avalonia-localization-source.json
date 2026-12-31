@@ -67494,6 +67494,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OpenVrRuntime.cs"
   },
   {
+    "Text": "SteamVR did not say which controller clicked. Hold the trigger to drag the panel instead.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/VrOverlayCoordinator.cs"
+  },
+  {
     "Text": "SteamVR headset",
     "IsFormat": false,
     "SourceKinds": [

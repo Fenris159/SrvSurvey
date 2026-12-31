@@ -53,10 +53,13 @@ public interface IVrOverlayRuntime : IDisposable
     }
 
     /// <summary>Ties a point on a panel to the hand that clicked it. False when the runtime cannot follow hands.</summary>
-    bool TryStartCarry(string plotterName, double x, double y) => false;
+    bool TryStartCarry(VrOverlayPointerEvent click) => false;
 
-    /// <summary>How far the carried point has moved, in metres, since <see cref="TryStartCarry"/>.</summary>
-    bool TryGetCarryMovement(float reach, out Vector3 movement)
+    /// <summary>
+    /// How far the carried point has moved, in metres, since <see cref="TryStartCarry"/>.
+    /// <paramref name="reach"/> comes back limited to what was possible.
+    /// </summary>
+    bool TryGetCarryMovement(ref float reach, out Vector3 movement)
     {
         movement = default;
         return false;
@@ -85,7 +88,6 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
     private bool interactionEnabled;
     private uint nextFrameSortOrder;
     private string? frontPanel;
-    private uint clickDevice = OpenVR.k_unTrackedDeviceIndexInvalid;
     private uint carryDevice = OpenVR.k_unTrackedDeviceIndexInvalid;
     private Matrix4x4 carryStartHand = Matrix4x4.Identity;
     private Vector3 carryPoint;
@@ -124,14 +126,14 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         return true;
     }
 
-    public bool TryStartCarry(string plotterName, double x, double y)
+    public bool TryStartCarry(VrOverlayPointerEvent click)
     {
-        if (system is null || overlay is null || !handles.TryGetValue(plotterName, out ulong handle))
+        if (system is null || overlay is null || !handles.TryGetValue(click.PlotterName, out ulong handle))
         {
             return false;
         }
 
-        uint device = clickDevice;
+        uint device = click.Device;
         if (!IsController(system, device))
         {
             device = overlay.GetPrimaryDashboardDevice();
@@ -143,8 +145,8 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
 
         var coordinates = new HmdVector2_t
         {
-            v0 = (float)x,
-            v1 = pointerHeights.GetValueOrDefault(plotterName) - (float)y,
+            v0 = (float)click.X,
+            v1 = pointerHeights.GetValueOrDefault(click.PlotterName) - (float)click.Y,
         };
         HmdMatrix34_t point = default;
         if (
@@ -165,7 +167,7 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         return true;
     }
 
-    public bool TryGetCarryMovement(float reach, out Vector3 movement)
+    public bool TryGetCarryMovement(ref float reach, out Vector3 movement)
     {
         movement = default;
         if (system is null || !TryGetDevicePose(system, carryDevice, out Matrix4x4 hand))
@@ -174,7 +176,7 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         }
 
         movement = Vector3.Transform(
-            VrOverlayTransform.GetHandCarryMovement(carryStartHand, hand, carryPoint, reach),
+            VrOverlayTransform.GetHandCarryMovement(carryStartHand, hand, carryPoint, ref reach),
             Matrix4x4.Transpose(headsetOrientationOffset)
         );
         return true;
@@ -582,10 +584,6 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
             VREvent_t source = default;
             while (PollNextOverlayEvent(overlay, handle, ref source))
             {
-                if ((EVREventType)source.eventType == EVREventType.VREvent_MouseButtonDown)
-                {
-                    clickDevice = source.trackedDeviceIndex;
-                }
                 source = ToTopLeftOrigin(source, pointerHeights.GetValueOrDefault(plotterName));
                 (double X, double Y) position = pointerPositions.GetValueOrDefault(plotterName);
                 if (
@@ -773,7 +771,9 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
             position.X,
             position.Y,
             kind == VrOverlayPointerEventKind.Wheel ? FiniteOrZero(source.data.scroll.xdelta) : 0,
-            kind == VrOverlayPointerEventKind.Wheel ? FiniteOrZero(source.data.scroll.ydelta) : 0
+            kind == VrOverlayPointerEventKind.Wheel ? FiniteOrZero(source.data.scroll.ydelta) : 0,
+            Math.Max(0, FiniteOrZero(source.eventAgeSeconds)) * 1000,
+            source.trackedDeviceIndex
         );
         return true;
     }
@@ -831,7 +831,9 @@ public sealed record VrOverlayPointerEvent(
     double X,
     double Y,
     double WheelX = 0,
-    double WheelY = 0
+    double WheelY = 0,
+    double AgeMs = 0,
+    uint Device = OpenVR.k_unTrackedDeviceIndexInvalid
 );
 
 public sealed record VrRuntimeResult(bool Succeeded, string Message)

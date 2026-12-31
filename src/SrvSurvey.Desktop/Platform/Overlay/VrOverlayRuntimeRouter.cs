@@ -110,10 +110,10 @@ public sealed class VrOverlayRuntimeRouter : IVrOverlayRuntime
 
     public bool TryGetHeadPose(out VrOverlayHeadPose? pose) => Current.TryGetHeadPose(out pose);
 
-    public bool TryStartCarry(string plotterName, double x, double y) => Current.TryStartCarry(plotterName, x, y);
+    public bool TryStartCarry(VrOverlayPointerEvent click) => Current.TryStartCarry(click);
 
-    public bool TryGetCarryMovement(float reach, out Vector3 movement) =>
-        Current.TryGetCarryMovement(reach, out movement);
+    public bool TryGetCarryMovement(ref float reach, out Vector3 movement) =>
+        Current.TryGetCarryMovement(ref reach, out movement);
 
     public VrRuntimeResult SetInteractionEnabled(bool enabled) => Current.SetInteractionEnabled(enabled);
 
