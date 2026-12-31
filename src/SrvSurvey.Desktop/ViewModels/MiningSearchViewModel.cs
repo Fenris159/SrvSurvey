@@ -2780,21 +2780,11 @@ public sealed class MiningSearchViewModel(
 
     private string[] SelectedPlanetaryMaterials()
     {
-        var materials = new List<string>();
-        if (PlanetaryMiningPlan.Materials.Contains(Mineral, StringComparer.OrdinalIgnoreCase))
-        {
-            materials.Add(Mineral);
-        }
-
-        foreach (string named in SelectedMinerals)
-        {
-            if (!materials.Contains(named, StringComparer.OrdinalIgnoreCase))
-            {
-                materials.Add(named);
-            }
-        }
-
-        return materials.Count > 0 ? materials.ToArray() : [MiningMaterialSelection.Any];
+        IEnumerable<string> primary = PlanetaryMiningPlan.Materials.Contains(Mineral, StringComparer.OrdinalIgnoreCase)
+            ? [Mineral]
+            : [];
+        string[] materials = primary.Concat(SelectedMinerals).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        return materials.Length > 0 ? materials : [MiningMaterialSelection.Any];
     }
 
     /// <summary>Is English, because it becomes part of a status that is saved with the search.</summary>
