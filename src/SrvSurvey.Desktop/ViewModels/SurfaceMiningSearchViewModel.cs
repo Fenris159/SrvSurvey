@@ -308,6 +308,10 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
     private string padSize = "Any";
     private long minimumDemand;
     private long maximumDemand = 90_000;
+    private bool limitMarketAge = true;
+    private int marketAge = 2;
+    private string marketAgeUnit = "Days";
+    private TimeSpan? maximumAge = TimeSpan.FromDays(2);
     private string status = IdleStatus;
     private bool nearestFirst = true;
     private bool hideIrrelevantMaterialTags;
@@ -341,6 +345,8 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         );
 
     public static IReadOnlyList<string> PadSizes { get; } = MiningSearchViewModel.PadSizes;
+
+    public static IReadOnlyList<string> MarketAgeUnits => MiningSearchViewModel.MarketAgeUnits;
 
     public ICommand SearchCommand { get; }
     public ICommand ResetCommand { get; }
@@ -424,6 +430,9 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             ResultLimit = 1;
             MineSellRadius = 50;
             PadSize = "Any";
+            LimitMarketAge = true;
+            MarketAge = 2;
+            MarketAgeUnit = "Days";
             MinimumDemand = 0;
             MaximumDemand = 90_000;
             Reference = session.Reference.CurrentSystem;
@@ -472,6 +481,9 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             SavedAt = DateTimeOffset.UtcNow,
             ForceIncludeReference = ForceIncludeReference,
             MineSellRadius = MineSellRadius,
+            LimitMarketAge = LimitMarketAge,
+            MarketAge = MarketAge,
+            MarketAgeUnit = MarketAgeUnit,
             SurfaceSearchVersion = 1,
         };
 
@@ -493,6 +505,9 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                         Materials.Selected.Add(material);
                     }
                     PadSize = snapshot.PadSize;
+                    LimitMarketAge = snapshot.LimitMarketAge;
+                    MarketAge = snapshot.MarketAge;
+                    MarketAgeUnit = snapshot.MarketAgeUnit;
                     MinimumDemand = snapshot.MinimumDemand;
                     MaximumDemand = snapshot.MaximumDemand;
                 }
@@ -527,6 +542,9 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                 or nameof(MineSellRadius)
                 or nameof(ResultLimit)
                 or nameof(PadSize)
+                or nameof(LimitMarketAge)
+                or nameof(MarketAge)
+                or nameof(MarketAgeUnit)
                 or nameof(MinimumDemand)
                 or nameof(MaximumDemand)
         )
@@ -581,7 +599,64 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         set => Set(ref resultLimit, Math.Clamp(value, 1, maximumResults));
     }
 
-    public TimeSpan? MaximumAge { get; set; } = TimeSpan.FromDays(2);
+    public bool LimitMarketAge
+    {
+        get => limitMarketAge;
+        set
+        {
+            if (Set(ref limitMarketAge, value))
+            {
+                maximumAge = ComputeMaximumAge();
+            }
+        }
+    }
+
+    public int MarketAge
+    {
+        get => marketAge;
+        set
+        {
+            int next = Math.Clamp(value, 1, 9999);
+            if (Set(ref marketAge, next))
+            {
+                maximumAge = ComputeMaximumAge();
+            }
+        }
+    }
+
+    public string MarketAgeUnit
+    {
+        get => marketAgeUnit;
+        set
+        {
+            string next = string.IsNullOrWhiteSpace(value) ? "Hours" : value;
+            if (Set(ref marketAgeUnit, next))
+            {
+                maximumAge = ComputeMaximumAge();
+            }
+        }
+    }
+
+    public TimeSpan? MaximumAge
+    {
+        get => maximumAge;
+        set
+        {
+            maximumAge = value;
+            limitMarketAge = value is not null;
+        }
+    }
+
+    private TimeSpan? ComputeMaximumAge() =>
+        limitMarketAge
+            ? marketAgeUnit switch
+            {
+                "Days" => TimeSpan.FromDays(marketAge),
+                "Months" => TimeSpan.FromDays(30d * marketAge),
+                "Years" => TimeSpan.FromDays(365d * marketAge),
+                _ => TimeSpan.FromHours(marketAge),
+            }
+            : null;
 
     public IReadOnlyList<string> BodyControllingPowers { get; set; } = [];
 

@@ -835,6 +835,42 @@ public sealed class SurfaceMiningSearchViewModelTests
     }
 
     [Fact]
+    public void MaxAgeControlUpdatesMaximumAgeResetsAndPersistsInSnapshot()
+    {
+        using var handler = new SurfaceHandler();
+        using SurfaceMiningSearchViewModel model = Create(handler);
+
+        Assert.True(model.LimitMarketAge);
+        Assert.Equal(2, model.MarketAge);
+        Assert.Equal("Days", model.MarketAgeUnit);
+        Assert.Equal(TimeSpan.FromDays(2), model.MaximumAge);
+
+        model.MarketAge = 12;
+        model.MarketAgeUnit = "Hours";
+        Assert.Equal(TimeSpan.FromHours(12), model.MaximumAge);
+
+        SurfaceMiningSearchSnapshot snapshot = model.ExportSnapshot();
+        Assert.True(snapshot.LimitMarketAge);
+        Assert.Equal(12, snapshot.MarketAge);
+        Assert.Equal("Hours", snapshot.MarketAgeUnit);
+
+        model.LimitMarketAge = false;
+        Assert.Null(model.MaximumAge);
+
+        model.Reset();
+        Assert.True(model.LimitMarketAge);
+        Assert.Equal(2, model.MarketAge);
+        Assert.Equal("Days", model.MarketAgeUnit);
+        Assert.Equal(TimeSpan.FromDays(2), model.MaximumAge);
+
+        model.RestoreSnapshot(snapshot, restoreFilters: true);
+        Assert.True(model.LimitMarketAge);
+        Assert.Equal(12, model.MarketAge);
+        Assert.Equal("Hours", model.MarketAgeUnit);
+        Assert.Equal(TimeSpan.FromHours(12), model.MaximumAge);
+    }
+
+    [Fact]
     public async Task FiltersEditedDuringSearchDoNotBecomeTheCacheIdentityOfTheOldResults()
     {
         string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
