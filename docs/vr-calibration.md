@@ -12,10 +12,11 @@ removes the samples and restores normal live VR panels.
 ## Controls
 
 The desktop editor and **VR overlay calibration** panel in the headset share
-the same controls. Select **Toggle VR overlay interaction** in the desktop VR
-settings or editor, or use its configured shortcut. Release held controller
-buttons, then point and click. The desktop controls show whether interaction is
-enabled. Closing calibration turns off interaction that you enabled during
+the same controls. Opening calibration turns controller interaction on when VR is
+connected, or as soon as it connects. Release held controller buttons, then point
+and click. Select **Toggle VR overlay interaction** in the desktop VR settings or
+editor, or use its configured shortcut, to turn it off or back on. The desktop
+controls show whether interaction is enabled. Closing calibration turns off interaction that you enabled during
 adjustment; interaction already enabled before adjustment stays enabled.
 
 With WiVRn and WayVR, SrvSurvey uses its own OpenXR beams and cyan hit marker on an

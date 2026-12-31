@@ -230,6 +230,8 @@ public static class OverlayThemeResources
                         application.ActualThemeVariant,
                         out object? value
                     )
+                    // Setting a resource restyles the panel, even when nothing changed.
+                    && !(resources.TryGetValue(mapping.Key, out object? current) && ReferenceEquals(current, value))
                 )
                 {
                     resources[mapping.Key] = value;

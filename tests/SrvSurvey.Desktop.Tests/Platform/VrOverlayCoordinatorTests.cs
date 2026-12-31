@@ -258,6 +258,139 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         Assert.True(runtime.InteractionEnabled);
     }
 
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReconnectDuringAdjustmentRestoresAPointerTheUserTurnedOn(bool onBeforeAdjustment)
+    {
+        VrOverlayViewModel model = CreateViewModel();
+        model.Enabled = true;
+        var runtime = new StubOpenVrRuntime();
+        using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime);
+        if (onBeforeAdjustment)
+        {
+            Assert.True(coordinator.ToggleInteraction());
+        }
+        Assert.True(model.BeginAdjustment());
+        if (!onBeforeAdjustment)
+        {
+            Assert.True(coordinator.ToggleInteraction());
+            Assert.True(coordinator.ToggleInteraction());
+        }
+        Assert.True(coordinator.IsInteractionEnabled);
+
+        runtime.SimulateSessionLostOnNextProbe = true;
+        model.RefreshConnectionCommand.Execute(null);
+        Assert.False(coordinator.IsInteractionEnabled);
+        model.RefreshConnectionCommand.Execute(null);
+
+        Assert.True(coordinator.IsInteractionEnabled);
+        Assert.True(runtime.InteractionEnabled);
+    }
+
+    [AvaloniaFact]
+    public void AdjustmentRetriesThePointerWhenInputIsReadyLaterThanRendering()
+    {
+        long now = 1000;
+        VrOverlayViewModel model = CreateViewModel();
+        model.Enabled = true;
+        var runtime = new StubOpenVrRuntime { FailNextSetInteractionTrue = true };
+        using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime, clock: () => now);
+        Assert.True(model.BeginAdjustment());
+        Assert.False(coordinator.IsInteractionEnabled);
+        Assert.Contains("Interaction rejected", model.StatusMessage, StringComparison.Ordinal);
+
+        now += 500;
+        model.RefreshConnectionCommand.Execute(null);
+        Assert.Equal(1, runtime.InteractionChangeCount);
+
+        now += 2000;
+        model.RefreshConnectionCommand.Execute(null);
+        Assert.True(coordinator.IsInteractionEnabled);
+        Assert.Contains("controller interaction is on", model.StatusMessage, StringComparison.Ordinal);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(VrPlatformProfileCatalog.WivrnOpenXrProfileId, 1)]
+    [InlineData(null, VrOverlayCoordinator.DragFollow)]
+    public void OnlySteamVrDragsAreDamped(string? profileId, double follow)
+    {
+        VrOverlayViewModel model = CreateViewModel(
+            """{ "PlotJumpInfo": "center:0, top:8 { s: 4, p: <0, 4, 10>, r: <0, 0, 0>}" }"""
+        );
+        if (profileId is not null)
+        {
+            model.SelectedPlatformProfile = model.PlatformProfiles.Single(profile => profile.Id == profileId);
+        }
+        model.Enabled = true;
+        var runtime = new StubOpenVrRuntime();
+        using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime, _ => true);
+        Assert.True(model.BeginAdjustment());
+        model.SelectedOverlayName = "PlotJumpInfo";
+        model.IsDragModeEnabled = true;
+        double width = OverlayLayoutCatalog.GetRequired("PlotJumpInfo").PreviewSize.Width;
+        double startX = model.PositionX;
+        double scale = model.Scale;
+
+        // A quick OpenXR drag arrives as one batch that ends with a release on the last position.
+        foreach (
+            (VrOverlayPointerEventKind kind, double x) in new[]
+            {
+                (VrOverlayPointerEventKind.LeftButtonDown, 0.5),
+                (VrOverlayPointerEventKind.Move, 0.7),
+                (VrOverlayPointerEventKind.LeftButtonUp, 0.7),
+            }
+        )
+        {
+            runtime.PointerEvents.Enqueue(new VrOverlayPointerEvent("PlotJumpInfo", kind, width * x, 10));
+        }
+        coordinator.PollInteractionEvents();
+
+        Assert.Equal(startX + 0.2 * scale * follow, model.PositionX, 2);
+    }
+
+    [AvaloniaFact]
+    public void AdjustmentSamplesFollowThemeChangesAndUseOverlayFonts()
+    {
+        const string key = "RavenOverlayGuardianSurfaceBrush";
+        VrOverlayViewModel model = CreateViewModel();
+        model.Enabled = true;
+        Assert.True(model.BeginAdjustment());
+        using var session = new VrOverlayCalibrationSession();
+        IReadOnlyList<VrOverlaySurface> surfaces = session.Refresh(model, pose: null);
+        VrOverlaySurface sample = Assert.Single(surfaces, candidate => candidate.PlotterName == "PlotJumpInfo");
+        VrOverlaySurface controls = Assert.Single(
+            surfaces,
+            candidate => candidate.PlotterName == VrOverlayCalibrationSession.ControlsPlotterName
+        );
+        Assert.Contains("srv-overlay", sample.Root.Classes);
+        Assert.DoesNotContain("srv-overlay", controls.Root.Classes);
+
+        IResourceDictionary resources = Application.Current!.Resources;
+        bool existed = resources.TryGetValue(key, out object? before);
+        try
+        {
+            var changed = new SolidColorBrush(Colors.HotPink);
+            resources[key] = changed;
+            session.Refresh(model, pose: null);
+            Assert.True(
+                ((Control)sample.RenderSource).Resources.TryGetValue("RavenGuardianSurfaceBrush", out object? now)
+            );
+            Assert.Same(changed, now);
+        }
+        finally
+        {
+            if (existed)
+            {
+                resources[key] = before;
+            }
+            else
+            {
+                resources.Remove(key);
+            }
+        }
+    }
+
     [AvaloniaFact]
     public void CalibrationReusesItsWindowlessResourcesAcrossCloseAndReopen()
     {

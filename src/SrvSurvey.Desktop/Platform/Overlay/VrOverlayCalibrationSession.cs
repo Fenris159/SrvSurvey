@@ -113,11 +113,10 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
                 && OverlayRuntimePresentationFactory.TryCreate(name, out Control? presentation, out _)
             )
             {
-                // These samples have no overlay window to take their theme colors from.
-                OverlayThemeResources.ApplyThemeBrushes(presentation!.Resources);
                 double width = OverlayLayoutCatalog.GetRequired(name).PreviewSize.Width;
-                VrOverlaySurface surface = CreateSurface(name, presentation, width);
+                VrOverlaySurface surface = CreateSurface(name, presentation!, width);
                 // Live panels grow to fit their content, so the samples have to as well.
+                OverlayThemeResources.ApplyThemeBrushes(presentation!.Resources);
                 presentation.Measure(new Size(4096, 4096));
                 ((OffscreenVrOverlayRoot)surface.Root).Attach(
                     presentation,
@@ -125,6 +124,12 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
                 );
                 previews[name] = surface;
             }
+        }
+
+        // Samples have no overlay window that would refresh their colors when the theme changes.
+        foreach (VrOverlaySurface preview in previews.Values)
+        {
+            OverlayThemeResources.ApplyThemeBrushes(((Control)preview.RenderSource).Resources);
         }
     }
 
@@ -188,6 +193,8 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
         {
             root = new OffscreenVrOverlayRoot(content, width);
         }
+        // Samples use the overlay fonts of live panels, the controls those of the app.
+        root.Classes.Set(OverlayThemeResources.OverlayTypographyClass, name != ControlsPlotterName);
         return new VrOverlaySurface(root, name, content, IsVisible: true, Alpha: 1f);
     }
 

@@ -39,6 +39,9 @@ public interface IVrOverlayRuntime : IDisposable
 
     IReadOnlyList<VrControllerButtonEvent> PollControllerButtons() => [];
 
+    /// <summary>Names the one panel that has to be drawn above the other panels.</summary>
+    void SetFrontPanel(string? plotterName) { }
+
     void RemoveOverlay(string plotterName);
 
     VrRuntimeResult ResetOrientation();
@@ -71,6 +74,7 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
     private Matrix4x4 headsetOrientationOffset = Matrix4x4.Identity;
     private bool interactionEnabled;
     private uint nextFrameSortOrder;
+    private string? frontPanel;
     private LinuxPollNextOverlayEvent? linuxPollNextOverlayEvent;
 
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
@@ -234,7 +238,12 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
             };
             Check(overlay.SetOverlayMouseScale(handle, ref mouseScale));
             pointerHeights[plotterName] = mouseScale.v1;
-            Check(overlay.SetOverlaySortOrder(handle, ResolveOverlaySortOrder(plotterName, nextFrameSortOrder++)));
+            Check(
+                overlay.SetOverlaySortOrder(
+                    handle,
+                    ResolveOverlaySortOrder(plotterName, nextFrameSortOrder++, frontPanel)
+                )
+            );
             Check(overlay.SetOverlayAlpha(handle, Math.Clamp(alpha, 0, 1)));
             Check(overlay.SetOverlayWidthInMeters(handle, calibration.Scale / 10));
             var matrix = VrOverlayTransform
@@ -546,16 +555,25 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         nextFrameSortOrder = 0;
     }
 
+    public void SetFrontPanel(string? plotterName) => frontPanel = plotterName;
+
     public VrRuntimeResult CompleteFrame()
     {
         nextFrameSortOrder = 0;
         return VrRuntimeResult.Success("Overlay frame completed.");
     }
 
-    internal static uint ResolveOverlaySortOrder(string plotterName, uint publishIndex) =>
-        string.Equals(plotterName, VrOverlayCalibrationSession.ControlsPlotterName, StringComparison.Ordinal)
-            ? ControlsOverlaySortOrder
-            : Math.Min(publishIndex + 1u, ControlsOverlaySortOrder - 1u);
+    internal static uint ResolveOverlaySortOrder(string plotterName, uint publishIndex, string? frontPanel = null)
+    {
+        if (string.Equals(plotterName, VrOverlayCalibrationSession.ControlsPlotterName, StringComparison.Ordinal))
+        {
+            return ControlsOverlaySortOrder;
+        }
+
+        return string.Equals(plotterName, frontPanel, StringComparison.Ordinal)
+            ? ControlsOverlaySortOrder - 1u
+            : Math.Min(publishIndex + 1u, ControlsOverlaySortOrder - 2u);
+    }
 
     public void Dispose()
     {

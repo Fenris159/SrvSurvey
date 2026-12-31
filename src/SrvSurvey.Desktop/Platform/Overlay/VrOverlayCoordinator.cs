@@ -11,6 +11,7 @@ namespace SrvSurvey.Desktop.Platform.Overlay;
 public sealed class VrOverlayCoordinator : IDisposable
 {
     private const long DragUpdateIntervalMs = 32;
+    private const long AutoEnableRetryMs = 2000;
 
     // SteamVR reports the pointer against where the panel was a few frames ago. Correcting the whole error
     // on every update repeats the same correction and flings the panel away; a quarter of it settles.
@@ -47,6 +48,7 @@ public sealed class VrOverlayCoordinator : IDisposable
     private bool disposed;
     private bool interactionEnabledBeforeAdjustment;
     private bool adjustmentWantsInteraction;
+    private long? lastAutoEnableMs;
 
     public VrOverlayCoordinator(
         VrOverlayViewModel viewModel,
@@ -106,7 +108,9 @@ public sealed class VrOverlayCoordinator : IDisposable
         UpdateVrShortcutsPollingState();
     }
 
-    public bool ToggleInteraction()
+    public bool ToggleInteraction() => ToggleInteraction(reportFailure: true);
+
+    private bool ToggleInteraction(bool reportFailure)
     {
         if (disposed || !viewModel.Enabled || !runtime.IsInitialized)
         {
@@ -130,7 +134,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         viewModel.SetRuntimeStatus(result.Message);
         if (!result.Succeeded)
         {
-            if (viewModel.IsAdjusting)
+            if (viewModel.IsAdjusting && reportFailure)
             {
                 viewModel.ReportAdjustmentStatus(result.Message);
             }
@@ -139,13 +143,10 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
 
         IsInteractionEnabled = enabled;
-        if (viewModel.IsAdjusting && !enabled)
+        if (viewModel.IsAdjusting)
         {
-            // An explicit disable during adjustment is a deliberate choice:
-            // the regular timer must not switch interaction back on. Enabling
-            // leaves adjustmentWantsInteraction alone so a dropped session can
-            // still re-enable interaction on reconnect.
-            adjustmentWantsInteraction = false;
+            // Remember the last deliberate choice, so a dropped session comes back the same way.
+            adjustmentWantsInteraction = enabled;
         }
         viewModel.SetInteractionState(enabled);
         if (enabled)
@@ -412,14 +413,15 @@ public sealed class VrOverlayCoordinator : IDisposable
 
         double originX = appliedDragInCurrentPollBatch ? lastAppliedDragNormX : dragGrabNormX;
         double originY = appliedDragInCurrentPollBatch ? lastAppliedDragNormY : dragGrabNormY;
-        float deltaRight = (float)((normX - originX) * current.Scale * DragFollow);
-        float deltaUp = (float)((originY - normY) * current.Scale * (height / width) * DragFollow);
+        bool usesLegacyOpenVr = !VrPlatformProfileCatalog.UsesSeatedDefaults(viewModel.SelectedPlatformProfile.Id);
+        double follow = GetDragFollow(usesLegacyOpenVr);
+        float deltaRight = (float)((normX - originX) * current.Scale * follow);
+        float deltaUp = (float)((originY - normY) * current.Scale * (height / width) * follow);
         if (MathF.Abs(deltaRight) < 0.005f && MathF.Abs(deltaUp) < 0.005f)
         {
             return;
         }
 
-        bool usesLegacyOpenVr = !VrPlatformProfileCatalog.UsesSeatedDefaults(viewModel.SelectedPlatformProfile.Id);
         float openVrYawOffset = ResolveOpenVrYawOffset(usesLegacyOpenVr);
         VrOverlayCalibration moved = VrOverlayTransform.ApplyPlaneDrag(
             current,
@@ -435,6 +437,9 @@ public sealed class VrOverlayCoordinator : IDisposable
         sawDragMoveSinceLastApply = false;
         viewModel.ApplyCalibrationEdit(moved);
     }
+
+    /// <summary>Only SteamVR answers late; OpenXR positions can be followed all the way.</summary>
+    private static double GetDragFollow(bool usesLegacyOpenVr) => usesLegacyOpenVr ? DragFollow : 1;
 
     private void HandleDragDepth(string plotterName, double wheelY)
     {
@@ -624,18 +629,9 @@ public sealed class VrOverlayCoordinator : IDisposable
         if (viewModel.IsAdjusting)
         {
             interactionEnabledBeforeAdjustment = IsInteractionEnabled;
-            adjustmentWantsInteraction = !IsInteractionEnabled;
-            if (adjustmentWantsInteraction && viewModel.Enabled && runtime.IsInitialized)
-            {
-                // Enable straight away so controllers work without a separate
-                // toggle press. A failure leaves adjustmentWantsInteraction set
-                // so a later (re)connection can retry.
-                ToggleInteraction();
-            }
-            // When VR is not connected yet, stay silent here: ToggleInteraction
-            // would report a misleading "not connected" error for an entry the
-            // user has not asked to fail. SynchronizeCore retries once the
-            // runtime transitions to initialized while adjustment is open.
+            // SynchronizeCore turns it on once VR is connected.
+            adjustmentWantsInteraction = true;
+            lastAutoEnableMs = null;
         }
         else
         {
@@ -681,6 +677,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
 
         UpdateVrShortcutsPollingState();
+        EnableWantedInteraction(justConnected: !wasRuntimeInitialized);
 
         IReadOnlyList<VrOverlaySurface> registrations = registry
             .Snapshot()
@@ -707,6 +704,7 @@ public sealed class VrOverlayCoordinator : IDisposable
             .ToArray();
 
         PrepareReplacedSurfaceInput(registrations);
+        runtime.SetFrontPanel(viewModel.IsAdjusting ? viewModel.SelectedOverlayName : null);
         (Dictionary<string, VrOverlaySurface> active, string? lastError) = PublishRegistrations(
             registrations,
             runtimeMode
@@ -747,20 +745,32 @@ public sealed class VrOverlayCoordinator : IDisposable
                 lastError
             );
         }
-        if (
-            !wasRuntimeInitialized
-            && runtime.IsInitialized
-            && viewModel.IsAdjusting
-            && adjustmentWantsInteraction
-            && !IsInteractionEnabled
-        )
+    }
+
+    /// <summary>
+    /// Adjusting needs the controllers. Input can become ready later than rendering, so a failure is tried again
+    /// quietly. Runs before the panels are counted, because the pointer can take one of the runtime's layers.
+    /// </summary>
+    private void EnableWantedInteraction(bool justConnected)
+    {
+        if (!viewModel.IsAdjusting || !adjustmentWantsInteraction || IsInteractionEnabled)
         {
-            // VR connected while adjustment was already open (for example it
-            // was not connected when adjustment opened). Turn interaction on
-            // now instead of waiting for a separate toggle press. The nested
-            // Synchronize() inside ToggleInteraction is a no-op while this
-            // SynchronizeCore pass is still running.
-            ToggleInteraction();
+            return;
+        }
+
+        bool firstAttempt = justConnected || lastAutoEnableMs is null;
+        long now = clock();
+        if (!firstAttempt && now - lastAutoEnableMs < AutoEnableRetryMs)
+        {
+            return;
+        }
+
+        lastAutoEnableMs = now;
+        if (ToggleInteraction(reportFailure: firstAttempt))
+        {
+            viewModel.ReportAdjustmentStatus(
+                "Sample preview is active and controller interaction is on. Point at a panel and use the trigger. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode."
+            );
         }
     }
 

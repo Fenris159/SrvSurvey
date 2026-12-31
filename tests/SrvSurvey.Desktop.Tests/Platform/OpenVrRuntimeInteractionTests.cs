@@ -470,6 +470,11 @@ public sealed class OpenVrRuntimeInteractionTests
         Assert.True(selectedPreview < controls);
         Assert.True(saturatedPreview < controls);
 
+        // The selected panel stays above its siblings, however many there are.
+        uint front = OpenVrRuntime.ResolveOverlaySortOrder("PlotJumpInfo", 50, "PlotJumpInfo");
+        Assert.True(saturatedPreview < front);
+        Assert.True(front < controls);
+
         using var runtime = new OpenVrRuntime();
         Assert.True(runtime.CompleteFrame().Succeeded);
     }
