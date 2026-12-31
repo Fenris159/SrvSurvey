@@ -102,6 +102,60 @@ public sealed class SurfaceMiningSearchViewModelTests
     }
 
     [Fact]
+    public void PowerplayMeritFiltersDisableDistanceControlsAndPersistInSnapshot()
+    {
+        using var handler = new SurfaceHandler();
+        using SurfaceMiningSearchViewModel model = Create(handler);
+
+        Assert.False(model.CanChoosePowerGoal);
+        Assert.False(model.IsPowerplayActive);
+        Assert.True(model.CanChooseDistance);
+        Assert.True(model.CanChooseMineSellDistance);
+        Assert.True(model.ShowStandardResults);
+
+        model.PowerplayObjective = "Acquire";
+        Assert.Equal("None", model.PowerplayObjective);
+
+        model.PowerplayPower = "Aisling Duval";
+        Assert.True(model.CanChoosePowerGoal);
+        Assert.False(model.IsPowerplayActive);
+
+        model.PowerplayObjective = "Acquire";
+        Assert.True(model.IsPowerplayActive);
+        Assert.True(model.IsPowerplayAcquire);
+        Assert.False(model.IsPowerplayCombined);
+        Assert.False(model.ShowStandardResults);
+        Assert.False(model.CanChooseDistance);
+        Assert.False(model.CanChooseMineSellDistance);
+
+        model.PowerplayObjective = "Reinforce";
+        model.SystemState = "Boom";
+        Assert.True(model.IsPowerplayActive);
+        Assert.False(model.IsPowerplayAcquire);
+        Assert.True(model.IsPowerplayCombined);
+        Assert.True(model.CanChooseDistance);
+        Assert.False(model.CanChooseMineSellDistance);
+
+        SurfaceMiningSearchSnapshot snapshot = model.ExportSnapshot();
+        Assert.Equal("Aisling Duval", snapshot.PowerplayPower);
+        Assert.Equal("Reinforce", snapshot.PowerplayObjective);
+        Assert.Equal("Boom", snapshot.SystemState);
+
+        model.Reset();
+        Assert.Equal("Any", model.PowerplayPower);
+        Assert.Equal("None", model.PowerplayObjective);
+        Assert.Equal("Any", model.SystemState);
+        Assert.True(model.CanChooseDistance);
+        Assert.True(model.CanChooseMineSellDistance);
+
+        model.RestoreSnapshot(snapshot, restoreFilters: true);
+        Assert.Equal("Aisling Duval", model.PowerplayPower);
+        Assert.Equal("Reinforce", model.PowerplayObjective);
+        Assert.Equal("Boom", model.SystemState);
+        Assert.False(model.CanChooseMineSellDistance);
+    }
+
+    [Fact]
     public async Task CompletedSearchAndDisplayPreferenceReturnWithoutProviderRequests()
     {
         string directory = Path.Combine(Path.GetTempPath(), "srv-mining-cache-" + Guid.NewGuid());
@@ -832,6 +886,57 @@ public sealed class SurfaceMiningSearchViewModelTests
         Assert.Empty(model.AcquireClusters);
         Assert.Equal("Choose a reference system and a surface material.", model.Status);
         Assert.False(model.IsBusy);
+    }
+
+    [Fact]
+    public void AllSurfaceMiningFiltersPersistAcrossRestartsWithoutRunningSearch()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        try
+        {
+            using var handler = new SurfaceHandler();
+            var cache = new MiningSearchResultCache(directory);
+
+            using (SurfaceMiningSearchViewModel first = Create(handler))
+            {
+                first.ConfigureCache(cache);
+                first.Reference = "Kamadhenu";
+                first.ForceIncludeReference = true;
+                first.Radius = 75;
+                first.MineSellRadius = 25;
+                first.ResultLimit = 4;
+                first.Materials.Add("Monazite");
+                first.PadSize = "Large";
+                first.PowerplayPower = "Arissa Lavigny-Duval";
+                first.PowerplayObjective = "Acquire";
+                first.SystemState = "Boom";
+                first.MinimumDemand = 1500;
+                first.MaximumDemand = 50_000;
+            }
+
+            using SurfaceMiningSearchViewModel reopened = Create(handler);
+            reopened.ConfigureCache(cache);
+
+            Assert.Equal("Kamadhenu", reopened.Reference);
+            Assert.True(reopened.ForceIncludeReference);
+            Assert.Equal(75, reopened.Radius);
+            Assert.Equal(25, reopened.MineSellRadius);
+            Assert.Equal(4, reopened.ResultLimit);
+            Assert.Contains("Monazite", reopened.Materials.Selected);
+            Assert.Equal("Large", reopened.PadSize);
+            Assert.Equal("Arissa Lavigny-Duval", reopened.PowerplayPower);
+            Assert.Equal("Acquire", reopened.PowerplayObjective);
+            Assert.Equal("Boom", reopened.SystemState);
+            Assert.Equal(1500, reopened.MinimumDemand);
+            Assert.Equal(50_000, reopened.MaximumDemand);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
     }
 
     [Fact]

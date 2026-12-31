@@ -487,7 +487,12 @@
       <TabItem Header="Search">
         <ScrollViewer Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="16" DataContext="{Binding SurfaceSearch}" x:DataType="vm:SurfaceMiningSearchViewModel">
-            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="18" RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
+            <StackPanel.Styles>
+              <Style Selector="StackPanel:disabled TextBlock">
+                <Setter Property="Opacity" Value="0.45"/>
+              </Style>
+            </StackPanel.Styles>
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="18" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="14">
               <StackPanel Spacing="4">
                 <TextBlock Text="Reference system"/>
                 <controls:SystemNameEntry x:Name="SurfaceSearchReference" Text="{Binding Reference, Mode=TwoWay}"/>
@@ -496,11 +501,11 @@
                   <ToggleSwitch Grid.Column="1" IsChecked="{Binding ForceIncludeReference}" OnContent="" OffContent="" VerticalAlignment="Center"/>
                 </Grid>
               </StackPanel>
-              <StackPanel Grid.Column="1" Spacing="4">
+              <StackPanel Grid.Column="1" Spacing="4" IsEnabled="{Binding CanChooseDistance}">
                 <TextBlock Text="Distance"/>
                 <TextBlock Text="{Binding DistanceWarning}" IsVisible="{Binding HasDistanceWarning}" TextWrapping="Wrap" Classes="muted"/>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <Slider Minimum="1" Maximum="500" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Radius}"/>
+                  <Slider Minimum="1" Maximum="500" TickFrequency="1" IsSnapToTickEnabled="True" IsEnabled="{Binding CanChooseDistance}" Value="{Binding Radius}"/>
                   <TextBlock Grid.Column="1" VerticalAlignment="Center" MinWidth="52" Text="{Binding Radius, StringFormat={}{0:0} ly}"/>
                 </Grid>
               </StackPanel>
@@ -527,12 +532,24 @@
                 <TextBlock Text="Landing pad"/>
                 <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding PadSizes}" SelectedItem="{Binding PadSize}"/>
               </StackPanel>
-              <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
+              <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4" IsEnabled="{Binding CanChooseMineSellDistance}">
                 <TextBlock Text="Max. mine–sell distance"/>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <Slider Minimum="1" Maximum="500" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding MineSellRadius}"/>
+                  <Slider Minimum="1" Maximum="500" TickFrequency="1" IsSnapToTickEnabled="True" IsEnabled="{Binding CanChooseMineSellDistance}" Value="{Binding MineSellRadius}"/>
                   <TextBlock Grid.Column="1" VerticalAlignment="Center" MinWidth="52" Text="{Binding MineSellRadius, StringFormat={}{0:0} ly}"/>
                 </Grid>
+              </StackPanel>
+              <StackPanel Grid.Row="3" Spacing="4">
+                <TextBlock Text="Your Power"/>
+                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Powers}" SelectedItem="{Binding PowerplayPower}"/>
+              </StackPanel>
+              <StackPanel Grid.Row="3" Grid.Column="1" Spacing="4">
+                <TextBlock Text="Power goal"/>
+                <ComboBox HorizontalAlignment="Stretch" IsEnabled="{Binding CanChoosePowerGoal}" ItemsSource="{Binding PowerplayObjectives}" SelectedItem="{Binding PowerplayObjective}"/>
+              </StackPanel>
+              <StackPanel Grid.Row="3" Grid.Column="2" Spacing="4" IsEnabled="{Binding IsPowerplayActive}">
+                <TextBlock Text="System state"/>
+                <ComboBox HorizontalAlignment="Stretch" IsEnabled="{Binding IsPowerplayActive}" ItemsSource="{Binding FactionStates}" SelectedItem="{Binding SystemState}"/>
               </StackPanel>
             </Grid>
             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -544,7 +561,11 @@
             </StackPanel>
             <TextBlock Text="{Binding Status}" Classes="muted" TextWrapping="Wrap"/>
             <ScrollViewer x:Name="SurfaceSearchResultsScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-              <views:SurfaceMiningSplitResults x:Name="SurfaceSearchSplitResults" DataContext="{Binding}"/>
+              <StackPanel>
+                <views:PowerplayPlanetaryAcquireResults DataContext="{Binding}" IsVisible="{Binding IsPowerplayAcquire}"/>
+                <views:PowerplayPlanetaryCombinedResults DataContext="{Binding}" IsVisible="{Binding IsPowerplayCombined}"/>
+                <views:SurfaceMiningSplitResults x:Name="SurfaceSearchSplitResults" DataContext="{Binding}" IsVisible="{Binding ShowStandardResults}"/>
+              </StackPanel>
             </ScrollViewer>
           </StackPanel>
         </ScrollViewer>

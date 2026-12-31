@@ -2,6 +2,21 @@ using SrvSurvey.Core.Search;
 
 namespace SrvSurvey.Desktop.ViewModels;
 
+public sealed record SurfaceMiningFilterState(
+    string Reference,
+    bool ForceIncludeReference,
+    double Radius,
+    double MineSellRadius,
+    int ResultLimit,
+    string[] Materials,
+    string PadSize,
+    string PowerplayPower,
+    string PowerplayObjective,
+    string SystemState,
+    long MinimumDemand,
+    long MaximumDemand
+);
+
 public sealed record SurfaceMiningSearchSnapshot(
     string Reference,
     double Radius,
@@ -17,6 +32,9 @@ public sealed record SurfaceMiningSearchSnapshot(
     public DateTimeOffset? SavedAt { get; init; }
     public bool ForceIncludeReference { get; init; }
     public double MineSellRadius { get; init; } = 50;
+    public string PowerplayPower { get; init; } = PowerplayPlan.AnyPower;
+    public string PowerplayObjective { get; init; } = "None";
+    public string SystemState { get; init; } = "Any";
     public int SurfaceSearchVersion { get; init; }
 }
 

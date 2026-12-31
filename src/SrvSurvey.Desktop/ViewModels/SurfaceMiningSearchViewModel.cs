@@ -296,6 +296,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
 
     private const string RequestFailed = "Request failed. Try again.";
     private const string IdleStatus = "Choose a reference system and a surface material.";
+    private const string NoPowerplayObjective = "None";
     private readonly MiningSearchClient client;
     private readonly MiningSearchSession<SurfaceMiningSearchSnapshot> session;
     private readonly SurfaceSellSearch sellSearch;
@@ -308,6 +309,9 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
     private string padSize = "Any";
     private long minimumDemand;
     private long maximumDemand = 90_000;
+    private string powerplayPower = PowerplayPlan.AnyPower;
+    private string powerplayObjective = NoPowerplayObjective;
+    private string systemState = "Any";
     private string status = IdleStatus;
     private bool nearestFirst = true;
     private bool hideIrrelevantMaterialTags;
@@ -329,7 +333,11 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         SellDistanceSortCommand = new WorkspaceCommand(ToggleSellDistanceSort);
         BestStationSortCommand = new WorkspaceCommand(ToggleBestStationSort);
         PropertyChanged += RestoreWhenFiltersChange;
-        Materials.Selected.CollectionChanged += (_, _) => TryRestoreCachedResults();
+        Materials.Selected.CollectionChanged += (_, _) =>
+        {
+            SaveFilterState();
+            TryRestoreCachedResults();
+        };
     }
 
     public MiningChipBoxViewModel Materials { get; } =
@@ -341,6 +349,13 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         );
 
     public static IReadOnlyList<string> PadSizes { get; } = MiningSearchViewModel.PadSizes;
+
+    public static IReadOnlyList<string> Powers => MiningSearchViewModel.Powers;
+
+    public static IReadOnlyList<string> PowerplayObjectives { get; } =
+    [NoPowerplayObjective, "Acquire", "Reinforce", "Undermine"];
+
+    public static IReadOnlyList<string> FactionStates => MiningSearchViewModel.FactionStates;
 
     public ICommand SearchCommand { get; }
     public ICommand ResetCommand { get; }
@@ -415,7 +430,8 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         }
     }
 
-    public void Reset() =>
+    public void Reset()
+    {
         session.Reset(() =>
         {
             Materials.Selected.Clear();
@@ -424,12 +440,17 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             ResultLimit = 1;
             MineSellRadius = 50;
             PadSize = "Any";
+            PowerplayPower = PowerplayPlan.AnyPower;
+            PowerplayObjective = NoPowerplayObjective;
+            SystemState = "Any";
             MinimumDemand = 0;
             MaximumDemand = 90_000;
             Reference = session.Reference.CurrentSystem;
             Rows = [];
             Status = IdleStatus;
         });
+        SaveFilterState();
+    }
 
     public void ClearResults()
     {
@@ -444,14 +465,82 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         cache.HideIrrelevantMaterialTagsChanged += SyncHideIrrelevantTags;
         HideIrrelevantTagsChanged = value => cache.HideIrrelevantMaterialTags = value;
         HideIrrelevantMaterialTags = cache.HideIrrelevantMaterialTags;
-        if (restoreLast && session.LoadLast() is { } last)
+        if (restoreLast)
         {
-            RestoreSnapshot(last, restoreFilters: true);
-            if (workspace == "surface" && last.SurfaceSearchVersion != 1)
+            if (session.LoadLast() is { } last)
             {
-                ClearResults();
+                RestoreSnapshotCore(last, restoreFilters: true);
+                if (workspace == "surface" && last.SurfaceSearchVersion != 1)
+                {
+                    ClearResults();
+                }
+            }
+
+            if (
+                PersistFilterState
+                && cache.Load<SurfaceMiningFilterState>(workspace + "-filters", "current") is { } savedFilters
+            )
+            {
+                session.Restore(() => ApplyFilterState(savedFilters));
+                if (!string.IsNullOrWhiteSpace(Reference))
+                {
+                    session.Reference.Pin();
+                }
+
+                if (session.AcceptedResult is null || session.AcceptedResult.FilterKey != session.FilterKey())
+                {
+                    TryRestoreCachedResults();
+                }
             }
         }
+    }
+
+    private bool PersistFilterState => session.Workspace == "surface";
+
+    private SurfaceMiningFilterState ExportFilterState() =>
+        new(
+            Reference,
+            ForceIncludeReference,
+            Radius,
+            MineSellRadius,
+            ResultLimit,
+            Materials.Selected.ToArray(),
+            PadSize,
+            PowerplayPower,
+            PowerplayObjective,
+            SystemState,
+            MinimumDemand,
+            MaximumDemand
+        );
+
+    private void ApplyFilterState(SurfaceMiningFilterState state)
+    {
+        Reference = state.Reference;
+        ForceIncludeReference = state.ForceIncludeReference;
+        Radius = state.Radius;
+        MineSellRadius = state.MineSellRadius;
+        ResultLimit = state.ResultLimit;
+        Materials.Selected.Clear();
+        foreach (string material in state.Materials)
+        {
+            Materials.Selected.Add(material);
+        }
+        PadSize = state.PadSize;
+        PowerplayPower = state.PowerplayPower;
+        PowerplayObjective = state.PowerplayObjective;
+        SystemState = state.SystemState;
+        MinimumDemand = state.MinimumDemand;
+        MaximumDemand = state.MaximumDemand;
+    }
+
+    private void SaveFilterState()
+    {
+        if (!PersistFilterState || session.IsRestoring || session.Store is null)
+        {
+            return;
+        }
+
+        session.Store.Save(session.Workspace + "-filters", "current", ExportFilterState());
     }
 
     private void SyncHideIrrelevantTags(bool value) => HideIrrelevantMaterialTags = value;
@@ -472,10 +561,22 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             SavedAt = DateTimeOffset.UtcNow,
             ForceIncludeReference = ForceIncludeReference,
             MineSellRadius = MineSellRadius,
+            PowerplayPower = PowerplayPower,
+            PowerplayObjective = PowerplayObjective,
+            SystemState = SystemState,
             SurfaceSearchVersion = 1,
         };
 
-    public void RestoreSnapshot(SurfaceMiningSearchSnapshot snapshot, bool restoreFilters) =>
+    public void RestoreSnapshot(SurfaceMiningSearchSnapshot snapshot, bool restoreFilters)
+    {
+        RestoreSnapshotCore(snapshot, restoreFilters);
+        if (restoreFilters)
+        {
+            SaveFilterState();
+        }
+    }
+
+    private void RestoreSnapshotCore(SurfaceMiningSearchSnapshot snapshot, bool restoreFilters) =>
         session.RestoreResult(
             snapshot,
             () =>
@@ -493,6 +594,9 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                         Materials.Selected.Add(material);
                     }
                     PadSize = snapshot.PadSize;
+                    PowerplayPower = snapshot.PowerplayPower;
+                    PowerplayObjective = snapshot.PowerplayObjective;
+                    SystemState = snapshot.SystemState;
                     MinimumDemand = snapshot.MinimumDemand;
                     MaximumDemand = snapshot.MaximumDemand;
                 }
@@ -502,20 +606,46 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             pinReference: restoreFilters
         );
 
-    private object CacheFilters() =>
-        new
+    private object CacheFilters()
+    {
+        string normalizedReference = Reference.Trim().ToUpperInvariant();
+        string[] sortedMaterials = Materials
+            .Selected.OrderBy(material => material, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (!IsPowerplayActive)
         {
-            Reference = Reference.Trim().ToUpperInvariant(),
+            return new
+            {
+                Reference = normalizedReference,
+                ForceIncludeReference,
+                Radius,
+                MineSellRadius,
+                ResultLimit,
+                Materials = sortedMaterials,
+                PadSize,
+                MinimumDemand,
+                MaximumDemand,
+                MaximumAge,
+            };
+        }
+
+        return new
+        {
+            Reference = normalizedReference,
             ForceIncludeReference,
             Radius,
             MineSellRadius,
             ResultLimit,
-            Materials = Materials.Selected.OrderBy(material => material, StringComparer.OrdinalIgnoreCase).ToArray(),
+            Materials = sortedMaterials,
             PadSize,
+            PowerplayPower,
+            PowerplayObjective,
+            SystemState,
             MinimumDemand,
             MaximumDemand,
             MaximumAge,
         };
+    }
 
     private void RestoreWhenFiltersChange(object? sender, PropertyChangedEventArgs args)
     {
@@ -527,10 +657,14 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                 or nameof(MineSellRadius)
                 or nameof(ResultLimit)
                 or nameof(PadSize)
+                or nameof(PowerplayPower)
+                or nameof(PowerplayObjective)
+                or nameof(SystemState)
                 or nameof(MinimumDemand)
                 or nameof(MaximumDemand)
         )
         {
+            SaveFilterState();
             TryRestoreCachedResults();
         }
     }
@@ -566,8 +700,70 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         }
     }
 
-    public string DistanceWarning => MiningDistanceWarning.For(Radius);
+    public string DistanceWarning => CanChooseDistance ? MiningDistanceWarning.For(Radius) : "";
     public bool HasDistanceWarning => DistanceWarning.Length > 0;
+    public bool CanChoosePowerGoal =>
+        !PowerplayPower.Equals(PowerplayPlan.AnyPower, StringComparison.OrdinalIgnoreCase);
+    public bool IsPowerplayActive =>
+        CanChoosePowerGoal && !PowerplayObjective.Equals(NoPowerplayObjective, StringComparison.OrdinalIgnoreCase);
+    public bool IsPowerplayAcquire =>
+        IsPowerplayActive && PowerplayObjective.Equals("Acquire", StringComparison.OrdinalIgnoreCase);
+    public bool IsPowerplayCombined => IsPowerplayActive && !IsPowerplayAcquire;
+    public bool ShowStandardResults => !IsPowerplayActive;
+    public bool CanChooseDistance => !IsPowerplayAcquire;
+    public bool CanChooseMineSellDistance => !IsPowerplayActive;
+
+    public string PowerplayPower
+    {
+        get => powerplayPower;
+        set
+        {
+            string next = string.IsNullOrWhiteSpace(value) ? PowerplayPlan.AnyPower : value;
+            if (Set(ref powerplayPower, next))
+            {
+                if (!CanChoosePowerGoal && powerplayObjective != NoPowerplayObjective)
+                {
+                    powerplayObjective = NoPowerplayObjective;
+                    Changed(nameof(PowerplayObjective));
+                }
+
+                NotifyPowerplayStateChanged();
+            }
+        }
+    }
+
+    public string PowerplayObjective
+    {
+        get => powerplayObjective;
+        set
+        {
+            string normalized = string.IsNullOrWhiteSpace(value) ? NoPowerplayObjective : value;
+            string next = CanChoosePowerGoal ? normalized : NoPowerplayObjective;
+            if (Set(ref powerplayObjective, next))
+            {
+                NotifyPowerplayStateChanged();
+            }
+        }
+    }
+
+    public string SystemState
+    {
+        get => systemState;
+        set => Set(ref systemState, string.IsNullOrWhiteSpace(value) ? "Any" : value);
+    }
+
+    private void NotifyPowerplayStateChanged()
+    {
+        Changed(nameof(CanChoosePowerGoal));
+        Changed(nameof(IsPowerplayActive));
+        Changed(nameof(IsPowerplayAcquire));
+        Changed(nameof(IsPowerplayCombined));
+        Changed(nameof(ShowStandardResults));
+        Changed(nameof(CanChooseDistance));
+        Changed(nameof(CanChooseMineSellDistance));
+        Changed(nameof(DistanceWarning));
+        Changed(nameof(HasDistanceWarning));
+    }
 
     public double MineSellRadius
     {
@@ -663,10 +859,64 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
     {
         SurfaceSellSearchRequest request = SearchRequest();
         bool defaultDistanceSort = DefaultSellDistanceSort;
+        bool useStandalonePowerplay = IsPowerplayActive && ReferenceEquals(SellMarketRules, SurfaceSellMarketRules.Open);
+        string powerplayPowerSnapshot = PowerplayPower;
+        string powerplayObjectiveSnapshot = PowerplayObjective;
+        string systemStateSnapshot = SystemState;
+        bool powerplayAcquireSnapshot = IsPowerplayAcquire;
         return session.RunAndCaptureAsync(
             async token =>
             {
-                string result = await FindSurfaceSalesAsync(request, defaultDistanceSort, token);
+                SurfaceSellSearchRequest activeRequest = request;
+                bool activeDistanceSort = defaultDistanceSort;
+                string noSellMessage = NoSellStationsMessage;
+                string noBodiesMessage = NoMatchingBodiesMessage;
+                if (useStandalonePowerplay && !string.IsNullOrWhiteSpace(activeRequest.Reference))
+                {
+                    var filters = new PowerplaySearchFilters(
+                        activeRequest.Reference.Trim(),
+                        powerplayObjectiveSnapshot,
+                        powerplayPowerSnapshot,
+                        PowerplayPlan.AnyPower
+                    )
+                    {
+                        States = [systemStateSnapshot],
+                        ForceIncludeReference = activeRequest.ForceIncludeReference,
+                        ResultLimit = activeRequest.ResultLimit,
+                        MinimumDemand = activeRequest.MinimumDemand,
+                        MaximumDemand = activeRequest.MaximumDemand,
+                        MarketFreshness = activeRequest.MaximumAge,
+                        PadSize = activeRequest.PadSize,
+                    };
+                    SurfaceSellMarketRules rules = await new PowerplayPlanetarySellMarkets(client, filters).RulesAsync(
+                        _ => Task.FromResult<GalacticCoordinate?>(null),
+                        token
+                    );
+                    activeRequest = activeRequest with
+                    {
+                        GroupStationsBySystem = true,
+                        MarketGalaxyWide = false,
+                        ExcludeCarrierMarkets = true,
+                        UseAdditionalMarketsOnly = powerplayAcquireSnapshot,
+                        BodySearchRadius = powerplayAcquireSnapshot ? PowerplayPlan.StrongholdReachLy : 1,
+                        Rules = rules,
+                    };
+                    activeDistanceSort = powerplayAcquireSnapshot;
+                    noSellMessage = powerplayAcquireSnapshot
+                        ? "No unoccupied sell station matches the selected demand, landing pad, and supporter reach."
+                        : "No sell station matches the selected Powerplay goal, power, state, demand, and landing pad within the distance.";
+                    noBodiesMessage = powerplayAcquireSnapshot
+                        ? "No qualifying landable body was found around a Fortified or Stronghold supporter for the sell systems checked."
+                        : "No sell station has a matching surface mining body within the distance.";
+                }
+
+                string result = await FindSurfaceSalesAsync(
+                    activeRequest,
+                    activeDistanceSort,
+                    noSellMessage,
+                    noBodiesMessage,
+                    token
+                );
                 if (client.PriceMarksUnavailable)
                 {
                     session.MarkIncomplete(token);
@@ -703,6 +953,8 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
     private async Task<string> FindSurfaceSalesAsync(
         SurfaceSellSearchRequest request,
         bool defaultDistanceSort,
+        string noSellMessage,
+        string noBodiesMessage,
         CancellationToken token
     )
     {
@@ -723,9 +975,9 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                 session.Publish(() => Rows = [], token);
                 return "Choose a surface material.";
             case SurfaceSellSearchResultKind.NoSellStations:
-                return NoSellStationsMessage;
+                return noSellMessage;
             case SurfaceSellSearchResultKind.NoMatchingBodies:
-                return NoMatchingBodiesMessage;
+                return noBodiesMessage;
             default:
                 return ResultMessage(result, request);
         }
