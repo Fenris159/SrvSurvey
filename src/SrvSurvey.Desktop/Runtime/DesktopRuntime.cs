@@ -35,7 +35,7 @@ internal enum DesktopShutdownReason
 
 internal interface IDesktopRuntimeLifetime
 {
-    void Shutdown(int exitCode = 0);
+    Task ShutdownAsync(int exitCode = 0);
 }
 
 internal interface IDesktopRuntimePhases
@@ -324,7 +324,7 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
         {
             shutdownReady = true;
         }
-        TryRun(() => lifetime.Shutdown(exitCode));
+        await TryRunAsync(() => lifetime.ShutdownAsync(exitCode));
     }
 
     private async Task<OutgoingSwitchResources> TeardownOutgoingRuntimeAsync(
@@ -465,7 +465,7 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
                 {
                     shutdownReady = true;
                 }
-                TryRun(() => lifetime.Shutdown(pending.ExitCode));
+                await TryRunAsync(() => lifetime.ShutdownAsync(pending.ExitCode));
                 return;
             }
 
@@ -638,7 +638,7 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
     private sealed class AvaloniaDesktopRuntimeLifetime(IClassicDesktopStyleApplicationLifetime lifetime)
         : IDesktopRuntimeLifetime
     {
-        public void Shutdown(int exitCode = 0)
+        public async Task ShutdownAsync(int exitCode = 0)
         {
             if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
             {
@@ -646,7 +646,7 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
                 return;
             }
 
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => lifetime.Shutdown(exitCode));
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => lifetime.Shutdown(exitCode));
         }
     }
 

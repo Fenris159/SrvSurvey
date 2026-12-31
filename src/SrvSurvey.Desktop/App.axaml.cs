@@ -58,14 +58,17 @@ public sealed partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            desktop.ShutdownRequested += (sender, eventArgs) =>
+            if (OperatingSystem.IsMacOS())
             {
-                if (desktopRuntime is { IsShutdownReady: false } runtime)
+                desktop.ShutdownRequested += (sender, eventArgs) =>
                 {
-                    eventArgs.Cancel = true;
-                    _ = runtime.RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
-                }
-            };
+                    if (desktopRuntime is { IsShutdownReady: false } runtime)
+                    {
+                        eventArgs.Cancel = true;
+                        _ = runtime.RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
+                    }
+                };
+            }
             _ = StartDesktopAsync(desktop);
         }
 

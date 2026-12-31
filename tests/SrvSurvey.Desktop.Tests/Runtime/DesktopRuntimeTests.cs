@@ -925,13 +925,20 @@ public sealed class DesktopRuntimeTests
         await using var runtime = DesktopRuntime.CreateForTests(lifetime, phases);
         runtimeRef = runtime;
 
-        Assert.False(runtime.IsShutdownReady);
+        try
+        {
+            Assert.False(runtime.IsShutdownReady);
 
-        Task stopping = runtime.RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
-        Assert.False(runtime.IsShutdownReady);
+            Task stopping = runtime.RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
+            Assert.False(runtime.IsShutdownReady);
 
-        phases.AllowProducerStop.SetResult();
-        await stopping;
+            phases.AllowProducerStop.TrySetResult();
+            await stopping;
+        }
+        finally
+        {
+            phases.AllowProducerStop.TrySetResult();
+        }
 
         Assert.True(runtime.IsShutdownReady);
         Assert.True(readyDuringShutdownCallback);
@@ -2758,10 +2765,11 @@ public sealed class DesktopRuntimeTests
             this.shutdown = shutdown;
         }
 
-        public void Shutdown(int exitCode = 0)
+        public Task ShutdownAsync(int exitCode = 0)
         {
             events.Add($"shutdown:{exitCode}");
             shutdown?.Invoke();
+            return Task.CompletedTask;
         }
     }
 
