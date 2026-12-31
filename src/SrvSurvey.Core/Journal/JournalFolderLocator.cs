@@ -65,13 +65,7 @@ public static class JournalFolderLocator
     )
     {
         ArgumentNullException.ThrowIfNull(configuredPaths);
-        DesktopPlatform platform = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-            ? DesktopPlatform.Windows
-            : (RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) switch
-            {
-                true => DesktopPlatform.Linux,
-                false => DesktopPlatform.Other,
-            };
+        DesktopPlatform platform = GetCurrentPlatform();
 
         string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         bool hasOverride = !string.IsNullOrWhiteSpace(commandLineOverride);
@@ -164,6 +158,18 @@ public static class JournalFolderLocator
         if (platform == DesktopPlatform.Windows)
         {
             return [Join(DesktopPlatform.Windows, userProfile, JournalSegments)];
+        }
+
+        if (platform == DesktopPlatform.MacOS)
+        {
+            return
+            [
+                Join(
+                    DesktopPlatform.MacOS,
+                    userProfile,
+                    ["Library", "Application Support", JournalSegments[1], JournalSegments[2]]
+                ),
+            ];
         }
 
         if (platform != DesktopPlatform.Linux)
@@ -687,6 +693,26 @@ public static class JournalFolderLocator
         return value
             .Replace("${HOME}", home, StringComparison.Ordinal)
             .Replace("$HOME", home, StringComparison.Ordinal);
+    }
+
+    private static DesktopPlatform GetCurrentPlatform()
+    {
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        {
+            return DesktopPlatform.Windows;
+        }
+
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            return DesktopPlatform.Linux;
+        }
+
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+        {
+            return DesktopPlatform.MacOS;
+        }
+
+        return DesktopPlatform.Other;
     }
 
     private static string Join(DesktopPlatform platform, string root, IReadOnlyList<string> segments)

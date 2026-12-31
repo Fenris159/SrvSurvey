@@ -100,6 +100,17 @@ public sealed class JournalFolderLocatorTests
     }
 
     [Fact]
+    public void MacOsDefaultsIncludeApplicationSupportEliteDangerous()
+    {
+        IReadOnlyList<string> paths = JournalFolderLocator.GetPlatformDefaults("/Users/cmdr", DesktopPlatform.MacOS);
+
+        Assert.Equal(
+            ["/Users/cmdr/Library/Application Support/Frontier Developments/Elite Dangerous"],
+            paths
+        );
+    }
+
+    [Fact]
     public void LinuxCandidatesDiscoverMixedLauncherPrefixes()
     {
         string home = Path.Combine(Path.GetTempPath(), $"SrvSurvey-linux-journal-candidates-{Guid.NewGuid():N}");
