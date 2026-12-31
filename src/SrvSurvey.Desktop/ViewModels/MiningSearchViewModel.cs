@@ -2780,17 +2780,21 @@ public sealed class MiningSearchViewModel(
 
     private string[] SelectedPlanetaryMaterials()
     {
-        string[] named = SelectedMinerals;
-        if (named.Length > 0)
+        var materials = new List<string>();
+        if (PlanetaryMiningPlan.Materials.Contains(Mineral, StringComparer.OrdinalIgnoreCase))
         {
-            return named;
+            materials.Add(Mineral);
         }
 
-        return
-            MiningMaterialSelection.IsAny(MineralChips.Selected)
-            || !PlanetaryMiningPlan.Materials.Contains(Mineral, StringComparer.OrdinalIgnoreCase)
-            ? [MiningMaterialSelection.Any]
-            : [Mineral];
+        foreach (string named in SelectedMinerals)
+        {
+            if (!materials.Contains(named, StringComparer.OrdinalIgnoreCase))
+            {
+                materials.Add(named);
+            }
+        }
+
+        return materials.Count > 0 ? materials.ToArray() : [MiningMaterialSelection.Any];
     }
 
     /// <summary>Is English, because it becomes part of a status that is saved with the search.</summary>
@@ -2838,7 +2842,7 @@ public sealed class MiningSearchViewModel(
         if (surface != showingSurfaceMaterials)
         {
             showingSurfaceMaterials = surface;
-            if (!surface && PlanetaryMiningPlan.IsSurfaceExclusive(Mineral))
+            if (surface || PlanetaryMiningPlan.IsSurfaceExclusive(Mineral))
             {
                 Mineral = AnyPower;
             }
@@ -3129,6 +3133,10 @@ public sealed class MiningSearchViewModel(
                         snapshot.PledgedPower.Length > 0 ? snapshot.PledgedPower : snapshot.Options.PledgedPower;
                     Objective = snapshot.Objective;
                     RestoreSelections(MiningTypeChips, snapshot.MiningTypes);
+                    if (IsPlanetaryMining && !IsAny(snapshot.Options.Mineral))
+                    {
+                        Mineral = snapshot.Options.Mineral;
+                    }
                     RestoreSelections(MineralChips, snapshot.Minerals);
                     RestoreSelections(StateChips, snapshot.States);
                 }

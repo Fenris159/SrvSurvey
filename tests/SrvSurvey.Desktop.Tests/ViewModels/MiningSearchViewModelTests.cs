@@ -684,6 +684,64 @@ public sealed class MiningSearchViewModelTests
     }
 
     [Fact]
+    public async Task PlanetaryPowerplayUsesPrimaryMineralWhenAdditionalMineralsAreAny()
+    {
+        using var handler = new PlanetaryFilterHandler();
+        using var http = new HttpClient(handler);
+        using var model = new MiningSearchViewModel(
+            new MiningSearchClient(http),
+            new BookmarksViewModel(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())),
+            _ => { },
+            () => [],
+            new Resolver()
+        )
+        {
+            Reference = "Timbalderis",
+        };
+        model.MiningTypeChips.Add(PlanetaryMiningPlan.MiningType);
+        model.PrimaryMineralChips.Add("Periclase Dunite");
+
+        await model.SearchSystemsAsync();
+
+        Assert.Equal(["Periclase Dunite"], model.PlanetarySearch.Materials.Selected);
+        Assert.NotNull(handler.BodyFilters);
+        using var request = System.Text.Json.JsonDocument.Parse(handler.BodyFilters);
+        System.Text.Json.JsonElement filters = request.RootElement.GetProperty("filters");
+        Assert.Equal(
+            PlanetaryMiningPlan.MetallicMagmaTypes,
+            filters
+                .GetProperty("volcanism_type")
+                .GetProperty("value")
+                .EnumerateArray()
+                .Select(value => value.GetString())
+        );
+    }
+
+    [Fact]
+    public async Task PlanetaryPowerplayCombinesPrimaryAndAdditionalSurfaceMinerals()
+    {
+        using var handler = new PlanetaryFilterHandler();
+        using var http = new HttpClient(handler);
+        using var model = new MiningSearchViewModel(
+            new MiningSearchClient(http),
+            new BookmarksViewModel(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())),
+            _ => { },
+            () => [],
+            new Resolver()
+        )
+        {
+            Reference = "Timbalderis",
+        };
+        model.MiningTypeChips.Add(PlanetaryMiningPlan.MiningType);
+        model.PrimaryMineralChips.Add("Diamond");
+        model.MineralChips.Add("Ruby");
+
+        await model.SearchSystemsAsync();
+
+        Assert.Equal(["Diamond", "Ruby"], model.PlanetarySearch.Materials.Selected);
+    }
+
+    [Fact]
     public async Task PlanetaryAcquireKeepsFoundRowsWhenASecondBodySearchFails()
     {
         using var handler = new DistantPlanetaryAcquireHandler { FailLaterBodySearch = true };
