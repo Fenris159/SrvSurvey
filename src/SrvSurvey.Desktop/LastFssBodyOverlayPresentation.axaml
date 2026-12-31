@@ -74,7 +74,7 @@
                  Text="{Binding Survey.LastFssMarkers}" />
 
       <Grid IsVisible="{Binding Survey.HasLastFssBody}"
-            ColumnDefinitions="Auto,Auto"
+            ColumnDefinitions="Auto,*"
             ColumnSpacing="5"
             HorizontalAlignment="Left">
         <Border Padding="8,6"
@@ -91,7 +91,9 @@
                 Background="{DynamicResource RavenAccentMutedBrush}"
                 CornerRadius="8">
           <StackPanel Spacing="2">
-            <TextBlock Classes="eyebrow overlay-caption type-caption" Text="WITH SURFACE SCAN" />
+            <TextBlock Classes="eyebrow overlay-caption type-caption"
+                       Text="WITH SURFACE SCAN"
+                       TextWrapping="Wrap" />
             <TextBlock Classes="monospace overlay-value type-value"
                        Foreground="{DynamicResource RavenAccentBrush}"
                        Text="{Binding Survey.LastFssMappedValue}" />

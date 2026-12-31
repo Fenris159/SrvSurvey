@@ -113,11 +113,17 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
                 && OverlayRuntimePresentationFactory.TryCreate(name, out Control? presentation, out _)
             )
             {
-                previews[name] = CreateSurface(
-                    name,
-                    presentation!,
-                    OverlayLayoutCatalog.GetRequired(name).PreviewSize.Width
+                // These samples have no overlay window to take their theme colors from.
+                OverlayThemeResources.ApplyThemeBrushes(presentation!.Resources);
+                double width = OverlayLayoutCatalog.GetRequired(name).PreviewSize.Width;
+                VrOverlaySurface surface = CreateSurface(name, presentation, width);
+                // Live panels grow to fit their content, so the samples have to as well.
+                presentation.Measure(new Size(4096, 4096));
+                ((OffscreenVrOverlayRoot)surface.Root).Attach(
+                    presentation,
+                    Math.Max(width, presentation.DesiredSize.Width)
                 );
+                previews[name] = surface;
             }
         }
     }

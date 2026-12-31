@@ -90,7 +90,8 @@
                          IsVisible="{Binding GroundTarget.HasTooSteepApproach}"
                          Text="{Binding GroundTarget.DescentAngle}" />
               <TextBlock FontSize="9" Classes="muted type-detail"
-                         Text="{Binding GroundTarget.ApproachStatus}" />
+                         Text="{Binding GroundTarget.ApproachStatus}"
+                         TextWrapping="Wrap" />
             </StackPanel>
           </Grid>
         </StackPanel>

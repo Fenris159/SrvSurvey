@@ -11,6 +11,10 @@ namespace SrvSurvey.Desktop.Platform.Overlay;
 public sealed class VrOverlayCoordinator : IDisposable
 {
     private const long DragUpdateIntervalMs = 32;
+
+    // SteamVR reports the pointer against where the panel was a few frames ago. Correcting the whole error
+    // on every update repeats the same correction and flings the panel away; a quarter of it settles.
+    internal const double DragFollow = 0.25;
     private const long DisconnectedProbeIntervalMs = 1_500;
     private readonly VrOverlayViewModel viewModel;
     private readonly OverlayWindowRegistry registry;
@@ -42,6 +46,7 @@ public sealed class VrOverlayCoordinator : IDisposable
     private bool synchronizing;
     private bool disposed;
     private bool interactionEnabledBeforeAdjustment;
+    private bool adjustmentWantsInteraction;
 
     public VrOverlayCoordinator(
         VrOverlayViewModel viewModel,
@@ -134,6 +139,14 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
 
         IsInteractionEnabled = enabled;
+        if (viewModel.IsAdjusting && !enabled)
+        {
+            // An explicit disable during adjustment is a deliberate choice:
+            // the regular timer must not switch interaction back on. Enabling
+            // leaves adjustmentWantsInteraction alone so a dropped session can
+            // still re-enable interaction on reconnect.
+            adjustmentWantsInteraction = false;
+        }
         viewModel.SetInteractionState(enabled);
         if (enabled)
         {
@@ -399,8 +412,8 @@ public sealed class VrOverlayCoordinator : IDisposable
 
         double originX = appliedDragInCurrentPollBatch ? lastAppliedDragNormX : dragGrabNormX;
         double originY = appliedDragInCurrentPollBatch ? lastAppliedDragNormY : dragGrabNormY;
-        float deltaRight = (float)((normX - originX) * current.Scale);
-        float deltaUp = (float)((originY - normY) * current.Scale * (height / width));
+        float deltaRight = (float)((normX - originX) * current.Scale * DragFollow);
+        float deltaUp = (float)((originY - normY) * current.Scale * (height / width) * DragFollow);
         if (MathF.Abs(deltaRight) < 0.005f && MathF.Abs(deltaUp) < 0.005f)
         {
             return;
@@ -611,10 +624,26 @@ public sealed class VrOverlayCoordinator : IDisposable
         if (viewModel.IsAdjusting)
         {
             interactionEnabledBeforeAdjustment = IsInteractionEnabled;
+            adjustmentWantsInteraction = !IsInteractionEnabled;
+            if (adjustmentWantsInteraction && viewModel.Enabled && runtime.IsInitialized)
+            {
+                // Enable straight away so controllers work without a separate
+                // toggle press. A failure leaves adjustmentWantsInteraction set
+                // so a later (re)connection can retry.
+                ToggleInteraction();
+            }
+            // When VR is not connected yet, stay silent here: ToggleInteraction
+            // would report a misleading "not connected" error for an entry the
+            // user has not asked to fail. SynchronizeCore retries once the
+            // runtime transitions to initialized while adjustment is open.
         }
-        else if (!interactionEnabledBeforeAdjustment && IsInteractionEnabled && !ToggleInteraction())
+        else
         {
-            ShutdownRuntime();
+            adjustmentWantsInteraction = false;
+            if (!interactionEnabledBeforeAdjustment && IsInteractionEnabled && !ToggleInteraction())
+            {
+                ShutdownRuntime();
+            }
         }
     }
 
@@ -641,6 +670,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         UpdatePollingTimerState();
         string? runtimeMode = modeProvider();
         viewModel.SetCurrentRuntimeMode(runtimeMode);
+        bool wasRuntimeInitialized = runtime.IsInitialized;
         bool ready = TryEnsureVrRuntimeReady(fromTimerTick);
         registry.SetVrPresentationActive(ready);
         if (!ready)
@@ -716,6 +746,21 @@ public sealed class VrOverlayCoordinator : IDisposable
                 "The VR runtime rejected an overlay",
                 lastError
             );
+        }
+        if (
+            !wasRuntimeInitialized
+            && runtime.IsInitialized
+            && viewModel.IsAdjusting
+            && adjustmentWantsInteraction
+            && !IsInteractionEnabled
+        )
+        {
+            // VR connected while adjustment was already open (for example it
+            // was not connected when adjustment opened). Turn interaction on
+            // now instead of waiting for a separate toggle press. The nested
+            // Synchronize() inside ToggleInteraction is a no-op while this
+            // SynchronizeCore pass is still running.
+            ToggleInteraction();
         }
     }
 
