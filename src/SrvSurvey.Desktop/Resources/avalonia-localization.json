@@ -10861,8 +10861,8 @@
       "translation": "Ziehen Sie jeden nummerierten roten Punkt auf seinen Kreismittelpunkt: 1–3 in der oberen Reihe, 4–6 in der unteren Reihe. Jede Mitte kann separat eingestellt werden."
     },
     {
-      "source": "Drag mode active: point at any visible preview panel, hold trigger to drag, and use the thumbstick to adjust depth.",
-      "translation": "Ziehmodus aktiv: Zeigen Sie auf ein beliebiges sichtbares Vorschaufenster, halten Sie den Auslöser gedrückt, um zu ziehen, und verwenden Sie den Thumbstick, um die Tiefe anzupassen."
+      "source": "Drag mode active: point at any visible preview panel and hold trigger to drag. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad to adjust depth.",
+      "translation": "Ziehmodus aktiv: Zeigen Sie auf ein beliebiges sichtbares Vorschaufenster und halten Sie den Auslöser gedrückt, um zu ziehen. In SteamVR nimmt ein kurzer Klick es bis zum nächsten Klick auf. Verwenden Sie den Thumbstick oder das Trackpad, um die Tiefe anzupassen."
     },
     {
       "source": "Drag mode off.",
@@ -24725,8 +24725,8 @@
       "translation": "Plugin-Quelle"
     },
     {
-      "source": "Point at any visible preview panel, hold trigger to move it, and tilt the thumbstick for depth.",
-      "translation": "Zeigen Sie auf ein beliebiges sichtbares Vorschaufenster, halten Sie den Auslöser gedrückt, um es zu verschieben, und neigen Sie den Stick, um die Tiefe anzupassen."
+      "source": "Point at any visible preview panel and hold trigger to move it. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad for depth.",
+      "translation": "Zeigen Sie auf ein beliebiges sichtbares Vorschaufenster und halten Sie den Auslöser gedrückt, um es zu verschieben. In SteamVR nimmt ein kurzer Klick es bis zum nächsten Klick auf. Verwenden Sie den Thumbstick oder das Trackpad für die Tiefe."
     },
     {
       "source": "Point name",
@@ -57971,8 +57971,8 @@
       "translation": "Arrastre cada punto rojo numerado hasta el centro de su círculo: 1 a 3 en la fila superior, 4 a 6 en la inferior. Cada centro se puede ajustar por separado."
     },
     {
-      "source": "Drag mode active: point at any visible preview panel, hold trigger to drag, and use the thumbstick to adjust depth.",
-      "translation": "Modo de arrastre activo: apunte a cualquier panel de vista previa visible, mantenga presionado el gatillo para arrastrar y use el joystick para ajustar la profundidad."
+      "source": "Drag mode active: point at any visible preview panel and hold trigger to drag. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad to adjust depth.",
+      "translation": "Modo de arrastre activo: apunte a cualquier panel de vista previa visible y mantenga presionado el gatillo para arrastrar. En SteamVR, un clic rápido lo recoge hasta el siguiente clic. Use el joystick o el panel táctil para ajustar la profundidad."
     },
     {
       "source": "Drag mode off.",
@@ -71835,8 +71835,8 @@
       "translation": "Fuente del complemento"
     },
     {
-      "source": "Point at any visible preview panel, hold trigger to move it, and tilt the thumbstick for depth.",
-      "translation": "Apunte a cualquier panel de vista previa visible, mantenga presionado el gatillo para moverlo e incline el joystick para obtener profundidad."
+      "source": "Point at any visible preview panel and hold trigger to move it. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad for depth.",
+      "translation": "Apunte a cualquier panel de vista previa visible y mantenga presionado el gatillo para moverlo. En SteamVR, un clic rápido lo recoge hasta el siguiente clic. Use el joystick o el panel táctil para la profundidad."
     },
     {
       "source": "Point name",
@@ -105081,8 +105081,8 @@
       "translation": "Faites glisser chaque point rouge numéroté sur le centre de son cercle : 1 à 3 sur la rangée du haut, 4 à 6 sur la rangée du bas. Chaque centre peut être ajusté séparément."
     },
     {
-      "source": "Drag mode active: point at any visible preview panel, hold trigger to drag, and use the thumbstick to adjust depth.",
-      "translation": "Mode glisser actif : pointez sur n'importe quel panneau d'aperçu visible, maintenez la gâchette enfoncée pour faire glisser et utilisez le joystick pour régler la profondeur."
+      "source": "Drag mode active: point at any visible preview panel and hold trigger to drag. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad to adjust depth.",
+      "translation": "Mode glisser actif : pointez sur n'importe quel panneau d'aperçu visible et maintenez la gâchette enfoncée pour faire glisser. Dans SteamVR, un clic rapide le saisit jusqu'au clic suivant. Utilisez le joystick ou le pavé tactile pour régler la profondeur."
     },
     {
       "source": "Drag mode off.",
@@ -118945,8 +118945,8 @@
       "translation": "Source du plugin"
     },
     {
-      "source": "Point at any visible preview panel, hold trigger to move it, and tilt the thumbstick for depth.",
-      "translation": "Pointez sur n’importe quel panneau d’aperçu visible, maintenez la gâchette pour le déplacer et inclinez le joystick pour régler la profondeur."
+      "source": "Point at any visible preview panel and hold trigger to move it. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad for depth.",
+      "translation": "Pointez sur n’importe quel panneau d’aperçu visible et maintenez la gâchette pour le déplacer. Dans SteamVR, un clic rapide le saisit jusqu’au clic suivant. Utilisez le joystick ou le pavé tactile pour la profondeur."
     },
     {
       "source": "Point name",
@@ -152191,8 +152191,8 @@
       "translation": "Arraste cada ponto vermelho numerado para o centro do círculo: 1–3 na linha superior, 4–6 na linha inferior. Cada centro pode ser ajustado separadamente."
     },
     {
-      "source": "Drag mode active: point at any visible preview panel, hold trigger to drag, and use the thumbstick to adjust depth.",
-      "translation": "Modo de arrastar ativo: aponte para qualquer painel de visualização visível, segure o gatilho para arrastar e use o direcional analógico para ajustar a profundidade."
+      "source": "Drag mode active: point at any visible preview panel and hold trigger to drag. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad to adjust depth.",
+      "translation": "Modo de arrastar ativo: aponte para qualquer painel de visualização visível e segure o gatilho para arrastar. No SteamVR, um clique rápido o pega até o próximo clique. Use o direcional analógico ou o trackpad para ajustar a profundidade."
     },
     {
       "source": "Drag mode off.",
@@ -166055,8 +166055,8 @@
       "translation": "Fonte do plug-in"
     },
     {
-      "source": "Point at any visible preview panel, hold trigger to move it, and tilt the thumbstick for depth.",
-      "translation": "Aponte para qualquer painel de visualização visível, segure o gatilho para movê-lo e incline o direcional analógico para obter profundidade."
+      "source": "Point at any visible preview panel and hold trigger to move it. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad for depth.",
+      "translation": "Aponte para qualquer painel de visualização visível e segure o gatilho para movê-lo. No SteamVR, um clique rápido o pega até o próximo clique. Use o direcional analógico ou o trackpad para a profundidade."
     },
     {
       "source": "Point name",
@@ -199301,8 +199301,8 @@
       "translation": "Перетащите каждую пронумерованную красную точку в центр ее круга: 1–3 в верхнем ряду, 4–6 в нижнем. Каждый центр можно настроить отдельно."
     },
     {
-      "source": "Drag mode active: point at any visible preview panel, hold trigger to drag, and use the thumbstick to adjust depth.",
-      "translation": "Активен режим перетаскивания: наведите указатель на любую видимую панель предпросмотра, удерживайте курок для перетаскивания, а стиком меняйте глубину."
+      "source": "Drag mode active: point at any visible preview panel and hold trigger to drag. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad to adjust depth.",
+      "translation": "Активен режим перетаскивания: наведите указатель на любую видимую панель предпросмотра и удерживайте курок для перетаскивания. В SteamVR быстрое нажатие захватывает её до следующего нажатия. Глубину меняйте стиком или трекпадом."
     },
     {
       "source": "Drag mode off.",
@@ -213165,8 +213165,8 @@
       "translation": "Источник плагина"
     },
     {
-      "source": "Point at any visible preview panel, hold trigger to move it, and tilt the thumbstick for depth.",
-      "translation": "Наведите указатель на любую видимую панель предпросмотра, удерживайте курок, чтобы переместить ее, и наклоняйте стик, чтобы изменить глубину."
+      "source": "Point at any visible preview panel and hold trigger to move it. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad for depth.",
+      "translation": "Наведите указатель на любую видимую панель предпросмотра и удерживайте курок, чтобы переместить её. В SteamVR быстрое нажатие захватывает её до следующего нажатия. Глубину меняйте стиком или трекпадом."
     },
     {
       "source": "Point name",
@@ -246411,8 +246411,8 @@
       "translation": "将每个编号的红点拖动到对应圆圈的中心：1–3 在上排，4–6 在下排。每个中心都可以单独调整。"
     },
     {
-      "source": "Drag mode active: point at any visible preview panel, hold trigger to drag, and use the thumbstick to adjust depth.",
-      "translation": "拖动模式已激活：指向任意可见的预览面板，按住扳机键拖动，并使用摇杆调整深度。"
+      "source": "Drag mode active: point at any visible preview panel and hold trigger to drag. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad to adjust depth.",
+      "translation": "拖动模式已激活：指向任意可见的预览面板，按住扳机键拖动。在 SteamVR 中，快速点击可拿起面板，再次点击放下。使用摇杆或触控板调整深度。"
     },
     {
       "source": "Drag mode off.",
@@ -260275,8 +260275,8 @@
       "translation": "插件源码"
     },
     {
-      "source": "Point at any visible preview panel, hold trigger to move it, and tilt the thumbstick for depth.",
-      "translation": "指向任何可见的预览面板，按住扳机移动它，倾斜摇杆调整深度。"
+      "source": "Point at any visible preview panel and hold trigger to move it. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad for depth.",
+      "translation": "指向任何可见的预览面板，按住扳机移动它。在 SteamVR 中，快速点击可拿起面板，再次点击放下。使用摇杆或触控板调整深度。"
     },
     {
       "source": "Point name",
@@ -293521,8 +293521,8 @@
       "translation": "* DRAG EACH NUMBERED RED DOT ONTO ITS CIRCLE CENTRE: 1–3 ACROSS THE TOP ROW, 4–6 ACROSS THE BOTTOM. EACH CENTRE CAN BE ADJUSTED SEPARATELY. >>>!"
     },
     {
-      "source": "Drag mode active: point at any visible preview panel, hold trigger to drag, and use the thumbstick to adjust depth.",
-      "translation": "* DRAG MODE ACTIVE: POINT AT ANY VISIBLE PREVIEW PANEL, HOLD TRIGGER TO DRAG, AND USE THE THUMBSTICK TO ADJUST DEPTH. >>>!"
+      "source": "Drag mode active: point at any visible preview panel and hold trigger to drag. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad to adjust depth.",
+      "translation": "* DRAG MODE ACTIVE: POINT AT ANY VISIBLE PREVIEW PANEL AND HOLD TRIGGER TO DRAG. IN STEAMVR, A QUICK CLICK PICKS IT UP UNTIL THE NEXT CLICK. USE THE THUMBSTICK OR TRACKPAD TO ADJUST DEPTH. >>>!"
     },
     {
       "source": "Drag mode off.",
@@ -307385,8 +307385,8 @@
       "translation": "* PLUGIN SOURCE >>>!"
     },
     {
-      "source": "Point at any visible preview panel, hold trigger to move it, and tilt the thumbstick for depth.",
-      "translation": "* POINT AT ANY VISIBLE PREVIEW PANEL, HOLD TRIGGER TO MOVE IT, AND TILT THE THUMBSTICK FOR DEPTH. >>>!"
+      "source": "Point at any visible preview panel and hold trigger to move it. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad for depth.",
+      "translation": "* POINT AT ANY VISIBLE PREVIEW PANEL AND HOLD TRIGGER TO MOVE IT. IN STEAMVR, A QUICK CLICK PICKS IT UP UNTIL THE NEXT CLICK. USE THE THUMBSTICK OR TRACKPAD FOR DEPTH. >>>!"
     },
     {
       "source": "Point name",

@@ -226,7 +226,7 @@
                         IsChecked="{Binding IsDragModeEnabled, Mode=TwoWay}"
                         IsEnabled="{Binding HasSelection}"
                         Content="Drag panels in VR"
-                        ToolTip.Tip="Point at any visible preview panel, hold trigger to move it, and tilt the thumbstick for depth." />
+                        ToolTip.Tip="Point at any visible preview panel and hold trigger to move it. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad for depth." />
         </Grid>
       </StackPanel>
     </Border>

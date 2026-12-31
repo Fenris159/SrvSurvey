@@ -52,6 +52,16 @@ public interface IVrOverlayRuntime : IDisposable
         return false;
     }
 
+    /// <summary>Ties a point on a panel to the hand that clicked it. False when the runtime cannot follow hands.</summary>
+    bool TryStartCarry(string plotterName, double x, double y) => false;
+
+    /// <summary>How far the carried point has moved, in metres, since <see cref="TryStartCarry"/>.</summary>
+    bool TryGetCarryMovement(float reach, out Vector3 movement)
+    {
+        movement = default;
+        return false;
+    }
+
     void Shutdown();
 }
 
@@ -75,6 +85,10 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
     private bool interactionEnabled;
     private uint nextFrameSortOrder;
     private string? frontPanel;
+    private uint clickDevice = OpenVR.k_unTrackedDeviceIndexInvalid;
+    private uint carryDevice = OpenVR.k_unTrackedDeviceIndexInvalid;
+    private Matrix4x4 carryStartHand = Matrix4x4.Identity;
+    private Vector3 carryPoint;
     private LinuxPollNextOverlayEvent? linuxPollNextOverlayEvent;
 
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
@@ -109,6 +123,84 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         );
         return true;
     }
+
+    public bool TryStartCarry(string plotterName, double x, double y)
+    {
+        if (system is null || overlay is null || !handles.TryGetValue(plotterName, out ulong handle))
+        {
+            return false;
+        }
+
+        uint device = clickDevice;
+        if (!IsController(system, device))
+        {
+            device = overlay.GetPrimaryDashboardDevice();
+        }
+        if (!IsController(system, device) || !TryGetDevicePose(system, device, out Matrix4x4 hand))
+        {
+            return false;
+        }
+
+        var coordinates = new HmdVector2_t
+        {
+            v0 = (float)x,
+            v1 = pointerHeights.GetValueOrDefault(plotterName) - (float)y,
+        };
+        HmdMatrix34_t point = default;
+        if (
+            overlay.GetTransformForOverlayCoordinates(
+                handle,
+                ETrackingUniverseOrigin.TrackingUniverseStanding,
+                coordinates,
+                ref point
+            ) != EVROverlayError.None
+        )
+        {
+            return false;
+        }
+
+        carryDevice = device;
+        carryStartHand = hand;
+        carryPoint = new Vector3(point.m3, point.m7, point.m11);
+        return true;
+    }
+
+    public bool TryGetCarryMovement(float reach, out Vector3 movement)
+    {
+        movement = default;
+        if (system is null || !TryGetDevicePose(system, carryDevice, out Matrix4x4 hand))
+        {
+            return false;
+        }
+
+        movement = Vector3.Transform(
+            VrOverlayTransform.GetHandCarryMovement(carryStartHand, hand, carryPoint, reach),
+            Matrix4x4.Transpose(headsetOrientationOffset)
+        );
+        return true;
+    }
+
+    private static bool IsController(CVRSystem source, uint device) =>
+        device < OpenVR.k_unMaxTrackedDeviceCount
+        && source.GetTrackedDeviceClass(device) == ETrackedDeviceClass.Controller;
+
+    private static bool TryGetDevicePose(CVRSystem source, uint device, out Matrix4x4 result)
+    {
+        var poses = new TrackedDevicePose_t[OpenVR.k_unMaxTrackedDeviceCount];
+        source.GetDeviceToAbsoluteTrackingPose(ETrackingUniverseOrigin.TrackingUniverseStanding, 0, poses);
+        if (device >= poses.Length || !poses[device].bPoseIsValid)
+        {
+            result = Matrix4x4.Identity;
+            return false;
+        }
+
+        result = ToRowVectorMatrix(poses[device].mDeviceToAbsoluteTracking);
+        return true;
+    }
+
+    /// <summary>OpenVR multiplies matrix by vector, System.Numerics vector by matrix.</summary>
+    internal static Matrix4x4 ToRowVectorMatrix(HmdMatrix34_t m) =>
+        new(m.m0, m.m4, m.m8, 0, m.m1, m.m5, m.m9, 0, m.m2, m.m6, m.m10, 0, m.m3, m.m7, m.m11, 1);
 
     public VrRuntimeProbe Probe()
     {
@@ -490,6 +582,10 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
             VREvent_t source = default;
             while (PollNextOverlayEvent(overlay, handle, ref source))
             {
+                if ((EVREventType)source.eventType == EVREventType.VREvent_MouseButtonDown)
+                {
+                    clickDevice = source.trackedDeviceIndex;
+                }
                 source = ToTopLeftOrigin(source, pointerHeights.GetValueOrDefault(plotterName));
                 (double X, double Y) position = pointerPositions.GetValueOrDefault(plotterName);
                 if (

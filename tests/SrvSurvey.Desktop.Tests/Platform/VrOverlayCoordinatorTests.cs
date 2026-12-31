@@ -1692,6 +1692,109 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
     }
 
     [AvaloniaTheory]
+    [InlineData(true, 100, true)]
+    [InlineData(true, 1000, false)]
+    [InlineData(false, 100, false)]
+    public void QuickClickCarriesThePanelUntilTheNextClick(bool followsHands, int pressMs, bool carried)
+    {
+        const string name = "PlotJumpInfo";
+        string dataDirectory = Path.Combine(temporaryDirectory, "data-carry");
+        string factoryPath = Path.Combine(temporaryDirectory, "carry-plotters.json");
+        Directory.CreateDirectory(dataDirectory);
+        File.WriteAllText(
+            factoryPath,
+            """{ "PlotJumpInfo": "center:0, top:8 { s: 4, p: <0, 4, 10>, r: <0, 0, 0>}" }"""
+        );
+        var viewModel = new VrOverlayViewModel(
+            new VrOverlaySettingsStore(Path.Combine(temporaryDirectory, "carry-settings.json")),
+            new VrOverlayCalibrationStore(dataDirectory, factoryPath)
+        );
+        viewModel.Enabled = true;
+        long now = 1000;
+        var runtime = new StubOpenVrRuntime { FollowsHands = followsHands };
+        using var coordinator = new VrOverlayCoordinator(
+            viewModel,
+            new OverlayWindowRegistry(),
+            runtime,
+            _ => true,
+            clock: () => now
+        );
+        Assert.True(viewModel.BeginAdjustment());
+        viewModel.SelectedOverlayName = name;
+        viewModel.IsDragModeEnabled = true;
+        void Send(VrOverlayPointerEventKind kind, double wheel = 0)
+        {
+            runtime.PointerEvents.Enqueue(new VrOverlayPointerEvent(name, kind, 20, 20, 0, wheel));
+            coordinator.PollInteractionEvents();
+        }
+
+        Send(VrOverlayPointerEventKind.LeftButtonDown);
+        now += pressMs;
+        Send(VrOverlayPointerEventKind.LeftButtonUp);
+        runtime.HandMovement = new System.Numerics.Vector3(0.2f, 0.1f, -0.3f);
+        coordinator.PollInteractionEvents();
+        Assert.Equal(carried ? 2 : 0, viewModel.PositionX, 3);
+        Assert.Equal(carried ? 5 : 4, viewModel.PositionY, 3);
+        Assert.Equal(carried ? 13 : 10, viewModel.PositionZ, 3);
+
+        // The laser slipping off does not drop it, and scrolling asks for a longer reach.
+        Send(VrOverlayPointerEventKind.Reset);
+        Send(VrOverlayPointerEventKind.Wheel, 0.5);
+        Assert.Equal(carried ? 0.5 * (double)viewModel.PositionIncrement / 10 : 0, runtime.LastReach, 4);
+
+        Send(VrOverlayPointerEventKind.LeftButtonDown);
+        Send(VrOverlayPointerEventKind.LeftButtonUp);
+        double restX = viewModel.PositionX;
+        if (carried)
+        {
+            runtime.HandMovement = new System.Numerics.Vector3(1, 1, 1);
+            coordinator.PollInteractionEvents();
+            Assert.Equal(restX, viewModel.PositionX);
+        }
+    }
+
+    [Fact]
+    public void CarriedPointStaysOnTheLaserAndReachesFurther()
+    {
+        var start = System.Numerics.Matrix4x4.CreateTranslation(0, 1, 0);
+        var point = new System.Numerics.Vector3(0, 1, -1);
+
+        // Pushing the hand 30 cm forward pushes the point 30 cm away.
+        var pushed = System.Numerics.Matrix4x4.CreateTranslation(0, 1, -0.3f);
+        Assert.Equal(-0.3f, VrOverlayTransform.GetHandCarryMovement(start, pushed, point, 0).Z, 4);
+
+        // Turning the hand 90 degrees left swings the point around the hand.
+        System.Numerics.Matrix4x4 turned = System.Numerics.Matrix4x4.CreateRotationY(MathF.PI / 2) * start;
+        System.Numerics.Vector3 swung = point + VrOverlayTransform.GetHandCarryMovement(start, turned, point, 0);
+        Assert.Equal(-1, swung.X, 4);
+        Assert.Equal(0, swung.Z, 4);
+
+        // Reach works along the same line and never pulls the point into the hand.
+        Assert.Equal(-0.5f, VrOverlayTransform.GetHandCarryMovement(start, start, point, 0.5f).Z, 4);
+        Assert.Equal(0.8f, VrOverlayTransform.GetHandCarryMovement(start, start, point, -5).Z, 4);
+    }
+
+    [Fact]
+    public void OpenVrPosesKeepTheirDirectionInRowVectorForm()
+    {
+        // A quarter turn left: OpenVR's forward (0, 0, -1) becomes (-1, 0, 0), then moved to (1, 2, 3).
+        var pose = new Valve.VR.HmdMatrix34_t
+        {
+            m2 = 1,
+            m5 = 1,
+            m8 = -1,
+            m3 = 1,
+            m7 = 2,
+            m11 = 3,
+        };
+        var forward = System.Numerics.Vector3.Transform(
+            new System.Numerics.Vector3(0, 0, -1),
+            OpenVrRuntime.ToRowVectorMatrix(pose)
+        );
+        Assert.Equal(new System.Numerics.Vector3(0, 2, 3), forward);
+    }
+
+    [AvaloniaTheory]
     [InlineData(0)]
     [InlineData(3)]
     [InlineData(6)]
@@ -2332,6 +2435,19 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
             HeadPoseCalls++;
             pose = PoseAvailable ? new VrOverlayHeadPose(System.Numerics.Vector3.Zero, 0) : null;
             return PoseAvailable;
+        }
+
+        public bool FollowsHands { get; init; }
+        public System.Numerics.Vector3 HandMovement { get; set; }
+        public float LastReach { get; private set; }
+
+        public bool TryStartCarry(string plotterName, double x, double y) => FollowsHands;
+
+        public bool TryGetCarryMovement(float reach, out System.Numerics.Vector3 movement)
+        {
+            LastReach = reach;
+            movement = HandMovement;
+            return FollowsHands;
         }
 
         public VrRuntimeProbe ProbeResult { get; init; } = VrRuntimeProbe.Ready();

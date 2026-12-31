@@ -21794,7 +21794,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
-    "Text": "Drag mode active: point at any visible preview panel, hold trigger to drag, and use the thumbstick to adjust depth.",
+    "Text": "Drag mode active: point at any visible preview panel and hold trigger to drag. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad to adjust depth.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
@@ -49641,7 +49641,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/VoxStellarInformationWindow.axaml"
   },
   {
-    "Text": "Point at any visible preview panel, hold trigger to move it, and tilt the thumbstick for depth.",
+    "Text": "Point at any visible preview panel and hold trigger to move it. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad for depth.",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
