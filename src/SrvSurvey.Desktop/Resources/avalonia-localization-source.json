@@ -81287,9 +81287,10 @@
     "Text": "Volcanism",
     "IsFormat": false,
     "SourceKinds": [
-      "csharp"
+      "csharp",
+      "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ExplorationHistoryViewModel.Details.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MineMapView.axaml"
   },
   {
     "Text": "VoxStellar",

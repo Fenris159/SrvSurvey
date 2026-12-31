@@ -98,4 +98,65 @@ public sealed class SurfaceSellSearchTests
         Assert.Equal("Sol 1", body.Body.Body);
         Assert.Equal("Major Metallic Magma", body.Body.VolcanismType);
     }
+
+    [Fact]
+    public async Task IncompatibleVolcanismFilterReturnsNoBodiesWithoutQueryingProvider()
+    {
+        int bodyQueries = 0;
+        var provider = new StubMiningSearchProvider
+        {
+            Markets = _ => ([StubMiningSearchProvider.Quote("Sol", "Port", "Monazite", 500_000)], "Ardent"),
+            BodyPages = _ =>
+            {
+                bodyQueries++;
+                return new MiningPlanetaryBodyPage([], false);
+            },
+        };
+        var request = new SurfaceSellSearchRequest("Sol", ["Monazite"])
+        {
+            VolcanismTypes = PlanetaryMiningPlan.SilicateVapourTypes,
+            ResultLimit = 1,
+        };
+        SurfaceSellSearchResult result = await new SurfaceSellSearch(provider).FindAsync(
+            request,
+            new RecordingProgress<SurfaceSellSearchProgress>()
+        );
+        Assert.Equal(SurfaceSellSearchResultKind.NoMatchingBodies, result.Kind);
+        Assert.Equal(0, bodyQueries);
+    }
+
+    [Fact]
+    public async Task VolcanismFilterAppliesWhenMaterialHasNoVolcanismCriteria()
+    {
+        IReadOnlyList<string>? queriedVolcanism = null;
+        var provider = new StubMiningSearchProvider
+        {
+            Markets = _ => ([StubMiningSearchProvider.Quote("Sol", "Port", "Helium", 250_000)], "Ardent"),
+            BodyPages = query =>
+            {
+                queriedVolcanism = query.VolcanismTypes;
+                return new MiningPlanetaryBodyPage(
+                    [
+                        StubMiningSearchProvider.Body("Sol", "1", 0, "Icy body") with
+                        {
+                            VolcanismType = "Minor Metallic Magma",
+                        },
+                    ],
+                    false
+                );
+            },
+        };
+        var request = new SurfaceSellSearchRequest("Sol", ["Helium"])
+        {
+            VolcanismTypes = PlanetaryMiningPlan.MetallicMagmaTypes,
+            ResultLimit = 1,
+        };
+        SurfaceSellSearchResult result = await new SurfaceSellSearch(provider).FindAsync(
+            request,
+            new RecordingProgress<SurfaceSellSearchProgress>()
+        );
+        Assert.Equal(SurfaceSellSearchResultKind.Found, result.Kind);
+        Assert.Equal(PlanetaryMiningPlan.MetallicMagmaTypes, queriedVolcanism);
+        Assert.Single(Assert.Single(result.Matches).Bodies);
+    }
 }

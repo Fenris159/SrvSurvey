@@ -477,6 +477,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             SavedAt = DateTimeOffset.UtcNow,
             ForceIncludeReference = ForceIncludeReference,
             MineSellRadius = MineSellRadius,
+            Volcanism = Volcanism,
             SurfaceSearchVersion = 1,
         };
 
@@ -498,6 +499,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                         Materials.Selected.Add(material);
                     }
                     PadSize = snapshot.PadSize;
+                    Volcanism = snapshot.Volcanism;
                     MinimumDemand = snapshot.MinimumDemand;
                     MaximumDemand = snapshot.MaximumDemand;
                 }

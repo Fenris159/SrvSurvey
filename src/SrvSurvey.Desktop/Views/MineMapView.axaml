@@ -534,6 +534,10 @@
                   <TextBlock Grid.Column="1" VerticalAlignment="Center" MinWidth="52" Text="{Binding MineSellRadius, StringFormat={}{0:0} ly}"/>
                 </Grid>
               </StackPanel>
+              <StackPanel Grid.Row="2" Grid.Column="2" Spacing="4">
+                <TextBlock Text="Volcanism"/>
+                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding VolcanismOptions}" SelectedItem="{Binding Volcanism}"/>
+              </StackPanel>
             </Grid>
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Button Content="Search" Command="{Binding SearchCommand}"/>

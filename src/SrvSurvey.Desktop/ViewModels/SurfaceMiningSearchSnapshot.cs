@@ -17,6 +17,7 @@ public sealed record SurfaceMiningSearchSnapshot(
     public DateTimeOffset? SavedAt { get; init; }
     public bool ForceIncludeReference { get; init; }
     public double MineSellRadius { get; init; } = 50;
+    public string Volcanism { get; init; } = "Any";
     public int SurfaceSearchVersion { get; init; }
 }
 

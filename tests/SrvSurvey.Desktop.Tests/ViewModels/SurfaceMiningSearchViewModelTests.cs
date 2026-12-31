@@ -102,6 +102,93 @@ public sealed class SurfaceMiningSearchViewModelTests
     }
 
     [Fact]
+    public async Task VolcanismFilterSendsSelectedTypesDisplaysBodyVolcanismAndPersistsInSnapshot()
+    {
+        using var handler = new VolcanismHandler();
+        using var http = new HttpClient(handler);
+        using var model = new SurfaceMiningSearchViewModel(new MiningSearchClient(http));
+        model.Reference = "Sol";
+        model.Materials.Add("Monazite");
+
+        model.Volcanism = " ";
+        Assert.Equal("Any", model.Volcanism);
+
+        model.Volcanism = "Rocky Magma";
+        await model.SearchAsync();
+        Assert.Equal(PlanetaryMiningPlan.RockyMagmaTypes, handler.LastQueriedVolcanism);
+
+        model.Volcanism = "Silicate Vapour Geysers";
+        await model.SearchAsync();
+        Assert.Empty(model.Rows);
+
+        model.Volcanism = "Metallic Magma";
+        await model.SearchAsync();
+        Assert.Equal(PlanetaryMiningPlan.MetallicMagmaTypes, handler.LastQueriedVolcanism);
+
+        SurfaceBodyLine body = Assert.Single(Assert.Single(Assert.Single(model.Rows).Systems).Bodies);
+        Assert.Contains("Major Metallic Magma", body.Details, StringComparison.Ordinal);
+
+        SurfaceMiningSearchSnapshot snapshot = model.ExportSnapshot();
+        Assert.Equal("Metallic Magma", snapshot.Volcanism);
+
+        model.Reset();
+        Assert.Equal("Any", model.Volcanism);
+
+        model.RestoreSnapshot(snapshot, restoreFilters: true);
+        Assert.Equal("Metallic Magma", model.Volcanism);
+    }
+
+    private sealed class VolcanismHandler : HttpMessageHandler
+    {
+        public IReadOnlyList<string> LastQueriedVolcanism { get; private set; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            string uri = request.RequestUri?.AbsoluteUri ?? "";
+            if (uri.Contains("ardent-insight.com", StringComparison.OrdinalIgnoreCase))
+            {
+                string updated = DateTimeOffset.UtcNow.ToString("O");
+                string payload =
+                    "["
+                    + $$"""{"systemName":"Sell System","stationName":"Best Port","stationType":"Coriolis","maxLandingPadSize":3,"sellPrice":500000,"demand":5000,"stock":0,"updatedAt":"{{updated}}","distance":10.0,"distanceToArrival":100,"marketId":1,"commodityName":"Monazite"}"""
+                    + "]";
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(payload, Encoding.UTF8, "application/json"),
+                };
+            }
+
+            if (uri.Contains("spansh.co.uk/api/bodies/search", StringComparison.OrdinalIgnoreCase))
+            {
+                string bodyText = await request.Content!.ReadAsStringAsync(cancellationToken);
+                using var doc = JsonDocument.Parse(bodyText);
+                LastQueriedVolcanism = doc
+                    .RootElement.GetProperty("filters")
+                    .GetProperty("volcanism_type")
+                    .GetProperty("value")
+                    .EnumerateArray()
+                    .Select(item => item.GetString() ?? "")
+                    .ToArray();
+                string payload = """
+                    {"count":1,"results":[{"system_name":"Mining System","name":"Mining System A 1","subtype":"Rocky body","reserve_level":"Pristine","gravity":0.34,"distance_to_arrival":420,"distance":8.0,"volcanism_type":"Major Metallic Magma"}]}
+                    """;
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(payload, Encoding.UTF8, "application/json"),
+                };
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("[]", Encoding.UTF8, "application/json"),
+            };
+        }
+    }
+
+    [Fact]
     public async Task CompletedSearchAndDisplayPreferenceReturnWithoutProviderRequests()
     {
         string directory = Path.Combine(Path.GetTempPath(), "srv-mining-cache-" + Guid.NewGuid());

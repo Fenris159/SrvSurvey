@@ -2386,6 +2386,10 @@ public sealed class MiningSearchViewModel(
                 {
                     Status = PlanetarySearch.Status;
                 }
+                else if (IsPlanetaryMining && args.PropertyName == nameof(SurfaceMiningSearchViewModel.Volcanism))
+                {
+                    TryRestorePowerplaySearch();
+                }
             };
             planetaryStatusHooked = true;
         }
@@ -3099,6 +3103,7 @@ public sealed class MiningSearchViewModel(
             MiningTypes = MiningTypeChips.Selected.OrderBy(item => item, StringComparer.OrdinalIgnoreCase).ToArray(),
             Minerals = MineralChips.Selected.OrderBy(item => item, StringComparer.OrdinalIgnoreCase).ToArray(),
             States = StateChips.Selected.OrderBy(item => item, StringComparer.OrdinalIgnoreCase).ToArray(),
+            Volcanism = IsPlanetaryMining ? PlanetarySearch.Volcanism : "Any",
         };
 
     private PowerplaySearchSnapshot ExportPowerplaySnapshot() =>
