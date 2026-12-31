@@ -3133,7 +3133,11 @@ public sealed class MiningSearchViewModel(
 
                 MeritRows = snapshot.MeritRows.Select(MeritSystemRowViewModel.RestoreSnapshot).ToArray();
                 AcquireRows = snapshot.AcquireRows.Select(row => row.Restore()).ToArray();
-                if (snapshot.PlanetaryRows is { } planetary)
+                bool planetaryMismatch =
+                    IsPlanetaryMining
+                    && snapshot.PlanetaryRows is { } candidatePlanetary
+                    && !PlanetaryMaterialsMatch(candidatePlanetary.Materials, SelectedPlanetaryMaterials());
+                if (snapshot.PlanetaryRows is { } planetary && !planetaryMismatch)
                 {
                     PlanetarySearch.RestoreSnapshot(planetary, restoreFilters: true);
                 }
@@ -3141,7 +3145,8 @@ public sealed class MiningSearchViewModel(
                 {
                     PlanetarySearch.ClearResults();
                 }
-                Status = MiningSearchStatusText.Saved(snapshot.Status, snapshot.SavedAt);
+
+                Status = planetaryMismatch ? string.Empty : MiningSearchStatusText.Saved(snapshot.Status, snapshot.SavedAt);
                 Changed(nameof(HasMeritRows));
                 Changed(nameof(HasAcquireRows));
                 Changed(nameof(IsPlanetaryAcquire));
@@ -3154,6 +3159,19 @@ public sealed class MiningSearchViewModel(
             },
             pinReference: restoreFilters
         );
+
+    private static bool PlanetaryMaterialsMatch(IReadOnlyList<string> saved, IReadOnlyList<string> effective)
+    {
+        HashSet<string> savedSet = NormalizePlanetaryMaterials(saved);
+        HashSet<string> effectiveSet = NormalizePlanetaryMaterials(effective);
+        return savedSet.SetEquals(effectiveSet);
+    }
+
+    private static HashSet<string> NormalizePlanetaryMaterials(IReadOnlyList<string> materials)
+    {
+        var named = materials.Where(material => !IsAny(material)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return named.Count > 0 ? named : new([MiningMaterialSelection.Any], StringComparer.OrdinalIgnoreCase);
+    }
 
     private static void RestoreSelections(MiningChipBoxViewModel chips, IReadOnlyList<string> selected)
     {
