@@ -912,6 +912,34 @@ public sealed class DesktopRuntimeTests
     }
 
     [Fact]
+    public async Task IsShutdownReadyBecomesTrueOnlyAfterTeardownCompletes()
+    {
+        List<string> events = [];
+        bool readyDuringShutdownCallback = false;
+        DesktopRuntime? runtimeRef = null;
+        var lifetime = new RecordingDesktopLifetime(
+            events,
+            () => readyDuringShutdownCallback = runtimeRef?.IsShutdownReady ?? false
+        );
+        var phases = new RecordingDesktopRuntimePhases(events);
+        await using var runtime = DesktopRuntime.CreateForTests(lifetime, phases);
+        runtimeRef = runtime;
+
+        Assert.False(runtime.IsShutdownReady);
+
+        Task stopping = runtime.RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
+        Assert.False(runtime.IsShutdownReady);
+
+        phases.AllowProducerStop.SetResult();
+        await stopping;
+
+        Assert.True(runtime.IsShutdownReady);
+        Assert.True(readyDuringShutdownCallback);
+        Assert.Equal("shutdown:0", events[^1]);
+        Assert.Contains("dispose-view-model", events);
+    }
+
+    [Fact]
     public async Task OperatingSystemShutdownIsNotCancelled()
     {
         List<string> events = [];
