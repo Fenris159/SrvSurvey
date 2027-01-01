@@ -430,9 +430,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             ResultLimit = 1;
             MineSellRadius = 50;
             PadSize = "Any";
-            LimitMarketAge = true;
-            MarketAge = 2;
-            MarketAgeUnit = "Days";
+            MaximumAge = TimeSpan.FromDays(2);
             MinimumDemand = 0;
             MaximumDemand = 90_000;
             Reference = session.Reference.CurrentSystem;
@@ -542,9 +540,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                 or nameof(MineSellRadius)
                 or nameof(ResultLimit)
                 or nameof(PadSize)
-                or nameof(LimitMarketAge)
-                or nameof(MarketAge)
-                or nameof(MarketAgeUnit)
+                or nameof(MaximumAge)
                 or nameof(MinimumDemand)
                 or nameof(MaximumDemand)
         )
@@ -604,10 +600,14 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         get => limitMarketAge;
         set
         {
-            if (Set(ref limitMarketAge, value))
+            if (limitMarketAge == value)
             {
-                maximumAge = ComputeMaximumAge();
+                return;
             }
+            limitMarketAge = value;
+            maximumAge = ComputeMaximumAge();
+            Changed(nameof(LimitMarketAge));
+            Changed(nameof(MaximumAge));
         }
     }
 
@@ -617,10 +617,14 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         set
         {
             int next = Math.Clamp(value, 1, 9999);
-            if (Set(ref marketAge, next))
+            if (marketAge == next)
             {
-                maximumAge = ComputeMaximumAge();
+                return;
             }
+            marketAge = next;
+            maximumAge = ComputeMaximumAge();
+            Changed(nameof(MarketAge));
+            Changed(nameof(MaximumAge));
         }
     }
 
@@ -630,10 +634,14 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         set
         {
             string next = string.IsNullOrWhiteSpace(value) ? "Hours" : value;
-            if (Set(ref marketAgeUnit, next))
+            if (marketAgeUnit == next)
             {
-                maximumAge = ComputeMaximumAge();
+                return;
             }
+            marketAgeUnit = next;
+            maximumAge = ComputeMaximumAge();
+            Changed(nameof(MarketAgeUnit));
+            Changed(nameof(MaximumAge));
         }
     }
 
@@ -642,9 +650,59 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         get => maximumAge;
         set
         {
+            TimeSpan? previous = maximumAge;
             maximumAge = value;
-            limitMarketAge = value is not null;
+            bool nextLimit = value is not null;
+            int nextAge = marketAge;
+            string nextUnit = marketAgeUnit;
+            if (value is { } span)
+            {
+                (nextAge, nextUnit) = ToMarketAgeParts(span);
+            }
+
+            bool limitChanged = limitMarketAge != nextLimit;
+            bool ageChanged = marketAge != nextAge;
+            bool unitChanged = marketAgeUnit != nextUnit;
+            limitMarketAge = nextLimit;
+            marketAge = nextAge;
+            marketAgeUnit = nextUnit;
+
+            if (limitChanged)
+            {
+                Changed(nameof(LimitMarketAge));
+            }
+            if (ageChanged)
+            {
+                Changed(nameof(MarketAge));
+            }
+            if (unitChanged)
+            {
+                Changed(nameof(MarketAgeUnit));
+            }
+            if (previous != value)
+            {
+                Changed(nameof(MaximumAge));
+            }
         }
+    }
+
+    private static (int Age, string Unit) ToMarketAgeParts(TimeSpan span)
+    {
+        double totalDays = span.TotalDays;
+        if (totalDays >= 365 && Math.Abs(totalDays % 365) < 1e-6)
+        {
+            return (Math.Clamp((int)Math.Round(totalDays / 365), 1, 9999), "Years");
+        }
+        if (totalDays >= 30 && Math.Abs(totalDays % 30) < 1e-6)
+        {
+            return (Math.Clamp((int)Math.Round(totalDays / 30), 1, 9999), "Months");
+        }
+        if (totalDays >= 1 && Math.Abs(totalDays % 1) < 1e-6)
+        {
+            return (Math.Clamp((int)Math.Round(totalDays), 1, 9999), "Days");
+        }
+
+        return (Math.Clamp((int)Math.Round(span.TotalHours), 1, 9999), "Hours");
     }
 
     private TimeSpan? ComputeMaximumAge() =>
