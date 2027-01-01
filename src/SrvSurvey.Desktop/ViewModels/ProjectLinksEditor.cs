@@ -67,7 +67,9 @@ public sealed class ProjectLinksEditor : WorkspaceObservable
         get
         {
             IEnumerable<string> previous = Carriers
-                ? Project.LinkedFleetCarriers.Select(link => link.MarketId.ToString(CultureInfo.InvariantCulture))
+                ? Project
+                    .LinkedFleetCarriers.Where(link => link.MarketId > 0)
+                    .Select(link => link.MarketId.ToString(CultureInfo.InvariantCulture))
                 : Project.Commanders.Keys;
             IEnumerable<string> next = Carriers
                 ? CarrierIds.Select(id => id.ToString(CultureInfo.InvariantCulture))
@@ -138,7 +140,12 @@ public sealed class ProjectLinksEditor : WorkspaceObservable
         {
             ColonizationCarrierChoice[] matches = await Owner.SearchLinkCarriersAsync(this, name);
             choices = matches.Concat(choices).DistinctBy(item => item.MarketId).ToArray();
-            Rows = Rows.Select(row => new CarrierLinkRow(row.Selected, choices, Refresh)).ToList();
+            Rows = Rows.Select(row => new CarrierLinkRow(
+                    choices.First(item => item.MarketId == row.Selected.MarketId),
+                    choices,
+                    Refresh
+                ))
+                .ToList();
             Refresh();
             Available = Available.Where(item => matches.Any(match => match.MarketId == item.MarketId)).ToArray();
             Changed(nameof(Available));

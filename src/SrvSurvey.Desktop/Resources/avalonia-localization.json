@@ -45841,6 +45841,10 @@
       "translation": "{0} / {1} T"
     },
     {
+      "source": "{0} / {1} · Clear commodity assignments before unlinking.",
+      "translation": "{0} / {1} · Vor dem Aufheben der Verknüpfung die Warenzuweisungen entfernen."
+    },
+    {
       "source": "{0} B 3",
       "translation": "{0} B 3"
     },
@@ -47067,6 +47071,10 @@
     {
       "source": "{0}, line {1}: {2}",
       "translation": "{0}, Zeile {1}: {2}"
+    },
+    {
+      "source": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+      "translation": "{0}. Bestand für MarketID {1} unbekannt. Diese Fracht ist in den Summen nicht enthalten."
     },
     {
       "source": "{0}.desktop",
@@ -93199,6 +93207,10 @@
       "translation": "{0} / {1} T"
     },
     {
+      "source": "{0} / {1} · Clear commodity assignments before unlinking.",
+      "translation": "{0} / {1} · Quita las asignaciones de mercancías antes de desvincular."
+    },
+    {
       "source": "{0} B 3",
       "translation": "{0} B 3"
     },
@@ -94425,6 +94437,10 @@
     {
       "source": "{0}, line {1}: {2}",
       "translation": "{0}, línea {1}: {2}"
+    },
+    {
+      "source": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+      "translation": "{0}. Se desconocen las existencias del MarketID {1}. Los totales excluyen esa carga."
     },
     {
       "source": "{0}.desktop",
@@ -140557,6 +140573,10 @@
       "translation": "{0} / {1} T"
     },
     {
+      "source": "{0} / {1} · Clear commodity assignments before unlinking.",
+      "translation": "{0} / {1} · Supprimez les affectations de marchandises avant de dissocier le porte-vaisseaux."
+    },
+    {
       "source": "{0} B 3",
       "translation": "{0} B 3"
     },
@@ -141783,6 +141803,10 @@
     {
       "source": "{0}, line {1}: {2}",
       "translation": "{0}, ligne {1} : {2}"
+    },
+    {
+      "source": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+      "translation": "{0}. Stock inconnu pour le MarketID {1}. Les totaux excluent cette cargaison."
     },
     {
       "source": "{0}.desktop",
@@ -187915,6 +187939,10 @@
       "translation": "{0} / {1} T"
     },
     {
+      "source": "{0} / {1} · Clear commodity assignments before unlinking.",
+      "translation": "{0} / {1} · Remova as atribuições de mercadorias antes de desvincular."
+    },
+    {
       "source": "{0} B 3",
       "translation": "{0} B 3"
     },
@@ -189141,6 +189169,10 @@
     {
       "source": "{0}, line {1}: {2}",
       "translation": "{0}, linha {1}: {2}"
+    },
+    {
+      "source": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+      "translation": "{0}. Estoque desconhecido para o MarketID {1}. Os totais excluem essa carga."
     },
     {
       "source": "{0}.desktop",
@@ -235273,6 +235305,10 @@
       "translation": "{0} / {1} Т"
     },
     {
+      "source": "{0} / {1} · Clear commodity assignments before unlinking.",
+      "translation": "{0} / {1} · Перед отвязкой снимите назначения товаров."
+    },
+    {
       "source": "{0} B 3",
       "translation": "{0} B 3"
     },
@@ -236499,6 +236535,10 @@
     {
       "source": "{0}, line {1}: {2}",
       "translation": "{0}, строка {1}: {2}"
+    },
+    {
+      "source": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+      "translation": "{0}. Запасы для MarketID {1} неизвестны. Этот груз не учтён в итогах."
     },
     {
       "source": "{0}.desktop",
@@ -282631,6 +282671,10 @@
       "translation": "{0} / {1} T"
     },
     {
+      "source": "{0} / {1} · Clear commodity assignments before unlinking.",
+      "translation": "{0} / {1} · 请先清除商品分配，再取消关联。"
+    },
+    {
       "source": "{0} B 3",
       "translation": "{0} B 3"
     },
@@ -283857,6 +283901,10 @@
     {
       "source": "{0}, line {1}: {2}",
       "translation": "{0}，第 {1} 行：{2}"
+    },
+    {
+      "source": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+      "translation": "{0}。无法获取 MarketID {1} 的库存。总计不含这些货物。"
     },
     {
       "source": "{0}.desktop",
@@ -329989,6 +330037,10 @@
       "translation": "* {0} / {1} T >>>!"
     },
     {
+      "source": "{0} / {1} · Clear commodity assignments before unlinking.",
+      "translation": "* {0} / {1} · CLEAR COMMODITY ASSIGNMENTS BEFORE UNLINKING. >>>!"
+    },
+    {
       "source": "{0} B 3",
       "translation": "* {0} B 3 >>>!"
     },
@@ -331215,6 +331267,10 @@
     {
       "source": "{0}, line {1}: {2}",
       "translation": "* {0}, LINE {1}: {2} >>>!"
+    },
+    {
+      "source": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+      "translation": "* {0}. STOCK UNAVAILABLE FOR MARKETID {1}. TOTALS EXCLUDE THAT CARGO. >>>!"
     },
     {
       "source": "{0}.desktop",

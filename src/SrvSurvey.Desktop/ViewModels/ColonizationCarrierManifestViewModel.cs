@@ -324,6 +324,17 @@ public sealed partial class ColonizationCarrierManifestViewModel : WorkspaceObse
 
     private void Apply(ColonizationFleetCarrier loaded)
     {
+        if (selectedCarrier?.MarketId == loaded.MarketId && loaded.LastRefresh is { } refreshed)
+        {
+            string label = ColonizationCarrierChoice.FormatRefresh(refreshed);
+            if (selectedCarrier.RefreshLabel != label)
+            {
+                selectedCarrier = selectedCarrier with { RefreshLabel = label };
+                Carriers = Carriers.Select(item => item.MarketId == loaded.MarketId ? selectedCarrier : item).ToArray();
+                Changed(nameof(Carriers));
+                Changed(nameof(SelectedCarrier));
+            }
+        }
         carrier = loaded;
         SystemName = loaded.SystemName ?? string.Empty;
         initialSystemName = SystemName;

@@ -63,7 +63,20 @@ public sealed class ColonizationCarrierSelectionViewModel : INotifyPropertyChang
         }
     }
 
-    public string SelectionNote => SelectedCount == 1 ? "1 carrier selected" : $"{SelectedCount:N0} carriers selected";
+    public string SelectionNote
+    {
+        get
+        {
+            string note = SelectedCount == 1 ? "1 carrier selected" : $"{SelectedCount:N0} carriers selected";
+            long[] unavailable = carriers
+                .Where(item => item.IsProjectOnly && IsSelected(item.MarketId))
+                .Select(item => item.MarketId)
+                .ToArray();
+            return unavailable.Length == 0
+                ? note
+                : $"{note}. Stock unavailable for MarketID {string.Join(", ", unavailable)}. Totals exclude that cargo.";
+        }
+    }
 
     /// <summary>Compares selection modes and identities independently of carrier labels and display order.</summary>
     public bool Matches(IReadOnlyList<long>? ids, long legacyMarketId = 0)

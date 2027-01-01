@@ -493,15 +493,15 @@
                         <DataTemplate x:DataType="vm:ColonizationCarrierChoice">
                           <StackPanel ToolTip.Tip="{Binding FilterLabel}">
                             <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Classes="muted" FontSize="12" IsVisible="{Binding !!Callsign.Length}" Text="{Binding MarketId, StringFormat='MarketID {0}'}" />
+                            <TextBlock Classes="muted" FontSize="12" IsVisible="{Binding HasMarketId}" Text="{Binding MarketId, StringFormat='MarketID {0}'}" />
                           </StackPanel>
                         </DataTemplate>
                       </ComboBox.SelectionBoxItemTemplate>
                       <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ColonizationCarrierChoice">
                           <Grid>
-                            <TextBlock IsVisible="{Binding !Callsign.Length}" Text="{Binding Label}" />
-                            <controls:CarrierPickerRow IsVisible="{Binding !!Callsign.Length}" Label="{Binding Label}" MarketId="{Binding MarketId}" RefreshLabel="{Binding RefreshLabel}" />
+                            <TextBlock IsVisible="{Binding !HasMarketId}" Text="{Binding Label}" />
+                            <controls:CarrierPickerRow IsVisible="{Binding HasMarketId}" Label="{Binding Label}" MarketId="{Binding MarketId}" RefreshLabel="{Binding RefreshLabel}" />
                           </Grid>
                         </DataTemplate>
                       </ComboBox.ItemTemplate>

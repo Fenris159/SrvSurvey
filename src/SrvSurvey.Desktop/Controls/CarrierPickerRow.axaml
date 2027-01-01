@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="using:Avalonia.Data.Converters"
              xmlns:localization="using:SrvSurvey.Desktop.Localization"
              x:Class="SrvSurvey.Desktop.Controls.CarrierPickerRow" x:Name="Row">
   <UserControl.Styles>
@@ -12,7 +13,7 @@
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
       <StackPanel Spacing="2" VerticalAlignment="Center">
         <TextBlock Text="{Binding #Row.Label}" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
-        <TextBlock Classes="muted" FontSize="12" Text="{Binding #Row.RefreshLabel}" IsVisible="{Binding !!#Row.RefreshLabel}" />
+        <TextBlock Classes="muted" FontSize="12" Text="{Binding #Row.RefreshLabel}" IsVisible="{Binding #Row.RefreshLabel, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" />
       </StackPanel>
       <StackPanel Grid.Column="1" VerticalAlignment="Center">
         <TextBlock x:Name="Docked" Text="Docked" IsVisible="False" HorizontalAlignment="Right"

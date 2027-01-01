@@ -9,7 +9,7 @@ public sealed partial class ColonizationViewModel
     private WorkspaceAsyncCommand? linkCarrierToProjectsCommand;
     private WorkspaceAsyncCommand? unlinkCarrierFromProjectsCommand;
     private int projectCarrierLifetime;
-    private (string? Commander, string? FrontierId, string Callsign)? carrierDock;
+    private (string? Commander, string FrontierId, string Callsign)? carrierDock;
     private long dockedCarrierMarketId;
     private bool dockReviewPending;
     private bool deferCarrierWarning;
@@ -20,6 +20,7 @@ public sealed partial class ColonizationViewModel
     private readonly HashSet<string> promptedCarrierLinks = [];
     private CancellationTokenSource? carrierReview;
     internal NotificationViewModel? CarrierNotifications { get; init; }
+    internal Func<bool>? CanShowCarrierReview { get; set; }
     internal Func<
         string,
         IReadOnlyList<ColonizationCarrierChoice>,
@@ -53,7 +54,15 @@ public sealed partial class ColonizationViewModel
             )
             .Where(carrier => carrier.MarketId > 0)
             .GroupBy(carrier => carrier.MarketId)
-            .Select(group => group.First() with { LastRefresh = group.Max(item => item.LastRefresh) })
+            .Select(group =>
+                group.First() with
+                {
+                    Name =
+                        group.FirstOrDefault(item => item.IsProjectOnly && IsCallsign(item.Name?.Trim()))?.Name
+                        ?? group.First().Name,
+                    LastRefresh = group.Max(item => item.LastRefresh),
+                }
+            )
             .ToArray();
 
     internal static bool IsCallsign(string? value) =>
@@ -65,9 +74,17 @@ public sealed partial class ColonizationViewModel
     internal ColonizationCarrierChoice[] LinkOptions()
     {
         var choices = ColonizationCarrierChoice.CreateOptions(AffiliatedCarriers()).Skip(1).ToList();
-        if (CurrentCarrierDock() is { } dock && choices.All(item => item.MarketId != dock.MarketId))
+        if (CurrentCarrierDock() is { } dock)
         {
-            choices.Add(new(dock.MarketId, dock.Callsign) { Callsign = dock.Callsign });
+            int index = choices.FindIndex(item => item.MarketId == dock.MarketId);
+            if (index < 0)
+            {
+                choices.Add(new(dock.MarketId, dock.Callsign) { Callsign = dock.Callsign });
+            }
+            else if (choices[index].Callsign != dock.Callsign)
+            {
+                choices[index] = choices[index] with { Callsign = dock.Callsign, Label = dock.Callsign };
+            }
         }
         return choices.ToArray();
     }
@@ -84,7 +101,8 @@ public sealed partial class ColonizationViewModel
     private void UpdateCarrierDock(IReadOnlyList<JournalEventEnvelope> entries, string? commander, string? frontierId)
     {
         if (
-            recovery.CurrentDock is not { MarketId: > 0 } dock
+            frontierId is null
+            || recovery.CurrentDock is not { MarketId: > 0 } dock
             || !string.Equals(dock.StationType, FleetCarrierStationType, StringComparison.OrdinalIgnoreCase)
         )
         {
@@ -108,7 +126,8 @@ public sealed partial class ColonizationViewModel
             {
                 UpdateDockNotification(string.Empty);
             }
-            string callsign = GetJournalString(entry.Payload, "StationName") ?? dock.StationName.Trim();
+            string station = (GetJournalString(entry.Payload, "StationName") ?? dock.StationName).Trim();
+            string callsign = station[(station.LastIndexOf(' ') + 1)..];
             carrierDock =
                 entry.EventName is "Docked" or "Location" or "CarrierJump"
                 && new ColonizationConstructionState().Apply(entry)
@@ -134,7 +153,7 @@ public sealed partial class ColonizationViewModel
             || CommanderName is null
             || carrierDock is not { } owner
             || !string.Equals(owner.Commander, CommanderName, StringComparison.OrdinalIgnoreCase)
-            || owner.FrontierId is not null && owner.FrontierId != recovery.FrontierId
+            || owner.FrontierId != recovery.FrontierId
             || recovery.CurrentDock is not { } dock
             || recovery.CurrentSystemAddress is { } address && address != dock.SystemAddress
         )
@@ -175,25 +194,24 @@ public sealed partial class ColonizationViewModel
 
     private IEnumerable<CarrierConflict> CarrierConflicts(
         ColonizationProjectRowViewModel row,
-        ILookup<string, ColonizationCarrierChoice> choices,
+        ColonizationCarrierChoice[] choices,
         (long MarketId, string Callsign)? dock
     )
     {
-        foreach (ColonizationProjectFleetCarrier link in row.Project.LinkedFleetCarriers ?? [])
+        foreach (long linkedId in (row.Project.LinkedFleetCarriers ?? []).Select(link => link.MarketId))
         {
-            string callsign = link.Name?.Trim().ToUpperInvariant() ?? string.Empty;
-            ColonizationCarrierChoice[] matches = choices[callsign].ToArray();
-            if (matches.Length < 2 || matches.FirstOrDefault(item => item.MarketId == link.MarketId) is not { } choice)
+            if (choices.FirstOrDefault(item => item.MarketId == linkedId) is not { } choice)
             {
                 continue;
             }
-            string[] keys = ReviewKeys(row.Project.BuildId, choice, matches).ToArray();
-            bool mismatch = dock?.Callsign == callsign && dock.Value.MarketId != link.MarketId;
-            if (!mismatch && keys.All(reviewedCarrierLinks.Contains))
+            string callsign = choice.Callsign;
+            bool mismatch = dock?.Callsign == callsign && dock.Value.MarketId != linkedId;
+            ColonizationCarrierChoice[] matches = choices.Where(item => item.Callsign == callsign).ToArray();
+            if (!mismatch && ReviewKeys(row.Project.BuildId, choice, matches).All(reviewedCarrierLinks.Contains))
             {
                 continue;
             }
-            string linked = $"{row.BuildName} · {callsign} · Linked MarketID {link.MarketId}";
+            string linked = $"{row.BuildName} · {callsign} · Linked MarketID {linkedId}";
             string message = mismatch
                 ? $"{linked} · Docked MarketID {DockedCarrierMarketId}. Sales may go unreported."
                 : linked;
@@ -223,9 +241,7 @@ public sealed partial class ColonizationViewModel
             UpdateDockNotification(string.Empty);
         }
         SetField(ref dockedCarrierMarketId, dock?.MarketId ?? 0, nameof(DockedCarrierMarketId));
-        ILookup<string, ColonizationCarrierChoice> choices = LinkOptions()
-            .Where(item => IsCallsign(item.Callsign))
-            .ToLookup(item => item.Callsign);
+        ColonizationCarrierChoice[] choices = LinkOptions().Where(item => IsCallsign(item.Callsign)).ToArray();
         var conflicts = new List<CarrierConflict>();
         foreach (ColonizationProjectRowViewModel row in Projects)
         {
@@ -244,7 +260,7 @@ public sealed partial class ColonizationViewModel
             string.Join(Environment.NewLine, ordered.Where(item => item.Mismatch).Select(item => item.Message))
         );
         string warning = string.Join(Environment.NewLine, ordered.Select(item => item.Message));
-        if (CarrierLinkWarning != warning || profileChanged)
+        if (CarrierLinkWarning != warning || profileChanged || dockReviewPending)
         {
             carrierReview?.Cancel();
             CarrierLinkWarning = warning;
@@ -255,6 +271,7 @@ public sealed partial class ColonizationViewModel
             && !IsBusy
             && !EditingProjectLinks
             && ShowCarrierReview is { } show
+            && CanShowCarrierReview?.Invoke() != false
             && (dockReviewPending || !keys.All(promptedCarrierLinks.Contains))
         )
         {
@@ -442,16 +459,23 @@ public sealed partial class ColonizationViewModel
         {
             return false;
         }
+        ColonizationProject? fresh = activeProjects.FirstOrDefault(item =>
+            item.BuildId == project.BuildId && item.SystemAddress == project.SystemAddress
+        );
+        if (!CanBulkEditCarrierLinks(project) || fresh is null || !CanBulkEditCarrierLinks(fresh))
+        {
+            failures.Add(project.BuildName + " · " + LinkAccessChanged);
+            return false;
+        }
         if (
-            !CanBulkEditCarrierLinks(project)
-            || !activeProjects.Any(fresh =>
-                fresh.BuildId == project.BuildId
-                && fresh.SystemAddress == project.SystemAddress
-                && CanBulkEditCarrierLinks(fresh)
+            !link
+            && carrier.IsProjectOnly
+            && fresh.LinkedFleetCarriers.Any(item =>
+                item.MarketId == carrier.MarketId && item.AssignedCommodities is not { Count: 0 }
             )
         )
         {
-            failures.Add(project.BuildName + " · " + LinkAccessChanged);
+            failures.Add($"{project.BuildName} / {carrier.Name} · Clear commodity assignments before unlinking.");
             return false;
         }
         try

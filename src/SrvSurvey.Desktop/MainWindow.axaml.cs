@@ -107,7 +107,14 @@ public sealed partial class MainWindow : Window
         {
             viewModel.ProfileImportPreparing += StopMonitorForProfileImportAsync;
         }
-        Activated += (_, _) => InputContext.SetActive(true);
+        Activated += (_, _) =>
+        {
+            InputContext.SetActive(true);
+            if (viewModel.Colonization.CarrierLinkWarning.Length > 0)
+            {
+                viewModel.Colonization.UpdateCarrierLinkWarning();
+            }
+        };
         Deactivated += (_, _) => InputContext.SetActive(false);
         AddHandler(PointerPressedEvent, OnWindowPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(GotFocusEvent, OnElementGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
@@ -414,6 +421,7 @@ public sealed partial class MainWindow : Window
     private void OnOpened(object? sender, EventArgs eventArgs)
     {
         Opened -= OnOpened;
+        viewModel.Colonization.CanShowCarrierReview = () => IsVisible && WindowState != WindowState.Minimized;
         viewModel.Colonization.ShowCarrierReview = ShowCarrierReviewAsync;
         viewModel.Colonization.UpdateCarrierLinkWarning();
         if (OperatingSystem.IsLinux())
@@ -444,20 +452,6 @@ public sealed partial class MainWindow : Window
         CancellationToken token
     )
     {
-        if (!IsVisible || WindowState == WindowState.Minimized)
-        {
-            var restored = new TaskCompletionSource();
-            void OnRestored(object? sender, EventArgs args) => restored.TrySetResult();
-            Activated += OnRestored;
-            try
-            {
-                await restored.Task.WaitAsync(token);
-            }
-            finally
-            {
-                Activated -= OnRestored;
-            }
-        }
         token.ThrowIfCancellationRequested();
         var dialog = new RavenCarrierLinkDialog(warning, choices);
         using CancellationTokenRegistration registration = token.Register(() => dialog.Close());
@@ -782,6 +776,7 @@ public sealed partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         viewModel.Colonization.ShowCarrierReview = null;
+        viewModel.Colonization.CanShowCarrierReview = null;
         drawnTitleBar?.RemoveHandler(PointerPressedEvent, OnDrawnTitleBarPointerPressed);
         drawnTitleBar = null;
         DataContextChanged -= OnWindowDataContextChanged;

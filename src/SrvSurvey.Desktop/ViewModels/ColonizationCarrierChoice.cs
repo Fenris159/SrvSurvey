@@ -6,7 +6,8 @@ public sealed record ColonizationCarrierChoice(long MarketId, string Label)
 {
     public string Callsign { get; init; } = string.Empty;
     public DateTimeOffset? LastRefresh { get; init; }
-    public string FilterLabel => MarketId == 0 ? Label : $"{Label} · {MarketId}";
+    public bool HasMarketId => MarketId > 0;
+    public string FilterLabel => HasMarketId ? $"{Label} · {MarketId}" : Label;
     public string RefreshLabel => FormatRefresh(LastRefresh);
 
     internal static string FormatRefresh(DateTimeOffset? refreshed) =>

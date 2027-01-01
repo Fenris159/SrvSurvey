@@ -3442,6 +3442,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         || HasUnsavedRouteEdits(SquadronCarrierRoute, SquadronCarrierRouteManager)
         || HumanSite.TemplateAuthor.HasPendingBuilding
         || Colonization.HasUnsavedProjectVisibility
+        || Colonization.EditingProjectLinks
         || Colonization.SystemEditor.HasLocalChanges
         || Colonization.Nexus.HasActiveEditorWork
         || Colonization.HasActiveCarrierManifestWork
@@ -3809,6 +3810,11 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             activeProfileCommanderName,
             result.Data.IsOdyssey,
             result.Data.BoxelSearch
+        );
+        await BoxelSearch.UpdateCurrentSystemAsync(
+            journalState.SystemName,
+            journalState.StarPosition,
+            journalState.SystemAddress
         );
         await boxelSurveyStats.SwitchCommanderAsync(result.Data.FrontierId, CancellationToken.None);
         await Guardian.LoadProfileAsync(result.Data.FrontierId, result.Data.IsOdyssey, CancellationToken.None);

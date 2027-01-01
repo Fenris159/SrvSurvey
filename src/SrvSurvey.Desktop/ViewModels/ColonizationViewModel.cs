@@ -781,7 +781,11 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
         }
 
         bool changed = recovery.ApplyJournalEvents(journalEvents, journalCommanderName);
-        UpdateCarrierDock(journalEvents, journalCommanderName ?? CommanderName, journalFrontierId);
+        UpdateCarrierDock(
+            journalEvents,
+            journalCommanderName ?? CommanderName,
+            journalFrontierId ?? (allowBodyAttribution && journalCommanderName is null ? recovery.FrontierId : null)
+        );
         if (changed)
         {
             RebuildProjectRows();

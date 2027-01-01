@@ -58,12 +58,16 @@ public sealed partial class ColonizationViewModel
         ColonizationCarrierChoice[] known = LinkOptions();
         return results
             .Select(match =>
-                known.FirstOrDefault(item => item.MarketId == match.MarketId)
-                ?? new ColonizationCarrierChoice(match.MarketId, match.Label)
-                {
-                    Callsign = match.Name.Trim().ToUpperInvariant(),
-                }
-            )
+            {
+                ColonizationCarrierChoice? existing = known.FirstOrDefault(item => item.MarketId == match.MarketId);
+                return existing is not null && IsCallsign(existing.Callsign)
+                    ? existing
+                    : new ColonizationCarrierChoice(match.MarketId, match.Label)
+                    {
+                        Callsign = match.Name.Trim().ToUpperInvariant(),
+                        LastRefresh = existing?.LastRefresh,
+                    };
+            })
             .ToArray();
     }
 
@@ -205,6 +209,8 @@ public sealed partial class ColonizationViewModel
                     fresh.LinkedFleetCarriers.All(link =>
                         link.MarketId != row.Selected.MarketId
                         || string.Equals(link.Name?.Trim(), row.Selected.Callsign, StringComparison.OrdinalIgnoreCase)
+                        || string.IsNullOrWhiteSpace(link.Name)
+                            && editor.Project.LinkedFleetCarriers.Any(original => original.MarketId == link.MarketId)
                     )
                 )
             : expectedCommanders.SetEquals(fresh.Commanders.Keys)
@@ -220,7 +226,7 @@ public sealed partial class ColonizationViewModel
         string buildId = project.BuildId;
         var expectedCarriers = project.LinkedFleetCarriers.Select(link => link.MarketId).ToHashSet();
         var expectedCommanders = project.Commanders.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        long[] removeCarriers = expectedCarriers.Except(editor.CarrierIds).ToArray();
+        long[] removeCarriers = expectedCarriers.Where(id => id > 0).Except(editor.CarrierIds).ToArray();
         bool IsSelf(string name) => string.Equals(name.Trim(), CommanderName, StringComparison.OrdinalIgnoreCase);
         string[] removeCommanders = expectedCommanders
             .Except(editor.Commanders, StringComparer.OrdinalIgnoreCase)

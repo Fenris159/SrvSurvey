@@ -91976,6 +91976,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningCargoOverlayViewModel.cs"
   },
   {
+    "Text": "{0} / {1} \u00B7 Clear commodity assignments before unlinking.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectCarriers.cs"
+  },
+  {
     "Text": "{0} B 3",
     "IsFormat": true,
     "SourceKinds": [
@@ -94441,6 +94449,14 @@
       "core"
     ],
     "FirstSource": "src/SrvSurvey.Core/Journeys/JourneyJournalHistoryReader.cs"
+  },
+  {
+    "Text": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationCarrierSelectionViewModel.cs"
   },
   {
     "Text": "{0}.desktop",
