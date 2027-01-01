@@ -846,19 +846,11 @@ public sealed class VrOverlayCoordinator : IDisposable
             viewModel.SetConnectionStatus(
                 VrOverlayConnectionState.Ready,
                 $"Connected through {LocalizationCatalog.TranslateLabel(viewModel.SelectedPlatformProfile.DisplayName)}",
-                $"{runtime.DisplayName} is active with {active.Count:N0} live overlays.{interactionStatus}"
+                $"{runtime.DisplayName} is active with {active.Count:N0} live overlays.{interactionStatus}",
+                viewModel.IsAdjusting && capacity == 1 && !string.IsNullOrWhiteSpace(viewModel.SelectedOverlayName)
+                    ? "The active VR runtime layer limit only fits the calibration controls. Turn off controller interaction or free a composition layer to preview the selected overlay."
+                    : null
             );
-            if (
-                viewModel.IsAdjusting
-                && capacity == 1
-                && viewModel.IsShowingInteractionStatus
-                && !string.IsNullOrWhiteSpace(viewModel.SelectedOverlayName)
-            )
-            {
-                viewModel.ReportInteractionStatus(
-                    "The active VR runtime layer limit only fits the calibration controls. Turn off controller interaction or free a composition layer to preview the selected overlay."
-                );
-            }
         }
         else
         {

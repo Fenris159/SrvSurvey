@@ -15,6 +15,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
     private const string OverlaysOffHeadline = "VR overlays are off";
     private bool isInteractionEnabled;
     private string? interactionStatus;
+    private string? previewWarning;
     private readonly VrOverlaySettingsStore settingsStore;
     private readonly VrOverlayCalibrationStore calibrationStore;
     private readonly IReadOnlyList<VrPlatformProfile> platformProfiles;
@@ -536,9 +537,11 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
 
             if (IsAdjusting)
             {
-                StatusMessage = effective
-                    ? "Drag mode active: point at any visible preview panel and hold trigger to drag. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad to adjust depth."
-                    : "Drag mode off.";
+                ReportInteractionStatus(
+                    effective
+                        ? "Drag mode active: point at any visible preview panel and hold trigger to drag. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad to adjust depth."
+                        : "Drag mode off."
+                );
             }
         }
     }
@@ -629,7 +632,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
 
     public string StatusMessage
     {
-        get => statusMessage;
+        get => IsShowingInteractionStatus ? previewWarning ?? statusMessage : statusMessage;
         private set
         {
             if (SetField(ref statusMessage, value))
@@ -674,7 +677,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
             ? "VR overlay controller interaction enabled"
             : "VR overlay controller interaction disabled";
 
-    internal bool IsShowingInteractionStatus => StatusMessage == interactionStatus;
+    internal bool IsShowingInteractionStatus => statusMessage == interactionStatus;
 
     internal void SetInteractionState(bool enabled)
     {
@@ -895,7 +898,12 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
         }
     }
 
-    public void SetConnectionStatus(VrOverlayConnectionState state, string headline, string detail)
+    public void SetConnectionStatus(
+        VrOverlayConnectionState state,
+        string headline,
+        string detail,
+        string? previewWarning = null
+    )
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(headline);
         ArgumentException.ThrowIfNullOrWhiteSpace(detail);
@@ -909,6 +917,10 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
         ConnectionState = state;
         ConnectionHeadline = headline;
         ConnectionDetail = detail;
+        if (SetField(ref this.previewWarning, previewWarning, nameof(StatusMessage)))
+        {
+            OnPropertyChanged(nameof(HasDistinctRuntimeStatus));
+        }
         if (changed || string.IsNullOrWhiteSpace(StatusMessage))
         {
             SetRuntimeStatus(detail);
