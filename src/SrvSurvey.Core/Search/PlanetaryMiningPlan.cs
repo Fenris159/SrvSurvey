@@ -187,7 +187,13 @@ public static class PlanetaryMiningPlan
         )
         {
             PreferredVolcanismTypes = matches.All(reference => reference.Material == "Helium")
-                ? SilicateVapourTypes
+                ?
+                [
+                    .. SilicateVapourTypes,
+                    "Carbon Dioxide Geysers",
+                    "Minor Carbon Dioxide Geysers",
+                    "Major Carbon Dioxide Geysers",
+                ]
                 : volcanismTypes,
         };
     }

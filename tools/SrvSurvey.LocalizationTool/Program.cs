@@ -355,6 +355,28 @@ namespace SrvSurvey.LocalizationTool
             ExtractCoreStatusTexts(entries);
             ExtractRingMiningReference(entries);
             ExtractChatCommands(entries);
+            string[] additionalSpanshVolcanismLabels =
+            [
+                "Major Water Geysers",
+                "Major Water Magma",
+                "Minor Ammonia Magma",
+                "Minor Methane Magma",
+                "Minor Nitrogen Magma",
+                "Minor Water Geysers",
+                "Minor Water Magma",
+                "Water Geysers",
+                "Water Magma",
+            ];
+            foreach (string label in additionalSpanshVolcanismLabels)
+            {
+                Add(
+                    entries,
+                    label,
+                    Path.Combine(repositoryRoot, "tools", "SrvSurvey.LocalizationTool", "Program.cs"),
+                    "spansh"
+                );
+            }
+
             return entries.Values.OrderBy(entry => entry.Text, StringComparer.Ordinal).ToArray();
         }
 

@@ -11689,6 +11689,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OpenVrRuntime.cs"
   },
   {
+    "Text": "Carbon Dioxide Geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Carbon dioxide",
     "IsFormat": false,
     "SourceKinds": [
@@ -39036,6 +39044,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/MiningPowerplayView.axaml"
   },
   {
+    "Text": "Major Carbon Dioxide Geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Major Metallic Magma",
     "IsFormat": false,
     "SourceKinds": [
@@ -39058,6 +39074,22 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Major Water Geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
+  },
+  {
+    "Text": "Major Water Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
   },
   {
     "Text": "Make Focus",
@@ -41171,12 +41203,44 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OverlayLayoutCatalog.cs"
   },
   {
+    "Text": "Minor Ammonia Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
+  },
+  {
+    "Text": "Minor Carbon Dioxide Geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Minor Metallic Magma",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Minor Methane Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
+  },
+  {
+    "Text": "Minor Nitrogen Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
   },
   {
     "Text": "Minor Rocky Magma",
@@ -41193,6 +41257,22 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Minor Water Geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
+  },
+  {
+    "Text": "Minor Water Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
   },
   {
     "Text": "Missing",
@@ -82555,6 +82635,22 @@
       "reference"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewFactories.cs"
+  },
+  {
+    "Text": "Water Geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
+  },
+  {
+    "Text": "Water Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
   },
   {
     "Text": "Water giant",

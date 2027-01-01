@@ -735,8 +735,10 @@ public sealed class MiningSearchViewModelTests
         Assert.Equal(["Diamond", "Ruby"], model.PlanetarySearch.Materials.Selected);
     }
 
-    [Fact]
-    public void PreFixPlanetarySnapshotWithMismatchedMaterialsClearsCachedRowsOnBothRestorePaths()
+    [Theory]
+    [InlineData("Any", SurfaceMiningSearchSnapshot.CurrentVersion)]
+    [InlineData("Diamond", 1)]
+    public void MismatchedMaterialsOrOldVersionClearPlanetaryRowsOnBothRestorePaths(string savedMaterial, int version)
     {
         string directory = Path.Combine(Path.GetTempPath(), "srv-powerplay-prefix-" + Guid.NewGuid());
         using var handler = new OfflineHandler();
@@ -748,7 +750,7 @@ public sealed class MiningSearchViewModelTests
                 "Sol",
                 100,
                 1,
-                ["Any"],
+                [savedMaterial],
                 "Any",
                 0,
                 90_000,
@@ -771,7 +773,10 @@ public sealed class MiningSearchViewModelTests
                         null
                     ),
                 ]
-            );
+            )
+            {
+                SurfaceSearchVersion = version,
+            };
             var snapshot = new PowerplaySearchSnapshot(
                 new MiningSearchPreferences
                 {
@@ -821,12 +826,12 @@ public sealed class MiningSearchViewModelTests
             model.LoadOptions(new MiningSearchPreferences { Reference = "Other" });
             model.RestoreLastCompletedPowerplaySearch();
 
-            // Startup restore (restoreFilters: true) keeps the primary mineral but rejects mismatched Any rows.
+            // Startup restore keeps the primary mineral but rejects stale rows.
             Assert.Equal("Diamond", model.Mineral);
             Assert.Empty(model.PlanetarySearch.Rows);
             Assert.Equal(string.Empty, model.Status);
 
-            // Filter-change cache restore (restoreFilters: false) also rejects the mismatched snapshot.
+            // Filter-change restore also rejects the stale snapshot.
             model.Mineral = "Ruby";
             model.Mineral = "Diamond";
             Assert.Empty(model.PlanetarySearch.Rows);
@@ -1477,6 +1482,11 @@ public sealed class MiningSearchViewModelTests
         model.LoadOptions(new() { MaximumDemand = 0 });
         model.PreparePowerplay();
         Assert.Equal(0, model.MaximumDemand);
+        model.UpdateCurrentLocation("Wille");
+        model.Reference = "";
+        Assert.Empty(model.Reference);
+        model.LoadOptions(new());
+        Assert.Equal("Wille", model.Reference);
     }
 
     [Fact]

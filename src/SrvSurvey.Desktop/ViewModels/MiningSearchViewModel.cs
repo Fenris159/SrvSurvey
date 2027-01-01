@@ -3266,7 +3266,7 @@ public sealed class MiningSearchViewModel(
         SelectedSystem = null;
         ClearPlan();
         CommodityCategory = values.CommodityCategory;
-        Reference = values.Reference;
+        Reference = string.IsNullOrEmpty(values.Reference) ? CurrentSystem : values.Reference;
         Mineral = values.Mineral;
         string savedRingMineral = string.IsNullOrWhiteSpace(values.RingSearchMineral)
             ? values.Mineral

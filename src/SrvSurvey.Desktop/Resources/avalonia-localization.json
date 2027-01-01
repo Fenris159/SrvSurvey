@@ -5829,6 +5829,10 @@
       "translation": "Der aktuelle Gierwinkel des Headsets wurde als Overlay-Ursprung erfasst."
     },
     {
+      "source": "Carbon Dioxide Geysers",
+      "translation": "Kohlendioxid-Geysire"
+    },
+    {
       "source": "Carbon dioxide",
       "translation": "Kohlendioxid"
     },
@@ -19445,6 +19449,10 @@
       "translation": "Reichlich"
     },
     {
+      "source": "Major Carbon Dioxide Geysers",
+      "translation": "Große Kohlendioxid-Geysire"
+    },
+    {
       "source": "Major Metallic Magma",
       "translation": "Großes metallisches Magma"
     },
@@ -19455,6 +19463,14 @@
     {
       "source": "Major Silicate Vapour Geysers",
       "translation": "Große Silikat-Dampfgeysire"
+    },
+    {
+      "source": "Major Water Geysers",
+      "translation": "Große Wassergeysire"
+    },
+    {
+      "source": "Major Water Magma",
+      "translation": "Großes Wassermagma"
     },
     {
       "source": "Make Focus",
@@ -20505,8 +20521,24 @@
       "translation": "MiningWorkspace.ShouldShowSession"
     },
     {
+      "source": "Minor Ammonia Magma",
+      "translation": "Kleineres Ammoniakmagma"
+    },
+    {
+      "source": "Minor Carbon Dioxide Geysers",
+      "translation": "Kleinere Kohlendioxid-Geysire"
+    },
+    {
       "source": "Minor Metallic Magma",
       "translation": "Kleineres metallisches Magma"
+    },
+    {
+      "source": "Minor Methane Magma",
+      "translation": "Kleineres Methanmagma"
+    },
+    {
+      "source": "Minor Nitrogen Magma",
+      "translation": "Kleineres Stickstoffmagma"
     },
     {
       "source": "Minor Rocky Magma",
@@ -20515,6 +20547,14 @@
     {
       "source": "Minor Silicate Vapour Geysers",
       "translation": "Kleinere Silikatdampf-Geysire"
+    },
+    {
+      "source": "Minor Water Geysers",
+      "translation": "Kleinere Wassergeysire"
+    },
+    {
+      "source": "Minor Water Magma",
+      "translation": "Kleineres Wassermagma"
     },
     {
       "source": "Missing",
@@ -41133,6 +41173,14 @@
       "translation": "Wasser"
     },
     {
+      "source": "Water Geysers",
+      "translation": "Wassergeysire"
+    },
+    {
+      "source": "Water Magma",
+      "translation": "Wassermagma"
+    },
+    {
       "source": "Water giant",
       "translation": "Wasserriese"
     },
@@ -53213,6 +53261,10 @@
     {
       "source": "Captured the current headset yaw as the overlay origin.",
       "translation": "Se capturó la orientación actual del visor como origen de superposición."
+    },
+    {
+      "source": "Carbon Dioxide Geysers",
+      "translation": "Géiseres de dióxido de carbono"
     },
     {
       "source": "Carbon dioxide",
@@ -66831,6 +66883,10 @@
       "translation": "Importante"
     },
     {
+      "source": "Major Carbon Dioxide Geysers",
+      "translation": "Géiseres de dióxido de carbono mayores"
+    },
+    {
       "source": "Major Metallic Magma",
       "translation": "Magma metálico mayor"
     },
@@ -66841,6 +66897,14 @@
     {
       "source": "Major Silicate Vapour Geysers",
       "translation": "Géiseres de vapor de silicato mayores"
+    },
+    {
+      "source": "Major Water Geysers",
+      "translation": "Géiseres de agua mayores"
+    },
+    {
+      "source": "Major Water Magma",
+      "translation": "Magma de agua mayor"
     },
     {
       "source": "Make Focus",
@@ -67891,8 +67955,24 @@
       "translation": "MiningWorkspace.ShouldShowSession"
     },
     {
+      "source": "Minor Ammonia Magma",
+      "translation": "Magma de amoníaco menor"
+    },
+    {
+      "source": "Minor Carbon Dioxide Geysers",
+      "translation": "Géiseres de dióxido de carbono menores"
+    },
+    {
       "source": "Minor Metallic Magma",
       "translation": "Magma metálico menor"
+    },
+    {
+      "source": "Minor Methane Magma",
+      "translation": "Magma de metano menor"
+    },
+    {
+      "source": "Minor Nitrogen Magma",
+      "translation": "Magma de nitrógeno menor"
     },
     {
       "source": "Minor Rocky Magma",
@@ -67901,6 +67981,14 @@
     {
       "source": "Minor Silicate Vapour Geysers",
       "translation": "Géiseres de vapor de silicato menores"
+    },
+    {
+      "source": "Minor Water Geysers",
+      "translation": "Géiseres de agua menores"
+    },
+    {
+      "source": "Minor Water Magma",
+      "translation": "Magma de agua menor"
     },
     {
       "source": "Missing",
@@ -88519,6 +88607,14 @@
       "translation": "Agua"
     },
     {
+      "source": "Water Geysers",
+      "translation": "Géiseres de agua"
+    },
+    {
+      "source": "Water Magma",
+      "translation": "Magma de agua"
+    },
+    {
       "source": "Water giant",
       "translation": "Gigante de agua"
     },
@@ -100599,6 +100695,10 @@
     {
       "source": "Captured the current headset yaw as the overlay origin.",
       "translation": "Capture du lacet actuel du casque comme origine de superposition."
+    },
+    {
+      "source": "Carbon Dioxide Geysers",
+      "translation": "Geysers de dioxyde de carbone"
     },
     {
       "source": "Carbon dioxide",
@@ -114217,6 +114317,10 @@
       "translation": "Majeur"
     },
     {
+      "source": "Major Carbon Dioxide Geysers",
+      "translation": "Geysers majeurs de dioxyde de carbone"
+    },
+    {
       "source": "Major Metallic Magma",
       "translation": "Magma métallique majeur"
     },
@@ -114227,6 +114331,14 @@
     {
       "source": "Major Silicate Vapour Geysers",
       "translation": "Geysers majeurs de vapeur de silicate"
+    },
+    {
+      "source": "Major Water Geysers",
+      "translation": "Geysers majeurs d’eau"
+    },
+    {
+      "source": "Major Water Magma",
+      "translation": "Magma d’eau majeur"
     },
     {
       "source": "Make Focus",
@@ -115277,8 +115389,24 @@
       "translation": "MiningWorkspace.ShouldShowSession"
     },
     {
+      "source": "Minor Ammonia Magma",
+      "translation": "Magma d’ammoniac mineur"
+    },
+    {
+      "source": "Minor Carbon Dioxide Geysers",
+      "translation": "Geysers mineurs de dioxyde de carbone"
+    },
+    {
       "source": "Minor Metallic Magma",
       "translation": "Magma métallique mineur"
+    },
+    {
+      "source": "Minor Methane Magma",
+      "translation": "Magma de méthane mineur"
+    },
+    {
+      "source": "Minor Nitrogen Magma",
+      "translation": "Magma d’azote mineur"
     },
     {
       "source": "Minor Rocky Magma",
@@ -115287,6 +115415,14 @@
     {
       "source": "Minor Silicate Vapour Geysers",
       "translation": "Geysers mineurs de vapeur de silicate"
+    },
+    {
+      "source": "Minor Water Geysers",
+      "translation": "Geysers mineurs d’eau"
+    },
+    {
+      "source": "Minor Water Magma",
+      "translation": "Magma d’eau mineur"
     },
     {
       "source": "Missing",
@@ -135905,6 +136041,14 @@
       "translation": "Eau"
     },
     {
+      "source": "Water Geysers",
+      "translation": "Geysers d’eau"
+    },
+    {
+      "source": "Water Magma",
+      "translation": "Magma d’eau"
+    },
+    {
       "source": "Water giant",
       "translation": "Géante d'eau"
     },
@@ -147985,6 +148129,10 @@
     {
       "source": "Captured the current headset yaw as the overlay origin.",
       "translation": "Guinada atual do headset capturada como origem da sobreposição."
+    },
+    {
+      "source": "Carbon Dioxide Geysers",
+      "translation": "Gêiseres de dióxido de carbono"
     },
     {
       "source": "Carbon dioxide",
@@ -161603,6 +161751,10 @@
       "translation": "Grande"
     },
     {
+      "source": "Major Carbon Dioxide Geysers",
+      "translation": "Gêiseres Maiores de Dióxido de Carbono"
+    },
+    {
       "source": "Major Metallic Magma",
       "translation": "Magma Metálico Maior"
     },
@@ -161613,6 +161765,14 @@
     {
       "source": "Major Silicate Vapour Geysers",
       "translation": "Gêiseres Maiores de Vapor de Silicato"
+    },
+    {
+      "source": "Major Water Geysers",
+      "translation": "Gêiseres Maiores de Água"
+    },
+    {
+      "source": "Major Water Magma",
+      "translation": "Magma de Água Maior"
     },
     {
       "source": "Make Focus",
@@ -162663,8 +162823,24 @@
       "translation": "MiningWorkspace.ShouldShowSession"
     },
     {
+      "source": "Minor Ammonia Magma",
+      "translation": "Magma de Amônia Menor"
+    },
+    {
+      "source": "Minor Carbon Dioxide Geysers",
+      "translation": "Gêiseres Menores de Dióxido de Carbono"
+    },
+    {
       "source": "Minor Metallic Magma",
       "translation": "Magma Metálico Menor"
+    },
+    {
+      "source": "Minor Methane Magma",
+      "translation": "Magma de Metano Menor"
+    },
+    {
+      "source": "Minor Nitrogen Magma",
+      "translation": "Magma de Nitrogênio Menor"
     },
     {
       "source": "Minor Rocky Magma",
@@ -162673,6 +162849,14 @@
     {
       "source": "Minor Silicate Vapour Geysers",
       "translation": "Gêiseres Menores de Vapor de Silicato"
+    },
+    {
+      "source": "Minor Water Geysers",
+      "translation": "Gêiseres Menores de Água"
+    },
+    {
+      "source": "Minor Water Magma",
+      "translation": "Magma de Água Menor"
     },
     {
       "source": "Missing",
@@ -183291,6 +183475,14 @@
       "translation": "Água"
     },
     {
+      "source": "Water Geysers",
+      "translation": "Gêiseres de água"
+    },
+    {
+      "source": "Water Magma",
+      "translation": "Magma de água"
+    },
+    {
       "source": "Water giant",
       "translation": "Gigante aquático"
     },
@@ -195371,6 +195563,10 @@
     {
       "source": "Captured the current headset yaw as the overlay origin.",
       "translation": "Текущий поворот гарнитуры записан как начальная точка наложения."
+    },
+    {
+      "source": "Carbon Dioxide Geysers",
+      "translation": "Углекислотные гейзеры"
     },
     {
       "source": "Carbon dioxide",
@@ -208989,6 +209185,10 @@
       "translation": "Крупные"
     },
     {
+      "source": "Major Carbon Dioxide Geysers",
+      "translation": "Значительные углекислотные гейзеры"
+    },
+    {
       "source": "Major Metallic Magma",
       "translation": "Значительная металлическая магма"
     },
@@ -208999,6 +209199,14 @@
     {
       "source": "Major Silicate Vapour Geysers",
       "translation": "Значительные силикатные паровые гейзеры"
+    },
+    {
+      "source": "Major Water Geysers",
+      "translation": "Значительные водяные гейзеры"
+    },
+    {
+      "source": "Major Water Magma",
+      "translation": "Значительная водяная магма"
     },
     {
       "source": "Make Focus",
@@ -210049,8 +210257,24 @@
       "translation": "MiningWorkspace.ShouldShowSession"
     },
     {
+      "source": "Minor Ammonia Magma",
+      "translation": "Незначительная аммиачная магма"
+    },
+    {
+      "source": "Minor Carbon Dioxide Geysers",
+      "translation": "Незначительные углекислотные гейзеры"
+    },
+    {
       "source": "Minor Metallic Magma",
       "translation": "Незначительная металлическая магма"
+    },
+    {
+      "source": "Minor Methane Magma",
+      "translation": "Незначительная метановая магма"
+    },
+    {
+      "source": "Minor Nitrogen Magma",
+      "translation": "Незначительная азотная магма"
     },
     {
       "source": "Minor Rocky Magma",
@@ -210059,6 +210283,14 @@
     {
       "source": "Minor Silicate Vapour Geysers",
       "translation": "Незначительные силикатные паровые гейзеры"
+    },
+    {
+      "source": "Minor Water Geysers",
+      "translation": "Незначительные водяные гейзеры"
+    },
+    {
+      "source": "Minor Water Magma",
+      "translation": "Незначительная водяная магма"
     },
     {
       "source": "Missing",
@@ -230677,6 +230909,14 @@
       "translation": "Вода"
     },
     {
+      "source": "Water Geysers",
+      "translation": "Водяные гейзеры"
+    },
+    {
+      "source": "Water Magma",
+      "translation": "Водяная магма"
+    },
+    {
       "source": "Water giant",
       "translation": "Водный гигант"
     },
@@ -242757,6 +242997,10 @@
     {
       "source": "Captured the current headset yaw as the overlay origin.",
       "translation": "已将当前头显偏航角捕获为叠加层原点。"
+    },
+    {
+      "source": "Carbon Dioxide Geysers",
+      "translation": "二氧化碳间歇泉"
     },
     {
       "source": "Carbon dioxide",
@@ -256375,6 +256619,10 @@
       "translation": "大量"
     },
     {
+      "source": "Major Carbon Dioxide Geysers",
+      "translation": "大规模二氧化碳间歇泉"
+    },
+    {
       "source": "Major Metallic Magma",
       "translation": "大规模金属岩浆"
     },
@@ -256385,6 +256633,14 @@
     {
       "source": "Major Silicate Vapour Geysers",
       "translation": "大规模硅酸盐蒸汽间歇泉"
+    },
+    {
+      "source": "Major Water Geysers",
+      "translation": "大规模水间歇泉"
+    },
+    {
+      "source": "Major Water Magma",
+      "translation": "大规模水岩浆"
     },
     {
       "source": "Make Focus",
@@ -257435,8 +257691,24 @@
       "translation": "MiningWorkspace.ShouldShowSession"
     },
     {
+      "source": "Minor Ammonia Magma",
+      "translation": "小规模氨岩浆"
+    },
+    {
+      "source": "Minor Carbon Dioxide Geysers",
+      "translation": "小规模二氧化碳间歇泉"
+    },
+    {
       "source": "Minor Metallic Magma",
       "translation": "小规模金属岩浆"
+    },
+    {
+      "source": "Minor Methane Magma",
+      "translation": "小规模甲烷岩浆"
+    },
+    {
+      "source": "Minor Nitrogen Magma",
+      "translation": "小规模氮岩浆"
     },
     {
       "source": "Minor Rocky Magma",
@@ -257445,6 +257717,14 @@
     {
       "source": "Minor Silicate Vapour Geysers",
       "translation": "小规模硅酸盐蒸汽间歇泉"
+    },
+    {
+      "source": "Minor Water Geysers",
+      "translation": "小规模水间歇泉"
+    },
+    {
+      "source": "Minor Water Magma",
+      "translation": "小规模水岩浆"
     },
     {
       "source": "Missing",
@@ -278063,6 +278343,14 @@
       "translation": "水"
     },
     {
+      "source": "Water Geysers",
+      "translation": "水间歇泉"
+    },
+    {
+      "source": "Water Magma",
+      "translation": "水岩浆"
+    },
+    {
       "source": "Water giant",
       "translation": "水巨行星"
     },
@@ -290143,6 +290431,10 @@
     {
       "source": "Captured the current headset yaw as the overlay origin.",
       "translation": "* CAPTURED THE CURRENT HEADSET YAW AS THE OVERLAY ORIGIN. >>>!"
+    },
+    {
+      "source": "Carbon Dioxide Geysers",
+      "translation": "* CARBON DIOXIDE GEYSERS >>>!"
     },
     {
       "source": "Carbon dioxide",
@@ -303761,6 +304053,10 @@
       "translation": "* MAJOR >>>!"
     },
     {
+      "source": "Major Carbon Dioxide Geysers",
+      "translation": "* MAJOR CARBON DIOXIDE GEYSERS >>>!"
+    },
+    {
       "source": "Major Metallic Magma",
       "translation": "* MAJOR METALLIC MAGMA >>>!"
     },
@@ -303771,6 +304067,14 @@
     {
       "source": "Major Silicate Vapour Geysers",
       "translation": "* MAJOR SILICATE VAPOUR GEYSERS >>>!"
+    },
+    {
+      "source": "Major Water Geysers",
+      "translation": "* MAJOR WATER GEYSERS >>>!"
+    },
+    {
+      "source": "Major Water Magma",
+      "translation": "* MAJOR WATER MAGMA >>>!"
     },
     {
       "source": "Make Focus",
@@ -304821,8 +305125,24 @@
       "translation": "* MININGWORKSPACE.SHOULDSHOWSESSION >>>!"
     },
     {
+      "source": "Minor Ammonia Magma",
+      "translation": "* MINOR AMMONIA MAGMA >>>!"
+    },
+    {
+      "source": "Minor Carbon Dioxide Geysers",
+      "translation": "* MINOR CARBON DIOXIDE GEYSERS >>>!"
+    },
+    {
       "source": "Minor Metallic Magma",
       "translation": "* MINOR METALLIC MAGMA >>>!"
+    },
+    {
+      "source": "Minor Methane Magma",
+      "translation": "* MINOR METHANE MAGMA >>>!"
+    },
+    {
+      "source": "Minor Nitrogen Magma",
+      "translation": "* MINOR NITROGEN MAGMA >>>!"
     },
     {
       "source": "Minor Rocky Magma",
@@ -304831,6 +305151,14 @@
     {
       "source": "Minor Silicate Vapour Geysers",
       "translation": "* MINOR SILICATE VAPOUR GEYSERS >>>!"
+    },
+    {
+      "source": "Minor Water Geysers",
+      "translation": "* MINOR WATER GEYSERS >>>!"
+    },
+    {
+      "source": "Minor Water Magma",
+      "translation": "* MINOR WATER MAGMA >>>!"
     },
     {
       "source": "Missing",
@@ -325447,6 +325775,14 @@
     {
       "source": "Water",
       "translation": "* WATER >>>!"
+    },
+    {
+      "source": "Water Geysers",
+      "translation": "* WATER GEYSERS >>>!"
+    },
+    {
+      "source": "Water Magma",
+      "translation": "* WATER MAGMA >>>!"
     },
     {
       "source": "Water giant",

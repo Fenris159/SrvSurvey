@@ -647,6 +647,12 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
         bool catalogOrder
     )
     {
+        if (!IsViableCandidate(catalogOrder, first, bodySearch.Matches))
+        {
+            // A later material in the daily catalog order may make this system viable.
+            return null;
+        }
+
         IReadOnlyList<MiningMarketResult> imports = [];
         if (materials.Count > 1)
         {
@@ -711,12 +717,6 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
             .ToArray();
         MiningMarketResult[] bestQuotes = rankedStations[0].Quotes;
         SurfaceBodyMatch[] bodies = RelevantBodies(bodySearch.Matches, bestQuotes);
-        if (catalogOrder && !IsViableCandidate(catalogOrder, first, bodies))
-        {
-            // A later material in the daily catalog order may make this system viable.
-            return null;
-        }
-
         SurfaceSellStation[] stations = rankedStations
             .Select((item, index) => item.Station with { CanToggle = index == 0 && rankedStations.Length > 1 })
             .ToArray();

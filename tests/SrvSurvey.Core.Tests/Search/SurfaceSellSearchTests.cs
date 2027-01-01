@@ -50,12 +50,18 @@ public sealed class SurfaceSellSearchTests
         Assert.Equal([code], match.Codes);
     }
 
-    [Fact]
-    public async Task NearbyNonVolcanicCandidatesDoNotCrowdOutAMagmaLeadOnTheNextPage()
+    [Theory]
+    [InlineData("Monazite", "Rocky body", "Metallic Magma")]
+    [InlineData("Helium", "Rocky Ice world", "Minor Carbon Dioxide Geysers")]
+    public async Task NearbyNonVolcanicCandidatesDoNotCrowdOutAPreferredLeadOnTheNextPage(
+        string material,
+        string subtype,
+        string volcanism
+    )
     {
         var provider = new StubMiningSearchProvider
         {
-            Markets = _ => ([StubMiningSearchProvider.Quote("Sell", "Port", "Monazite", 100)], "Ardent"),
+            Markets = _ => ([StubMiningSearchProvider.Quote("Sell", "Port", material, 100)], "Ardent"),
             BodyPages = query =>
                 query.Page == 0
                     ? new MiningPlanetaryBodyPage(
@@ -71,20 +77,66 @@ public sealed class SurfaceSellSearchTests
                         true
                     )
                     : new MiningPlanetaryBodyPage(
-                        [StubMiningSearchProvider.Body("Magma", "1", 31) with { VolcanismType = "Metallic Magma" }],
+                        [StubMiningSearchProvider.Body("Lead", "1", 31, subtype) with { VolcanismType = volcanism }],
                         false
                     ),
         };
 
         SurfaceSellSearchResult result = await new SurfaceSellSearch(provider).FindAsync(
-            new SurfaceSellSearchRequest("Sol", ["Monazite"]),
+            new SurfaceSellSearchRequest("Sol", [material]),
             new RecordingProgress<SurfaceSellSearchProgress>()
         );
 
         IReadOnlyList<SurfaceBodyMatch> matches = Assert.Single(result.Matches).Bodies;
-        Assert.Contains(matches, match => match.Body.Body == "Magma 1");
+        Assert.Contains(matches, match => match.Body.Body == "Lead 1");
         Assert.Contains(matches, match => match.Body.Body == "Near 1 1");
         Assert.DoesNotContain(matches, match => match.Body.Body == "Near 30 1");
+    }
+
+    [Fact]
+    public async Task GroupedAnyKeepsTheBestHeliumMarketWhenAnotherStationPaysMoreForPlatinum()
+    {
+        var provider = new StubMiningSearchProvider
+        {
+            PriceReport = new Dictionary<string, MiningCommodityPriceSummary>
+            {
+                ["Helium"] = new("Helium", 500_000, 600_000),
+            },
+            Markets = query =>
+                (
+                    query.Commodity switch
+                    {
+                        "Helium" =>
+                        [
+                            StubMiningSearchProvider.Quote("Alpha", "Gas Port", "Helium", 200),
+                            StubMiningSearchProvider.Quote("Beta", "Other Port", "Helium", 100),
+                        ],
+                        "Platinum" => [StubMiningSearchProvider.Quote("Alpha", "Metal Port", "Platinum", 300)],
+                        _ => [],
+                    },
+                    "Ardent"
+                ),
+            BodyPages = query => new MiningPlanetaryBodyPage(
+                [
+                    StubMiningSearchProvider.Body(query.ReferenceSystem, "1", 0, "Metal-rich body") with
+                    {
+                        VolcanismType = "No volcanism",
+                    },
+                ],
+                false
+            ),
+        };
+
+        SurfaceSellSearchResult result = await new SurfaceSellSearch(provider).FindAsync(
+            new SurfaceSellSearchRequest("Sol", ["Any"]) { GroupStationsBySystem = true, ResultLimit = 1 },
+            new RecordingProgress<SurfaceSellSearchProgress>()
+        );
+
+        SurfaceSellMatch match = Assert.Single(result.Matches);
+        Assert.Equal("Alpha", match.System);
+        Assert.Equal(["Metal Port", "Gas Port"], match.Stations.Select(station => station.Market.Station));
+        Assert.Contains("HEL", match.Stations[1].AvailableCodes);
+        Assert.DoesNotContain("HEL", Assert.Single(match.Bodies).Codes);
     }
 
     [Fact]
