@@ -15,7 +15,10 @@ public sealed record SurfaceMiningFilterState(
     string SystemState,
     long MinimumDemand,
     long MaximumDemand
-);
+)
+{
+    public bool FollowsCommander { get; init; }
+}
 
 public sealed record SurfaceMiningSearchSnapshot(
     string Reference,

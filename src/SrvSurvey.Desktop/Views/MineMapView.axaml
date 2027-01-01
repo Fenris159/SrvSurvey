@@ -562,8 +562,8 @@
             <TextBlock Text="{Binding Status}" Classes="muted" TextWrapping="Wrap"/>
             <ScrollViewer x:Name="SurfaceSearchResultsScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
               <StackPanel>
-                <views:PowerplayPlanetaryAcquireResults DataContext="{Binding}" IsVisible="{Binding IsPowerplayAcquire}"/>
-                <views:PowerplayPlanetaryCombinedResults DataContext="{Binding}" IsVisible="{Binding IsPowerplayCombined}"/>
+                <views:PowerplayPlanetaryAcquireResults DataContext="{Binding}" IsVisible="{Binding ShowAcquireResults}"/>
+                <views:PowerplayPlanetaryCombinedResults DataContext="{Binding}" IsVisible="{Binding ShowCombinedResults}"/>
                 <views:SurfaceMiningSplitResults x:Name="SurfaceSearchSplitResults" DataContext="{Binding}" IsVisible="{Binding ShowStandardResults}"/>
               </StackPanel>
             </ScrollViewer>

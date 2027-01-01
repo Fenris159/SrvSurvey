@@ -128,6 +128,12 @@ public sealed class SurfaceMiningSearchViewModelTests
         Assert.False(model.CanChooseDistance);
         Assert.False(model.CanChooseMineSellDistance);
 
+        model.PowerplayPower = "None";
+        Assert.False(model.CanChoosePowerGoal);
+        Assert.Equal("None", model.PowerplayObjective);
+        Assert.False(model.IsPowerplayActive);
+
+        model.PowerplayPower = "Aisling Duval";
         model.PowerplayObjective = "Reinforce";
         model.SystemState = "Boom";
         Assert.True(model.IsPowerplayActive);
