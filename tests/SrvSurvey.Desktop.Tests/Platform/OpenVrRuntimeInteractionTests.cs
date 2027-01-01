@@ -555,6 +555,16 @@ public sealed class OpenVrRuntimeInteractionTests
     }
 
     [Fact]
+    public void FailedOverlayLookupClosesTheNativeSession()
+    {
+        using var steam = new SteamVrTestSession();
+        using VrOverlayRuntimeRouter runtime = steam.CreateRouter(failOverlayLookup: true);
+
+        Assert.False(runtime.Initialize().Succeeded);
+        Assert.False(steam.Connected);
+    }
+
+    [Fact]
     public void LinuxRejectsAnUnavailablePackedEventInterface()
     {
         if (!OperatingSystem.IsLinux())

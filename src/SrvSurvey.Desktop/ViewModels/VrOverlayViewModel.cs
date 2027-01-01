@@ -674,12 +674,14 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
             ? "VR overlay controller interaction enabled"
             : "VR overlay controller interaction disabled";
 
+    internal bool IsShowingInteractionStatus => StatusMessage == interactionStatus;
+
     internal void SetInteractionState(bool enabled)
     {
         if (SetField(ref isInteractionEnabled, enabled, nameof(IsInteractionEnabled)))
         {
             OnPropertyChanged(nameof(InteractionStatusText));
-            if (IsAdjusting && StatusMessage == interactionStatus)
+            if (IsAdjusting && IsShowingInteractionStatus)
             {
                 ReportInteractionStatus();
             }
@@ -866,12 +868,10 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
         }
 
         AvailableOverlays = names;
-        if (SelectedOverlayName is not null && !names.Contains(SelectedOverlayName, StringComparer.Ordinal))
+        if (SelectedOverlayName is null || !names.Contains(SelectedOverlayName, StringComparer.Ordinal))
         {
-            SelectedOverlayName = null;
+            SelectedOverlayName = names.FirstOrDefault();
         }
-
-        SelectedOverlayName ??= names.FirstOrDefault();
     }
 
     public void SetCurrentRuntimeMode(string? mode)

@@ -11,6 +11,7 @@ internal sealed class SteamVrTestSession : IDisposable
     private readonly OpenVrRuntime.LinuxPollNextOverlayEvent poll;
     public Queue<VREvent_t> Events { get; } = new();
     public uint SortOrder { get; private set; }
+    public bool Connected { get; private set; }
     public bool InterfaceAvailable { get; init; } = true;
 
     public SteamVrTestSession()
@@ -24,7 +25,7 @@ internal sealed class SteamVrTestSession : IDisposable
         );
     }
 
-    public VrOverlayRuntimeRouter CreateRouter()
+    public VrOverlayRuntimeRouter CreateRouter(bool failOverlayLookup = false)
     {
         CVROverlay overlay = Bind<CVROverlay, IVROverlay>(
             (
@@ -64,10 +65,16 @@ internal sealed class SteamVrTestSession : IDisposable
             (VrOverlayTransportKind _) =>
                 new OpenVrRuntime(new LinuxVrRuntimeInspector(isLinux: () => false))
                 {
-                    Connect = () => (system, overlay, EVRInitError.None),
+                    Connect = () =>
+                    {
+                        Connected = true;
+                        return (system, EVRInitError.None);
+                    },
+                    GetOverlay = () =>
+                        failOverlayLookup ? throw new InvalidOperationException("Overlay unavailable") : overlay,
                     LoadInterface = (string version, ref EVRInitError _) =>
                         InterfaceAvailable && version == "FnTable:" + OpenVR.IVROverlay_Version ? table : 0,
-                    Disconnect = () => { },
+                    Disconnect = () => Connected = false,
                 }
         );
     }
