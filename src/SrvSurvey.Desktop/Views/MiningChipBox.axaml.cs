@@ -38,7 +38,7 @@ public sealed partial class MiningChipBox : UserControl
 
     private void CloseWhenPressedOutside(object? sender, PointerPressedEventArgs e)
     {
-        if (Model is not { Open: true })
+        if (!IsEffectivelyVisible || Model is not { Open: true })
         {
             return;
         }
