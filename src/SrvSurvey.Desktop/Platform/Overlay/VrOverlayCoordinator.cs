@@ -130,7 +130,7 @@ public sealed class VrOverlayCoordinator : IDisposable
             viewModel.SetRuntimeStatus(message);
             if (viewModel.IsAdjusting)
             {
-                viewModel.ReportInteractionStatus(message);
+                viewModel.ReportInteractionStatus(message, failed: true);
             }
             return false;
         }
@@ -145,7 +145,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         {
             if (viewModel.IsAdjusting && reportFailure)
             {
-                viewModel.ReportInteractionStatus(result.Message);
+                viewModel.ReportInteractionStatus(result.Message, failed: true);
             }
 
             return false;
