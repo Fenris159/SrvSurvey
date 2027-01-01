@@ -221,7 +221,8 @@ public sealed class PowerplayAcquireMiningNode : WorkspaceObservable
         PowerState =
             sources
                 .Select(source => source.System.PowerState)
-                .FirstOrDefault(state => !string.IsNullOrWhiteSpace(state)) ?? "";
+                .FirstOrDefault(state => !string.IsNullOrWhiteSpace(state))
+            ?? "";
         SellCount = sources.Select(source => source.Row.Target).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         ToggleCommand = new WorkspaceCommand(() => IsExpanded = !IsExpanded);
     }

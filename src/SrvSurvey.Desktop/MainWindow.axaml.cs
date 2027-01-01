@@ -391,7 +391,7 @@ public sealed partial class MainWindow : Window
 
         double overflow = GetMiningResultsOverflow(target);
         (double targetWidth, _, _) = ComputeExpandedMiningTarget(target);
-        bool canGrow = targetWidth > Bounds.Width + 2;
+        bool canGrow = overflow > 0 && targetWidth > Bounds.Width + 2;
         bool widerThanDefault = Bounds.Width > defaultWindowWidth + 2;
         bool restore = widerThanDefault && (miningWidthExpanded || overflow <= 2 || !canGrow);
         MiningWidthExpandButton.IsVisible = !restore && canGrow;
@@ -584,6 +584,10 @@ public sealed partial class MainWindow : Window
         if (WindowState == WindowState.Normal)
         {
             lastNormalPosition = eventArgs.Point;
+            if (GetMiningResultsWidthTarget() is not null)
+            {
+                UpdateMiningWidthButton();
+            }
         }
     }
 

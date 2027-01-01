@@ -39907,7 +39907,7 @@
     "SourceKinds": [
       "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningPowerplayView.axaml"
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MineMapView.axaml"
   },
   {
     "Text": "Max. demand",
@@ -94646,6 +94646,14 @@
   },
   {
     "Text": "{0}: {1}, {2} g, {3} ls",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SurfaceMiningSearchViewModel.cs"
+  },
+  {
+    "Text": "{0}: {1}, {2} g, {3} ls, {4}",
     "IsFormat": true,
     "SourceKinds": [
       "csharp"

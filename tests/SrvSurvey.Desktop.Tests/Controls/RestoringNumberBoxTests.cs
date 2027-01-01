@@ -18,10 +18,7 @@ public sealed class RestoringNumberBoxTests
             Number = 0,
         };
         var other = new TextBox();
-        var window = new Window
-        {
-            Content = new StackPanel { Children = { box, other } },
-        };
+        var window = new Window { Content = new StackPanel { Children = { box, other } } };
         window.Show();
         try
         {

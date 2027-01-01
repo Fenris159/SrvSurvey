@@ -3118,17 +3118,7 @@ public sealed class MiningSearchViewModel(
             {
                 if (restoreFilters)
                 {
-                    LoadOptions(snapshot.Options);
-                    PledgedPower =
-                        snapshot.PledgedPower.Length > 0 ? snapshot.PledgedPower : snapshot.Options.PledgedPower;
-                    Objective = snapshot.Objective;
-                    RestoreSelections(MiningTypeChips, snapshot.MiningTypes);
-                    if (IsPlanetaryMining && !IsAny(snapshot.Options.Mineral))
-                    {
-                        Mineral = snapshot.Options.Mineral;
-                    }
-                    RestoreSelections(MineralChips, snapshot.Minerals);
-                    RestoreSelections(StateChips, snapshot.States);
+                    RestorePowerplayFilters(snapshot);
                 }
 
                 MeritRows = snapshot.MeritRows.Select(MeritSystemRowViewModel.RestoreSnapshot).ToArray();
@@ -3146,7 +3136,9 @@ public sealed class MiningSearchViewModel(
                     PlanetarySearch.ClearResults();
                 }
 
-                Status = planetaryMismatch ? string.Empty : MiningSearchStatusText.Saved(snapshot.Status, snapshot.SavedAt);
+                Status = planetaryMismatch
+                    ? string.Empty
+                    : MiningSearchStatusText.Saved(snapshot.Status, snapshot.SavedAt);
                 Changed(nameof(HasMeritRows));
                 Changed(nameof(HasAcquireRows));
                 Changed(nameof(IsPlanetaryAcquire));
@@ -3159,6 +3151,20 @@ public sealed class MiningSearchViewModel(
             },
             pinReference: restoreFilters
         );
+
+    private void RestorePowerplayFilters(PowerplaySearchSnapshot snapshot)
+    {
+        LoadOptions(snapshot.Options);
+        PledgedPower = snapshot.PledgedPower.Length > 0 ? snapshot.PledgedPower : snapshot.Options.PledgedPower;
+        Objective = snapshot.Objective;
+        RestoreSelections(MiningTypeChips, snapshot.MiningTypes);
+        if (IsPlanetaryMining && !IsAny(snapshot.Options.Mineral))
+        {
+            Mineral = snapshot.Options.Mineral;
+        }
+        RestoreSelections(MineralChips, snapshot.Minerals);
+        RestoreSelections(StateChips, snapshot.States);
+    }
 
     private static bool PlanetaryMaterialsMatch(IReadOnlyList<string> saved, IReadOnlyList<string> effective)
     {

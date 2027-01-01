@@ -25,7 +25,7 @@ public sealed partial class MineMapView : UserControl
         double width = SurfaceSearchResultsScroller.Bounds.Width;
         if (width > 0)
         {
-            SurfaceSearchSplitResults.ResultsTableControl.MinWidth = Math.Max(1280, width);
+            SurfaceSearchSplitResults.ResultsTableControl.Width = Math.Max(1280, width);
         }
     }
 

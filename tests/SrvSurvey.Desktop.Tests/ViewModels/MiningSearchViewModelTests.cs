@@ -779,7 +779,12 @@ public sealed class MiningSearchViewModelTests
                 ]
             );
             var snapshot = new PowerplaySearchSnapshot(
-                new MiningSearchPreferences { Reference = "Sol", Mineral = "Diamond", PledgedPower = "Aisling Duval" },
+                new MiningSearchPreferences
+                {
+                    Reference = "Sol",
+                    Mineral = "Diamond",
+                    PledgedPower = "Aisling Duval",
+                },
                 "Acquire",
                 [PlanetaryMiningPlan.MiningType],
                 ["Any"],

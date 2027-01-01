@@ -293,6 +293,33 @@ public sealed class SurfaceMiningSearchViewModelTests
     }
 
     [Fact]
+    public async Task BlankSearchDoesNotPinReferenceAfterRestart()
+    {
+        string directory = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            using var handler = new SurfaceHandler();
+            using (SurfaceMiningSearchViewModel first = Create(handler))
+            {
+                first.ConfigureCache(new MiningSearchResultCache(directory));
+                first.UpdateCurrentLocation("Sol");
+                first.Reference = "";
+                await first.SearchAsync();
+            }
+
+            using SurfaceMiningSearchViewModel restored = Create(handler);
+            restored.ConfigureCache(new MiningSearchResultCache(directory));
+            restored.UpdateCurrentLocation("Lave");
+            Assert.Equal("Lave", restored.Reference);
+            Assert.Equal(0, handler.Requests);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task EmptyReferenceAndUnknownMaterialDoNotSearch()
     {
         using var handler = new SurfaceHandler();
@@ -627,6 +654,11 @@ public sealed class SurfaceMiningSearchViewModelTests
         Assert.Equal("Barnard's Star", row.Target);
         Assert.Equal("PER", Assert.Single(Assert.Single(row.Stations).Quotes).Code);
         Assert.Contains(Assert.Single(row.Systems).Bodies, body => body.Codes.Contains("PER"));
+        Assert.EndsWith(
+            ", Major Metallic Magma",
+            Assert.Single(Assert.Single(row.Systems).Bodies).Details,
+            StringComparison.Ordinal
+        );
         Assert.Contains("/commodity/name/periclasedunite/nearby/imports", handler.MarketPath, StringComparison.Ordinal);
         Assert.Contains("maxDistance=100", handler.MarketQuery, StringComparison.Ordinal);
     }
@@ -888,6 +920,69 @@ public sealed class SurfaceMiningSearchViewModelTests
 
         SurfaceSellRowViewModel restored = SurfaceSellSnapshot.From(rowA).Restore();
         Assert.Equal("Stronghold", restored.Systems[0].PowerState);
+    }
+
+    [Fact]
+    public void MaxAgeControlUpdatesMaximumAgeResetsAndPersistsInSnapshot()
+    {
+        using var handler = new SurfaceHandler();
+        using SurfaceMiningSearchViewModel model = Create(handler);
+
+        Assert.True(model.LimitMarketAge);
+        Assert.Equal(2, model.MarketAge);
+        Assert.Equal("Days", model.MarketAgeUnit);
+        Assert.Equal(TimeSpan.FromDays(2), model.MaximumAge);
+
+        model.MarketAge = 12;
+        model.MarketAgeUnit = "Hours";
+        Assert.Equal(TimeSpan.FromHours(12), model.MaximumAge);
+
+        SurfaceMiningSearchSnapshot snapshot = model.ExportSnapshot();
+        Assert.True(snapshot.LimitMarketAge);
+        Assert.Equal(12, snapshot.MarketAge);
+        Assert.Equal("Hours", snapshot.MarketAgeUnit);
+
+        model.LimitMarketAge = false;
+        Assert.Null(model.MaximumAge);
+
+        model.Reset();
+        Assert.True(model.LimitMarketAge);
+        Assert.Equal(2, model.MarketAge);
+        Assert.Equal("Days", model.MarketAgeUnit);
+        Assert.Equal(TimeSpan.FromDays(2), model.MaximumAge);
+
+        model.RestoreSnapshot(snapshot, restoreFilters: true);
+        Assert.True(model.LimitMarketAge);
+        Assert.Equal(12, model.MarketAge);
+        Assert.Equal("Hours", model.MarketAgeUnit);
+        Assert.Equal(TimeSpan.FromHours(12), model.MaximumAge);
+
+        model.MaximumAge = TimeSpan.FromHours(6);
+        Assert.Equal(6, model.MarketAge);
+        Assert.Equal("Hours", model.MarketAgeUnit);
+        model.Reset();
+        Assert.Equal(TimeSpan.FromDays(2), model.MaximumAge);
+
+        model.MarketAge = 9999;
+        model.MarketAgeUnit = "Years";
+        var filter = new MiningImportFilter(["Monazite"], 0, 0, model.MaximumAge, "Any");
+        var quote = new MiningMarketResult(
+            "Sol",
+            "Station",
+            "Coriolis",
+            0,
+            100,
+            500_000,
+            1000,
+            0,
+            DateTimeOffset.UtcNow,
+            1,
+            true
+        )
+        {
+            Commodity = "Monazite",
+        };
+        Assert.True(filter.MatchesFallback(quote));
     }
 
     [Fact]

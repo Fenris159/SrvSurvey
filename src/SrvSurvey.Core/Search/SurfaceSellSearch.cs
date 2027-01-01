@@ -1158,7 +1158,9 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
         Dictionary<string, string> miningStates = new(StringComparer.OrdinalIgnoreCase);
         if (search.Rules.MiningSystemPowerStateFor is { } powerStateFor)
         {
-            foreach (string system in bodies.Select(body => body.Body.System).Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (
+                string system in bodies.Select(body => body.Body.System).Distinct(StringComparer.OrdinalIgnoreCase)
+            )
             {
                 if (powerStateFor(system) is { Length: > 0 } state)
                 {

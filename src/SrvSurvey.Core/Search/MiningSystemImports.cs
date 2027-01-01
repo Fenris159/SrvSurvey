@@ -21,7 +21,7 @@ public sealed record MiningImportFilter(
         && (!RequireQuotedSale || (quote.Price > 0 && quote.Demand > 0))
         && quote.Demand >= MinimumDemand
         && (MaximumDemand == 0 || quote.Demand <= MaximumDemand)
-        && (MaximumAge is null || quote.Updated >= DateTimeOffset.UtcNow - MaximumAge)
+        && (MaximumAge is null || (quote.Updated is { } updated && DateTimeOffset.UtcNow - updated <= MaximumAge.Value))
         && MatchesPad(quote, PadSize);
 
     public static bool MatchesPad(MiningMarketResult quote, string padSize) =>

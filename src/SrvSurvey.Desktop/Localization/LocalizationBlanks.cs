@@ -129,6 +129,7 @@ internal static class LocalizationBlanks
         { "{0} uploaded {1} {2} in the previous 15-minute activity window.", [2] },
         { "{0} · Tier {1}: {2}", [0] },
         { "{0}: {1}, {2} g, {3} ls", [1] },
+        { "{0}: {1}, {2} g, {3} ls, {4}", [1, 4] },
     };
 
     /// <summary>Gets every text with a blank for a label and the numbers of these blanks.</summary>

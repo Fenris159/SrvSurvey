@@ -47173,6 +47173,10 @@
       "translation": "{0}: {1}, {2} g, {3} ls"
     },
     {
+      "source": "{0}: {1}, {2} g, {3} ls, {4}",
+      "translation": "{0}: {1}, {2} g, {3} ls, {4}"
+    },
+    {
       "source": "{0}; required header, commander, load, and location bootstrap events before the range will be added automatically. Validated Status, Cargo, ShipLocker, NavRoute, and Market snapshots retained during the most recent 24 hours will be synchronized with the journal timeline. {1} Credentials and API tokens are always removed. Replay ranges are limited to {2} days.",
       "translation": "{0}; erforderliche Header-, Commander-, Load- und Location-Bootstrap-Ereignisse vor dem Bereich werden automatisch hinzugefügt. Validierte Snapshots von Status, Cargo, ShipLocker, NavRoute und Market, die in den letzten 24 Stunden aufbewahrt wurden, werden mit der Journalzeitleiste synchronisiert. {1} Anmeldedaten und API-Token werden immer entfernt. Wiedergabebereiche sind auf {2} Tage begrenzt."
     },
@@ -94553,6 +94557,10 @@
     {
       "source": "{0}: {1}, {2} g, {3} ls",
       "translation": "{0}: {1}, {2} g, {3} ls"
+    },
+    {
+      "source": "{0}: {1}, {2} g, {3} ls, {4}",
+      "translation": "{0}: {1}, {2} g, {3} ls, {4}"
     },
     {
       "source": "{0}; required header, commander, load, and location bootstrap events before the range will be added automatically. Validated Status, Cargo, ShipLocker, NavRoute, and Market snapshots retained during the most recent 24 hours will be synchronized with the journal timeline. {1} Credentials and API tokens are always removed. Replay ranges are limited to {2} days.",
@@ -141937,6 +141945,10 @@
       "translation": "{0} : {1}, {2} g, {3} ls"
     },
     {
+      "source": "{0}: {1}, {2} g, {3} ls, {4}",
+      "translation": "{0} : {1}, {2} g, {3} ls, {4}"
+    },
+    {
       "source": "{0}; required header, commander, load, and location bootstrap events before the range will be added automatically. Validated Status, Cargo, ShipLocker, NavRoute, and Market snapshots retained during the most recent 24 hours will be synchronized with the journal timeline. {1} Credentials and API tokens are always removed. Replay ranges are limited to {2} days.",
       "translation": "{0}; les événements d'amorçage requis avant la plage (en-tête, commandant, chargement et emplacement) seront ajoutés automatiquement. Les instantanés validés du statut, de Cargo, de ShipLocker, de NavRoute et de Market conservés au cours des 24 heures les plus récentes seront synchronisés avec la chronologie du journal. {1} Les informations d'identification et les jetons API sont toujours supprimés. Les plages de relecture sont limitées à {2} jours."
     },
@@ -189317,6 +189329,10 @@
     {
       "source": "{0}: {1}, {2} g, {3} ls",
       "translation": "{0}: {1}, {2} g, {3} ls"
+    },
+    {
+      "source": "{0}: {1}, {2} g, {3} ls, {4}",
+      "translation": "{0}: {1}, {2} g, {3} ls, {4}"
     },
     {
       "source": "{0}; required header, commander, load, and location bootstrap events before the range will be added automatically. Validated Status, Cargo, ShipLocker, NavRoute, and Market snapshots retained during the most recent 24 hours will be synchronized with the journal timeline. {1} Credentials and API tokens are always removed. Replay ranges are limited to {2} days.",
@@ -236701,6 +236717,10 @@
       "translation": "{0}: {1}, {2} g, {3} ls"
     },
     {
+      "source": "{0}: {1}, {2} g, {3} ls, {4}",
+      "translation": "{0}: {1}, {2} g, {3} ls, {4}"
+    },
+    {
       "source": "{0}; required header, commander, load, and location bootstrap events before the range will be added automatically. Validated Status, Cargo, ShipLocker, NavRoute, and Market snapshots retained during the most recent 24 hours will be synchronized with the journal timeline. {1} Credentials and API tokens are always removed. Replay ranges are limited to {2} days.",
       "translation": "{0}; необходимые начальные события перед диапазоном (заголовок, командир, загрузка и местоположение) будут добавлены автоматически. Проверенные снимки Status, Cargo, ShipLocker, NavRoute и Market за последние 24 часа будут синхронизированы с временной шкалой журнала. {1} Учетные данные и токены API всегда удаляются. Диапазон воспроизведения ограничен {2} дн."
     },
@@ -284083,6 +284103,10 @@
       "translation": "{0}：{1}、{2} g、{3} ls"
     },
     {
+      "source": "{0}: {1}, {2} g, {3} ls, {4}",
+      "translation": "{0}：{1}、{2} g、{3} ls、{4}"
+    },
+    {
       "source": "{0}; required header, commander, load, and location bootstrap events before the range will be added automatically. Validated Status, Cargo, ShipLocker, NavRoute, and Market snapshots retained during the most recent 24 hours will be synchronized with the journal timeline. {1} Credentials and API tokens are always removed. Replay ranges are limited to {2} days.",
       "translation": "{0}；会自动添加该范围之前所需的标头、指挥官、加载和位置引导事件。最近 24 小时内保留的经过验证的 Status、Cargo、ShipLocker、NavRoute 和 Market 快照会与日志时间线同步。{1} 凭据和 API 令牌始终会被移除。回放范围限制为 {2} 天。"
     },
@@ -331463,6 +331487,10 @@
     {
       "source": "{0}: {1}, {2} g, {3} ls",
       "translation": "* {0}: {1}, {2} G, {3} LS >>>!"
+    },
+    {
+      "source": "{0}: {1}, {2} g, {3} ls, {4}",
+      "translation": "* {0}: {1}, {2} G, {3} LS, {4} >>>!"
     },
     {
       "source": "{0}; required header, commander, load, and location bootstrap events before the range will be added automatically. Validated Status, Cargo, ShipLocker, NavRoute, and Market snapshots retained during the most recent 24 hours will be synchronized with the journal timeline. {1} Credentials and API tokens are always removed. Replay ranges are limited to {2} days.",

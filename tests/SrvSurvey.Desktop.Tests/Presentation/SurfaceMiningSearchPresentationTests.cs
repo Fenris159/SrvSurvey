@@ -211,6 +211,10 @@ public sealed class SurfaceMiningSearchPresentationTests
             Assert.Equal(29, sell.VisibleSystems.Count);
             Assert.InRange(Math.Abs(sellCell.Bounds.Height - sellHeight), 0, 1);
 
+            window.Width = 1450;
+            using WriteableBitmap? resizedFrame = window.CaptureRenderedFrame();
+            Assert.InRange(Math.Abs(results.Extent.Width - results.Viewport.Width), 0, 2);
+
             window.Width = 700;
             using WriteableBitmap? narrowFrame = window.CaptureRenderedFrame();
             Assert.True(results.Extent.Width > results.Viewport.Width);

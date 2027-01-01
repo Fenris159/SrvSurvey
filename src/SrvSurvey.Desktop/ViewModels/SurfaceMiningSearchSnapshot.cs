@@ -17,6 +17,9 @@ public sealed record SurfaceMiningSearchSnapshot(
     public DateTimeOffset? SavedAt { get; init; }
     public bool ForceIncludeReference { get; init; }
     public double MineSellRadius { get; init; } = 50;
+    public bool LimitMarketAge { get; init; } = true;
+    public int MarketAge { get; init; } = 2;
+    public string MarketAgeUnit { get; init; } = "Days";
     public int SurfaceSearchVersion { get; init; }
 }
 
