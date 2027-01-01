@@ -39,6 +39,15 @@ public sealed record ColonizationProject
     [JsonPropertyName("architectName")]
     public string? ArchitectName { get; init; }
 
+    [JsonPropertyName("protect")]
+    public bool? IsProtected { get; init; }
+
+    public bool HasCommander(string? commander) =>
+        !string.IsNullOrWhiteSpace(commander)
+        && Commanders?.Keys.Any(name =>
+            string.Equals(name.Trim(), commander.Trim(), StringComparison.OrdinalIgnoreCase)
+        ) == true;
+
     [JsonPropertyName("maxNeed")]
     public int MaximumRequired { get; init; }
 
@@ -121,6 +130,9 @@ public sealed record ColonizationProjectFleetCarrier
 
     [JsonPropertyName("displayName")]
     public string DisplayName { get; init; } = string.Empty;
+
+    [JsonPropertyName("lastRefresh")]
+    public DateTimeOffset? LastRefresh { get; init; }
 
     [JsonPropertyName("assign")]
     public HashSet<string> AssignedCommodities { get; init; } = new(StringComparer.OrdinalIgnoreCase);

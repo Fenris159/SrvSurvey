@@ -96,6 +96,16 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
         ReviewCommand = reviewCommand;
         ConfirmCommand = confirmCommand;
         CancelReviewCommand = cancelReviewCommand;
+        AdditionalCommanders.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName is nameof(AdditionalCommanders.Draft) or nameof(AdditionalCommanders.Value))
+            {
+                ClearConfirmation();
+                OnPropertyChanged(nameof(IsDuplicateCommander));
+                OnPropertyChanged(nameof(CommanderLinkHint));
+                reviewCommand.Refresh();
+            }
+        };
         UpdateBuildOptions();
     }
 
@@ -129,6 +139,12 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
         {
             if (SetField(ref isPrepared, value))
             {
+                if (!value)
+                {
+                    AdditionalCommanders.Load(string.Empty);
+                    AdditionalCommanders.Draft = string.Empty;
+                }
+                OnPropertyChanged(nameof(CommanderLinkHint));
                 OnPropertyChanged(nameof(IsEditorVisible));
                 OnPropertyChanged(nameof(PrepareButtonText));
                 RaiseCommandStates();
@@ -274,8 +290,41 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
 
     public bool IsBuildSelectionEnabled => CanCreateUnplannedProject && !IsPlannedSiteSelected;
 
+    public SpanshSystemListViewModel AdditionalCommanders { get; } = new();
+
+    public bool IsDuplicateCommander =>
+        string.Equals(
+            AdditionalCommanders.Draft.Trim(),
+            context.CommanderName?.Trim(),
+            StringComparison.OrdinalIgnoreCase
+        )
+        || AdditionalCommanders.Rows.Any(row =>
+            string.Equals(row.Name, AdditionalCommanders.Draft.Trim(), StringComparison.OrdinalIgnoreCase)
+        );
+
+    public string CommanderLinkHint
+    {
+        get
+        {
+            if (!AdditionalCommanders.HasPendingEntry)
+            {
+                return LocalizationCatalog.TranslateTemplate(
+                    "{0} is linked automatically. Adding other commanders is optional.",
+                    context.CommanderName ?? string.Empty
+                );
+            }
+            return IsDuplicateCommander
+                ? "This commander is already included. Clear the name to continue."
+                : "Add the commander or clear the name before reviewing.";
+        }
+    }
+
     private bool CanReview =>
-        IsPrepared && !IsBusy && !IsConfirmationPending && (CanCreateUnplannedProject || IsPlannedSiteSelected);
+        IsPrepared
+        && !IsBusy
+        && !IsConfirmationPending
+        && !AdditionalCommanders.HasPendingEntry
+        && (CanCreateUnplannedProject || IsPlannedSiteSelected);
 
     public string ProjectName
     {
@@ -400,8 +449,17 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
                 pendingProject.BuildName,
                 pendingProject.SystemName,
                 pendingProject.Commodities.Values.Sum().ToString("N0", CultureInfo.CurrentCulture),
-                LocalizationCatalog.TranslateLabel(CarrierConfirmationSummary)
+                LocalizationCatalog.TranslateLabel(CarrierConfirmationSummary) + CommanderConfirmationSummary
             );
+
+    private string CommanderConfirmationSummary =>
+        pendingProject is { Commanders.Count: > 1 }
+            ? Environment.NewLine
+                + LocalizationCatalog.TranslateTemplate(
+                    "Linked commanders: {0}",
+                    string.Join(", ", pendingProject.Commanders.Keys)
+                )
+            : string.Empty;
 
     public bool HasCreatedProject => createdProject is not null;
 
@@ -753,7 +811,7 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
     /// <summary>Validates the draft and selected carriers locally before recording a publish confirmation.</summary>
     public Task ReviewAsync()
     {
-        if (!IsPrepared || IsBusy)
+        if (!IsPrepared || IsBusy || AdditionalCommanders.HasPendingEntry)
         {
             return Task.CompletedTask;
         }
@@ -776,12 +834,11 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
             return Task.CompletedTask;
         }
 
-        if (TryCreateProjectDraft() is not { } draft)
+        if (TryCreateProject() is not { } result)
         {
             return Task.CompletedTask;
         }
 
-        ColonizationProjectCreateResult result = projectFactory.Create(draft, context.Dock, context.Depot);
         if (!result.IsValid)
         {
             StatusMessage = string.Join(" ", result.Errors);
@@ -837,13 +894,12 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
             return;
         }
 
-        if (TryCreateProjectDraft() is not { } draft)
+        if (TryCreateProject() is not { } refreshed)
         {
             ClearConfirmation();
             return;
         }
 
-        ColonizationProjectCreateResult refreshed = projectFactory.Create(draft, context.Dock, context.Depot);
         if (!refreshed.IsValid || refreshed.Project is null)
         {
             ClearConfirmation();
@@ -1218,7 +1274,7 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
         }
     }
 
-    private ColonizationProjectDraft? TryCreateProjectDraft()
+    private ColonizationProjectCreateResult? TryCreateProject()
     {
         if (
             !int.TryParse(BodyNumberText.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int bodyNumber)
@@ -1229,7 +1285,7 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
             return null;
         }
 
-        return new ColonizationProjectDraft(
+        var draft = new ColonizationProjectDraft(
             context.CommanderName ?? string.Empty,
             context.SystemName ?? string.Empty,
             context.StarPosition,
@@ -1241,6 +1297,12 @@ public sealed partial class ColonizationProjectEditorViewModel : WorkspaceObserv
             BodyName,
             SelectedSystemSite?.Site?.Id
         );
+        ColonizationProjectCreateResult result = projectFactory.Create(draft, context.Dock, context.Depot);
+        foreach (SpanshDestinationViewModel commander in AdditionalCommanders.Rows)
+        {
+            result.Project?.Commanders.TryAdd(commander.Name, []);
+        }
+        return result;
     }
 
     private void ApplyAutomaticBody(ColonizationSystemSite? site)

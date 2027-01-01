@@ -19,7 +19,13 @@ public sealed class ColonizationCarrierSelectionViewModel : INotifyPropertyChang
     {
         this.changed = changed;
         this.canEdit = canEdit ?? (() => true);
-        SelectAllCommand = new WorkspaceCommand(() => Restore(null), () => this.canEdit() && Items.Count > 0);
+        SelectAllCommand = new WorkspaceCommand(
+            () =>
+                Restore(
+                    carriers.Any(item => item.IsProjectOnly) ? Items.Select(item => item.MarketId).ToArray() : null
+                ),
+            () => this.canEdit() && Items.Count > 0
+        );
         ClearCommand = new WorkspaceCommand(() => Restore([]), () => this.canEdit() && Items.Count > 0);
     }
 
@@ -44,7 +50,7 @@ public sealed class ColonizationCarrierSelectionViewModel : INotifyPropertyChang
     {
         get
         {
-            if (useAll && Items.Count > 0)
+            if (useAll && Items.Count > 0 && SelectedCount == Items.Count)
             {
                 return "All carriers";
             }
@@ -57,7 +63,20 @@ public sealed class ColonizationCarrierSelectionViewModel : INotifyPropertyChang
         }
     }
 
-    public string SelectionNote => SelectedCount == 1 ? "1 carrier selected" : $"{SelectedCount:N0} carriers selected";
+    public string SelectionNote
+    {
+        get
+        {
+            string note = SelectedCount == 1 ? "1 carrier selected" : $"{SelectedCount:N0} carriers selected";
+            long[] unavailable = carriers
+                .Where(item => item.IsProjectOnly && IsSelected(item.MarketId))
+                .Select(item => item.MarketId)
+                .ToArray();
+            return unavailable.Length == 0
+                ? note
+                : $"{note}. Stock unavailable for MarketID {string.Join(", ", unavailable)}. Totals exclude that cargo.";
+        }
+    }
 
     /// <summary>Compares selection modes and identities independently of carrier labels and display order.</summary>
     public bool Matches(IReadOnlyList<long>? ids, long legacyMarketId = 0)
@@ -106,11 +125,9 @@ public sealed class ColonizationCarrierSelectionViewModel : INotifyPropertyChang
             .CreateOptions(carriers)
             .Where(choice => choice.MarketId > 0)
             .ToArray();
-        if (!Items.Select(item => new ColonizationCarrierChoice(item.MarketId, item.Label)).SequenceEqual(options))
+        if (!Items.Select(item => item.Choice).SequenceEqual(options))
         {
-            Items = options
-                .Select(option => new ColonizationCarrierSelectionItem(this, option.MarketId, option.Label))
-                .ToArray();
+            Items = options.Select(option => new ColonizationCarrierSelectionItem(this, option)).ToArray();
             PropertyChanged?.Invoke(this, new(nameof(Items)));
         }
         NotifySelection(notifyOwner: !before.SequenceEqual(CaptureSelectedIds().Order()));
@@ -120,7 +137,10 @@ public sealed class ColonizationCarrierSelectionViewModel : INotifyPropertyChang
         carriers.Where(carrier => IsSelected(carrier.MarketId)).ToArray();
 
     /// <summary>Treats dynamic all as checked and preserves exact membership for explicit selections.</summary>
-    internal bool IsSelected(long marketId) => useAll || selectedIds.Contains(marketId);
+    internal bool IsSelected(long marketId) =>
+        useAll
+            ? !carriers.Any(item => item.MarketId == marketId && item.IsProjectOnly)
+            : selectedIds.Contains(marketId);
 
     /// <summary>Converts dynamic all to checked identities on the first edit, subject to the owning workflow edit guard.</summary>
     internal void SetSelected(long marketId, bool value)
@@ -131,7 +151,7 @@ public sealed class ColonizationCarrierSelectionViewModel : INotifyPropertyChang
         }
         if (useAll)
         {
-            selectedIds = Items.Select(item => item.MarketId).ToHashSet();
+            selectedIds = CaptureSelectedIds().ToHashSet();
             useAll = false;
         }
         legacySingle = false;
@@ -168,13 +188,13 @@ public sealed class ColonizationCarrierSelectionViewModel : INotifyPropertyChang
 
 public sealed class ColonizationCarrierSelectionItem(
     ColonizationCarrierSelectionViewModel owner,
-    long marketId,
-    string label
+    ColonizationCarrierChoice choice
 ) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
-    public long MarketId { get; } = marketId;
-    public string Label { get; } = label;
+    public ColonizationCarrierChoice Choice { get; } = choice;
+    public long MarketId => Choice.MarketId;
+    public string Label => Choice.Label;
     public bool IsSelected
     {
         get => owner.IsSelected(MarketId);

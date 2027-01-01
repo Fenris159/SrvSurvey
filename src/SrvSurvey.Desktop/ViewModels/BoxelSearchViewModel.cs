@@ -202,6 +202,23 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
 
     public IReadOnlyList<string> MassCodes { get; } = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
+    public GalaxySearchViewModel Galaxy { get; } = new(new GalaxySearch());
+
+    public bool CanPrepareGalaxySurvey => !IsActive && !IsBusy;
+
+    public bool PrepareGalaxySurvey(GalaxySearchHit hit)
+    {
+        if (
+            !CanPrepareGalaxySurvey
+            || !SelectSystemSuggestion(new SystemNameSuggestion(hit.Name, hit.SystemAddress, "PEGE"))
+        )
+        {
+            return false;
+        }
+        LowMassCode = hit.MassCode.ToString();
+        return true;
+    }
+
     public string TopBoxelText
     {
         get => topBoxelText;
@@ -460,6 +477,7 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
             }
 
             OnPropertyChanged(nameof(RefreshButtonText));
+            OnPropertyChanged(nameof(CanPrepareGalaxySurvey));
             RaiseCommandStates();
         }
     }
@@ -882,7 +900,14 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
         CancelSystemSuggestions();
         selectedSystemName = suggestion.Name.Trim();
         selectedSystemAddress = suggestion.SystemAddress;
-        TopBoxelText = selectedSystemName;
+        if (TopBoxelText == selectedSystemName)
+        {
+            UpdateSearchSize();
+        }
+        else
+        {
+            TopBoxelText = selectedSystemName;
+        }
         SystemNameSuggestions = [];
         SelectedSystemSuggestionIndex = -1;
         IsSearchingSystemSuggestions = false;
@@ -1152,6 +1177,7 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
 
     public void CancelPendingOperations()
     {
+        Galaxy.Cancel();
         CancelSystemSuggestions();
         if (!sessionUnsubscribed)
         {
@@ -1208,6 +1234,7 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
         lastDestination = snapshot.Context.Status?.Destination;
         lastCopiedSystemName = snapshot.Context.LastCopiedSystemName;
         currentPosition = snapshot.Context.CurrentPosition;
+        Galaxy.UpdateLocation(snapshot.Context.CurrentSystemName, currentPosition, profileChanged);
         currentSystemAddress = snapshot.Context.CurrentSystemAddress;
         CurrentSystemName = string.IsNullOrWhiteSpace(snapshot.Context.CurrentSystemName)
             ? Unavailable
@@ -1758,6 +1785,7 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
                 + "run sequentially; cancellation keeps completed audit progress."
             : "Activate a boxel search to audit its full area.";
         OnPropertyChanged(nameof(IsActive));
+        OnPropertyChanged(nameof(CanPrepareGalaxySurvey));
         RaiseOverlayProperties();
         OnPropertyChanged(nameof(IsCurrentEmpty));
         OnPropertyChanged(nameof(StatusLabel));
@@ -2411,16 +2439,15 @@ public sealed class BoxelSearchViewModel : WorkspaceObservable
             normalized += "0";
         }
 
-        if (BoxelAddress.TryParse(normalized, out boxel))
-        {
-            return true;
-        }
-
         if (
             selectedSystemAddress > 0
             && string.Equals(systemName, selectedSystemName, StringComparison.OrdinalIgnoreCase)
-            && BoxelAddress.TryFromSystemAddress(selectedSystemAddress, selectedSystemName, out boxel)
         )
+        {
+            normalized = $"{normalized}|{selectedSystemAddress}";
+        }
+
+        if (BoxelAddress.TryParse(normalized, out boxel))
         {
             return true;
         }

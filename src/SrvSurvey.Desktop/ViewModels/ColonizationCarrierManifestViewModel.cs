@@ -175,7 +175,8 @@ public sealed partial class ColonizationCarrierManifestViewModel : WorkspaceObse
                 .DistinctBy(item => item.MarketId)
                 .Select(item => new CarrierManifestChoice(
                     item.MarketId,
-                    string.IsNullOrWhiteSpace(item.DisplayName) ? item.Name : item.DisplayName
+                    string.IsNullOrWhiteSpace(item.DisplayName) ? item.Name : item.DisplayName,
+                    ColonizationCarrierChoice.FormatRefresh(item.LastRefresh)
                 ))
                 .OrderBy(item => item.Label, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
@@ -323,6 +324,17 @@ public sealed partial class ColonizationCarrierManifestViewModel : WorkspaceObse
 
     private void Apply(ColonizationFleetCarrier loaded)
     {
+        if (selectedCarrier?.MarketId == loaded.MarketId && loaded.LastRefresh is { } refreshed)
+        {
+            string label = ColonizationCarrierChoice.FormatRefresh(refreshed);
+            if (selectedCarrier.RefreshLabel != label)
+            {
+                selectedCarrier = selectedCarrier with { RefreshLabel = label };
+                Carriers = Carriers.Select(item => item.MarketId == loaded.MarketId ? selectedCarrier : item).ToArray();
+                Changed(nameof(Carriers));
+                Changed(nameof(SelectedCarrier));
+            }
+        }
         carrier = loaded;
         SystemName = loaded.SystemName ?? string.Empty;
         initialSystemName = SystemName;
@@ -567,7 +579,7 @@ public sealed partial class ColonizationCarrierManifestViewModel : WorkspaceObse
     }
 }
 
-public sealed record CarrierManifestChoice(long MarketId, string Label);
+public sealed record CarrierManifestChoice(long MarketId, string Label, string? RefreshLabel = null);
 
 public sealed record CarrierManifestCommodityChoice(string Name, ColonizationManifestCommodity? Commodity)
 {

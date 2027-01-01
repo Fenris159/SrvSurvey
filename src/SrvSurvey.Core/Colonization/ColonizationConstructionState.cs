@@ -35,7 +35,7 @@ public sealed class ColonizationConstructionState
         bool changed = journalEvent.EventName switch
         {
             "Docked" => ApplyDocked(journalEvent.Payload, journalEvent.Timestamp),
-            "Location" => ApplyLocation(journalEvent.Payload, journalEvent.Timestamp),
+            "Location" or "CarrierJump" => ApplyLocation(journalEvent.Payload, journalEvent.Timestamp),
             "Undocked" => ClearDocking(),
             "StartJump" => ClearDocking(),
             "ColonisationConstructionDepot" => ApplyDepot(journalEvent.Payload, journalEvent.Timestamp),
@@ -103,7 +103,12 @@ public sealed class ColonizationConstructionState
             root.TryGetProperty("StationFaction", out JsonElement faction) && faction.ValueKind == JsonValueKind.Object
                 ? GetString(faction, "Name")
                 : null;
-        string[] services = GetStrings(root, "StationServices");
+        IReadOnlyList<string> services =
+            currentDock?.MarketId == marketId
+            && GetString(root, "event") == "CarrierJump"
+            && !root.TryGetProperty("StationServices", out _)
+                ? currentDock.StationServices
+                : GetStrings(root, "StationServices");
         var updated = new ColonizationDockingSnapshot(
             marketId.Value,
             systemAddress.Value,

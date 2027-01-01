@@ -77,6 +77,11 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
                 {
                     PrepareBodyCatalogBatch(context);
                 }
+                if (!dependencies.Colonization.CarrierJournalCurrent && CarrierJournalCurrent(context))
+                {
+                    dependencies.Colonization.CarrierJournalCurrent = true;
+                    dependencies.Colonization.UpdateCarrierLinkWarning();
+                }
                 dependencies.NhoeTelemetry.ObserveJournal(
                     !dependencies.IsDiagnosticReplay()
                     && !context.Update.HasPendingLiveTail
@@ -185,6 +190,14 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         );
     }
 
+    private bool CarrierJournalCurrent(JournalProjectionContext context) =>
+        context.IsLive
+        && !context.IsCargoOnlyShutdown
+        && !context.Update.HasPendingLiveTail
+        && !context.Update.IsAwaitingCommanderIdentity
+        && !context.Update.IsCompanionDirectorySuperseded
+        && !dependencies.IsDiagnosticReplay();
+
     private bool HasVerifiedBodyCatalogIdentity(JournalProjectionContext context) =>
         !context.Update.IsAwaitingCommanderIdentity
         && state.Session.IsLegacy != true
@@ -283,15 +296,20 @@ internal sealed class DesktopJournalProjectionAdapter : IJournalProjectionAdapte
         operations[JournalProjectionOperation.ColonizationContext] = Sync(
             (context, tick) =>
             {
+                dependencies.Colonization.CarrierJournalCurrent = CarrierJournalCurrent(context);
                 dependencies.Colonization.UpdateSystemContext(
                     state.Session.SystemName,
                     state.Session.StarPosition,
-                    state.Session.SystemAddress
+                    state.Session.SystemAddress,
+                    journalPending: true
                 );
                 dependencies.Colonization.ApplyJournalEvents(
                     context.JournalEvents,
                     state.Session.CommanderName,
-                    allowBodyAttribution: false
+                    allowBodyAttribution: false,
+                    journalFrontierId: HasVerifiedBodyCatalogIdentity(context) && tick.AllowAttributedJournal
+                        ? state.Session.FrontierId
+                        : null
                 );
                 if (state.Session.FrontierId is { } frontierId)
                 {

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Avalonia.Controls;
 using SrvSurvey.Core.Colonization;
+using SrvSurvey.Desktop.Controls;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Platform;
@@ -64,6 +65,7 @@ public sealed class ColonizationProjectPreviewWindowCoordinator : IDisposable
             () => new ColonizationNexusEditorWindow(viewModel.Nexus.CreateEditor(viewModel.LinkedFleetCarriers, edit)),
             restoreIfMinimized: true
         );
+        UpdateCarrierPickers();
     }
 
     private void CloseNexusWindows()
@@ -106,7 +108,20 @@ public sealed class ColonizationProjectPreviewWindowCoordinator : IDisposable
         }
         ColonizationCarrierManifestViewModel model = viewModel.CreateCarrierManifest();
         carrierManifestHost.Open(new ColonizationCarrierManifestWindow(model));
+        UpdateCarrierPickers();
         await model.InitializeAsync();
+    }
+
+    private void UpdateCarrierPickers()
+    {
+        if (NexusEditorWindow is { } nexus)
+        {
+            CarrierPickerRow.SetDockedMarketId(nexus, viewModel.DockedCarrierMarketId);
+        }
+        if (CarrierManifestWindow is { } manifest)
+        {
+            CarrierPickerRow.SetDockedMarketId(manifest, viewModel.DockedCarrierMarketId);
+        }
     }
 
     /// <summary>Activates an existing build window or immediately opens a new independent preview.</summary>
@@ -202,6 +217,10 @@ public sealed class ColonizationProjectPreviewWindowCoordinator : IDisposable
     /// <summary>Stops public requests when Raven access is disabled or the active commander changes.</summary>
     private void OnContextChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
+        if (eventArgs.PropertyName == nameof(ColonizationViewModel.DockedCarrierMarketId))
+        {
+            UpdateCarrierPickers();
+        }
         if (eventArgs.PropertyName == nameof(ColonizationViewModel.HasStoredRavenApiKey))
         {
             carrierManifestHost.Close();

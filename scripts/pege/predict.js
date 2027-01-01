@@ -78,16 +78,36 @@ globalThis.createPredictor = data => {
         return lastEngine;
     }
 
-    return (address, name) => {
+    return (address, name, search) => {
+        const locate = !address;
         if (!address) {
             const matches = new Set(base.previewSystemNameLocations(name).map(c => c.systemAddress));
             const entry = names(normalizedName(name));
             if (entry) for (const id of readCollection(entry, "addresses", r => r.u64())) matches.add(id);
-            if (matches.size !== 1) return null;
+            if (matches.size !== 1) return search ? "{}" : null;
             address = matches.values().next().value;
         }
         const galaxy = engineFor(address);
         const box = galaxy.generateBoxelCompact(address);
+        const Complete = box.populationComplete && !box.unresolved.length;
+        if (search) {
+            // A name preview only locates a candidate. Verify it against actual placements.
+            // Within one ID64 boxel the lowest address has the lowest system number.
+            let first;
+            for (const system of box.systems) {
+                const id = system.systemAddress ?? system.system.systemAddress;
+                if (locate ? id !== address : first && id >= first.id) continue;
+                first = { id, pos: system.position?.starPosXyz ?? system.system.starPosXyz };
+            }
+            if (!first) return JSON.stringify({ Complete });
+            const { id, pos } = first;
+            const display = galaxy.displayNameForResolvedSystem(id, pos);
+            if (locate && normalizedName(display.name) !== normalizedName(name)) return "{}";
+            const [X, Y, Z] = pos;
+            return JSON.stringify({ Complete, System: {
+                Name: display.name, SystemAddress: id.toString(), Position: { X, Y, Z }
+            } });
+        }
         const Systems = {};
         for (const system of box.systems) {
             const id = system.systemAddress ?? system.system.systemAddress;
@@ -95,6 +115,6 @@ globalThis.createPredictor = data => {
             const display = galaxy.displayNameForResolvedSystem(id, pos);
             Systems[id] = display.source === "procedural-sector" ? null : display.name;
         }
-        return JSON.stringify({ Complete: box.populationComplete && !box.unresolved.length, Systems });
+        return JSON.stringify({ Complete, Systems });
     };
 };

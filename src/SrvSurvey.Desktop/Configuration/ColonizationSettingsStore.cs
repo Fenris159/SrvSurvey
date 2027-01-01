@@ -8,6 +8,7 @@ public sealed partial class ColonizationSettingsStore : IColonizationDeliveryRec
 {
     private const string ColonizationSectionKey = "Colonization";
     private const string VersionKey = "Version";
+    private const string ReviewedCarrierLinks = nameof(ReviewedCarrierLinks);
 
     private readonly UiSettingsDocumentStore documentStore;
 
@@ -20,6 +21,26 @@ public sealed partial class ColonizationSettingsStore : IColonizationDeliveryRec
         localProjectsDocumentStore = new UiSettingsDocumentStore(path + ".local-projects.json");
         systemCatalogDocumentStore = new UiSettingsDocumentStore(path + ".systems.json");
     }
+
+    internal HashSet<string> LoadReviewedCarrierLinks(string commander) =>
+        documentStore.Read(root =>
+        {
+            JsonObject? section = UiSettingsJson.GetSection(
+                UiSettingsJson.GetSection(root, ColonizationSectionKey),
+                ReviewedCarrierLinks
+            );
+            return section?[commander.ToUpperInvariant()] is JsonArray entries
+                ? entries.OfType<JsonValue>().Select(value => value.ToString()).ToHashSet()
+                : [];
+        });
+
+    internal void SaveReviewedCarrierLinks(string commander, HashSet<string> reviews) =>
+        documentStore.Update(root =>
+        {
+            JsonObject section = UiSettingsJson.GetOrCreateVersionedSection(root, ColonizationSectionKey);
+            UiSettingsJson.GetOrCreateSection(section, ReviewedCarrierLinks)[commander.ToUpperInvariant()] =
+                JsonSerializer.SerializeToNode(reviews);
+        });
 
     public bool LoadEnabled() =>
         documentStore.Read(root =>

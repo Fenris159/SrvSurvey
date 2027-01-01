@@ -33,5 +33,21 @@ try:
         "2522295": "Herschel 36", "10910903": "Thor's Eye", "287734967": None
     }:
         raise SystemExit("PEGE sparse target mismatch")
+    native.pege_search_v1.argtypes = native.pege_predict_v1.argtypes
+    native.pege_search_v1.restype = ctypes.c_char_p
+
+    def search(address, name=b""):
+        return json.loads(native.pege_search_v1(engine, address, name)).get("System")
+
+    if search(0, b"sol") != {
+        "Name": "Sol", "SystemAddress": "10477373803", "Position": {"X": 0, "Y": 0, "Z": 0}
+    }:
+        raise SystemExit("PEGE search origin mismatch")
+    if search(0, b"Dryio Flyuae AA-A h0") or search(5367098788688):
+        raise SystemExit("PEGE search returned a nonexistent system")
+    if (search(2522295)["Name"] != "Herschel 36"
+            or search(5368172530512)["SystemAddress"] != "22960358574928"
+            or search(2194695)["Name"] != "Eord Flyuae AA-A h2"):
+        raise SystemExit("PEGE search did not return the first populated system number")
 finally:
     native.pege_close_v1(engine)
