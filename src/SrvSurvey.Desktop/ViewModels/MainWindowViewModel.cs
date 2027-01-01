@@ -587,6 +587,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
             )
             {
                 MarketSearchFactory = () => new ColonizationMarketSearchClient(externalNetworkClient),
+                CarrierNotifications = Notifications,
             };
             Colonization.UseCargoLog(message => applicationLogService?.Append(message));
             ownedCleanup.Add(Colonization.Dispose);

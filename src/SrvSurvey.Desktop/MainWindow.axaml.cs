@@ -414,6 +414,8 @@ public sealed partial class MainWindow : Window
     private void OnOpened(object? sender, EventArgs eventArgs)
     {
         Opened -= OnOpened;
+        viewModel.Colonization.ShowCarrierReview = ShowCarrierReviewAsync;
+        viewModel.Colonization.UpdateCarrierLinkWarning();
         if (OperatingSystem.IsLinux())
         {
             Dispatcher.UIThread.Post(AttachDrawnTitleBarMenu, DispatcherPriority.Loaded);
@@ -434,6 +436,46 @@ public sealed partial class MainWindow : Window
             RunMonitorAsync,
             exception => Program.ApplicationLog?.Append("Journal monitor stopped unexpectedly: " + exception)
         );
+    }
+
+    private async Task ShowCarrierReviewAsync(
+        string warning,
+        IReadOnlyList<ColonizationCarrierChoice> choices,
+        CancellationToken token
+    )
+    {
+        if (!IsVisible || WindowState == WindowState.Minimized)
+        {
+            var restored = new TaskCompletionSource();
+            void OnRestored(object? sender, EventArgs args) => restored.TrySetResult();
+            Activated += OnRestored;
+            try
+            {
+                await restored.Task.WaitAsync(token);
+            }
+            finally
+            {
+                Activated -= OnRestored;
+            }
+        }
+        token.ThrowIfCancellationRequested();
+        var dialog = new RavenCarrierLinkDialog(warning, choices);
+        using CancellationTokenRegistration registration = token.Register(() => dialog.Close());
+        if (await dialog.ShowDialog<ColonizationCarrierChoice?>(this) is { } choice && !token.IsCancellationRequested)
+        {
+            viewModel.Colonization.ShowCarrierProjects(choice.MarketId);
+            viewModel.SelectedNavigation = viewModel.NavigationItems.First(item => item.Key == "colonisation");
+            Dispatcher.UIThread.Post(
+                () =>
+                {
+                    if (realizedWorkspaceViews.GetValueOrDefault("colonisation") is ColonizationView page)
+                    {
+                        page.ShowProjectLinks();
+                    }
+                },
+                DispatcherPriority.Loaded
+            );
+        }
     }
 
     /// <summary>Finds the title bar in the top-level host and subscribes to its pointer presses.</summary>
@@ -739,6 +781,7 @@ public sealed partial class MainWindow : Window
     /// <summary>Detaches the title-bar handler and releases window dependents.</summary>
     protected override void OnClosed(EventArgs e)
     {
+        viewModel.Colonization.ShowCarrierReview = null;
         drawnTitleBar?.RemoveHandler(PointerPressedEvent, OnDrawnTitleBarPointerPressed);
         drawnTitleBar = null;
         DataContextChanged -= OnWindowDataContextChanged;

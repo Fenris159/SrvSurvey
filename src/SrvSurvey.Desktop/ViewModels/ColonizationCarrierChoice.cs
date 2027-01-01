@@ -4,6 +4,14 @@ namespace SrvSurvey.Desktop.ViewModels;
 
 public sealed record ColonizationCarrierChoice(long MarketId, string Label)
 {
+    public string Callsign { get; init; } = string.Empty;
+    public DateTimeOffset? LastRefresh { get; init; }
+    public string FilterLabel => MarketId == 0 ? Label : $"{Label} · {MarketId}";
+    public string RefreshLabel => FormatRefresh(LastRefresh);
+
+    internal static string FormatRefresh(DateTimeOffset? refreshed) =>
+        refreshed is { } date ? $"Refreshed {date.ToLocalTime():g}" : "Refresh unknown";
+
     internal static IReadOnlyList<ColonizationCarrierChoice> CreateOptions(
         IEnumerable<ColonizationFleetCarrier> carriers
     ) =>
@@ -19,7 +27,11 @@ public sealed record ColonizationCarrierChoice(long MarketId, string Label)
                         string.IsNullOrWhiteSpace(carrier.DisplayName) || carrier.DisplayName == carrier.Name
                             ? carrier.Name
                             : $"{carrier.DisplayName} ({carrier.Name})"
-                    ))
+                    )
+                    {
+                        Callsign = carrier.Name?.Trim().ToUpperInvariant() ?? string.Empty,
+                        LastRefresh = carrier.LastRefresh,
+                    })
             )
             .ToArray();
 }

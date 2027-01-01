@@ -80,16 +80,26 @@ fail:
 }
 
 // The caller serializes calls. The UTF-8 result lives until the next call or close.
-EXPORT const char *pege_predict_v1(Predictor *p, int64_t address, const char *name)
+static const char *query(Predictor *p, int64_t address, const char *name, int search)
 {
     JSContext *ctx = p->ctx;
     JS_UpdateStackTop(JS_GetRuntime(ctx));
     JS_FreeCString(ctx, p->result);
-    JSValue args[] = { JS_NewBigInt64(ctx, address), JS_NewString(ctx, name) };
-    JSValue result = JS_Call(ctx, p->predict, JS_UNDEFINED, 2, args);
+    JSValue args[] = { JS_NewBigInt64(ctx, address), JS_NewString(ctx, name), JS_NewBool(ctx, search) };
+    JSValue result = JS_Call(ctx, p->predict, JS_UNDEFINED, 3, args);
     JS_FreeValue(ctx, args[0]);
     JS_FreeValue(ctx, args[1]);
     p->result = JS_IsString(result) ? JS_ToCString(ctx, result) : NULL;
     JS_FreeValue(ctx, result);
     return p->result;
+}
+
+EXPORT const char *pege_predict_v1(Predictor *p, int64_t address, const char *name)
+{
+    return query(p, address, name, 0);
+}
+
+EXPORT const char *pege_search_v1(Predictor *p, int64_t address, const char *name)
+{
+    return query(p, address, name, 1);
 }

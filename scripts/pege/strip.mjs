@@ -30,7 +30,8 @@ for (const file of readdirSync("dist"))
         .replace(/^export var (\w+);\n\(function \(\1\) \{\n[^]*?^\}\)\(.*\);$/gm, "export const $1 = {};"));
 
 // Every property is renamed except the runtime's own and the names shared with predict.c and SrvSurvey.
-const reserved = new Set(["next", "value", "done", "index", "createPredictor", "payloadCrc", "Complete", "Systems"]);
+const reserved = new Set(["next", "value", "done", "index", "createPredictor", "payloadCrc", "Complete", "Systems",
+    "System", "Name", "SystemAddress", "Position", "X", "Y", "Z"]);
 for (const name of Object.getOwnPropertyNames(globalThis)) {
     reserved.add(name);
     if (!/^[A-Z]/.test(name)) continue;

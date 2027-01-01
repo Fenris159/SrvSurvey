@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
+             x:Class="SrvSurvey.Desktop.Controls.CarrierPickerRow" x:Name="Row">
+  <UserControl.Styles>
+    <Style Selector="Border.docked">
+      <Setter Property="Background" Value="{DynamicResource RavenAccentMutedBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource RavenSuccessBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <Border Classes.docked="{Binding #Docked.IsVisible}" BorderThickness="3,0,0,0" CornerRadius="3" Padding="6,2">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <StackPanel Spacing="2" VerticalAlignment="Center">
+        <TextBlock Text="{Binding #Row.Label}" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
+        <TextBlock Classes="muted" FontSize="12" Text="{Binding #Row.RefreshLabel}" IsVisible="{Binding !!#Row.RefreshLabel}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+        <TextBlock x:Name="Docked" Text="Docked" IsVisible="False" HorizontalAlignment="Right"
+                   FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource RavenSuccessBrush}" />
+        <TextBlock Classes="muted" FontSize="12" Text="{Binding #Row.MarketId, StringFormat='MarketID {0}'}" />
+      </StackPanel>
+    </Grid>
+  </Border>
+</UserControl>

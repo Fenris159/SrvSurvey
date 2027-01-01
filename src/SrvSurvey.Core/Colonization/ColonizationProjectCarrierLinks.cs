@@ -31,6 +31,7 @@ public static class ColonizationProjectCarrierLinks
                         MarketId = carrier.MarketId,
                         Name = carrier.Name,
                         DisplayName = carrier.DisplayName,
+                        LastRefresh = carrier.LastRefresh,
                     }
             );
         }

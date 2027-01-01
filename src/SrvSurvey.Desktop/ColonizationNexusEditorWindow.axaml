@@ -74,7 +74,11 @@
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
               <ComboBox x:Name="NexusCarrierChoice" ItemsSource="{Binding CarrierOptions}" SelectedItem="{Binding SelectedCarrier, Mode=TwoWay}"
                         HorizontalAlignment="Stretch" MaxDropDownHeight="260" PlaceholderText="Select a carrier">
-                <ComboBox.ItemTemplate><DataTemplate x:DataType="core:ColonizationNexusCarrierMatch"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsName="True" /></DataTemplate></ComboBox.ItemTemplate>
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="core:ColonizationNexusCarrierMatch">
+                    <controls:CarrierPickerRow Label="{Binding Label}" MarketId="{Binding MarketId}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
               </ComboBox>
               <Button x:Name="AddNexusCarrier" Grid.Column="1" Content="+ Add" Command="{Binding AddCarrierCommand}" />
             </Grid>

@@ -1,0 +1,84 @@
+<Window Classes="app-window"
+        xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:controls="using:SrvSurvey.Desktop.Controls"
+        xmlns:localization="using:SrvSurvey.Desktop.Localization"
+        x:Class="SrvSurvey.Desktop.ProjectLinksDialog" x:DataType="vm:ProjectLinksEditor"
+        Title="{Binding Title}" controls:CarrierPickerRow.DockedMarketId="{Binding Owner.DockedCarrierMarketId}"
+        Width="660" MinWidth="520" MaxHeight="760" SizeToContent="Height" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <DataTemplate x:Key="CarrierTemplate" x:DataType="vm:ColonizationCarrierChoice">
+      <controls:CarrierPickerRow Label="{Binding Label}" MarketId="{Binding MarketId}" RefreshLabel="{Binding RefreshLabel}" />
+    </DataTemplate>
+  </Window.Resources>
+  <Grid Margin="24" RowDefinitions="Auto,*,Auto" RowSpacing="16">
+    <StackPanel Spacing="6">
+      <TextBlock Classes="page-title" FontSize="24" Text="{Binding Title}" />
+      <TextBlock Text="{Binding Project.BuildName}" FontWeight="SemiBold" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True" />
+      <TextBlock Classes="muted" Text="{Binding Project.SystemName}" localization:LocalizationBehavior.IsUserText="True" />
+      <TextBlock IsVisible="{Binding Project.IsProtected, TargetNullValue=False}" Classes="muted" TextWrapping="Wrap"
+                 Text="Protected project. Raven will check your permissions when you save." />
+      <TextBlock IsVisible="{Binding HasDuplicates}" Foreground="{DynamicResource RavenWarningBrush}" FontWeight="SemiBold"
+                 Text="Some Carriers have duplicates, please verify below" TextWrapping="Wrap" />
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" MaxHeight="430" IsEnabled="{Binding !Busy}">
+      <StackPanel Spacing="12" IsEnabled="{Binding CanEdit}">
+        <TextBlock Classes="muted" Text="No links" IsVisible="{Binding Empty}" />
+        <StackPanel IsVisible="{Binding Carriers}" Spacing="12">
+          <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CarrierLinkRow">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,10">
+                  <controls:CarrierPickerRow IsVisible="{Binding !HasDuplicates}" Label="{Binding Selected.Label}"
+                                            MarketId="{Binding Selected.MarketId}" RefreshLabel="{Binding Selected.RefreshLabel}" />
+                  <ComboBox IsVisible="{Binding HasDuplicates}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            ItemsSource="{Binding Options}" SelectedItem="{Binding Selected, Mode=TwoWay}" ItemTemplate="{StaticResource CarrierTemplate}" />
+                  <Button Grid.Column="1" Classes="secondary" Content="Remove" Click="Remove_Click" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock FontWeight="SemiBold" Text="Add a carrier" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBox x:Name="Search" PlaceholderText="Carrier name" />
+            <Button Grid.Column="1" Classes="secondary" Content="Search" Click="Search_Click" IsEnabled="{Binding Owner.HasStoredRavenApiKey}" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <ComboBox x:Name="Available" ItemsSource="{Binding Available}" PlaceholderText="Choose a carrier" HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource CarrierTemplate}" />
+            <Button Grid.Column="1" Classes="secondary" Content="Add" Click="Add_Click" VerticalAlignment="Center" IsEnabled="{Binding !!#Available.SelectedItem}" />
+          </Grid>
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="Names can match. Verify the MarketID before saving. Past sales will not be replayed." />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding !Carriers}" Spacing="12">
+          <ItemsControl ItemsSource="{Binding CommanderRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ProjectCommanderLink">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Margin="0,0,0,8">
+                  <TextBlock Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center" localization:LocalizationBehavior.IsUserText="True" />
+                  <TextBlock Grid.Column="1" Classes="muted" Text="Architect" IsVisible="{Binding IsArchitect}" VerticalAlignment="Center" />
+                  <Button Grid.Column="2" Classes="secondary" Content="Remove" IsEnabled="{Binding CanRemove}" Click="Remove_Click" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBox x:Name="Commander" PlaceholderText="Commander name" />
+            <Button Grid.Column="1" Classes="secondary" Content="Add" Click="Add_Click" IsEnabled="{Binding !!#Commander.Text.Length, FallbackValue=False}" />
+          </Grid>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+    <StackPanel Grid.Row="2" Spacing="12">
+      <ScrollViewer MaxHeight="72" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !!Changes.Length}">
+        <TextBlock Text="{Binding Changes}" TextWrapping="Wrap" FontWeight="SemiBold" />
+      </ScrollViewer>
+      <ScrollViewer MaxHeight="132" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !!Status.Length}">
+        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{DynamicResource RavenWarningBrush}" />
+      </ScrollViewer>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" IsEnabled="{Binding !Busy}">
+        <Button Classes="secondary" Content="Cancel" IsCancel="True" Click="Cancel_Click" />
+        <Button Classes="primary" Content="Save" IsEnabled="{Binding CanSave}" Click="Save_Click" />
+      </StackPanel>
+    </StackPanel>
+  </Grid>
+</Window>

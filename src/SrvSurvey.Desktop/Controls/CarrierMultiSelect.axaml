@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
-             xmlns:localization="using:SrvSurvey.Desktop.Localization"
+             xmlns:controls="using:SrvSurvey.Desktop.Controls"
              x:Class="SrvSurvey.Desktop.Controls.CarrierMultiSelect"
              x:DataType="vm:ColonizationCarrierSelectionViewModel">
   <StackPanel Spacing="4">
@@ -20,12 +20,12 @@
               <Button Classes="link" Content="Select all" Command="{Binding SelectAllCommand}" Margin="0,0,18,0" />
               <Button Classes="link" Content="Clear selection" Command="{Binding ClearCommand}" />
             </WrapPanel>
-            <ScrollViewer MaxHeight="300" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer MaxHeight="370" HorizontalScrollBarVisibility="Disabled">
               <ItemsControl x:Name="CarrierCheckboxItems" ItemsSource="{Binding Items}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:ColonizationCarrierSelectionItem">
-                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,3" Padding="4,5">
-                      <TextBlock Text="{Binding Label}" TextWrapping="Wrap" MaxWidth="340" localization:LocalizationBehavior.IsName="True" />
+                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,1" Padding="4,2">
+                      <controls:CarrierPickerRow Label="{Binding Label}" MarketId="{Binding MarketId}" RefreshLabel="{Binding Choice.RefreshLabel}" MaxWidth="340" />
                     </CheckBox>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>

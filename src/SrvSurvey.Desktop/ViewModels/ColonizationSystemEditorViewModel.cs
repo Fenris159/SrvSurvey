@@ -1526,9 +1526,7 @@ public sealed partial class ColonizationSystemEditorViewModel : WorkspaceObserva
                 project is { IsComplete: false }
                 && project.SystemAddress == record.SystemAddress
                 && project.BuildId == sites.Key
-                && project.Commanders?.Keys.Any(name =>
-                    string.Equals(name.Trim(), commander, StringComparison.OrdinalIgnoreCase)
-                ) == true
+                && project.HasCommander(commander)
             )
             {
                 granted.Linked.UnionWith(sites.Select(site => (site.Id, site.BuildId)));

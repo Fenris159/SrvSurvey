@@ -101,12 +101,13 @@ public sealed partial class ColonizationViewModel
             IReadOnlyList<long>? previous = CarrierSelection.CapturePreference();
             long legacy = CarrierSelection.LegacyMarketId;
             planningCarriers = LinkedFleetCarriers;
+            ColonizationFleetCarrier[] carriers = AffiliatedCarriers();
             ProjectEditor.UpdateCarrierOptions(LinkedFleetCarriers);
-            PlanningCarrierOptions = ColonizationCarrierChoice.CreateOptions(LinkedFleetCarriers);
+            PlanningCarrierOptions = ColonizationCarrierChoice.CreateOptions(carriers);
             updatingPlanningCarriers = true;
             try
             {
-                CarrierSelection.UpdateCarriers(LinkedFleetCarriers, pruneMissing: hasCurrentShoppingProjects);
+                CarrierSelection.UpdateCarriers(carriers, pruneMissing: hasCurrentShoppingProjects);
                 planningCarrierMarketId = CarrierSelection.LegacyMarketId;
                 OnPropertyChanged(nameof(PlanningCarrierOptions));
                 OnPropertyChanged(nameof(SelectedPlanningCarrierMarketId));
