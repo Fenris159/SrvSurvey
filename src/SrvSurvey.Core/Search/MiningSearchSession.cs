@@ -348,6 +348,7 @@ public sealed class MiningSearchReference
     private readonly IMiningSearchRestoreState session;
     private bool tracksCommander;
     private bool pinned;
+    private string clearedSystem = "";
 
     internal MiningSearchReference(IMiningSearchRestoreState session) => this.session = session;
 
@@ -355,7 +356,7 @@ public sealed class MiningSearchReference
 
     internal string Value { get; private set; } = "";
 
-    /// <summary>Normalizes an edited reference; an emptied field falls back to the commander's system.</summary>
+    /// <summary>Normalizes an edited reference without refilling an emptied field mid-edit.</summary>
     public string Edit(string? value, out bool refilled)
     {
         if (!session.IsRestoring)
@@ -364,13 +365,9 @@ public sealed class MiningSearchReference
         }
 
         string next = value ?? "";
-        if (next.Length == 0 && CurrentSystem.Length > 0)
-        {
-            next = CurrentSystem;
-        }
-
-        refilled = string.IsNullOrEmpty(value) && next.Length > 0;
-        tracksCommander = next.Equals(CurrentSystem, StringComparison.OrdinalIgnoreCase);
+        refilled = false;
+        clearedSystem = !session.IsRestoring && next.Length == 0 ? CurrentSystem : "";
+        tracksCommander = next.Length == 0 || next.Equals(CurrentSystem, StringComparison.OrdinalIgnoreCase);
         Value = next;
         return next;
     }
@@ -386,6 +383,16 @@ public sealed class MiningSearchReference
             return false;
         }
 
+        if (
+            reference.Length == 0
+            && clearedSystem.Length > 0
+            && next.Equals(clearedSystem, StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            return false;
+        }
+
+        clearedSystem = "";
         if (tracksCommander || reference.Length == 0 || reference.Equals(previous, StringComparison.OrdinalIgnoreCase))
         {
             tracksCommander = true;
@@ -395,12 +402,17 @@ public sealed class MiningSearchReference
         return false;
     }
 
-    public void Follow() => tracksCommander = true;
+    public void Follow()
+    {
+        tracksCommander = true;
+        clearedSystem = "";
+    }
 
     public void Pin()
     {
         pinned = true;
         tracksCommander = false;
+        clearedSystem = "";
     }
 
     public void Unpin() => pinned = false;

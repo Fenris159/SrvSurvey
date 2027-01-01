@@ -386,7 +386,7 @@ public sealed class SurfaceMiningSearchViewModelTests
         model.UpdateCurrentLocation("Wille");
         Assert.Equal("Sol", model.Reference);
         model.Reference = "";
-        Assert.Equal("Wille", model.Reference);
+        Assert.Equal("", model.Reference);
         model.UpdateCurrentLocation("Lave");
         Assert.Equal("Lave", model.Reference);
     }
