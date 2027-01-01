@@ -1319,6 +1319,7 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         Assert.Contains("two free composition layers", viewModel.StatusMessage, StringComparison.Ordinal);
         viewModel.RefreshConnectionCommand.Execute(null);
         Assert.Contains("1 live overlays", viewModel.ConnectionDetail, StringComparison.Ordinal);
+        Assert.Contains("two free composition layers", viewModel.StatusMessage, StringComparison.Ordinal);
     }
 
     [AvaloniaFact]

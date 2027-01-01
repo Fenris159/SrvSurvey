@@ -15,6 +15,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
     private const string OverlaysOffHeadline = "VR overlays are off";
     private bool isInteractionEnabled;
     private string? interactionStatus;
+    private bool interactionFailed;
     private string? previewWarning;
     private readonly VrOverlaySettingsStore settingsStore;
     private readonly VrOverlayCalibrationStore calibrationStore;
@@ -632,7 +633,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
 
     public string StatusMessage
     {
-        get => IsShowingInteractionStatus ? previewWarning ?? statusMessage : statusMessage;
+        get => IsShowingInteractionStatus && !interactionFailed ? previewWarning ?? statusMessage : statusMessage;
         private set
         {
             if (SetField(ref statusMessage, value))
@@ -771,8 +772,9 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
 
     public void ReportAdjustmentStatus(string message) => StatusMessage = message;
 
-    internal void ReportInteractionStatus(string? message = null)
+    internal void ReportInteractionStatus(string? message = null, bool failed = false)
     {
+        interactionFailed = failed;
         interactionStatus =
             message
             ?? (
