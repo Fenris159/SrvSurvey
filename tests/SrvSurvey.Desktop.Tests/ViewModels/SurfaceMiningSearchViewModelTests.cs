@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -863,13 +864,27 @@ public sealed class SurfaceMiningSearchViewModelTests
             ["Miner Near", "Miner Shared"],
             cluster.VisibleMiningSystems.Select(node => node.System).ToArray()
         );
-        Assert.Equal("Stronghold • 19.4 ly", cluster.VisibleMiningSystems[0].Subtitle);
-        Assert.Equal("Stronghold • 24.0 ly", cluster.VisibleMiningSystems[1].Subtitle);
+        Assert.Equal(
+            $"Stronghold • {19.4.ToString("0.0", CultureInfo.CurrentCulture)} ly",
+            cluster.VisibleMiningSystems[0].Subtitle
+        );
+        Assert.Equal(
+            $"Stronghold • {24.0.ToString("0.0", CultureInfo.CurrentCulture)} ly",
+            cluster.VisibleMiningSystems[1].Subtitle
+        );
         Assert.True(cluster.VisibleMiningSystems[0].HasSubtitle);
+
+        var notified = new List<string?>();
+        cluster.VisibleMiningSystems[1].PropertyChanged += (_, args) => notified.Add(args.PropertyName);
 
         cluster.SellNodes[1].SelectCommand.Execute(null);
         Assert.Equal("Miner Shared", cluster.VisibleMiningSystems[0].System);
-        Assert.Equal("Stronghold • 12.0 ly", cluster.VisibleMiningSystems[0].Subtitle);
+        Assert.Equal(
+            $"Stronghold • {12.0.ToString("0.0", CultureInfo.CurrentCulture)} ly",
+            cluster.VisibleMiningSystems[0].Subtitle
+        );
+        Assert.Equal("Stronghold", cluster.VisibleMiningSystems[1].Subtitle);
+        Assert.Contains(nameof(PowerplayAcquireMiningNode.ActiveDistanceLy), notified);
 
         SurfaceSellRowViewModel restored = SurfaceSellSnapshot.From(rowA).Restore();
         Assert.Equal("Stronghold", restored.Systems[0].PowerState);

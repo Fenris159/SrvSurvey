@@ -275,9 +275,9 @@ public sealed class PowerplayAcquireMiningNode : WorkspaceObservable
         double nextDistance = sources
             .Where(source => source.Row.Target.Equals(sellSystem, StringComparison.OrdinalIgnoreCase))
             .Select(source => source.System.DistanceLy)
-            .DefaultIfEmpty(DistanceLy)
+            .DefaultIfEmpty(sellSystem.Length == 0 ? DistanceLy : double.MaxValue)
             .Min();
-        if (Set(ref activeDistanceLy, nextDistance))
+        if (Set(ref activeDistanceLy, nextDistance, nameof(ActiveDistanceLy)))
         {
             Changed(nameof(Subtitle));
             Changed(nameof(HasSubtitle));
