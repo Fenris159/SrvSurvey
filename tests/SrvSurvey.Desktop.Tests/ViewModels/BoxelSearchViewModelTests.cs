@@ -17,6 +17,30 @@ public sealed class BoxelSearchViewModelTests : IAsyncLifetime
     );
 
     [Fact]
+    public async Task GalaxySelectionPreparesOneBoxelWithoutStartingOrReplacingASurvey()
+    {
+        BoxelSearchViewModel editor = CreateViewModel(
+            new CommanderProfileStore(temporaryDirectory),
+            new StubResolver([])
+        );
+        await editor.LoadProfileAsync("F123", "Drew", true, BoxelSearchSnapshot.Empty);
+        await editor.UpdateCurrentSystemAsync("Sol", new GalacticCoordinate(0, 0, 0), 10477373803);
+        Assert.Equal("Sol", editor.Galaxy.Origin);
+
+        Assert.True(editor.PrepareGalaxySurvey(new GalaxySearchHit("Luhman 16", 22960358574928, 6.57)));
+        Assert.Equal("Luhman 16", editor.TopBoxelText);
+        Assert.Equal("a", editor.LowMassCode);
+        Assert.False(editor.IsActive);
+
+        await editor.ActivateAsync();
+        Assert.True(editor.IsActive);
+        Assert.Equal(22960358574928, editor.Session.Current.Search.TopBoxel?.SystemAddress);
+        Assert.Equal(1, editor.Session.Current.Search.TotalBoxelCount);
+        Assert.False(editor.PrepareGalaxySurvey(new GalaxySearchHit("Sol", 10477373803, 0)));
+        Assert.Equal("Luhman 16", editor.TopBoxelText);
+    }
+
+    [Fact]
     public async Task SectorSearchMergesPredictedAndReportedTargetsOnStartAndResume()
     {
         using var predictor = new PegeBoxelPredictor(new StubPegeRuntime());

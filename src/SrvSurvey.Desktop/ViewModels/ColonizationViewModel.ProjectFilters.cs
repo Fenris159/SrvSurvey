@@ -9,6 +9,20 @@ public sealed partial class ColonizationViewModel
         ColonizationProjectBuildFilter.All,
         "All Projects"
     );
+    private static readonly ColonizationCarrierChoice AllProjectCarriers = new(0, "All Carriers");
+    private ColonizationCarrierChoice projectCarrierFilter = AllProjectCarriers;
+    public IReadOnlyList<ColonizationCarrierChoice> ProjectCarrierOptions { get; private set; } = [AllProjectCarriers];
+    public ColonizationCarrierChoice? ProjectCarrierFilter
+    {
+        get => projectCarrierFilter;
+        set
+        {
+            if (value is not null && ProjectCarrierOptions.Contains(value) && SetField(ref projectCarrierFilter, value))
+            {
+                ApplyProjectFilters();
+            }
+        }
+    }
     private ColonizationProjectSystemOption projectSystemFilter = AllProjectSystems;
     private ColonizationProjectBuildOption projectBuildFilter = AllProjectBuilds;
     private readonly WorkspaceTableSorter projectSorter = new(
@@ -77,6 +91,19 @@ public sealed partial class ColonizationViewModel
 
     private void UpdateProjectFilters()
     {
+        var linkedIds = AffiliatedLinks().Select(link => link.MarketId).ToHashSet();
+        ProjectCarrierOptions =
+        [
+            AllProjectCarriers,
+            .. ColonizationCarrierChoice
+                .CreateOptions(AffiliatedCarriers())
+                .Where(choice => linkedIds.Contains(choice.MarketId) && choice.MarketId > 0),
+        ];
+        projectCarrierFilter =
+            ProjectCarrierOptions.FirstOrDefault(choice => choice.MarketId == projectCarrierFilter.MarketId)
+            ?? AllProjectCarriers;
+        OnPropertyChanged(nameof(ProjectCarrierOptions));
+        OnPropertyChanged(nameof(ProjectCarrierFilter));
         ProjectSystemOptions =
         [
             AllProjectSystems,
@@ -103,6 +130,8 @@ public sealed partial class ColonizationViewModel
 
     private void ResetProjectFilters()
     {
+        projectCarrierFilter = AllProjectCarriers;
+        OnPropertyChanged(nameof(ProjectCarrierFilter));
         projectSystemFilter = AllProjectSystems;
         projectBuildFilter = AllProjectBuilds;
         OnPropertyChanged(nameof(ProjectBuildFilter));
@@ -115,6 +144,11 @@ public sealed partial class ColonizationViewModel
             Projects
                 .Where(row =>
                     (
+                        projectCarrierFilter.MarketId == 0
+                        || row.Project.LinkedFleetCarriers?.Any(link => link.MarketId == projectCarrierFilter.MarketId)
+                            == true
+                    )
+                    && (
                         projectSystemFilter.SystemName is null
                         || string.Equals(
                             row.SystemName.Trim(),

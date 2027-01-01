@@ -129,7 +129,7 @@ public sealed partial class ColonizationViewModel
             if (
                 hasCurrentShoppingProjects
                 && carrierSearch.SelectedCarrierMarketId > 0
-                && !LinkedFleetCarriers.Any(carrier => carrier.MarketId == carrierSearch.SelectedCarrierMarketId)
+                && !AffiliatedCarriers().Any(carrier => carrier.MarketId == carrierSearch.SelectedCarrierMarketId)
             )
             {
                 carrierSearch = carrierSearch with { SelectedCarrierMarketId = 0 };
@@ -168,7 +168,7 @@ public sealed partial class ColonizationViewModel
             return;
         }
         shoppingCarriers = LinkedFleetCarriers;
-        shoppingWorkspace?.UpdateCarriers(LinkedFleetCarriers);
+        shoppingWorkspace?.UpdateCarriers(AffiliatedCarriers());
         ReconcileWishList();
     }
 
@@ -277,12 +277,12 @@ public sealed partial class ColonizationViewModel
         shoppingWorkspace = model;
         if (preferredCarrierMarketId.HasValue)
         {
-            model.UpdateCarriers(LinkedFleetCarriers, preferredCarrierMarketId.Value);
+            model.UpdateCarriers(AffiliatedCarriers(), preferredCarrierMarketId.Value);
         }
         else
         {
             model.UpdatePlanningCarriers(
-                LinkedFleetCarriers,
+                AffiliatedCarriers(),
                 CarrierSelection.CapturePreference(),
                 planningCarrierMarketId
             );

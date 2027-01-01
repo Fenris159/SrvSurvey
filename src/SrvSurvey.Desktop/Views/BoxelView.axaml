@@ -137,6 +137,9 @@
         </StackPanel>
       </Grid>
 
+      <TabControl x:Name="BoxelTabs">
+        <TabItem Header="Boxel Survey">
+          <StackPanel Spacing="24" Margin="0,16,0,0">
       <Border Classes="card raised" Padding="0">
         <Grid ColumnDefinitions="6,*">
           <Border Classes="accent-line" CornerRadius="12,0,0,12" />
@@ -708,6 +711,107 @@
                      Text="This boxel is recorded as empty." />
         </StackPanel>
       </Border>
+          </StackPanel>
+        </TabItem>
+        <TabItem Header="Galaxy Search">
+          <StackPanel Spacing="18" Margin="0,16,0,0">
+            <Border Classes="card">
+              <StackPanel Spacing="14">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="card-title" Text="Find a survey start" />
+                  <TextBlock Classes="muted" TextWrapping="Wrap"
+                             Text="PEGE shows the first system in each nearby boxel, even when the sequence starts above zero." />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                  <StackPanel Spacing="6">
+                    <TextBlock Classes="muted" Text="Origin system" />
+                    <TextBox x:Name="GalaxyOrigin" PlaceholderText="System name"
+                             Text="{Binding BoxelSearch.Galaxy.Origin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                      <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding BoxelSearch.Galaxy.SearchCommand}" />
+                      </TextBox.KeyBindings>
+                    </TextBox>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="6" MinWidth="112">
+                    <TextBlock Classes="muted" Text="Mass code" />
+                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding BoxelSearch.MassCodes}"
+                              SelectedItem="{Binding BoxelSearch.Galaxy.MassCode, Mode=TwoWay}" />
+                  </StackPanel>
+                </Grid>
+                <WrapPanel>
+                  <Button Classes="secondary" Content="Use current location" Margin="0,0,12,4"
+                          IsEnabled="{Binding BoxelSearch.Galaxy.HasLocation}"
+                          Command="{Binding BoxelSearch.Galaxy.UseCurrentCommand}" />
+                  <Button Classes="primary" Content="{Binding BoxelSearch.Galaxy.SearchButtonText}" Margin="0,0,16,4"
+                          IsVisible="{Binding !BoxelSearch.Galaxy.IsSearching}"
+                          IsEnabled="{Binding !!BoxelSearch.Galaxy.Origin.Length}"
+                          Command="{Binding BoxelSearch.Galaxy.SearchCommand}" />
+                  <Button Classes="secondary" Content="Cancel" Margin="0,0,16,4"
+                          IsVisible="{Binding BoxelSearch.Galaxy.CanCancel}"
+                          Command="{Binding BoxelSearch.Galaxy.CancelCommand}" />
+                  <CheckBox Content="Expand search radius" Margin="0,0,16,4"
+                            IsChecked="{Binding BoxelSearch.Galaxy.Expanded, Mode=TwoWay}" />
+                </WrapPanel>
+                <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding BoxelSearch.Galaxy.RangeHint}" />
+                <TextBlock IsVisible="{Binding !!BoxelSearch.Galaxy.Status.Length}" TextWrapping="Wrap"
+                           Foreground="{DynamicResource RavenWarningBrush}" Text="{Binding BoxelSearch.Galaxy.Status}" />
+              </StackPanel>
+            </Border>
+            <Border Classes="card" IsVisible="{Binding !!BoxelSearch.Galaxy.Systems.Count}">
+              <StackPanel Spacing="12" Grid.IsSharedSizeScope="True">
+                <WrapPanel>
+                  <Button Classes="secondary" Content="Previous page" Margin="0,0,12,4"
+                          Command="{Binding BoxelSearch.Galaxy.PreviousPageCommand}" IsEnabled="{Binding BoxelSearch.Galaxy.CanGoBack}" />
+                  <ComboBox MinWidth="82" MinHeight="40" MaxDropDownHeight="300" Margin="0,0,12,4" ToolTip.Tip="Select page"
+                            ItemsSource="{Binding BoxelSearch.Galaxy.PageNumbers}"
+                            SelectedIndex="{Binding BoxelSearch.Galaxy.PageIndex, Mode=TwoWay}" />
+                  <Button Classes="secondary" Content="Next page" Margin="0,0,16,4"
+                          Command="{Binding BoxelSearch.Galaxy.NextPageCommand}" IsEnabled="{Binding BoxelSearch.Galaxy.CanGoForward}" />
+                  <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding BoxelSearch.Galaxy.PageSummary}" />
+                </WrapPanel>
+                <TextBlock IsVisible="{Binding BoxelSearch.IsActive}" Classes="muted" TextWrapping="Wrap"
+                           Text="Stop the active survey before using a new starting system." />
+                <Grid ColumnSpacing="16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Sequence" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Distance" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SurveyAction" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Classes="eyebrow" Text="Starting system" />
+                  <TextBlock Grid.Column="1" Classes="eyebrow" Text="Sequence" HorizontalAlignment="Right" />
+                  <TextBlock Grid.Column="2" Classes="eyebrow" Text="Distance (ly)" HorizontalAlignment="Right" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding BoxelSearch.Galaxy.Systems}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="search:GalaxySearchHit">
+                      <Border BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="0,1,0,0" Padding="0,8">
+                        <Grid ColumnSpacing="16">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Sequence" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Distance" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="SurveyAction" />
+                          </Grid.ColumnDefinitions>
+                          <Button Classes="link" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                  behaviors:ClipboardCopyBehavior.Text="{Binding Name}" ToolTip.Tip="Copy system name">
+                            <TextBlock Classes="monospace" Text="{Binding Name}" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True" />
+                          </Button>
+                          <TextBlock Grid.Column="1" Classes="monospace" HorizontalAlignment="Right" VerticalAlignment="Center" Text="{Binding Sequence}" />
+                          <TextBlock Grid.Column="2" Classes="monospace" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                     Text="{Binding Distance, StringFormat='{}{0:N2}'}" />
+                          <Button Grid.Column="3" Classes="secondary" Content="Use in survey" Click="UseGalaxySystem_Click"
+                                  IsEnabled="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).BoxelSearch.CanPrepareGalaxySurvey}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

@@ -1,0 +1,24 @@
+<Window Classes="app-window"
+        xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+        x:Class="SrvSurvey.Desktop.RavenCarrierLinkDialog" Title="Review carrier links"
+        Width="620" SizeToContent="Height" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="24" Spacing="16">
+    <TextBlock Classes="page-title" FontSize="24" Text="Review carrier links" />
+    <ScrollViewer MaxHeight="240" HorizontalScrollBarVisibility="Disabled">
+      <TextBlock x:Name="Warning" Foreground="{DynamicResource RavenWarningBrush}" TextWrapping="Wrap" />
+    </ScrollViewer>
+    <TextBlock TextWrapping="Wrap" Text="Choose a linked carrier to see its projects. Check the MarketID in Edit carriers before saving. Past sales will not be replayed." />
+    <ComboBox x:Name="Carrier" HorizontalAlignment="Stretch" SelectedIndex="0">
+      <ComboBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:ColonizationCarrierChoice">
+          <TextBlock Text="{Binding FilterLabel}" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+      <Button x:Name="CancelButton" Classes="secondary" Content="Cancel" IsCancel="True" Click="Cancel_Click" />
+      <Button Classes="primary" Content="Repair link" Click="Repair_Click" />
+    </StackPanel>
+  </StackPanel>
+</Window>

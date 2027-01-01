@@ -57,6 +57,36 @@ public sealed partial class ColonizationView : UserControl
         }
     }
 
+    internal void ShowProjectLinks() => ProjectManagementCard.BringIntoView();
+
+    private async void EditCarriers_Click(object? sender, RoutedEventArgs args) => await EditLinksAsync(sender, true);
+
+    private async void EditCommanders_Click(object? sender, RoutedEventArgs args) =>
+        await EditLinksAsync(sender, false);
+
+    private async Task EditLinksAsync(object? sender, bool carriers)
+    {
+        if (
+            sender is Button { DataContext: ColonizationProjectRowViewModel { CanOpenLinks: true } row }
+            && DataContext is MainWindowViewModel main
+            && TopLevel.GetTopLevel(this) is Window owner
+        )
+        {
+            main.Colonization.EditingProjectLinks = true;
+            try
+            {
+                await new ProjectLinksDialog(
+                    new ProjectLinksEditor(main.Colonization, row.Project, carriers)
+                ).ShowDialog(owner);
+            }
+            finally
+            {
+                main.Colonization.EditingProjectLinks = false;
+                main.Colonization.UpdateCarrierLinkWarning();
+            }
+        }
+    }
+
     private void UncheckProjectSelection_Click(object? sender, RoutedEventArgs eventArgs)
     {
         if (DataContext is MainWindowViewModel viewModel)

@@ -323,13 +323,33 @@ public sealed class BoxelSearchState
         return seed.StartedOn == DateTimeOffset.MinValue ? new DateTimeOffset(DateTime.Today) : seed.StartedOn;
     }
 
+    private static BoxelAddress GetBoxelStart(BoxelAddress boxel)
+    {
+        BoxelAddress start = boxel.WithSystemNumber(0);
+        return start.SystemAddress == 0 && boxel.SystemAddress > 0
+            ? start with
+            {
+                SystemAddress = BoxelAddress.SplitSystemAddress(boxel.SystemAddress).BoxelAddress,
+            }
+            : start;
+    }
+
     private void RestoreProgress(BoxelSearchSnapshot seed)
     {
         if (TopBoxel is not null)
         {
-            if (Current is null || !TopBoxel.Contains(Current) || Current.MassCode < LowMassCode)
+            if (
+                Current is null
+                || !TopBoxel.Contains(Current)
+                || Current.MassCode < LowMassCode
+                || (
+                    Current is { N2: 0, SystemAddress: 0 }
+                    && TopBoxel.SystemAddress > 0
+                    && Current.Prefix == TopBoxel.Prefix
+                )
+            )
             {
-                Current = TopBoxel.WithSystemNumber(0);
+                Current = GetBoxelStart(TopBoxel);
             }
 
             InitializeProgress();
@@ -391,7 +411,7 @@ public sealed class BoxelSearchState
         deferredSystems.Clear();
         deferredSystemNumbers.Clear();
         TopBoxel = topBoxel;
-        Current = topBoxel.WithSystemNumber(0);
+        Current = GetBoxelStart(topBoxel);
         LowMassCode = lowMassCode;
         StartedOn = startedOn;
         SkipAlreadyVisited = skipAlreadyVisited;
@@ -576,7 +596,7 @@ public sealed class BoxelSearchState
         }
 
         SaveCurrentTargets();
-        Current = boxel.WithSystemNumber(0);
+        Current = GetBoxelStart(boxel);
         RegisterPrefix(Current.Prefix);
         RecordCompletedRange(Current.Prefix);
         openedVersions[Current.Prefix] = Version + 1;

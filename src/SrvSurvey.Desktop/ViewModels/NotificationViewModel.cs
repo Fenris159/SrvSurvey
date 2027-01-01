@@ -256,6 +256,17 @@ public sealed class NotificationViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ProgressPercent));
     }
 
+    internal void UpdateMessage(string text, string replacement)
+    {
+        Messages =
+            replacement.Length == 0
+                ? Messages.Where(message => message.Text != text).ToArray()
+                : Messages
+                    .Select(message => message.Text == text ? message with { Text = replacement } : message)
+                    .ToArray();
+        OnPropertyChanged(nameof(ProgressPercent));
+    }
+
     public void Refresh()
     {
         if (Messages.Count == 0)
