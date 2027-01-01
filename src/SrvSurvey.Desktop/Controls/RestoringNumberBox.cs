@@ -26,11 +26,16 @@ public sealed class RestoringNumberBox : TextBox
         decimal
     >(nameof(Maximum), 1_000_000_000);
 
+    public static readonly StyledProperty<bool> BlankZeroProperty = AvaloniaProperty.Register<RestoringNumberBox, bool>(
+        nameof(BlankZero)
+    );
+
     private bool editing;
 
     static RestoringNumberBox()
     {
         NumberProperty.Changed.AddClassHandler<RestoringNumberBox>((box, _) => box.ShowCommittedNumber());
+        BlankZeroProperty.Changed.AddClassHandler<RestoringNumberBox>((box, _) => box.ShowCommittedNumber());
     }
 
     protected override Type StyleKeyOverride => typeof(TextBox);
@@ -59,6 +64,12 @@ public sealed class RestoringNumberBox : TextBox
         set => SetValue(MaximumProperty, value);
     }
 
+    public bool BlankZero
+    {
+        get => GetValue(BlankZeroProperty);
+        set => SetValue(BlankZeroProperty, value);
+    }
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
@@ -68,7 +79,11 @@ public sealed class RestoringNumberBox : TextBox
     private void Commit()
     {
         editing = false;
-        if (
+        if (BlankZero && string.IsNullOrWhiteSpace(Text))
+        {
+            Number = 0;
+        }
+        else if (
             decimal.TryParse(Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out decimal parsed)
             || decimal.TryParse(Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed)
         )
@@ -86,6 +101,6 @@ public sealed class RestoringNumberBox : TextBox
             return;
         }
 
-        Text = Number.ToString("0", CultureInfo.CurrentCulture);
+        Text = BlankZero && Number == 0 ? "" : Number.ToString("0", CultureInfo.CurrentCulture);
     }
 }
