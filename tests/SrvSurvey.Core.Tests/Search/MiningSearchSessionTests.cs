@@ -416,8 +416,8 @@ public sealed class MiningSearchSessionTests
         Assert.Equal("Sol", reference);
 
         reference = tracker.Edit("", out refilled);
-        Assert.Equal("Wille", reference);
-        Assert.True(refilled);
+        Assert.Equal("", reference);
+        Assert.False(refilled);
         Assert.True(tracker.Move("Lave", reference, out next));
         Assert.Equal("Lave", next);
         Assert.False(tracker.Move("", "Lave", out next));

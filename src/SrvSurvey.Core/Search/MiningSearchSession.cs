@@ -355,7 +355,7 @@ public sealed class MiningSearchReference
 
     internal string Value { get; private set; } = "";
 
-    /// <summary>Normalizes an edited reference; an emptied field falls back to the commander's system.</summary>
+    /// <summary>Normalizes an edited reference without refilling an emptied field mid-edit.</summary>
     public string Edit(string? value, out bool refilled)
     {
         if (!session.IsRestoring)
@@ -364,13 +364,8 @@ public sealed class MiningSearchReference
         }
 
         string next = value ?? "";
-        if (next.Length == 0 && CurrentSystem.Length > 0)
-        {
-            next = CurrentSystem;
-        }
-
-        refilled = string.IsNullOrEmpty(value) && next.Length > 0;
-        tracksCommander = next.Equals(CurrentSystem, StringComparison.OrdinalIgnoreCase);
+        refilled = false;
+        tracksCommander = next.Length == 0 || next.Equals(CurrentSystem, StringComparison.OrdinalIgnoreCase);
         Value = next;
         return next;
     }
