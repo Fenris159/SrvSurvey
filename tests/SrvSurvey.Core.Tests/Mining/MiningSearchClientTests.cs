@@ -878,7 +878,7 @@ public sealed class MiningSearchClientTests
     }
 
     [Fact]
-    public async Task PericlaseQueryUsesVolcanismTypeInsteadOfLavaSpoutLandmarks()
+    public async Task PericlaseReadsVolcanismWithoutRestrictingTheQueryToMagmaOrLavaSpouts()
     {
         using var handler = new RequestHandler(
             """{"results":[{"system_name":"Sirius","name":"Sirius B 1","subtype":"Rocky body","volcanism_type":"Minor Metallic Magma"}]}"""
@@ -901,7 +901,11 @@ public sealed class MiningSearchClientTests
         using var request = JsonDocument.Parse(handler.Body!);
         JsonElement filters = request.RootElement.GetProperty("filters");
         Assert.False(filters.TryGetProperty("landmarks", out _));
-        Assert.Equal(3, filters.GetProperty("volcanism_type").GetProperty("value").GetArrayLength());
+        Assert.False(filters.TryGetProperty("volcanism_type", out _));
+        Assert.Equal(
+            "Rocky body",
+            Assert.Single(filters.GetProperty("subtype").GetProperty("value").EnumerateArray()).GetString()
+        );
     }
 
     [Fact]

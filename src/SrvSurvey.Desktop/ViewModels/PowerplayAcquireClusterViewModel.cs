@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Input;
 using SrvSurvey.Core.Search;
 using SrvSurvey.Desktop.Localization;
@@ -118,7 +119,7 @@ public sealed class PowerplayAcquireClusterViewModel : WorkspaceObservable
 
         visibleMiningSystems = miningSystems
             .OrderByDescending(system => system.ConnectsTo(row.Target))
-            .ThenBy(system => system.ConnectsTo(row.Target) ? system.DistanceLy : system.SellPosition)
+            .ThenBy(system => system.ConnectsTo(row.Target) ? system.ActiveDistanceLy : system.SellPosition)
             .ThenBy(system => system.System, StringComparer.OrdinalIgnoreCase)
             .ToArray();
         Changed(nameof(VisibleMiningSystems));
@@ -205,6 +206,7 @@ public sealed class PowerplayAcquireMiningNode : WorkspaceObservable
     private SurfaceBodyLine[] bodies = [];
     private IReadOnlyList<SurfaceBodyLine> visibleBodies = [];
     private double emphasisOpacity = 1;
+    private double activeDistanceLy;
 
     internal PowerplayAcquireMiningNode(
         string system,
@@ -215,6 +217,12 @@ public sealed class PowerplayAcquireMiningNode : WorkspaceObservable
         this.sources = sources;
         SellPosition = sources.Average(source => source.Index);
         DistanceLy = sources.Min(source => source.System.DistanceLy);
+        activeDistanceLy = DistanceLy;
+        PowerState =
+            sources
+                .Select(source => source.System.PowerState)
+                .FirstOrDefault(state => !string.IsNullOrWhiteSpace(state))
+            ?? "";
         SellCount = sources.Select(source => source.Row.Target).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         ToggleCommand = new WorkspaceCommand(() => IsExpanded = !IsExpanded);
     }
@@ -222,6 +230,21 @@ public sealed class PowerplayAcquireMiningNode : WorkspaceObservable
     public string System { get; }
     public double SellPosition { get; }
     public double DistanceLy { get; }
+    public double ActiveDistanceLy => activeDistanceLy;
+    public string PowerState { get; }
+    public string Subtitle
+    {
+        get
+        {
+            string state = LocalizationCatalog.TranslateLabel(PowerState);
+            string distance =
+                activeDistanceLy < double.MaxValue
+                    ? activeDistanceLy.ToString("0.0", CultureInfo.CurrentCulture) + " ly"
+                    : "";
+            return string.Join(" • ", new[] { state, distance }.Where(value => !string.IsNullOrWhiteSpace(value)));
+        }
+    }
+    public bool HasSubtitle => Subtitle.Length > 0;
     public int SellCount { get; }
     public IReadOnlyList<SurfaceBodyLine> Bodies => bodies;
     public IReadOnlyList<SurfaceBodyLine> VisibleBodies => visibleBodies;
@@ -250,6 +273,16 @@ public sealed class PowerplayAcquireMiningNode : WorkspaceObservable
     {
         emphasisOpacity = ConnectsTo(sellSystem) ? 1 : 0.28;
         Changed(nameof(EmphasisOpacity));
+        double nextDistance = sources
+            .Where(source => source.Row.Target.Equals(sellSystem, StringComparison.OrdinalIgnoreCase))
+            .Select(source => source.System.DistanceLy)
+            .DefaultIfEmpty(sellSystem.Length == 0 ? DistanceLy : double.MaxValue)
+            .Min();
+        if (Set(ref activeDistanceLy, nextDistance, nameof(ActiveDistanceLy)))
+        {
+            Changed(nameof(Subtitle));
+            Changed(nameof(HasSubtitle));
+        }
         bodies = sources
             .SelectMany(source => source.System.Bodies.Select(body => (source.Row.Target, Body: body)))
             .GroupBy(item => item.Body.Details, StringComparer.OrdinalIgnoreCase)

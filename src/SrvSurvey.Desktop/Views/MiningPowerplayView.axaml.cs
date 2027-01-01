@@ -29,7 +29,7 @@ public sealed partial class MiningPowerplayView : UserControl
         double width = ResultsScroller.Bounds.Width;
         if (width > 0)
         {
-            ResultsTable.Width = Math.Max(1280, width);
+            ResultsTable.MinWidth = Math.Max(1280, width);
         }
     }
 

@@ -2780,17 +2780,11 @@ public sealed class MiningSearchViewModel(
 
     private string[] SelectedPlanetaryMaterials()
     {
-        string[] named = SelectedMinerals;
-        if (named.Length > 0)
-        {
-            return named;
-        }
-
-        return
-            MiningMaterialSelection.IsAny(MineralChips.Selected)
-            || !PlanetaryMiningPlan.Materials.Contains(Mineral, StringComparer.OrdinalIgnoreCase)
-            ? [MiningMaterialSelection.Any]
-            : [Mineral];
+        IEnumerable<string> primary = PlanetaryMiningPlan.Materials.Contains(Mineral, StringComparer.OrdinalIgnoreCase)
+            ? [Mineral]
+            : [];
+        string[] materials = primary.Concat(SelectedMinerals).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        return materials.Length > 0 ? materials : [MiningMaterialSelection.Any];
     }
 
     /// <summary>Is English, because it becomes part of a status that is saved with the search.</summary>
@@ -2838,7 +2832,7 @@ public sealed class MiningSearchViewModel(
         if (surface != showingSurfaceMaterials)
         {
             showingSurfaceMaterials = surface;
-            if (!surface && PlanetaryMiningPlan.IsSurfaceExclusive(Mineral))
+            if (surface || PlanetaryMiningPlan.IsSurfaceExclusive(Mineral))
             {
                 Mineral = AnyPower;
             }
@@ -3124,18 +3118,19 @@ public sealed class MiningSearchViewModel(
             {
                 if (restoreFilters)
                 {
-                    LoadOptions(snapshot.Options);
-                    PledgedPower =
-                        snapshot.PledgedPower.Length > 0 ? snapshot.PledgedPower : snapshot.Options.PledgedPower;
-                    Objective = snapshot.Objective;
-                    RestoreSelections(MiningTypeChips, snapshot.MiningTypes);
-                    RestoreSelections(MineralChips, snapshot.Minerals);
-                    RestoreSelections(StateChips, snapshot.States);
+                    RestorePowerplayFilters(snapshot);
                 }
 
                 MeritRows = snapshot.MeritRows.Select(MeritSystemRowViewModel.RestoreSnapshot).ToArray();
                 AcquireRows = snapshot.AcquireRows.Select(row => row.Restore()).ToArray();
-                if (snapshot.PlanetaryRows is { } planetary)
+                bool planetaryMismatch =
+                    IsPlanetaryMining
+                    && snapshot.PlanetaryRows is { } candidatePlanetary
+                    && (
+                        !PlanetaryMaterialsMatch(candidatePlanetary.Materials, SelectedPlanetaryMaterials())
+                        || candidatePlanetary.SurfaceSearchVersion != SurfaceMiningSearchSnapshot.CurrentVersion
+                    );
+                if (snapshot.PlanetaryRows is { } planetary && !planetaryMismatch)
                 {
                     PlanetarySearch.RestoreSnapshot(planetary, restoreFilters: true);
                 }
@@ -3143,7 +3138,10 @@ public sealed class MiningSearchViewModel(
                 {
                     PlanetarySearch.ClearResults();
                 }
-                Status = MiningSearchStatusText.Saved(snapshot.Status, snapshot.SavedAt);
+
+                Status = planetaryMismatch
+                    ? string.Empty
+                    : MiningSearchStatusText.Saved(snapshot.Status, snapshot.SavedAt);
                 Changed(nameof(HasMeritRows));
                 Changed(nameof(HasAcquireRows));
                 Changed(nameof(IsPlanetaryAcquire));
@@ -3156,6 +3154,33 @@ public sealed class MiningSearchViewModel(
             },
             pinReference: restoreFilters
         );
+
+    private void RestorePowerplayFilters(PowerplaySearchSnapshot snapshot)
+    {
+        LoadOptions(snapshot.Options);
+        PledgedPower = snapshot.PledgedPower.Length > 0 ? snapshot.PledgedPower : snapshot.Options.PledgedPower;
+        Objective = snapshot.Objective;
+        RestoreSelections(MiningTypeChips, snapshot.MiningTypes);
+        if (IsPlanetaryMining && !IsAny(snapshot.Options.Mineral))
+        {
+            Mineral = snapshot.Options.Mineral;
+        }
+        RestoreSelections(MineralChips, snapshot.Minerals);
+        RestoreSelections(StateChips, snapshot.States);
+    }
+
+    private static bool PlanetaryMaterialsMatch(IReadOnlyList<string> saved, IReadOnlyList<string> effective)
+    {
+        HashSet<string> savedSet = NormalizePlanetaryMaterials(saved);
+        HashSet<string> effectiveSet = NormalizePlanetaryMaterials(effective);
+        return savedSet.SetEquals(effectiveSet);
+    }
+
+    private static HashSet<string> NormalizePlanetaryMaterials(IReadOnlyList<string> materials)
+    {
+        var named = materials.Where(material => !IsAny(material)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return named.Count > 0 ? named : new([MiningMaterialSelection.Any], StringComparer.OrdinalIgnoreCase);
+    }
 
     private static void RestoreSelections(MiningChipBoxViewModel chips, IReadOnlyList<string> selected)
     {
@@ -3241,7 +3266,7 @@ public sealed class MiningSearchViewModel(
         SelectedSystem = null;
         ClearPlan();
         CommodityCategory = values.CommodityCategory;
-        Reference = values.Reference;
+        Reference = string.IsNullOrEmpty(values.Reference) ? CurrentSystem : values.Reference;
         Mineral = values.Mineral;
         string savedRingMineral = string.IsNullOrWhiteSpace(values.RingSearchMineral)
             ? values.Mineral

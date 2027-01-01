@@ -7,7 +7,10 @@ public sealed record PlanetaryBodyCriteria(
     IReadOnlyList<string> LandmarkSubtypes,
     bool RequiresWhiteDwarfHost = false,
     IReadOnlyList<string>? VolcanismTypes = null
-);
+)
+{
+    public IReadOnlyList<string> PreferredVolcanismTypes { get; init; } = [];
+}
 
 /// <summary>
 /// Turns a Surface Hunt material into the Spansh body filters for landable planetary mining.
@@ -177,10 +180,22 @@ public static class PlanetaryMiningPlan
                 .ToArray()
             : [];
 
-        bool requiresWhiteDwarfHost = matches.All(reference =>
-            reference.SpecialClue.Contains("White-dwarf", StringComparison.OrdinalIgnoreCase)
-        );
-        return new PlanetaryBodyCriteria(subtypes, [], requiresWhiteDwarfHost, volcanismTypes);
+        return new PlanetaryBodyCriteria(
+            subtypes,
+            [],
+            VolcanismTypes: matches.All(reference => reference.Material == "Quartz Pyroxenite") ? volcanismTypes : []
+        )
+        {
+            PreferredVolcanismTypes = matches.All(reference => reference.Material == "Helium")
+                ?
+                [
+                    .. SilicateVapourTypes,
+                    "Carbon Dioxide Geysers",
+                    "Minor Carbon Dioxide Geysers",
+                    "Major Carbon Dioxide Geysers",
+                ]
+                : volcanismTypes,
+        };
     }
 
     public static bool Matches(PlanetaryBodyCriteria criteria, MiningPlanetaryBody body)

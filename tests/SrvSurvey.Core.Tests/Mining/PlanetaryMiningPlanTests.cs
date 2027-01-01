@@ -33,9 +33,9 @@ public sealed class PlanetaryMiningPlanTests
             criteria.BodySubtypes
         );
         Assert.Empty(criteria.LandmarkSubtypes);
-        Assert.Equal(6, criteria.VolcanismTypes?.Count);
-        Assert.Contains("Major Metallic Magma", criteria.VolcanismTypes!);
-        Assert.Contains("Minor Rocky Magma", criteria.VolcanismTypes!);
+        Assert.Equal(6, criteria.PreferredVolcanismTypes.Count);
+        Assert.Contains("Major Metallic Magma", criteria.PreferredVolcanismTypes);
+        Assert.Contains("Minor Rocky Magma", criteria.PreferredVolcanismTypes);
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class PlanetaryMiningPlanTests
 
         Assert.Equal(["Rocky body"], criteria.BodySubtypes);
         Assert.Empty(criteria.LandmarkSubtypes);
-        Assert.Equal(6, criteria.VolcanismTypes?.Count);
+        Assert.Equal(6, criteria.PreferredVolcanismTypes.Count);
     }
 
     [Theory]
@@ -53,19 +53,21 @@ public sealed class PlanetaryMiningPlanTests
     [InlineData("White Dwarf (DB) Star")]
     [InlineData("White Dwarf (DC) Star")]
     [InlineData("White Dwarf (DX) Star")]
-    public void PericlaseRequiresMetallicMagmaAndAnyWhiteDwarfSubtype(string starSubtype)
+    public void PericlaseAcceptsRockyBodiesWithoutRequiringMagmaOrAWhiteDwarf(string starSubtype)
     {
         PlanetaryBodyCriteria periclase = PlanetaryMiningPlan.For(["Periclase Dunite"])!;
 
         Assert.Equal(["Rocky body"], periclase.BodySubtypes);
         Assert.Empty(periclase.LandmarkSubtypes);
-        Assert.Equal(["Metallic Magma", "Minor Metallic Magma", "Major Metallic Magma"], periclase.VolcanismTypes);
-        Assert.True(periclase.RequiresWhiteDwarfHost);
+        Assert.Empty(periclase.VolcanismTypes!);
+        Assert.False(periclase.RequiresWhiteDwarfHost);
+        Assert.False(PlanetaryMiningPlan.For(["Helium-3"])!.RequiresWhiteDwarfHost);
         Assert.True(PlanetaryMiningPlan.IsWhiteDwarf(new MiningBodyParent(1, "Star", starSubtype)));
         Assert.False(PlanetaryMiningPlan.IsWhiteDwarf(new MiningBodyParent(2, "Star", "K (Yellow-Orange) Star")));
         MiningPlanetaryBody body = new("Example", "Example B 1", "Rocky body", "", 0.1, 100);
         Assert.True(PlanetaryMiningPlan.Matches(periclase, body with { VolcanismType = "Minor Metallic Magma" }));
-        Assert.False(
+        Assert.True(PlanetaryMiningPlan.Matches(periclase, body));
+        Assert.True(
             PlanetaryMiningPlan.Matches(
                 periclase,
                 body with
@@ -78,7 +80,7 @@ public sealed class PlanetaryMiningPlanTests
     }
 
     [Fact]
-    public void MaterialMatchesRequireBodyTypeAndGeologyWhenTheCatalogCallsForIt()
+    public void MagmaIsAPreferenceForMonaziteButRequiredForQuartzPyroxenite()
     {
         PlanetaryBodyCriteria monazite = PlanetaryMiningPlan.For(["Monazite"])!;
         PlanetaryBodyCriteria platinum = PlanetaryMiningPlan.For(["Platinum"])!;
@@ -93,7 +95,13 @@ public sealed class PlanetaryMiningPlanTests
         );
 
         Assert.True(PlanetaryMiningPlan.Matches(monazite, rockyWithMagma));
-        Assert.False(PlanetaryMiningPlan.Matches(monazite, rockyWithMagma with { VolcanismType = "" }));
+        MiningPlanetaryBody unknown = rockyWithMagma with { VolcanismType = "" };
+        Assert.True(PlanetaryMiningPlan.Matches(monazite, unknown));
+        Assert.Equal(
+            ["Metallic Magma", "Minor Metallic Magma", "Major Metallic Magma"],
+            PlanetaryMiningPlan.For(["Quartz Pyroxenite"])!.VolcanismTypes
+        );
+        Assert.False(PlanetaryMiningPlan.Matches(PlanetaryMiningPlan.For(["Quartz Pyroxenite"])!, unknown));
         Assert.False(PlanetaryMiningPlan.Matches(platinum, rockyWithMagma));
         Assert.True(
             PlanetaryMiningPlan.Matches(platinum, rockyWithMagma with { Subtype = "High metal content world" })
@@ -121,6 +129,7 @@ public sealed class PlanetaryMiningPlanTests
 
         Assert.Empty(helium.LandmarkSubtypes);
         Assert.Empty(helium.VolcanismTypes!);
+        Assert.Contains("Major Silicate Vapour Geysers", helium.PreferredVolcanismTypes);
     }
 
     [Fact]
@@ -130,7 +139,7 @@ public sealed class PlanetaryMiningPlanTests
 
         Assert.Equal(
             ["Silicate Vapour Geysers", "Minor Silicate Vapour Geysers", "Major Silicate Vapour Geysers"],
-            jadeite.VolcanismTypes
+            jadeite.PreferredVolcanismTypes
         );
     }
 
@@ -148,8 +157,8 @@ public sealed class PlanetaryMiningPlanTests
         PlanetaryBodyCriteria criteria = PlanetaryMiningPlan.For([material])!;
 
         Assert.Empty(criteria.LandmarkSubtypes);
-        Assert.Equal(familySize, criteria.VolcanismTypes?.Count);
-        Assert.Contains("Metallic Magma", criteria.VolcanismTypes!);
+        Assert.Equal(familySize, criteria.PreferredVolcanismTypes.Count);
+        Assert.Contains("Metallic Magma", criteria.PreferredVolcanismTypes);
     }
 
     [Fact]

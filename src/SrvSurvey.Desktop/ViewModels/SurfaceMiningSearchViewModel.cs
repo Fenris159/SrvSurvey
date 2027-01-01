@@ -105,10 +105,16 @@ public sealed class SurfaceMiningSystemRowViewModel : WorkspaceObservable
     private string connector = "Single";
     private IReadOnlyList<SurfaceBodyLine> visibleBodies;
 
-    public SurfaceMiningSystemRowViewModel(string system, double distanceLy, IReadOnlyList<SurfaceBodyLine> bodies)
+    public SurfaceMiningSystemRowViewModel(
+        string system,
+        double distanceLy,
+        IReadOnlyList<SurfaceBodyLine> bodies,
+        string powerState = ""
+    )
     {
         System = system;
         DistanceLy = distanceLy;
+        PowerState = powerState;
         Bodies = bodies;
         visibleBodies = bodies.Count > 0 ? [bodies[0]] : [];
         ToggleCommand = new WorkspaceCommand(() => IsExpanded = !IsExpanded);
@@ -116,6 +122,7 @@ public sealed class SurfaceMiningSystemRowViewModel : WorkspaceObservable
 
     public string System { get; }
     public double DistanceLy { get; }
+    public string PowerState { get; }
     public string Distance =>
         DistanceLy < double.MaxValue ? DistanceLy.ToString("0.0", CultureInfo.CurrentCulture) + " ly" : "";
     public IReadOnlyList<SurfaceBodyLine> Bodies { get; }
@@ -308,6 +315,10 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
     private string padSize = "Any";
     private long minimumDemand;
     private long maximumDemand = 90_000;
+    private bool limitMarketAge = true;
+    private int marketAge = 2;
+    private string marketAgeUnit = "Days";
+    private TimeSpan? maximumAge = TimeSpan.FromDays(2);
     private string status = IdleStatus;
     private bool nearestFirst = true;
     private bool hideIrrelevantMaterialTags;
@@ -341,6 +352,8 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         );
 
     public static IReadOnlyList<string> PadSizes { get; } = MiningSearchViewModel.PadSizes;
+
+    public static IReadOnlyList<string> MarketAgeUnits => MiningSearchViewModel.MarketAgeUnits;
 
     public ICommand SearchCommand { get; }
     public ICommand ResetCommand { get; }
@@ -424,6 +437,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             ResultLimit = 1;
             MineSellRadius = 50;
             PadSize = "Any";
+            MaximumAge = TimeSpan.FromDays(2);
             MinimumDemand = 0;
             MaximumDemand = 90_000;
             Reference = session.Reference.CurrentSystem;
@@ -447,7 +461,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         if (restoreLast && session.LoadLast() is { } last)
         {
             RestoreSnapshot(last, restoreFilters: true);
-            if (workspace == "surface" && last.SurfaceSearchVersion != 1)
+            if (workspace == "surface" && last.SurfaceSearchVersion != SurfaceMiningSearchSnapshot.CurrentVersion)
             {
                 ClearResults();
             }
@@ -472,7 +486,10 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             SavedAt = DateTimeOffset.UtcNow,
             ForceIncludeReference = ForceIncludeReference,
             MineSellRadius = MineSellRadius,
-            SurfaceSearchVersion = 1,
+            LimitMarketAge = LimitMarketAge,
+            MarketAge = MarketAge,
+            MarketAgeUnit = MarketAgeUnit,
+            SurfaceSearchVersion = SurfaceMiningSearchSnapshot.CurrentVersion,
         };
 
     public void RestoreSnapshot(SurfaceMiningSearchSnapshot snapshot, bool restoreFilters) =>
@@ -493,6 +510,9 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                         Materials.Selected.Add(material);
                     }
                     PadSize = snapshot.PadSize;
+                    LimitMarketAge = snapshot.LimitMarketAge;
+                    MarketAge = snapshot.MarketAge;
+                    MarketAgeUnit = snapshot.MarketAgeUnit;
                     MinimumDemand = snapshot.MinimumDemand;
                     MaximumDemand = snapshot.MaximumDemand;
                 }
@@ -505,6 +525,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
     private object CacheFilters() =>
         new
         {
+            SurfaceSearchVersion = SurfaceMiningSearchSnapshot.CurrentVersion,
             Reference = Reference.Trim().ToUpperInvariant(),
             ForceIncludeReference,
             Radius,
@@ -527,6 +548,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                 or nameof(MineSellRadius)
                 or nameof(ResultLimit)
                 or nameof(PadSize)
+                or nameof(MaximumAge)
                 or nameof(MinimumDemand)
                 or nameof(MaximumDemand)
         )
@@ -581,7 +603,126 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         set => Set(ref resultLimit, Math.Clamp(value, 1, maximumResults));
     }
 
-    public TimeSpan? MaximumAge { get; set; } = TimeSpan.FromDays(2);
+    public bool LimitMarketAge
+    {
+        get => limitMarketAge;
+        set
+        {
+            if (limitMarketAge == value)
+            {
+                return;
+            }
+            limitMarketAge = value;
+            maximumAge = ComputeMaximumAge();
+            Changed(nameof(LimitMarketAge));
+            Changed(nameof(MaximumAge));
+        }
+    }
+
+    public int MarketAge
+    {
+        get => marketAge;
+        set
+        {
+            int next = Math.Clamp(value, 1, 9999);
+            if (marketAge == next)
+            {
+                return;
+            }
+            marketAge = next;
+            maximumAge = ComputeMaximumAge();
+            Changed(nameof(MarketAge));
+            Changed(nameof(MaximumAge));
+        }
+    }
+
+    public string MarketAgeUnit
+    {
+        get => marketAgeUnit;
+        set
+        {
+            string next = string.IsNullOrWhiteSpace(value) ? "Hours" : value;
+            if (marketAgeUnit == next)
+            {
+                return;
+            }
+            marketAgeUnit = next;
+            maximumAge = ComputeMaximumAge();
+            Changed(nameof(MarketAgeUnit));
+            Changed(nameof(MaximumAge));
+        }
+    }
+
+    public TimeSpan? MaximumAge
+    {
+        get => maximumAge;
+        set
+        {
+            TimeSpan? previous = maximumAge;
+            maximumAge = value;
+            bool nextLimit = value is not null;
+            int nextAge = marketAge;
+            string nextUnit = marketAgeUnit;
+            if (value is { } span)
+            {
+                (nextAge, nextUnit) = ToMarketAgeParts(span);
+            }
+
+            bool limitChanged = limitMarketAge != nextLimit;
+            bool ageChanged = marketAge != nextAge;
+            bool unitChanged = marketAgeUnit != nextUnit;
+            limitMarketAge = nextLimit;
+            marketAge = nextAge;
+            marketAgeUnit = nextUnit;
+
+            if (limitChanged)
+            {
+                Changed(nameof(LimitMarketAge));
+            }
+            if (ageChanged)
+            {
+                Changed(nameof(MarketAge));
+            }
+            if (unitChanged)
+            {
+                Changed(nameof(MarketAgeUnit));
+            }
+            if (previous != value)
+            {
+                Changed(nameof(MaximumAge));
+            }
+        }
+    }
+
+    private static (int Age, string Unit) ToMarketAgeParts(TimeSpan span)
+    {
+        double totalDays = span.TotalDays;
+        if (totalDays >= 365 && Math.Abs(totalDays % 365) < 1e-6)
+        {
+            return (Math.Clamp((int)Math.Round(totalDays / 365), 1, 9999), "Years");
+        }
+        if (totalDays >= 30 && Math.Abs(totalDays % 30) < 1e-6)
+        {
+            return (Math.Clamp((int)Math.Round(totalDays / 30), 1, 9999), "Months");
+        }
+        if (totalDays >= 1 && Math.Abs(totalDays % 1) < 1e-6)
+        {
+            return (Math.Clamp((int)Math.Round(totalDays), 1, 9999), "Days");
+        }
+
+        return (Math.Clamp((int)Math.Round(span.TotalHours), 1, 9999), "Hours");
+    }
+
+    private TimeSpan? ComputeMaximumAge() =>
+        limitMarketAge
+            ? marketAgeUnit switch
+            {
+                "Days" => TimeSpan.FromDays(marketAge),
+                "Months" => TimeSpan.FromDays(30d * marketAge),
+                "Years" => TimeSpan.FromDays(365d * marketAge),
+                _ => TimeSpan.FromHours(marketAge),
+            }
+            : null;
 
     public IReadOnlyList<string> BodyControllingPowers { get; set; } = [];
 
@@ -717,6 +858,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         switch (result.Kind)
         {
             case SurfaceSellSearchResultKind.NoReference:
+                session.MarkIncomplete(token);
                 session.Publish(() => Rows = [], token);
                 return IdleStatus;
             case SurfaceSellSearchResultKind.NoMaterial:
@@ -861,7 +1003,8 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                 group.First().Body.DistanceLy ?? double.MaxValue,
                 group
                     .Select(body => new SurfaceBodyLine(body.Codes, BodyDetails(body.Body), match.StationCodes))
-                    .ToArray()
+                    .ToArray(),
+                match.MiningSystemPowerStates.GetValueOrDefault(group.Key) ?? ""
             ))
             .ToArray();
         var row = new SurfaceSellRowViewModel(
@@ -882,14 +1025,17 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         string name = body.Body.StartsWith(body.System + " ", StringComparison.OrdinalIgnoreCase)
             ? body.Body[(body.System.Length + 1)..]
             : body.Body;
-        return name
-            + ": "
-            + body.Subtype
-            + ", "
-            + body.Gravity.ToString("0.00", CultureInfo.CurrentCulture)
-            + " g, "
-            + body.ArrivalLs.ToString("0", CultureInfo.CurrentCulture)
-            + " ls";
+        string gravity = body.Gravity.ToString("0.00", CultureInfo.CurrentCulture);
+        string arrival = body.ArrivalLs.ToString("0", CultureInfo.CurrentCulture);
+        if (
+            !string.IsNullOrWhiteSpace(body.VolcanismType)
+            && !body.VolcanismType.Equals("No volcanism", StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            return name + ": " + body.Subtype + ", " + gravity + " g, " + arrival + " ls, " + body.VolcanismType;
+        }
+
+        return name + ": " + body.Subtype + ", " + gravity + " g, " + arrival + " ls";
     }
 
     private void ToggleDistanceSort()

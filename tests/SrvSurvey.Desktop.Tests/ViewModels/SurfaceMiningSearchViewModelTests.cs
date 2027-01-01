@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -292,6 +293,33 @@ public sealed class SurfaceMiningSearchViewModelTests
     }
 
     [Fact]
+    public async Task BlankSearchDoesNotPinReferenceAfterRestart()
+    {
+        string directory = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            using var handler = new SurfaceHandler();
+            using (SurfaceMiningSearchViewModel first = Create(handler))
+            {
+                first.ConfigureCache(new MiningSearchResultCache(directory));
+                first.UpdateCurrentLocation("Sol");
+                first.Reference = "";
+                await first.SearchAsync();
+            }
+
+            using SurfaceMiningSearchViewModel restored = Create(handler);
+            restored.ConfigureCache(new MiningSearchResultCache(directory));
+            restored.UpdateCurrentLocation("Lave");
+            Assert.Equal("Lave", restored.Reference);
+            Assert.Equal(0, handler.Requests);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task EmptyReferenceAndUnknownMaterialDoNotSearch()
     {
         using var handler = new SurfaceHandler();
@@ -331,6 +359,7 @@ public sealed class SurfaceMiningSearchViewModelTests
         Assert.Equal("Sell System", row.Target);
         Assert.Equal("12 ly", row.Distance);
         Assert.Equal("Sell System", handler.BodyReference);
+        Assert.DoesNotContain(row.Systems, system => system.System == "Ice");
         Assert.Equal(["Alpha", "Beta", "Gamma"], row.Systems.Select(system => system.System).ToArray());
         Assert.Equal(["4.2 ly", "9.5 ly", ""], row.Systems.Select(system => system.Distance).ToArray());
         Assert.Equal("↑", model.DistanceSortIndicator);
@@ -385,7 +414,7 @@ public sealed class SurfaceMiningSearchViewModelTests
         model.UpdateCurrentLocation("Wille");
         Assert.Equal("Sol", model.Reference);
         model.Reference = "";
-        Assert.Equal("Wille", model.Reference);
+        Assert.Equal("", model.Reference);
         model.UpdateCurrentLocation("Lave");
         Assert.Equal("Lave", model.Reference);
     }
@@ -626,6 +655,11 @@ public sealed class SurfaceMiningSearchViewModelTests
         Assert.Equal("Barnard's Star", row.Target);
         Assert.Equal("PER", Assert.Single(Assert.Single(row.Stations).Quotes).Code);
         Assert.Contains(Assert.Single(row.Systems).Bodies, body => body.Codes.Contains("PER"));
+        Assert.EndsWith(
+            ", Major Metallic Magma",
+            Assert.Single(Assert.Single(row.Systems).Bodies).Details,
+            StringComparison.Ordinal
+        );
         Assert.Contains("/commodity/name/periclasedunite/nearby/imports", handler.MarketPath, StringComparison.Ordinal);
         Assert.Contains("maxDistance=100", handler.MarketQuery, StringComparison.Ordinal);
     }
@@ -713,7 +747,7 @@ public sealed class SurfaceMiningSearchViewModelTests
     }
 
     [Fact]
-    public async Task BodySearchStopsAfterItsPageBudget()
+    public async Task BodySearchStopsAfterItsPageBudgetWithoutAssigningMonaziteToIcyBodies()
     {
         using var handler = new SurfaceHandler { Mode = "endless-body-pages" };
         using SurfaceMiningSearchViewModel model = Create(handler);
@@ -723,7 +757,8 @@ public sealed class SurfaceMiningSearchViewModelTests
         await model.SearchAsync();
 
         Assert.Equal(40, handler.BodyPages);
-        Assert.Single(model.Rows);
+        Assert.Empty(model.Rows);
+        Assert.Contains("No sell station has a matching surface mining body", model.Status);
         Assert.DoesNotContain("Request failed", model.Status);
     }
 
@@ -832,6 +867,124 @@ public sealed class SurfaceMiningSearchViewModelTests
         Assert.Empty(model.AcquireClusters);
         Assert.Equal("Choose a reference system and a surface material.", model.Status);
         Assert.False(model.IsBusy);
+    }
+
+    [Fact]
+    public void AcquireMiningNodeShowsPowerStateAndSelectedSellDistance()
+    {
+        var body = new SurfaceBodyLine(["MNZ"], "A 1: Rocky body, 0.25 g, 420 ls", new HashSet<string>(["MNZ"]));
+        var rowA = new SurfaceSellRowViewModel(
+            "Sell Alpha",
+            "10 ly",
+            [],
+            [
+                new SurfaceMiningSystemRowViewModel("Miner Shared", 24.0, [body], "Stronghold"),
+                new SurfaceMiningSystemRowViewModel("Miner Near", 19.4, [body], "Stronghold"),
+            ],
+            10,
+            500_000
+        );
+        var rowB = new SurfaceSellRowViewModel(
+            "Sell Beta",
+            "15 ly",
+            [],
+            [new SurfaceMiningSystemRowViewModel("Miner Shared", 12.0, [body], "Stronghold")],
+            15,
+            450_000
+        );
+
+        PowerplayAcquireClusterViewModel cluster = Assert.Single(PowerplayAcquireClusterViewModel.Group([rowA, rowB]));
+        Assert.Equal(
+            ["Miner Near", "Miner Shared"],
+            cluster.VisibleMiningSystems.Select(node => node.System).ToArray()
+        );
+        Assert.Equal(
+            $"Stronghold • {19.4.ToString("0.0", CultureInfo.CurrentCulture)} ly",
+            cluster.VisibleMiningSystems[0].Subtitle
+        );
+        Assert.Equal(
+            $"Stronghold • {24.0.ToString("0.0", CultureInfo.CurrentCulture)} ly",
+            cluster.VisibleMiningSystems[1].Subtitle
+        );
+        Assert.True(cluster.VisibleMiningSystems[0].HasSubtitle);
+
+        var notified = new List<string?>();
+        cluster.VisibleMiningSystems[1].PropertyChanged += (_, args) => notified.Add(args.PropertyName);
+
+        cluster.SellNodes[1].SelectCommand.Execute(null);
+        Assert.Equal("Miner Shared", cluster.VisibleMiningSystems[0].System);
+        Assert.Equal(
+            $"Stronghold • {12.0.ToString("0.0", CultureInfo.CurrentCulture)} ly",
+            cluster.VisibleMiningSystems[0].Subtitle
+        );
+        Assert.Equal("Stronghold", cluster.VisibleMiningSystems[1].Subtitle);
+        Assert.Contains(nameof(PowerplayAcquireMiningNode.ActiveDistanceLy), notified);
+
+        SurfaceSellRowViewModel restored = SurfaceSellSnapshot.From(rowA).Restore();
+        Assert.Equal("Stronghold", restored.Systems[0].PowerState);
+    }
+
+    [Fact]
+    public void MaxAgeControlUpdatesMaximumAgeResetsAndPersistsInSnapshot()
+    {
+        using var handler = new SurfaceHandler();
+        using SurfaceMiningSearchViewModel model = Create(handler);
+
+        Assert.True(model.LimitMarketAge);
+        Assert.Equal(2, model.MarketAge);
+        Assert.Equal("Days", model.MarketAgeUnit);
+        Assert.Equal(TimeSpan.FromDays(2), model.MaximumAge);
+
+        model.MarketAge = 12;
+        model.MarketAgeUnit = "Hours";
+        Assert.Equal(TimeSpan.FromHours(12), model.MaximumAge);
+
+        SurfaceMiningSearchSnapshot snapshot = model.ExportSnapshot();
+        Assert.True(snapshot.LimitMarketAge);
+        Assert.Equal(12, snapshot.MarketAge);
+        Assert.Equal("Hours", snapshot.MarketAgeUnit);
+
+        model.LimitMarketAge = false;
+        Assert.Null(model.MaximumAge);
+
+        model.Reset();
+        Assert.True(model.LimitMarketAge);
+        Assert.Equal(2, model.MarketAge);
+        Assert.Equal("Days", model.MarketAgeUnit);
+        Assert.Equal(TimeSpan.FromDays(2), model.MaximumAge);
+
+        model.RestoreSnapshot(snapshot, restoreFilters: true);
+        Assert.True(model.LimitMarketAge);
+        Assert.Equal(12, model.MarketAge);
+        Assert.Equal("Hours", model.MarketAgeUnit);
+        Assert.Equal(TimeSpan.FromHours(12), model.MaximumAge);
+
+        model.MaximumAge = TimeSpan.FromHours(6);
+        Assert.Equal(6, model.MarketAge);
+        Assert.Equal("Hours", model.MarketAgeUnit);
+        model.Reset();
+        Assert.Equal(TimeSpan.FromDays(2), model.MaximumAge);
+
+        model.MarketAge = 9999;
+        model.MarketAgeUnit = "Years";
+        var filter = new MiningImportFilter(["Monazite"], 0, 0, model.MaximumAge, "Any");
+        var quote = new MiningMarketResult(
+            "Sol",
+            "Station",
+            "Coriolis",
+            0,
+            100,
+            500_000,
+            1000,
+            0,
+            DateTimeOffset.UtcNow,
+            1,
+            true
+        )
+        {
+            Commodity = "Monazite",
+        };
+        Assert.True(filter.MatchesFallback(quote));
     }
 
     [Fact]
@@ -1036,7 +1189,7 @@ public sealed class SurfaceMiningSearchViewModelTests
                                     {
                                         name = $"Gold Miner {index}",
                                         system_name = "Gold Miner",
-                                        subtype = "Rocky body",
+                                        subtype = "Metal-rich body",
                                         distance = index * 0.5,
                                     }),
                             }
@@ -1066,7 +1219,7 @@ public sealed class SurfaceMiningSearchViewModelTests
                             "Viable Sell" =>
                                 """{"results":[{"name":"Periclase Miner 1","system_name":"Periclase Miner","subtype":"Rocky body","distance":8,"volcanism_type":"Metallic Magma","parents":[{"id64":42,"type":"Star","subtype":"White Dwarf (DB) Star"}]}]}""",
                             "High Sell" =>
-                                """{"results":[{"name":"Gold Miner 1","system_name":"Gold Miner","subtype":"Rocky body","distance":4}]}""",
+                                """{"results":[{"name":"Gold Miner 1","system_name":"Gold Miner","subtype":"Metal-rich body","distance":4}]}""",
                             _ =>
                                 """{"results":[{"name":"Icy Miner 1","system_name":"Icy Miner","subtype":"Icy body","distance":3}]}""",
                         }
@@ -1128,7 +1281,8 @@ public sealed class SurfaceMiningSearchViewModelTests
                     """
                     {"results":[
                       {"name":"Alpha 1","system_name":"Alpha","subtype":"Rocky body","reserve_level":"Pristine","gravity":0.4,"distance_to_arrival":200,"distance":4.2},
-                      {"name":"Beta 1","system_name":"Beta","subtype":"Icy body","reserve_level":"","gravity":0.1,"distance_to_arrival":50,"distance":9.5},
+                      {"name":"Ice 1","system_name":"Ice","subtype":"Icy body","distance":2},
+                      {"name":"Beta 1","system_name":"Beta","subtype":"High metal content world","reserve_level":"","gravity":0.1,"distance_to_arrival":50,"distance":9.5},
                       {"name":"Gamma 1","system_name":"Gamma","subtype":"Rocky body","gravity":1.2,"distance_to_arrival":10}
                     ]}
                     """

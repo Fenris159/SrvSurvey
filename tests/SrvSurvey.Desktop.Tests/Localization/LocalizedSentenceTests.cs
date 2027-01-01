@@ -74,6 +74,15 @@ public sealed class LocalizedSentenceTests : IDisposable
         }
     }
 
+    [Fact]
+    public void BodyDetailsTranslateVolcanismOutsideThePreferredGeology()
+    {
+        Assert.Equal(
+            "1: Eisiger Himmelskörper, 0.20 g, 50 ls, Kleineres Wassermagma",
+            LocalizationCatalog.Translate("1: Icy body, 0.20 g, 50 ls, Minor Water Magma")
+        );
+    }
+
     [Theory]
     [InlineData("Estimated reward:\n42.75 M", "Geschätzte Belohnung:\n42.75 M")]
     [InlineData("Hub (L)\nGold\nPrice: 1,234 CR\nDemand: 56", "Hub (L)\nGold\nPreis: 1,234 CR\nNachfrage: 56")]

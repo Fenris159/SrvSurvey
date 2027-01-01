@@ -14,9 +14,13 @@ public sealed record SurfaceMiningSearchSnapshot(
     SurfaceSellSnapshot[] Rows
 )
 {
+    internal const int CurrentVersion = 2;
     public DateTimeOffset? SavedAt { get; init; }
     public bool ForceIncludeReference { get; init; }
     public double MineSellRadius { get; init; } = 50;
+    public bool LimitMarketAge { get; init; } = true;
+    public int MarketAge { get; init; } = 2;
+    public string MarketAgeUnit { get; init; } = "Days";
     public int SurfaceSearchVersion { get; init; }
 }
 
@@ -57,11 +61,16 @@ public sealed record SurfaceSellSnapshot(
 
 public sealed record SurfaceMiningSystemSnapshot(string System, double DistanceLy, SurfaceBodySnapshot[] Bodies)
 {
+    public string PowerState { get; init; } = "";
+
     public static SurfaceMiningSystemSnapshot From(SurfaceMiningSystemRowViewModel row) =>
-        new(row.System, row.DistanceLy, row.Bodies.Select(SurfaceBodySnapshot.From).ToArray());
+        new(row.System, row.DistanceLy, row.Bodies.Select(SurfaceBodySnapshot.From).ToArray())
+        {
+            PowerState = row.PowerState,
+        };
 
     public SurfaceMiningSystemRowViewModel Restore() =>
-        new(System, DistanceLy, Bodies.Select(body => body.Restore()).ToArray());
+        new(System, DistanceLy, Bodies.Select(body => body.Restore()).ToArray(), PowerState);
 }
 
 public sealed record SurfaceBodySnapshot(string[] Codes, string Details, string[] StationCodes)

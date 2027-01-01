@@ -21,6 +21,8 @@ public sealed record SurfaceSellMarketRules
 
     public Func<string, IReadOnlySet<string>>? MiningSystemsForSell { get; init; }
 
+    public Func<string, string?>? MiningSystemPowerStateFor { get; init; }
+
     public Func<string, SurfaceSellSystemDetails?>? SellSystemDetailsFor { get; init; }
 
     public Func<
@@ -55,7 +57,10 @@ public sealed record SurfaceSellSearchRequest(string Reference, IReadOnlyList<st
     public SurfaceSellMarketRules Rules { get; init; } = SurfaceSellMarketRules.Open;
 }
 
-public sealed record SurfaceBodyMatch(MiningPlanetaryBody Body, IReadOnlyList<string> Codes);
+public sealed record SurfaceBodyMatch(MiningPlanetaryBody Body, IReadOnlyList<string> Codes)
+{
+    internal IReadOnlyList<string> PreferredCodes { get; init; } = Codes;
+}
 
 /// <summary>A station quoting surface materials, with the codes that nearby bodies can supply.</summary>
 public sealed record SurfaceSellStation(
@@ -86,6 +91,8 @@ public sealed record SurfaceSellMatch(
     public double? DistanceLy => Details?.DistanceLy ?? Sell.Distance;
     public double ReferenceDistanceLy => DistanceLy ?? double.MaxValue;
     public PowerplayStationRanking StationRanking { get; } = PowerplayStationRanking.FromScores(StationScores);
+    public IReadOnlyDictionary<string, string> MiningSystemPowerStates { get; init; } =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 }
 
 public enum SurfaceSellSearchStage
@@ -190,6 +197,7 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
                 PlanetaryMiningPlan.For([material])!
             ))
             .Where(rule => rule.Criteria is not null)
+            .DistinctBy(rule => rule.Code, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
         bool proximityFirst = !catalogOrder && !request.GroupStationsBySystem && !request.UseAdditionalMarketsOnly;
@@ -639,6 +647,12 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
         bool catalogOrder
     )
     {
+        if (!IsViableCandidate(catalogOrder, first, bodySearch.Matches))
+        {
+            // A later material in the daily catalog order may make this system viable.
+            return null;
+        }
+
         IReadOnlyList<MiningMarketResult> imports = [];
         if (materials.Count > 1)
         {
@@ -657,6 +671,7 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
         foreach (
             SurfaceStationCandidate candidate in candidates
                 .Where(item => item.Anchor.System.Equals(first.Anchor.System, StringComparison.OrdinalIgnoreCase))
+                .Prepend(first)
                 .DistinctBy(item => item.Anchor.Station, StringComparer.OrdinalIgnoreCase)
         )
         {
@@ -703,12 +718,6 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
             .ToArray();
         MiningMarketResult[] bestQuotes = rankedStations[0].Quotes;
         SurfaceBodyMatch[] bodies = RelevantBodies(bodySearch.Matches, bestQuotes);
-        if (catalogOrder && !IsViableCandidate(catalogOrder, first, bodies))
-        {
-            // A later material in the daily catalog order may make this system viable.
-            return null;
-        }
-
         SurfaceSellStation[] stations = rankedStations
             .Select((item, index) => item.Station with { CanToggle = index == 0 && rankedStations.Length > 1 })
             .ToArray();
@@ -1035,18 +1044,7 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
                     && (body.DistanceLy is null || body.DistanceLy <= bodyRadius)
                 )
                 .ToArray();
-            MiningPlanetaryBody[] whiteDwarfCandidates = rules
-                .Where(rule => rule.Criteria.RequiresWhiteDwarfHost)
-                .SelectMany(rule => bodies.Where(body => PlanetaryMiningPlan.Matches(rule.Criteria, body)))
-                .DistinctBy(body => body.System + "\u001f" + body.Body, StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-            IReadOnlySet<string> whiteDwarfHosted =
-                whiteDwarfCandidates.Length > 0
-                    ? await provider.FindWhiteDwarfHostedBodiesAsync(system, whiteDwarfCandidates, search.Token)
-                    : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            matches.AddRange(MatchSurfaceBodies(bodies, rules, whiteDwarfHosted));
-            // The table displays at most 30 mining systems for one selected material.
-            // Once the nearest 30 systems are known, deeper pages cannot change the result.
+            matches.AddRange(MatchSurfaceBodies(bodies, rules));
             if (HasCompleteSingleMaterialResult(rules, matches))
             {
                 complete = true;
@@ -1077,30 +1075,43 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
         IReadOnlyList<SurfaceBodyMatch> matches
     ) =>
         rules.Count == 1
-        && matches.Select(match => match.Body.System).Distinct(StringComparer.OrdinalIgnoreCase).Take(30).Count() == 30;
+        && matches
+            .Where(match => match.PreferredCodes.Count > 0)
+            .Select(match => match.Body.System)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(30)
+            .Count() == 30;
 
     private static IEnumerable<SurfaceBodyMatch> MatchSurfaceBodies(
         IReadOnlyList<MiningPlanetaryBody> bodies,
-        IReadOnlyList<SurfaceMaterialRule> rules,
-        IReadOnlySet<string> whiteDwarfHosted
-    ) =>
-        bodies
-            .Select(body => new SurfaceBodyMatch(
-                body,
-                rules
-                    .Where(rule =>
-                        PlanetaryMiningPlan.Matches(rule.Criteria, body)
-                        && (
-                            !rule.Criteria.RequiresWhiteDwarfHost
-                            || whiteDwarfHosted.Contains(body.System + "\u001f" + body.Body)
-                        )
-                    )
-                    .Select(rule => rule.Code)
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToArray()
-            ))
-            .Where(match => rules.Count == 1 && !rules[0].Criteria.RequiresWhiteDwarfHost || match.Codes.Count > 0)
-            .Select(match => match.Codes.Count > 0 ? match : match with { Codes = [rules[0].Code] });
+        IReadOnlyList<SurfaceMaterialRule> rules
+    )
+    {
+        foreach (MiningPlanetaryBody body in bodies)
+        {
+            var codes = new List<string>();
+            var preferred = new List<string>();
+            foreach (SurfaceMaterialRule rule in rules)
+            {
+                if (!PlanetaryMiningPlan.Matches(rule.Criteria, body))
+                {
+                    continue;
+                }
+
+                codes.Add(rule.Code);
+                IReadOnlyList<string> geology = rule.Criteria.PreferredVolcanismTypes;
+                if (geology.Count == 0 || geology.Contains(body.VolcanismType, StringComparer.OrdinalIgnoreCase))
+                {
+                    preferred.Add(rule.Code);
+                }
+            }
+
+            if (codes.Count > 0)
+            {
+                yield return new SurfaceBodyMatch(body, codes) { PreferredCodes = preferred };
+            }
+        }
+    }
 
     private static SurfaceBodyMatch[] RelevantBodies(
         IReadOnlyList<SurfaceBodyMatch> bodies,
@@ -1110,12 +1121,16 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
         string[] quoteCodes = stationQuotes.Select(quote => MiningCommodityCode.Abbreviate(quote.Commodity)).ToArray();
         SurfaceBodyMatch[] eligible = bodies
             .Where(match => match.Codes.Any(code => quoteCodes.Contains(code, StringComparer.OrdinalIgnoreCase)))
-            .OrderBy(match => match.Body.DistanceLy ?? double.MaxValue)
+            .OrderByDescending(match =>
+                match.PreferredCodes.Count(code => quoteCodes.Contains(code, StringComparer.OrdinalIgnoreCase))
+            )
+            .ThenBy(match => match.Body.DistanceLy ?? double.MaxValue)
             .ThenBy(match => match.Body.ArrivalLs)
             .ToArray();
         SurfaceBodyMatch[] representatives = quoteCodes
             .Select(code =>
-                eligible.FirstOrDefault(match => match.Codes.Contains(code, StringComparer.OrdinalIgnoreCase))
+                eligible.FirstOrDefault(match => match.PreferredCodes.Contains(code, StringComparer.OrdinalIgnoreCase))
+                ?? eligible.FirstOrDefault(match => match.Codes.Contains(code, StringComparer.OrdinalIgnoreCase))
             )
             .OfType<SurfaceBodyMatch>()
             .ToArray();
@@ -1127,6 +1142,17 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
             .Concat(eligible)
             .DistinctBy(match => match.Body.System + "\u001f" + match.Body.Body, StringComparer.OrdinalIgnoreCase)
             .Take(30)
+            .Select(match =>
+                match with
+                {
+                    Codes = match
+                        .Codes.Where(code =>
+                            match.PreferredCodes.Contains(code, StringComparer.OrdinalIgnoreCase)
+                            || quoteCodes.Contains(code, StringComparer.OrdinalIgnoreCase)
+                        )
+                        .ToArray(),
+                }
+            )
             .OrderBy(match => match.Body.DistanceLy ?? double.MaxValue)
             .ThenBy(match => match.Body.ArrivalLs)
             .ToArray();
@@ -1151,6 +1177,20 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
         long bestViablePrice = stationQuotes
             .Where(quote => availableCodes.Contains(MiningCommodityCode.Abbreviate(quote.Commodity)))
             .Max(quote => quote.Price);
+        Dictionary<string, string> miningStates = new(StringComparer.OrdinalIgnoreCase);
+        if (search.Rules.MiningSystemPowerStateFor is { } powerStateFor)
+        {
+            foreach (
+                string system in bodies.Select(body => body.Body.System).Distinct(StringComparer.OrdinalIgnoreCase)
+            )
+            {
+                if (powerStateFor(system) is { Length: > 0 } state)
+                {
+                    miningStates[system] = state;
+                }
+            }
+        }
+
         return new SurfaceSellMatch(
             best,
             stations,
@@ -1159,7 +1199,10 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
             bestViablePrice,
             stationScores ?? [bestViablePrice],
             search.Rules.SellSystemDetailsFor?.Invoke(best.System)
-        );
+        )
+        {
+            MiningSystemPowerStates = miningStates,
+        };
     }
 
     private static bool SameSystem(string left, string right) => left.Equals(right, StringComparison.OrdinalIgnoreCase);

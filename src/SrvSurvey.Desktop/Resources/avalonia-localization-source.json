@@ -5181,6 +5181,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
   },
   {
+    "Text": "Also found without volcanism or a white dwarf",
+    "IsFormat": false,
+    "SourceKinds": [
+      "core"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Mining/SurfaceMiningCommodityCatalog.cs"
+  },
+  {
     "Text": "Also restore this machine\u0027s hardware and platform settings",
     "IsFormat": false,
     "SourceKinds": [
@@ -11204,6 +11212,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationShoppingView.axaml"
   },
   {
+    "Text": "Can occur alongside Platinum",
+    "IsFormat": false,
+    "SourceKinds": [
+      "core"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Mining/SurfaceMiningCommodityCatalog.cs"
+  },
+  {
     "Text": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
     "IsFormat": false,
     "SourceKinds": [
@@ -11671,6 +11687,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OpenVrRuntime.cs"
+  },
+  {
+    "Text": "Carbon Dioxide Geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
   },
   {
     "Text": "Carbon dioxide",
@@ -21455,14 +21479,6 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
-  },
-  {
-    "Text": "Do not expect alongside Platinum",
-    "IsFormat": false,
-    "SourceKinds": [
-      "core"
-    ],
-    "FirstSource": "src/SrvSurvey.Core/Mining/SurfaceMiningCommodityCatalog.cs"
   },
   {
     "Text": "Do you want to close the existing instance and continue opening this one?",
@@ -39028,6 +39044,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/MiningPowerplayView.axaml"
   },
   {
+    "Text": "Major Carbon Dioxide Geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Major Metallic Magma",
     "IsFormat": false,
     "SourceKinds": [
@@ -39050,6 +39074,22 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Major Water Geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
+  },
+  {
+    "Text": "Major Water Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
   },
   {
     "Text": "Make Focus",
@@ -39907,7 +39947,7 @@
     "SourceKinds": [
       "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/MiningPowerplayView.axaml"
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MineMapView.axaml"
   },
   {
     "Text": "Max. demand",
@@ -41163,12 +41203,44 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OverlayLayoutCatalog.cs"
   },
   {
+    "Text": "Minor Ammonia Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
+  },
+  {
+    "Text": "Minor Carbon Dioxide Geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
     "Text": "Minor Metallic Magma",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Minor Methane Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
+  },
+  {
+    "Text": "Minor Nitrogen Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
   },
   {
     "Text": "Minor Rocky Magma",
@@ -41185,6 +41257,22 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+  },
+  {
+    "Text": "Minor Water Geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
+  },
+  {
+    "Text": "Minor Water Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
   },
   {
     "Text": "Missing",
@@ -44856,6 +44944,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewCatalog.cs"
+  },
+  {
+    "Text": "No white dwarf required",
+    "IsFormat": false,
+    "SourceKinds": [
+      "core"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Mining/SurfaceMiningCommodityCatalog.cs"
   },
   {
     "Text": "No {0} discoveries are recorded for {1}.",
@@ -79280,9 +79376,10 @@
     "Text": "Unlimited",
     "IsFormat": false,
     "SourceKinds": [
-      "csharp"
+      "csharp",
+      "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MineMapView.axaml"
   },
   {
     "Text": "Unlink Carrier From Selected Projects",
@@ -82540,6 +82637,22 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewFactories.cs"
   },
   {
+    "Text": "Water Geysers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
+  },
+  {
+    "Text": "Water Magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "spansh"
+    ],
+    "FirstSource": "tools/SrvSurvey.LocalizationTool/Program.cs"
+  },
+  {
     "Text": "Water giant",
     "IsFormat": false,
     "SourceKinds": [
@@ -83219,22 +83332,6 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Presentation/RouteBodyAssetResolver.cs"
-  },
-  {
-    "Text": "White-dwarf",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
-  },
-  {
-    "Text": "White-dwarf host (any type)",
-    "IsFormat": false,
-    "SourceKinds": [
-      "core"
-    ],
-    "FirstSource": "src/SrvSurvey.Core/Mining/SurfaceMiningCommodityCatalog.cs"
   },
   {
     "Text": "WhiteText",
@@ -94645,6 +94742,14 @@
   },
   {
     "Text": "{0}: {1}, {2} g, {3} ls",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SurfaceMiningSearchViewModel.cs"
+  },
+  {
+    "Text": "{0}: {1}, {2} g, {3} ls, {4}",
     "IsFormat": true,
     "SourceKinds": [
       "csharp"

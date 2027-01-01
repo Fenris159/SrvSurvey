@@ -169,11 +169,13 @@ namespace SrvSurvey.LocalizationTool
         [
             "Abandoned",
             "Activating reconstructed systems",
+            "Also found without volcanism or a white dwarf",
             "Anarchy",
             "Asteroid base",
             "Basilisk Tissue Sample",
             "Brain Tree",
             "CO₂ geysers, Ammonia geysers, Methane geysers, Nitrogen geysers, Helium geysers, or Silicate-vapour geysers",
+            "Can occur alongside Platinum",
             "Candidate for terraforming",
             "Codex feature",
             "Codex reference",
@@ -182,7 +184,6 @@ namespace SrvSurvey.LocalizationTool
             "Coriolis Starport",
             "Cyclops Tissue Sample",
             "Data Link Scanner",
-            "Do not expect alongside Platinum",
             "Draft building",
             "Failed",
             "Fixed",
@@ -221,6 +222,7 @@ namespace SrvSurvey.LocalizationTool
             "Mutom imager",
             "No landing pads",
             "No published survey",
+            "No white dwarf required",
             "None required",
             "Obelisk groups",
             "Ocellus Starport",
@@ -257,7 +259,6 @@ namespace SrvSurvey.LocalizationTool
             "Volcanic gemstones",
             "Waste",
             "Weapons",
-            "White-dwarf host (any type)",
             "a different title and no carrier image",
             "a different title",
             "at bearing {0}°, {1} km from your position",
@@ -354,6 +355,28 @@ namespace SrvSurvey.LocalizationTool
             ExtractCoreStatusTexts(entries);
             ExtractRingMiningReference(entries);
             ExtractChatCommands(entries);
+            string[] additionalSpanshVolcanismLabels =
+            [
+                "Major Water Geysers",
+                "Major Water Magma",
+                "Minor Ammonia Magma",
+                "Minor Methane Magma",
+                "Minor Nitrogen Magma",
+                "Minor Water Geysers",
+                "Minor Water Magma",
+                "Water Geysers",
+                "Water Magma",
+            ];
+            foreach (string label in additionalSpanshVolcanismLabels)
+            {
+                Add(
+                    entries,
+                    label,
+                    Path.Combine(repositoryRoot, "tools", "SrvSurvey.LocalizationTool", "Program.cs"),
+                    "spansh"
+                );
+            }
+
             return entries.Values.OrderBy(entry => entry.Text, StringComparer.Ordinal).ToArray();
         }
 

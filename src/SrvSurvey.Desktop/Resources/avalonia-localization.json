@@ -2589,6 +2589,10 @@
       "translation": "Zeigt das Overlay auch im Supercruise an, wenn das Navigationsziel mit dem nächsten System der verfolgten Route übereinstimmt."
     },
     {
+      "source": "Also found without volcanism or a white dwarf",
+      "translation": "Auch ohne Vulkanismus oder Weißen Zwerg zu finden"
+    },
+    {
       "source": "Also restore this machine's hardware and platform settings",
       "translation": "Auch die Hardware- und Plattformeinstellungen dieses Computers wiederherstellen"
     },
@@ -5589,6 +5593,10 @@
       "translation": "Kann den gesamten ausgewählten Bedarf decken"
     },
     {
+      "source": "Can occur alongside Platinum",
+      "translation": "Kann zusammen mit Platin vorkommen"
+    },
+    {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
       "translation": "Einstellungen für das automatische Kopieren beider Träger deaktiviert."
     },
@@ -5819,6 +5827,10 @@
     {
       "source": "Captured the current headset yaw as the overlay origin.",
       "translation": "Der aktuelle Gierwinkel des Headsets wurde als Overlay-Ursprung erfasst."
+    },
+    {
+      "source": "Carbon Dioxide Geysers",
+      "translation": "Kohlendioxid-Geysire"
     },
     {
       "source": "Carbon dioxide",
@@ -10691,10 +10703,6 @@
     {
       "source": "Do not choose a SteamVR route while Elite runs through WiVRn with xrizer or OpenComposite; SrvSurvey blocks OpenVR probing when xrizer, OpenComposite, WiVRn, or Monado is active so it does not crash the running game.",
       "translation": "Wählen Sie keine SteamVR-Route, während Elite mit xrizer oder OpenComposite über WiVRn läuft. SrvSurvey blockiert OpenVR-Prüfungen, wenn xrizer, OpenComposite, WiVRn oder Monado aktiv ist, sodass das laufende Spiel nicht abstürzt."
-    },
-    {
-      "source": "Do not expect alongside Platinum",
-      "translation": "Nicht zusammen mit Platin zu erwarten"
     },
     {
       "source": "Do you want to close the existing instance and continue opening this one?",
@@ -19441,6 +19449,10 @@
       "translation": "Reichlich"
     },
     {
+      "source": "Major Carbon Dioxide Geysers",
+      "translation": "Große Kohlendioxid-Geysire"
+    },
+    {
       "source": "Major Metallic Magma",
       "translation": "Großes metallisches Magma"
     },
@@ -19451,6 +19463,14 @@
     {
       "source": "Major Silicate Vapour Geysers",
       "translation": "Große Silikat-Dampfgeysire"
+    },
+    {
+      "source": "Major Water Geysers",
+      "translation": "Große Wassergeysire"
+    },
+    {
+      "source": "Major Water Magma",
+      "translation": "Großes Wassermagma"
     },
     {
       "source": "Make Focus",
@@ -20501,8 +20521,24 @@
       "translation": "MiningWorkspace.ShouldShowSession"
     },
     {
+      "source": "Minor Ammonia Magma",
+      "translation": "Kleineres Ammoniakmagma"
+    },
+    {
+      "source": "Minor Carbon Dioxide Geysers",
+      "translation": "Kleinere Kohlendioxid-Geysire"
+    },
+    {
       "source": "Minor Metallic Magma",
       "translation": "Kleineres metallisches Magma"
+    },
+    {
+      "source": "Minor Methane Magma",
+      "translation": "Kleineres Methanmagma"
+    },
+    {
+      "source": "Minor Nitrogen Magma",
+      "translation": "Kleineres Stickstoffmagma"
     },
     {
       "source": "Minor Rocky Magma",
@@ -20511,6 +20547,14 @@
     {
       "source": "Minor Silicate Vapour Geysers",
       "translation": "Kleinere Silikatdampf-Geysire"
+    },
+    {
+      "source": "Minor Water Geysers",
+      "translation": "Kleinere Wassergeysire"
+    },
+    {
+      "source": "Minor Water Magma",
+      "translation": "Kleineres Wassermagma"
     },
     {
       "source": "Missing",
@@ -22339,6 +22383,10 @@
     {
       "source": "No volcanism",
       "translation": "Kein Vulkanismus"
+    },
+    {
+      "source": "No white dwarf required",
+      "translation": "Kein Weißer Zwerg erforderlich"
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
@@ -41125,6 +41173,14 @@
       "translation": "Wasser"
     },
     {
+      "source": "Water Geysers",
+      "translation": "Wassergeysire"
+    },
+    {
+      "source": "Water Magma",
+      "translation": "Wassermagma"
+    },
+    {
       "source": "Water giant",
       "translation": "Wasserriese"
     },
@@ -41463,14 +41519,6 @@
     {
       "source": "White dwarf",
       "translation": "Weißer Zwerg"
-    },
-    {
-      "source": "White-dwarf",
-      "translation": "Weißer Zwerg"
-    },
-    {
-      "source": "White-dwarf host (any type)",
-      "translation": "Weißer Zwerg als Zentralstern (beliebiger Typ)"
     },
     {
       "source": "WhiteText",
@@ -47173,6 +47221,10 @@
       "translation": "{0}: {1}, {2} g, {3} ls"
     },
     {
+      "source": "{0}: {1}, {2} g, {3} ls, {4}",
+      "translation": "{0}: {1}, {2} g, {3} ls, {4}"
+    },
+    {
       "source": "{0}; required header, commander, load, and location bootstrap events before the range will be added automatically. Validated Status, Cargo, ShipLocker, NavRoute, and Market snapshots retained during the most recent 24 hours will be synchronized with the journal timeline. {1} Credentials and API tokens are always removed. Replay ranges are limited to {2} days.",
       "translation": "{0}; erforderliche Header-, Commander-, Load- und Location-Bootstrap-Ereignisse vor dem Bereich werden automatisch hinzugefügt. Validierte Snapshots von Status, Cargo, ShipLocker, NavRoute und Market, die in den letzten 24 Stunden aufbewahrt wurden, werden mit der Journalzeitleiste synchronisiert. {1} Anmeldedaten und API-Token werden immer entfernt. Wiedergabebereiche sind auf {2} Tage begrenzt."
     },
@@ -49969,6 +50021,10 @@
     {
       "source": "Also displays the overlay in supercruise when the navigation destination matches the next followed-route system.",
       "translation": "También muestra la superposición en supercrucero cuando el destino de navegación coincide con el siguiente sistema de la ruta seguida."
+    },
+    {
+      "source": "Also found without volcanism or a white dwarf",
+      "translation": "También aparece sin vulcanismo ni enana blanca"
     },
     {
       "source": "Also restore this machine's hardware and platform settings",
@@ -52971,6 +53027,10 @@
       "translation": "Puede satisfacer todas las necesidades seleccionadas"
     },
     {
+      "source": "Can occur alongside Platinum",
+      "translation": "Puede aparecer junto al platino"
+    },
+    {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
       "translation": "Puede usarse junto con la otra ruta de portanaves. Las rutas regulares y la búsqueda de boxels desactivan ambas configuraciones de copia automática del portanaves."
     },
@@ -53201,6 +53261,10 @@
     {
       "source": "Captured the current headset yaw as the overlay origin.",
       "translation": "Se capturó la orientación actual del visor como origen de superposición."
+    },
+    {
+      "source": "Carbon Dioxide Geysers",
+      "translation": "Géiseres de dióxido de carbono"
     },
     {
       "source": "Carbon dioxide",
@@ -58073,10 +58137,6 @@
     {
       "source": "Do not choose a SteamVR route while Elite runs through WiVRn with xrizer or OpenComposite; SrvSurvey blocks OpenVR probing when xrizer, OpenComposite, WiVRn, or Monado is active so it does not crash the running game.",
       "translation": "No elija una ruta SteamVR mientras Elite se ejecuta a través de WiVRn con xrizer u OpenComposite; SrvSurvey bloquea el sondeo de OpenVR cuando xrizer, OpenComposite, WiVRn o Monado están activos para no bloquear el juego en ejecución."
-    },
-    {
-      "source": "Do not expect alongside Platinum",
-      "translation": "No se espera junto con platino"
     },
     {
       "source": "Do you want to close the existing instance and continue opening this one?",
@@ -66823,6 +66883,10 @@
       "translation": "Importante"
     },
     {
+      "source": "Major Carbon Dioxide Geysers",
+      "translation": "Géiseres de dióxido de carbono mayores"
+    },
+    {
       "source": "Major Metallic Magma",
       "translation": "Magma metálico mayor"
     },
@@ -66833,6 +66897,14 @@
     {
       "source": "Major Silicate Vapour Geysers",
       "translation": "Géiseres de vapor de silicato mayores"
+    },
+    {
+      "source": "Major Water Geysers",
+      "translation": "Géiseres de agua mayores"
+    },
+    {
+      "source": "Major Water Magma",
+      "translation": "Magma de agua mayor"
     },
     {
       "source": "Make Focus",
@@ -67883,8 +67955,24 @@
       "translation": "MiningWorkspace.ShouldShowSession"
     },
     {
+      "source": "Minor Ammonia Magma",
+      "translation": "Magma de amoníaco menor"
+    },
+    {
+      "source": "Minor Carbon Dioxide Geysers",
+      "translation": "Géiseres de dióxido de carbono menores"
+    },
+    {
       "source": "Minor Metallic Magma",
       "translation": "Magma metálico menor"
+    },
+    {
+      "source": "Minor Methane Magma",
+      "translation": "Magma de metano menor"
+    },
+    {
+      "source": "Minor Nitrogen Magma",
+      "translation": "Magma de nitrógeno menor"
     },
     {
       "source": "Minor Rocky Magma",
@@ -67893,6 +67981,14 @@
     {
       "source": "Minor Silicate Vapour Geysers",
       "translation": "Géiseres de vapor de silicato menores"
+    },
+    {
+      "source": "Minor Water Geysers",
+      "translation": "Géiseres de agua menores"
+    },
+    {
+      "source": "Minor Water Magma",
+      "translation": "Magma de agua menor"
     },
     {
       "source": "Missing",
@@ -69721,6 +69817,10 @@
     {
       "source": "No volcanism",
       "translation": "Sin vulcanismo"
+    },
+    {
+      "source": "No white dwarf required",
+      "translation": "No se requiere una enana blanca"
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
@@ -88507,6 +88607,14 @@
       "translation": "Agua"
     },
     {
+      "source": "Water Geysers",
+      "translation": "Géiseres de agua"
+    },
+    {
+      "source": "Water Magma",
+      "translation": "Magma de agua"
+    },
+    {
       "source": "Water giant",
       "translation": "Gigante de agua"
     },
@@ -88845,14 +88953,6 @@
     {
       "source": "White dwarf",
       "translation": "Enana blanca"
-    },
-    {
-      "source": "White-dwarf",
-      "translation": "Enana blanca"
-    },
-    {
-      "source": "White-dwarf host (any type)",
-      "translation": "Estrella anfitriona enana blanca (de cualquier tipo)"
     },
     {
       "source": "WhiteText",
@@ -94555,6 +94655,10 @@
       "translation": "{0}: {1}, {2} g, {3} ls"
     },
     {
+      "source": "{0}: {1}, {2} g, {3} ls, {4}",
+      "translation": "{0}: {1}, {2} g, {3} ls, {4}"
+    },
+    {
       "source": "{0}; required header, commander, load, and location bootstrap events before the range will be added automatically. Validated Status, Cargo, ShipLocker, NavRoute, and Market snapshots retained during the most recent 24 hours will be synchronized with the journal timeline. {1} Credentials and API tokens are always removed. Replay ranges are limited to {2} days.",
       "translation": "{0}; los eventos de arranque necesarios de encabezado, comandante, carga y ubicación anteriores al rango se agregarán automáticamente. Las instantáneas validadas de Status, Cargo, ShipLocker, NavRoute y Market conservadas durante las 24 horas más recientes se sincronizarán con la línea de tiempo del diario. {1} Las credenciales y los tokens API siempre se eliminan. Los rangos de repetición están limitados a {2} días."
     },
@@ -97351,6 +97455,10 @@
     {
       "source": "Also displays the overlay in supercruise when the navigation destination matches the next followed-route system.",
       "translation": "Affiche également la superposition en supercruise lorsque la destination de navigation correspond au prochain système de l'itinéraire suivi."
+    },
+    {
+      "source": "Also found without volcanism or a white dwarf",
+      "translation": "Également présent sans volcanisme ni naine blanche"
     },
     {
       "source": "Also restore this machine's hardware and platform settings",
@@ -100353,6 +100461,10 @@
       "translation": "Peut répondre à tous les besoins sélectionnés"
     },
     {
+      "source": "Can occur alongside Platinum",
+      "translation": "Peut se trouver avec du platine"
+    },
+    {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
       "translation": "Peut fonctionner en parallèle avec l’itinéraire de l’autre porte-vaisseaux. Les itinéraires ordinaires et la recherche de boxel désactivent la copie automatique des deux porte-vaisseaux."
     },
@@ -100583,6 +100695,10 @@
     {
       "source": "Captured the current headset yaw as the overlay origin.",
       "translation": "Capture du lacet actuel du casque comme origine de superposition."
+    },
+    {
+      "source": "Carbon Dioxide Geysers",
+      "translation": "Geysers de dioxyde de carbone"
     },
     {
       "source": "Carbon dioxide",
@@ -105455,10 +105571,6 @@
     {
       "source": "Do not choose a SteamVR route while Elite runs through WiVRn with xrizer or OpenComposite; SrvSurvey blocks OpenVR probing when xrizer, OpenComposite, WiVRn, or Monado is active so it does not crash the running game.",
       "translation": "Ne choisissez pas un mode de connexion SteamVR pendant qu'Elite passe par WiVRn avec xrizer ou OpenComposite ; SrvSurvey bloque la détection d'OpenVR lorsque xrizer, OpenComposite, WiVRn ou Monado est actif afin de ne pas planter le jeu en cours."
-    },
-    {
-      "source": "Do not expect alongside Platinum",
-      "translation": "Ne pas s'attendre à en trouver avec du platine"
     },
     {
       "source": "Do you want to close the existing instance and continue opening this one?",
@@ -114205,6 +114317,10 @@
       "translation": "Majeur"
     },
     {
+      "source": "Major Carbon Dioxide Geysers",
+      "translation": "Geysers majeurs de dioxyde de carbone"
+    },
+    {
       "source": "Major Metallic Magma",
       "translation": "Magma métallique majeur"
     },
@@ -114215,6 +114331,14 @@
     {
       "source": "Major Silicate Vapour Geysers",
       "translation": "Geysers majeurs de vapeur de silicate"
+    },
+    {
+      "source": "Major Water Geysers",
+      "translation": "Geysers majeurs d’eau"
+    },
+    {
+      "source": "Major Water Magma",
+      "translation": "Magma d’eau majeur"
     },
     {
       "source": "Make Focus",
@@ -115265,8 +115389,24 @@
       "translation": "MiningWorkspace.ShouldShowSession"
     },
     {
+      "source": "Minor Ammonia Magma",
+      "translation": "Magma d’ammoniac mineur"
+    },
+    {
+      "source": "Minor Carbon Dioxide Geysers",
+      "translation": "Geysers mineurs de dioxyde de carbone"
+    },
+    {
       "source": "Minor Metallic Magma",
       "translation": "Magma métallique mineur"
+    },
+    {
+      "source": "Minor Methane Magma",
+      "translation": "Magma de méthane mineur"
+    },
+    {
+      "source": "Minor Nitrogen Magma",
+      "translation": "Magma d’azote mineur"
     },
     {
       "source": "Minor Rocky Magma",
@@ -115275,6 +115415,14 @@
     {
       "source": "Minor Silicate Vapour Geysers",
       "translation": "Geysers mineurs de vapeur de silicate"
+    },
+    {
+      "source": "Minor Water Geysers",
+      "translation": "Geysers mineurs d’eau"
+    },
+    {
+      "source": "Minor Water Magma",
+      "translation": "Magma d’eau mineur"
     },
     {
       "source": "Missing",
@@ -117103,6 +117251,10 @@
     {
       "source": "No volcanism",
       "translation": "Pas de volcanisme"
+    },
+    {
+      "source": "No white dwarf required",
+      "translation": "Aucune naine blanche requise"
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
@@ -135889,6 +136041,14 @@
       "translation": "Eau"
     },
     {
+      "source": "Water Geysers",
+      "translation": "Geysers d’eau"
+    },
+    {
+      "source": "Water Magma",
+      "translation": "Magma d’eau"
+    },
+    {
       "source": "Water giant",
       "translation": "Géante d'eau"
     },
@@ -136227,14 +136387,6 @@
     {
       "source": "White dwarf",
       "translation": "Naine blanche"
-    },
-    {
-      "source": "White-dwarf",
-      "translation": "Naine blanche"
-    },
-    {
-      "source": "White-dwarf host (any type)",
-      "translation": "Étoile hôte naine blanche (tout type)"
     },
     {
       "source": "WhiteText",
@@ -141937,6 +142089,10 @@
       "translation": "{0} : {1}, {2} g, {3} ls"
     },
     {
+      "source": "{0}: {1}, {2} g, {3} ls, {4}",
+      "translation": "{0} : {1}, {2} g, {3} ls, {4}"
+    },
+    {
       "source": "{0}; required header, commander, load, and location bootstrap events before the range will be added automatically. Validated Status, Cargo, ShipLocker, NavRoute, and Market snapshots retained during the most recent 24 hours will be synchronized with the journal timeline. {1} Credentials and API tokens are always removed. Replay ranges are limited to {2} days.",
       "translation": "{0}; les événements d'amorçage requis avant la plage (en-tête, commandant, chargement et emplacement) seront ajoutés automatiquement. Les instantanés validés du statut, de Cargo, de ShipLocker, de NavRoute et de Market conservés au cours des 24 heures les plus récentes seront synchronisés avec la chronologie du journal. {1} Les informations d'identification et les jetons API sont toujours supprimés. Les plages de relecture sont limitées à {2} jours."
     },
@@ -144733,6 +144889,10 @@
     {
       "source": "Also displays the overlay in supercruise when the navigation destination matches the next followed-route system.",
       "translation": "Também exibe a sobreposição em supercruise quando o destino da navegação corresponde ao próximo sistema da rota seguida."
+    },
+    {
+      "source": "Also found without volcanism or a white dwarf",
+      "translation": "Também ocorre sem vulcanismo ou anã branca"
     },
     {
       "source": "Also restore this machine's hardware and platform settings",
@@ -147735,6 +147895,10 @@
       "translation": "Pode atender a todas as necessidades selecionadas"
     },
     {
+      "source": "Can occur alongside Platinum",
+      "translation": "Pode ocorrer junto com platina"
+    },
+    {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
       "translation": "Pode circular ao lado da rota de outro porta-frotas. Rotas regulares e pesquisa de boxel desativam as configurações de cópia automática do porta-frotas."
     },
@@ -147965,6 +148129,10 @@
     {
       "source": "Captured the current headset yaw as the overlay origin.",
       "translation": "Guinada atual do headset capturada como origem da sobreposição."
+    },
+    {
+      "source": "Carbon Dioxide Geysers",
+      "translation": "Gêiseres de dióxido de carbono"
     },
     {
       "source": "Carbon dioxide",
@@ -152837,10 +153005,6 @@
     {
       "source": "Do not choose a SteamVR route while Elite runs through WiVRn with xrizer or OpenComposite; SrvSurvey blocks OpenVR probing when xrizer, OpenComposite, WiVRn, or Monado is active so it does not crash the running game.",
       "translation": "Não escolha uma rota SteamVR enquanto o Elite roda pelo WiVRn com xrizer ou OpenComposite; SrvSurvey bloqueia a sondagem do OpenVR quando xrizer, OpenComposite, WiVRn ou Monado está ativo para não travar o jogo em execução."
-    },
-    {
-      "source": "Do not expect alongside Platinum",
-      "translation": "Não é esperado junto com platina"
     },
     {
       "source": "Do you want to close the existing instance and continue opening this one?",
@@ -161587,6 +161751,10 @@
       "translation": "Grande"
     },
     {
+      "source": "Major Carbon Dioxide Geysers",
+      "translation": "Gêiseres Maiores de Dióxido de Carbono"
+    },
+    {
       "source": "Major Metallic Magma",
       "translation": "Magma Metálico Maior"
     },
@@ -161597,6 +161765,14 @@
     {
       "source": "Major Silicate Vapour Geysers",
       "translation": "Gêiseres Maiores de Vapor de Silicato"
+    },
+    {
+      "source": "Major Water Geysers",
+      "translation": "Gêiseres Maiores de Água"
+    },
+    {
+      "source": "Major Water Magma",
+      "translation": "Magma de Água Maior"
     },
     {
       "source": "Make Focus",
@@ -162647,8 +162823,24 @@
       "translation": "MiningWorkspace.ShouldShowSession"
     },
     {
+      "source": "Minor Ammonia Magma",
+      "translation": "Magma de Amônia Menor"
+    },
+    {
+      "source": "Minor Carbon Dioxide Geysers",
+      "translation": "Gêiseres Menores de Dióxido de Carbono"
+    },
+    {
       "source": "Minor Metallic Magma",
       "translation": "Magma Metálico Menor"
+    },
+    {
+      "source": "Minor Methane Magma",
+      "translation": "Magma de Metano Menor"
+    },
+    {
+      "source": "Minor Nitrogen Magma",
+      "translation": "Magma de Nitrogênio Menor"
     },
     {
       "source": "Minor Rocky Magma",
@@ -162657,6 +162849,14 @@
     {
       "source": "Minor Silicate Vapour Geysers",
       "translation": "Gêiseres Menores de Vapor de Silicato"
+    },
+    {
+      "source": "Minor Water Geysers",
+      "translation": "Gêiseres Menores de Água"
+    },
+    {
+      "source": "Minor Water Magma",
+      "translation": "Magma de Água Menor"
     },
     {
       "source": "Missing",
@@ -164485,6 +164685,10 @@
     {
       "source": "No volcanism",
       "translation": "Sem vulcanismo"
+    },
+    {
+      "source": "No white dwarf required",
+      "translation": "Não requer uma anã branca"
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
@@ -183271,6 +183475,14 @@
       "translation": "Água"
     },
     {
+      "source": "Water Geysers",
+      "translation": "Gêiseres de água"
+    },
+    {
+      "source": "Water Magma",
+      "translation": "Magma de água"
+    },
+    {
       "source": "Water giant",
       "translation": "Gigante aquático"
     },
@@ -183609,14 +183821,6 @@
     {
       "source": "White dwarf",
       "translation": "Anã branca"
-    },
-    {
-      "source": "White-dwarf",
-      "translation": "Anã branca"
-    },
-    {
-      "source": "White-dwarf host (any type)",
-      "translation": "Estrela hospedeira anã branca (qualquer tipo)"
     },
     {
       "source": "WhiteText",
@@ -189319,6 +189523,10 @@
       "translation": "{0}: {1}, {2} g, {3} ls"
     },
     {
+      "source": "{0}: {1}, {2} g, {3} ls, {4}",
+      "translation": "{0}: {1}, {2} g, {3} ls, {4}"
+    },
+    {
       "source": "{0}; required header, commander, load, and location bootstrap events before the range will be added automatically. Validated Status, Cargo, ShipLocker, NavRoute, and Market snapshots retained during the most recent 24 hours will be synchronized with the journal timeline. {1} Credentials and API tokens are always removed. Replay ranges are limited to {2} days.",
       "translation": "{0}; os eventos iniciais necessários de cabeçalho, comandante, carregamento e localização anteriores ao intervalo serão adicionados automaticamente. Instantâneos validados de status, carga, ShipLocker, NavRoute e Market retidos durante as 24 horas mais recentes serão sincronizados com a linha do tempo do diário. {1} Credenciais e tokens de API são sempre removidos. Os intervalos de reprodução são limitados a {2} dias."
     },
@@ -192115,6 +192323,10 @@
     {
       "source": "Also displays the overlay in supercruise when the navigation destination matches the next followed-route system.",
       "translation": "Также показывает наложение в суперкруизе, когда пункт назначения навигации совпадает со следующей системой маршрута, по которому вы следуете."
+    },
+    {
+      "source": "Also found without volcanism or a white dwarf",
+      "translation": "Встречается и без вулканизма или белого карлика"
     },
     {
       "source": "Also restore this machine's hardware and platform settings",
@@ -195117,6 +195329,10 @@
       "translation": "Может удовлетворить все выбранные потребности"
     },
     {
+      "source": "Can occur alongside Platinum",
+      "translation": "Может встречаться вместе с платиной"
+    },
+    {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
       "translation": "Может работать одновременно с маршрутом другого авианосца. Обычные маршруты и поиск по бокселям отключают автокопирование для обоих авианосцев."
     },
@@ -195347,6 +195563,10 @@
     {
       "source": "Captured the current headset yaw as the overlay origin.",
       "translation": "Текущий поворот гарнитуры записан как начальная точка наложения."
+    },
+    {
+      "source": "Carbon Dioxide Geysers",
+      "translation": "Углекислотные гейзеры"
     },
     {
       "source": "Carbon dioxide",
@@ -200219,10 +200439,6 @@
     {
       "source": "Do not choose a SteamVR route while Elite runs through WiVRn with xrizer or OpenComposite; SrvSurvey blocks OpenVR probing when xrizer, OpenComposite, WiVRn, or Monado is active so it does not crash the running game.",
       "translation": "Не выбирайте способ SteamVR, пока Elite работает через WiVRn с xrizer или OpenComposite; SrvSurvey блокирует проверку OpenVR, когда активен xrizer, OpenComposite, WiVRn или Monado, чтобы не вызвать сбой запущенной игры."
-    },
-    {
-      "source": "Do not expect alongside Platinum",
-      "translation": "Не встречается вместе с платиной"
     },
     {
       "source": "Do you want to close the existing instance and continue opening this one?",
@@ -208969,6 +209185,10 @@
       "translation": "Крупные"
     },
     {
+      "source": "Major Carbon Dioxide Geysers",
+      "translation": "Значительные углекислотные гейзеры"
+    },
+    {
       "source": "Major Metallic Magma",
       "translation": "Значительная металлическая магма"
     },
@@ -208979,6 +209199,14 @@
     {
       "source": "Major Silicate Vapour Geysers",
       "translation": "Значительные силикатные паровые гейзеры"
+    },
+    {
+      "source": "Major Water Geysers",
+      "translation": "Значительные водяные гейзеры"
+    },
+    {
+      "source": "Major Water Magma",
+      "translation": "Значительная водяная магма"
     },
     {
       "source": "Make Focus",
@@ -210029,8 +210257,24 @@
       "translation": "MiningWorkspace.ShouldShowSession"
     },
     {
+      "source": "Minor Ammonia Magma",
+      "translation": "Незначительная аммиачная магма"
+    },
+    {
+      "source": "Minor Carbon Dioxide Geysers",
+      "translation": "Незначительные углекислотные гейзеры"
+    },
+    {
       "source": "Minor Metallic Magma",
       "translation": "Незначительная металлическая магма"
+    },
+    {
+      "source": "Minor Methane Magma",
+      "translation": "Незначительная метановая магма"
+    },
+    {
+      "source": "Minor Nitrogen Magma",
+      "translation": "Незначительная азотная магма"
     },
     {
       "source": "Minor Rocky Magma",
@@ -210039,6 +210283,14 @@
     {
       "source": "Minor Silicate Vapour Geysers",
       "translation": "Незначительные силикатные паровые гейзеры"
+    },
+    {
+      "source": "Minor Water Geysers",
+      "translation": "Незначительные водяные гейзеры"
+    },
+    {
+      "source": "Minor Water Magma",
+      "translation": "Незначительная водяная магма"
     },
     {
       "source": "Missing",
@@ -211867,6 +212119,10 @@
     {
       "source": "No volcanism",
       "translation": "Нет вулканизма"
+    },
+    {
+      "source": "No white dwarf required",
+      "translation": "Белый карлик не обязателен"
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
@@ -230653,6 +230909,14 @@
       "translation": "Вода"
     },
     {
+      "source": "Water Geysers",
+      "translation": "Водяные гейзеры"
+    },
+    {
+      "source": "Water Magma",
+      "translation": "Водяная магма"
+    },
+    {
       "source": "Water giant",
       "translation": "Водный гигант"
     },
@@ -230991,14 +231255,6 @@
     {
       "source": "White dwarf",
       "translation": "Белый карлик"
-    },
-    {
-      "source": "White-dwarf",
-      "translation": "Белый карлик"
-    },
-    {
-      "source": "White-dwarf host (any type)",
-      "translation": "Главная звезда — белый карлик (любого типа)"
     },
     {
       "source": "WhiteText",
@@ -236701,6 +236957,10 @@
       "translation": "{0}: {1}, {2} g, {3} ls"
     },
     {
+      "source": "{0}: {1}, {2} g, {3} ls, {4}",
+      "translation": "{0}: {1}, {2} g, {3} ls, {4}"
+    },
+    {
       "source": "{0}; required header, commander, load, and location bootstrap events before the range will be added automatically. Validated Status, Cargo, ShipLocker, NavRoute, and Market snapshots retained during the most recent 24 hours will be synchronized with the journal timeline. {1} Credentials and API tokens are always removed. Replay ranges are limited to {2} days.",
       "translation": "{0}; необходимые начальные события перед диапазоном (заголовок, командир, загрузка и местоположение) будут добавлены автоматически. Проверенные снимки Status, Cargo, ShipLocker, NavRoute и Market за последние 24 часа будут синхронизированы с временной шкалой журнала. {1} Учетные данные и токены API всегда удаляются. Диапазон воспроизведения ограничен {2} дн."
     },
@@ -239497,6 +239757,10 @@
     {
       "source": "Also displays the overlay in supercruise when the navigation destination matches the next followed-route system.",
       "translation": "当导航目的地与跟随航线中的下一个星系匹配时，也会在超级巡航中显示叠加层。"
+    },
+    {
+      "source": "Also found without volcanism or a white dwarf",
+      "translation": "无火山活动或白矮星时也可发现"
     },
     {
       "source": "Also restore this machine's hardware and platform settings",
@@ -242499,6 +242763,10 @@
       "translation": "可以满足所有选定的需求"
     },
     {
+      "source": "Can occur alongside Platinum",
+      "translation": "可与铂共存"
+    },
+    {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
       "translation": "可与另一条航母航线同时运行。普通航线和 boxel 搜索会关闭两个航母自动复制设置。"
     },
@@ -242729,6 +242997,10 @@
     {
       "source": "Captured the current headset yaw as the overlay origin.",
       "translation": "已将当前头显偏航角捕获为叠加层原点。"
+    },
+    {
+      "source": "Carbon Dioxide Geysers",
+      "translation": "二氧化碳间歇泉"
     },
     {
       "source": "Carbon dioxide",
@@ -247601,10 +247873,6 @@
     {
       "source": "Do not choose a SteamVR route while Elite runs through WiVRn with xrizer or OpenComposite; SrvSurvey blocks OpenVR probing when xrizer, OpenComposite, WiVRn, or Monado is active so it does not crash the running game.",
       "translation": "当 Elite 通过 WiVRn 与 xrizer 或 OpenComposite 运行时，请勿选择 SteamVR 连接方式；当 xrizer、OpenComposite、WiVRn 或 Monado 处于活动状态时，SrvSurvey 会阻止 OpenVR 探测，以免使正在运行的游戏崩溃。"
-    },
-    {
-      "source": "Do not expect alongside Platinum",
-      "translation": "通常不与铂同时出现"
     },
     {
       "source": "Do you want to close the existing instance and continue opening this one?",
@@ -256351,6 +256619,10 @@
       "translation": "大量"
     },
     {
+      "source": "Major Carbon Dioxide Geysers",
+      "translation": "大规模二氧化碳间歇泉"
+    },
+    {
       "source": "Major Metallic Magma",
       "translation": "大规模金属岩浆"
     },
@@ -256361,6 +256633,14 @@
     {
       "source": "Major Silicate Vapour Geysers",
       "translation": "大规模硅酸盐蒸汽间歇泉"
+    },
+    {
+      "source": "Major Water Geysers",
+      "translation": "大规模水间歇泉"
+    },
+    {
+      "source": "Major Water Magma",
+      "translation": "大规模水岩浆"
     },
     {
       "source": "Make Focus",
@@ -257411,8 +257691,24 @@
       "translation": "MiningWorkspace.ShouldShowSession"
     },
     {
+      "source": "Minor Ammonia Magma",
+      "translation": "小规模氨岩浆"
+    },
+    {
+      "source": "Minor Carbon Dioxide Geysers",
+      "translation": "小规模二氧化碳间歇泉"
+    },
+    {
       "source": "Minor Metallic Magma",
       "translation": "小规模金属岩浆"
+    },
+    {
+      "source": "Minor Methane Magma",
+      "translation": "小规模甲烷岩浆"
+    },
+    {
+      "source": "Minor Nitrogen Magma",
+      "translation": "小规模氮岩浆"
     },
     {
       "source": "Minor Rocky Magma",
@@ -257421,6 +257717,14 @@
     {
       "source": "Minor Silicate Vapour Geysers",
       "translation": "小规模硅酸盐蒸汽间歇泉"
+    },
+    {
+      "source": "Minor Water Geysers",
+      "translation": "小规模水间歇泉"
+    },
+    {
+      "source": "Minor Water Magma",
+      "translation": "小规模水岩浆"
     },
     {
       "source": "Missing",
@@ -259249,6 +259553,10 @@
     {
       "source": "No volcanism",
       "translation": "无火山活动"
+    },
+    {
+      "source": "No white dwarf required",
+      "translation": "无需白矮星"
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
@@ -278035,6 +278343,14 @@
       "translation": "水"
     },
     {
+      "source": "Water Geysers",
+      "translation": "水间歇泉"
+    },
+    {
+      "source": "Water Magma",
+      "translation": "水岩浆"
+    },
+    {
       "source": "Water giant",
       "translation": "水巨行星"
     },
@@ -278373,14 +278689,6 @@
     {
       "source": "White dwarf",
       "translation": "白矮星"
-    },
-    {
-      "source": "White-dwarf",
-      "translation": "白矮星"
-    },
-    {
-      "source": "White-dwarf host (any type)",
-      "translation": "宿主恒星为白矮星（任意类型）"
     },
     {
       "source": "WhiteText",
@@ -284083,6 +284391,10 @@
       "translation": "{0}：{1}、{2} g、{3} ls"
     },
     {
+      "source": "{0}: {1}, {2} g, {3} ls, {4}",
+      "translation": "{0}：{1}、{2} g、{3} ls、{4}"
+    },
+    {
       "source": "{0}; required header, commander, load, and location bootstrap events before the range will be added automatically. Validated Status, Cargo, ShipLocker, NavRoute, and Market snapshots retained during the most recent 24 hours will be synchronized with the journal timeline. {1} Credentials and API tokens are always removed. Replay ranges are limited to {2} days.",
       "translation": "{0}；会自动添加该范围之前所需的标头、指挥官、加载和位置引导事件。最近 24 小时内保留的经过验证的 Status、Cargo、ShipLocker、NavRoute 和 Market 快照会与日志时间线同步。{1} 凭据和 API 令牌始终会被移除。回放范围限制为 {2} 天。"
     },
@@ -286879,6 +287191,10 @@
     {
       "source": "Also displays the overlay in supercruise when the navigation destination matches the next followed-route system.",
       "translation": "* ALSO DISPLAYS THE OVERLAY IN SUPERCRUISE WHEN THE NAVIGATION DESTINATION MATCHES THE NEXT FOLLOWED-ROUTE SYSTEM. >>>!"
+    },
+    {
+      "source": "Also found without volcanism or a white dwarf",
+      "translation": "* ALSO FOUND WITHOUT VOLCANISM OR A WHITE DWARF >>>!"
     },
     {
       "source": "Also restore this machine's hardware and platform settings",
@@ -289881,6 +290197,10 @@
       "translation": "* CAN FULFILL ALL SELECTED NEEDS >>>!"
     },
     {
+      "source": "Can occur alongside Platinum",
+      "translation": "* CAN OCCUR ALONGSIDE PLATINUM >>>!"
+    },
+    {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
       "translation": "* CAN RUN ALONGSIDE THE OTHER CARRIER ROUTE. REGULAR ROUTES AND BOXEL SEARCH TURN BOTH CARRIER AUTO-COPY SETTINGS OFF. >>>!"
     },
@@ -290111,6 +290431,10 @@
     {
       "source": "Captured the current headset yaw as the overlay origin.",
       "translation": "* CAPTURED THE CURRENT HEADSET YAW AS THE OVERLAY ORIGIN. >>>!"
+    },
+    {
+      "source": "Carbon Dioxide Geysers",
+      "translation": "* CARBON DIOXIDE GEYSERS >>>!"
     },
     {
       "source": "Carbon dioxide",
@@ -294983,10 +295307,6 @@
     {
       "source": "Do not choose a SteamVR route while Elite runs through WiVRn with xrizer or OpenComposite; SrvSurvey blocks OpenVR probing when xrizer, OpenComposite, WiVRn, or Monado is active so it does not crash the running game.",
       "translation": "* DO NOT CHOOSE A STEAMVR ROUTE WHILE ELITE RUNS THROUGH WIVRN WITH XRIZER OR OPENCOMPOSITE; SRVSURVEY BLOCKS OPENVR PROBING WHEN XRIZER, OPENCOMPOSITE, WIVRN, OR MONADO IS ACTIVE SO IT DOES NOT CRASH THE RUNNING GAME. >>>!"
-    },
-    {
-      "source": "Do not expect alongside Platinum",
-      "translation": "* DO NOT EXPECT ALONGSIDE PLATINUM >>>!"
     },
     {
       "source": "Do you want to close the existing instance and continue opening this one?",
@@ -303733,6 +304053,10 @@
       "translation": "* MAJOR >>>!"
     },
     {
+      "source": "Major Carbon Dioxide Geysers",
+      "translation": "* MAJOR CARBON DIOXIDE GEYSERS >>>!"
+    },
+    {
       "source": "Major Metallic Magma",
       "translation": "* MAJOR METALLIC MAGMA >>>!"
     },
@@ -303743,6 +304067,14 @@
     {
       "source": "Major Silicate Vapour Geysers",
       "translation": "* MAJOR SILICATE VAPOUR GEYSERS >>>!"
+    },
+    {
+      "source": "Major Water Geysers",
+      "translation": "* MAJOR WATER GEYSERS >>>!"
+    },
+    {
+      "source": "Major Water Magma",
+      "translation": "* MAJOR WATER MAGMA >>>!"
     },
     {
       "source": "Make Focus",
@@ -304793,8 +305125,24 @@
       "translation": "* MININGWORKSPACE.SHOULDSHOWSESSION >>>!"
     },
     {
+      "source": "Minor Ammonia Magma",
+      "translation": "* MINOR AMMONIA MAGMA >>>!"
+    },
+    {
+      "source": "Minor Carbon Dioxide Geysers",
+      "translation": "* MINOR CARBON DIOXIDE GEYSERS >>>!"
+    },
+    {
       "source": "Minor Metallic Magma",
       "translation": "* MINOR METALLIC MAGMA >>>!"
+    },
+    {
+      "source": "Minor Methane Magma",
+      "translation": "* MINOR METHANE MAGMA >>>!"
+    },
+    {
+      "source": "Minor Nitrogen Magma",
+      "translation": "* MINOR NITROGEN MAGMA >>>!"
     },
     {
       "source": "Minor Rocky Magma",
@@ -304803,6 +305151,14 @@
     {
       "source": "Minor Silicate Vapour Geysers",
       "translation": "* MINOR SILICATE VAPOUR GEYSERS >>>!"
+    },
+    {
+      "source": "Minor Water Geysers",
+      "translation": "* MINOR WATER GEYSERS >>>!"
+    },
+    {
+      "source": "Minor Water Magma",
+      "translation": "* MINOR WATER MAGMA >>>!"
     },
     {
       "source": "Missing",
@@ -306631,6 +306987,10 @@
     {
       "source": "No volcanism",
       "translation": "* NO VOLCANISM >>>!"
+    },
+    {
+      "source": "No white dwarf required",
+      "translation": "* NO WHITE DWARF REQUIRED >>>!"
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
@@ -325417,6 +325777,14 @@
       "translation": "* WATER >>>!"
     },
     {
+      "source": "Water Geysers",
+      "translation": "* WATER GEYSERS >>>!"
+    },
+    {
+      "source": "Water Magma",
+      "translation": "* WATER MAGMA >>>!"
+    },
+    {
       "source": "Water giant",
       "translation": "* WATER GIANT >>>!"
     },
@@ -325755,14 +326123,6 @@
     {
       "source": "White dwarf",
       "translation": "* WHITE DWARF >>>!"
-    },
-    {
-      "source": "White-dwarf",
-      "translation": "* WHITE-DWARF >>>!"
-    },
-    {
-      "source": "White-dwarf host (any type)",
-      "translation": "* WHITE-DWARF HOST (ANY TYPE) >>>!"
     },
     {
       "source": "WhiteText",
@@ -331463,6 +331823,10 @@
     {
       "source": "{0}: {1}, {2} g, {3} ls",
       "translation": "* {0}: {1}, {2} G, {3} LS >>>!"
+    },
+    {
+      "source": "{0}: {1}, {2} g, {3} ls, {4}",
+      "translation": "* {0}: {1}, {2} G, {3} LS, {4} >>>!"
     },
     {
       "source": "{0}; required header, commander, load, and location bootstrap events before the range will be added automatically. Validated Status, Cargo, ShipLocker, NavRoute, and Market snapshots retained during the most recent 24 hours will be synchronized with the journal timeline. {1} Credentials and API tokens are always removed. Replay ranges are limited to {2} days.",

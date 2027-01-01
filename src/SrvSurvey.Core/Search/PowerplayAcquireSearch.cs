@@ -131,9 +131,16 @@ public sealed class PowerplayAcquireSearch(IMiningSearchProvider provider, Power
     }
 
     /// <summary>Finds the pledged power's Fortified and Stronghold systems whose reach includes a target.</summary>
-    public async Task<HashSet<string>> NearbySourcesAsync(string target, CancellationToken cancellationToken)
+    public async Task<HashSet<string>> NearbySourcesAsync(string target, CancellationToken cancellationToken) =>
+        new((await NearbySourceStatesAsync(target, cancellationToken)).Keys, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Finds the pledged power's Fortified and Stronghold systems (and their states) whose reach includes a target.</summary>
+    public async Task<Dictionary<string, string>> NearbySourceStatesAsync(
+        string target,
+        CancellationToken cancellationToken
+    )
     {
-        var sources = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         int page = 0;
         bool hasMore = true;
         while (hasMore)
@@ -150,7 +157,7 @@ public sealed class PowerplayAcquireSearch(IMiningSearchProvider provider, Power
                     && supporter.Distance <= PowerplayPlan.AcquisitionReachLy(supporter.PowerState)
                 )
                 {
-                    sources.Add(supporter.System);
+                    sources[supporter.System] = supporter.PowerState;
                 }
             }
 
@@ -234,6 +241,7 @@ public sealed class PowerplayPlanetarySellMarkets
     private readonly PowerplaySearchFilters filters;
     private readonly PowerplayAcquireSearch acquire;
     private readonly Dictionary<string, HashSet<string>> acquisitionSources = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> miningSystemPowerStates = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, SurfaceSellSystemDetails> sellSystemDetails = new(
         StringComparer.OrdinalIgnoreCase
     );
@@ -253,6 +261,7 @@ public sealed class PowerplayPlanetarySellMarkets
         var rules = new SurfaceSellMarketRules
         {
             SellSystemDetailsFor = system => sellSystemDetails.GetValueOrDefault(system),
+            MiningSystemPowerStateFor = system => miningSystemPowerStates.GetValueOrDefault(system),
             MiningSystemsForSell = system =>
                 filters.IsAcquire
                     ? acquisitionSources.GetValueOrDefault(system)
@@ -278,6 +287,10 @@ public sealed class PowerplayPlanetarySellMarkets
     )
     {
         MiningSystemResult[] supporters = await acquire.SupportersAsync(requirePosition: false, token);
+        foreach (MiningSystemResult supporter in supporters.Where(s => !string.IsNullOrWhiteSpace(s.PowerState)))
+        {
+            miningSystemPowerStates[supporter.System] = supporter.PowerState;
+        }
         GalacticCoordinate? origin = await resolveOrigin(token);
         if (origin is null)
         {
@@ -324,11 +337,18 @@ public sealed class PowerplayPlanetarySellMarkets
             return [];
         }
 
-        HashSet<string> sources = await acquire.NearbySourcesAsync(target.System, token);
-        if (sources.Count == 0)
+        Dictionary<string, string> sourceStates = await acquire.NearbySourceStatesAsync(target.System, token);
+        if (sourceStates.Count == 0)
         {
             return [];
         }
+
+        foreach ((string sourceSystem, string state) in sourceStates)
+        {
+            miningSystemPowerStates[sourceSystem] = state;
+        }
+
+        HashSet<string> sources = new(sourceStates.Keys, StringComparer.OrdinalIgnoreCase);
 
         MiningMarketResult[] imports = await acquire.ImportsAsync(target.System, materials, token);
         if (imports.Length == 0)
@@ -414,6 +434,10 @@ public sealed class PowerplayPlanetarySellMarkets
                 .Select(source => source.System)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             sources.Add(supporter.System);
+            if (!string.IsNullOrWhiteSpace(supporter.PowerState))
+            {
+                miningSystemPowerStates[supporter.System] = supporter.PowerState;
+            }
             acquisitionSources[target.System] = sources;
             double? distance = PowerplayPlan.TravelDistance(cursor.Origin, target.Position);
             if (distance is null)
@@ -560,10 +584,17 @@ public sealed class PowerplayPlanetarySellMarkets
                 && !acquisitionSources.ContainsKey(system.System)
             )
             {
-                HashSet<string> sources = await acquire.NearbySourcesAsync(system.System, token);
-                if (sources.Count > 0)
+                Dictionary<string, string> sourceStates = await acquire.NearbySourceStatesAsync(system.System, token);
+                if (sourceStates.Count > 0)
                 {
-                    acquisitionSources[system.System] = sources;
+                    foreach ((string sourceSystem, string state) in sourceStates)
+                    {
+                        miningSystemPowerStates[sourceSystem] = state;
+                    }
+                    acquisitionSources[system.System] = new HashSet<string>(
+                        sourceStates.Keys,
+                        StringComparer.OrdinalIgnoreCase
+                    );
                 }
             }
 
