@@ -73,6 +73,7 @@ public sealed partial class MainWindow : Window
     private double defaultWindowWidth;
     private double expandedMiningWidth;
     private bool miningWidthExpanded;
+    private bool pendingMiningWidthExpand;
     private TrayIcon? trayIcon;
     private Control? drawnTitleBar;
 
@@ -152,37 +153,47 @@ public sealed partial class MainWindow : Window
         {
             WindowState = WindowState.Normal;
             miningWidthExpanded = false;
+            pendingMiningWidthExpand = false;
             Width = defaultWindowWidth;
+            UpdateMiningWidthButton();
         }
         else
         {
-            double overflow = GetMiningResultsOverflow(target);
-            double scale = (ApplicationScaleContainer.LayoutTransform as ScaleTransform)?.ScaleX ?? 1;
-            double targetWidth = Bounds.Width + (overflow + 2) * scale;
-            if (Screens.ScreenFromWindow(this) is { } screen && screen.Scaling > 0)
-            {
-                double maxLogicalWidth = screen.WorkingArea.Width / screen.Scaling;
-                targetWidth = Math.Min(targetWidth, maxLogicalWidth);
-                int targetPixelWidth = (int)Math.Ceiling(targetWidth * screen.Scaling);
-                if (Position.X + targetPixelWidth > screen.WorkingArea.Right)
-                {
-                    int nextX = Math.Max(screen.WorkingArea.X, screen.WorkingArea.Right - targetPixelWidth);
-                    Position = new PixelPoint(nextX, Position.Y);
-                }
-            }
-
+            (double targetWidth, double frameWidth, Avalonia.Platform.Screen? screen) = ComputeExpandedMiningTarget(
+                target
+            );
             if (targetWidth <= Bounds.Width + 2)
             {
+                UpdateMiningWidthButton();
                 return;
+            }
+
+            if (screen is not null && screen.Scaling > 0)
+            {
+                int outerPixelWidth = (int)Math.Ceiling((targetWidth + frameWidth) * screen.Scaling);
+                if (Position.X + outerPixelWidth > screen.WorkingArea.Right)
+                {
+                    int nextX = Math.Max(screen.WorkingArea.X, screen.WorkingArea.Right - outerPixelWidth);
+                    Position = new PixelPoint(nextX, Position.Y);
+                }
             }
 
             WindowState = WindowState.Normal;
             expandedMiningWidth = targetWidth;
             miningWidthExpanded = true;
+            pendingMiningWidthExpand = true;
             Width = targetWidth;
+            MiningWidthExpandButton.IsVisible = false;
+            MiningWidthRestoreButton.IsVisible = true;
+            Dispatcher.UIThread.Post(
+                () =>
+                {
+                    pendingMiningWidthExpand = false;
+                    UpdateMiningWidthButton();
+                },
+                DispatcherPriority.Loaded
+            );
         }
-
-        UpdateMiningWidthButton();
     }
 
     private void OnWindowDataContextChanged(object? sender, EventArgs eventArgs) =>
@@ -338,6 +349,25 @@ public sealed partial class MainWindow : Window
         return Math.Max(0, contentWidth - target.Scroller.Viewport.Width);
     }
 
+    private (double TargetWidth, double FrameWidth, Avalonia.Platform.Screen? Screen) ComputeExpandedMiningTarget(
+        (ScrollViewer Scroller, Control Table) target
+    )
+    {
+        double overflow = GetMiningResultsOverflow(target);
+        double scale = (ApplicationScaleContainer.LayoutTransform as ScaleTransform)?.ScaleX ?? 1;
+        double targetWidth = Bounds.Width + (overflow + 2) * scale;
+        double frameWidth =
+            FrameSize is { } frame && ClientSize.Width > 0 ? Math.Max(0, frame.Width - ClientSize.Width) : 0;
+        Avalonia.Platform.Screen? screen = Screens.ScreenFromWindow(this);
+        if (screen is not null && screen.Scaling > 0)
+        {
+            double maxClientWidth = Math.Max(MinWidth, screen.WorkingArea.Width / screen.Scaling - frameWidth);
+            targetWidth = Math.Min(targetWidth, maxClientWidth);
+        }
+
+        return (targetWidth, frameWidth, screen);
+    }
+
     private void UpdateMiningWidthButton()
     {
         if (GetMiningResultsWidthTarget() is not { } target)
@@ -347,14 +377,17 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        if (miningWidthExpanded && Bounds.Width < expandedMiningWidth - 2)
+        if (miningWidthExpanded && !pendingMiningWidthExpand && Bounds.Width < expandedMiningWidth - 2)
         {
             miningWidthExpanded = false;
         }
 
         double overflow = GetMiningResultsOverflow(target);
-        bool restore = Bounds.Width > defaultWindowWidth + 2 && (miningWidthExpanded || overflow <= 2);
-        MiningWidthExpandButton.IsVisible = !restore;
+        (double targetWidth, _, _) = ComputeExpandedMiningTarget(target);
+        bool canGrow = targetWidth > Bounds.Width + 2;
+        bool widerThanDefault = Bounds.Width > defaultWindowWidth + 2;
+        bool restore = widerThanDefault && (miningWidthExpanded || overflow <= 2 || !canGrow);
+        MiningWidthExpandButton.IsVisible = !restore && canGrow;
         MiningWidthRestoreButton.IsVisible = restore;
     }
 
