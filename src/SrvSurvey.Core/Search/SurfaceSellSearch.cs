@@ -671,6 +671,7 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
         foreach (
             SurfaceStationCandidate candidate in candidates
                 .Where(item => item.Anchor.System.Equals(first.Anchor.System, StringComparison.OrdinalIgnoreCase))
+                .Prepend(first)
                 .DistinctBy(item => item.Anchor.Station, StringComparer.OrdinalIgnoreCase)
         )
         {

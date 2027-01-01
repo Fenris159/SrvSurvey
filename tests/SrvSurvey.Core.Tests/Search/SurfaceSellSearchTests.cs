@@ -100,6 +100,7 @@ public sealed class SurfaceSellSearchTests
         {
             PriceReport = new Dictionary<string, MiningCommodityPriceSummary>
             {
+                ["Quartz Pyroxenite"] = new("Quartz Pyroxenite", 600_000, 700_000),
                 ["Helium"] = new("Helium", 500_000, 600_000),
             },
             Markets = query =>
@@ -112,6 +113,10 @@ public sealed class SurfaceSellSearchTests
                             StubMiningSearchProvider.Quote("Beta", "Other Port", "Helium", 100),
                         ],
                         "Platinum" => [StubMiningSearchProvider.Quote("Alpha", "Metal Port", "Platinum", 300)],
+                        "Quartz Pyroxenite" or "Gold" or "Silver" or "Osmium" or "Monazite" or "Ruby" or "Sapphire" =>
+                        [
+                            StubMiningSearchProvider.Quote("Alpha", "Gas Port", query.Commodity, 250),
+                        ],
                         _ => [],
                     },
                     "Ardent"
@@ -134,7 +139,9 @@ public sealed class SurfaceSellSearchTests
 
         SurfaceSellMatch match = Assert.Single(result.Matches);
         Assert.Equal("Alpha", match.System);
+        Assert.Equal("Helium", match.Sell.Commodity);
         Assert.Equal(["Metal Port", "Gas Port"], match.Stations.Select(station => station.Market.Station));
+        Assert.Contains(match.Stations[1].Quotes, quote => quote.Commodity == "Helium");
         Assert.Contains("HEL", match.Stations[1].AvailableCodes);
         Assert.DoesNotContain("HEL", Assert.Single(match.Bodies).Codes);
     }
