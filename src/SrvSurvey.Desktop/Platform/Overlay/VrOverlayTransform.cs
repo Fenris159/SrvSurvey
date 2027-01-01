@@ -105,6 +105,37 @@ public static class VrOverlayTransform
         return ApplyWorldDelta(calibration, awayNormal * deltaDepthUnits);
     }
 
+    /// <summary>
+    /// How far a point moved, in metres, when it is carried by a hand like something on the end of a stick.
+    /// <paramref name="reach"/> makes the stick longer or shorter, and comes back limited to what was possible.
+    /// </summary>
+    public static Vector3 GetHandCarryMovement(Matrix4x4 startHand, Matrix4x4 hand, Vector3 point, ref float reach)
+    {
+        const float shortestStick = 0.2f;
+        if (!Matrix4x4.Invert(startHand, out Matrix4x4 toHand))
+        {
+            return Vector3.Zero;
+        }
+
+        var stick = Vector3.Transform(point, toHand);
+        float length = stick.Length();
+        if (length < 0.001f)
+        {
+            return Vector3.Zero;
+        }
+
+        float wanted = MathF.Max(MathF.Min(shortestStick, length), length + reach);
+        reach = wanted - length;
+        return Vector3.Transform(stick * (wanted / length), hand) - point;
+    }
+
+    /// <summary>Moves a panel by a distance in metres, measured in the calibration's own space.</summary>
+    public static VrOverlayCalibration ApplyMovement(VrOverlayCalibration calibration, Vector3 metres)
+    {
+        ArgumentNullException.ThrowIfNull(calibration);
+        return ApplyWorldDelta(calibration, metres * 10);
+    }
+
     private static Matrix4x4 GetCalibrationAxesTransform(
         VrOverlayCalibration calibration,
         bool usesLegacyOpenVrRotation,

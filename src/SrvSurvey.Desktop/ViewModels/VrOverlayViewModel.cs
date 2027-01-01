@@ -540,7 +540,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
             {
                 ReportInteractionStatus(
                     effective
-                        ? "Drag mode active: point at any visible preview panel, hold trigger to drag, and use the thumbstick to adjust depth."
+                        ? "Drag mode active: point at any visible preview panel and hold trigger to drag. In SteamVR, a quick click picks it up until the next click. Use the thumbstick or trackpad to adjust depth."
                         : "Drag mode off."
                 );
             }

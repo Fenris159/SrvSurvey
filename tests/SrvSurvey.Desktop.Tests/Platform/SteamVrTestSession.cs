@@ -10,6 +10,10 @@ internal sealed class SteamVrTestSession : IDisposable
     private readonly nint table = Marshal.AllocHGlobal(Marshal.SizeOf<IVROverlay>());
     private readonly OpenVrRuntime.LinuxPollNextOverlayEvent poll;
     public Queue<VREvent_t> Events { get; } = new();
+    public bool Tracking { get; set; } = true;
+    public float HandX { get; set; }
+    public uint DashboardDevice { get; init; } = OpenVR.k_unTrackedDeviceIndexInvalid;
+    public HmdVector2_t Coordinates { get; private set; }
     public uint SortOrder { get; private set; }
     public bool Connected { get; private set; }
     public bool InterfaceAvailable { get; init; } = true;
@@ -57,9 +61,38 @@ internal sealed class SteamVrTestSession : IDisposable
             ("ShowOverlay", (ulong _) => EVROverlayError.None),
             ("HideOverlay", (ulong _) => EVROverlayError.None),
             ("DestroyOverlay", (ulong _) => EVROverlayError.None),
+            ("GetPrimaryDashboardDevice", () => DashboardDevice),
+            (
+                "GetTransformForOverlayCoordinates",
+                (ulong _, ETrackingUniverseOrigin _, HmdVector2_t coordinates, ref HmdMatrix34_t point) =>
+                {
+                    Coordinates = coordinates;
+                    point.m11 = -1;
+                    return EVROverlayError.None;
+                }
+            ),
             ("PollNextOverlayEvent", (ulong _, ref VREvent_t result, uint _) => Events.TryDequeue(out result))
         );
-        CVRSystem system = Bind<CVRSystem, IVRSystem>();
+        CVRSystem system = Bind<CVRSystem, IVRSystem>(
+            (
+                "GetTrackedDeviceClass",
+                (uint index) => index == 4 ? ETrackedDeviceClass.Controller : ETrackedDeviceClass.Invalid
+            ),
+            (
+                "GetDeviceToAbsoluteTrackingPose",
+                (ETrackingUniverseOrigin _, float _, TrackedDevicePose_t[] poses, uint _) =>
+                {
+                    poses[4].bPoseIsValid = Tracking;
+                    poses[4].mDeviceToAbsoluteTracking = new HmdMatrix34_t
+                    {
+                        m0 = 1,
+                        m5 = 1,
+                        m10 = 1,
+                        m3 = HandX,
+                    };
+                }
+            )
+        );
         return new VrOverlayRuntimeRouter(
             () => VrPlatformProfileCatalog.SteamVrProfileId,
             (VrOverlayTransportKind _) =>

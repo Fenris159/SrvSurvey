@@ -1,3 +1,4 @@
+using System.Numerics;
 using SrvSurvey.Desktop.Input;
 
 namespace SrvSurvey.Desktop.Platform.Overlay;
@@ -108,6 +109,11 @@ public sealed class VrOverlayRuntimeRouter : IVrOverlayRuntime
     public VrRuntimeResult ResetOrientation() => Current.ResetOrientation();
 
     public bool TryGetHeadPose(out VrOverlayHeadPose? pose) => Current.TryGetHeadPose(out pose);
+
+    public bool TryStartCarry(VrOverlayPointerEvent click) => Current.TryStartCarry(click);
+
+    public bool TryGetCarryMovement(ref float reach, out Vector3 movement) =>
+        Current.TryGetCarryMovement(ref reach, out movement);
 
     public VrRuntimeResult SetInteractionEnabled(bool enabled) => Current.SetInteractionEnabled(enabled);
 
