@@ -348,6 +348,7 @@ public sealed class MiningSearchReference
     private readonly IMiningSearchRestoreState session;
     private bool tracksCommander;
     private bool pinned;
+    private string clearedSystem = "";
 
     internal MiningSearchReference(IMiningSearchRestoreState session) => this.session = session;
 
@@ -365,6 +366,7 @@ public sealed class MiningSearchReference
 
         string next = value ?? "";
         refilled = false;
+        clearedSystem = !session.IsRestoring && next.Length == 0 ? CurrentSystem : "";
         tracksCommander = next.Length == 0 || next.Equals(CurrentSystem, StringComparison.OrdinalIgnoreCase);
         Value = next;
         return next;
@@ -381,6 +383,16 @@ public sealed class MiningSearchReference
             return false;
         }
 
+        if (
+            reference.Length == 0
+            && clearedSystem.Length > 0
+            && next.Equals(clearedSystem, StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            return false;
+        }
+
+        clearedSystem = "";
         if (tracksCommander || reference.Length == 0 || reference.Equals(previous, StringComparison.OrdinalIgnoreCase))
         {
             tracksCommander = true;
@@ -390,12 +402,17 @@ public sealed class MiningSearchReference
         return false;
     }
 
-    public void Follow() => tracksCommander = true;
+    public void Follow()
+    {
+        tracksCommander = true;
+        clearedSystem = "";
+    }
 
     public void Pin()
     {
         pinned = true;
         tracksCommander = false;
+        clearedSystem = "";
     }
 
     public void Unpin() => pinned = false;

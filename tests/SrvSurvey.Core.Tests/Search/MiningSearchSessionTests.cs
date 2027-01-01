@@ -701,6 +701,27 @@ public sealed class MiningSearchSessionTests
         Assert.Equal("Achenar", next);
     }
 
+    [Fact]
+    public void ClearingReferenceDoesNotRefillOnRepeatedSameSystemUpdatesUntilCommanderJumps()
+    {
+        using MiningSearchSession<Snapshot> session = Create(new StubMiningSearchProvider());
+        Assert.True(session.Reference.Move("Wille", "", out string reference));
+        Assert.Equal("Wille", reference);
+        Assert.Equal("Wille", session.Reference.Edit(reference, out _));
+
+        reference = session.Reference.Edit("", out bool refilled);
+        Assert.False(refilled);
+        Assert.Equal("", reference);
+
+        // Status/cargo updates repeat the same system and must not refill mid-edit.
+        Assert.False(session.Reference.Move("Wille", reference, out _));
+        Assert.False(session.Reference.Move("wille", reference, out _));
+
+        // Jumping to a different system resumes auto-following.
+        Assert.True(session.Reference.Move("Lave", reference, out string jumped));
+        Assert.Equal("Lave", jumped);
+    }
+
     private static MiningSearchSession<Snapshot> Create(StubMiningSearchProvider provider) =>
         new(provider, "surface", () => new { });
 }
