@@ -518,6 +518,27 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void DragInstructionsYieldToTheLayerWarningUntilAPreviewFits()
+    {
+        VrOverlayViewModel model = CreateViewModel();
+        var runtime = new StubOpenVrRuntime { MaximumOverlays = 1 };
+        using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime);
+        Assert.True(model.BeginAdjustment());
+        model.IsDragModeEnabled = true;
+
+        model.Enabled = true;
+        Assert.True(model.IsInteractionEnabled);
+        Assert.Contains("only fits the calibration controls", model.StatusMessage, StringComparison.Ordinal);
+        model.IsDragModeEnabled = false;
+        Assert.Contains("only fits the calibration controls", model.StatusMessage, StringComparison.Ordinal);
+
+        runtime.MaximumOverlays = 2;
+        model.RefreshConnectionCommand.Execute(null);
+        Assert.DoesNotContain("layer limit", model.StatusMessage, StringComparison.Ordinal);
+        Assert.True(runtime.Frames.ContainsKey("PlotJumpInfo"));
+    }
+
+    [AvaloniaFact]
     public void SwitchingPreviewCategoriesKeepsASelectionWhilePanelsAreVisible()
     {
         VrOverlayViewModel model = CreateViewModel(SizingPreviewFactory);
