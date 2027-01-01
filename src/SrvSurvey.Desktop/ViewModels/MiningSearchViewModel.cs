@@ -3020,7 +3020,7 @@ public sealed class MiningSearchViewModel(
         Reserve = "All";
         MinimumHotspots = 1;
         MinimumDemand = 0;
-        MaximumDemand = 90_000;
+        MaximumDemand = 0;
         LargePads = false;
         MaximumAgeDays = 2;
         Radius = 100;

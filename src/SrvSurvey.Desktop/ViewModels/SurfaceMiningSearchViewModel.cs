@@ -425,7 +425,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             MineSellRadius = 50;
             PadSize = "Any";
             MinimumDemand = 0;
-            MaximumDemand = 90_000;
+            MaximumDemand = 0;
             Reference = session.Reference.CurrentSystem;
             Rows = [];
             Status = IdleStatus;
