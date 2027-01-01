@@ -11,6 +11,11 @@ namespace SrvSurvey.Desktop.Platform.Overlay;
 public sealed class VrOverlayCoordinator : IDisposable
 {
     private const long DragUpdateIntervalMs = 32;
+    private const long AutoEnableRetryMs = 2000;
+
+    // SteamVR reports the pointer against where the panel was a few frames ago. Correcting the whole error
+    // on every update repeats the same correction and flings the panel away; a quarter of it settles.
+    private const double DragFollow = 0.25;
     private const long DisconnectedProbeIntervalMs = 1_500;
     private readonly VrOverlayViewModel viewModel;
     private readonly OverlayWindowRegistry registry;
@@ -42,6 +47,8 @@ public sealed class VrOverlayCoordinator : IDisposable
     private bool synchronizing;
     private bool disposed;
     private bool interactionEnabledBeforeAdjustment;
+    private bool adjustmentWantsInteraction;
+    private long? lastAutoEnableMs;
 
     public VrOverlayCoordinator(
         VrOverlayViewModel viewModel,
@@ -101,7 +108,9 @@ public sealed class VrOverlayCoordinator : IDisposable
         UpdateVrShortcutsPollingState();
     }
 
-    public bool ToggleInteraction()
+    public bool ToggleInteraction() => ToggleInteraction(reportFailure: true);
+
+    private bool ToggleInteraction(bool reportFailure)
     {
         if (disposed || !viewModel.Enabled || !runtime.IsInitialized)
         {
@@ -112,7 +121,7 @@ public sealed class VrOverlayCoordinator : IDisposable
             viewModel.SetRuntimeStatus(message);
             if (viewModel.IsAdjusting)
             {
-                viewModel.ReportAdjustmentStatus(message);
+                viewModel.ReportInteractionStatus(message, failed: true);
             }
             return false;
         }
@@ -125,15 +134,20 @@ public sealed class VrOverlayCoordinator : IDisposable
         viewModel.SetRuntimeStatus(result.Message);
         if (!result.Succeeded)
         {
-            if (viewModel.IsAdjusting)
+            if (viewModel.IsAdjusting && reportFailure)
             {
-                viewModel.ReportAdjustmentStatus(result.Message);
+                viewModel.ReportInteractionStatus(result.Message, failed: true);
             }
 
             return false;
         }
 
         IsInteractionEnabled = enabled;
+        if (viewModel.IsAdjusting)
+        {
+            // Remember the last deliberate choice, so a dropped session comes back the same way.
+            adjustmentWantsInteraction = enabled;
+        }
         viewModel.SetInteractionState(enabled);
         if (enabled)
         {
@@ -399,14 +413,15 @@ public sealed class VrOverlayCoordinator : IDisposable
 
         double originX = appliedDragInCurrentPollBatch ? lastAppliedDragNormX : dragGrabNormX;
         double originY = appliedDragInCurrentPollBatch ? lastAppliedDragNormY : dragGrabNormY;
-        float deltaRight = (float)((normX - originX) * current.Scale);
-        float deltaUp = (float)((originY - normY) * current.Scale * (height / width));
+        bool usesLegacyOpenVr = !VrPlatformProfileCatalog.UsesSeatedDefaults(viewModel.SelectedPlatformProfile.Id);
+        double follow = GetDragFollow(usesLegacyOpenVr);
+        float deltaRight = (float)((normX - originX) * current.Scale * follow);
+        float deltaUp = (float)((originY - normY) * current.Scale * (height / width) * follow);
         if (MathF.Abs(deltaRight) < 0.005f && MathF.Abs(deltaUp) < 0.005f)
         {
             return;
         }
 
-        bool usesLegacyOpenVr = !VrPlatformProfileCatalog.UsesSeatedDefaults(viewModel.SelectedPlatformProfile.Id);
         float openVrYawOffset = ResolveOpenVrYawOffset(usesLegacyOpenVr);
         VrOverlayCalibration moved = VrOverlayTransform.ApplyPlaneDrag(
             current,
@@ -422,6 +437,9 @@ public sealed class VrOverlayCoordinator : IDisposable
         sawDragMoveSinceLastApply = false;
         viewModel.ApplyCalibrationEdit(moved);
     }
+
+    /// <summary>Only SteamVR answers late; OpenXR positions can be followed all the way.</summary>
+    private static double GetDragFollow(bool usesLegacyOpenVr) => usesLegacyOpenVr ? DragFollow : 1;
 
     private void HandleDragDepth(string plotterName, double wheelY)
     {
@@ -545,10 +563,6 @@ public sealed class VrOverlayCoordinator : IDisposable
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
         UpdateAdjustmentInteraction(eventArgs.PropertyName);
-        if (eventArgs.PropertyName == nameof(VrOverlayViewModel.EdvrControllerInput) && IsInteractionEnabled)
-        {
-            ToggleInteraction();
-        }
         if (eventArgs.PropertyName == nameof(VrOverlayViewModel.SelectedPlatformProfile))
         {
             published.Clear();
@@ -603,6 +617,15 @@ public sealed class VrOverlayCoordinator : IDisposable
 
     private void UpdateAdjustmentInteraction(string? propertyName)
     {
+        if (propertyName == nameof(VrOverlayViewModel.EdvrControllerInput))
+        {
+            adjustmentWantsInteraction = false;
+            if (IsInteractionEnabled)
+            {
+                ToggleInteraction();
+            }
+        }
+
         if (propertyName != nameof(VrOverlayViewModel.IsAdjusting))
         {
             return;
@@ -611,10 +634,17 @@ public sealed class VrOverlayCoordinator : IDisposable
         if (viewModel.IsAdjusting)
         {
             interactionEnabledBeforeAdjustment = IsInteractionEnabled;
+            // SynchronizeCore turns it on once VR is connected.
+            adjustmentWantsInteraction = true;
+            lastAutoEnableMs = null;
         }
-        else if (!interactionEnabledBeforeAdjustment && IsInteractionEnabled && !ToggleInteraction())
+        else
         {
-            ShutdownRuntime();
+            adjustmentWantsInteraction = false;
+            if (!interactionEnabledBeforeAdjustment && IsInteractionEnabled && !ToggleInteraction())
+            {
+                ShutdownRuntime();
+            }
         }
     }
 
@@ -641,6 +671,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         UpdatePollingTimerState();
         string? runtimeMode = modeProvider();
         viewModel.SetCurrentRuntimeMode(runtimeMode);
+        bool wasRuntimeInitialized = runtime.IsInitialized;
         bool ready = TryEnsureVrRuntimeReady(fromTimerTick);
         registry.SetVrPresentationActive(ready);
         if (!ready)
@@ -651,6 +682,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
 
         UpdateVrShortcutsPollingState();
+        EnableWantedInteraction(justConnected: !wasRuntimeInitialized);
 
         IReadOnlyList<VrOverlaySurface> registrations = registry
             .Snapshot()
@@ -677,6 +709,11 @@ public sealed class VrOverlayCoordinator : IDisposable
             .ToArray();
 
         PrepareReplacedSurfaceInput(registrations);
+        runtime.SetFrontPanel(
+            viewModel.IsAdjusting
+                ? viewModel.SelectedOverlayName ?? VrOverlayCalibrationSession.ControlsPlotterName
+                : null
+        );
         (Dictionary<string, VrOverlaySurface> active, string? lastError) = PublishRegistrations(
             registrations,
             runtimeMode
@@ -700,14 +737,11 @@ public sealed class VrOverlayCoordinator : IDisposable
             viewModel.SetConnectionStatus(
                 VrOverlayConnectionState.Ready,
                 $"Connected through {LocalizationCatalog.TranslateLabel(viewModel.SelectedPlatformProfile.DisplayName)}",
-                $"{runtime.DisplayName} is active with {active.Count:N0} live overlays.{interactionStatus}"
+                $"{runtime.DisplayName} is active with {active.Count:N0} live overlays.{interactionStatus}",
+                viewModel.IsAdjusting && capacity == 1 && !string.IsNullOrWhiteSpace(viewModel.SelectedOverlayName)
+                    ? "The active VR runtime layer limit only fits the calibration controls. Turn off controller interaction or free a composition layer to preview the selected overlay."
+                    : null
             );
-            if (viewModel.IsAdjusting && capacity == 1 && !string.IsNullOrWhiteSpace(viewModel.SelectedOverlayName))
-            {
-                viewModel.ReportAdjustmentStatus(
-                    "The active VR runtime layer limit only fits the calibration controls. Turn off controller interaction or free a composition layer to preview the selected overlay."
-                );
-            }
         }
         else
         {
@@ -717,6 +751,28 @@ public sealed class VrOverlayCoordinator : IDisposable
                 lastError
             );
         }
+    }
+
+    /// <summary>
+    /// Adjusting needs the controllers. Input can become ready later than rendering, so a failure is tried again
+    /// quietly. Runs before the panels are counted, because the pointer can take one of the runtime's layers.
+    /// </summary>
+    private void EnableWantedInteraction(bool justConnected)
+    {
+        if (!viewModel.IsAdjusting || !adjustmentWantsInteraction || IsInteractionEnabled)
+        {
+            return;
+        }
+
+        bool firstAttempt = justConnected || lastAutoEnableMs is null;
+        long now = clock();
+        if (!firstAttempt && now - lastAutoEnableMs < AutoEnableRetryMs)
+        {
+            return;
+        }
+
+        lastAutoEnableMs = now;
+        ToggleInteraction(reportFailure: firstAttempt && viewModel.IsShowingInteractionStatus);
     }
 
     private void PrepareReplacedSurfaceInput(IReadOnlyList<VrOverlaySurface> registrations)

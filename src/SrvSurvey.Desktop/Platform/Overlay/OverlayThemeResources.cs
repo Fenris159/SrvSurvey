@@ -211,6 +211,14 @@ public static class OverlayThemeResources
         }
 
         window.RequestedThemeVariant = ThemeVariant.Dark;
+        ApplyThemeBrushes(window.Resources);
+
+        ApplySurfaceChrome(window);
+    }
+
+    /// <summary>Copies the overlay colors that panels look up by name, for a window or a panel without one.</summary>
+    internal static void ApplyThemeBrushes(IResourceDictionary resources)
+    {
         Application? application = Application.Current;
         if (application is not null)
         {
@@ -222,14 +230,14 @@ public static class OverlayThemeResources
                         application.ActualThemeVariant,
                         out object? value
                     )
+                    // Setting a resource restyles the panel, even when nothing changed.
+                    && !(resources.TryGetValue(mapping.Key, out object? current) && ReferenceEquals(current, value))
                 )
                 {
-                    window.Resources[mapping.Key] = value;
+                    resources[mapping.Key] = value;
                 }
             }
         }
-
-        ApplySurfaceChrome(window);
     }
 
     private static void ApplySurfaceChrome(Window window)

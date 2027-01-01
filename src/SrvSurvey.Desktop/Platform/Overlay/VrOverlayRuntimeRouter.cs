@@ -101,6 +101,8 @@ public sealed class VrOverlayRuntimeRouter : IVrOverlayRuntime
 
     public VrRuntimeResult CompleteFrame() => Current.CompleteFrame();
 
+    public void SetFrontPanel(string? plotterName) => Current.SetFrontPanel(plotterName);
+
     public void RemoveOverlay(string plotterName) => Current.RemoveOverlay(plotterName);
 
     public VrRuntimeResult ResetOrientation() => Current.ResetOrientation();

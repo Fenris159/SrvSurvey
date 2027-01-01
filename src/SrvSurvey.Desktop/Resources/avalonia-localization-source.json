@@ -59739,6 +59739,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/DiscordCarrierMessageEditorWindow.axaml"
   },
   {
+    "Text": "Sample preview is active and controller interaction is on. Point at a panel and use the trigger. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/VrOverlayViewModel.cs"
+  },
+  {
     "Text": "Sample preview is active. Use Toggle VR overlay interaction here or its shortcut to operate the headset controls. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode.",
     "IsFormat": false,
     "SourceKinds": [

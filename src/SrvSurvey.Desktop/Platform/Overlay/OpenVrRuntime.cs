@@ -39,6 +39,9 @@ public interface IVrOverlayRuntime : IDisposable
 
     IReadOnlyList<VrControllerButtonEvent> PollControllerButtons() => [];
 
+    /// <summary>Names the one panel that has to be drawn above the other panels.</summary>
+    void SetFrontPanel(string? plotterName) { }
+
     void RemoveOverlay(string plotterName);
 
     VrRuntimeResult ResetOrientation();
@@ -54,7 +57,8 @@ public interface IVrOverlayRuntime : IDisposable
 
 public sealed class OpenVrRuntime : IVrOverlayRuntime
 {
-    internal const uint ControlsOverlaySortOrder = 1_000_000u;
+    // Above every panel, but low enough that SteamVR still draws its laser dot on top.
+    internal const uint ControlsOverlaySortOrder = 5u;
     internal const VROverlayFlags InteractionScrollFlag = VROverlayFlags.SendVRSmoothScrollEvents;
     internal const VROverlayFlags InteractionLaserFlag = VROverlayFlags.MakeOverlaysInteractiveIfVisible;
     private static readonly VROverlayFlags[] InteractionFlags = [InteractionScrollFlag, InteractionLaserFlag];
@@ -63,18 +67,39 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
     private readonly Func<bool> isCustomRuntime;
     private readonly Dictionary<string, ulong> handles = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (double X, double Y)> pointerPositions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, float> pointerHeights = new(StringComparer.Ordinal);
     private CVRSystem? system;
     private CVROverlay? overlay;
     private float headsetYawOffset;
     private Matrix4x4 headsetOrientationOffset = Matrix4x4.Identity;
     private bool interactionEnabled;
     private uint nextFrameSortOrder;
+    private string? frontPanel;
+    private LinuxPollNextOverlayEvent? linuxPollNextOverlayEvent;
+
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    internal delegate bool LinuxPollNextOverlayEvent(ulong handle, ref VREvent_t_Packed result, uint size);
 
     public OpenVrRuntime(LinuxVrRuntimeInspector? linuxInspector = null, Func<bool>? isCustomRuntime = null)
     {
         this.linuxInspector = linuxInspector ?? LinuxVrRuntimeInspector.Default;
         this.isCustomRuntime = isCustomRuntime ?? (() => false);
     }
+
+    internal delegate nint GetInterface(string version, ref EVRInitError error);
+
+    internal Func<(CVRSystem? System, EVRInitError Error)> Connect { get; init; } =
+        () =>
+        {
+            EVRInitError error = EVRInitError.None;
+            CVRSystem vrSystem = OpenVR.Init(ref error, EVRApplicationType.VRApplication_Overlay);
+            return (vrSystem, error);
+        };
+
+    internal Func<CVROverlay?> GetOverlay { get; init; } = () => OpenVR.Overlay;
+    internal GetInterface LoadInterface { get; init; } = OpenVR.GetGenericInterface;
+    internal Action Disconnect { get; init; } = OpenVR.Shutdown;
 
     public bool IsInitialized => system is not null && overlay is not null;
 
@@ -150,13 +175,32 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         try
         {
             OpenVrNativeLibraryResolver.Register();
-            EVRInitError error = EVRInitError.None;
-            system = OpenVR.Init(ref error, EVRApplicationType.VRApplication_Overlay);
-            overlay = OpenVR.Overlay;
+            (system, EVRInitError error) = Connect();
+            overlay = system is null ? null : GetOverlay();
             if (error != EVRInitError.None || system is null || overlay is null)
             {
                 Shutdown();
                 return VrRuntimeResult.Failure($"OpenVR initialization failed: {error}.");
+            }
+
+            if (OperatingSystem.IsLinux())
+            {
+                nint table = LoadInterface(
+                    OpenVR.IVROverlay_Version.Replace("IVROverlay_", "FnTable:IVROverlay_", StringComparison.Ordinal),
+                    ref error
+                );
+                if (error != EVRInitError.None || table == 0)
+                {
+                    Shutdown();
+                    return VrRuntimeResult.Failure($"OpenVR initialization failed: {error}.");
+                }
+
+                linuxPollNextOverlayEvent = Marshal.GetDelegateForFunctionPointer<LinuxPollNextOverlayEvent>(
+                    Marshal.ReadIntPtr(
+                        table,
+                        (int)Marshal.OffsetOf<IVROverlay>(nameof(CVROverlay.PollNextOverlayEvent))
+                    )
+                );
             }
 
             headsetYawOffset = 0;
@@ -206,7 +250,15 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
                 v1 = (float)(frame.PointerHeight > 0 ? frame.PointerHeight : frame.Height),
             };
             Check(overlay.SetOverlayMouseScale(handle, ref mouseScale));
-            Check(overlay.SetOverlaySortOrder(handle, ResolveOverlaySortOrder(plotterName, nextFrameSortOrder++)));
+            pointerHeights[plotterName] = mouseScale.v1;
+            Check(
+                overlay.SetOverlaySortOrder(
+                    handle,
+                    frontPanel is null && plotterName != VrOverlayCalibrationSession.ControlsPlotterName
+                        ? ++nextFrameSortOrder
+                        : ResolveOverlaySortOrder(plotterName, nextFrameSortOrder++, frontPanel)
+                )
+            );
             Check(overlay.SetOverlayAlpha(handle, Math.Clamp(alpha, 0, 1)));
             Check(overlay.SetOverlayWidthInMeters(handle, calibration.Scale / 10));
             var matrix = VrOverlayTransform
@@ -250,6 +302,7 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         _ = overlay.HideOverlay(handle);
         _ = overlay.DestroyOverlay(handle);
         pointerPositions.Remove(plotterName);
+        pointerHeights.Remove(plotterName);
     }
 
     public VrRuntimeResult SetInteractionEnabled(bool enabled)
@@ -447,12 +500,12 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         }
 
         var events = new List<VrOverlayPointerEvent>();
-        uint eventSize = (uint)Marshal.SizeOf<VREvent_t>();
         foreach ((string plotterName, ulong handle) in handles)
         {
             VREvent_t source = default;
-            while (overlay.PollNextOverlayEvent(handle, ref source, eventSize))
+            while (PollNextOverlayEvent(overlay, handle, ref source))
             {
+                source = ToTopLeftOrigin(source, pointerHeights.GetValueOrDefault(plotterName));
                 (double X, double Y) position = pointerPositions.GetValueOrDefault(plotterName);
                 if (
                     TryCreatePointerEvent(plotterName, source, ref position, out VrOverlayPointerEvent? item)
@@ -502,9 +555,11 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
 
         handles.Clear();
         pointerPositions.Clear();
+        pointerHeights.Clear();
+        linuxPollNextOverlayEvent = null;
         if (system is not null)
         {
-            OpenVR.Shutdown();
+            Disconnect();
         }
 
         overlay = null;
@@ -515,16 +570,25 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         nextFrameSortOrder = 0;
     }
 
+    public void SetFrontPanel(string? plotterName) => frontPanel = plotterName;
+
     public VrRuntimeResult CompleteFrame()
     {
         nextFrameSortOrder = 0;
         return VrRuntimeResult.Success("Overlay frame completed.");
     }
 
-    internal static uint ResolveOverlaySortOrder(string plotterName, uint publishIndex) =>
-        string.Equals(plotterName, VrOverlayCalibrationSession.ControlsPlotterName, StringComparison.Ordinal)
-            ? ControlsOverlaySortOrder
-            : Math.Min(publishIndex + 1u, ControlsOverlaySortOrder - 1u);
+    internal static uint ResolveOverlaySortOrder(string plotterName, uint publishIndex, string? frontPanel = null)
+    {
+        if (string.Equals(plotterName, VrOverlayCalibrationSession.ControlsPlotterName, StringComparison.Ordinal))
+        {
+            return ControlsOverlaySortOrder;
+        }
+
+        return string.Equals(plotterName, frontPanel, StringComparison.Ordinal)
+            ? ControlsOverlaySortOrder - 1u
+            : Math.Min(publishIndex + 1u, ControlsOverlaySortOrder - 2u);
+    }
 
     public void Dispose()
     {
@@ -563,6 +627,36 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         }
     }
 
+    private bool PollNextOverlayEvent(CVROverlay source, ulong handle, ref VREvent_t result) =>
+        linuxPollNextOverlayEvent is null
+            ? source.PollNextOverlayEvent(handle, ref result, (uint)Marshal.SizeOf<VREvent_t>())
+            : PollLinuxEvent(linuxPollNextOverlayEvent, handle, ref result);
+
+    // OVRSharp's own Linux path calls a delegate declared for the unpacked event. On modern .NET that
+    // reads the packed one four bytes off, and mouse.x always arrives as 0.
+    internal static bool PollLinuxEvent(LinuxPollNextOverlayEvent poll, ulong handle, ref VREvent_t result)
+    {
+        VREvent_t_Packed packed = default;
+        if (!poll(handle, ref packed, (uint)Marshal.SizeOf<VREvent_t_Packed>()))
+        {
+            return false;
+        }
+
+        packed.Unpack(ref result);
+        return true;
+    }
+
+    /// <summary>SteamVR measures mouse positions from the bottom left of an overlay, Avalonia from the top left.</summary>
+    internal static VREvent_t ToTopLeftOrigin(VREvent_t source, float height)
+    {
+        if ((EVREventType)source.eventType == EVREventType.VREvent_MouseMove)
+        {
+            source.data.mouse.y = height - source.data.mouse.y;
+        }
+
+        return source;
+    }
+
     internal static bool TryCreatePointerEvent(
         string plotterName,
         VREvent_t source,
@@ -597,11 +691,14 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
             kind.Value,
             position.X,
             position.Y,
-            kind == VrOverlayPointerEventKind.Wheel ? source.data.scroll.xdelta : 0,
-            kind == VrOverlayPointerEventKind.Wheel ? source.data.scroll.ydelta : 0
+            kind == VrOverlayPointerEventKind.Wheel ? FiniteOrZero(source.data.scroll.xdelta) : 0,
+            kind == VrOverlayPointerEventKind.Wheel ? FiniteOrZero(source.data.scroll.ydelta) : 0
         );
         return true;
     }
+
+    // SteamVR sometimes sends NaN as a smooth scroll amount.
+    private static float FiniteOrZero(float value) => float.IsFinite(value) ? value : 0;
 
     private static VROverlayInputMethod ToInputMethod(bool enabled)
     {

@@ -120,6 +120,22 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
                 );
             }
         }
+
+        foreach (VrOverlaySurface preview in previews.Values)
+        {
+            var presentation = (Control)preview.RenderSource;
+            OverlayThemeResources.ApplyThemeBrushes(presentation.Resources);
+            presentation.Measure(new Size(4096, 4096));
+            double width = Math.Max(
+                OverlayLayoutCatalog.GetRequired(preview.PlotterName).PreviewSize.Width,
+                presentation.DesiredSize.Width
+            );
+            var root = (OffscreenVrOverlayRoot)preview.Root;
+            if (Math.Abs(root.Width - width) > 0.01)
+            {
+                root.Attach(presentation, width);
+            }
+        }
     }
 
     private List<VrOverlaySurface> BuildOrderedRegistrations(
@@ -182,6 +198,8 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
         {
             root = new OffscreenVrOverlayRoot(content, width);
         }
+        // Samples use the overlay fonts of live panels, the controls those of the app.
+        root.Classes.Set(OverlayThemeResources.OverlayTypographyClass, name != ControlsPlotterName);
         return new VrOverlaySurface(root, name, content, IsVisible: true, Alpha: 1f);
     }
 

@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Runtime.InteropServices;
 using SrvSurvey.Desktop.Platform.Overlay;
 using Valve.VR;
 
@@ -383,6 +385,29 @@ public sealed class OpenVrRuntimeInteractionTests
         Assert.Equal(2.25, result.WheelY);
     }
 
+    [Theory]
+    [InlineData(float.NaN, 2.25f, 0, 2.25)]
+    [InlineData(-1.5f, float.NaN, -1.5, 0)]
+    [InlineData(float.PositiveInfinity, float.NegativeInfinity, 0, 0)]
+    public void ScrollAmountsThatAreNotNumbersCountAsNoScroll(
+        float xdelta,
+        float ydelta,
+        double expectedX,
+        double expectedY
+    )
+    {
+        var source = new VREvent_t { eventType = (uint)EVREventType.VREvent_ScrollSmooth };
+        source.data.scroll = new VREvent_Scroll_t { xdelta = xdelta, ydelta = ydelta };
+        (double X, double Y) position = (40, 50);
+
+        Assert.True(
+            OpenVrRuntime.TryCreatePointerEvent("PlotJumpInfo", source, ref position, out VrOverlayPointerEvent? result)
+        );
+
+        Assert.Equal(expectedX, result!.WheelX);
+        Assert.Equal(expectedY, result.WheelY);
+    }
+
     [Fact]
     public void UnrelatedOpenVrEventsAreIgnored()
     {
@@ -445,8 +470,112 @@ public sealed class OpenVrRuntimeInteractionTests
         Assert.True(selectedPreview < controls);
         Assert.True(saturatedPreview < controls);
 
+        // The selected panel stays above its siblings, however many there are.
+        uint front = OpenVrRuntime.ResolveOverlaySortOrder("PlotJumpInfo", 50, "PlotJumpInfo");
+        Assert.True(saturatedPreview < front);
+        Assert.True(front < controls);
+
         using var runtime = new OpenVrRuntime();
         Assert.True(runtime.CompleteFrame().Succeeded);
+    }
+
+    /// <summary>A stand-in for SteamVR, writing its Linux layout: type, device, age, then x, y and button from byte 12.</summary>
+    [UnmanagedCallersOnly]
+    private static byte WriteLinuxMouseEvent(ulong handle, nint buffer, uint size)
+    {
+        if (handle != 7 || size != 60)
+        {
+            return 0;
+        }
+
+        Marshal.WriteInt32(buffer, 0, (int)EVREventType.VREvent_MouseButtonDown);
+        Marshal.WriteInt32(buffer, 4, 4);
+        Marshal.WriteInt32(buffer, 12, BitConverter.SingleToInt32Bits(446));
+        Marshal.WriteInt32(buffer, 16, BitConverter.SingleToInt32Bits(13));
+        Marshal.WriteInt32(buffer, 20, (int)EVRMouseButton.Left);
+        return 1;
+    }
+
+    [Fact]
+    public void LinuxEventsKeepTheHorizontalPointerPosition()
+    {
+        nint steamVr = typeof(OpenVrRuntimeInteractionTests)
+            .GetMethod(nameof(WriteLinuxMouseEvent), BindingFlags.NonPublic | BindingFlags.Static)!
+            .MethodHandle.GetFunctionPointer();
+        OpenVrRuntime.LinuxPollNextOverlayEvent poll =
+            Marshal.GetDelegateForFunctionPointer<OpenVrRuntime.LinuxPollNextOverlayEvent>(steamVr);
+        VREvent_t result = default;
+
+        Assert.True(OpenVrRuntime.PollLinuxEvent(poll, 7, ref result));
+
+        Assert.Equal((uint)EVREventType.VREvent_MouseButtonDown, result.eventType);
+        Assert.Equal(4u, result.trackedDeviceIndex);
+        Assert.Equal(446, result.data.mouse.x);
+        Assert.Equal(13, result.data.mouse.y);
+        Assert.Equal((uint)EVRMouseButton.Left, result.data.mouse.button);
+    }
+
+    [Fact]
+    public void PointerHeightIsMeasuredFromTheTopOfThePanel()
+    {
+        VREvent_t move = CreateMouseEvent(EVREventType.VREvent_MouseMove, 12, 360, 0);
+        Assert.Equal(34, OpenVrRuntime.ToTopLeftOrigin(move, 394).data.mouse.y);
+        Assert.Equal(12, OpenVrRuntime.ToTopLeftOrigin(move, 394).data.mouse.x);
+
+        var scroll = new VREvent_t { eventType = (uint)EVREventType.VREvent_ScrollSmooth };
+        scroll.data.scroll.ydelta = 2;
+        Assert.Equal(2, OpenVrRuntime.ToTopLeftOrigin(scroll, 394).data.scroll.ydelta);
+    }
+
+    [Fact]
+    public void PublishedPanelRoutesTopLeftPointerInputAtItsLogicalSize()
+    {
+        using var steam = new SteamVrTestSession();
+        using VrOverlayRuntimeRouter runtime = steam.CreateRouter();
+        Assert.True(runtime.Initialize().Succeeded);
+        Assert.True(runtime.SetInteractionEnabled(true).Succeeded);
+        const string name = "PlotJumpInfo";
+        var frame = new VrOverlayFrame(2, 2, new byte[16], 200, 100);
+        var calibration = new VrOverlayCalibration(4, new(0, 0, 10), default);
+        runtime.SetFrontPanel(name);
+        Assert.True(runtime.PublishOverlay(name, frame, calibration, 1).Succeeded);
+        Assert.Equal(4u, steam.SortOrder);
+        steam.Events.Enqueue(CreateMouseEvent(EVREventType.VREvent_MouseMove, 35, 8, 0));
+        steam.Events.Enqueue(CreateMouseEvent(EVREventType.VREvent_MouseButtonDown, 0, 0, (uint)EVRMouseButton.Left));
+
+        VrOverlayPointerEvent click = Assert.Single(
+            runtime.PollPointerEvents(),
+            e => e.Kind == VrOverlayPointerEventKind.LeftButtonDown
+        );
+        Assert.Equal(name, click.PlotterName);
+        Assert.Equal(35, click.X);
+        Assert.Equal(92, click.Y);
+        runtime.RemoveOverlay(name);
+        Assert.Empty(runtime.PollPointerEvents());
+    }
+
+    [Fact]
+    public void FailedOverlayLookupClosesTheNativeSession()
+    {
+        using var steam = new SteamVrTestSession();
+        using VrOverlayRuntimeRouter runtime = steam.CreateRouter(failOverlayLookup: true);
+
+        Assert.False(runtime.Initialize().Succeeded);
+        Assert.False(steam.Connected);
+    }
+
+    [Fact]
+    public void LinuxRejectsAnUnavailablePackedEventInterface()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        using var steam = new SteamVrTestSession { InterfaceAvailable = false };
+        using VrOverlayRuntimeRouter runtime = steam.CreateRouter();
+        Assert.False(runtime.Initialize().Succeeded);
+        Assert.False(runtime.IsInitialized);
     }
 
     private static VREvent_t CreateMouseEvent(EVREventType eventType, float x, float y, uint button)
