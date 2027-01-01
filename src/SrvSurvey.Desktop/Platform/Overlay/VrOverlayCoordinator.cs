@@ -15,7 +15,7 @@ public sealed class VrOverlayCoordinator : IDisposable
 
     // SteamVR reports the pointer against where the panel was a few frames ago. Correcting the whole error
     // on every update repeats the same correction and flings the panel away; a quarter of it settles.
-    internal const double DragFollow = 0.25;
+    private const double DragFollow = 0.25;
     private const long DisconnectedProbeIntervalMs = 1_500;
     private readonly VrOverlayViewModel viewModel;
     private readonly OverlayWindowRegistry registry;
@@ -136,7 +136,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         {
             if (viewModel.IsAdjusting && reportFailure)
             {
-                viewModel.ReportAdjustmentStatus(result.Message);
+                viewModel.ReportInteractionStatus(result.Message);
             }
 
             return false;
@@ -563,10 +563,6 @@ public sealed class VrOverlayCoordinator : IDisposable
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
         UpdateAdjustmentInteraction(eventArgs.PropertyName);
-        if (eventArgs.PropertyName == nameof(VrOverlayViewModel.EdvrControllerInput) && IsInteractionEnabled)
-        {
-            ToggleInteraction();
-        }
         if (eventArgs.PropertyName == nameof(VrOverlayViewModel.SelectedPlatformProfile))
         {
             published.Clear();
@@ -621,6 +617,15 @@ public sealed class VrOverlayCoordinator : IDisposable
 
     private void UpdateAdjustmentInteraction(string? propertyName)
     {
+        if (propertyName == nameof(VrOverlayViewModel.EdvrControllerInput))
+        {
+            adjustmentWantsInteraction = false;
+            if (IsInteractionEnabled)
+            {
+                ToggleInteraction();
+            }
+        }
+
         if (propertyName != nameof(VrOverlayViewModel.IsAdjusting))
         {
             return;
@@ -766,12 +771,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
 
         lastAutoEnableMs = now;
-        if (ToggleInteraction(reportFailure: firstAttempt))
-        {
-            viewModel.ReportAdjustmentStatus(
-                "Sample preview is active and controller interaction is on. Point at a panel and use the trigger. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode."
-            );
-        }
+        ToggleInteraction(reportFailure: firstAttempt);
     }
 
     private void PrepareReplacedSurfaceInput(IReadOnlyList<VrOverlaySurface> registrations)

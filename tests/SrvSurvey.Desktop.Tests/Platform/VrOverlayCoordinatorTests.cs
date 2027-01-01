@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
@@ -190,6 +191,7 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         Assert.True(coordinator.IsInteractionEnabled);
         Assert.True(runtime.InteractionEnabled);
         Assert.Equal(1, runtime.InteractionChangeCount);
+        Assert.Contains("controller interaction is on", model.StatusMessage, StringComparison.Ordinal);
 
         model.CancelCommand.Execute(null);
         Assert.True(coordinator.IsInteractionEnabled);
@@ -207,6 +209,7 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
 
         Assert.True(coordinator.ToggleInteraction());
         Assert.False(coordinator.IsInteractionEnabled);
+        Assert.DoesNotContain("interaction is on", model.StatusMessage, StringComparison.Ordinal);
         int changesAfterManualOff = runtime.InteractionChangeCount;
 
         model.RefreshConnectionCommand.Execute(null);
@@ -310,27 +313,59 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         Assert.Contains("controller interaction is on", model.StatusMessage, StringComparison.Ordinal);
     }
 
+    [AvaloniaFact]
+    public void InputRetryPreservesUnsavedCalibrationFeedback()
+    {
+        VrOverlayViewModel model = CreateViewModel();
+        model.Enabled = true;
+        long now = 100;
+        var runtime = new StubOpenVrRuntime { FailNextSetInteractionTrue = true };
+        using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime, clock: () => now);
+        Assert.True(model.BeginAdjustment());
+        model.ReportAdjustmentStatus("Could not save PlotJumpInfo.");
+        now += 2000;
+        model.RefreshConnectionCommand.Execute(null);
+        Assert.True(model.IsInteractionEnabled);
+        Assert.Equal("Could not save PlotJumpInfo.", model.StatusMessage);
+    }
+
+    [AvaloniaFact]
+    public void ChangingInputSourceCancelsPendingCalibrationActivation()
+    {
+        VrOverlayViewModel model = CreateViewModel();
+        model.Enabled = true;
+        long now = 100;
+        var runtime = new StubOpenVrRuntime { FailNextSetInteractionTrue = true };
+        using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime, clock: () => now);
+        Assert.True(model.BeginAdjustment());
+        model.EdvrControllerInput = true;
+        now += 2000;
+        model.RefreshConnectionCommand.Execute(null);
+        Assert.False(model.IsInteractionEnabled);
+        Assert.True(coordinator.ToggleInteraction());
+        Assert.True(model.IsInteractionEnabled);
+    }
+
     [AvaloniaTheory]
-    [InlineData(VrPlatformProfileCatalog.WivrnOpenXrProfileId, 1)]
-    [InlineData(null, VrOverlayCoordinator.DragFollow)]
-    public void OnlySteamVrDragsAreDamped(string? profileId, double follow)
+    [InlineData(VrPlatformProfileCatalog.WivrnOpenXrProfileId, 0.8)]
+    [InlineData(VrPlatformProfileCatalog.SteamVrProfileId, 0.2)]
+    public void OnlySteamVrDragsAreDamped(string profileId, double expectedMovement)
     {
         VrOverlayViewModel model = CreateViewModel(
-            """{ "PlotJumpInfo": "center:0, top:8 { s: 4, p: <0, 4, 10>, r: <0, 0, 0>}" }"""
+            """{ "PlotJumpInfo": "center:0, top:8 { s: 4, p: <0, 4, 10>, r: <0, 0, 0>}" }""",
+            VrPlatformProfileCatalog.ForPlatform(OSPlatform.Linux, Architecture.X64)
         );
-        if (profileId is not null)
-        {
-            model.SelectedPlatformProfile = model.PlatformProfiles.Single(profile => profile.Id == profileId);
-        }
+        model.SelectedPlatformProfile = model.PlatformProfiles.Single(profile => profile.Id == profileId);
+        Assert.Equal(profileId, model.SelectedPlatformProfile.Id);
         model.Enabled = true;
         var runtime = new StubOpenVrRuntime();
         using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime, _ => true);
         Assert.True(model.BeginAdjustment());
         model.SelectedOverlayName = "PlotJumpInfo";
+        model.Scale = 4;
         model.IsDragModeEnabled = true;
         double width = OverlayLayoutCatalog.GetRequired("PlotJumpInfo").PreviewSize.Width;
         double startX = model.PositionX;
-        double scale = model.Scale;
 
         // A quick OpenXR drag arrives as one batch that ends with a release on the last position.
         foreach (
@@ -346,7 +381,7 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         }
         coordinator.PollInteractionEvents();
 
-        Assert.Equal(startX + 0.2 * scale * follow, model.PositionX, 2);
+        Assert.Equal(startX + expectedMovement, model.PositionX, 2);
     }
 
     [AvaloniaFact]
@@ -1511,7 +1546,7 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
                 bioWindow3.Close();
 
                 coordinator.PollInteractionEvents();
-                Assert.True(Math.Abs(viewModel.PositionX - startX) > 0.1 * VrOverlayCoordinator.DragFollow);
+                Assert.True(Math.Abs(viewModel.PositionX - startX) > 0.025);
             }
             finally
             {
@@ -1530,7 +1565,7 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
             );
             coordinator.PollInteractionEvents();
             double afterMoveX = viewModel.PositionX;
-            Assert.True(Math.Abs(afterMoveX - dragStartX) > 0.1 * VrOverlayCoordinator.DragFollow);
+            Assert.True(Math.Abs(afterMoveX - dragStartX) > 0.025);
 
             tickMs += 100;
             runtime.PointerEvents.Enqueue(
@@ -1551,7 +1586,7 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
             );
             coordinator.PollInteractionEvents();
             double afterFirstStepX = viewModel.PositionX;
-            Assert.True(Math.Abs(afterFirstStepX - continuedStartX) > 0.1 * VrOverlayCoordinator.DragFollow);
+            Assert.True(Math.Abs(afterFirstStepX - continuedStartX) > 0.025);
 
             // Next poll after the panel moved to its updated pose: hitting 150 again is another drag step.
             tickMs += 100;
@@ -1560,7 +1595,7 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
             );
             coordinator.PollInteractionEvents();
             double afterSecondStepX = viewModel.PositionX;
-            Assert.True(Math.Abs(afterSecondStepX - afterFirstStepX) > 0.1 * VrOverlayCoordinator.DragFollow);
+            Assert.True(Math.Abs(afterSecondStepX - afterFirstStepX) > 0.025);
 
             // Throttled move at 150 followed immediately by release at 150 must apply the final drop step.
             tickMs += 10;
@@ -1575,7 +1610,7 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
                 new VrOverlayPointerEvent("PlotJumpInfo", VrOverlayPointerEventKind.LeftButtonUp, 150, 50)
             );
             coordinator.PollInteractionEvents();
-            Assert.True(Math.Abs(viewModel.PositionX - afterSecondStepX) > 0.1 * VrOverlayCoordinator.DragFollow);
+            Assert.True(Math.Abs(viewModel.PositionX - afterSecondStepX) > 0.025);
         }
         finally
         {
@@ -1986,7 +2021,7 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
                 )
             );
             coordinator.PollInteractionEvents();
-            Assert.Equal(5 + 0.8 * VrOverlayCoordinator.DragFollow, viewModel.PositionX, 2);
+            Assert.Equal(5.2, viewModel.PositionX, 2);
 
             // Dragging right then releasing back at the grab origin within one batch must return to the start position.
             viewModel.PositionX = 5;
@@ -2266,7 +2301,10 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         }
     }
 
-    private VrOverlayViewModel CreateViewModel(string? factoryContents = null)
+    private VrOverlayViewModel CreateViewModel(
+        string? factoryContents = null,
+        IReadOnlyList<VrPlatformProfile>? profiles = null
+    )
     {
         string dataDirectory = Path.Combine(temporaryDirectory, "data");
         string factoryDirectory = Path.Combine(temporaryDirectory, "factory");
@@ -2279,7 +2317,8 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         );
         return new VrOverlayViewModel(
             new VrOverlaySettingsStore(Path.Combine(temporaryDirectory, "ui-settings.json")),
-            new VrOverlayCalibrationStore(dataDirectory, factoryPath)
+            new VrOverlayCalibrationStore(dataDirectory, factoryPath),
+            profiles
         );
     }
 

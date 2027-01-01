@@ -113,23 +113,28 @@ internal sealed class VrOverlayCalibrationSession : IDisposable
                 && OverlayRuntimePresentationFactory.TryCreate(name, out Control? presentation, out _)
             )
             {
-                double width = OverlayLayoutCatalog.GetRequired(name).PreviewSize.Width;
-                VrOverlaySurface surface = CreateSurface(name, presentation!, width);
-                // Live panels grow to fit their content, so the samples have to as well.
-                OverlayThemeResources.ApplyThemeBrushes(presentation!.Resources);
-                presentation.Measure(new Size(4096, 4096));
-                ((OffscreenVrOverlayRoot)surface.Root).Attach(
-                    presentation,
-                    Math.Max(width, presentation.DesiredSize.Width)
+                previews[name] = CreateSurface(
+                    name,
+                    presentation!,
+                    OverlayLayoutCatalog.GetRequired(name).PreviewSize.Width
                 );
-                previews[name] = surface;
             }
         }
 
-        // Samples have no overlay window that would refresh their colors when the theme changes.
         foreach (VrOverlaySurface preview in previews.Values)
         {
-            OverlayThemeResources.ApplyThemeBrushes(((Control)preview.RenderSource).Resources);
+            var presentation = (Control)preview.RenderSource;
+            OverlayThemeResources.ApplyThemeBrushes(presentation.Resources);
+            presentation.Measure(new Size(4096, 4096));
+            double width = Math.Max(
+                OverlayLayoutCatalog.GetRequired(preview.PlotterName).PreviewSize.Width,
+                presentation.DesiredSize.Width
+            );
+            var root = (OffscreenVrOverlayRoot)preview.Root;
+            if (Math.Abs(root.Width - width) > 0.01)
+            {
+                root.Attach(presentation, width);
+            }
         }
     }
 

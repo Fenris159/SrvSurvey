@@ -12,12 +12,12 @@ removes the samples and restores normal live VR panels.
 ## Controls
 
 The desktop editor and **VR overlay calibration** panel in the headset share
-the same controls. Opening calibration turns controller interaction on when VR is
-connected, or as soon as it connects. Release held controller buttons, then point
-and click. Select **Toggle VR overlay interaction** in the desktop VR settings or
-editor, or use its configured shortcut, to turn it off or back on. The desktop
-controls show whether interaction is enabled. Closing calibration turns off interaction that you enabled during
-adjustment; interaction already enabled before adjustment stays enabled.
+the same controls. Calibration tries to enable controller interaction when it
+opens or when VR connects. Check the displayed status if the pointer stays off.
+Release held controller buttons, then point and click. Use **Toggle VR overlay
+interaction** in the desktop VR settings or editor, or its shortcut, to turn
+interaction off or back on. Closing calibration turns off interaction enabled
+during adjustment and leaves previously enabled interaction on.
 
 With WiVRn and WayVR, SrvSurvey uses its own OpenXR beams and cyan hit marker on an
 aimed panel. WayVR's laser operates WayVR windows and desktop mirrors; it
@@ -135,7 +135,8 @@ attach or synchronize their own actions.
 
 To try it, install and register the matching complete SrvSurvey package, enable
 the experimental option on the **Meta Quest — VDXR** route, and restart Elite.
-Then release held controller buttons and use **Toggle VR overlay interaction**.
+Release held controller buttons and check the interaction status. Use **Toggle
+VR overlay interaction** only if interaction is still off.
 A successful activation reports **Experimental EDVR controller interaction is
 enabled**. The pointer operates this calibration panel and existing live panel
 controls. Turning pointer interaction off deactivates its controller actions.

@@ -82,8 +82,7 @@
     </Style>
   </UserControl.Styles>
   <StackPanel Spacing="10">
-    <TextBlock IsVisible="{Binding !IsInHeadset, ElementName=CalibrationViewRoot}"
-               Classes="muted" Text="{Binding InteractionStatusText}" TextWrapping="Wrap" />
+    <TextBlock Classes="muted" Text="{Binding InteractionStatusText}" TextWrapping="Wrap" />
     <Button Classes="secondary"
             IsVisible="{Binding !IsInHeadset, ElementName=CalibrationViewRoot}"
             Command="{Binding ToggleInteractionCommand}"
