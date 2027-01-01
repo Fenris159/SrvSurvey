@@ -4176,7 +4176,7 @@
       "csharp",
       "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/GuardianView.axaml"
+    "FirstSource": "src/SrvSurvey.Desktop/ProjectLinksDialog.axaml"
   },
   {
     "Text": "Add Systems",
@@ -4185,6 +4185,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ColonizationNexusEditorWindow.axaml"
+  },
+  {
+    "Text": "Add a carrier",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ProjectLinksDialog.axaml"
   },
   {
     "Text": "Add a description for your journey",
@@ -4409,6 +4417,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ColonizationNexusEditorWindow.axaml"
+  },
+  {
+    "Text": "Add the commander or clear the name before reviewing.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationProjectEditorViewModel.cs"
   },
   {
     "Text": "Add the steps or game activity that led to this error.",
@@ -4820,6 +4836,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BookmarksViewModel.cs"
   },
   {
+    "Text": "All Carriers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectFilters.cs"
+  },
+  {
     "Text": "All Community Goals response data ({0})",
     "IsFormat": true,
     "SourceKinds": [
@@ -4906,6 +4930,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierMarketTabView.axaml"
+  },
+  {
+    "Text": "All matching carriers are already linked.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ProjectLinksEditor.cs"
   },
   {
     "Text": "All minerals are announced.",
@@ -6244,7 +6276,7 @@
       "csharp",
       "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
+    "FirstSource": "src/SrvSurvey.Desktop/ProjectLinksDialog.axaml"
   },
   {
     "Text": "Architect systems are cached for a day. Refresh Systems updates the list now.",
@@ -9949,6 +9981,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Boxel Survey",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
+  },
+  {
     "Text": "Boxel auto-copy was disabled because another Galaxy Map auto-copy setting was selected.",
     "IsFormat": false,
     "SourceKinds": [
@@ -12058,6 +12098,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierCarrierTabView.axaml"
   },
   {
+    "Text": "Carrier name",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ProjectLinksDialog.axaml"
+  },
+  {
     "Text": "Carrier name or callsign",
     "IsFormat": false,
     "SourceKinds": [
@@ -12216,6 +12264,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.Journal.cs"
+  },
+  {
+    "Text": "Carriers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
   },
   {
     "Text": "Carriers are linked after the build is created.",
@@ -12579,6 +12635,22 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
   },
   {
+    "Text": "Check duplicate carrier links",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
+  },
+  {
+    "Text": "Check for changed links, commodity assignments or removal of the architect.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectLinks.cs"
+  },
+  {
     "Text": "Check for updates",
     "IsFormat": false,
     "SourceKinds": [
@@ -12587,12 +12659,28 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ReleaseUpdateViewModel.cs"
   },
   {
+    "Text": "Check project access, docking and the active commander. Reopen the project when ready.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectLinks.cs"
+  },
+  {
     "Text": "Check project systems for enough local stock to cover remaining needs, including surface ports and regardless of market age. Turn off to restore commodity selections.",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationShoppingView.axaml"
+  },
+  {
+    "Text": "Check the active commander and Raven key before searching.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectLinks.cs"
   },
   {
     "Text": "Check the approved keys shown in the status. Application key-code fields request bindings, but changes made in desktop settings do not rewrite those fields.",
@@ -13003,6 +13091,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuardianTemplateAuthoringViewModel.cs"
   },
   {
+    "Text": "Choose a carrier",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ProjectLinksDialog.axaml"
+  },
+  {
     "Text": "Choose a carrier image to include it here.",
     "IsFormat": false,
     "SourceKinds": [
@@ -13105,6 +13201,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/NearestSystemsViewModel.cs"
+  },
+  {
+    "Text": "Choose a linked carrier to see its projects. Check the MarketID in Edit carriers before saving. Past sales will not be replayed.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/RavenCarrierLinkDialog.axaml"
   },
   {
     "Text": "Choose a linked squadron carrier, or dock there to identify it automatically.",
@@ -16966,6 +17070,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/ProfileSyncView.axaml"
+  },
+  {
+    "Text": "Continue searching",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GalaxySearchViewModel.cs"
   },
   {
     "Text": "Continue to picker",
@@ -21203,9 +21315,10 @@
     "Text": "Distance (ly)",
     "IsFormat": false,
     "SourceKinds": [
-      "csharp"
+      "csharp",
+      "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JournalPostProcessorViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
   },
   {
     "Text": "Distance LY cannot be negative.",
@@ -21500,9 +21613,10 @@
     "Text": "Docked",
     "IsFormat": false,
     "SourceKinds": [
-      "csharp"
+      "csharp",
+      "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Platform/SteamScreenshotSource.History.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Controls/CarrierPickerRow.axaml"
   },
   {
     "Text": "Docking access",
@@ -23232,6 +23346,15 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
   },
   {
+    "Text": "Edit carriers",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp",
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
+  },
+  {
     "Text": "Edit notes",
     "IsFormat": false,
     "SourceKinds": [
@@ -23992,6 +24115,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Input/GlobalInputActionCatalog.cs"
+  },
+  {
+    "Text": "Enable overlays",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
   },
   {
     "Text": "Enable quests",
@@ -25091,6 +25222,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationShoppingView.axaml"
+  },
+  {
+    "Text": "Expand search radius",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
   },
   {
     "Text": "Expand sidebar",
@@ -26888,6 +27027,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/MiningSearchView.axaml"
+  },
+  {
+    "Text": "Find a survey start",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
   },
   {
     "Text": "Find buyers",
@@ -29188,6 +29335,22 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Core/Routes/SpanshPlannerCatalog.cs"
+  },
+  {
+    "Text": "Galaxy Search",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
+  },
+  {
+    "Text": "Galaxy Search requires an updated PEGE library. Install the latest SrvSurvey package.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GalaxySearchViewModel.cs"
   },
   {
     "Text": "Galaxy-wide",
@@ -35605,6 +35768,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/BookmarksView.axaml"
   },
   {
+    "Text": "Keep one MarketID per callsign. Remove the extra row before saving.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectLinks.cs"
+  },
+  {
     "Text": "Keep overlays on the selected monitor",
     "IsFormat": false,
     "SourceKinds": [
@@ -35981,6 +36152,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ThemeOptionViewModel.cs"
+  },
+  {
+    "Text": "LINKS",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
   },
   {
     "Text": "LIVE",
@@ -37032,9 +37211,18 @@
     "Text": "Linked commanders",
     "IsFormat": false,
     "SourceKinds": [
+      "csharp",
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ColonizationProjectPreviewWindow.axaml"
+  },
+  {
+    "Text": "Linked commanders: {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationProjectEditorViewModel.cs"
   },
   {
     "Text": "Linked fleet carriers",
@@ -37059,6 +37247,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectCarriers.cs"
+  },
+  {
+    "Text": "Links verified for {0}.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectLinks.cs"
   },
   {
     "Text": "Linux",
@@ -38804,7 +39000,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuardianViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectCarriers.cs"
   },
   {
     "Text": "Maintain glide toward the site.",
@@ -39401,6 +39597,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.Journal.cs"
   },
   {
+    "Text": "MarketID {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Controls/CarrierPickerRow.axaml"
+  },
+  {
     "Text": "MarketId",
     "IsFormat": false,
     "SourceKinds": [
@@ -39455,6 +39659,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Presentation/BiologyVariantColorConverter.cs"
+  },
+  {
+    "Text": "Mass code",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
   },
   {
     "Text": "Mass code correlates with the system\u0027s original mass allocation, but it does not guarantee a particular present-day star class, planet, or biological species.",
@@ -41600,7 +41812,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CombatViewModel.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectCarriers.cs"
   },
   {
     "Text": "Muted / detail text",
@@ -42031,6 +42243,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
+  },
+  {
+    "Text": "Names can match. Verify the MarketID before saving. Past sales will not be replayed.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ProjectLinksDialog.axaml"
   },
   {
     "Text": "Narcotics",
@@ -43381,6 +43601,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationNexusView.axaml"
   },
   {
+    "Text": "No carriers found.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ProjectLinksEditor.cs"
+  },
+  {
     "Text": "No child boxel statistics are recorded inside {0}.",
     "IsFormat": true,
     "SourceKinds": [
@@ -43773,6 +44001,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Controls/CarrierMultiSelect.axaml"
   },
   {
+    "Text": "No links",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ProjectLinksDialog.axaml"
+  },
+  {
     "Text": "No live Guardian site detected",
     "IsFormat": false,
     "SourceKinds": [
@@ -44075,6 +44311,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationProjectEditorViewModel.cs"
+  },
+  {
+    "Text": "No populated boxels found in range. Try another mass code or origin.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GalaxySearchViewModel.cs"
   },
   {
     "Text": "No previous visits match {0}. Try another system name.",
@@ -45675,6 +45919,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Only the project architect and linked commanders can change links here.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ProjectLinksEditor.cs"
+  },
+  {
     "Text": "Only the reviewed updates and stable deletions will be sent. Concurrent and remote-only data is retained.",
     "IsFormat": false,
     "SourceKinds": [
@@ -45826,6 +46078,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Open Edit carriers under Links. Search by carrier name, not callsign. Identical names can match. Verify the docked MarketID before saving.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationView.axaml"
   },
   {
     "Text": "Open Exploration history and select Refresh history. If prompted, restore the original journals, select the confirmation checkbox, and choose Resume history recovery. When recovery finishes, go back to Survey totals and retry the reset.",
@@ -46948,6 +47208,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningWorkspaceViewModel.cs"
+  },
+  {
+    "Text": "Origin system",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
   },
   {
     "Text": "Original",
@@ -48194,6 +48462,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/VrPlatformProfileCatalog.cs"
   },
   {
+    "Text": "PEGE",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSearchViewModel.cs"
+  },
+  {
     "Text": "PEGE and observations \u00B7 {0} targets",
     "IsFormat": true,
     "SourceKinds": [
@@ -48202,12 +48478,36 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSearchViewModel.cs"
   },
   {
+    "Text": "PEGE could not identify a unique system. Enter its full name or use your current location.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GalaxySearchViewModel.cs"
+  },
+  {
+    "Text": "PEGE could not read the system positions. Try another origin or mass code.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GalaxySearchViewModel.cs"
+  },
+  {
     "Text": "PEGE normally fills this in for you.",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ExpectedSystemsInformationWindow.axaml"
+  },
+  {
+    "Text": "PEGE shows the first system in each nearby boxel, even when the sequence starts above zero.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
   },
   {
     "Text": "PEGE works out which systems a boxel contains, so you don\u0027t need to enter anything here. Turn on \u0022Set the last system myself\u0022 only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
@@ -48475,6 +48775,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BoxelSearchViewModel.cs"
   },
   {
+    "Text": "Page {0} of {1} \u00B7 {2} systems",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GalaxySearchViewModel.cs"
+  },
+  {
     "Text": "Paid",
     "IsFormat": false,
     "SourceKinds": [
@@ -48723,6 +49031,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSessionOverlayViewModel.cs"
+  },
+  {
+    "Text": "Paused after 30 seconds. Continue searching to pick up where you left off.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GalaxySearchViewModel.cs"
   },
   {
     "Text": "Payout not recorded",
@@ -51225,6 +51541,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/FrontierMarketTabView.axaml"
   },
   {
+    "Text": "Project access changed. Reopen the project to check permissions.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectLinks.cs"
+  },
+  {
     "Text": "Project creation uses the live docked construction-site context and a shipped build catalog.",
     "IsFormat": false,
     "SourceKinds": [
@@ -51433,6 +51757,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Presentation/MiningTableColumnWidthConverter.cs"
+  },
+  {
+    "Text": "Protected project. Raven will check your permissions when you save.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ProjectLinksDialog.axaml"
   },
   {
     "Text": "Provider page (0 first)",
@@ -53156,6 +53488,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationSystemEditorViewModel.cs"
+  },
+  {
+    "Text": "Raven denied access. Check your API key and project permissions. {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectLinks.cs"
   },
   {
     "Text": "Raven did not identify a project for the current construction depot.",
@@ -55263,12 +55603,28 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
   },
   {
+    "Text": "Refresh unknown",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationCarrierChoice.cs"
+  },
+  {
     "Text": "Refreshed all open overlays and position previews with unsaved colours. Apply to keep them, or discard changes to restore theme.json.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayThemeSettingsViewModel.cs"
+  },
+  {
+    "Text": "Refreshed {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationCarrierChoice.cs"
   },
   {
     "Text": "Refreshed {0} known systems in {1}.",
@@ -56134,6 +56490,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/StationInfoViewModel.cs"
+  },
+  {
+    "Text": "Repair link",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/RavenCarrierLinkDialog.axaml"
   },
   {
     "Text": "Repaired Raven Market Info for {0}.",
@@ -57311,6 +57675,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GuideCatalog.cs"
+  },
+  {
+    "Text": "Review carrier links",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/RavenCarrierLinkDialog.axaml"
   },
   {
     "Text": "Review found {0} concurrent conflict(s). Reload and reapply those edits before publishing.",
@@ -59512,6 +59884,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.cs"
   },
   {
+    "Text": "Save a Raven API key in Colonization settings to publish link changes.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ProjectLinksEditor.cs"
+  },
+  {
     "Text": "Save a copy of the colors in this editor. Apply colors saves them to your live overlays.",
     "IsFormat": false,
     "SourceKinds": [
@@ -60805,7 +61185,7 @@
       "csharp",
       "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/SpanshSearchWindow.axaml"
+    "FirstSource": "src/SrvSurvey.Desktop/ProjectLinksDialog.axaml"
   },
   {
     "Text": "Search Markets",
@@ -60886,6 +61266,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/SurfaceMiningSearchViewModel.cs"
+  },
+  {
+    "Text": "Search cancelled.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GalaxySearchViewModel.cs"
   },
   {
     "Text": "Search cleared. Choose criteria to search again.",
@@ -61078,6 +61466,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/NearestSystemsViewModel.cs"
+  },
+  {
+    "Text": "Searching nearby boxels\u2026",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GalaxySearchViewModel.cs"
   },
   {
     "Text": "Searching published Codex locations\u2026",
@@ -62168,6 +62564,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Input/KeyboardChordFormatter.cs"
+  },
+  {
+    "Text": "Sequence",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
   },
   {
     "Text": "Serendibite",
@@ -64899,6 +65303,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/HumanSiteViewModel.cs"
   },
   {
+    "Text": "Some Carriers have duplicates, please verify below",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ProjectLinksDialog.axaml"
+  },
+  {
     "Text": "Some Nexus changes could not be saved and others may already be applied. Close this editor, refresh Nexus, and reopen it before saving again.",
     "IsFormat": false,
     "SourceKinds": [
@@ -64921,6 +65333,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/BiologyPredictionsViewModel.cs"
+  },
+  {
+    "Text": "Some boxels were skipped because PEGE could not confirm their first system.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GalaxySearchViewModel.cs"
   },
   {
     "Text": "Some exploration events do not identify a single body. Their values remain incomplete.",
@@ -67072,7 +67492,7 @@
     "SourceKinds": [
       "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/JourneysView.axaml"
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
   },
   {
     "Text": "Starting verified package download...",
@@ -67647,6 +68067,14 @@
   },
   {
     "Text": "Stop search",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
+  },
+  {
+    "Text": "Stop the active survey before using a new starting system.",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"
@@ -70920,6 +71348,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.cs"
+  },
+  {
+    "Text": "The Raven key does not match the active commander.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectCarriers.cs"
   },
   {
     "Text": "The Raven site review could not be completed: {0}",
@@ -74219,6 +74655,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/NetworkPrivacyViewModel.cs"
   },
   {
+    "Text": "The project or commander changed.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectLinks.cs"
+  },
+  {
     "Text": "The project system does not match the current dock.",
     "IsFormat": false,
     "SourceKinds": [
@@ -76448,6 +76892,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationProjectPreviewViewModel.cs"
   },
   {
+    "Text": "This commander is already included. Clear the name to continue.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationProjectEditorViewModel.cs"
+  },
+  {
     "Text": "This construction delivery is already retained for reconciliation.",
     "IsFormat": false,
     "SourceKinds": [
@@ -77000,9 +77452,10 @@
     "Text": "Toggle overlays",
     "IsFormat": false,
     "SourceKinds": [
-      "csharp"
+      "csharp",
+      "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Input/GlobalInputActionCatalog.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
   },
   {
     "Text": "Toggle quest communications",
@@ -77852,6 +78305,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/DiscordCarrierMessageEditorWindow.axaml"
+  },
+  {
+    "Text": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
   },
   {
     "Text": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",
@@ -78984,6 +79445,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
   },
   {
+    "Text": "Up to {0} systems within {1} ly, nearest first.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/GalaxySearchViewModel.cs"
+  },
+  {
     "Text": "Update cache cleanup retained an inaccessible directory: {0}",
     "IsFormat": true,
     "SourceKinds": [
@@ -80000,7 +80469,7 @@
     "SourceKinds": [
       "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationShoppingView.axaml"
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
   },
   {
     "Text": "Use current origin",
@@ -80065,6 +80534,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/DistanceView.axaml"
+  },
+  {
+    "Text": "Use in survey",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/BoxelView.axaml"
   },
   {
     "Text": "Use last updated time from Spansh not EDSM",
@@ -80970,6 +81447,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/JournalPostProcessorViewModel.cs"
+  },
+  {
+    "Text": "Verified changes: {0}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectLinks.cs"
   },
   {
     "Text": "Verified update replacement startup: the main window is visible and the UI dispatcher is responding.",
@@ -91508,6 +91993,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningCargoOverlayViewModel.cs"
   },
   {
+    "Text": "{0} / {1} \u00B7 Clear commodity assignments before unlinking.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectCarriers.cs"
+  },
+  {
     "Text": "{0} B 3",
     "IsFormat": true,
     "SourceKinds": [
@@ -91747,6 +92240,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationProjectEditorViewModel.cs"
+  },
+  {
+    "Text": "{0} Refresh projects before retrying.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectLinks.cs"
   },
   {
     "Text": "{0} Retry failed links from My build projects.",
@@ -92375,6 +92876,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/FiregroupsWorkspaceViewModel.cs"
+  },
+  {
+    "Text": "{0} is linked automatically. Adding other commanders is optional.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationProjectEditorViewModel.cs"
   },
   {
     "Text": "{0} is not deferred.",
@@ -93719,6 +94228,22 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/RouteWorkspaceViewModel.CarrierFuel.cs"
   },
   {
+    "Text": "{0} \u00B7 Docked MarketID {1}. Sales may go unreported.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectCarriers.cs"
+  },
+  {
+    "Text": "{0} \u00B7 Other IDs: {1}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectCarriers.cs"
+  },
+  {
     "Text": "{0} \u00B7 Tier {1}: {2}",
     "IsFormat": true,
     "SourceKinds": [
@@ -93839,6 +94364,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/CommanderProfileViewModel.cs"
   },
   {
+    "Text": "{0} \u00B7 {1} \u00B7 Linked MarketID {2}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationViewModel.ProjectCarriers.cs"
+  },
+  {
     "Text": "{0} \u00B7 {1} \u00B7 includes all projects regardless of Show selection",
     "IsFormat": true,
     "SourceKinds": [
@@ -93933,6 +94466,14 @@
       "core"
     ],
     "FirstSource": "src/SrvSurvey.Core/Journeys/JourneyJournalHistoryReader.cs"
+  },
+  {
+    "Text": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationCarrierSelectionViewModel.cs"
   },
   {
     "Text": "{0}.desktop",

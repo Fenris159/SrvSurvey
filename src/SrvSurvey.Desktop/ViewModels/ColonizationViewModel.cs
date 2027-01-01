@@ -484,6 +484,7 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
                 RaiseCommandStates();
                 if (value)
                 {
+                    UpdateCarrierLinkWarning();
                     StatusMessage = CommanderName is null
                         ? "Raven Colonial access is enabled. Waiting for a commander profile."
                         : "Raven Colonial access is enabled. Select Refresh projects to fetch data.";
@@ -525,6 +526,10 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
                 OnPropertyChanged(nameof(RefreshButtonText));
                 OnPropertyChanged(nameof(SaveButtonText));
                 RaiseCommandStates();
+                if (!value)
+                {
+                    UpdateCarrierLinkWarning();
+                }
             }
         }
     }
@@ -545,6 +550,7 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
         {
             if (ReferenceEquals(projects, value))
             {
+                UpdateCarrierLinkWarning();
                 return;
             }
 
@@ -554,6 +560,7 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
             }
 
             projects = value;
+            planningCarriers = null;
             UpdateProjectFilters();
             if (hasCurrentShoppingProjects)
             {
@@ -572,7 +579,7 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
                             shoppingWorkspace.ProjectIds.Contains(row.Project.BuildId, StringComparer.OrdinalIgnoreCase)
                         )
                         .Select(row => row.Project),
-                    LinkedFleetCarriers
+                    AffiliatedCarriers()
                 );
             }
             UpdatePlanningCarriers();
@@ -583,6 +590,7 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
             OnPropertyChanged(nameof(HasProjects));
             OnPropertyChanged(nameof(HasNoProjects));
             EnsureMarketSearchWorkspace();
+            UpdateCarrierLinkWarning();
         }
     }
 
@@ -664,7 +672,9 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
     /// <summary>Updates credentials and invalidates requests owned by a superseded Frontier profile.</summary>
     public void SetCommanderProfile(string? frontierId, bool isOdyssey, string? apiKey)
     {
+        int version = recovery.ProfileVersion;
         recovery.SetProfile(frontierId, isOdyssey, apiKey);
+        UpdateCarrierLinkWarning(version != recovery.ProfileVersion);
         RavenApiKey = recovery.ApiKey ?? string.Empty;
         NotifyContributionRecovery();
         string apiKeyStatus = recovery.ApiKey is null
@@ -715,6 +725,12 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
         StopAutoRefresh();
         CancelDockingRefresh();
         recovery.SetCommander(normalized);
+        reviewedCarrierLinks = normalized is null ? [] : settingsStore.LoadReviewedCarrierLinks(normalized);
+        promptedCarrierLinks.Clear();
+        if (!string.Equals(carrierDock?.Commander, normalized, StringComparison.OrdinalIgnoreCase))
+        {
+            carrierDock = null;
+        }
         UpdateNexusContext();
         OnPropertyChanged(nameof(CommanderName));
         OnPropertyChanged(nameof(CommanderStatus));
@@ -750,7 +766,8 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
         IReadOnlyList<JournalEventEnvelope> journalEvents,
         string? journalCommanderName = null,
         bool allowBodyPublishing = false,
-        bool allowBodyAttribution = true
+        bool allowBodyAttribution = true,
+        string? journalFrontierId = null
     )
     {
         ArgumentNullException.ThrowIfNull(journalEvents);
@@ -763,7 +780,13 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
             ApplyShipIdentity(journalEvent);
         }
 
-        if (recovery.ApplyJournalEvents(journalEvents, journalCommanderName))
+        bool changed = recovery.ApplyJournalEvents(journalEvents, journalCommanderName);
+        UpdateCarrierDock(
+            journalEvents,
+            journalCommanderName ?? CommanderName,
+            journalFrontierId ?? (allowBodyAttribution && journalCommanderName is null ? recovery.FrontierId : null)
+        );
+        if (changed)
         {
             RebuildProjectRows();
             UpdateConstructionDisplay();
@@ -771,6 +794,10 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
             UpdateProjectEditorContext();
             publishFleetCarrierCommand.Refresh();
             syncFleetCarrierCargoCommand.Refresh();
+        }
+        else
+        {
+            UpdateCarrierLinkWarning();
         }
     }
 
@@ -1070,7 +1097,12 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
     /// <summary>
     /// Updates the active system and prevents warnings from earlier systems from lingering or arriving late.
     /// </summary>
-    public void UpdateSystemContext(string? systemName, GalacticCoordinate? position, long? systemAddress = null)
+    public void UpdateSystemContext(
+        string? systemName,
+        GalacticCoordinate? position,
+        long? systemAddress = null,
+        bool journalPending = false
+    )
     {
         bool samePosition = position is GalacticCoordinate coordinate
             ? currentStarPosition.Count == 3
@@ -1089,7 +1121,15 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
         UpdateProjectEditorContext();
         UpdateSystemEditorContext();
         selectCurrentProjectSystem = ShowUnaffiliatedProjectsInCurrentSystem;
-        UpdateLocalProjectSystem();
+        deferCarrierWarning = journalPending;
+        try
+        {
+            UpdateLocalProjectSystem();
+        }
+        finally
+        {
+            deferCarrierWarning = false;
+        }
         RefreshCurrentPlannedSystem();
     }
 
@@ -1102,6 +1142,7 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
     public void Dispose()
     {
         disposed = true;
+        UpdateCarrierLinkWarning();
         ProjectEditor.UpdateContext(ColonizationProjectEditorContext.Unavailable);
         FlushPlannedSystemsSave();
         CancelCurrentPlannedSystemRead();
@@ -1190,7 +1231,12 @@ public sealed partial class ColonizationViewModel : WorkspaceObservable, IDispos
 
     private void ApplySavedRavenApiKey(string? normalized, string? validatedCommander)
     {
+        if (recovery.ApiKey != normalized)
+        {
+            projectCarrierLifetime++;
+        }
         recovery.UpdateApiKey(normalized);
+        UpdateCarrierLinkWarning(profileChanged: true);
         RavenApiKey = normalized ?? string.Empty;
         RavenCredentialStatus = normalized is null
             ? "The Raven API key was removed from this commander profile."
@@ -2078,6 +2124,17 @@ public sealed class ColonizationProjectRowViewModel : INotifyPropertyChanged
     public ColonizationProject Project { get; }
 
     public string BuildName => Project.BuildName;
+    public bool CanOpenLinks => !IsUnaffiliated && ColonizationProjectCarrierLinks.CanLink(Project);
+    public bool HasCarrierWarning { get; private set; }
+
+    internal void SetCarrierWarning(bool warning)
+    {
+        if (HasCarrierWarning != warning)
+        {
+            HasCarrierWarning = warning;
+            PropertyChanged?.Invoke(this, new(nameof(HasCarrierWarning)));
+        }
+    }
 
     public string ProjectPreviewHint =>
         Project.IsPlanned

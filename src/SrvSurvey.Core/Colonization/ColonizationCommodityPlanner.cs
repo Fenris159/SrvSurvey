@@ -590,6 +590,9 @@ public sealed record ColonizationCommodityPlanRow
 
 public sealed record ColonizationFleetCarrier
 {
+    [JsonIgnore]
+    public bool IsProjectOnly { get; init; }
+
     [JsonPropertyName("owner")]
     public string? Owner { get; init; }
 

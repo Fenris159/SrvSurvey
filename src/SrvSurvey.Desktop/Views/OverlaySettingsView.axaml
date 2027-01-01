@@ -280,10 +280,34 @@
           <StackPanel x:Name="GlobalVisibilityContent" Margin="0,16,0,0" Spacing="16" MinWidth="540">
             <Border x:Name="OverlayVisibilityCard" Classes="card raised">
               <StackPanel Spacing="14">
-                <StackPanel Spacing="4">
-                  <TextBlock Classes="card-title" Text="When overlays appear" />
-                  <TextBlock Classes="muted" TextWrapping="Wrap" Text="Choose what happens when you switch windows or change suits." />
-                </StackPanel>
+                <TextBlock Classes="card-title" Text="When overlays appear" />
+                <Border BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,14">
+                  <Grid ColumnDefinitions="*,220" ColumnSpacing="20">
+                    <StackPanel Spacing="3">
+                      <CheckBox x:Name="EnableOverlaysCheckBox"
+                                IsChecked="{Binding OverlayBehavior.OverlaysEnabled, Mode=TwoWay}"
+                                FontWeight="SemiBold" Content="Enable overlays" />
+                      <TextBlock Margin="28,0,0,0" Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                 Text="Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules." />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="3">
+                      <controls:ShortcutCaptureBox x:Name="OverlayVisibilityShortcutBox"
+                                                   AutomationProperties.Name="Toggle overlays"
+                                                   Chord="{Binding OverlayVisibilityBinding.Chord, Mode=TwoWay}"
+                                                   DeviceId="{Binding OverlayVisibilityBinding.DeviceId, Mode=TwoWay}"
+                                                   PlaceholderText="Click, then press keys, controller, or VR buttons"
+                                                   ToolTip.Tip="Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears." />
+                      <TextBlock Classes="muted" FontSize="10" TextTrimming="CharacterEllipsis"
+                                 IsVisible="{Binding OverlayVisibilityBinding.HasDeviceLabel}"
+                                 Text="{Binding OverlayVisibilityBinding.DeviceLabel}" />
+                      <TextBlock Classes="muted" FontSize="10" Text="{Binding OverlayVisibilityBinding.DefaultChord}" />
+                      <TextBlock Foreground="{DynamicResource RavenWarningBrush}" FontSize="12" TextWrapping="Wrap"
+                                 IsVisible="{Binding OverlayVisibilityBinding.HasValidationError}"
+                                 Text="{Binding OverlayVisibilityBinding.ValidationMessage}" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+                <TextBlock Classes="muted" TextWrapping="Wrap" Text="Choose what happens when you switch windows or change suits." />
                 <CheckBox x:Name="KeepOverlaysVisibleCheckBox"
                 IsChecked="{Binding OverlayBehavior.KeepWhenGameLosesFocus, Mode=TwoWay}"
                 Content="Keep overlays visible when Elite loses focus" />

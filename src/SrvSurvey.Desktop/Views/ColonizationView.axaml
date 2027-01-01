@@ -11,6 +11,7 @@
              xmlns:presentation="using:SrvSurvey.Desktop.Presentation"
              x:Class="SrvSurvey.Desktop.Views.ColonizationView"
              x:DataType="vm:MainWindowViewModel"
+             controls:CarrierPickerRow.DockedMarketId="{Binding Colonization.DockedCarrierMarketId}"
              mc:Ignorable="d">
   <UserControl.Styles>
     <!-- Name matching prevents animation initialization on unrelated labels with other transforms. -->
@@ -121,7 +122,7 @@
       <Setter Property="MinHeight" Value="40" />
     </Style>
   </UserControl.Styles>
-  <Grid x:Name="ColonizationLayout" RowDefinitions="Auto,Auto,*" Margin="24">
+  <Grid x:Name="ColonizationLayout" RowDefinitions="Auto,Auto,Auto,*" Margin="24">
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24" x:Name="ColonizationWorkspaceHeader" Margin="0,0,0,20">
       <StackPanel Spacing="5" Grid.Column="0">
         <TextBlock Classes="eyebrow" Text="RAVEN COLONIAL" />
@@ -184,7 +185,18 @@
         </StackPanel>
       </ScrollViewer>
     </Border>
-    <TabControl x:Name="ColonizationTabs" Grid.Row="2" SelectedIndex="{Binding Colonization.SelectedWorkspaceTabIndex, Mode=TwoWay}">
+    <Border Grid.Row="2" Classes="colonization-status" Margin="0,0,0,12" IsVisible="{Binding !!Colonization.CarrierLinkWarning.Length, FallbackValue=False}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <ScrollViewer MaxHeight="136" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="6">
+            <TextBlock Foreground="{DynamicResource RavenWarningBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Colonization.CarrierLinkWarning}" />
+            <TextBlock TextWrapping="Wrap" Text="Open Edit carriers under Links. Search by carrier name, not callsign. Identical names can match. Verify the docked MarketID before saving." />
+          </StackPanel>
+        </ScrollViewer>
+        <Button Grid.Column="1" Classes="secondary" VerticalAlignment="Center" Click="OpenRavenBuilds_Click" Content="Open Raven builds" />
+      </Grid>
+    </Border>
+    <TabControl x:Name="ColonizationTabs" Grid.Row="3" SelectedIndex="{Binding Colonization.SelectedWorkspaceTabIndex, Mode=TwoWay}">
       <TabControl.ItemsPanel>
         <ItemsPanelTemplate>
           <controls:AdaptiveTabHeaderPanel />
@@ -363,6 +375,31 @@
                       </StackPanel>
                     </StackPanel>
                   </Border>
+                  <Border x:Name="ProjectCommanderSection" Classes="colonization-section"
+                          IsEnabled="{Binding !Colonization.ProjectEditor.IsBusy}">
+                    <StackPanel Spacing="8">
+                      <TextBlock Text="Linked commanders" Classes="card-title" TextWrapping="Wrap" />
+                      <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding Colonization.ProjectEditor.CommanderLinkHint}" />
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox x:Name="NewBuildCommander" PlaceholderText="Commander name"
+                                 Text="{Binding Colonization.ProjectEditor.AdditionalCommanders.Draft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Grid.Column="1" Classes="secondary" Content="Add"
+                                IsEnabled="{Binding !Colonization.ProjectEditor.IsDuplicateCommander}"
+                                Command="{Binding Colonization.ProjectEditor.AdditionalCommanders.CommitCommand}" />
+                      </Grid>
+                      <ItemsControl ItemsSource="{Binding Colonization.ProjectEditor.AdditionalCommanders.Rows}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:SpanshDestinationViewModel">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                              <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="Wrap"
+                                         localization:LocalizationBehavior.IsUserText="True" />
+                              <Button Grid.Column="1" Classes="secondary" Content="Remove" Command="{Binding RemoveCommand}" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Border>
                   <Button Classes="primary"
                           HorizontalAlignment="Left"
                           Command="{Binding Colonization.ProjectEditor.ReviewCommand}"
@@ -415,7 +452,7 @@
                              HorizontalAlignment="Left" />
                 </StackPanel>
                 <WrapPanel x:Name="ProjectViewActions">
-                  <Grid ColumnDefinitions="200,150" ColumnSpacing="16" x:Name="ProjectFilterFields" Margin="0,0,12,8">
+                  <Grid ColumnDefinitions="140,128" ColumnSpacing="8" x:Name="ProjectFilterFields" Margin="0,0,8,8">
                     <StackPanel Spacing="6" Grid.Column="0">
                       <TextBlock Text="System" Classes="colonization-field-label" />
                       <ComboBox x:Name="ProjectSystemFilter"
@@ -447,6 +484,29 @@
                       </ComboBox>
                     </StackPanel>
                   </Grid>
+                  <StackPanel Spacing="6" Width="190" Margin="0,0,8,8">
+                    <TextBlock Text="Carriers" Classes="colonization-field-label" />
+                    <ComboBox x:Name="ProjectCarrierFilter" MinHeight="40" Margin="0"
+                              ItemsSource="{Binding Colonization.ProjectCarrierOptions}"
+                              SelectedItem="{Binding Colonization.ProjectCarrierFilter, Mode=TwoWay}">
+                      <ComboBox.SelectionBoxItemTemplate>
+                        <DataTemplate x:DataType="vm:ColonizationCarrierChoice">
+                          <StackPanel ToolTip.Tip="{Binding FilterLabel}">
+                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Classes="muted" FontSize="12" IsVisible="{Binding HasMarketId}" Text="{Binding MarketId, StringFormat='MarketID {0}'}" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ComboBox.SelectionBoxItemTemplate>
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ColonizationCarrierChoice">
+                          <Grid>
+                            <TextBlock IsVisible="{Binding !HasMarketId}" Text="{Binding Label}" />
+                            <controls:CarrierPickerRow IsVisible="{Binding HasMarketId}" Label="{Binding Label}" MarketId="{Binding MarketId}" RefreshLabel="{Binding RefreshLabel}" />
+                          </Grid>
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </StackPanel>
                   <Button x:Name="UncheckProjectSelectionButton"
                           Margin="0,0,8,8"
                           Classes="secondary"
@@ -528,7 +588,7 @@
                   </StackPanel>
                 </Border>
                 <ScrollViewer x:Name="ProjectTableScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                  <StackPanel x:Name="ProjectTable" Spacing="0" MinWidth="820" Width="{Binding Bounds.Width, ElementName=ProjectTableScroller}">
+                  <StackPanel x:Name="ProjectTable" Spacing="0" MinWidth="934" Width="{Binding Bounds.Width, ElementName=ProjectTableScroller}">
                     <Grid x:Name="ProjectTableHeaders" Classes="colonization-project-headers" ColumnSpacing="16" Margin="4,8">
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="44" />
@@ -537,7 +597,7 @@
                         <ColumnDefinition Width="110" />
                         <ColumnDefinition Width="0.9*" />
                         <ColumnDefinition Width="1.4*" />
-                        <ColumnDefinition Width="116" />
+                        <ColumnDefinition Width="238" />
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="SHOW" HorizontalAlignment="Center" VerticalAlignment="Center" />
                       <Button x:Name="ProjectSortProject"
@@ -590,7 +650,10 @@
                           <TextBlock Text="{Binding Colonization.ProjectSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=SystemName}" />
                         </StackPanel>
                       </Button>
-                      <TextBlock Grid.Column="6" Text="FOCUS" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Grid Grid.Column="6" ColumnDefinitions="108,116" ColumnSpacing="14">
+                        <TextBlock Text="LINKS" TextAlignment="Center" Padding="20,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="FOCUS" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Grid>
                     </Grid>
                     <ItemsControl ItemsSource="{Binding Colonization.VisibleProjects}">
                       <ItemsControl.ItemTemplate>
@@ -613,7 +676,7 @@
                                 <ColumnDefinition Width="110" />
                                 <ColumnDefinition Width="0.9*" />
                                 <ColumnDefinition Width="1.4*" />
-                                <ColumnDefinition Width="116" />
+                                <ColumnDefinition Width="238" />
                               </Grid.ColumnDefinitions>
                               <CheckBox IsChecked="{Binding IsShown, Mode=TwoWay}"
                                         Padding="0"
@@ -650,7 +713,22 @@
                                   <TextBlock Classes="muted monospace" FontSize="9" Text="{Binding SystemAddressText}" TextWrapping="Wrap" />
                                 </Button>
                               </StackPanel>
-                              <Button Grid.Column="6"
+                              <Grid Grid.Column="6" ColumnDefinitions="108,116" ColumnSpacing="14" VerticalAlignment="Center">
+                                <Grid ColumnDefinitions="20,38,38" ColumnSpacing="6" IsVisible="{Binding CanOpenLinks}">
+                                  <Path Width="18" Height="17" Stretch="Uniform" VerticalAlignment="Center"
+                                        IsVisible="{Binding HasCarrierWarning}" ToolTip.Tip="Check duplicate carrier links"
+                                        Fill="{DynamicResource RavenDangerBrush}" Data="M 10,0 L 20,18 H 0 Z M 9,6 H 11 V 12 H 9 Z M 9,14 H 11 V 16 H 9 Z" />
+                                  <Button Grid.Column="1" Classes="secondary" Width="38" Height="38" MinWidth="0" MinHeight="0" Padding="5"
+                                          Click="EditCarriers_Click" ToolTip.Tip="Edit carriers" AutomationProperties.Name="Edit carriers">
+                                    <Image Width="26" Height="26" Source="/Assets/Navigation/fleet-carrier.png" />
+                                  </Button>
+                                  <Button Grid.Column="2" Classes="secondary" Width="38" Height="38" MinWidth="0" MinHeight="0" Padding="7"
+                                          Click="EditCommanders_Click" ToolTip.Tip="Linked commanders" AutomationProperties.Name="Linked commanders">
+                                    <Path Width="20" Height="20" Stretch="Uniform" Stroke="{DynamicResource RavenTextBrush}" StrokeThickness="1.7"
+                                          Data="M 12,2 A 4,4 0 1 0 12,10 A 4,4 0 1 0 12,2 Z M 3,21 V 19 C 3,11 21,11 21,19 V 21 Z" />
+                                  </Button>
+                                </Grid>
+                                <Button Grid.Column="1"
                                       Classes="secondary"
                                       MinWidth="0"
                                       Padding="8,9"
@@ -658,7 +736,8 @@
                                       Command="{Binding ToggleFocusCommand}"
                                       ToolTip.Tip="{Binding FocusActionLabel}">
                                 <TextBlock Text="{Binding FocusActionLabel}" TextAlignment="Center" TextWrapping="Wrap" />
-                              </Button>
+                                </Button>
+                              </Grid>
                             </Grid>
                           </Border>
                         </DataTemplate>

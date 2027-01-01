@@ -2093,6 +2093,10 @@
       "translation": "Systeme hinzufügen"
     },
     {
+      "source": "Add a carrier",
+      "translation": "Träger hinzufügen"
+    },
+    {
       "source": "Add a description for your journey",
       "translation": "Fügen Sie eine Beschreibung für Ihre Reise hinzu"
     },
@@ -2203,6 +2207,10 @@
     {
       "source": "Add systems in route order. Use the arrows to reorder them, or remove an incorrect entry.",
       "translation": "Fügen Sie Systeme in der Routenreihenfolge hinzu. Verwenden Sie die Pfeile, um sie neu anzuordnen, oder entfernen Sie einen falschen Eintrag."
+    },
+    {
+      "source": "Add the commander or clear the name before reviewing.",
+      "translation": "Füge den Kommandanten hinzu oder lösche den Namen vor der Überprüfung."
     },
     {
       "source": "Add the steps or game activity that led to this error.",
@@ -2409,6 +2417,10 @@
       "translation": "Alle"
     },
     {
+      "source": "All Carriers",
+      "translation": "Alle Träger"
+    },
+    {
       "source": "All Community Goals response data ({0})",
       "translation": "Alle Antwortdaten für Community-Ziele ({0})"
     },
@@ -2451,6 +2463,10 @@
     {
       "source": "All market data points ({0})",
       "translation": "Alle Marktdatenpunkte ({0})"
+    },
+    {
+      "source": "All matching carriers are already linked.",
+      "translation": "Alle passenden Träger sind bereits verknüpft."
     },
     {
       "source": "All minerals are announced.",
@@ -4965,6 +4981,10 @@
       "translation": "„Boxel-Statistik“ fasst die Daten des Kommandanten zusammen, die SrvSurvey tatsächlich aufgezeichnet hat; sie schätzt nicht besuchte Systeme anhand einer konfigurierten Suchgröße."
     },
     {
+      "source": "Boxel Survey",
+      "translation": "Boxel-Erkundung"
+    },
+    {
       "source": "Boxel auto-copy was disabled because another Galaxy Map auto-copy setting was selected.",
       "translation": "Das automatische Kopieren von Boxel wurde deaktiviert, weil eine andere Einstellung für das automatische Kopieren von Galaxiekarte ausgewählt wurde."
     },
@@ -6013,6 +6033,10 @@
       "translation": "Träger-Schließfach ({0})"
     },
     {
+      "source": "Carrier name",
+      "translation": "Trägername"
+    },
+    {
       "source": "Carrier name or callsign",
       "translation": "Name oder Rufzeichen des Trägers"
     },
@@ -6091,6 +6115,10 @@
     {
       "source": "CarrierType",
       "translation": "CarrierType"
+    },
+    {
+      "source": "Carriers",
+      "translation": "Träger"
     },
     {
       "source": "Carriers are linked after the build is created.",
@@ -6273,12 +6301,28 @@
       "translation": "Verbindung prüfen"
     },
     {
+      "source": "Check duplicate carrier links",
+      "translation": "Doppelte Trägerverknüpfungen prüfen"
+    },
+    {
+      "source": "Check for changed links, commodity assignments or removal of the architect.",
+      "translation": "Verknüpfungen, Warenzuweisungen und das Entfernen des Architekten prüfen."
+    },
+    {
       "source": "Check for updates",
       "translation": "Nach Updates suchen"
     },
     {
+      "source": "Check project access, docking and the active commander. Reopen the project when ready.",
+      "translation": "Projektzugriff, Andockstatus und aktiven Kommandanten prüfen. Projekt danach erneut öffnen."
+    },
+    {
       "source": "Check project systems for enough local stock to cover remaining needs, including surface ports and regardless of market age. Turn off to restore commodity selections.",
       "translation": "Überprüfen Sie die Projektsysteme auf ausreichend lokale Bestände, um den verbleibenden Bedarf zu decken, einschließlich Oberflächenhäfen und unabhängig vom Marktalter. Deaktivieren Sie diese Option, um die Warenauswahl wiederherzustellen."
+    },
+    {
+      "source": "Check the active commander and Raven key before searching.",
+      "translation": "Vor der Suche aktiven Kommandanten und Raven-Schlüssel prüfen."
     },
     {
       "source": "Check the approved keys shown in the status. Application key-code fields request bindings, but changes made in desktop settings do not rewrite those fields.",
@@ -6485,6 +6529,10 @@
       "translation": "Wählen Sie ein PNG-Hintergrundbild, bevor Sie einen neuen Kartenentwurf speichern."
     },
     {
+      "source": "Choose a carrier",
+      "translation": "Träger auswählen"
+    },
+    {
       "source": "Choose a carrier image to include it here.",
       "translation": "Wählen Sie ein Trägerbild aus, um es hier einzubinden."
     },
@@ -6535,6 +6583,10 @@
     {
       "source": "Choose a landmark type or subtype. A variant is optional.",
       "translation": "Wählen Sie einen Orientierungspunkt-Typ oder -untertyp. Eine Variante ist optional."
+    },
+    {
+      "source": "Choose a linked carrier to see its projects. Check the MarketID in Edit carriers before saving. Past sales will not be replayed.",
+      "translation": "Verknüpften Träger für die Projektliste auswählen. Vor dem Speichern die MarketID unter „Träger bearbeiten“ prüfen. Frühere Verkäufe werden nicht erneut gemeldet."
     },
     {
       "source": "Choose a linked squadron carrier, or dock there to identify it automatically.",
@@ -8455,6 +8507,10 @@
     {
       "source": "Continue on another computer with your themes, portable overlay options, shortcuts, saved searches, routes, bookmarks, mining data and surveys. Link the same Google account on each machine.",
       "translation": "Fahren Sie auf einem anderen Computer mit Ihren Designs, tragbaren Overlay-Optionen, Tastenkombinationen, gespeicherten Suchen, Routen, Lesezeichen, Bergbaudaten und Vermessungen fort. Verknüpfen Sie auf jedem Computer dasselbe Google-Konto."
+    },
+    {
+      "source": "Continue searching",
+      "translation": "Weitersuchen"
     },
     {
       "source": "Continue to picker",
@@ -11577,6 +11633,10 @@
       "translation": "Bearbeiten Sie Fracht und Standort für jeden mit diesem Kommandanten verknüpften Träger. Erfordert einen gespeicherten Raven-API-Schlüssel."
     },
     {
+      "source": "Edit carriers",
+      "translation": "Träger bearbeiten"
+    },
+    {
       "source": "Edit notes",
       "translation": "Notizen bearbeiten"
     },
@@ -11955,6 +12015,10 @@
     {
       "source": "Enable or disable data banners on future screenshots.",
       "translation": "Aktivieren oder deaktivieren Sie Datenbanner für zukünftige Screenshots."
+    },
+    {
+      "source": "Enable overlays",
+      "translation": "Overlays aktivieren"
     },
     {
       "source": "Enable quests",
@@ -12503,6 +12567,10 @@
     {
       "source": "Expand or collapse commodities",
       "translation": "Waren ein- oder ausklappen"
+    },
+    {
+      "source": "Expand search radius",
+      "translation": "Suchradius erweitern"
     },
     {
       "source": "Expand sidebar",
@@ -13399,6 +13467,10 @@
     {
       "source": "Find Platinum spots",
       "translation": "Platin-Spots finden"
+    },
+    {
+      "source": "Find a survey start",
+      "translation": "Startsystem für die Erkundung finden"
     },
     {
       "source": "Find buyers",
@@ -14547,6 +14619,14 @@
     {
       "source": "Galaxy Plotter",
       "translation": "Galaxie-Routenplaner"
+    },
+    {
+      "source": "Galaxy Search",
+      "translation": "Galaxiesuche"
+    },
+    {
+      "source": "Galaxy Search requires an updated PEGE library. Install the latest SrvSurvey package.",
+      "translation": "Die Galaxiesuche erfordert eine aktuelle PEGE-Bibliothek. Installiere das neueste SrvSurvey-Paket."
     },
     {
       "source": "Galaxy-wide",
@@ -17741,6 +17821,10 @@
       "translation": "Bewahren Sie Bergbauringe, gespeicherte Oberflächenbergbau-Karten, Standorte, POIs und andere Ziele in einem Katalog auf. Weisen Sie eine oder mehrere Kategorien zu, um zu steuern, wo jedes Lesezeichen angezeigt wird."
     },
     {
+      "source": "Keep one MarketID per callsign. Remove the extra row before saving.",
+      "translation": "Nur eine MarketID pro Rufzeichen behalten. Zusätzliche Zeile vor dem Speichern entfernen."
+    },
+    {
       "source": "Keep overlays on the selected monitor",
       "translation": "Overlays auf dem ausgewählten Monitor halten"
     },
@@ -17927,6 +18011,10 @@
     {
       "source": "LIGHT",
       "translation": "HELL"
+    },
+    {
+      "source": "LINKS",
+      "translation": "VERKNÜPFUNGEN"
     },
     {
       "source": "LIVE",
@@ -18453,6 +18541,10 @@
       "translation": "Verknüpfte Kommandanten"
     },
     {
+      "source": "Linked commanders: {0}",
+      "translation": "Verknüpfte Kommandanten: {0}"
+    },
+    {
       "source": "Linked fleet carriers",
       "translation": "Verknüpfte Flottenträger"
     },
@@ -18463,6 +18555,10 @@
     {
       "source": "Linking carrier to selected projects...",
       "translation": "Träger wird mit ausgewählten Projekten verknüpft..."
+    },
+    {
+      "source": "Links verified for {0}.",
+      "translation": "Verknüpfungen für {0} bestätigt."
     },
     {
       "source": "Linux",
@@ -19629,6 +19725,10 @@
       "translation": "MarketID"
     },
     {
+      "source": "MarketID {0}",
+      "translation": "MarketID {0}"
+    },
+    {
       "source": "MarketId",
       "translation": "MarketId"
     },
@@ -19655,6 +19755,10 @@
     {
       "source": "Maroon",
       "translation": "Kastanienbraun"
+    },
+    {
+      "source": "Mass code",
+      "translation": "Massencode"
     },
     {
       "source": "Mass code correlates with the system's original mass allocation, but it does not guarantee a particular present-day star class, planet, or biological species.",
@@ -20933,6 +21037,10 @@
       "translation": "Namensschild"
     },
     {
+      "source": "Names can match. Verify the MarketID before saving. Past sales will not be replayed.",
+      "translation": "Namen können identisch sein. Vor dem Speichern die MarketID prüfen. Frühere Verkäufe werden nicht erneut gemeldet."
+    },
+    {
       "source": "Narcotics",
       "translation": "Drogen"
     },
@@ -21605,6 +21713,10 @@
       "translation": "Mit diesem Nexus sind keine Träger verbunden."
     },
     {
+      "source": "No carriers found.",
+      "translation": "Keine Träger gefunden."
+    },
+    {
       "source": "No child boxel statistics are recorded inside {0}.",
       "translation": "In {0} sind keine Statistiken zu untergeordneten Boxeln aufgezeichnet."
     },
@@ -21801,6 +21913,10 @@
       "translation": "Keine verknüpften Träger verfügbar."
     },
     {
+      "source": "No links",
+      "translation": "Keine Verknüpfungen"
+    },
+    {
       "source": "No live Guardian site detected",
       "translation": "Kein Live-Wächterstandort erkannt"
     },
@@ -21951,6 +22067,10 @@
     {
       "source": "No planned Raven site is available; choose a build layout manually.",
       "translation": "Es ist kein geplanter Raven-Standort verfügbar; Wählen Sie manuell ein Bau-Layout."
+    },
+    {
+      "source": "No populated boxels found in range. Try another mass code or origin.",
+      "translation": "Im Umkreis wurden keine Boxels mit Systemen gefunden. Versuche einen anderen Massencode oder Ausgangspunkt."
     },
     {
       "source": "No previous visits match {0}. Try another system name.",
@@ -22749,6 +22869,10 @@
       "translation": "Standardmäßig ist nur die Haupt-Cockpit-Ansicht aktiviert."
     },
     {
+      "source": "Only the project architect and linked commanders can change links here.",
+      "translation": "Nur der Projektarchitekt und verknüpfte Kommandanten können hier Verknüpfungen ändern."
+    },
+    {
       "source": "Only the reviewed updates and stable deletions will be sent. Concurrent and remote-only data is retained.",
       "translation": "Es werden nur die überprüften Updates und stabilen Löschungen gesendet. Gleichzeitige und Nur-Remote-Daten bleiben erhalten."
     },
@@ -22823,6 +22947,10 @@
     {
       "source": "Open Edit Overlay Positions and choose Mining. Drag the capture frame around all six circles and their complete deployment bars; resize from the lower-right corner.",
       "translation": "Öffnen Sie Overlay-Positionen bearbeiten und wählen Sie Bergbau. Ziehen Sie den Aufnahmerahmen um alle sechs Kreise und ihre vollständigen Einsatzbalken; Ändern Sie die Größe in der unteren rechten Ecke."
+    },
+    {
+      "source": "Open Edit carriers under Links. Search by carrier name, not callsign. Identical names can match. Verify the docked MarketID before saving.",
+      "translation": "Unter Verknüpfungen „Träger bearbeiten“ öffnen. Nach Trägername statt Rufzeichen suchen. Namen können identisch sein. Vor dem Speichern die MarketID des angedockten Trägers prüfen."
     },
     {
       "source": "Open Exploration history and select Refresh history. If prompted, restore the original journals, select the confirmation checkbox, and choose Resume history recovery. When recovery finishes, go back to Survey totals and retry the reset.",
@@ -23383,6 +23511,10 @@
     {
       "source": "Origin coordinates unavailable.",
       "translation": "Ursprungskoordinaten nicht verfügbar."
+    },
+    {
+      "source": "Origin system",
+      "translation": "Ausgangssystem"
     },
     {
       "source": "Original",
@@ -24005,12 +24137,28 @@
       "translation": "PC-VR-Headsets, die unter Linux über Monado oder Envision laufen"
     },
     {
+      "source": "PEGE",
+      "translation": "PEGE"
+    },
+    {
       "source": "PEGE and observations · {0} targets",
       "translation": "PEGE und Beobachtungen · {0} Ziele"
     },
     {
+      "source": "PEGE could not identify a unique system. Enter its full name or use your current location.",
+      "translation": "PEGE konnte das System nicht eindeutig bestimmen. Gib den vollständigen Namen ein oder verwende deine aktuelle Position."
+    },
+    {
+      "source": "PEGE could not read the system positions. Try another origin or mass code.",
+      "translation": "PEGE konnte die Systempositionen nicht lesen. Versuche einen anderen Ausgangspunkt oder Massencode."
+    },
+    {
       "source": "PEGE normally fills this in for you.",
       "translation": "PEGE füllt dies normalerweise für Sie aus."
+    },
+    {
+      "source": "PEGE shows the first system in each nearby boxel, even when the sequence starts above zero.",
+      "translation": "PEGE zeigt das erste System jedes nahen Boxels an, auch wenn die Nummerierung über null beginnt."
     },
     {
       "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
@@ -24145,6 +24293,10 @@
       "translation": "Seite {0} von {1}"
     },
     {
+      "source": "Page {0} of {1} · {2} systems",
+      "translation": "Seite {0} von {1} · {2} Systeme"
+    },
+    {
       "source": "Paid",
       "translation": "Bezahlt"
     },
@@ -24267,6 +24419,10 @@
     {
       "source": "Paused",
       "translation": "Angehalten"
+    },
+    {
+      "source": "Paused after 30 seconds. Continue searching to pick up where you left off.",
+      "translation": "Nach 30 Sekunden pausiert. Mit „Weitersuchen“ setzen Sie die Suche an dieser Stelle fort."
     },
     {
       "source": "Payout not recorded",
@@ -25513,6 +25669,10 @@
       "translation": "Verboten ({0})"
     },
     {
+      "source": "Project access changed. Reopen the project to check permissions.",
+      "translation": "Der Projektzugriff hat sich geändert. Öffne das Projekt erneut, um die Berechtigungen zu prüfen."
+    },
+    {
       "source": "Project creation uses the live docked construction-site context and a shipped build catalog.",
       "translation": "Bei der Projekterstellung werden der live angedockte Baustellenkontext und ein mitgelieferter Baukatalog verwendet."
     },
@@ -25615,6 +25775,10 @@
     {
       "source": "ProspectsMinerals",
       "translation": "ProspectsMinerals"
+    },
+    {
+      "source": "Protected project. Raven will check your permissions when you save.",
+      "translation": "Geschütztes Projekt. Raven prüft deine Berechtigungen beim Speichern."
     },
     {
       "source": "Provider page (0 first)",
@@ -26475,6 +26639,10 @@
     {
       "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
       "translation": "Raven hat die Anfrage zum Himmelskörperkatalog abgeschlossen, der Zugriff konnte jedoch nicht aktualisiert werden. Laden Sie das System neu."
+    },
+    {
+      "source": "Raven denied access. Check your API key and project permissions. {0}",
+      "translation": "Raven hat den Zugriff verweigert. Prüfe deinen API-Schlüssel und deine Projektberechtigungen. {0}"
     },
     {
       "source": "Raven did not identify a project for the current construction depot.",
@@ -27529,8 +27697,16 @@
       "translation": "Aktualisieren Sie, um einen Drei-Wege-Abgleich durchzuführen. Gleichzeitige Bearbeitungen desselben Felds werden zu blockierenden Konflikten; nicht betroffene Remote-Felder bleiben erhalten."
     },
     {
+      "source": "Refresh unknown",
+      "translation": "Aktualisierung unbekannt"
+    },
+    {
       "source": "Refreshed all open overlays and position previews with unsaved colours. Apply to keep them, or discard changes to restore theme.json.",
       "translation": "Alle geöffneten Overlays und Positionsvorschauen wurden mit nicht gespeicherten Farben aktualisiert. Anwenden Sie sich, um sie beizubehalten, oder verwerfen Sie die Änderungen, um theme.json wiederherzustellen."
+    },
+    {
+      "source": "Refreshed {0}",
+      "translation": "Aktualisiert {0}"
     },
     {
       "source": "Refreshed {0} known systems in {1}.",
@@ -27963,6 +28139,10 @@
     {
       "source": "Repair",
       "translation": "Reparatur"
+    },
+    {
+      "source": "Repair link",
+      "translation": "Verknüpfung reparieren"
     },
     {
       "source": "Repaired Raven Market Info for {0}.",
@@ -28551,6 +28731,10 @@
     {
       "source": "Review body type, estimated scan/DSS value, biological and geological signals, terraformable status, and landability.",
       "translation": "Überprüfen Sie den Himmelskörpertyp, den geschätzten Scan-/DSS-Wert, biologische und geologische Signale, den Terraformierbarkeitsstatus und die Landbarkeit."
+    },
+    {
+      "source": "Review carrier links",
+      "translation": "Trägerverknüpfungen prüfen"
     },
     {
       "source": "Review found {0} concurrent conflict(s). Reload and reapply those edits before publishing.",
@@ -29645,6 +29829,10 @@
       "translation": "Speichern Sie einen Raven-API-Schlüssel, bevor Sie die Fracht des Flottenträgers synchronisieren."
     },
     {
+      "source": "Save a Raven API key in Colonization settings to publish link changes.",
+      "translation": "Speichere einen Raven-API-Schlüssel in den Kolonisierungseinstellungen, um geänderte Verknüpfungen zu veröffentlichen."
+    },
+    {
       "source": "Save a copy of the colors in this editor. Apply colors saves them to your live overlays.",
       "translation": "Speichern Sie eine Kopie der Farben aus diesem Editor. „Farben anwenden“ speichert sie in Ihren Live-Overlays."
     },
@@ -30329,6 +30517,10 @@
       "translation": "Suche abgebrochen."
     },
     {
+      "source": "Search cancelled.",
+      "translation": "Suche abgebrochen."
+    },
+    {
       "source": "Search cleared. Choose criteria to search again.",
       "translation": "Suche gelöscht. Wählen Sie Kriterien für die erneute Suche aus."
     },
@@ -30423,6 +30615,10 @@
     {
       "source": "Searching from {0}",
       "translation": "Suche ab {0}"
+    },
+    {
+      "source": "Searching nearby boxels…",
+      "translation": "Boxels in der Nähe werden durchsucht…"
     },
     {
       "source": "Searching published Codex locations…",
@@ -30967,6 +31163,10 @@
     {
       "source": "Separator",
       "translation": "Trennzeichen"
+    },
+    {
+      "source": "Sequence",
+      "translation": "Nummer"
     },
     {
       "source": "Serendibite",
@@ -32329,6 +32529,10 @@
       "translation": "Einige Canonn-Siedlungsdaten wurden ignoriert: {0}"
     },
     {
+      "source": "Some Carriers have duplicates, please verify below",
+      "translation": "Einige Träger haben Duplikate. Bitte unten prüfen."
+    },
+    {
       "source": "Some Nexus changes could not be saved and others may already be applied. Close this editor, refresh Nexus, and reopen it before saving again.",
       "translation": "Einige Nexus-Änderungen konnten nicht gespeichert werden und andere wurden möglicherweise bereits übernommen. Schließen Sie diesen Editor, aktualisieren Sie den Nexus und öffnen Sie den Editor wieder, bevor Sie erneut speichern."
     },
@@ -32339,6 +32543,10 @@
     {
       "source": "Some bodies still need complete planet or parent-star scans.",
       "translation": "Einige Himmelskörper benötigen noch vollständige Planeten- oder Mutterstern-Scans."
+    },
+    {
+      "source": "Some boxels were skipped because PEGE could not confirm their first system.",
+      "translation": "Einige Boxels wurden übersprungen, da PEGE ihr erstes System nicht bestätigen konnte."
     },
     {
       "source": "Some exploration events do not identify a single body. Their values remain incomplete.",
@@ -33699,6 +33907,10 @@
     {
       "source": "Stop search",
       "translation": "Suche stoppen"
+    },
+    {
+      "source": "Stop the active survey before using a new starting system.",
+      "translation": "Beende die laufende Erkundung, bevor du ein neues Startsystem verwendest."
     },
     {
       "source": "Stopping after the current journal operation...",
@@ -35327,6 +35539,10 @@
     {
       "source": "The Raven build preview reader is unavailable.",
       "translation": "Der Reader für die Raven-Bauvorschau ist nicht verfügbar."
+    },
+    {
+      "source": "The Raven key does not match the active commander.",
+      "translation": "Der Raven-Schlüssel gehört nicht zum aktiven Kommandanten."
     },
     {
       "source": "The Raven site review could not be completed: {0}",
@@ -36977,6 +37193,10 @@
       "translation": "Die Datenschutzeinstellung wurde nicht geändert, da sie nicht gespeichert werden konnte: {0}"
     },
     {
+      "source": "The project or commander changed.",
+      "translation": "Projekt oder Kommandant hat gewechselt."
+    },
+    {
       "source": "The project system does not match the current dock.",
       "translation": "Das Projektsystem stimmt nicht mit dem aktuellen Andockort überein."
     },
@@ -38089,6 +38309,10 @@
       "translation": "Dieses Bauprojekt ist auf Raven Colonial nicht mehr verfügbar."
     },
     {
+      "source": "This commander is already included. Clear the name to continue.",
+      "translation": "Dieser Kommandant ist bereits enthalten. Lösche den Namen, um fortzufahren."
+    },
+    {
       "source": "This construction delivery is already retained for reconciliation.",
       "translation": "Diese Baulieferung ist bereits für den Abgleich vorgemerkt."
     },
@@ -38789,6 +39013,10 @@
       "translation": "Deaktivieren Sie Standardfelder, um alles in Ihrer Nachricht zu ordnen. Verwenden Sie {countdown} für den Live-Abflug-Countdown von Discord; es ist leer für Stornierungen und Ankünfte."
     },
     {
+      "source": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+      "translation": "Deaktivieren, um alle Overlays für diese Sitzung auszublenden. Beim Aktivieren gelten wieder die üblichen Sichtbarkeitsregeln."
+    },
+    {
       "source": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",
       "translation": "Aktivieren Sie diese Option, um die Kolonisierungswaren für diese Sitzung sichtbar zu halten, auch nach dem Abdocken. Deaktivieren Sie die Option, um die automatische Sichtbarkeit aus den Einstellungen des Einkaufs-Overlays zu nutzen."
     },
@@ -39353,6 +39581,10 @@
       "translation": "Aktiv"
     },
     {
+      "source": "Up to {0} systems within {1} ly, nearest first.",
+      "translation": "Bis zu {0} Systeme im Umkreis von {1} Lj, die nächsten zuerst."
+    },
+    {
       "source": "Update cache cleanup retained an inaccessible directory: {0}",
       "translation": "Bei der Update-Cache-Bereinigung blieb ein unzugängliches Verzeichnis erhalten: {0}"
     },
@@ -39893,6 +40125,10 @@
       "translation": "Heimsystem verwenden"
     },
     {
+      "source": "Use in survey",
+      "translation": "Zur Erkundung"
+    },
+    {
       "source": "Use last updated time from Spansh not EDSM",
       "translation": "Zeitpunkt der letzten Aktualisierung von Spansh statt von EDSM verwenden"
     },
@@ -40343,6 +40579,10 @@
     {
       "source": "Verified backup: {0}",
       "translation": "Verifiziertes Backup: {0}"
+    },
+    {
+      "source": "Verified changes: {0}",
+      "translation": "Bestätigte Änderungen: {0}"
     },
     {
       "source": "Verified update replacement startup: the main window is visible and the UI dispatcher is responding.",
@@ -45609,6 +45849,10 @@
       "translation": "{0} / {1} T"
     },
     {
+      "source": "{0} / {1} · Clear commodity assignments before unlinking.",
+      "translation": "{0} / {1} · Vor dem Aufheben der Verknüpfung die Warenzuweisungen entfernen."
+    },
+    {
       "source": "{0} B 3",
       "translation": "{0} B 3"
     },
@@ -45727,6 +45971,10 @@
     {
       "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
       "translation": "{0} Raven Colonial konnte die Nexus-Mitgliedschaft nicht überprüfen; versuchen Sie es erneut."
+    },
+    {
+      "source": "{0} Refresh projects before retrying.",
+      "translation": "{0} Aktualisiere die Projekte, bevor du es erneut versuchst."
     },
     {
       "source": "{0} Retry failed links from My build projects.",
@@ -46039,6 +46287,10 @@
     {
       "source": "{0} is excluded from Firegroups; choose a replacement or remove this row.",
       "translation": "{0} ist von Feuergruppen ausgeschlossen; Wählen Sie einen Ersatz oder entfernen Sie diese Zeile."
+    },
+    {
+      "source": "{0} is linked automatically. Adding other commanders is optional.",
+      "translation": "{0} wird automatisch verknüpft. Du kannst weitere Kommandanten hinzufügen."
     },
     {
       "source": "{0} is not deferred.",
@@ -46709,6 +46961,14 @@
       "translation": "{0} · Depot: {1} t · Frachtraum: {2} t · {3}{4}"
     },
     {
+      "source": "{0} · Docked MarketID {1}. Sales may go unreported.",
+      "translation": "{0} · Angedockt an MarketID {1}. Verkäufe werden eventuell nicht gemeldet."
+    },
+    {
+      "source": "{0} · Other IDs: {1}",
+      "translation": "{0} · Weitere IDs: {1}"
+    },
+    {
       "source": "{0} · Tier {1}: {2}",
       "translation": "{0} · Stufe {1}: {2}"
     },
@@ -46769,6 +47029,10 @@
       "translation": "{0} · {1} Schiffe · {2} Module · aktualisiert {3}"
     },
     {
+      "source": "{0} · {1} · Linked MarketID {2}",
+      "translation": "{0} · {1} · Verknüpfte MarketID {2}"
+    },
+    {
       "source": "{0} · {1} · includes all projects regardless of Show selection",
       "translation": "{0} · {1} · umfasst alle Projekte unabhängig von der Auswahl „Anzeigen“"
     },
@@ -46815,6 +47079,10 @@
     {
       "source": "{0}, line {1}: {2}",
       "translation": "{0}, Zeile {1}: {2}"
+    },
+    {
+      "source": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+      "translation": "{0}. Bestand für MarketID {1} unbekannt. Diese Fracht ist in den Summen nicht enthalten."
     },
     {
       "source": "{0}.desktop",
@@ -49199,6 +49467,10 @@
       "translation": "Agregar sistemas"
     },
     {
+      "source": "Add a carrier",
+      "translation": "Añadir un portanaves"
+    },
+    {
       "source": "Add a description for your journey",
       "translation": "Añade una descripción para tu viaje"
     },
@@ -49309,6 +49581,10 @@
     {
       "source": "Add systems in route order. Use the arrows to reorder them, or remove an incorrect entry.",
       "translation": "Agregue sistemas en orden de ruta. Utilice las flechas para reordenarlos o eliminar una entrada incorrecta."
+    },
+    {
+      "source": "Add the commander or clear the name before reviewing.",
+      "translation": "Añade al comandante o borra el nombre antes de revisar el proyecto."
     },
     {
       "source": "Add the steps or game activity that led to this error.",
@@ -49515,6 +49791,10 @@
       "translation": "Todo"
     },
     {
+      "source": "All Carriers",
+      "translation": "Todos los portanaves"
+    },
+    {
       "source": "All Community Goals response data ({0})",
       "translation": "Todos los datos de respuesta de los objetivos comunitarios ({0})"
     },
@@ -49557,6 +49837,10 @@
     {
       "source": "All market data points ({0})",
       "translation": "Todos los puntos de datos del mercado ({0})"
+    },
+    {
+      "source": "All matching carriers are already linked.",
+      "translation": "Todos los portanaves coincidentes ya están vinculados."
     },
     {
       "source": "All minerals are announced.",
@@ -52071,6 +52355,10 @@
       "translation": "Estadísticas de boxels resume los datos del comandante que SrvSurvey ha registrado realmente; no estima los sistemas no visitados a partir de un tamaño de búsqueda configurado."
     },
     {
+      "source": "Boxel Survey",
+      "translation": "Exploración de bóxeles"
+    },
+    {
       "source": "Boxel auto-copy was disabled because another Galaxy Map auto-copy setting was selected.",
       "translation": "La copia automática de Boxel se deshabilitó porque se seleccionó otra configuración de copia automática del mapa de la galaxia."
     },
@@ -53119,6 +53407,10 @@
       "translation": "Taquilla del portanaves ({0})"
     },
     {
+      "source": "Carrier name",
+      "translation": "Nombre del portanaves"
+    },
+    {
       "source": "Carrier name or callsign",
       "translation": "Nombre del portanaves o indicativo de llamada"
     },
@@ -53197,6 +53489,10 @@
     {
       "source": "CarrierType",
       "translation": "CarrierType"
+    },
+    {
+      "source": "Carriers",
+      "translation": "Portanaves"
     },
     {
       "source": "Carriers are linked after the build is created.",
@@ -53379,12 +53675,28 @@
       "translation": "Comprobar conexión"
     },
     {
+      "source": "Check duplicate carrier links",
+      "translation": "Revisar enlaces de portanaves duplicados"
+    },
+    {
+      "source": "Check for changed links, commodity assignments or removal of the architect.",
+      "translation": "Comprueba si cambiaron los enlaces, hay mercancías asignadas o se quitó al arquitecto."
+    },
+    {
       "source": "Check for updates",
       "translation": "Buscar actualizaciones"
     },
     {
+      "source": "Check project access, docking and the active commander. Reopen the project when ready.",
+      "translation": "Comprueba el acceso, el atraque y el comandante activo. Vuelve a abrir el proyecto."
+    },
+    {
       "source": "Check project systems for enough local stock to cover remaining needs, including surface ports and regardless of market age. Turn off to restore commodity selections.",
       "translation": "Verificar que los sistemas del proyecto tengan suficiente stock local para cubrir las necesidades restantes, incluidos los puertos de superficie e independientemente de la antigüedad del mercado. Desactívelo para restaurar las selecciones de productos."
+    },
+    {
+      "source": "Check the active commander and Raven key before searching.",
+      "translation": "Comprueba el comandante activo y la clave de Raven antes de buscar."
     },
     {
       "source": "Check the approved keys shown in the status. Application key-code fields request bindings, but changes made in desktop settings do not rewrite those fields.",
@@ -53591,6 +53903,10 @@
       "translation": "Elija una imagen de fondo PNG antes de guardar un nuevo borrador de mapa."
     },
     {
+      "source": "Choose a carrier",
+      "translation": "Elegir un portanaves"
+    },
+    {
       "source": "Choose a carrier image to include it here.",
       "translation": "Elija una imagen de portanaves para incluirla aquí."
     },
@@ -53641,6 +53957,10 @@
     {
       "source": "Choose a landmark type or subtype. A variant is optional.",
       "translation": "Elija un tipo o subtipo de punto de referencia. Una variante es opcional."
+    },
+    {
+      "source": "Choose a linked carrier to see its projects. Check the MarketID in Edit carriers before saving. Past sales will not be replayed.",
+      "translation": "Elige un portanaves enlazado para ver sus proyectos. Verifica el MarketID en Editar portanaves antes de guardar. No se reenviarán las ventas anteriores."
     },
     {
       "source": "Choose a linked squadron carrier, or dock there to identify it automatically.",
@@ -55561,6 +55881,10 @@
     {
       "source": "Continue on another computer with your themes, portable overlay options, shortcuts, saved searches, routes, bookmarks, mining data and surveys. Link the same Google account on each machine.",
       "translation": "Continúe en otra computadora con sus temas, opciones de superposición portátiles, atajos, búsquedas guardadas, rutas, marcadores, datos de extracción y exploraciones. Vincula la misma cuenta de Google en cada máquina."
+    },
+    {
+      "source": "Continue searching",
+      "translation": "Continuar buscando"
     },
     {
       "source": "Continue to picker",
@@ -58683,6 +59007,10 @@
       "translation": "Edite la carga y la ubicación de cualquier portanaves vinculado a este comandante. Requiere una clave API de Raven guardada."
     },
     {
+      "source": "Edit carriers",
+      "translation": "Editar portanaves"
+    },
+    {
       "source": "Edit notes",
       "translation": "Editar notas"
     },
@@ -59061,6 +59389,10 @@
     {
       "source": "Enable or disable data banners on future screenshots.",
       "translation": "Habilite o deshabilite los rótulos de datos en futuras capturas de pantalla."
+    },
+    {
+      "source": "Enable overlays",
+      "translation": "Activar superposiciones"
     },
     {
       "source": "Enable quests",
@@ -59609,6 +59941,10 @@
     {
       "source": "Expand or collapse commodities",
       "translation": "Expandir o contraer los productos"
+    },
+    {
+      "source": "Expand search radius",
+      "translation": "Ampliar el radio de búsqueda"
     },
     {
       "source": "Expand sidebar",
@@ -60505,6 +60841,10 @@
     {
       "source": "Find Platinum spots",
       "translation": "Buscar lugares de platino"
+    },
+    {
+      "source": "Find a survey start",
+      "translation": "Busca un sistema inicial"
     },
     {
       "source": "Find buyers",
@@ -61653,6 +61993,14 @@
     {
       "source": "Galaxy Plotter",
       "translation": "Trazador de la galaxia"
+    },
+    {
+      "source": "Galaxy Search",
+      "translation": "Búsqueda galáctica"
+    },
+    {
+      "source": "Galaxy Search requires an updated PEGE library. Install the latest SrvSurvey package.",
+      "translation": "La búsqueda galáctica requiere una biblioteca PEGE actualizada. Instala el paquete más reciente de SrvSurvey."
     },
     {
       "source": "Galaxy-wide",
@@ -64847,6 +65195,10 @@
       "translation": "Mantenga anillos de minería, mapas de minería de superficie guardados, ubicaciones, puntos de interés y otros destinos en un catálogo. Asigne una o más categorías para controlar dónde aparece cada marcador."
     },
     {
+      "source": "Keep one MarketID per callsign. Remove the extra row before saving.",
+      "translation": "Conserva un MarketID por indicativo. Quita la fila adicional antes de guardar."
+    },
+    {
       "source": "Keep overlays on the selected monitor",
       "translation": "Mantener superposiciones en el monitor seleccionado"
     },
@@ -65033,6 +65385,10 @@
     {
       "source": "LIGHT",
       "translation": "CLARO"
+    },
+    {
+      "source": "LINKS",
+      "translation": "ENLACES"
     },
     {
       "source": "LIVE",
@@ -65559,6 +65915,10 @@
       "translation": "Comandantes vinculados"
     },
     {
+      "source": "Linked commanders: {0}",
+      "translation": "Comandantes vinculados: {0}"
+    },
+    {
       "source": "Linked fleet carriers",
       "translation": "Portanaves de flota vinculados"
     },
@@ -65569,6 +65929,10 @@
     {
       "source": "Linking carrier to selected projects...",
       "translation": "Vinculando portanaves a proyectos seleccionados..."
+    },
+    {
+      "source": "Links verified for {0}.",
+      "translation": "Enlaces verificados para {0}."
     },
     {
       "source": "Linux",
@@ -66735,6 +67099,10 @@
       "translation": "MarketID"
     },
     {
+      "source": "MarketID {0}",
+      "translation": "MarketID {0}"
+    },
+    {
       "source": "MarketId",
       "translation": "MarketId"
     },
@@ -66761,6 +67129,10 @@
     {
       "source": "Maroon",
       "translation": "Marrón"
+    },
+    {
+      "source": "Mass code",
+      "translation": "Código de masa"
     },
     {
       "source": "Mass code correlates with the system's original mass allocation, but it does not guarantee a particular present-day star class, planet, or biological species.",
@@ -68039,6 +68411,10 @@
       "translation": "Placa de identificación"
     },
     {
+      "source": "Names can match. Verify the MarketID before saving. Past sales will not be replayed.",
+      "translation": "Los nombres pueden coincidir. Verifica el MarketID antes de guardar. No se reenviarán las ventas anteriores."
+    },
+    {
       "source": "Narcotics",
       "translation": "Narcóticos"
     },
@@ -68711,6 +69087,10 @@
       "translation": "No hay ningún portanaves vinculado a este Nexus."
     },
     {
+      "source": "No carriers found.",
+      "translation": "No se encontraron portanaves."
+    },
+    {
       "source": "No child boxel statistics are recorded inside {0}.",
       "translation": "No hay estadísticas registradas de boxels hijos dentro de {0}."
     },
@@ -68907,6 +69287,10 @@
       "translation": "No hay portanaves vinculados disponibles."
     },
     {
+      "source": "No links",
+      "translation": "Sin enlaces"
+    },
+    {
       "source": "No live Guardian site detected",
       "translation": "No se detectó ningún sitio guardián en vivo"
     },
@@ -69057,6 +69441,10 @@
     {
       "source": "No planned Raven site is available; choose a build layout manually.",
       "translation": "No hay ningún sitio planificado de Raven disponible; elija un diseño de construcción manualmente."
+    },
+    {
+      "source": "No populated boxels found in range. Try another mass code or origin.",
+      "translation": "No se encontraron bóxeles con sistemas en este radio. Prueba otro código de masa u origen."
     },
     {
       "source": "No previous visits match {0}. Try another system name.",
@@ -69855,6 +70243,10 @@
       "translation": "Sólo la vista de cabina principal está habilitada de forma predeterminada."
     },
     {
+      "source": "Only the project architect and linked commanders can change links here.",
+      "translation": "Solo el arquitecto del proyecto y los comandantes vinculados pueden modificar los enlaces aquí."
+    },
+    {
       "source": "Only the reviewed updates and stable deletions will be sent. Concurrent and remote-only data is retained.",
       "translation": "Sólo se enviarán las actualizaciones revisadas y las eliminaciones estables. Se conservan los datos simultáneos y solo remotos."
     },
@@ -69929,6 +70321,10 @@
     {
       "source": "Open Edit Overlay Positions and choose Mining. Drag the capture frame around all six circles and their complete deployment bars; resize from the lower-right corner.",
       "translation": "Abra Editar posiciones de superposición y elija Minería. Arrastre el marco de captura alrededor de los seis círculos y sus barras de despliegue completas; cambie el tamaño desde la esquina inferior derecha."
+    },
+    {
+      "source": "Open Edit carriers under Links. Search by carrier name, not callsign. Identical names can match. Verify the docked MarketID before saving.",
+      "translation": "Abre Editar portanaves en Enlaces. Busca por nombre en vez de indicativo. Puede haber nombres idénticos. Verifica el MarketID de atraque antes de guardar."
     },
     {
       "source": "Open Exploration history and select Refresh history. If prompted, restore the original journals, select the confirmation checkbox, and choose Resume history recovery. When recovery finishes, go back to Survey totals and retry the reset.",
@@ -70489,6 +70885,10 @@
     {
       "source": "Origin coordinates unavailable.",
       "translation": "Coordenadas de origen no disponibles."
+    },
+    {
+      "source": "Origin system",
+      "translation": "Sistema de origen"
     },
     {
       "source": "Original",
@@ -71111,12 +71511,28 @@
       "translation": "Visores VR para PC que funcionan con Monado o Envision en Linux"
     },
     {
+      "source": "PEGE",
+      "translation": "PEGE"
+    },
+    {
       "source": "PEGE and observations · {0} targets",
       "translation": "PEGE y observaciones · {0} objetivos"
     },
     {
+      "source": "PEGE could not identify a unique system. Enter its full name or use your current location.",
+      "translation": "PEGE no pudo identificar un único sistema. Introduce el nombre completo o usa tu ubicación actual."
+    },
+    {
+      "source": "PEGE could not read the system positions. Try another origin or mass code.",
+      "translation": "PEGE no pudo leer las posiciones de los sistemas. Prueba otro origen o código de masa."
+    },
+    {
       "source": "PEGE normally fills this in for you.",
       "translation": "PEGE suele rellenarlo por usted."
+    },
+    {
+      "source": "PEGE shows the first system in each nearby boxel, even when the sequence starts above zero.",
+      "translation": "PEGE muestra el primer sistema de cada bóxel cercano, aunque la numeración empiece por encima de cero."
     },
     {
       "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
@@ -71251,6 +71667,10 @@
       "translation": "Página {0} de {1}"
     },
     {
+      "source": "Page {0} of {1} · {2} systems",
+      "translation": "Página {0} de {1} · {2} sistemas"
+    },
+    {
       "source": "Paid",
       "translation": "Pagado"
     },
@@ -71373,6 +71793,10 @@
     {
       "source": "Paused",
       "translation": "En pausa"
+    },
+    {
+      "source": "Paused after 30 seconds. Continue searching to pick up where you left off.",
+      "translation": "Pausa tras 30 segundos. Pulsa «Continuar buscando» para reanudar la búsqueda donde se quedó."
     },
     {
       "source": "Payout not recorded",
@@ -72619,6 +73043,10 @@
       "translation": "Prohibido ({0})"
     },
     {
+      "source": "Project access changed. Reopen the project to check permissions.",
+      "translation": "El acceso al proyecto ha cambiado. Vuelve a abrirlo para comprobar los permisos."
+    },
+    {
       "source": "Project creation uses the live docked construction-site context and a shipped build catalog.",
       "translation": "La creación de proyectos utiliza el contexto en vivo del sitio de construcción donde se está atracado y un catálogo de construcciones incluido."
     },
@@ -72721,6 +73149,10 @@
     {
       "source": "ProspectsMinerals",
       "translation": "ProspectsMinerals"
+    },
+    {
+      "source": "Protected project. Raven will check your permissions when you save.",
+      "translation": "Proyecto protegido. Raven comprobará tus permisos al guardar."
     },
     {
       "source": "Provider page (0 first)",
@@ -73581,6 +74013,10 @@
     {
       "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
       "translation": "Raven completó la solicitud del catálogo de cuerpos, pero no se pudo actualizar el acceso. Vuelva a cargar el sistema."
+    },
+    {
+      "source": "Raven denied access. Check your API key and project permissions. {0}",
+      "translation": "Raven denegó el acceso. Comprueba tu clave de API y tus permisos en el proyecto. {0}"
     },
     {
       "source": "Raven did not identify a project for the current construction depot.",
@@ -74635,8 +75071,16 @@
       "translation": "Actualice para realizar una conciliación de tres vías. Las ediciones simultáneas del mismo campo se convierten en conflictos que bloquean; se conservan los campos remotos no relacionados."
     },
     {
+      "source": "Refresh unknown",
+      "translation": "Actualización desconocida"
+    },
+    {
       "source": "Refreshed all open overlays and position previews with unsaved colours. Apply to keep them, or discard changes to restore theme.json.",
       "translation": "Se actualizaron todas las superposiciones abiertas y las vistas previas de posición con los colores no guardados. Aplique para conservarlos o descarte los cambios para restaurar theme.json."
+    },
+    {
+      "source": "Refreshed {0}",
+      "translation": "Actualizado {0}"
     },
     {
       "source": "Refreshed {0} known systems in {1}.",
@@ -75069,6 +75513,10 @@
     {
       "source": "Repair",
       "translation": "Reparación"
+    },
+    {
+      "source": "Repair link",
+      "translation": "Reparar enlace"
     },
     {
       "source": "Repaired Raven Market Info for {0}.",
@@ -75657,6 +76105,10 @@
     {
       "source": "Review body type, estimated scan/DSS value, biological and geological signals, terraformable status, and landability.",
       "translation": "Revise el tipo de cuerpo, el valor estimado de escaneo/DSS, las señales biológicas y geológicas, el estado de terraformabilidad y la posibilidad de aterrizar."
+    },
+    {
+      "source": "Review carrier links",
+      "translation": "Revisar enlaces de portanaves"
     },
     {
       "source": "Review found {0} concurrent conflict(s). Reload and reapply those edits before publishing.",
@@ -76751,6 +77203,10 @@
       "translation": "Guarde una clave API de Raven antes de sincronizar la carga de portanaves de flota."
     },
     {
+      "source": "Save a Raven API key in Colonization settings to publish link changes.",
+      "translation": "Guarda una clave de API de Raven en los ajustes de colonización para publicar los cambios en los enlaces."
+    },
+    {
       "source": "Save a copy of the colors in this editor. Apply colors saves them to your live overlays.",
       "translation": "Guarde una copia de los colores en este editor. Aplicar colores los guarda en sus superposiciones en vivo."
     },
@@ -77435,6 +77891,10 @@
       "translation": "Búsqueda cancelada."
     },
     {
+      "source": "Search cancelled.",
+      "translation": "Búsqueda cancelada."
+    },
+    {
       "source": "Search cleared. Choose criteria to search again.",
       "translation": "Búsqueda borrada. Elija criterios para buscar nuevamente."
     },
@@ -77529,6 +77989,10 @@
     {
       "source": "Searching from {0}",
       "translation": "Buscando desde {0}"
+    },
+    {
+      "source": "Searching nearby boxels…",
+      "translation": "Buscando en los bóxeles cercanos…"
     },
     {
       "source": "Searching published Codex locations…",
@@ -78073,6 +78537,10 @@
     {
       "source": "Separator",
       "translation": "Separador"
+    },
+    {
+      "source": "Sequence",
+      "translation": "Número"
     },
     {
       "source": "Serendibite",
@@ -79435,6 +79903,10 @@
       "translation": "Se ignoraron algunos datos de asentamiento de Canonn: {0}"
     },
     {
+      "source": "Some Carriers have duplicates, please verify below",
+      "translation": "Hay portanaves duplicados. Revísalos a continuación."
+    },
+    {
       "source": "Some Nexus changes could not be saved and others may already be applied. Close this editor, refresh Nexus, and reopen it before saving again.",
       "translation": "Algunos cambios del Nexus no se pudieron guardar y es posible que otros ya se hayan aplicado. Cierre este editor, actualice el Nexus y vuelva a abrirlo antes de volver a guardar."
     },
@@ -79445,6 +79917,10 @@
     {
       "source": "Some bodies still need complete planet or parent-star scans.",
       "translation": "Algunos cuerpos todavía necesitan escaneos completos de planetas o estrellas madre."
+    },
+    {
+      "source": "Some boxels were skipped because PEGE could not confirm their first system.",
+      "translation": "Se omitieron algunos bóxeles porque PEGE no pudo confirmar su primer sistema."
     },
     {
       "source": "Some exploration events do not identify a single body. Their values remain incomplete.",
@@ -80805,6 +81281,10 @@
     {
       "source": "Stop search",
       "translation": "Detener la búsqueda"
+    },
+    {
+      "source": "Stop the active survey before using a new starting system.",
+      "translation": "Detén la exploración activa antes de usar otro sistema inicial."
     },
     {
       "source": "Stopping after the current journal operation...",
@@ -82433,6 +82913,10 @@
     {
       "source": "The Raven build preview reader is unavailable.",
       "translation": "El lector de vista previa de construcciones de Raven no está disponible."
+    },
+    {
+      "source": "The Raven key does not match the active commander.",
+      "translation": "La clave de Raven no corresponde al comandante activo."
     },
     {
       "source": "The Raven site review could not be completed: {0}",
@@ -84083,6 +84567,10 @@
       "translation": "La preferencia de privacidad no se cambió porque no se pudo guardar: {0}"
     },
     {
+      "source": "The project or commander changed.",
+      "translation": "Cambió el proyecto o el comandante."
+    },
+    {
       "source": "The project system does not match the current dock.",
       "translation": "El sistema del proyecto no coincide con el atraque actual."
     },
@@ -85195,6 +85683,10 @@
       "translation": "Esta construcción ya no está disponible en Raven Colonial."
     },
     {
+      "source": "This commander is already included. Clear the name to continue.",
+      "translation": "Este comandante ya está incluido. Borra el nombre para continuar."
+    },
+    {
       "source": "This construction delivery is already retained for reconciliation.",
       "translation": "Esta entrega de construcción ya está retenida para conciliación."
     },
@@ -85895,6 +86387,10 @@
       "translation": "Desactive los campos estándar para organizar todo en su mensaje. Utilice {countdown} para la cuenta regresiva de salida en vivo de Discord; está vacío para cancelaciones y llegadas."
     },
     {
+      "source": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+      "translation": "Desactiva esta opción para ocultar todas las superposiciones durante esta sesión. Actívala para volver a aplicar tus reglas de visibilidad."
+    },
+    {
       "source": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",
       "translation": "Actívelo para mantener visibles los productos de colonización durante esta sesión, incluso después de desatracar. Desactívelo para utilizar la visibilidad automática de la configuración de superposición de compras."
     },
@@ -86459,6 +86955,10 @@
       "translation": "Arriba"
     },
     {
+      "source": "Up to {0} systems within {1} ly, nearest first.",
+      "translation": "Hasta {0} sistemas en un radio de {1} al, empezando por los más cercanos."
+    },
+    {
       "source": "Update cache cleanup retained an inaccessible directory: {0}",
       "translation": "La limpieza de caché de actualización retuvo un directorio inaccesible: {0}"
     },
@@ -86999,6 +87499,10 @@
       "translation": "Usar sistema de inicio"
     },
     {
+      "source": "Use in survey",
+      "translation": "Usar en exploración"
+    },
+    {
       "source": "Use last updated time from Spansh not EDSM",
       "translation": "Utilizar la hora de la última actualización de Spansh, no la de EDSM"
     },
@@ -87449,6 +87953,10 @@
     {
       "source": "Verified backup: {0}",
       "translation": "Copia de seguridad verificada: {0}"
+    },
+    {
+      "source": "Verified changes: {0}",
+      "translation": "Cambios verificados: {0}"
     },
     {
       "source": "Verified update replacement startup: the main window is visible and the UI dispatcher is responding.",
@@ -92715,6 +93223,10 @@
       "translation": "{0} / {1} T"
     },
     {
+      "source": "{0} / {1} · Clear commodity assignments before unlinking.",
+      "translation": "{0} / {1} · Quita las asignaciones de mercancías antes de desvincular."
+    },
+    {
       "source": "{0} B 3",
       "translation": "{0} B 3"
     },
@@ -92833,6 +93345,10 @@
     {
       "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
       "translation": "{0} Raven Colonial no pudo verificar la pertenencia al Nexus; inténtelo de nuevo."
+    },
+    {
+      "source": "{0} Refresh projects before retrying.",
+      "translation": "{0} Actualiza los proyectos antes de volver a intentarlo."
     },
     {
       "source": "{0} Retry failed links from My build projects.",
@@ -93145,6 +93661,10 @@
     {
       "source": "{0} is excluded from Firegroups; choose a replacement or remove this row.",
       "translation": "{0} está excluido de grupos de fuego; elija un reemplazo o elimine esta fila."
+    },
+    {
+      "source": "{0} is linked automatically. Adding other commanders is optional.",
+      "translation": "{0} se vincula automáticamente. Puedes añadir otros comandantes si lo deseas."
     },
     {
       "source": "{0} is not deferred.",
@@ -93815,6 +94335,14 @@
       "translation": "{0} · Depósito: {1} t · Bodega: {2} t · {3}{4}"
     },
     {
+      "source": "{0} · Docked MarketID {1}. Sales may go unreported.",
+      "translation": "{0} · Atraque en MarketID {1}. Puede que no se registren las ventas."
+    },
+    {
+      "source": "{0} · Other IDs: {1}",
+      "translation": "{0} · Otros ID: {1}"
+    },
+    {
       "source": "{0} · Tier {1}: {2}",
       "translation": "{0} · Nivel {1}: {2}"
     },
@@ -93875,6 +94403,10 @@
       "translation": "{0} · {1} naves · {2} módulos · actualizado {3}"
     },
     {
+      "source": "{0} · {1} · Linked MarketID {2}",
+      "translation": "{0} · {1} · MarketID enlazado {2}"
+    },
+    {
       "source": "{0} · {1} · includes all projects regardless of Show selection",
       "translation": "{0} · {1} · incluye todos los proyectos independientemente de la selección de Mostrar"
     },
@@ -93921,6 +94453,10 @@
     {
       "source": "{0}, line {1}: {2}",
       "translation": "{0}, línea {1}: {2}"
+    },
+    {
+      "source": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+      "translation": "{0}. Se desconocen las existencias del MarketID {1}. Los totales excluyen esa carga."
     },
     {
       "source": "{0}.desktop",
@@ -96305,6 +96841,10 @@
       "translation": "Ajouter des systèmes"
     },
     {
+      "source": "Add a carrier",
+      "translation": "Ajouter un porte-vaisseaux"
+    },
+    {
       "source": "Add a description for your journey",
       "translation": "Ajoutez une description de votre voyage"
     },
@@ -96415,6 +96955,10 @@
     {
       "source": "Add systems in route order. Use the arrows to reorder them, or remove an incorrect entry.",
       "translation": "Ajoutez des systèmes dans l’ordre de l’itinéraire. Utilisez les flèches pour les réorganiser ou supprimez une entrée incorrecte."
+    },
+    {
+      "source": "Add the commander or clear the name before reviewing.",
+      "translation": "Ajoutez le commandant ou effacez le nom avant de vérifier le projet."
     },
     {
       "source": "Add the steps or game activity that led to this error.",
@@ -96621,6 +97165,10 @@
       "translation": "Tous"
     },
     {
+      "source": "All Carriers",
+      "translation": "Tous les porte-vaisseaux"
+    },
+    {
       "source": "All Community Goals response data ({0})",
       "translation": "Toutes les données de réponse des objectifs communautaires ({0})"
     },
@@ -96663,6 +97211,10 @@
     {
       "source": "All market data points ({0})",
       "translation": "Tous les points de données du marché ({0})"
+    },
+    {
+      "source": "All matching carriers are already linked.",
+      "translation": "Tous les porte-vaisseaux correspondants sont déjà liés."
     },
     {
       "source": "All minerals are announced.",
@@ -99177,6 +99729,10 @@
       "translation": "Statistiques des boxels résume les données du commandant que SrvSurvey a réellement enregistrées ; il n'estime pas les systèmes non visités à partir d'une taille de recherche configurée."
     },
     {
+      "source": "Boxel Survey",
+      "translation": "Exploration de boxels"
+    },
+    {
       "source": "Boxel auto-copy was disabled because another Galaxy Map auto-copy setting was selected.",
       "translation": "La copie automatique de Boxel a été désactivée car un autre paramètre de copie automatique de la carte de la galaxie a été sélectionné."
     },
@@ -100225,6 +100781,10 @@
       "translation": "Casier du porte-vaisseaux ({0})"
     },
     {
+      "source": "Carrier name",
+      "translation": "Nom du porte-vaisseaux"
+    },
+    {
       "source": "Carrier name or callsign",
       "translation": "Nom du porte-vaisseaux ou indicatif d'appel"
     },
@@ -100303,6 +100863,10 @@
     {
       "source": "CarrierType",
       "translation": "CarrierType"
+    },
+    {
+      "source": "Carriers",
+      "translation": "Porte-vaisseaux"
     },
     {
       "source": "Carriers are linked after the build is created.",
@@ -100485,12 +101049,28 @@
       "translation": "Vérifier la connexion"
     },
     {
+      "source": "Check duplicate carrier links",
+      "translation": "Vérifier les doublons de porte-vaisseaux"
+    },
+    {
+      "source": "Check for changed links, commodity assignments or removal of the architect.",
+      "translation": "Vérifiez les liens modifiés, les marchandises attribuées et le retrait de l’architecte."
+    },
+    {
       "source": "Check for updates",
       "translation": "Vérifier les mises à jour"
     },
     {
+      "source": "Check project access, docking and the active commander. Reopen the project when ready.",
+      "translation": "Vérifiez l’accès, l’amarrage et le commandant actif, puis rouvrez le projet."
+    },
+    {
       "source": "Check project systems for enough local stock to cover remaining needs, including surface ports and regardless of market age. Turn off to restore commodity selections.",
       "translation": "Vérifie si les systèmes du projet disposent d'un stock local suffisant pour couvrir les besoins restants, y compris les ports de surface et quel que soit l'âge du marché. Désactivez l'option pour restaurer les sélections de produits."
+    },
+    {
+      "source": "Check the active commander and Raven key before searching.",
+      "translation": "Vérifiez le commandant actif et la clé Raven avant la recherche."
     },
     {
       "source": "Check the approved keys shown in the status. Application key-code fields request bindings, but changes made in desktop settings do not rewrite those fields.",
@@ -100697,6 +101277,10 @@
       "translation": "Choisissez une image d’arrière-plan PNG avant d’enregistrer un nouveau brouillon de carte."
     },
     {
+      "source": "Choose a carrier",
+      "translation": "Choisir un porte-vaisseaux"
+    },
+    {
       "source": "Choose a carrier image to include it here.",
       "translation": "Choisissez une image du porte-vaisseaux pour l'inclure ici."
     },
@@ -100747,6 +101331,10 @@
     {
       "source": "Choose a landmark type or subtype. A variant is optional.",
       "translation": "Choisissez un type ou un sous-type de point de repère. Une variante est facultative."
+    },
+    {
+      "source": "Choose a linked carrier to see its projects. Check the MarketID in Edit carriers before saving. Past sales will not be replayed.",
+      "translation": "Sélectionnez un porte-vaisseaux lié pour voir ses projets. Vérifiez le MarketID avant d’enregistrer. Les ventes passées ne seront pas renvoyées."
     },
     {
       "source": "Choose a linked squadron carrier, or dock there to identify it automatically.",
@@ -102667,6 +103255,10 @@
     {
       "source": "Continue on another computer with your themes, portable overlay options, shortcuts, saved searches, routes, bookmarks, mining data and surveys. Link the same Google account on each machine.",
       "translation": "Continuez sur un autre ordinateur avec vos thèmes, options de superposition portables, raccourcis, recherches enregistrées, itinéraires, signets, données d'extraction minière et études. Liez le même compte Google sur chaque machine."
+    },
+    {
+      "source": "Continue searching",
+      "translation": "Poursuivre la recherche"
     },
     {
       "source": "Continue to picker",
@@ -105789,6 +106381,10 @@
       "translation": "Modifiez la cargaison et l'emplacement de tout porte-vaisseaux lié à ce commandant. Nécessite une clé API Raven enregistrée."
     },
     {
+      "source": "Edit carriers",
+      "translation": "Modifier les porte-vaisseaux"
+    },
+    {
       "source": "Edit notes",
       "translation": "Modifier les notes"
     },
@@ -106167,6 +106763,10 @@
     {
       "source": "Enable or disable data banners on future screenshots.",
       "translation": "Activez ou désactivez les bannières de données sur les futures captures d'écran."
+    },
+    {
+      "source": "Enable overlays",
+      "translation": "Activer les superpositions"
     },
     {
       "source": "Enable quests",
@@ -106715,6 +107315,10 @@
     {
       "source": "Expand or collapse commodities",
       "translation": "Développer ou réduire les produits"
+    },
+    {
+      "source": "Expand search radius",
+      "translation": "Élargir le rayon de recherche"
     },
     {
       "source": "Expand sidebar",
@@ -107611,6 +108215,10 @@
     {
       "source": "Find Platinum spots",
       "translation": "Trouver des emplacements de platine"
+    },
+    {
+      "source": "Find a survey start",
+      "translation": "Trouver un point de départ"
     },
     {
       "source": "Find buyers",
@@ -108759,6 +109367,14 @@
     {
       "source": "Galaxy Plotter",
       "translation": "Planificateur galactique"
+    },
+    {
+      "source": "Galaxy Search",
+      "translation": "Recherche galactique"
+    },
+    {
+      "source": "Galaxy Search requires an updated PEGE library. Install the latest SrvSurvey package.",
+      "translation": "La recherche galactique nécessite une bibliothèque PEGE à jour. Installez la dernière version de SrvSurvey."
     },
     {
       "source": "Galaxy-wide",
@@ -111953,6 +112569,10 @@
       "translation": "Regroupez vos anneaux à exploiter, cartes d'exploitation minière de surface, lieux, points d’intérêt et autres destinations. Attribuez une ou plusieurs catégories à chaque signet pour choisir où il apparaît."
     },
     {
+      "source": "Keep one MarketID per callsign. Remove the extra row before saving.",
+      "translation": "Gardez un seul MarketID par indicatif. Supprimez la ligne en trop avant d’enregistrer."
+    },
+    {
       "source": "Keep overlays on the selected monitor",
       "translation": "Conserver les superpositions sur le moniteur sélectionné"
     },
@@ -112139,6 +112759,10 @@
     {
       "source": "LIGHT",
       "translation": "CLAIR"
+    },
+    {
+      "source": "LINKS",
+      "translation": "LIENS"
     },
     {
       "source": "LIVE",
@@ -112665,6 +113289,10 @@
       "translation": "Commandants liés"
     },
     {
+      "source": "Linked commanders: {0}",
+      "translation": "Commandants liés : {0}"
+    },
+    {
       "source": "Linked fleet carriers",
       "translation": "Porte-vaisseaux liés"
     },
@@ -112675,6 +113303,10 @@
     {
       "source": "Linking carrier to selected projects...",
       "translation": "Liaison du porte-vaisseaux aux projets sélectionnés..."
+    },
+    {
+      "source": "Links verified for {0}.",
+      "translation": "Liens vérifiés pour {0}."
     },
     {
       "source": "Linux",
@@ -113841,6 +114473,10 @@
       "translation": "MarketID"
     },
     {
+      "source": "MarketID {0}",
+      "translation": "MarketID {0}"
+    },
+    {
       "source": "MarketId",
       "translation": "MarketId"
     },
@@ -113867,6 +114503,10 @@
     {
       "source": "Maroon",
       "translation": "Marron"
+    },
+    {
+      "source": "Mass code",
+      "translation": "Code de masse"
     },
     {
       "source": "Mass code correlates with the system's original mass allocation, but it does not guarantee a particular present-day star class, planet, or biological species.",
@@ -115145,6 +115785,10 @@
       "translation": "Plaque signalétique"
     },
     {
+      "source": "Names can match. Verify the MarketID before saving. Past sales will not be replayed.",
+      "translation": "Les noms peuvent être identiques. Vérifiez le MarketID avant d’enregistrer. Les ventes passées ne seront pas renvoyées."
+    },
+    {
       "source": "Narcotics",
       "translation": "Narcotiques"
     },
@@ -115817,6 +116461,10 @@
       "translation": "Aucun porte-vaisseaux n'est lié à ce Nexus."
     },
     {
+      "source": "No carriers found.",
+      "translation": "Aucun porte-vaisseaux trouvé."
+    },
+    {
       "source": "No child boxel statistics are recorded inside {0}.",
       "translation": "Aucune statistique de boxel enfant n'est enregistrée dans {0}."
     },
@@ -116013,6 +116661,10 @@
       "translation": "Aucun porte-vaisseaux lié disponible."
     },
     {
+      "source": "No links",
+      "translation": "Aucun lien"
+    },
+    {
       "source": "No live Guardian site detected",
       "translation": "Aucun site Guardian détecté en direct"
     },
@@ -116163,6 +116815,10 @@
     {
       "source": "No planned Raven site is available; choose a build layout manually.",
       "translation": "Aucun site Raven prévu n'est disponible ; choisissez manuellement une disposition de construction."
+    },
+    {
+      "source": "No populated boxels found in range. Try another mass code or origin.",
+      "translation": "Aucun boxel contenant des systèmes dans ce rayon. Essayez un autre code de masse ou point de départ."
     },
     {
       "source": "No previous visits match {0}. Try another system name.",
@@ -116961,6 +117617,10 @@
       "translation": "Seule la vue principale du cockpit est activée par défaut."
     },
     {
+      "source": "Only the project architect and linked commanders can change links here.",
+      "translation": "Seuls l’architecte du projet et les commandants associés peuvent modifier ces liens."
+    },
+    {
       "source": "Only the reviewed updates and stable deletions will be sent. Concurrent and remote-only data is retained.",
       "translation": "Seules les mises à jour examinées et les suppressions stables seront envoyées. Les données modifiées simultanément ou présentes uniquement à distance sont conservées."
     },
@@ -117035,6 +117695,10 @@
     {
       "source": "Open Edit Overlay Positions and choose Mining. Drag the capture frame around all six circles and their complete deployment bars; resize from the lower-right corner.",
       "translation": "Ouvrez Modifier les positions de superposition et choisissez Extraction minière. Faites glisser le cadre de capture autour des six cercles et de leurs barres de déploiement complètes ; redimensionnez à partir du coin inférieur droit."
+    },
+    {
+      "source": "Open Edit carriers under Links. Search by carrier name, not callsign. Identical names can match. Verify the docked MarketID before saving.",
+      "translation": "Ouvrez Modifier les porte-vaisseaux dans Liens. Recherchez par nom plutôt que par indicatif. Des noms peuvent être identiques. Vérifiez le MarketID d’amarrage avant d’enregistrer."
     },
     {
       "source": "Open Exploration history and select Refresh history. If prompted, restore the original journals, select the confirmation checkbox, and choose Resume history recovery. When recovery finishes, go back to Survey totals and retry the reset.",
@@ -117595,6 +118259,10 @@
     {
       "source": "Origin coordinates unavailable.",
       "translation": "Coordonnées d'origine indisponibles."
+    },
+    {
+      "source": "Origin system",
+      "translation": "Système d’origine"
     },
     {
       "source": "Original",
@@ -118217,12 +118885,28 @@
       "translation": "Casques PC VR fonctionnant via Monado ou Envision sous Linux"
     },
     {
+      "source": "PEGE",
+      "translation": "PEGE"
+    },
+    {
       "source": "PEGE and observations · {0} targets",
       "translation": "PEGE et observations · {0} cibles"
     },
     {
+      "source": "PEGE could not identify a unique system. Enter its full name or use your current location.",
+      "translation": "PEGE n’a pas pu identifier un système unique. Saisissez son nom complet ou utilisez votre position actuelle."
+    },
+    {
+      "source": "PEGE could not read the system positions. Try another origin or mass code.",
+      "translation": "PEGE n’a pas pu lire les positions des systèmes. Essayez un autre point de départ ou code de masse."
+    },
+    {
       "source": "PEGE normally fills this in for you.",
       "translation": "PEGE remplit normalement ce champ pour vous."
+    },
+    {
+      "source": "PEGE shows the first system in each nearby boxel, even when the sequence starts above zero.",
+      "translation": "PEGE affiche le premier système de chaque boxel proche, même si la numérotation commence au-dessus de zéro."
     },
     {
       "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
@@ -118357,6 +119041,10 @@
       "translation": "Page {0} sur {1}"
     },
     {
+      "source": "Page {0} of {1} · {2} systems",
+      "translation": "Page {0} sur {1} · {2} systèmes"
+    },
+    {
       "source": "Paid",
       "translation": "Payé"
     },
@@ -118479,6 +119167,10 @@
     {
       "source": "Paused",
       "translation": "En pause"
+    },
+    {
+      "source": "Paused after 30 seconds. Continue searching to pick up where you left off.",
+      "translation": "Recherche suspendue après 30 secondes. Cliquez sur « Poursuivre la recherche » pour reprendre là où vous en étiez."
     },
     {
       "source": "Payout not recorded",
@@ -119725,6 +120417,10 @@
       "translation": "Interdit ({0})"
     },
     {
+      "source": "Project access changed. Reopen the project to check permissions.",
+      "translation": "L’accès au projet a changé. Rouvrez le projet pour vérifier les autorisations."
+    },
+    {
       "source": "Project creation uses the live docked construction-site context and a shipped build catalog.",
       "translation": "La création de projet utilise le contexte de chantier où vous êtes apponté en direct et un catalogue de construction livré."
     },
@@ -119827,6 +120523,10 @@
     {
       "source": "ProspectsMinerals",
       "translation": "ProspectsMinerals"
+    },
+    {
+      "source": "Protected project. Raven will check your permissions when you save.",
+      "translation": "Projet protégé. Raven vérifiera vos autorisations lors de l’enregistrement."
     },
     {
       "source": "Provider page (0 first)",
@@ -120687,6 +121387,10 @@
     {
       "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
       "translation": "Raven a traité la demande de catalogue des corps célestes, mais l'accès n'a pas pu être actualisé. Rechargez le système."
+    },
+    {
+      "source": "Raven denied access. Check your API key and project permissions. {0}",
+      "translation": "Raven a refusé l’accès. Vérifiez votre clé API et vos autorisations sur le projet. {0}"
     },
     {
       "source": "Raven did not identify a project for the current construction depot.",
@@ -121741,8 +122445,16 @@
       "translation": "Actualisez pour effectuer un rapprochement à trois sources. Les modifications simultanées dans le même champ deviennent des conflits bloquants ; les autres champs distants sont préservés."
     },
     {
+      "source": "Refresh unknown",
+      "translation": "Mise à jour inconnue"
+    },
+    {
       "source": "Refreshed all open overlays and position previews with unsaved colours. Apply to keep them, or discard changes to restore theme.json.",
       "translation": "Toutes les superpositions ouvertes et tous les aperçus de position ont été actualisés avec les couleurs non enregistrées. Appliquez-les pour les conserver ou annulez les modifications pour restaurer theme.json."
+    },
+    {
+      "source": "Refreshed {0}",
+      "translation": "Actualisé le {0}"
     },
     {
       "source": "Refreshed {0} known systems in {1}.",
@@ -122175,6 +122887,10 @@
     {
       "source": "Repair",
       "translation": "Réparation"
+    },
+    {
+      "source": "Repair link",
+      "translation": "Réparer le lien"
     },
     {
       "source": "Repaired Raven Market Info for {0}.",
@@ -122763,6 +123479,10 @@
     {
       "source": "Review body type, estimated scan/DSS value, biological and geological signals, terraformable status, and landability.",
       "translation": "Examinez le type de corps, la valeur estimée du scan/DSS, les signaux biologiques et géologiques, le statut terraformable et l'aptitude à l'atterrissage."
+    },
+    {
+      "source": "Review carrier links",
+      "translation": "Vérifier les liens des porte-vaisseaux"
     },
     {
       "source": "Review found {0} concurrent conflict(s). Reload and reapply those edits before publishing.",
@@ -123857,6 +124577,10 @@
       "translation": "Enregistrez une clé API Raven avant de synchroniser le fret du porte-vaisseaux."
     },
     {
+      "source": "Save a Raven API key in Colonization settings to publish link changes.",
+      "translation": "Enregistrez une clé API Raven dans les paramètres de colonisation pour publier les modifications des liens."
+    },
+    {
       "source": "Save a copy of the colors in this editor. Apply colors saves them to your live overlays.",
       "translation": "Enregistrez une copie des couleurs de cet éditeur. Appliquer les couleurs les enregistre dans vos superpositions en direct."
     },
@@ -124541,6 +125265,10 @@
       "translation": "Recherche annulée."
     },
     {
+      "source": "Search cancelled.",
+      "translation": "Recherche annulée."
+    },
+    {
       "source": "Search cleared. Choose criteria to search again.",
       "translation": "Recherche effacée. Choisissez les critères pour effectuer une nouvelle recherche."
     },
@@ -124635,6 +125363,10 @@
     {
       "source": "Searching from {0}",
       "translation": "Recherche à partir de {0}"
+    },
+    {
+      "source": "Searching nearby boxels…",
+      "translation": "Recherche dans les boxels proches…"
     },
     {
       "source": "Searching published Codex locations…",
@@ -125179,6 +125911,10 @@
     {
       "source": "Separator",
       "translation": "Séparateur"
+    },
+    {
+      "source": "Sequence",
+      "translation": "Numéro"
     },
     {
       "source": "Serendibite",
@@ -126541,6 +127277,10 @@
       "translation": "Certaines données de colonie Canonn ont été ignorées : {0}"
     },
     {
+      "source": "Some Carriers have duplicates, please verify below",
+      "translation": "Certains porte-vaisseaux ont des doublons. Vérifiez-les ci-dessous."
+    },
+    {
       "source": "Some Nexus changes could not be saved and others may already be applied. Close this editor, refresh Nexus, and reopen it before saving again.",
       "translation": "Certaines modifications du Nexus n'ont pas pu être enregistrées et d'autres sont peut-être déjà appliquées. Fermez cet éditeur, actualisez Nexus et rouvrez-le avant d'enregistrer à nouveau."
     },
@@ -126551,6 +127291,10 @@
     {
       "source": "Some bodies still need complete planet or parent-star scans.",
       "translation": "Certains corps ont encore besoin d’analyses complètes de la planète ou de l’étoile mère."
+    },
+    {
+      "source": "Some boxels were skipped because PEGE could not confirm their first system.",
+      "translation": "Certains boxels ont été ignorés car PEGE n’a pas pu confirmer leur premier système."
     },
     {
       "source": "Some exploration events do not identify a single body. Their values remain incomplete.",
@@ -127911,6 +128655,10 @@
     {
       "source": "Stop search",
       "translation": "Arrêter la recherche"
+    },
+    {
+      "source": "Stop the active survey before using a new starting system.",
+      "translation": "Arrêtez l’exploration en cours avant de choisir un nouveau système de départ."
     },
     {
       "source": "Stopping after the current journal operation...",
@@ -129539,6 +130287,10 @@
     {
       "source": "The Raven build preview reader is unavailable.",
       "translation": "Le lecteur d'aperçu de construction Raven n'est pas disponible."
+    },
+    {
+      "source": "The Raven key does not match the active commander.",
+      "translation": "La clé Raven ne correspond pas au commandant actif."
     },
     {
       "source": "The Raven site review could not be completed: {0}",
@@ -131189,6 +131941,10 @@
       "translation": "La préférence de confidentialité n'a pas été modifiée car elle n'a pas pu être enregistrée : {0}"
     },
     {
+      "source": "The project or commander changed.",
+      "translation": "Le projet ou le commandant a changé."
+    },
+    {
       "source": "The project system does not match the current dock.",
       "translation": "Le système du projet ne correspond pas au lieu d'appontage actuel."
     },
@@ -132301,6 +133057,10 @@
       "translation": "Cette construction n'est plus disponible sur Raven Colonial."
     },
     {
+      "source": "This commander is already included. Clear the name to continue.",
+      "translation": "Ce commandant est déjà inclus. Effacez le nom pour continuer."
+    },
+    {
       "source": "This construction delivery is already retained for reconciliation.",
       "translation": "Cette livraison de construction est déjà retenue pour rapprochement."
     },
@@ -133001,6 +133761,10 @@
       "translation": "Désactivez les champs standard pour tout organiser dans votre message. Utilisez {countdown} pour le compte à rebours de départ en direct de Discord ; il est vide pour les annulations et les arrivées."
     },
     {
+      "source": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+      "translation": "Désactivez cette option pour masquer toutes les superpositions pendant cette session. Réactivez-la pour rétablir vos règles de visibilité."
+    },
+    {
       "source": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",
       "translation": "Activez cette option pour que les produits de colonisation restent visibles pour cette session, y compris après le désappontage. Désactivez-la pour utiliser la visibilité automatique à partir des paramètres de superposition d'achats."
     },
@@ -133565,6 +134329,10 @@
       "translation": "Actif"
     },
     {
+      "source": "Up to {0} systems within {1} ly, nearest first.",
+      "translation": "Jusqu’à {0} systèmes dans un rayon de {1} al, les plus proches en premier."
+    },
+    {
       "source": "Update cache cleanup retained an inaccessible directory: {0}",
       "translation": "Le nettoyage du cache de mise à jour a conservé un répertoire inaccessible : {0}"
     },
@@ -134105,6 +134873,10 @@
       "translation": "Utiliser le système d'attache"
     },
     {
+      "source": "Use in survey",
+      "translation": "Utiliser pour l’exploration"
+    },
+    {
       "source": "Use last updated time from Spansh not EDSM",
       "translation": "Utiliser l'heure de la dernière mise à jour à partir de Spansh et non d'EDSM"
     },
@@ -134555,6 +135327,10 @@
     {
       "source": "Verified backup: {0}",
       "translation": "Sauvegarde vérifiée : {0}"
+    },
+    {
+      "source": "Verified changes: {0}",
+      "translation": "Modifications vérifiées : {0}"
     },
     {
       "source": "Verified update replacement startup: the main window is visible and the UI dispatcher is responding.",
@@ -139821,6 +140597,10 @@
       "translation": "{0} / {1} T"
     },
     {
+      "source": "{0} / {1} · Clear commodity assignments before unlinking.",
+      "translation": "{0} / {1} · Supprimez les affectations de marchandises avant de dissocier le porte-vaisseaux."
+    },
+    {
       "source": "{0} B 3",
       "translation": "{0} B 3"
     },
@@ -139939,6 +140719,10 @@
     {
       "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
       "translation": "{0} Raven Colonial n'a pas pu vérifier l'appartenance au Nexus ; réessayez."
+    },
+    {
+      "source": "{0} Refresh projects before retrying.",
+      "translation": "{0} Actualisez les projets avant de réessayer."
     },
     {
       "source": "{0} Retry failed links from My build projects.",
@@ -140251,6 +141035,10 @@
     {
       "source": "{0} is excluded from Firegroups; choose a replacement or remove this row.",
       "translation": "{0} est exclu des Groupes de tir ; choisissez un remplacement ou supprimez cette ligne."
+    },
+    {
+      "source": "{0} is linked automatically. Adding other commanders is optional.",
+      "translation": "{0} est lié automatiquement. Vous pouvez ajouter d’autres commandants si vous le souhaitez."
     },
     {
       "source": "{0} is not deferred.",
@@ -140921,6 +141709,14 @@
       "translation": "{0} · Dépôt : {1} t · Soute : {2} t · {3}{4}"
     },
     {
+      "source": "{0} · Docked MarketID {1}. Sales may go unreported.",
+      "translation": "{0} · Amarrage au MarketID {1}. Les ventes risquent de ne pas être transmises."
+    },
+    {
+      "source": "{0} · Other IDs: {1}",
+      "translation": "{0} · Autres ID : {1}"
+    },
+    {
       "source": "{0} · Tier {1}: {2}",
       "translation": "{0} · Niveau {1} : {2}"
     },
@@ -140981,6 +141777,10 @@
       "translation": "{0} · {1} vaisseaux · {2} modules · mis à jour {3}"
     },
     {
+      "source": "{0} · {1} · Linked MarketID {2}",
+      "translation": "{0} · {1} · MarketID lié {2}"
+    },
+    {
       "source": "{0} · {1} · includes all projects regardless of Show selection",
       "translation": "{0} · {1} · inclut tous les projets, quel que soit le réglage Afficher"
     },
@@ -141027,6 +141827,10 @@
     {
       "source": "{0}, line {1}: {2}",
       "translation": "{0}, ligne {1} : {2}"
+    },
+    {
+      "source": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+      "translation": "{0}. Stock inconnu pour le MarketID {1}. Les totaux excluent cette cargaison."
     },
     {
       "source": "{0}.desktop",
@@ -143411,6 +144215,10 @@
       "translation": "Adicionar sistemas"
     },
     {
+      "source": "Add a carrier",
+      "translation": "Adicionar um porta-naves"
+    },
+    {
       "source": "Add a description for your journey",
       "translation": "Adicionar uma descrição para sua jornada"
     },
@@ -143521,6 +144329,10 @@
     {
       "source": "Add systems in route order. Use the arrows to reorder them, or remove an incorrect entry.",
       "translation": "Adicione sistemas na ordem da rota. Use as setas para reordená-los ou remover uma entrada incorreta."
+    },
+    {
+      "source": "Add the commander or clear the name before reviewing.",
+      "translation": "Adicione o comandante ou apague o nome antes de revisar o projeto."
     },
     {
       "source": "Add the steps or game activity that led to this error.",
@@ -143727,6 +144539,10 @@
       "translation": "Todos"
     },
     {
+      "source": "All Carriers",
+      "translation": "Todos os porta-naves"
+    },
+    {
       "source": "All Community Goals response data ({0})",
       "translation": "Todos os dados de resposta das metas da comunidade ({0})"
     },
@@ -143769,6 +144585,10 @@
     {
       "source": "All market data points ({0})",
       "translation": "Todos os pontos de dados de mercado ({0})"
+    },
+    {
+      "source": "All matching carriers are already linked.",
+      "translation": "Todos os porta-frotas correspondentes já estão vinculados."
     },
     {
       "source": "All minerals are announced.",
@@ -146283,6 +147103,10 @@
       "translation": "Boxel Stats resume os dados do comandante que SrvSurvey realmente registrou; ele não estima sistemas não visitados a partir de um tamanho de pesquisa configurado."
     },
     {
+      "source": "Boxel Survey",
+      "translation": "Exploração de boxels"
+    },
+    {
       "source": "Boxel auto-copy was disabled because another Galaxy Map auto-copy setting was selected.",
       "translation": "A cópia automática do Boxel foi desativada porque outra configuração de cópia automática do Mapa da Galáxia foi selecionada."
     },
@@ -147331,6 +148155,10 @@
       "translation": "Armário do porta-frotas ({0})"
     },
     {
+      "source": "Carrier name",
+      "translation": "Nome do porta-naves"
+    },
+    {
       "source": "Carrier name or callsign",
       "translation": "Nome ou indicativo do porta-frotas"
     },
@@ -147409,6 +148237,10 @@
     {
       "source": "CarrierType",
       "translation": "CarrierType"
+    },
+    {
+      "source": "Carriers",
+      "translation": "Porta-naves"
     },
     {
       "source": "Carriers are linked after the build is created.",
@@ -147591,12 +148423,28 @@
       "translation": "Verificar conexão"
     },
     {
+      "source": "Check duplicate carrier links",
+      "translation": "Verificar vínculos de porta-naves duplicados"
+    },
+    {
+      "source": "Check for changed links, commodity assignments or removal of the architect.",
+      "translation": "Verifique alterações nos vínculos, mercadorias atribuídas ou remoção do arquiteto."
+    },
+    {
       "source": "Check for updates",
       "translation": "Verificar atualizações"
     },
     {
+      "source": "Check project access, docking and the active commander. Reopen the project when ready.",
+      "translation": "Confira o acesso, a atracação e o comandante ativo. Reabra o projeto."
+    },
+    {
       "source": "Check project systems for enough local stock to cover remaining needs, including surface ports and regardless of market age. Turn off to restore commodity selections.",
       "translation": "Verifique os sistemas do projeto quanto a estoques locais suficientes para cobrir as necessidades restantes, incluindo portos de superfície e independentemente da idade do mercado. Desligue para restaurar as seleções de mercadorias."
+    },
+    {
+      "source": "Check the active commander and Raven key before searching.",
+      "translation": "Confira o comandante ativo e a chave Raven antes da busca."
     },
     {
       "source": "Check the approved keys shown in the status. Application key-code fields request bindings, but changes made in desktop settings do not rewrite those fields.",
@@ -147803,6 +148651,10 @@
       "translation": "Escolha uma imagem de fundo PNG antes de salvar um novo rascunho de mapa."
     },
     {
+      "source": "Choose a carrier",
+      "translation": "Escolher um porta-naves"
+    },
+    {
       "source": "Choose a carrier image to include it here.",
       "translation": "Escolha uma imagem do porta-frotas para incluí-la aqui."
     },
@@ -147853,6 +148705,10 @@
     {
       "source": "Choose a landmark type or subtype. A variant is optional.",
       "translation": "Escolha um tipo ou subtipo de marco. Uma variante é opcional."
+    },
+    {
+      "source": "Choose a linked carrier to see its projects. Check the MarketID in Edit carriers before saving. Past sales will not be replayed.",
+      "translation": "Escolha um porta-naves vinculado para ver seus projetos. Confira o MarketID em Editar porta-naves antes de salvar. Vendas anteriores não serão reenviadas."
     },
     {
       "source": "Choose a linked squadron carrier, or dock there to identify it automatically.",
@@ -149773,6 +150629,10 @@
     {
       "source": "Continue on another computer with your themes, portable overlay options, shortcuts, saved searches, routes, bookmarks, mining data and surveys. Link the same Google account on each machine.",
       "translation": "Continue em outro computador com seus temas, opções de sobreposição portátil, atalhos, pesquisas salvas, rotas, marcadores, dados de mineração e levantamentos. Vincule a mesma conta do Google em cada máquina."
+    },
+    {
+      "source": "Continue searching",
+      "translation": "Continuar buscando"
     },
     {
       "source": "Continue to picker",
@@ -152895,6 +153755,10 @@
       "translation": "Edite a carga e a localização de qualquer porta-frotas vinculado a este comandante. Requer uma chave de API do Raven salva."
     },
     {
+      "source": "Edit carriers",
+      "translation": "Editar porta-naves"
+    },
+    {
       "source": "Edit notes",
       "translation": "Editar notas"
     },
@@ -153273,6 +154137,10 @@
     {
       "source": "Enable or disable data banners on future screenshots.",
       "translation": "Ative ou desative banners de dados em capturas de tela futuras."
+    },
+    {
+      "source": "Enable overlays",
+      "translation": "Ativar sobreposições"
     },
     {
       "source": "Enable quests",
@@ -153821,6 +154689,10 @@
     {
       "source": "Expand or collapse commodities",
       "translation": "Expandir ou recolher mercadorias"
+    },
+    {
+      "source": "Expand search radius",
+      "translation": "Ampliar raio de busca"
     },
     {
       "source": "Expand sidebar",
@@ -154717,6 +155589,10 @@
     {
       "source": "Find Platinum spots",
       "translation": "Encontrar pontos de platina"
+    },
+    {
+      "source": "Find a survey start",
+      "translation": "Encontre um sistema inicial"
     },
     {
       "source": "Find buyers",
@@ -155865,6 +156741,14 @@
     {
       "source": "Galaxy Plotter",
       "translation": "Planejador da galáxia"
+    },
+    {
+      "source": "Galaxy Search",
+      "translation": "Busca galáctica"
+    },
+    {
+      "source": "Galaxy Search requires an updated PEGE library. Install the latest SrvSurvey package.",
+      "translation": "A busca galáctica exige uma biblioteca PEGE atualizada. Instale o pacote mais recente do SrvSurvey."
     },
     {
       "source": "Galaxy-wide",
@@ -159059,6 +159943,10 @@
       "translation": "Mantenha anéis de mineração, mapas de mineração de superfície salvos, locais, POIs e outros destinos em um único catálogo. Atribua uma ou mais categorias para controlar onde cada marcador aparece."
     },
     {
+      "source": "Keep one MarketID per callsign. Remove the extra row before saving.",
+      "translation": "Mantenha um MarketID por indicativo. Remova a linha extra antes de salvar."
+    },
+    {
       "source": "Keep overlays on the selected monitor",
       "translation": "Manter as sobreposições no monitor selecionado"
     },
@@ -159245,6 +160133,10 @@
     {
       "source": "LIGHT",
       "translation": "CLARO"
+    },
+    {
+      "source": "LINKS",
+      "translation": "VÍNCULOS"
     },
     {
       "source": "LIVE",
@@ -159771,6 +160663,10 @@
       "translation": "Comandantes vinculados"
     },
     {
+      "source": "Linked commanders: {0}",
+      "translation": "Comandantes vinculados: {0}"
+    },
+    {
       "source": "Linked fleet carriers",
       "translation": "Porta-frotas vinculados"
     },
@@ -159781,6 +160677,10 @@
     {
       "source": "Linking carrier to selected projects...",
       "translation": "Vinculando porta-frotas a projetos selecionados..."
+    },
+    {
+      "source": "Links verified for {0}.",
+      "translation": "Vínculos verificados para {0}."
     },
     {
       "source": "Linux",
@@ -160947,6 +161847,10 @@
       "translation": "MarketID"
     },
     {
+      "source": "MarketID {0}",
+      "translation": "MarketID {0}"
+    },
+    {
       "source": "MarketId",
       "translation": "MarketId"
     },
@@ -160973,6 +161877,10 @@
     {
       "source": "Maroon",
       "translation": "Marrom"
+    },
+    {
+      "source": "Mass code",
+      "translation": "Código de massa"
     },
     {
       "source": "Mass code correlates with the system's original mass allocation, but it does not guarantee a particular present-day star class, planet, or biological species.",
@@ -162251,6 +163159,10 @@
       "translation": "Placa de identificação"
     },
     {
+      "source": "Names can match. Verify the MarketID before saving. Past sales will not be replayed.",
+      "translation": "Nomes podem coincidir. Confira o MarketID antes de salvar. Vendas anteriores não serão reenviadas."
+    },
+    {
       "source": "Narcotics",
       "translation": "Narcóticos"
     },
@@ -162923,6 +163835,10 @@
       "translation": "Nenhum porta-frotas está vinculado a este Nexus."
     },
     {
+      "source": "No carriers found.",
+      "translation": "Nenhum porta-naves encontrado."
+    },
+    {
       "source": "No child boxel statistics are recorded inside {0}.",
       "translation": "Nenhuma estatística de boxel filho está registrada em {0}."
     },
@@ -163119,6 +164035,10 @@
       "translation": "Nenhum porta-frotas vinculado disponível."
     },
     {
+      "source": "No links",
+      "translation": "Nenhum vínculo"
+    },
+    {
       "source": "No live Guardian site detected",
       "translation": "Nenhum local Guardian ao vivo detectado"
     },
@@ -163269,6 +164189,10 @@
     {
       "source": "No planned Raven site is available; choose a build layout manually.",
       "translation": "Nenhum local planejado do Raven está disponível; escolha um layout de construção manualmente."
+    },
+    {
+      "source": "No populated boxels found in range. Try another mass code or origin.",
+      "translation": "Nenhum boxel com sistemas foi encontrado nesse raio. Tente outro código de massa ou origem."
     },
     {
       "source": "No previous visits match {0}. Try another system name.",
@@ -164067,6 +164991,10 @@
       "translation": "Somente a visualização principal da cabine está habilitada por padrão."
     },
     {
+      "source": "Only the project architect and linked commanders can change links here.",
+      "translation": "Somente o arquiteto do projeto e os comandantes vinculados podem alterar os vínculos aqui."
+    },
+    {
       "source": "Only the reviewed updates and stable deletions will be sent. Concurrent and remote-only data is retained.",
       "translation": "Somente as atualizações revisadas e exclusões estáveis serão enviadas. Os dados simultâneos e remotos são retidos."
     },
@@ -164141,6 +165069,10 @@
     {
       "source": "Open Edit Overlay Positions and choose Mining. Drag the capture frame around all six circles and their complete deployment bars; resize from the lower-right corner.",
       "translation": "Abra Editar posições de sobreposição e escolha Mineração. Arraste o quadro de captura em torno de todos os seis círculos e suas barras de implantação completas; redimensione a partir do canto inferior direito."
+    },
+    {
+      "source": "Open Edit carriers under Links. Search by carrier name, not callsign. Identical names can match. Verify the docked MarketID before saving.",
+      "translation": "Abra Editar porta-naves em Vínculos. Busque pelo nome em vez do indicativo. Nomes podem se repetir. Confira o MarketID de atracação antes de salvar."
     },
     {
       "source": "Open Exploration history and select Refresh history. If prompted, restore the original journals, select the confirmation checkbox, and choose Resume history recovery. When recovery finishes, go back to Survey totals and retry the reset.",
@@ -164701,6 +165633,10 @@
     {
       "source": "Origin coordinates unavailable.",
       "translation": "Coordenadas de origem indisponíveis."
+    },
+    {
+      "source": "Origin system",
+      "translation": "Sistema de origem"
     },
     {
       "source": "Original",
@@ -165323,12 +166259,28 @@
       "translation": "Headsets VR para PC rodando através do Monado ou Envision no Linux"
     },
     {
+      "source": "PEGE",
+      "translation": "PEGE"
+    },
+    {
       "source": "PEGE and observations · {0} targets",
       "translation": "PEGE e observações · {0} alvos"
     },
     {
+      "source": "PEGE could not identify a unique system. Enter its full name or use your current location.",
+      "translation": "O PEGE não conseguiu identificar um único sistema. Digite o nome completo ou use sua localização atual."
+    },
+    {
+      "source": "PEGE could not read the system positions. Try another origin or mass code.",
+      "translation": "O PEGE não conseguiu ler as posições dos sistemas. Tente outra origem ou código de massa."
+    },
+    {
       "source": "PEGE normally fills this in for you.",
       "translation": "Normalmente, o PEGE preenche isto para você."
+    },
+    {
+      "source": "PEGE shows the first system in each nearby boxel, even when the sequence starts above zero.",
+      "translation": "O PEGE mostra o primeiro sistema de cada boxel próximo, mesmo quando a numeração começa acima de zero."
     },
     {
       "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
@@ -165463,6 +166415,10 @@
       "translation": "Página {0} de {1}"
     },
     {
+      "source": "Page {0} of {1} · {2} systems",
+      "translation": "Página {0} de {1} · {2} sistemas"
+    },
+    {
       "source": "Paid",
       "translation": "Pago"
     },
@@ -165585,6 +166541,10 @@
     {
       "source": "Paused",
       "translation": "Pausado"
+    },
+    {
+      "source": "Paused after 30 seconds. Continue searching to pick up where you left off.",
+      "translation": "Pausa após 30 segundos. Clique em “Continuar buscando” para retomar de onde parou."
     },
     {
       "source": "Payout not recorded",
@@ -166831,6 +167791,10 @@
       "translation": "Proibido ({0})"
     },
     {
+      "source": "Project access changed. Reopen the project to check permissions.",
+      "translation": "O acesso ao projeto mudou. Reabra o projeto para conferir as permissões."
+    },
+    {
       "source": "Project creation uses the live docked construction-site context and a shipped build catalog.",
       "translation": "A criação do projeto usa o contexto do canteiro de obras atracado ao vivo e um catálogo de construção incluído."
     },
@@ -166933,6 +167897,10 @@
     {
       "source": "ProspectsMinerals",
       "translation": "ProspectsMinerals"
+    },
+    {
+      "source": "Protected project. Raven will check your permissions when you save.",
+      "translation": "Projeto protegido. A Raven verificará suas permissões ao salvar."
     },
     {
       "source": "Provider page (0 first)",
@@ -167793,6 +168761,10 @@
     {
       "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
       "translation": "Raven concluiu a solicitação do catálogo de corpos celestes, mas o acesso não pôde ser atualizado. Recarregue o sistema."
+    },
+    {
+      "source": "Raven denied access. Check your API key and project permissions. {0}",
+      "translation": "A Raven negou o acesso. Verifique sua chave de API e suas permissões no projeto. {0}"
     },
     {
       "source": "Raven did not identify a project for the current construction depot.",
@@ -168847,8 +169819,16 @@
       "translation": "Atualize para realizar uma reconciliação tripla. Edições simultâneas no mesmo campo tornam-se conflitos de bloqueio; campos remotos não relacionados são preservados."
     },
     {
+      "source": "Refresh unknown",
+      "translation": "Atualização desconhecida"
+    },
+    {
       "source": "Refreshed all open overlays and position previews with unsaved colours. Apply to keep them, or discard changes to restore theme.json.",
       "translation": "Atualizadas todas as sobreposições abertas e visualizações de posição com cores não salvas. Aplique para mantê-las ou descarte as alterações para restaurar theme.json."
+    },
+    {
+      "source": "Refreshed {0}",
+      "translation": "Atualizado em {0}"
     },
     {
       "source": "Refreshed {0} known systems in {1}.",
@@ -169281,6 +170261,10 @@
     {
       "source": "Repair",
       "translation": "Reparo"
+    },
+    {
+      "source": "Repair link",
+      "translation": "Reparar vínculo"
     },
     {
       "source": "Repaired Raven Market Info for {0}.",
@@ -169869,6 +170853,10 @@
     {
       "source": "Review body type, estimated scan/DSS value, biological and geological signals, terraformable status, and landability.",
       "translation": "Revise o tipo de corpo, valor estimado de varredura/DSS, sinais biológicos e geológicos, status terraformável e capacidade de pouso."
+    },
+    {
+      "source": "Review carrier links",
+      "translation": "Revisar vínculos de porta-naves"
     },
     {
       "source": "Review found {0} concurrent conflict(s). Reload and reapply those edits before publishing.",
@@ -170963,6 +171951,10 @@
       "translation": "Salve uma chave de API do Raven antes de sincronizar a carga do porta-frotas."
     },
     {
+      "source": "Save a Raven API key in Colonization settings to publish link changes.",
+      "translation": "Salve uma chave de API do Raven nas configurações de colonização para publicar as alterações nos vínculos."
+    },
+    {
       "source": "Save a copy of the colors in this editor. Apply colors saves them to your live overlays.",
       "translation": "Salve uma cópia das cores neste editor. Aplicar cores as salva em suas sobreposições ao vivo."
     },
@@ -171647,6 +172639,10 @@
       "translation": "Pesquisa cancelada."
     },
     {
+      "source": "Search cancelled.",
+      "translation": "Busca cancelada."
+    },
+    {
       "source": "Search cleared. Choose criteria to search again.",
       "translation": "Pesquisa limpa. Escolha os critérios para pesquisar novamente."
     },
@@ -171741,6 +172737,10 @@
     {
       "source": "Searching from {0}",
       "translation": "Pesquisando a partir de {0}"
+    },
+    {
+      "source": "Searching nearby boxels…",
+      "translation": "Pesquisando boxels próximos…"
     },
     {
       "source": "Searching published Codex locations…",
@@ -172285,6 +173285,10 @@
     {
       "source": "Separator",
       "translation": "Separador"
+    },
+    {
+      "source": "Sequence",
+      "translation": "Número"
     },
     {
       "source": "Serendibite",
@@ -173647,6 +174651,10 @@
       "translation": "Alguns dados de assentamento do Canonn foram ignorados: {0}"
     },
     {
+      "source": "Some Carriers have duplicates, please verify below",
+      "translation": "Alguns porta-naves têm duplicatas. Confira abaixo."
+    },
+    {
       "source": "Some Nexus changes could not be saved and others may already be applied. Close this editor, refresh Nexus, and reopen it before saving again.",
       "translation": "Não foi possível salvar algumas alterações do Nexus e outras já podem estar aplicadas. Feche este editor, atualize o Nexus e abra-o novamente antes de salvar novamente."
     },
@@ -173657,6 +174665,10 @@
     {
       "source": "Some bodies still need complete planet or parent-star scans.",
       "translation": "Alguns corpos ainda precisam de varreduras completas de planetas ou estrelas-mãe."
+    },
+    {
+      "source": "Some boxels were skipped because PEGE could not confirm their first system.",
+      "translation": "Alguns boxels foram ignorados porque o PEGE não conseguiu confirmar o primeiro sistema."
     },
     {
       "source": "Some exploration events do not identify a single body. Their values remain incomplete.",
@@ -175017,6 +176029,10 @@
     {
       "source": "Stop search",
       "translation": "Parar pesquisa"
+    },
+    {
+      "source": "Stop the active survey before using a new starting system.",
+      "translation": "Pare a exploração em andamento antes de usar um novo sistema inicial."
     },
     {
       "source": "Stopping after the current journal operation...",
@@ -176645,6 +177661,10 @@
     {
       "source": "The Raven build preview reader is unavailable.",
       "translation": "O leitor de visualização de construção do Raven não está disponível."
+    },
+    {
+      "source": "The Raven key does not match the active commander.",
+      "translation": "A chave Raven não corresponde ao comandante ativo."
     },
     {
       "source": "The Raven site review could not be completed: {0}",
@@ -178295,6 +179315,10 @@
       "translation": "A preferência de privacidade não foi alterada porque não foi possível salvá-la: {0}"
     },
     {
+      "source": "The project or commander changed.",
+      "translation": "O projeto ou o comandante mudou."
+    },
+    {
       "source": "The project system does not match the current dock.",
       "translation": "O sistema do projeto não corresponde à atracação atual."
     },
@@ -179407,6 +180431,10 @@
       "translation": "Esta construção não está mais disponível no Raven Colonial."
     },
     {
+      "source": "This commander is already included. Clear the name to continue.",
+      "translation": "Este comandante já está incluído. Apague o nome para continuar."
+    },
+    {
       "source": "This construction delivery is already retained for reconciliation.",
       "translation": "Esta entrega de construção já está retida para conciliação."
     },
@@ -180107,6 +181135,10 @@
       "translation": "Desative os campos padrão para organizar tudo na sua mensagem. Use {countdown} para a contagem regressiva ao vivo do Discord até a partida; está vazio para cancelamentos e chegadas."
     },
     {
+      "source": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+      "translation": "Desative para ocultar todas as sobreposições nesta sessão. Ative para voltar a usar suas regras de visibilidade."
+    },
+    {
       "source": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",
       "translation": "Ative para manter as mercadorias de colonização visíveis nesta sessão, inclusive após a desatracação. Desative para usar a visibilidade automática nas configurações de sobreposição de compras."
     },
@@ -180671,6 +181703,10 @@
       "translation": "Ativo"
     },
     {
+      "source": "Up to {0} systems within {1} ly, nearest first.",
+      "translation": "Até {0} sistemas em um raio de {1} al, dos mais próximos aos mais distantes."
+    },
+    {
       "source": "Update cache cleanup retained an inaccessible directory: {0}",
       "translation": "A limpeza do cache de atualização manteve um diretório inacessível: {0}"
     },
@@ -181211,6 +182247,10 @@
       "translation": "Usar sistema natal"
     },
     {
+      "source": "Use in survey",
+      "translation": "Usar na exploração"
+    },
+    {
       "source": "Use last updated time from Spansh not EDSM",
       "translation": "Usar a hora da última atualização do Spansh em vez da do EDSM"
     },
@@ -181661,6 +182701,10 @@
     {
       "source": "Verified backup: {0}",
       "translation": "Backup verificado: {0}"
+    },
+    {
+      "source": "Verified changes: {0}",
+      "translation": "Alterações verificadas: {0}"
     },
     {
       "source": "Verified update replacement startup: the main window is visible and the UI dispatcher is responding.",
@@ -186927,6 +187971,10 @@
       "translation": "{0} / {1} T"
     },
     {
+      "source": "{0} / {1} · Clear commodity assignments before unlinking.",
+      "translation": "{0} / {1} · Remova as atribuições de mercadorias antes de desvincular."
+    },
+    {
       "source": "{0} B 3",
       "translation": "{0} B 3"
     },
@@ -187045,6 +188093,10 @@
     {
       "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
       "translation": "{0} O Raven Colonial não conseguiu verificar a participação no Nexus; tente novamente."
+    },
+    {
+      "source": "{0} Refresh projects before retrying.",
+      "translation": "{0} Atualize os projetos antes de tentar novamente."
     },
     {
       "source": "{0} Retry failed links from My build projects.",
@@ -187357,6 +188409,10 @@
     {
       "source": "{0} is excluded from Firegroups; choose a replacement or remove this row.",
       "translation": "{0} é excluído dos grupos de fogo; escolha um substituto ou remova esta linha."
+    },
+    {
+      "source": "{0} is linked automatically. Adding other commanders is optional.",
+      "translation": "{0} é vinculado automaticamente. Você pode adicionar outros comandantes se quiser."
     },
     {
       "source": "{0} is not deferred.",
@@ -188027,6 +189083,14 @@
       "translation": "{0} · Depósito: {1} t · Porão: {2} t · {3}{4}"
     },
     {
+      "source": "{0} · Docked MarketID {1}. Sales may go unreported.",
+      "translation": "{0} · Atracado no MarketID {1}. As vendas podem não ser registradas."
+    },
+    {
+      "source": "{0} · Other IDs: {1}",
+      "translation": "{0} · Outros IDs: {1}"
+    },
+    {
       "source": "{0} · Tier {1}: {2}",
       "translation": "{0} · Nível {1}: {2}"
     },
@@ -188087,6 +189151,10 @@
       "translation": "{0} · {1} naves · {2} módulos · atualizado {3}"
     },
     {
+      "source": "{0} · {1} · Linked MarketID {2}",
+      "translation": "{0} · {1} · MarketID vinculado {2}"
+    },
+    {
       "source": "{0} · {1} · includes all projects regardless of Show selection",
       "translation": "{0} · {1} · inclui todos os projetos, independentemente da seleção de Mostrar"
     },
@@ -188133,6 +189201,10 @@
     {
       "source": "{0}, line {1}: {2}",
       "translation": "{0}, linha {1}: {2}"
+    },
+    {
+      "source": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+      "translation": "{0}. Estoque desconhecido para o MarketID {1}. Os totais excluem essa carga."
     },
     {
       "source": "{0}.desktop",
@@ -190517,6 +191589,10 @@
       "translation": "Добавить системы"
     },
     {
+      "source": "Add a carrier",
+      "translation": "Добавить авианосец"
+    },
+    {
       "source": "Add a description for your journey",
       "translation": "Добавьте описание вашего путешествия"
     },
@@ -190627,6 +191703,10 @@
     {
       "source": "Add systems in route order. Use the arrows to reorder them, or remove an incorrect entry.",
       "translation": "Добавляйте системы в порядке маршрута. Используйте стрелки, чтобы изменить их порядок, или удалите неверную запись."
+    },
+    {
+      "source": "Add the commander or clear the name before reviewing.",
+      "translation": "Перед проверкой проекта добавьте командира или очистите поле имени."
     },
     {
       "source": "Add the steps or game activity that led to this error.",
@@ -190833,6 +191913,10 @@
       "translation": "Все"
     },
     {
+      "source": "All Carriers",
+      "translation": "Все авианосцы"
+    },
+    {
       "source": "All Community Goals response data ({0})",
       "translation": "Все данные ответа по целям сообщества ({0})"
     },
@@ -190875,6 +191959,10 @@
     {
       "source": "All market data points ({0})",
       "translation": "Все точки рыночных данных ({0})"
+    },
+    {
+      "source": "All matching carriers are already linked.",
+      "translation": "Все найденные авианосцы уже привязаны."
     },
     {
       "source": "All minerals are announced.",
@@ -193389,6 +194477,10 @@
       "translation": "Статистика бокселей обобщает данные командира, которые SrvSurvey действительно записал; она не оценивает непосещенные системы по настроенному размеру поиска."
     },
     {
+      "source": "Boxel Survey",
+      "translation": "Исследование бокселей"
+    },
+    {
       "source": "Boxel auto-copy was disabled because another Galaxy Map auto-copy setting was selected.",
       "translation": "Автокопирование бокселей отключено, поскольку выбрана другая настройка автокопирования для карты Галактики."
     },
@@ -194437,6 +195529,10 @@
       "translation": "Хранилище авианосца ({0})"
     },
     {
+      "source": "Carrier name",
+      "translation": "Название авианосца"
+    },
+    {
       "source": "Carrier name or callsign",
       "translation": "Имя авианосца или позывной"
     },
@@ -194515,6 +195611,10 @@
     {
       "source": "CarrierType",
       "translation": "CarrierType"
+    },
+    {
+      "source": "Carriers",
+      "translation": "Авианосцы"
     },
     {
       "source": "Carriers are linked after the build is created.",
@@ -194697,12 +195797,28 @@
       "translation": "Проверить подключение"
     },
     {
+      "source": "Check duplicate carrier links",
+      "translation": "Проверить дубликаты привязок авианосцев"
+    },
+    {
+      "source": "Check for changed links, commodity assignments or removal of the architect.",
+      "translation": "Проверьте изменения привязок, назначенные товары и удаление архитектора."
+    },
+    {
       "source": "Check for updates",
       "translation": "Проверить наличие обновлений"
     },
     {
+      "source": "Check project access, docking and the active commander. Reopen the project when ready.",
+      "translation": "Проверьте доступ, стыковку и активного командира. Снова откройте проект."
+    },
+    {
       "source": "Check project systems for enough local stock to cover remaining needs, including surface ports and regardless of market age. Turn off to restore commodity selections.",
       "translation": "Проверьте системы проектов на наличие достаточного количества местных запасов для покрытия оставшихся потребностей, включая наземные порты, независимо от возраста рынка. Выключите, чтобы восстановить выбор товаров."
+    },
+    {
+      "source": "Check the active commander and Raven key before searching.",
+      "translation": "Перед поиском проверьте активного командира и ключ Raven."
     },
     {
       "source": "Check the approved keys shown in the status. Application key-code fields request bindings, but changes made in desktop settings do not rewrite those fields.",
@@ -194909,6 +196025,10 @@
       "translation": "Прежде чем сохранять новый черновик карты, выберите фоновое изображение PNG."
     },
     {
+      "source": "Choose a carrier",
+      "translation": "Выберите авианосец"
+    },
+    {
       "source": "Choose a carrier image to include it here.",
       "translation": "Выберите изображение авианосца, чтобы включить его сюда."
     },
@@ -194959,6 +196079,10 @@
     {
       "source": "Choose a landmark type or subtype. A variant is optional.",
       "translation": "Выберите тип или подтип ориентира. Вариант не является обязательным."
+    },
+    {
+      "source": "Choose a linked carrier to see its projects. Check the MarketID in Edit carriers before saving. Past sales will not be replayed.",
+      "translation": "Выберите привязанный авианосец, чтобы увидеть его проекты. Перед сохранением проверьте MarketID в редакторе. Прошлые продажи не отправляются повторно."
     },
     {
       "source": "Choose a linked squadron carrier, or dock there to identify it automatically.",
@@ -196879,6 +198003,10 @@
     {
       "source": "Continue on another computer with your themes, portable overlay options, shortcuts, saved searches, routes, bookmarks, mining data and surveys. Link the same Google account on each machine.",
       "translation": "Продолжайте работу на другом компьютере со своими темами, переносимыми параметрами наложений, сочетаниями клавиш, сохраненными поисками, маршрутами, закладками, данными добычи и обследованиями. Привяжите одну и ту же учетную запись Google на каждом компьютере."
+    },
+    {
+      "source": "Continue searching",
+      "translation": "Продолжить поиск"
     },
     {
       "source": "Continue to picker",
@@ -200001,6 +201129,10 @@
       "translation": "Измените груз и местоположение любого авианосца, привязанного к этому командиру. Требуется сохраненный ключ API Raven."
     },
     {
+      "source": "Edit carriers",
+      "translation": "Изменить авианосцы"
+    },
+    {
       "source": "Edit notes",
       "translation": "Редактировать заметки"
     },
@@ -200379,6 +201511,10 @@
     {
       "source": "Enable or disable data banners on future screenshots.",
       "translation": "Включите или отключите баннеры с данными на будущих скриншотах."
+    },
+    {
+      "source": "Enable overlays",
+      "translation": "Включить оверлеи"
     },
     {
       "source": "Enable quests",
@@ -200927,6 +202063,10 @@
     {
       "source": "Expand or collapse commodities",
       "translation": "Развернуть или свернуть товары"
+    },
+    {
+      "source": "Expand search radius",
+      "translation": "Увеличить радиус поиска"
     },
     {
       "source": "Expand sidebar",
@@ -201823,6 +202963,10 @@
     {
       "source": "Find Platinum spots",
       "translation": "Найти места с платиной"
+    },
+    {
+      "source": "Find a survey start",
+      "translation": "Найти начальную систему"
     },
     {
       "source": "Find buyers",
@@ -202971,6 +204115,14 @@
     {
       "source": "Galaxy Plotter",
       "translation": "Галактический планировщик"
+    },
+    {
+      "source": "Galaxy Search",
+      "translation": "Поиск по галактике"
+    },
+    {
+      "source": "Galaxy Search requires an updated PEGE library. Install the latest SrvSurvey package.",
+      "translation": "Для поиска по галактике нужна обновлённая библиотека PEGE. Установите последнюю версию SrvSurvey."
     },
     {
       "source": "Galaxy-wide",
@@ -206165,6 +207317,10 @@
       "translation": "Храните кольца для добычи, сохраненные карты наземной добычи, места, POI и другие пункты назначения в одном каталоге. Назначьте одну или несколько категорий, чтобы задать, где появляется каждая закладка."
     },
     {
+      "source": "Keep one MarketID per callsign. Remove the extra row before saving.",
+      "translation": "Оставьте один MarketID на позывной. Удалите лишнюю строку перед сохранением."
+    },
+    {
       "source": "Keep overlays on the selected monitor",
       "translation": "Удерживать наложения на выбранном мониторе"
     },
@@ -206351,6 +207507,10 @@
     {
       "source": "LIGHT",
       "translation": "СВЕТЛАЯ"
+    },
+    {
+      "source": "LINKS",
+      "translation": "СВЯЗИ"
     },
     {
       "source": "LIVE",
@@ -206877,6 +208037,10 @@
       "translation": "Привязанные командиры"
     },
     {
+      "source": "Linked commanders: {0}",
+      "translation": "Привязанные командиры: {0}"
+    },
+    {
       "source": "Linked fleet carriers",
       "translation": "Привязанные авианосцы"
     },
@@ -206887,6 +208051,10 @@
     {
       "source": "Linking carrier to selected projects...",
       "translation": "Привязка авианосца к выбранным проектам..."
+    },
+    {
+      "source": "Links verified for {0}.",
+      "translation": "Привязки для {0} подтверждены."
     },
     {
       "source": "Linux",
@@ -208053,6 +209221,10 @@
       "translation": "MarketID"
     },
     {
+      "source": "MarketID {0}",
+      "translation": "MarketID {0}"
+    },
+    {
       "source": "MarketId",
       "translation": "MarketId"
     },
@@ -208079,6 +209251,10 @@
     {
       "source": "Maroon",
       "translation": "Бордо"
+    },
+    {
+      "source": "Mass code",
+      "translation": "Код массы"
     },
     {
       "source": "Mass code correlates with the system's original mass allocation, but it does not guarantee a particular present-day star class, planet, or biological species.",
@@ -209357,6 +210533,10 @@
       "translation": "Табличка с именем"
     },
     {
+      "source": "Names can match. Verify the MarketID before saving. Past sales will not be replayed.",
+      "translation": "Названия могут совпадать. Перед сохранением проверьте MarketID. Прошлые продажи не отправляются повторно."
+    },
+    {
       "source": "Narcotics",
       "translation": "Наркотики"
     },
@@ -210029,6 +211209,10 @@
       "translation": "К этому Nexus не привязаны авианосцы."
     },
     {
+      "source": "No carriers found.",
+      "translation": "Авианосцы не найдены."
+    },
+    {
       "source": "No child boxel statistics are recorded inside {0}.",
       "translation": "Внутри {0} не записана статистика дочерних бокселей."
     },
@@ -210225,6 +211409,10 @@
       "translation": "Нет доступных привязанных авианосцев."
     },
     {
+      "source": "No links",
+      "translation": "Нет привязок"
+    },
+    {
       "source": "No live Guardian site detected",
       "translation": "Текущий объект Стражей не обнаружен"
     },
@@ -210375,6 +211563,10 @@
     {
       "source": "No planned Raven site is available; choose a build layout manually.",
       "translation": "Запланированного объекта Raven нет; выберите планировку постройки вручную."
+    },
+    {
+      "source": "No populated boxels found in range. Try another mass code or origin.",
+      "translation": "В этом радиусе нет бокселей с системами. Попробуйте другой код массы или исходную систему."
     },
     {
       "source": "No previous visits match {0}. Try another system name.",
@@ -211173,6 +212365,10 @@
       "translation": "По умолчанию включен только основной вид из кабины."
     },
     {
+      "source": "Only the project architect and linked commanders can change links here.",
+      "translation": "Менять привязки здесь могут только архитектор проекта и связанные с проектом командиры."
+    },
+    {
       "source": "Only the reviewed updates and stable deletions will be sent. Concurrent and remote-only data is retained.",
       "translation": "Будут отправлены только проверенные обновления и удаления со стабильными идентификаторами. Одновременные изменения и данные, существующие только на сервере, сохраняются."
     },
@@ -211247,6 +212443,10 @@
     {
       "source": "Open Edit Overlay Positions and choose Mining. Drag the capture frame around all six circles and their complete deployment bars; resize from the lower-right corner.",
       "translation": "Откройте «Редактировать позиции наложений» и выберите добычу. Перетащите рамку захвата так, чтобы она охватила все шесть кругов и их полосы развертывания целиком; размер меняется за правый нижний угол."
+    },
+    {
+      "source": "Open Edit carriers under Links. Search by carrier name, not callsign. Identical names can match. Verify the docked MarketID before saving.",
+      "translation": "В разделе связей откройте редактор авианосцев. Ищите по названию, а не по позывному. Названия могут совпадать. Перед сохранением сверьте MarketID места стыковки."
     },
     {
       "source": "Open Exploration history and select Refresh history. If prompted, restore the original journals, select the confirmation checkbox, and choose Resume history recovery. When recovery finishes, go back to Survey totals and retry the reset.",
@@ -211807,6 +213007,10 @@
     {
       "source": "Origin coordinates unavailable.",
       "translation": "Координаты начальной точки недоступны."
+    },
+    {
+      "source": "Origin system",
+      "translation": "Исходная система"
     },
     {
       "source": "Original",
@@ -212429,12 +213633,28 @@
       "translation": "Гарнитуры VR для ПК, работающие через Monado или Envision в Linux"
     },
     {
+      "source": "PEGE",
+      "translation": "PEGE"
+    },
+    {
       "source": "PEGE and observations · {0} targets",
       "translation": "PEGE и наблюдения · целей: {0}"
     },
     {
+      "source": "PEGE could not identify a unique system. Enter its full name or use your current location.",
+      "translation": "PEGE не удалось однозначно определить систему. Введите полное название или используйте текущее местоположение."
+    },
+    {
+      "source": "PEGE could not read the system positions. Try another origin or mass code.",
+      "translation": "PEGE не удалось прочитать координаты систем. Попробуйте другую исходную систему или код массы."
+    },
+    {
       "source": "PEGE normally fills this in for you.",
       "translation": "Обычно PEGE заполняет это поле за вас."
+    },
+    {
+      "source": "PEGE shows the first system in each nearby boxel, even when the sequence starts above zero.",
+      "translation": "PEGE показывает первую систему каждого ближайшего бокселя, даже если нумерация начинается не с нуля."
     },
     {
       "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
@@ -212569,6 +213789,10 @@
       "translation": "Страница {0} из {1}"
     },
     {
+      "source": "Page {0} of {1} · {2} systems",
+      "translation": "Страница {0} из {1} · Всего систем: {2}"
+    },
+    {
       "source": "Paid",
       "translation": "Оплачено"
     },
@@ -212691,6 +213915,10 @@
     {
       "source": "Paused",
       "translation": "Приостановлено"
+    },
+    {
+      "source": "Paused after 30 seconds. Continue searching to pick up where you left off.",
+      "translation": "Поиск приостановлен через 30 секунд. Нажмите «Продолжить поиск», чтобы возобновить его с места остановки."
     },
     {
       "source": "Payout not recorded",
@@ -213937,6 +215165,10 @@
       "translation": "Запрещено ({0})"
     },
     {
+      "source": "Project access changed. Reopen the project to check permissions.",
+      "translation": "Доступ к проекту изменился. Откройте проект заново, чтобы проверить права."
+    },
+    {
       "source": "Project creation uses the live docked construction-site context and a shipped build catalog.",
       "translation": "При создании проекта используются данные строительной площадки, к которой вы пристыкованы, и встроенный каталог построек."
     },
@@ -214039,6 +215271,10 @@
     {
       "source": "ProspectsMinerals",
       "translation": "ProspectsMinerals"
+    },
+    {
+      "source": "Protected project. Raven will check your permissions when you save.",
+      "translation": "Проект защищён. При сохранении Raven проверит ваши права."
     },
     {
       "source": "Provider page (0 first)",
@@ -214899,6 +216135,10 @@
     {
       "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
       "translation": "Raven выполнил запрос каталога тел, но доступ не удалось обновить. Перезагрузите систему."
+    },
+    {
+      "source": "Raven denied access. Check your API key and project permissions. {0}",
+      "translation": "Raven отказал в доступе. Проверьте ключ API и свои права в проекте. {0}"
     },
     {
       "source": "Raven did not identify a project for the current construction depot.",
@@ -215953,8 +217193,16 @@
       "translation": "Обновите, чтобы выполнить трехстороннюю сверку. Одновременные изменения одного и того же поля становятся блокирующими конфликтами; не связанные с ними удаленные поля сохраняются."
     },
     {
+      "source": "Refresh unknown",
+      "translation": "Дата обновления неизвестна"
+    },
+    {
       "source": "Refreshed all open overlays and position previews with unsaved colours. Apply to keep them, or discard changes to restore theme.json.",
       "translation": "Все открытые наложения и предпросмотр позиций обновлены с несохраненными цветами. Примените, чтобы сохранить их, или отмените изменения, чтобы восстановить theme.json."
+    },
+    {
+      "source": "Refreshed {0}",
+      "translation": "Обновлено {0}"
     },
     {
       "source": "Refreshed {0} known systems in {1}.",
@@ -216387,6 +217635,10 @@
     {
       "source": "Repair",
       "translation": "Ремонт"
+    },
+    {
+      "source": "Repair link",
+      "translation": "Исправить привязку"
     },
     {
       "source": "Repaired Raven Market Info for {0}.",
@@ -216975,6 +218227,10 @@
     {
       "source": "Review body type, estimated scan/DSS value, biological and geological signals, terraformable status, and landability.",
       "translation": "Просматривайте тип тела, оценочную стоимость сканирования/DSS, биологические и геологические сигналы, пригодность для терраформирования и возможность посадки."
+    },
+    {
+      "source": "Review carrier links",
+      "translation": "Проверить привязки авианосцев"
     },
     {
       "source": "Review found {0} concurrent conflict(s). Reload and reapply those edits before publishing.",
@@ -218069,6 +219325,10 @@
       "translation": "Сохраните ключ API Raven перед синхронизацией груза авианосца."
     },
     {
+      "source": "Save a Raven API key in Colonization settings to publish link changes.",
+      "translation": "Чтобы опубликовать изменения привязок, сохраните ключ API Raven в настройках колонизации."
+    },
+    {
       "source": "Save a copy of the colors in this editor. Apply colors saves them to your live overlays.",
       "translation": "Сохраните копию цветов этого редактора. «Применить цвета» сохраняет их в текущие наложения."
     },
@@ -218753,6 +220013,10 @@
       "translation": "Поиск отменен."
     },
     {
+      "source": "Search cancelled.",
+      "translation": "Поиск отменён."
+    },
+    {
       "source": "Search cleared. Choose criteria to search again.",
       "translation": "Поиск очищен. Выберите критерии для повторного поиска."
     },
@@ -218847,6 +220111,10 @@
     {
       "source": "Searching from {0}",
       "translation": "Поиск из {0}"
+    },
+    {
+      "source": "Searching nearby boxels…",
+      "translation": "Поиск в ближайших бокселях…"
     },
     {
       "source": "Searching published Codex locations…",
@@ -219391,6 +220659,10 @@
     {
       "source": "Separator",
       "translation": "Separator"
+    },
+    {
+      "source": "Sequence",
+      "translation": "Номер"
     },
     {
       "source": "Serendibite",
@@ -220753,6 +222025,10 @@
       "translation": "Некоторые данные поселений Canonn были проигнорированы: {0}"
     },
     {
+      "source": "Some Carriers have duplicates, please verify below",
+      "translation": "У некоторых авианосцев есть дубликаты. Проверьте список ниже."
+    },
+    {
       "source": "Some Nexus changes could not be saved and others may already be applied. Close this editor, refresh Nexus, and reopen it before saving again.",
       "translation": "Некоторые изменения Nexus не удалось сохранить, а другие, возможно, уже применены. Закройте этот редактор, обновите Nexus и снова откройте его перед повторным сохранением."
     },
@@ -220763,6 +222039,10 @@
     {
       "source": "Some bodies still need complete planet or parent-star scans.",
       "translation": "Для некоторых тел еще нужны полные сканирования планеты или родительской звезды."
+    },
+    {
+      "source": "Some boxels were skipped because PEGE could not confirm their first system.",
+      "translation": "Некоторые боксели пропущены, так как PEGE не удалось подтвердить их первую систему."
     },
     {
       "source": "Some exploration events do not identify a single body. Their values remain incomplete.",
@@ -222123,6 +223403,10 @@
     {
       "source": "Stop search",
       "translation": "Остановить поиск"
+    },
+    {
+      "source": "Stop the active survey before using a new starting system.",
+      "translation": "Остановите текущее исследование, прежде чем выбрать новую начальную систему."
     },
     {
       "source": "Stopping after the current journal operation...",
@@ -223751,6 +225035,10 @@
     {
       "source": "The Raven build preview reader is unavailable.",
       "translation": "Средство предпросмотра стройки Raven недоступно."
+    },
+    {
+      "source": "The Raven key does not match the active commander.",
+      "translation": "Ключ Raven не соответствует активному командиру."
     },
     {
       "source": "The Raven site review could not be completed: {0}",
@@ -225401,6 +226689,10 @@
       "translation": "Настройка конфиденциальности не изменена, поскольку ее не удалось сохранить: {0}"
     },
     {
+      "source": "The project or commander changed.",
+      "translation": "Проект или командир изменился."
+    },
+    {
       "source": "The project system does not match the current dock.",
       "translation": "Система проекта не соответствует текущему месту стыковки."
     },
@@ -226513,6 +227805,10 @@
       "translation": "Эта стройка больше недоступна в Raven Colonial."
     },
     {
+      "source": "This commander is already included. Clear the name to continue.",
+      "translation": "Этот командир уже добавлен. Очистите поле имени, чтобы продолжить."
+    },
+    {
       "source": "This construction delivery is already retained for reconciliation.",
       "translation": "Эта строительная доставка уже сохранена для сверки."
     },
@@ -227213,6 +228509,10 @@
       "translation": "Отключите стандартные поля, чтобы разместить все в своем сообщении. Используйте {countdown} для обратного отсчета до отправления в Discord; при отмене и прибытии он пуст."
     },
     {
+      "source": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+      "translation": "Отключите, чтобы скрыть все оверлеи на время этого сеанса. Включите, чтобы снова применить ваши правила видимости."
+    },
+    {
       "source": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",
       "translation": "Включите, чтобы товары колонизации оставались видимыми в этом сеансе, в том числе после отстыковки. Отключите, чтобы использовать автоматическую видимость в настройках наложения покупок."
     },
@@ -227777,6 +229077,10 @@
       "translation": "Включен"
     },
     {
+      "source": "Up to {0} systems within {1} ly, nearest first.",
+      "translation": "До {0} систем в радиусе {1} св. лет, начиная с ближайших."
+    },
+    {
       "source": "Update cache cleanup retained an inaccessible directory: {0}",
       "translation": "При очистке кэша обновлений оставлен недоступный каталог: {0}"
     },
@@ -228317,6 +229621,10 @@
       "translation": "Использовать домашнюю систему"
     },
     {
+      "source": "Use in survey",
+      "translation": "Для исследования"
+    },
+    {
       "source": "Use last updated time from Spansh not EDSM",
       "translation": "Использовать время последнего обновления с Spansh, а не с EDSM"
     },
@@ -228767,6 +230075,10 @@
     {
       "source": "Verified backup: {0}",
       "translation": "Проверенная резервная копия: {0}"
+    },
+    {
+      "source": "Verified changes: {0}",
+      "translation": "Подтверждённые изменения: {0}"
     },
     {
       "source": "Verified update replacement startup: the main window is visible and the UI dispatcher is responding.",
@@ -234033,6 +235345,10 @@
       "translation": "{0} / {1} Т"
     },
     {
+      "source": "{0} / {1} · Clear commodity assignments before unlinking.",
+      "translation": "{0} / {1} · Перед отвязкой снимите назначения товаров."
+    },
+    {
       "source": "{0} B 3",
       "translation": "{0} B 3"
     },
@@ -234151,6 +235467,10 @@
     {
       "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
       "translation": "{0} Raven Colonial не удалось проверить членство в Nexus; повторите попытку."
+    },
+    {
+      "source": "{0} Refresh projects before retrying.",
+      "translation": "{0} Обновите проекты перед повторной попыткой."
     },
     {
       "source": "{0} Retry failed links from My build projects.",
@@ -234463,6 +235783,10 @@
     {
       "source": "{0} is excluded from Firegroups; choose a replacement or remove this row.",
       "translation": "{0} не используется в огневых группах; выберите замену или удалите эту строку."
+    },
+    {
+      "source": "{0} is linked automatically. Adding other commanders is optional.",
+      "translation": "{0} привязывается автоматически. При желании можно добавить других командиров."
     },
     {
       "source": "{0} is not deferred.",
@@ -235133,6 +236457,14 @@
       "translation": "{0} · Депо: {1} т · Трюм: {2} т · {3}{4}"
     },
     {
+      "source": "{0} · Docked MarketID {1}. Sales may go unreported.",
+      "translation": "{0} · Стыковка с MarketID {1}. Продажи могут не учитываться."
+    },
+    {
+      "source": "{0} · Other IDs: {1}",
+      "translation": "{0} · Другие ID: {1}"
+    },
+    {
       "source": "{0} · Tier {1}: {2}",
       "translation": "{0} · Уровень {1}: {2}"
     },
@@ -235193,6 +236525,10 @@
       "translation": "{0} · кораблей: {1} · модулей: {2} · обновлено {3}"
     },
     {
+      "source": "{0} · {1} · Linked MarketID {2}",
+      "translation": "{0} · {1} · Привязанный MarketID {2}"
+    },
+    {
       "source": "{0} · {1} · includes all projects regardless of Show selection",
       "translation": "{0} · {1} · включает все проекты независимо от выбора «Показать»"
     },
@@ -235239,6 +236575,10 @@
     {
       "source": "{0}, line {1}: {2}",
       "translation": "{0}, строка {1}: {2}"
+    },
+    {
+      "source": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+      "translation": "{0}. Запасы для MarketID {1} неизвестны. Этот груз не учтён в итогах."
     },
     {
       "source": "{0}.desktop",
@@ -237623,6 +238963,10 @@
       "translation": "添加星系"
     },
     {
+      "source": "Add a carrier",
+      "translation": "添加航母"
+    },
+    {
       "source": "Add a description for your journey",
       "translation": "为您的旅程添加描述"
     },
@@ -237733,6 +239077,10 @@
     {
       "source": "Add systems in route order. Use the arrows to reorder them, or remove an incorrect entry.",
       "translation": "按航线顺序添加星系。使用箭头重新排序，或移除错误的条目。"
+    },
+    {
+      "source": "Add the commander or clear the name before reviewing.",
+      "translation": "请先添加指挥官或清空姓名，再查看项目。"
     },
     {
       "source": "Add the steps or game activity that led to this error.",
@@ -237939,6 +239287,10 @@
       "translation": "全部"
     },
     {
+      "source": "All Carriers",
+      "translation": "所有航母"
+    },
+    {
       "source": "All Community Goals response data ({0})",
       "translation": "所有社区目标响应数据 ({0})"
     },
@@ -237981,6 +239333,10 @@
     {
       "source": "All market data points ({0})",
       "translation": "所有市场数据点（{0}）"
+    },
+    {
+      "source": "All matching carriers are already linked.",
+      "translation": "所有匹配的舰队航母均已关联。"
     },
     {
       "source": "All minerals are announced.",
@@ -240495,6 +241851,10 @@
       "translation": "Boxel 统计汇总 SrvSurvey 实际记录的指挥官数据；它不会根据配置的搜索大小来估计未访问的星系。"
     },
     {
+      "source": "Boxel Survey",
+      "translation": "星区方格勘测"
+    },
+    {
       "source": "Boxel auto-copy was disabled because another Galaxy Map auto-copy setting was selected.",
       "translation": "由于选择了另一个银河地图自动复制设置，Boxel 自动复制已禁用。"
     },
@@ -241543,6 +242903,10 @@
       "translation": "航母储物柜（{0}）"
     },
     {
+      "source": "Carrier name",
+      "translation": "航母名"
+    },
+    {
       "source": "Carrier name or callsign",
       "translation": "航母名称或呼号"
     },
@@ -241621,6 +242985,10 @@
     {
       "source": "CarrierType",
       "translation": "CarrierType"
+    },
+    {
+      "source": "Carriers",
+      "translation": "航母"
     },
     {
       "source": "Carriers are linked after the build is created.",
@@ -241803,12 +243171,28 @@
       "translation": "检查连接"
     },
     {
+      "source": "Check duplicate carrier links",
+      "translation": "检查重复的航母关联"
+    },
+    {
+      "source": "Check for changed links, commodity assignments or removal of the architect.",
+      "translation": "请检查关联变化、商品分配或是否移除了建筑师。"
+    },
+    {
       "source": "Check for updates",
       "translation": "检查更新"
     },
     {
+      "source": "Check project access, docking and the active commander. Reopen the project when ready.",
+      "translation": "检查项目权限、停靠状态和当前指挥官后重新打开项目。"
+    },
+    {
       "source": "Check project systems for enough local stock to cover remaining needs, including surface ports and regardless of market age. Turn off to restore commodity selections.",
       "translation": "检查项目星系是否有足够的本地库存来满足剩余需求，包括地表港口，且不考虑市场数据时间。关闭即可恢复商品选择。"
+    },
+    {
+      "source": "Check the active commander and Raven key before searching.",
+      "translation": "搜索前请检查当前指挥官和 Raven 密钥。"
     },
     {
       "source": "Check the approved keys shown in the status. Application key-code fields request bindings, but changes made in desktop settings do not rewrite those fields.",
@@ -242015,6 +243399,10 @@
       "translation": "在保存新地图草稿之前选择 PNG 背景图像。"
     },
     {
+      "source": "Choose a carrier",
+      "translation": "选择航母"
+    },
+    {
       "source": "Choose a carrier image to include it here.",
       "translation": "选择要在此处添加的航母图片。"
     },
@@ -242065,6 +243453,10 @@
     {
       "source": "Choose a landmark type or subtype. A variant is optional.",
       "translation": "选择地标类型或子类型。变体为可选。"
+    },
+    {
+      "source": "Choose a linked carrier to see its projects. Check the MarketID in Edit carriers before saving. Past sales will not be replayed.",
+      "translation": "选择已关联的航母以查看项目。保存前请在“编辑航母”中核实 MarketID。不会重新上报过去的销售。"
     },
     {
       "source": "Choose a linked squadron carrier, or dock there to identify it automatically.",
@@ -243985,6 +245377,10 @@
     {
       "source": "Continue on another computer with your themes, portable overlay options, shortcuts, saved searches, routes, bookmarks, mining data and surveys. Link the same Google account on each machine.",
       "translation": "在另一台计算机上继续使用您的主题、可移植的叠加层选项、快捷键、保存的搜索、航线、书签、采矿数据和勘测。在每台计算机上关联同一个 Google 帐户。"
+    },
+    {
+      "source": "Continue searching",
+      "translation": "继续搜索"
     },
     {
       "source": "Continue to picker",
@@ -247107,6 +248503,10 @@
       "translation": "编辑与此指挥官关联的任何航母的货物和位置。需要已保存的 Raven API 密钥。"
     },
     {
+      "source": "Edit carriers",
+      "translation": "编辑航母"
+    },
+    {
       "source": "Edit notes",
       "translation": "编辑笔记"
     },
@@ -247485,6 +248885,10 @@
     {
       "source": "Enable or disable data banners on future screenshots.",
       "translation": "在未来的屏幕截图中启用或禁用数据横幅。"
+    },
+    {
+      "source": "Enable overlays",
+      "translation": "启用叠加层"
     },
     {
       "source": "Enable quests",
@@ -248033,6 +249437,10 @@
     {
       "source": "Expand or collapse commodities",
       "translation": "展开或折叠商品"
+    },
+    {
+      "source": "Expand search radius",
+      "translation": "扩大搜索半径"
     },
     {
       "source": "Expand sidebar",
@@ -248929,6 +250337,10 @@
     {
       "source": "Find Platinum spots",
       "translation": "寻找铂矿点"
+    },
+    {
+      "source": "Find a survey start",
+      "translation": "查找勘测起点"
     },
     {
       "source": "Find buyers",
@@ -250077,6 +251489,14 @@
     {
       "source": "Galaxy Plotter",
       "translation": "银河规划器"
+    },
+    {
+      "source": "Galaxy Search",
+      "translation": "银河搜索"
+    },
+    {
+      "source": "Galaxy Search requires an updated PEGE library. Install the latest SrvSurvey package.",
+      "translation": "银河搜索需要更新版的 PEGE 库。请安装最新的 SrvSurvey 软件包。"
     },
     {
       "source": "Galaxy-wide",
@@ -253271,6 +254691,10 @@
       "translation": "将采矿环、保存的地表采矿地图、位置、POI 和其他目的地保存在一个目录中。分配一个或多个类别来控制每个书签的显示位置。"
     },
     {
+      "source": "Keep one MarketID per callsign. Remove the extra row before saving.",
+      "translation": "每个呼号只保留一个 MarketID。请在保存前移除多余行。"
+    },
+    {
       "source": "Keep overlays on the selected monitor",
       "translation": "将叠加层保持在所选显示器上"
     },
@@ -253457,6 +254881,10 @@
     {
       "source": "LIGHT",
       "translation": "浅色"
+    },
+    {
+      "source": "LINKS",
+      "translation": "关联"
     },
     {
       "source": "LIVE",
@@ -253983,6 +255411,10 @@
       "translation": "已关联的指挥官"
     },
     {
+      "source": "Linked commanders: {0}",
+      "translation": "已关联的指挥官：{0}"
+    },
+    {
       "source": "Linked fleet carriers",
       "translation": "已关联的舰队航母"
     },
@@ -253993,6 +255425,10 @@
     {
       "source": "Linking carrier to selected projects...",
       "translation": "正在将航母关联到选定的项目..."
+    },
+    {
+      "source": "Links verified for {0}.",
+      "translation": "已验证 {0} 的关联。"
     },
     {
       "source": "Linux",
@@ -255159,6 +256595,10 @@
       "translation": "MarketID"
     },
     {
+      "source": "MarketID {0}",
+      "translation": "MarketID {0}"
+    },
+    {
       "source": "MarketId",
       "translation": "MarketId"
     },
@@ -255185,6 +256625,10 @@
     {
       "source": "Maroon",
       "translation": "Maroon(褐红色)"
+    },
+    {
+      "source": "Mass code",
+      "translation": "质量代码"
     },
     {
       "source": "Mass code correlates with the system's original mass allocation, but it does not guarantee a particular present-day star class, planet, or biological species.",
@@ -256463,6 +257907,10 @@
       "translation": "铭牌"
     },
     {
+      "source": "Names can match. Verify the MarketID before saving. Past sales will not be replayed.",
+      "translation": "名称可能相同。请在保存前核实 MarketID。不会重新上报过去的销售。"
+    },
+    {
       "source": "Narcotics",
       "translation": "麻醉品"
     },
@@ -257135,6 +258583,10 @@
       "translation": "此 Nexus 没有关联的航母。"
     },
     {
+      "source": "No carriers found.",
+      "translation": "未找到航母。"
+    },
+    {
       "source": "No child boxel statistics are recorded inside {0}.",
       "translation": "{0} 内没有子 boxel 统计记录。"
     },
@@ -257331,6 +258783,10 @@
       "translation": "没有可用的关联航母。"
     },
     {
+      "source": "No links",
+      "translation": "无关联"
+    },
+    {
       "source": "No live Guardian site detected",
       "translation": "未检测到实时守护者遗址"
     },
@@ -257481,6 +258937,10 @@
     {
       "source": "No planned Raven site is available; choose a build layout manually.",
       "translation": "没有可用的已规划 Raven 建设地点；请手动选择建设布局。"
+    },
+    {
+      "source": "No populated boxels found in range. Try another mass code or origin.",
+      "translation": "范围内未找到包含星系的星区方格。请更换质量代码或起点。"
     },
     {
       "source": "No previous visits match {0}. Try another system name.",
@@ -258279,6 +259739,10 @@
       "translation": "默认情况下仅启用主驾驶舱视图。"
     },
     {
+      "source": "Only the project architect and linked commanders can change links here.",
+      "translation": "只有项目建筑师和已关联的指挥官可在此更改关联。"
+    },
+    {
       "source": "Only the reviewed updates and stable deletions will be sent. Concurrent and remote-only data is retained.",
       "translation": "仅发送经过审核的更新和稳定删除。并发数据和仅存在于远程的数据会保留。"
     },
@@ -258353,6 +259817,10 @@
     {
       "source": "Open Edit Overlay Positions and choose Mining. Drag the capture frame around all six circles and their complete deployment bars; resize from the lower-right corner.",
       "translation": "打开“编辑叠加层位置”并选择“采矿”。将捕获框拖动到覆盖全部六个圆圈及其完整的部署条；从右下角调整大小。"
+    },
+    {
+      "source": "Open Edit carriers under Links. Search by carrier name, not callsign. Identical names can match. Verify the docked MarketID before saving.",
+      "translation": "在“关联”下打开“编辑航母”。按航母名而非呼号搜索。可能存在同名记录，保存前请核实停靠的 MarketID。"
     },
     {
       "source": "Open Exploration history and select Refresh history. If prompted, restore the original journals, select the confirmation checkbox, and choose Resume history recovery. When recovery finishes, go back to Survey totals and retry the reset.",
@@ -258913,6 +260381,10 @@
     {
       "source": "Origin coordinates unavailable.",
       "translation": "原点坐标不可用。"
+    },
+    {
+      "source": "Origin system",
+      "translation": "起始星系"
     },
     {
       "source": "Original",
@@ -259535,12 +261007,28 @@
       "translation": "在 Linux 上通过 Monado 或 Envision 运行的 PC VR 头显"
     },
     {
+      "source": "PEGE",
+      "translation": "PEGE"
+    },
+    {
       "source": "PEGE and observations · {0} targets",
       "translation": "PEGE 和观测数据 · {0} 个目标"
     },
     {
+      "source": "PEGE could not identify a unique system. Enter its full name or use your current location.",
+      "translation": "PEGE 无法确定唯一的星系。请输入完整名称或使用当前位置。"
+    },
+    {
+      "source": "PEGE could not read the system positions. Try another origin or mass code.",
+      "translation": "PEGE 无法读取星系位置。请更换起点或质量代码。"
+    },
+    {
       "source": "PEGE normally fills this in for you.",
       "translation": "通常由 PEGE 自动填写。"
+    },
+    {
+      "source": "PEGE shows the first system in each nearby boxel, even when the sequence starts above zero.",
+      "translation": "PEGE 会显示附近每个星区方格中的首个星系，即使编号从大于零的数字开始。"
     },
     {
       "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
@@ -259675,6 +261163,10 @@
       "translation": "第 {0} 页，共 {1} 页"
     },
     {
+      "source": "Page {0} of {1} · {2} systems",
+      "translation": "第 {0} 页，共 {1} 页 · {2} 个星系"
+    },
+    {
       "source": "Paid",
       "translation": "已支付"
     },
@@ -259797,6 +261289,10 @@
     {
       "source": "Paused",
       "translation": "已暂停"
+    },
+    {
+      "source": "Paused after 30 seconds. Continue searching to pick up where you left off.",
+      "translation": "搜索已在 30 秒后暂停。点击“继续搜索”可从暂停处继续。"
     },
     {
       "source": "Payout not recorded",
@@ -261043,6 +262539,10 @@
       "translation": "禁止 ({0})"
     },
     {
+      "source": "Project access changed. Reopen the project to check permissions.",
+      "translation": "项目访问权限已更改。请重新打开项目以检查权限。"
+    },
+    {
       "source": "Project creation uses the live docked construction-site context and a shipped build catalog.",
       "translation": "项目创建使用实时停靠的建设工地信息和内置的建设目录。"
     },
@@ -261145,6 +262645,10 @@
     {
       "source": "ProspectsMinerals",
       "translation": "ProspectsMinerals"
+    },
+    {
+      "source": "Protected project. Raven will check your permissions when you save.",
+      "translation": "项目受保护。保存时，Raven 将检查你的权限。"
     },
     {
       "source": "Provider page (0 first)",
@@ -262005,6 +263509,10 @@
     {
       "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
       "translation": "Raven 已完成天体目录请求，但无法刷新访问权限。请重新加载星系。"
+    },
+    {
+      "source": "Raven denied access. Check your API key and project permissions. {0}",
+      "translation": "Raven 拒绝了访问。请检查你的 API 密钥和项目权限。{0}"
     },
     {
       "source": "Raven did not identify a project for the current construction depot.",
@@ -263059,8 +264567,16 @@
       "translation": "刷新以执行三方核对。对同一字段的并发编辑会成为阻塞性冲突；不相关的远程字段会保留。"
     },
     {
+      "source": "Refresh unknown",
+      "translation": "刷新时间未知"
+    },
+    {
       "source": "Refreshed all open overlays and position previews with unsaved colours. Apply to keep them, or discard changes to restore theme.json.",
       "translation": "已使用未保存的颜色刷新所有打开的叠加层和位置预览。应用以保留它们，或放弃更改以恢复 theme.json。"
+    },
+    {
+      "source": "Refreshed {0}",
+      "translation": "刷新于 {0}"
     },
     {
       "source": "Refreshed {0} known systems in {1}.",
@@ -263493,6 +265009,10 @@
     {
       "source": "Repair",
       "translation": "维修"
+    },
+    {
+      "source": "Repair link",
+      "translation": "修复关联"
     },
     {
       "source": "Repaired Raven Market Info for {0}.",
@@ -264081,6 +265601,10 @@
     {
       "source": "Review body type, estimated scan/DSS value, biological and geological signals, terraformable status, and landability.",
       "translation": "检查天体类型、估计的扫描/DSS 价值、生物和地质信号、可改造状态和可着陆性。"
+    },
+    {
+      "source": "Review carrier links",
+      "translation": "检查航母关联"
     },
     {
       "source": "Review found {0} concurrent conflict(s). Reload and reapply those edits before publishing.",
@@ -265175,6 +266699,10 @@
       "translation": "在同步舰队航母货物之前保存 Raven API 密钥。"
     },
     {
+      "source": "Save a Raven API key in Colonization settings to publish link changes.",
+      "translation": "请在殖民设置中保存 Raven API 密钥以发布关联更改。"
+    },
+    {
       "source": "Save a copy of the colors in this editor. Apply colors saves them to your live overlays.",
       "translation": "保存此编辑器中颜色的副本。“应用颜色”会将它们保存到您的实时叠加层。"
     },
@@ -265859,6 +267387,10 @@
       "translation": "搜索已取消。"
     },
     {
+      "source": "Search cancelled.",
+      "translation": "搜索已取消。"
+    },
+    {
       "source": "Search cleared. Choose criteria to search again.",
       "translation": "搜索已清除。选择条件以再次搜索。"
     },
@@ -265953,6 +267485,10 @@
     {
       "source": "Searching from {0}",
       "translation": "从 {0} 搜索"
+    },
+    {
+      "source": "Searching nearby boxels…",
+      "translation": "正在搜索附近的星区方格…"
     },
     {
       "source": "Searching published Codex locations…",
@@ -266497,6 +268033,10 @@
     {
       "source": "Separator",
       "translation": "分隔符"
+    },
+    {
+      "source": "Sequence",
+      "translation": "序号"
     },
     {
       "source": "Serendibite",
@@ -267859,6 +269399,10 @@
       "translation": "已忽略部分 Canonn 定居点数据：{0}"
     },
     {
+      "source": "Some Carriers have duplicates, please verify below",
+      "translation": "部分航母有重复记录，请在下方核实"
+    },
+    {
       "source": "Some Nexus changes could not be saved and others may already be applied. Close this editor, refresh Nexus, and reopen it before saving again.",
       "translation": "某些 Nexus 更改无法保存，而其他更改可能已应用。请关闭此编辑器，刷新 Nexus，然后重新打开它再保存。"
     },
@@ -267869,6 +269413,10 @@
     {
       "source": "Some bodies still need complete planet or parent-star scans.",
       "translation": "部分天体仍需要完整的行星或母恒星扫描。"
+    },
+    {
+      "source": "Some boxels were skipped because PEGE could not confirm their first system.",
+      "translation": "PEGE 无法确认部分星区方格的首个星系，已将其跳过。"
     },
     {
       "source": "Some exploration events do not identify a single body. Their values remain incomplete.",
@@ -269229,6 +270777,10 @@
     {
       "source": "Stop search",
       "translation": "停止搜索"
+    },
+    {
+      "source": "Stop the active survey before using a new starting system.",
+      "translation": "使用新的起始星系前，请先停止当前勘测。"
     },
     {
       "source": "Stopping after the current journal operation...",
@@ -270857,6 +272409,10 @@
     {
       "source": "The Raven build preview reader is unavailable.",
       "translation": "Raven 建设预览读取器不可用。"
+    },
+    {
+      "source": "The Raven key does not match the active commander.",
+      "translation": "Raven 密钥与当前指挥官不匹配。"
     },
     {
       "source": "The Raven site review could not be completed: {0}",
@@ -272507,6 +274063,10 @@
       "translation": "隐私首选项未更改，因为无法保存：{0}"
     },
     {
+      "source": "The project or commander changed.",
+      "translation": "项目或指挥官已更改。"
+    },
+    {
       "source": "The project system does not match the current dock.",
       "translation": "项目所在星系与当前停靠地点不匹配。"
     },
@@ -273619,6 +275179,10 @@
       "translation": "此建设项目在 Raven Colonial 上不再可用。"
     },
     {
+      "source": "This commander is already included. Clear the name to continue.",
+      "translation": "已包含该指挥官。请清空姓名以继续。"
+    },
+    {
       "source": "This construction delivery is already retained for reconciliation.",
       "translation": "此建设交付已保留以供核对。"
     },
@@ -274319,6 +275883,10 @@
       "translation": "关闭标准字段可在消息中自行安排所有内容。使用 {countdown} 显示 Discord 的实时出发倒计时；对于取消和到达，它为空。"
     },
     {
+      "source": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+      "translation": "关闭后，本次会话将隐藏所有叠加层。重新开启后，将恢复原有的显示规则。"
+    },
+    {
       "source": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",
       "translation": "打开可使殖民商品在此会话中保持可见，包括离港后。关闭则使用采购叠加层设置中的自动可见性。"
     },
@@ -274883,6 +276451,10 @@
       "translation": "已开启"
     },
     {
+      "source": "Up to {0} systems within {1} ly, nearest first.",
+      "translation": "在 {1} 光年内最多显示 {0} 个星系，按距离从近到远排列。"
+    },
+    {
       "source": "Update cache cleanup retained an inaccessible directory: {0}",
       "translation": "更新缓存清理保留了无法访问的目录：{0}"
     },
@@ -275423,6 +276995,10 @@
       "translation": "使用家园星系"
     },
     {
+      "source": "Use in survey",
+      "translation": "用于勘测"
+    },
+    {
       "source": "Use last updated time from Spansh not EDSM",
       "translation": "使用 Spansh 的上次更新时间，而不是 EDSM"
     },
@@ -275873,6 +277449,10 @@
     {
       "source": "Verified backup: {0}",
       "translation": "已验证的备份：{0}"
+    },
+    {
+      "source": "Verified changes: {0}",
+      "translation": "已验证的更改：{0}"
     },
     {
       "source": "Verified update replacement startup: the main window is visible and the UI dispatcher is responding.",
@@ -281139,6 +282719,10 @@
       "translation": "{0} / {1} T"
     },
     {
+      "source": "{0} / {1} · Clear commodity assignments before unlinking.",
+      "translation": "{0} / {1} · 请先清除商品分配，再取消关联。"
+    },
+    {
       "source": "{0} B 3",
       "translation": "{0} B 3"
     },
@@ -281257,6 +282841,10 @@
     {
       "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
       "translation": "{0} Raven Colonial 无法验证 Nexus 成员资格；请重试。"
+    },
+    {
+      "source": "{0} Refresh projects before retrying.",
+      "translation": "{0} 请刷新项目后重试。"
     },
     {
       "source": "{0} Retry failed links from My build projects.",
@@ -281569,6 +283157,10 @@
     {
       "source": "{0} is excluded from Firegroups; choose a replacement or remove this row.",
       "translation": "{0} 已从火力组中排除；请选择替换项或移除此行。"
+    },
+    {
+      "source": "{0} is linked automatically. Adding other commanders is optional.",
+      "translation": "系统会自动关联 {0}。你也可以添加其他指挥官。"
     },
     {
       "source": "{0} is not deferred.",
@@ -282239,6 +283831,14 @@
       "translation": "{0} · 燃料库：{1} t · 货舱：{2} t · {3}{4}"
     },
     {
+      "source": "{0} · Docked MarketID {1}. Sales may go unreported.",
+      "translation": "{0} · 停靠的 MarketID 为 {1}。销售可能无法上报。"
+    },
+    {
+      "source": "{0} · Other IDs: {1}",
+      "translation": "{0} · 其他 ID：{1}"
+    },
+    {
       "source": "{0} · Tier {1}: {2}",
       "translation": "{0} · 第 {1} 级：{2}"
     },
@@ -282299,6 +283899,10 @@
       "translation": "{0} · {1} 艘飞船 · {2} 个模块 · 更新于 {3}"
     },
     {
+      "source": "{0} · {1} · Linked MarketID {2}",
+      "translation": "{0} · {1} · 已关联 MarketID {2}"
+    },
+    {
       "source": "{0} · {1} · includes all projects regardless of Show selection",
       "translation": "{0} · {1} · 包括所有项目，不受“显示”选择影响"
     },
@@ -282345,6 +283949,10 @@
     {
       "source": "{0}, line {1}: {2}",
       "translation": "{0}，第 {1} 行：{2}"
+    },
+    {
+      "source": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+      "translation": "{0}。无法获取 MarketID {1} 的库存。总计不含这些货物。"
     },
     {
       "source": "{0}.desktop",
@@ -284729,6 +286337,10 @@
       "translation": "* ADD SYSTEMS >>>!"
     },
     {
+      "source": "Add a carrier",
+      "translation": "* ADD A CARRIER >>>!"
+    },
+    {
       "source": "Add a description for your journey",
       "translation": "* ADD A DESCRIPTION FOR YOUR JOURNEY >>>!"
     },
@@ -284839,6 +286451,10 @@
     {
       "source": "Add systems in route order. Use the arrows to reorder them, or remove an incorrect entry.",
       "translation": "* ADD SYSTEMS IN ROUTE ORDER. USE THE ARROWS TO REORDER THEM, OR REMOVE AN INCORRECT ENTRY. >>>!"
+    },
+    {
+      "source": "Add the commander or clear the name before reviewing.",
+      "translation": "* ADD THE COMMANDER OR CLEAR THE NAME BEFORE REVIEWING. >>>!"
     },
     {
       "source": "Add the steps or game activity that led to this error.",
@@ -285045,6 +286661,10 @@
       "translation": "* ALL >>>!"
     },
     {
+      "source": "All Carriers",
+      "translation": "* ALL CARRIERS >>>!"
+    },
+    {
       "source": "All Community Goals response data ({0})",
       "translation": "* ALL COMMUNITY GOALS RESPONSE DATA ({0}) >>>!"
     },
@@ -285087,6 +286707,10 @@
     {
       "source": "All market data points ({0})",
       "translation": "* ALL MARKET DATA POINTS ({0}) >>>!"
+    },
+    {
+      "source": "All matching carriers are already linked.",
+      "translation": "* ALL MATCHING CARRIERS ARE ALREADY LINKED. >>>!"
     },
     {
       "source": "All minerals are announced.",
@@ -287601,6 +289225,10 @@
       "translation": "* BOXEL STATS SUMMARIZES THE COMMANDER DATA SRVSURVEY HAS ACTUALLY RECORDED; IT DOES NOT ESTIMATE UNVISITED SYSTEMS FROM A CONFIGURED SEARCH SIZE. >>>!"
     },
     {
+      "source": "Boxel Survey",
+      "translation": "* BOXEL SURVEY >>>!"
+    },
+    {
       "source": "Boxel auto-copy was disabled because another Galaxy Map auto-copy setting was selected.",
       "translation": "* BOXEL AUTO-COPY WAS DISABLED BECAUSE ANOTHER GALAXY MAP AUTO-COPY SETTING WAS SELECTED. >>>!"
     },
@@ -288649,6 +290277,10 @@
       "translation": "* CARRIER LOCKER ({0}) >>>!"
     },
     {
+      "source": "Carrier name",
+      "translation": "* CARRIER NAME >>>!"
+    },
+    {
       "source": "Carrier name or callsign",
       "translation": "* CARRIER NAME OR CALLSIGN >>>!"
     },
@@ -288727,6 +290359,10 @@
     {
       "source": "CarrierType",
       "translation": "* CARRIERTYPE >>>!"
+    },
+    {
+      "source": "Carriers",
+      "translation": "* CARRIERS >>>!"
     },
     {
       "source": "Carriers are linked after the build is created.",
@@ -288909,12 +290545,28 @@
       "translation": "* CHECK CONNECTION >>>!"
     },
     {
+      "source": "Check duplicate carrier links",
+      "translation": "* CHECK DUPLICATE CARRIER LINKS >>>!"
+    },
+    {
+      "source": "Check for changed links, commodity assignments or removal of the architect.",
+      "translation": "* CHECK FOR CHANGED LINKS, COMMODITY ASSIGNMENTS OR REMOVAL OF THE ARCHITECT. >>>!"
+    },
+    {
       "source": "Check for updates",
       "translation": "* CHECK FOR UPDATES >>>!"
     },
     {
+      "source": "Check project access, docking and the active commander. Reopen the project when ready.",
+      "translation": "* CHECK PROJECT ACCESS, DOCKING AND THE ACTIVE COMMANDER. REOPEN THE PROJECT WHEN READY. >>>!"
+    },
+    {
       "source": "Check project systems for enough local stock to cover remaining needs, including surface ports and regardless of market age. Turn off to restore commodity selections.",
       "translation": "* CHECK PROJECT SYSTEMS FOR ENOUGH LOCAL STOCK TO COVER REMAINING NEEDS, INCLUDING SURFACE PORTS AND REGARDLESS OF MARKET AGE. TURN OFF TO RESTORE COMMODITY SELECTIONS. >>>!"
+    },
+    {
+      "source": "Check the active commander and Raven key before searching.",
+      "translation": "* CHECK THE ACTIVE COMMANDER AND RAVEN KEY BEFORE SEARCHING. >>>!"
     },
     {
       "source": "Check the approved keys shown in the status. Application key-code fields request bindings, but changes made in desktop settings do not rewrite those fields.",
@@ -289121,6 +290773,10 @@
       "translation": "* CHOOSE A PNG BACKGROUND IMAGE BEFORE SAVING A NEW MAP DRAFT. >>>!"
     },
     {
+      "source": "Choose a carrier",
+      "translation": "* CHOOSE A CARRIER >>>!"
+    },
+    {
       "source": "Choose a carrier image to include it here.",
       "translation": "* CHOOSE A CARRIER IMAGE TO INCLUDE IT HERE. >>>!"
     },
@@ -289171,6 +290827,10 @@
     {
       "source": "Choose a landmark type or subtype. A variant is optional.",
       "translation": "* CHOOSE A LANDMARK TYPE OR SUBTYPE. A VARIANT IS OPTIONAL. >>>!"
+    },
+    {
+      "source": "Choose a linked carrier to see its projects. Check the MarketID in Edit carriers before saving. Past sales will not be replayed.",
+      "translation": "* CHOOSE A LINKED CARRIER TO SEE ITS PROJECTS. CHECK THE MARKETID IN EDIT CARRIERS BEFORE SAVING. PAST SALES WILL NOT BE REPLAYED. >>>!"
     },
     {
       "source": "Choose a linked squadron carrier, or dock there to identify it automatically.",
@@ -291091,6 +292751,10 @@
     {
       "source": "Continue on another computer with your themes, portable overlay options, shortcuts, saved searches, routes, bookmarks, mining data and surveys. Link the same Google account on each machine.",
       "translation": "* CONTINUE ON ANOTHER COMPUTER WITH YOUR THEMES, PORTABLE OVERLAY OPTIONS, SHORTCUTS, SAVED SEARCHES, ROUTES, BOOKMARKS, MINING DATA AND SURVEYS. LINK THE SAME GOOGLE ACCOUNT ON EACH MACHINE. >>>!"
+    },
+    {
+      "source": "Continue searching",
+      "translation": "* CONTINUE SEARCHING >>>!"
     },
     {
       "source": "Continue to picker",
@@ -294213,6 +295877,10 @@
       "translation": "* EDIT CARGO AND LOCATION FOR ANY CARRIER LINKED TO THIS COMMANDER. REQUIRES A SAVED RAVEN API KEY. >>>!"
     },
     {
+      "source": "Edit carriers",
+      "translation": "* EDIT CARRIERS >>>!"
+    },
+    {
       "source": "Edit notes",
       "translation": "* EDIT NOTES >>>!"
     },
@@ -294591,6 +296259,10 @@
     {
       "source": "Enable or disable data banners on future screenshots.",
       "translation": "* ENABLE OR DISABLE DATA BANNERS ON FUTURE SCREENSHOTS. >>>!"
+    },
+    {
+      "source": "Enable overlays",
+      "translation": "* ENABLE OVERLAYS >>>!"
     },
     {
       "source": "Enable quests",
@@ -295139,6 +296811,10 @@
     {
       "source": "Expand or collapse commodities",
       "translation": "* EXPAND OR COLLAPSE COMMODITIES >>>!"
+    },
+    {
+      "source": "Expand search radius",
+      "translation": "* EXPAND SEARCH RADIUS >>>!"
     },
     {
       "source": "Expand sidebar",
@@ -296035,6 +297711,10 @@
     {
       "source": "Find Platinum spots",
       "translation": "* FIND PLATINUM SPOTS >>>!"
+    },
+    {
+      "source": "Find a survey start",
+      "translation": "* FIND A SURVEY START >>>!"
     },
     {
       "source": "Find buyers",
@@ -297183,6 +298863,14 @@
     {
       "source": "Galaxy Plotter",
       "translation": "* GALAXY PLOTTER >>>!"
+    },
+    {
+      "source": "Galaxy Search",
+      "translation": "* GALAXY SEARCH >>>!"
+    },
+    {
+      "source": "Galaxy Search requires an updated PEGE library. Install the latest SrvSurvey package.",
+      "translation": "* GALAXY SEARCH REQUIRES AN UPDATED PEGE LIBRARY. INSTALL THE LATEST SRVSURVEY PACKAGE. >>>!"
     },
     {
       "source": "Galaxy-wide",
@@ -300377,6 +302065,10 @@
       "translation": "* KEEP MINING RINGS, SAVED SURFACE MINING MAPS, LOCATIONS, POIS AND OTHER DESTINATIONS IN ONE CATALOG. ASSIGN ONE OR MORE CATEGORIES TO CONTROL WHERE EACH BOOKMARK APPEARS. >>>!"
     },
     {
+      "source": "Keep one MarketID per callsign. Remove the extra row before saving.",
+      "translation": "* KEEP ONE MARKETID PER CALLSIGN. REMOVE THE EXTRA ROW BEFORE SAVING. >>>!"
+    },
+    {
       "source": "Keep overlays on the selected monitor",
       "translation": "* KEEP OVERLAYS ON THE SELECTED MONITOR >>>!"
     },
@@ -300563,6 +302255,10 @@
     {
       "source": "LIGHT",
       "translation": "* LIGHT >>>!"
+    },
+    {
+      "source": "LINKS",
+      "translation": "* LINKS >>>!"
     },
     {
       "source": "LIVE",
@@ -301089,6 +302785,10 @@
       "translation": "* LINKED COMMANDERS >>>!"
     },
     {
+      "source": "Linked commanders: {0}",
+      "translation": "* LINKED COMMANDERS: {0} >>>!"
+    },
+    {
       "source": "Linked fleet carriers",
       "translation": "* LINKED FLEET CARRIERS >>>!"
     },
@@ -301099,6 +302799,10 @@
     {
       "source": "Linking carrier to selected projects...",
       "translation": "* LINKING CARRIER TO SELECTED PROJECTS... >>>!"
+    },
+    {
+      "source": "Links verified for {0}.",
+      "translation": "* LINKS VERIFIED FOR {0}. >>>!"
     },
     {
       "source": "Linux",
@@ -302265,6 +303969,10 @@
       "translation": "* MARKETID >>>!"
     },
     {
+      "source": "MarketID {0}",
+      "translation": "* MARKETID {0} >>>!"
+    },
+    {
       "source": "MarketId",
       "translation": "* MARKETID >>>!"
     },
@@ -302291,6 +303999,10 @@
     {
       "source": "Maroon",
       "translation": "* MAROON >>>!"
+    },
+    {
+      "source": "Mass code",
+      "translation": "* MASS CODE >>>!"
     },
     {
       "source": "Mass code correlates with the system's original mass allocation, but it does not guarantee a particular present-day star class, planet, or biological species.",
@@ -303569,6 +305281,10 @@
       "translation": "* NAMEPLATE >>>!"
     },
     {
+      "source": "Names can match. Verify the MarketID before saving. Past sales will not be replayed.",
+      "translation": "* NAMES CAN MATCH. VERIFY THE MARKETID BEFORE SAVING. PAST SALES WILL NOT BE REPLAYED. >>>!"
+    },
+    {
       "source": "Narcotics",
       "translation": "* NARCOTICS >>>!"
     },
@@ -304241,6 +305957,10 @@
       "translation": "* NO CARRIERS ARE LINKED TO THIS NEXUS. >>>!"
     },
     {
+      "source": "No carriers found.",
+      "translation": "* NO CARRIERS FOUND. >>>!"
+    },
+    {
       "source": "No child boxel statistics are recorded inside {0}.",
       "translation": "* NO CHILD BOXEL STATISTICS ARE RECORDED INSIDE {0}. >>>!"
     },
@@ -304437,6 +306157,10 @@
       "translation": "* NO LINKED CARRIERS AVAILABLE. >>>!"
     },
     {
+      "source": "No links",
+      "translation": "* NO LINKS >>>!"
+    },
+    {
       "source": "No live Guardian site detected",
       "translation": "* NO LIVE GUARDIAN SITE DETECTED >>>!"
     },
@@ -304587,6 +306311,10 @@
     {
       "source": "No planned Raven site is available; choose a build layout manually.",
       "translation": "* NO PLANNED RAVEN SITE IS AVAILABLE; CHOOSE A BUILD LAYOUT MANUALLY. >>>!"
+    },
+    {
+      "source": "No populated boxels found in range. Try another mass code or origin.",
+      "translation": "* NO POPULATED BOXELS FOUND IN RANGE. TRY ANOTHER MASS CODE OR ORIGIN. >>>!"
     },
     {
       "source": "No previous visits match {0}. Try another system name.",
@@ -305385,6 +307113,10 @@
       "translation": "* ONLY THE MAIN COCKPIT VIEW IS ENABLED BY DEFAULT. >>>!"
     },
     {
+      "source": "Only the project architect and linked commanders can change links here.",
+      "translation": "* ONLY THE PROJECT ARCHITECT AND LINKED COMMANDERS CAN CHANGE LINKS HERE. >>>!"
+    },
+    {
       "source": "Only the reviewed updates and stable deletions will be sent. Concurrent and remote-only data is retained.",
       "translation": "* ONLY THE REVIEWED UPDATES AND STABLE DELETIONS WILL BE SENT. CONCURRENT AND REMOTE-ONLY DATA IS RETAINED. >>>!"
     },
@@ -305459,6 +307191,10 @@
     {
       "source": "Open Edit Overlay Positions and choose Mining. Drag the capture frame around all six circles and their complete deployment bars; resize from the lower-right corner.",
       "translation": "* OPEN EDIT OVERLAY POSITIONS AND CHOOSE MINING. DRAG THE CAPTURE FRAME AROUND ALL SIX CIRCLES AND THEIR COMPLETE DEPLOYMENT BARS; RESIZE FROM THE LOWER-RIGHT CORNER. >>>!"
+    },
+    {
+      "source": "Open Edit carriers under Links. Search by carrier name, not callsign. Identical names can match. Verify the docked MarketID before saving.",
+      "translation": "* OPEN EDIT CARRIERS UNDER LINKS. SEARCH BY CARRIER NAME, NOT CALLSIGN. IDENTICAL NAMES CAN MATCH. VERIFY THE DOCKED MARKETID BEFORE SAVING. >>>!"
     },
     {
       "source": "Open Exploration history and select Refresh history. If prompted, restore the original journals, select the confirmation checkbox, and choose Resume history recovery. When recovery finishes, go back to Survey totals and retry the reset.",
@@ -306019,6 +307755,10 @@
     {
       "source": "Origin coordinates unavailable.",
       "translation": "* ORIGIN COORDINATES UNAVAILABLE. >>>!"
+    },
+    {
+      "source": "Origin system",
+      "translation": "* ORIGIN SYSTEM >>>!"
     },
     {
       "source": "Original",
@@ -306641,12 +308381,28 @@
       "translation": "* PC VR HEADSETS RUNNING THROUGH MONADO OR ENVISION ON LINUX >>>!"
     },
     {
+      "source": "PEGE",
+      "translation": "* PEGE >>>!"
+    },
+    {
       "source": "PEGE and observations · {0} targets",
       "translation": "* PEGE AND OBSERVATIONS · {0} TARGETS >>>!"
     },
     {
+      "source": "PEGE could not identify a unique system. Enter its full name or use your current location.",
+      "translation": "* PEGE COULD NOT IDENTIFY A UNIQUE SYSTEM. ENTER ITS FULL NAME OR USE YOUR CURRENT LOCATION. >>>!"
+    },
+    {
+      "source": "PEGE could not read the system positions. Try another origin or mass code.",
+      "translation": "* PEGE COULD NOT READ THE SYSTEM POSITIONS. TRY ANOTHER ORIGIN OR MASS CODE. >>>!"
+    },
+    {
       "source": "PEGE normally fills this in for you.",
       "translation": "* PEGE NORMALLY FILLS THIS IN FOR YOU. >>>!"
+    },
+    {
+      "source": "PEGE shows the first system in each nearby boxel, even when the sequence starts above zero.",
+      "translation": "* PEGE SHOWS THE FIRST SYSTEM IN EACH NEARBY BOXEL, EVEN WHEN THE SEQUENCE STARTS ABOVE ZERO. >>>!"
     },
     {
       "source": "PEGE works out which systems a boxel contains, so you don't need to enter anything here. Turn on \"Set the last system myself\" only when PEGE has no prediction for the boxel, or when you found a system with a higher number than the last one shown.",
@@ -306781,6 +308537,10 @@
       "translation": "* PAGE {0} OF {1} >>>!"
     },
     {
+      "source": "Page {0} of {1} · {2} systems",
+      "translation": "* PAGE {0} OF {1} · {2} SYSTEMS >>>!"
+    },
+    {
       "source": "Paid",
       "translation": "* PAID >>>!"
     },
@@ -306903,6 +308663,10 @@
     {
       "source": "Paused",
       "translation": "* PAUSED >>>!"
+    },
+    {
+      "source": "Paused after 30 seconds. Continue searching to pick up where you left off.",
+      "translation": "* PAUSED AFTER 30 SECONDS. CONTINUE SEARCHING TO PICK UP WHERE YOU LEFT OFF. >>>!"
     },
     {
       "source": "Payout not recorded",
@@ -308149,6 +309913,10 @@
       "translation": "* PROHIBITED ({0}) >>>!"
     },
     {
+      "source": "Project access changed. Reopen the project to check permissions.",
+      "translation": "* PROJECT ACCESS CHANGED. REOPEN THE PROJECT TO CHECK PERMISSIONS. >>>!"
+    },
+    {
       "source": "Project creation uses the live docked construction-site context and a shipped build catalog.",
       "translation": "* PROJECT CREATION USES THE LIVE DOCKED CONSTRUCTION-SITE CONTEXT AND A SHIPPED BUILD CATALOG. >>>!"
     },
@@ -308251,6 +310019,10 @@
     {
       "source": "ProspectsMinerals",
       "translation": "* PROSPECTSMINERALS >>>!"
+    },
+    {
+      "source": "Protected project. Raven will check your permissions when you save.",
+      "translation": "* PROTECTED PROJECT. RAVEN WILL CHECK YOUR PERMISSIONS WHEN YOU SAVE. >>>!"
     },
     {
       "source": "Provider page (0 first)",
@@ -309111,6 +310883,10 @@
     {
       "source": "Raven completed the body catalog request, but access could not be refreshed. Reload the system.",
       "translation": "* RAVEN COMPLETED THE BODY CATALOG REQUEST, BUT ACCESS COULD NOT BE REFRESHED. RELOAD THE SYSTEM. >>>!"
+    },
+    {
+      "source": "Raven denied access. Check your API key and project permissions. {0}",
+      "translation": "* RAVEN DENIED ACCESS. CHECK YOUR API KEY AND PROJECT PERMISSIONS. {0} >>>!"
     },
     {
       "source": "Raven did not identify a project for the current construction depot.",
@@ -310165,8 +311941,16 @@
       "translation": "* REFRESH TO PERFORM A THREE-WAY RECONCILIATION. CONCURRENT EDITS TO THE SAME FIELD BECOME BLOCKING CONFLICTS; UNRELATED REMOTE FIELDS ARE PRESERVED. >>>!"
     },
     {
+      "source": "Refresh unknown",
+      "translation": "* REFRESH UNKNOWN >>>!"
+    },
+    {
       "source": "Refreshed all open overlays and position previews with unsaved colours. Apply to keep them, or discard changes to restore theme.json.",
       "translation": "* REFRESHED ALL OPEN OVERLAYS AND POSITION PREVIEWS WITH UNSAVED COLOURS. APPLY TO KEEP THEM, OR DISCARD CHANGES TO RESTORE THEME.JSON. >>>!"
+    },
+    {
+      "source": "Refreshed {0}",
+      "translation": "* REFRESHED {0} >>>!"
     },
     {
       "source": "Refreshed {0} known systems in {1}.",
@@ -310599,6 +312383,10 @@
     {
       "source": "Repair",
       "translation": "* REPAIR >>>!"
+    },
+    {
+      "source": "Repair link",
+      "translation": "* REPAIR LINK >>>!"
     },
     {
       "source": "Repaired Raven Market Info for {0}.",
@@ -311187,6 +312975,10 @@
     {
       "source": "Review body type, estimated scan/DSS value, biological and geological signals, terraformable status, and landability.",
       "translation": "* REVIEW BODY TYPE, ESTIMATED SCAN/DSS VALUE, BIOLOGICAL AND GEOLOGICAL SIGNALS, TERRAFORMABLE STATUS, AND LANDABILITY. >>>!"
+    },
+    {
+      "source": "Review carrier links",
+      "translation": "* REVIEW CARRIER LINKS >>>!"
     },
     {
       "source": "Review found {0} concurrent conflict(s). Reload and reapply those edits before publishing.",
@@ -312281,6 +314073,10 @@
       "translation": "* SAVE A RAVEN API KEY BEFORE SYNCING FLEET CARRIER CARGO. >>>!"
     },
     {
+      "source": "Save a Raven API key in Colonization settings to publish link changes.",
+      "translation": "* SAVE A RAVEN API KEY IN COLONIZATION SETTINGS TO PUBLISH LINK CHANGES. >>>!"
+    },
+    {
       "source": "Save a copy of the colors in this editor. Apply colors saves them to your live overlays.",
       "translation": "* SAVE A COPY OF THE COLORS IN THIS EDITOR. APPLY COLORS SAVES THEM TO YOUR LIVE OVERLAYS. >>>!"
     },
@@ -312965,6 +314761,10 @@
       "translation": "* SEARCH CANCELED. >>>!"
     },
     {
+      "source": "Search cancelled.",
+      "translation": "* SEARCH CANCELLED. >>>!"
+    },
+    {
       "source": "Search cleared. Choose criteria to search again.",
       "translation": "* SEARCH CLEARED. CHOOSE CRITERIA TO SEARCH AGAIN. >>>!"
     },
@@ -313059,6 +314859,10 @@
     {
       "source": "Searching from {0}",
       "translation": "* SEARCHING FROM {0} >>>!"
+    },
+    {
+      "source": "Searching nearby boxels…",
+      "translation": "* SEARCHING NEARBY BOXELS… >>>!"
     },
     {
       "source": "Searching published Codex locations…",
@@ -313603,6 +315407,10 @@
     {
       "source": "Separator",
       "translation": "* SEPARATOR >>>!"
+    },
+    {
+      "source": "Sequence",
+      "translation": "* SEQUENCE >>>!"
     },
     {
       "source": "Serendibite",
@@ -314965,6 +316773,10 @@
       "translation": "* SOME CANONN SETTLEMENT DATA WAS IGNORED: {0} >>>!"
     },
     {
+      "source": "Some Carriers have duplicates, please verify below",
+      "translation": "* SOME CARRIERS HAVE DUPLICATES, PLEASE VERIFY BELOW >>>!"
+    },
+    {
       "source": "Some Nexus changes could not be saved and others may already be applied. Close this editor, refresh Nexus, and reopen it before saving again.",
       "translation": "* SOME NEXUS CHANGES COULD NOT BE SAVED AND OTHERS MAY ALREADY BE APPLIED. CLOSE THIS EDITOR, REFRESH NEXUS, AND REOPEN IT BEFORE SAVING AGAIN. >>>!"
     },
@@ -314975,6 +316787,10 @@
     {
       "source": "Some bodies still need complete planet or parent-star scans.",
       "translation": "* SOME BODIES STILL NEED COMPLETE PLANET OR PARENT-STAR SCANS. >>>!"
+    },
+    {
+      "source": "Some boxels were skipped because PEGE could not confirm their first system.",
+      "translation": "* SOME BOXELS WERE SKIPPED BECAUSE PEGE COULD NOT CONFIRM THEIR FIRST SYSTEM. >>>!"
     },
     {
       "source": "Some exploration events do not identify a single body. Their values remain incomplete.",
@@ -316335,6 +318151,10 @@
     {
       "source": "Stop search",
       "translation": "* STOP SEARCH >>>!"
+    },
+    {
+      "source": "Stop the active survey before using a new starting system.",
+      "translation": "* STOP THE ACTIVE SURVEY BEFORE USING A NEW STARTING SYSTEM. >>>!"
     },
     {
       "source": "Stopping after the current journal operation...",
@@ -317963,6 +319783,10 @@
     {
       "source": "The Raven build preview reader is unavailable.",
       "translation": "* THE RAVEN BUILD PREVIEW READER IS UNAVAILABLE. >>>!"
+    },
+    {
+      "source": "The Raven key does not match the active commander.",
+      "translation": "* THE RAVEN KEY DOES NOT MATCH THE ACTIVE COMMANDER. >>>!"
     },
     {
       "source": "The Raven site review could not be completed: {0}",
@@ -319613,6 +321437,10 @@
       "translation": "* THE PRIVACY PREFERENCE WAS NOT CHANGED BECAUSE IT COULD NOT BE SAVED: {0} >>>!"
     },
     {
+      "source": "The project or commander changed.",
+      "translation": "* THE PROJECT OR COMMANDER CHANGED. >>>!"
+    },
+    {
       "source": "The project system does not match the current dock.",
       "translation": "* THE PROJECT SYSTEM DOES NOT MATCH THE CURRENT DOCK. >>>!"
     },
@@ -320725,6 +322553,10 @@
       "translation": "* THIS BUILD IS NO LONGER AVAILABLE ON RAVEN COLONIAL. >>>!"
     },
     {
+      "source": "This commander is already included. Clear the name to continue.",
+      "translation": "* THIS COMMANDER IS ALREADY INCLUDED. CLEAR THE NAME TO CONTINUE. >>>!"
+    },
+    {
       "source": "This construction delivery is already retained for reconciliation.",
       "translation": "* THIS CONSTRUCTION DELIVERY IS ALREADY RETAINED FOR RECONCILIATION. >>>!"
     },
@@ -321425,6 +323257,10 @@
       "translation": "* TURN OFF STANDARD FIELDS TO ARRANGE EVERYTHING IN YOUR MESSAGE. USE {COUNTDOWN} FOR DISCORD'S LIVE DEPARTURE COUNTDOWN; IT IS EMPTY FOR CANCELLATIONS AND ARRIVALS. >>>!"
     },
     {
+      "source": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+      "translation": "* TURN OFF TO HIDE ALL OVERLAYS FOR THIS SESSION. TURN ON TO RESUME YOUR USUAL VISIBILITY RULES. >>>!"
+    },
+    {
       "source": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",
       "translation": "* TURN ON TO KEEP COLONIZATION COMMODITIES VISIBLE FOR THIS SESSION, INCLUDING AFTER UNDOCKING. TURN OFF TO USE AUTOMATIC VISIBILITY FROM THE SHOPPING OVERLAY SETTINGS. >>>!"
     },
@@ -321989,6 +323825,10 @@
       "translation": "* UP >>>!"
     },
     {
+      "source": "Up to {0} systems within {1} ly, nearest first.",
+      "translation": "* UP TO {0} SYSTEMS WITHIN {1} LY, NEAREST FIRST. >>>!"
+    },
+    {
       "source": "Update cache cleanup retained an inaccessible directory: {0}",
       "translation": "* UPDATE CACHE CLEANUP RETAINED AN INACCESSIBLE DIRECTORY: {0} >>>!"
     },
@@ -322529,6 +324369,10 @@
       "translation": "* USE HOME >>>!"
     },
     {
+      "source": "Use in survey",
+      "translation": "* USE IN SURVEY >>>!"
+    },
+    {
       "source": "Use last updated time from Spansh not EDSM",
       "translation": "* USE LAST UPDATED TIME FROM SPANSH NOT EDSM >>>!"
     },
@@ -322979,6 +324823,10 @@
     {
       "source": "Verified backup: {0}",
       "translation": "* VERIFIED BACKUP: {0} >>>!"
+    },
+    {
+      "source": "Verified changes: {0}",
+      "translation": "* VERIFIED CHANGES: {0} >>>!"
     },
     {
       "source": "Verified update replacement startup: the main window is visible and the UI dispatcher is responding.",
@@ -328245,6 +330093,10 @@
       "translation": "* {0} / {1} T >>>!"
     },
     {
+      "source": "{0} / {1} · Clear commodity assignments before unlinking.",
+      "translation": "* {0} / {1} · CLEAR COMMODITY ASSIGNMENTS BEFORE UNLINKING. >>>!"
+    },
+    {
       "source": "{0} B 3",
       "translation": "* {0} B 3 >>>!"
     },
@@ -328363,6 +330215,10 @@
     {
       "source": "{0} Raven Colonial could not verify Nexus membership; try again.",
       "translation": "* {0} RAVEN COLONIAL COULD NOT VERIFY NEXUS MEMBERSHIP; TRY AGAIN. >>>!"
+    },
+    {
+      "source": "{0} Refresh projects before retrying.",
+      "translation": "* {0} REFRESH PROJECTS BEFORE RETRYING. >>>!"
     },
     {
       "source": "{0} Retry failed links from My build projects.",
@@ -328675,6 +330531,10 @@
     {
       "source": "{0} is excluded from Firegroups; choose a replacement or remove this row.",
       "translation": "* {0} IS EXCLUDED FROM FIREGROUPS; CHOOSE A REPLACEMENT OR REMOVE THIS ROW. >>>!"
+    },
+    {
+      "source": "{0} is linked automatically. Adding other commanders is optional.",
+      "translation": "* {0} IS LINKED AUTOMATICALLY. ADDING OTHER COMMANDERS IS OPTIONAL. >>>!"
     },
     {
       "source": "{0} is not deferred.",
@@ -329345,6 +331205,14 @@
       "translation": "* {0} · DEPOT: {1} T · HOLD: {2} T · {3}{4} >>>!"
     },
     {
+      "source": "{0} · Docked MarketID {1}. Sales may go unreported.",
+      "translation": "* {0} · DOCKED MARKETID {1}. SALES MAY GO UNREPORTED. >>>!"
+    },
+    {
+      "source": "{0} · Other IDs: {1}",
+      "translation": "* {0} · OTHER IDS: {1} >>>!"
+    },
+    {
       "source": "{0} · Tier {1}: {2}",
       "translation": "* {0} · TIER {1}: {2} >>>!"
     },
@@ -329405,6 +331273,10 @@
       "translation": "* {0} · {1} SHIPS · {2} MODULES · UPDATED {3} >>>!"
     },
     {
+      "source": "{0} · {1} · Linked MarketID {2}",
+      "translation": "* {0} · {1} · LINKED MARKETID {2} >>>!"
+    },
+    {
       "source": "{0} · {1} · includes all projects regardless of Show selection",
       "translation": "* {0} · {1} · INCLUDES ALL PROJECTS REGARDLESS OF SHOW SELECTION >>>!"
     },
@@ -329451,6 +331323,10 @@
     {
       "source": "{0}, line {1}: {2}",
       "translation": "* {0}, LINE {1}: {2} >>>!"
+    },
+    {
+      "source": "{0}. Stock unavailable for MarketID {1}. Totals exclude that cargo.",
+      "translation": "* {0}. STOCK UNAVAILABLE FOR MARKETID {1}. TOTALS EXCLUDE THAT CARGO. >>>!"
     },
     {
       "source": "{0}.desktop",

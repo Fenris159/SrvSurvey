@@ -31,7 +31,11 @@ public sealed partial class BoxelView : UserControl
             handledEventsToo: true
         );
         AttachedToVisualTree += (_, _) => ConnectClipboard();
-        DetachedFromVisualTree += (_, _) => DisconnectClipboard();
+        DetachedFromVisualTree += (_, _) =>
+        {
+            (DataContext as MainWindowViewModel)?.BoxelSearch.Galaxy.Cancel();
+            DisconnectClipboard();
+        };
         DataContextChanged += (_, _) => ConnectClipboard();
     }
 
@@ -144,6 +148,26 @@ public sealed partial class BoxelView : UserControl
         {
             viewModel.BoxelSearch.SelectSystemSuggestion(suggestion);
             TopBoxelTextBox.Focus();
+        }
+    }
+
+    private void UseGalaxySystem_Click(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (
+            DataContext is MainWindowViewModel main
+            && sender is Button { DataContext: GalaxySearchHit hit }
+            && main.BoxelSearch.PrepareGalaxySurvey(hit)
+        )
+        {
+            BoxelTabs.SelectedIndex = 0;
+            Dispatcher.UIThread.Post(
+                () =>
+                {
+                    TopBoxelTextBox.Focus();
+                    TopBoxelTextBox.BringIntoView();
+                },
+                DispatcherPriority.Loaded
+            );
         }
     }
 

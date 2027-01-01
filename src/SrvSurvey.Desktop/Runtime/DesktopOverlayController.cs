@@ -13,7 +13,6 @@ internal sealed class DesktopOverlayController : IDisposable
     private readonly CombatOverlayCoordinator? combat;
     private readonly ColonizationCommodityOverlayCoordinator? colony;
     private readonly Action<bool>? suppressOtherPanels;
-    private bool manuallySuppressed;
     private bool disposed;
 
     public DesktopOverlayController(
@@ -46,7 +45,7 @@ internal sealed class DesktopOverlayController : IDisposable
         switch (action)
         {
             case GlobalInputAction.ToggleAllVisibility:
-                SetManualSuppression(!manuallySuppressed);
+                viewModel.OverlayBehavior.OverlaysEnabled = !viewModel.OverlayBehavior.OverlaysEnabled;
                 return true;
             case GlobalInputAction.ToggleColonizationCommoditiesVisibility:
             case GlobalInputAction.ShowColonyShopping:
@@ -72,8 +71,7 @@ internal sealed class DesktopOverlayController : IDisposable
         {
             return;
         }
-        manuallySuppressed = suppressed;
-        SynchronizeSuppression();
+        viewModel.OverlayBehavior.OverlaysEnabled = !suppressed;
     }
 
     /// <summary>Establishes priority and session gates before any hosted overlay can register or present.</summary>
@@ -81,7 +79,7 @@ internal sealed class DesktopOverlayController : IDisposable
     {
         registry.SetPriorityFacts(PriorityFacts(viewModel));
         registry.SetGlobalSuppression(
-            false,
+            !viewModel.OverlayBehavior.OverlaysEnabled,
             viewModel.OverlayBehavior.ShouldSuppressForSuit,
             viewModel.OverlayBehavior.ShouldSuppressForSession
         );
@@ -111,6 +109,7 @@ internal sealed class DesktopOverlayController : IDisposable
     /// <summary>Applies session and manual gates to combat, adding suit suppression only for other gameplay panels.</summary>
     private void SynchronizeSuppression()
     {
+        bool manuallySuppressed = !viewModel.OverlayBehavior.OverlaysEnabled;
         bool suit = viewModel.OverlayBehavior.ShouldSuppressForSuit;
         bool session = viewModel.OverlayBehavior.ShouldSuppressForSession;
         registry.SetGlobalSuppression(manuallySuppressed, suit, session);
@@ -137,7 +136,8 @@ internal sealed class DesktopOverlayController : IDisposable
     {
         if (
             args.PropertyName
-            is nameof(OverlayBehaviorViewModel.ShouldSuppressForSuit)
+            is nameof(OverlayBehaviorViewModel.OverlaysEnabled)
+                or nameof(OverlayBehaviorViewModel.ShouldSuppressForSuit)
                 or nameof(OverlayBehaviorViewModel.ShouldSuppressForSession)
                 or nameof(OverlayBehaviorViewModel.HideInDominatorSuit)
                 or nameof(OverlayBehaviorViewModel.HideInMaverickSuit)
