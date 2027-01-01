@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -832,6 +833,61 @@ public sealed class SurfaceMiningSearchViewModelTests
         Assert.Empty(model.AcquireClusters);
         Assert.Equal("Choose a reference system and a surface material.", model.Status);
         Assert.False(model.IsBusy);
+    }
+
+    [Fact]
+    public void AcquireMiningNodeShowsPowerStateAndSelectedSellDistance()
+    {
+        var body = new SurfaceBodyLine(["MNZ"], "A 1: Rocky body, 0.25 g, 420 ls", new HashSet<string>(["MNZ"]));
+        var rowA = new SurfaceSellRowViewModel(
+            "Sell Alpha",
+            "10 ly",
+            [],
+            [
+                new SurfaceMiningSystemRowViewModel("Miner Shared", 24.0, [body], "Stronghold"),
+                new SurfaceMiningSystemRowViewModel("Miner Near", 19.4, [body], "Stronghold"),
+            ],
+            10,
+            500_000
+        );
+        var rowB = new SurfaceSellRowViewModel(
+            "Sell Beta",
+            "15 ly",
+            [],
+            [new SurfaceMiningSystemRowViewModel("Miner Shared", 12.0, [body], "Stronghold")],
+            15,
+            450_000
+        );
+
+        PowerplayAcquireClusterViewModel cluster = Assert.Single(PowerplayAcquireClusterViewModel.Group([rowA, rowB]));
+        Assert.Equal(
+            ["Miner Near", "Miner Shared"],
+            cluster.VisibleMiningSystems.Select(node => node.System).ToArray()
+        );
+        Assert.Equal(
+            $"Stronghold • {19.4.ToString("0.0", CultureInfo.CurrentCulture)} ly",
+            cluster.VisibleMiningSystems[0].Subtitle
+        );
+        Assert.Equal(
+            $"Stronghold • {24.0.ToString("0.0", CultureInfo.CurrentCulture)} ly",
+            cluster.VisibleMiningSystems[1].Subtitle
+        );
+        Assert.True(cluster.VisibleMiningSystems[0].HasSubtitle);
+
+        var notified = new List<string?>();
+        cluster.VisibleMiningSystems[1].PropertyChanged += (_, args) => notified.Add(args.PropertyName);
+
+        cluster.SellNodes[1].SelectCommand.Execute(null);
+        Assert.Equal("Miner Shared", cluster.VisibleMiningSystems[0].System);
+        Assert.Equal(
+            $"Stronghold • {12.0.ToString("0.0", CultureInfo.CurrentCulture)} ly",
+            cluster.VisibleMiningSystems[0].Subtitle
+        );
+        Assert.Equal("Stronghold", cluster.VisibleMiningSystems[1].Subtitle);
+        Assert.Contains(nameof(PowerplayAcquireMiningNode.ActiveDistanceLy), notified);
+
+        SurfaceSellRowViewModel restored = SurfaceSellSnapshot.From(rowA).Restore();
+        Assert.Equal("Stronghold", restored.Systems[0].PowerState);
     }
 
     [Fact]
