@@ -684,6 +684,165 @@ public sealed class MiningSearchViewModelTests
     }
 
     [Fact]
+    public async Task PlanetaryPowerplayUsesPrimaryMineralWhenAdditionalMineralsAreAny()
+    {
+        using var handler = new PlanetaryFilterHandler();
+        using var http = new HttpClient(handler);
+        using var model = new MiningSearchViewModel(
+            new MiningSearchClient(http),
+            new BookmarksViewModel(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())),
+            _ => { },
+            () => [],
+            new Resolver()
+        )
+        {
+            Reference = "Timbalderis",
+        };
+        model.MiningTypeChips.Add(PlanetaryMiningPlan.MiningType);
+        model.PrimaryMineralChips.Add("Periclase Dunite");
+
+        await model.SearchSystemsAsync();
+
+        Assert.Equal(["Periclase Dunite"], model.PlanetarySearch.Materials.Selected);
+        Assert.NotNull(handler.BodyFilters);
+        using var request = System.Text.Json.JsonDocument.Parse(handler.BodyFilters);
+        System.Text.Json.JsonElement filters = request.RootElement.GetProperty("filters");
+        Assert.Equal(
+            PlanetaryMiningPlan.MetallicMagmaTypes,
+            filters
+                .GetProperty("volcanism_type")
+                .GetProperty("value")
+                .EnumerateArray()
+                .Select(value => value.GetString())
+        );
+    }
+
+    [Fact]
+    public async Task PlanetaryPowerplayCombinesPrimaryAndAdditionalSurfaceMinerals()
+    {
+        using var handler = new PlanetaryFilterHandler();
+        using var http = new HttpClient(handler);
+        using var model = new MiningSearchViewModel(
+            new MiningSearchClient(http),
+            new BookmarksViewModel(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())),
+            _ => { },
+            () => [],
+            new Resolver()
+        )
+        {
+            Reference = "Timbalderis",
+        };
+        model.MiningTypeChips.Add(PlanetaryMiningPlan.MiningType);
+        model.PrimaryMineralChips.Add("Diamond");
+        model.MineralChips.Add("Ruby");
+
+        await model.SearchSystemsAsync();
+
+        Assert.Equal(["Diamond", "Ruby"], model.PlanetarySearch.Materials.Selected);
+    }
+
+    [Fact]
+    public void PreFixPlanetarySnapshotWithMismatchedMaterialsClearsCachedRowsOnBothRestorePaths()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "srv-powerplay-prefix-" + Guid.NewGuid());
+        using var handler = new OfflineHandler();
+        using var http = new HttpClient(handler);
+        try
+        {
+            var cache = new MiningSearchResultCache(directory);
+            var planetary = new SurfaceMiningSearchSnapshot(
+                "Sol",
+                100,
+                1,
+                ["Any"],
+                "Any",
+                0,
+                90_000,
+                "1 saved planetary location",
+                [
+                    new SurfaceSellSnapshot(
+                        "Target",
+                        "10 ly",
+                        [],
+                        [
+                            new SurfaceMiningSystemSnapshot(
+                                "Source",
+                                10,
+                                [new SurfaceBodySnapshot(["MON"], "1: Rocky body", ["MON"])]
+                            ),
+                        ],
+                        10,
+                        500_000,
+                        [500_000],
+                        null
+                    ),
+                ]
+            );
+            var snapshot = new PowerplaySearchSnapshot(
+                new MiningSearchPreferences { Reference = "Sol", Mineral = "Diamond", PledgedPower = "Aisling Duval" },
+                "Acquire",
+                [PlanetaryMiningPlan.MiningType],
+                ["Any"],
+                ["Any"],
+                "1 saved planetary location",
+                [],
+                [],
+                planetary
+            )
+            {
+                PledgedPower = "Aisling Duval",
+            };
+            using (
+                var keyModel = new MiningSearchViewModel(
+                    new MiningSearchClient(http),
+                    new BookmarksViewModel(directory),
+                    _ => { },
+                    () => [],
+                    new Resolver()
+                )
+            )
+            {
+                keyModel.LoadOptions(snapshot.Options);
+                keyModel.PledgedPower = snapshot.PledgedPower;
+                keyModel.Objective = snapshot.Objective;
+                keyModel.MiningTypeChips.Selected.Clear();
+                keyModel.MiningTypeChips.Add(PlanetaryMiningPlan.MiningType);
+                keyModel.Mineral = "Diamond";
+                cache.Save("powerplay", keyModel.PowerplayCacheKey(), snapshot);
+            }
+
+            using var model = new MiningSearchViewModel(
+                new MiningSearchClient(http),
+                new BookmarksViewModel(directory),
+                _ => { },
+                () => [],
+                new Resolver()
+            );
+            model.ConfigureResultCache(cache);
+            model.LoadOptions(new MiningSearchPreferences { Reference = "Other" });
+            model.RestoreLastCompletedPowerplaySearch();
+
+            // Startup restore (restoreFilters: true) keeps the primary mineral but rejects mismatched Any rows.
+            Assert.Equal("Diamond", model.Mineral);
+            Assert.Empty(model.PlanetarySearch.Rows);
+            Assert.Equal(string.Empty, model.Status);
+
+            // Filter-change cache restore (restoreFilters: false) also rejects the mismatched snapshot.
+            model.Mineral = "Ruby";
+            model.Mineral = "Diamond";
+            Assert.Empty(model.PlanetarySearch.Rows);
+            Assert.Equal(string.Empty, model.Status);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public async Task PlanetaryAcquireKeepsFoundRowsWhenASecondBodySearchFails()
     {
         using var handler = new DistantPlanetaryAcquireHandler { FailLaterBodySearch = true };
