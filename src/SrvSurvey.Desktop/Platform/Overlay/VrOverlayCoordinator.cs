@@ -16,7 +16,7 @@ public sealed class VrOverlayCoordinator : IDisposable
 
     // SteamVR reports the pointer against where the panel was a few frames ago. Correcting the whole error
     // on every update repeats the same correction and flings the panel away; a quarter of it settles.
-    internal const double DragFollow = 0.25;
+    private const double DragFollow = 0.25;
 
     /// <summary>A trigger press shorter than this picks a panel up until the next click.</summary>
     internal const long ClickMaxMs = 350;
@@ -35,7 +35,7 @@ public sealed class VrOverlayCoordinator : IDisposable
     private bool timerRunning;
     private long lastDisconnectedProbeMs;
     private readonly Dictionary<string, VrOverlaySurface> published = new(StringComparer.Ordinal);
-    private readonly Queue<VrOverlayPointerEvent> retainedPointerEvents = new();
+    private readonly Queue<(VrOverlayPointerEvent Pointer, long PolledAt)> retainedPointerEvents = new();
     private readonly VrOverlayCalibrationSession calibrationSession = new();
     private IReadOnlyList<VrOverlaySurface> calibrationRegistrations = [];
     private string? activeDragPlotter;
@@ -145,7 +145,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         {
             if (viewModel.IsAdjusting && reportFailure)
             {
-                viewModel.ReportAdjustmentStatus(result.Message);
+                viewModel.ReportInteractionStatus(result.Message);
             }
 
             return false;
@@ -187,8 +187,10 @@ public sealed class VrOverlayCoordinator : IDisposable
         VrRuntimeResult result = runtime.ResetOrientation();
         if (result.Succeeded)
         {
-            // A carried panel is tied to the old orientation.
-            ClearDragState();
+            if (carryStart is not null)
+            {
+                ClearDragState();
+            }
             lastOpenVrYawOffset = 0f;
             if (runtime.TryGetHeadPose(out VrOverlayHeadPose? pose) && pose is not null)
             {
@@ -268,24 +270,27 @@ public sealed class VrOverlayCoordinator : IDisposable
         appliedDragInCurrentPollBatch = false;
         while (retainedPointerEvents.Count > 0)
         {
-            DispatchPointerEvent(registrations, retainedPointerEvents.Dequeue());
+            (VrOverlayPointerEvent pointer, long polledAt) = retainedPointerEvents.Dequeue();
+            DispatchPointerEvent(registrations, pointer, polledAt);
         }
 
         appliedDragInCurrentPollBatch = false;
+        long pollTime = clock();
         foreach (VrOverlayPointerEvent pointerEvent in runtime.PollPointerEvents())
         {
             if (!IsInteractionEnabled)
             {
                 break;
             }
-            DispatchPointerEvent(registrations, pointerEvent);
+            DispatchPointerEvent(registrations, pointerEvent, pollTime);
         }
         CarryPanel();
     }
 
     private void DispatchPointerEvent(
         Dictionary<string, VrOverlaySurface> registrations,
-        VrOverlayPointerEvent pointerEvent
+        VrOverlayPointerEvent pointerEvent,
+        long polledAt
     )
     {
         if (pointerEvent.Kind == VrOverlayPointerEventKind.Reset)
@@ -312,7 +317,10 @@ public sealed class VrOverlayCoordinator : IDisposable
 
         if (registrations.TryGetValue(pointerEvent.PlotterName, out VrOverlaySurface? registration))
         {
-            if (TryHandleCarryEvent(registration, pointerEvent) || TryHandleDragEvent(registration, pointerEvent))
+            if (
+                TryHandleCarryEvent(registration, pointerEvent)
+                || TryHandleDragEvent(registration, pointerEvent, polledAt - pointerEvent.AgeMs)
+            )
             {
                 return;
             }
@@ -343,11 +351,11 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
     }
 
-    private bool TryPickUp(VrOverlayPointerEvent release)
+    private bool TryPickUp(VrOverlayPointerEvent release, double releasedMs)
     {
         // The app can be busy while SteamVR queues events, so their own age decides how long the press was.
         if (
-            clock() - release.AgeMs - dragPressedMs >= ClickMaxMs
+            releasedMs - dragPressedMs >= ClickMaxMs
             || VrPlatformProfileCatalog.UsesSeatedDefaults(viewModel.SelectedPlatformProfile.Id)
         )
         {
@@ -357,7 +365,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         if (!runtime.TryStartCarry(release with { Device = dragDevice }))
         {
             viewModel.ReportAdjustmentStatus(
-                "SteamVR did not say which controller clicked. Hold the trigger to drag the panel instead."
+                "SteamVR could not pick up the panel. Hold the trigger to drag it instead."
             );
             return false;
         }
@@ -379,7 +387,7 @@ public sealed class VrOverlayCoordinator : IDisposable
             return;
         }
 
-        if (Vector3.Distance(current.Position, carriedPosition) > 0.01f)
+        if (current.Position != carriedPosition)
         {
             // Something else moved the panel: another mode, a reset, or its number fields. That wins.
             ClearDragState();
@@ -395,11 +403,11 @@ public sealed class VrOverlayCoordinator : IDisposable
         if (Vector3.Distance(position, current.Position) >= 0.01f)
         {
             viewModel.ApplyCalibrationEdit(current with { Position = position });
-            carriedPosition = viewModel.GetCalibrationForAdjustment(activeDragPlotter)?.Position ?? position;
+            carriedPosition = position;
         }
     }
 
-    private bool TryHandleDragEvent(VrOverlaySurface registration, VrOverlayPointerEvent pointerEvent)
+    private bool TryHandleDragEvent(VrOverlaySurface registration, VrOverlayPointerEvent pointerEvent, double eventMs)
     {
         if (!CanHandleDragEvent(registration))
         {
@@ -420,7 +428,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         {
             case VrOverlayPointerEventKind.LeftButtonDown:
                 BeginDrag(registration.PlotterName, normX, normY);
-                dragPressedMs = clock() - pointerEvent.AgeMs;
+                dragPressedMs = eventMs;
                 dragDevice = pointerEvent.Device;
                 return true;
             case VrOverlayPointerEventKind.Move when isActiveTarget:
@@ -429,7 +437,7 @@ public sealed class VrOverlayCoordinator : IDisposable
             case VrOverlayPointerEventKind.Wheel when isActiveTarget:
                 HandleDragDepth(registration.PlotterName, pointerEvent.WheelY);
                 return true;
-            case VrOverlayPointerEventKind.LeftButtonUp when isActiveTarget && TryPickUp(pointerEvent):
+            case VrOverlayPointerEventKind.LeftButtonUp when isActiveTarget && TryPickUp(pointerEvent, eventMs):
                 return true;
             case VrOverlayPointerEventKind.LeftButtonUp when isActiveTarget:
                 HandleDragMove(registration.PlotterName, normX, normY, width, height, throttle: false);
@@ -662,10 +670,6 @@ public sealed class VrOverlayCoordinator : IDisposable
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
         UpdateAdjustmentInteraction(eventArgs.PropertyName);
-        if (eventArgs.PropertyName == nameof(VrOverlayViewModel.EdvrControllerInput) && IsInteractionEnabled)
-        {
-            ToggleInteraction();
-        }
         if (eventArgs.PropertyName == nameof(VrOverlayViewModel.SelectedPlatformProfile))
         {
             published.Clear();
@@ -683,6 +687,7 @@ public sealed class VrOverlayCoordinator : IDisposable
                 or nameof(VrOverlayViewModel.SelectedOverlayName)
                 or nameof(VrOverlayViewModel.SelectedCategory)
                 or nameof(VrOverlayViewModel.IsDragModeEnabled)
+                or nameof(VrOverlayViewModel.SelectedMode)
         )
         {
             if (
@@ -691,6 +696,7 @@ public sealed class VrOverlayCoordinator : IDisposable
                 || eventArgs.PropertyName
                     is nameof(VrOverlayViewModel.SelectedOverlayName)
                         or nameof(VrOverlayViewModel.SelectedCategory)
+                        or nameof(VrOverlayViewModel.SelectedMode)
             )
             {
                 ClearDragState();
@@ -720,6 +726,15 @@ public sealed class VrOverlayCoordinator : IDisposable
 
     private void UpdateAdjustmentInteraction(string? propertyName)
     {
+        if (propertyName == nameof(VrOverlayViewModel.EdvrControllerInput))
+        {
+            adjustmentWantsInteraction = false;
+            if (IsInteractionEnabled)
+            {
+                ToggleInteraction();
+            }
+        }
+
         if (propertyName != nameof(VrOverlayViewModel.IsAdjusting))
         {
             return;
@@ -865,12 +880,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
 
         lastAutoEnableMs = now;
-        if (ToggleInteraction(reportFailure: firstAttempt))
-        {
-            viewModel.ReportAdjustmentStatus(
-                "Sample preview is active and controller interaction is on. Point at a panel and use the trigger. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode."
-            );
-        }
+        ToggleInteraction(reportFailure: firstAttempt);
     }
 
     private void PrepareReplacedSurfaceInput(IReadOnlyList<VrOverlaySurface> registrations)
@@ -925,6 +935,7 @@ public sealed class VrOverlayCoordinator : IDisposable
 
     private void RetainUnaffectedPendingPointerEvents(HashSet<string> replacedPlotters)
     {
+        long pollTime = clock();
         foreach (VrOverlayPointerEvent pendingEvent in runtime.PollPointerEvents())
         {
             if (replacedPlotters.Contains(pendingEvent.PlotterName))
@@ -932,7 +943,7 @@ public sealed class VrOverlayCoordinator : IDisposable
                 continue;
             }
 
-            retainedPointerEvents.Enqueue(pendingEvent);
+            retainedPointerEvents.Enqueue((pendingEvent, pollTime));
         }
     }
 
@@ -941,8 +952,8 @@ public sealed class VrOverlayCoordinator : IDisposable
         int count = retainedPointerEvents.Count;
         for (int index = 0; index < count; index++)
         {
-            VrOverlayPointerEvent queued = retainedPointerEvents.Dequeue();
-            if (!string.Equals(queued.PlotterName, plotterName, StringComparison.Ordinal))
+            (VrOverlayPointerEvent Pointer, long PolledAt) queued = retainedPointerEvents.Dequeue();
+            if (!string.Equals(queued.Pointer.PlotterName, plotterName, StringComparison.Ordinal))
             {
                 retainedPointerEvents.Enqueue(queued);
             }

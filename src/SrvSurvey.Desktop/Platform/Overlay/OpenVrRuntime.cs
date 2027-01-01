@@ -103,6 +103,19 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         this.isCustomRuntime = isCustomRuntime ?? (() => false);
     }
 
+    internal delegate nint GetInterface(string version, ref EVRInitError error);
+
+    internal Func<(CVRSystem? System, CVROverlay? Overlay, EVRInitError Error)> Connect { get; init; } =
+        () =>
+        {
+            EVRInitError error = EVRInitError.None;
+            CVRSystem vrSystem = OpenVR.Init(ref error, EVRApplicationType.VRApplication_Overlay);
+            return (vrSystem, OpenVR.Overlay, error);
+        };
+
+    internal GetInterface LoadInterface { get; init; } = OpenVR.GetGenericInterface;
+    internal Action Disconnect { get; init; } = OpenVR.Shutdown;
+
     public bool IsInitialized => system is not null && overlay is not null;
 
     public bool TryGetHeadPose(out VrOverlayHeadPose? pose)
@@ -255,9 +268,7 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         try
         {
             OpenVrNativeLibraryResolver.Register();
-            EVRInitError error = EVRInitError.None;
-            system = OpenVR.Init(ref error, EVRApplicationType.VRApplication_Overlay);
-            overlay = OpenVR.Overlay;
+            (system, overlay, EVRInitError error) = Connect();
             if (error != EVRInitError.None || system is null || overlay is null)
             {
                 Shutdown();
@@ -266,7 +277,7 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
 
             if (OperatingSystem.IsLinux())
             {
-                nint table = OpenVR.GetGenericInterface(
+                nint table = LoadInterface(
                     OpenVR.IVROverlay_Version.Replace("IVROverlay_", "FnTable:IVROverlay_", StringComparison.Ordinal),
                     ref error
                 );
@@ -335,7 +346,9 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
             Check(
                 overlay.SetOverlaySortOrder(
                     handle,
-                    ResolveOverlaySortOrder(plotterName, nextFrameSortOrder++, frontPanel)
+                    frontPanel is null && plotterName != VrOverlayCalibrationSession.ControlsPlotterName
+                        ? ++nextFrameSortOrder
+                        : ResolveOverlaySortOrder(plotterName, nextFrameSortOrder++, frontPanel)
                 )
             );
             Check(overlay.SetOverlayAlpha(handle, Math.Clamp(alpha, 0, 1)));
@@ -638,7 +651,7 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         linuxPollNextOverlayEvent = null;
         if (system is not null)
         {
-            OpenVR.Shutdown();
+            Disconnect();
         }
 
         overlay = null;

@@ -527,6 +527,75 @@ public sealed class OpenVrRuntimeInteractionTests
         Assert.Equal(2, OpenVrRuntime.ToTopLeftOrigin(scroll, 394).data.scroll.ydelta);
     }
 
+    [Fact]
+    public void PublishedPanelRoutesTopLeftPointerInputAtItsLogicalSize()
+    {
+        using var steam = new SteamVrTestSession();
+        using VrOverlayRuntimeRouter runtime = steam.CreateRouter();
+        Assert.True(runtime.Initialize().Succeeded);
+        Assert.True(runtime.SetInteractionEnabled(true).Succeeded);
+        const string name = "PlotJumpInfo";
+        var frame = new VrOverlayFrame(2, 2, new byte[16], 200, 100);
+        var calibration = new VrOverlayCalibration(4, new(0, 0, 10), default);
+        runtime.SetFrontPanel(name);
+        Assert.True(runtime.PublishOverlay(name, frame, calibration, 1).Succeeded);
+        Assert.Equal(4u, steam.SortOrder);
+        steam.Events.Enqueue(CreateMouseEvent(EVREventType.VREvent_MouseMove, 35, 8, 0));
+        steam.Events.Enqueue(CreateMouseEvent(EVREventType.VREvent_MouseButtonDown, 0, 0, (uint)EVRMouseButton.Left));
+
+        VrOverlayPointerEvent click = Assert.Single(
+            runtime.PollPointerEvents(),
+            e => e.Kind == VrOverlayPointerEventKind.LeftButtonDown
+        );
+        Assert.Equal(name, click.PlotterName);
+        Assert.Equal(35, click.X);
+        Assert.Equal(92, click.Y);
+        runtime.RemoveOverlay(name);
+        Assert.Empty(runtime.PollPointerEvents());
+    }
+
+    [Fact]
+    public void LinuxRejectsAnUnavailablePackedEventInterface()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        using var steam = new SteamVrTestSession { InterfaceAvailable = false };
+        using VrOverlayRuntimeRouter runtime = steam.CreateRouter();
+        Assert.False(runtime.Initialize().Succeeded);
+        Assert.False(runtime.IsInitialized);
+    }
+
+    [Theory]
+    [InlineData(4u, OpenVR.k_unTrackedDeviceIndexInvalid)]
+    [InlineData(OpenVR.k_unTrackedDeviceIndexInvalid, 4u)]
+    public void CarryUsesTheTrackedHandAndTheClickedSpot(uint device, uint dashboardDevice)
+    {
+        using var steam = new SteamVrTestSession { DashboardDevice = dashboardDevice };
+        using VrOverlayRuntimeRouter runtime = steam.CreateRouter();
+        const string name = "PlotJumpInfo";
+        var click = new VrOverlayPointerEvent(name, VrOverlayPointerEventKind.LeftButtonUp, 35, 92, Device: device);
+        Assert.False(runtime.TryStartCarry(click));
+        Assert.True(runtime.Initialize().Succeeded);
+        var frame = new VrOverlayFrame(2, 2, new byte[16], 200, 100);
+        Assert.True(
+            runtime.PublishOverlay(name, frame, new VrOverlayCalibration(4, new(0, 0, 10), default), 1).Succeeded
+        );
+        Assert.True(runtime.TryStartCarry(click));
+        Assert.Equal(35, steam.Coordinates.v0);
+        Assert.Equal(8, steam.Coordinates.v1);
+
+        steam.HandX = 0.25f;
+        float reach = 0.5f;
+        Assert.True(runtime.TryGetCarryMovement(ref reach, out System.Numerics.Vector3 movement));
+        Assert.Equal(new System.Numerics.Vector3(0.25f, 0, -0.5f), movement);
+        steam.Tracking = false;
+        Assert.False(runtime.TryGetCarryMovement(ref reach, out _));
+        Assert.False(runtime.TryStartCarry(click));
+    }
+
     private static VREvent_t CreateMouseEvent(EVREventType eventType, float x, float y, uint button)
     {
         var source = new VREvent_t { eventType = (uint)eventType };

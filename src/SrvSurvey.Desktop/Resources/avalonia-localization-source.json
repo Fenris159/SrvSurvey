@@ -59744,7 +59744,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/VrOverlayCoordinator.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/VrOverlayViewModel.cs"
   },
   {
     "Text": "Sample preview is active. Use Toggle VR overlay interaction here or its shortcut to operate the headset controls. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode.",
@@ -67914,7 +67914,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/OpenVrRuntime.cs"
   },
   {
-    "Text": "SteamVR did not say which controller clicked. Hold the trigger to drag the panel instead.",
+    "Text": "SteamVR could not pick up the panel. Hold the trigger to drag it instead.",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"

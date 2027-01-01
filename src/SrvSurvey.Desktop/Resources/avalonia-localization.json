@@ -33829,8 +33829,8 @@
       "translation": "SteamVR und ein Headset sind verfügbar."
     },
     {
-      "source": "SteamVR did not say which controller clicked. Hold the trigger to drag the panel instead.",
-      "translation": "SteamVR hat nicht mitgeteilt, welcher Controller geklickt hat. Halten Sie stattdessen den Auslöser gedrückt, um das Panel zu ziehen."
+      "source": "SteamVR could not pick up the panel. Hold the trigger to drag it instead.",
+      "translation": "SteamVR konnte das Panel nicht aufnehmen. Halten Sie stattdessen den Auslöser gedrückt, um es zu ziehen."
     },
     {
       "source": "SteamVR headset",
@@ -81211,8 +81211,8 @@
       "translation": "SteamVR y un visor están disponibles."
     },
     {
-      "source": "SteamVR did not say which controller clicked. Hold the trigger to drag the panel instead.",
-      "translation": "SteamVR no indicó qué mando hizo clic. Mantenga presionado el gatillo para arrastrar el panel."
+      "source": "SteamVR could not pick up the panel. Hold the trigger to drag it instead.",
+      "translation": "SteamVR no pudo recoger el panel. Mantenga pulsado el gatillo para arrastrarlo."
     },
     {
       "source": "SteamVR headset",
@@ -128593,8 +128593,8 @@
       "translation": "SteamVR et un casque sont disponibles."
     },
     {
-      "source": "SteamVR did not say which controller clicked. Hold the trigger to drag the panel instead.",
-      "translation": "SteamVR n’a pas indiqué quelle manette a cliqué. Maintenez plutôt la gâchette pour faire glisser le panneau."
+      "source": "SteamVR could not pick up the panel. Hold the trigger to drag it instead.",
+      "translation": "SteamVR n’a pas pu saisir le panneau. Maintenez la gâchette enfoncée pour le faire glisser."
     },
     {
       "source": "SteamVR headset",
@@ -175975,8 +175975,8 @@
       "translation": "O SteamVR e um headset estão disponíveis."
     },
     {
-      "source": "SteamVR did not say which controller clicked. Hold the trigger to drag the panel instead.",
-      "translation": "O SteamVR não informou qual controle clicou. Em vez disso, segure o gatilho para arrastar o painel."
+      "source": "SteamVR could not pick up the panel. Hold the trigger to drag it instead.",
+      "translation": "O SteamVR não conseguiu pegar o painel. Segure o gatilho para arrastá-lo."
     },
     {
       "source": "SteamVR headset",
@@ -223357,8 +223357,8 @@
       "translation": "Доступны SteamVR и гарнитура."
     },
     {
-      "source": "SteamVR did not say which controller clicked. Hold the trigger to drag the panel instead.",
-      "translation": "SteamVR не сообщил, какой контроллер выполнил нажатие. Вместо этого удерживайте курок, чтобы перетащить панель."
+      "source": "SteamVR could not pick up the panel. Hold the trigger to drag it instead.",
+      "translation": "SteamVR не удалось захватить панель. Удерживайте курок, чтобы перетащить её."
     },
     {
       "source": "SteamVR headset",
@@ -270739,8 +270739,8 @@
       "translation": "SteamVR 和头显可用。"
     },
     {
-      "source": "SteamVR did not say which controller clicked. Hold the trigger to drag the panel instead.",
-      "translation": "SteamVR 未说明是哪个控制器点击的。请改为按住扳机来拖动面板。"
+      "source": "SteamVR could not pick up the panel. Hold the trigger to drag it instead.",
+      "translation": "SteamVR 无法拾取面板。请按住扳机拖动面板。"
     },
     {
       "source": "SteamVR headset",
@@ -318121,8 +318121,8 @@
       "translation": "* STEAMVR AND A HEADSET ARE AVAILABLE. >>>!"
     },
     {
-      "source": "SteamVR did not say which controller clicked. Hold the trigger to drag the panel instead.",
-      "translation": "* STEAMVR DID NOT SAY WHICH CONTROLLER CLICKED. HOLD THE TRIGGER TO DRAG THE PANEL INSTEAD. >>>!"
+      "source": "SteamVR could not pick up the panel. Hold the trigger to drag it instead.",
+      "translation": "* STEAMVR COULD NOT PICK UP THE PANEL. HOLD THE TRIGGER TO DRAG IT INSTEAD. >>>!"
     },
     {
       "source": "SteamVR headset",

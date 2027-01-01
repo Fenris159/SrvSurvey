@@ -14,6 +14,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
     public const string AllCategoriesLabel = "All overlays";
     private const string OverlaysOffHeadline = "VR overlays are off";
     private bool isInteractionEnabled;
+    private string? interactionStatus;
     private readonly VrOverlaySettingsStore settingsStore;
     private readonly VrOverlayCalibrationStore calibrationStore;
     private readonly IReadOnlyList<VrPlatformProfile> platformProfiles;
@@ -678,6 +679,10 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
         if (SetField(ref isInteractionEnabled, enabled, nameof(IsInteractionEnabled)))
         {
             OnPropertyChanged(nameof(InteractionStatusText));
+            if (IsAdjusting && StatusMessage == interactionStatus)
+            {
+                ReportInteractionStatus();
+            }
         }
     }
 
@@ -761,6 +766,18 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
 
     public void ReportAdjustmentStatus(string message) => StatusMessage = message;
 
+    internal void ReportInteractionStatus(string? message = null)
+    {
+        interactionStatus =
+            message
+            ?? (
+                IsInteractionEnabled
+                    ? "Sample preview is active and controller interaction is on. Point at a panel and use the trigger. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode."
+                    : "Sample preview is active. Use Toggle VR overlay interaction here or its shortcut to operate the headset controls. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode."
+            );
+        StatusMessage = interactionStatus;
+    }
+
     public bool BeginAdjustment()
     {
         if (IsAdjusting)
@@ -779,8 +796,7 @@ public sealed class VrOverlayViewModel : WorkspaceObservable
         }
 
         SelectedOverlayName ??= AvailableOverlays[0];
-        StatusMessage =
-            "Sample preview is active. Use Toggle VR overlay interaction here or its shortcut to operate the headset controls. Closing calibration turns off interaction enabled during adjustment. Save keeps the selected panel and mode.";
+        ReportInteractionStatus();
         IsAdjusting = true;
         return true;
     }
