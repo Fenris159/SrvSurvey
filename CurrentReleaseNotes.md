@@ -13,6 +13,9 @@ and commanders linked to your Raven Colonial build projects.
 - **Browse nearby boxels** — See up to 500 results, nearest first, ten per
   page. Browse while the search runs, expand the radius or choose
   **Continue searching** if the search pauses after 30 seconds.
+- **Hide all overlays temporarily** — In **Theme → Overlay setup →
+  Visibility**, use **Enable overlays** or assign a shortcut (default
+  **Alt+F2**). Turning overlays back on restores your usual visibility rules.
 - **Manage project links** — In **Colonization → My build projects**, filter
   by carrier. Project members with a saved Raven API key can use **Links**
   to add or remove carriers and commanders. You can also link commanders

@@ -14,6 +14,7 @@ public sealed class OverlayBehaviorViewModel : INotifyPropertyChanged
     private static readonly ApplicationMonitorOption AutomaticMonitor = new(null, "Automatic (primary monitor)");
     private readonly ObservableCollection<ApplicationMonitorOption> monitorOptions = [AutomaticMonitor];
     private bool isRefreshingMonitors;
+    private bool overlaysEnabled = true;
     private OdysseySuitType currentSuit;
     private bool isOnFoot;
     private bool hasStatus;
@@ -157,6 +158,19 @@ public sealed class OverlayBehaviorViewModel : INotifyPropertyChanged
             right,
             OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal
         );
+
+    public bool OverlaysEnabled
+    {
+        get => overlaysEnabled;
+        set
+        {
+            if (overlaysEnabled != value)
+            {
+                overlaysEnabled = value;
+                OnPropertyChanged();
+            }
+        }
+    }
 
     public bool KeepWhenGameLosesFocus
     {

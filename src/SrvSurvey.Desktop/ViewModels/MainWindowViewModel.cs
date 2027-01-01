@@ -479,6 +479,9 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
                 ?? new OverlayInteractionViewModel(OverlayPlatformCapabilities.DetectCurrent());
             OverlayInteraction.OverlayBehavior = OverlayBehavior;
             ownedCleanup.AddIfCreated(overlay.OverlayInteraction, OverlayInteraction);
+            OverlayVisibilityBinding = InputSettings.Bindings.Single(binding =>
+                binding.Definition.Action == GlobalInputAction.ToggleAllVisibility
+            );
             OverlayInteractionBinding = InputSettings.Bindings.Single(binding =>
                 binding.Definition.Action == GlobalInputAction.ToggleOverlayInteraction
             );
@@ -1216,6 +1219,8 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
     public OverlayBehaviorViewModel OverlayBehavior { get; }
 
     public OverlayInteractionViewModel OverlayInteraction { get; }
+
+    public InputBindingViewModel OverlayVisibilityBinding { get; }
 
     public InputBindingViewModel OverlayInteractionBinding { get; }
 

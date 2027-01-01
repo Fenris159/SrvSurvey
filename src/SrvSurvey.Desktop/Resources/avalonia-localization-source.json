@@ -24117,6 +24117,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Input/GlobalInputActionCatalog.cs"
   },
   {
+    "Text": "Enable overlays",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
+  },
+  {
     "Text": "Enable quests",
     "IsFormat": false,
     "SourceKinds": [
@@ -77444,9 +77452,10 @@
     "Text": "Toggle overlays",
     "IsFormat": false,
     "SourceKinds": [
-      "csharp"
+      "csharp",
+      "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Input/GlobalInputActionCatalog.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
   },
   {
     "Text": "Toggle quest communications",
@@ -78296,6 +78305,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/DiscordCarrierMessageEditorWindow.axaml"
+  },
+  {
+    "Text": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
   },
   {
     "Text": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",

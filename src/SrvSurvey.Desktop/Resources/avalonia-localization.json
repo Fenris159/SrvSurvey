@@ -12017,6 +12017,10 @@
       "translation": "Aktivieren oder deaktivieren Sie Datenbanner für zukünftige Screenshots."
     },
     {
+      "source": "Enable overlays",
+      "translation": "Overlays aktivieren"
+    },
+    {
       "source": "Enable quests",
       "translation": "Quests aktivieren"
     },
@@ -39009,6 +39013,10 @@
       "translation": "Deaktivieren Sie Standardfelder, um alles in Ihrer Nachricht zu ordnen. Verwenden Sie {countdown} für den Live-Abflug-Countdown von Discord; es ist leer für Stornierungen und Ankünfte."
     },
     {
+      "source": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+      "translation": "Deaktivieren, um alle Overlays für diese Sitzung auszublenden. Beim Aktivieren gelten wieder die üblichen Sichtbarkeitsregeln."
+    },
+    {
       "source": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",
       "translation": "Aktivieren Sie diese Option, um die Kolonisierungswaren für diese Sitzung sichtbar zu halten, auch nach dem Abdocken. Deaktivieren Sie die Option, um die automatische Sichtbarkeit aus den Einstellungen des Einkaufs-Overlays zu nutzen."
     },
@@ -59381,6 +59389,10 @@
     {
       "source": "Enable or disable data banners on future screenshots.",
       "translation": "Habilite o deshabilite los rótulos de datos en futuras capturas de pantalla."
+    },
+    {
+      "source": "Enable overlays",
+      "translation": "Activar superposiciones"
     },
     {
       "source": "Enable quests",
@@ -86375,6 +86387,10 @@
       "translation": "Desactive los campos estándar para organizar todo en su mensaje. Utilice {countdown} para la cuenta regresiva de salida en vivo de Discord; está vacío para cancelaciones y llegadas."
     },
     {
+      "source": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+      "translation": "Desactiva esta opción para ocultar todas las superposiciones durante esta sesión. Actívala para volver a aplicar tus reglas de visibilidad."
+    },
+    {
       "source": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",
       "translation": "Actívelo para mantener visibles los productos de colonización durante esta sesión, incluso después de desatracar. Desactívelo para utilizar la visibilidad automática de la configuración de superposición de compras."
     },
@@ -106747,6 +106763,10 @@
     {
       "source": "Enable or disable data banners on future screenshots.",
       "translation": "Activez ou désactivez les bannières de données sur les futures captures d'écran."
+    },
+    {
+      "source": "Enable overlays",
+      "translation": "Activer les superpositions"
     },
     {
       "source": "Enable quests",
@@ -133741,6 +133761,10 @@
       "translation": "Désactivez les champs standard pour tout organiser dans votre message. Utilisez {countdown} pour le compte à rebours de départ en direct de Discord ; il est vide pour les annulations et les arrivées."
     },
     {
+      "source": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+      "translation": "Désactivez cette option pour masquer toutes les superpositions pendant cette session. Réactivez-la pour rétablir vos règles de visibilité."
+    },
+    {
       "source": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",
       "translation": "Activez cette option pour que les produits de colonisation restent visibles pour cette session, y compris après le désappontage. Désactivez-la pour utiliser la visibilité automatique à partir des paramètres de superposition d'achats."
     },
@@ -154113,6 +154137,10 @@
     {
       "source": "Enable or disable data banners on future screenshots.",
       "translation": "Ative ou desative banners de dados em capturas de tela futuras."
+    },
+    {
+      "source": "Enable overlays",
+      "translation": "Ativar sobreposições"
     },
     {
       "source": "Enable quests",
@@ -181107,6 +181135,10 @@
       "translation": "Desative os campos padrão para organizar tudo na sua mensagem. Use {countdown} para a contagem regressiva ao vivo do Discord até a partida; está vazio para cancelamentos e chegadas."
     },
     {
+      "source": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+      "translation": "Desative para ocultar todas as sobreposições nesta sessão. Ative para voltar a usar suas regras de visibilidade."
+    },
+    {
       "source": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",
       "translation": "Ative para manter as mercadorias de colonização visíveis nesta sessão, inclusive após a desatracação. Desative para usar a visibilidade automática nas configurações de sobreposição de compras."
     },
@@ -201479,6 +201511,10 @@
     {
       "source": "Enable or disable data banners on future screenshots.",
       "translation": "Включите или отключите баннеры с данными на будущих скриншотах."
+    },
+    {
+      "source": "Enable overlays",
+      "translation": "Включить оверлеи"
     },
     {
       "source": "Enable quests",
@@ -228473,6 +228509,10 @@
       "translation": "Отключите стандартные поля, чтобы разместить все в своем сообщении. Используйте {countdown} для обратного отсчета до отправления в Discord; при отмене и прибытии он пуст."
     },
     {
+      "source": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+      "translation": "Отключите, чтобы скрыть все оверлеи на время этого сеанса. Включите, чтобы снова применить ваши правила видимости."
+    },
+    {
       "source": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",
       "translation": "Включите, чтобы товары колонизации оставались видимыми в этом сеансе, в том числе после отстыковки. Отключите, чтобы использовать автоматическую видимость в настройках наложения покупок."
     },
@@ -248845,6 +248885,10 @@
     {
       "source": "Enable or disable data banners on future screenshots.",
       "translation": "在未来的屏幕截图中启用或禁用数据横幅。"
+    },
+    {
+      "source": "Enable overlays",
+      "translation": "启用叠加层"
     },
     {
       "source": "Enable quests",
@@ -275839,6 +275883,10 @@
       "translation": "关闭标准字段可在消息中自行安排所有内容。使用 {countdown} 显示 Discord 的实时出发倒计时；对于取消和到达，它为空。"
     },
     {
+      "source": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+      "translation": "关闭后，本次会话将隐藏所有叠加层。重新开启后，将恢复原有的显示规则。"
+    },
+    {
       "source": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",
       "translation": "打开可使殖民商品在此会话中保持可见，包括离港后。关闭则使用采购叠加层设置中的自动可见性。"
     },
@@ -296211,6 +296259,10 @@
     {
       "source": "Enable or disable data banners on future screenshots.",
       "translation": "* ENABLE OR DISABLE DATA BANNERS ON FUTURE SCREENSHOTS. >>>!"
+    },
+    {
+      "source": "Enable overlays",
+      "translation": "* ENABLE OVERLAYS >>>!"
     },
     {
       "source": "Enable quests",
@@ -323203,6 +323255,10 @@
     {
       "source": "Turn off standard fields to arrange everything in your message. Use {countdown} for Discord's live departure countdown; it is empty for cancellations and arrivals.",
       "translation": "* TURN OFF STANDARD FIELDS TO ARRANGE EVERYTHING IN YOUR MESSAGE. USE {COUNTDOWN} FOR DISCORD'S LIVE DEPARTURE COUNTDOWN; IT IS EMPTY FOR CANCELLATIONS AND ARRIVALS. >>>!"
+    },
+    {
+      "source": "Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules.",
+      "translation": "* TURN OFF TO HIDE ALL OVERLAYS FOR THIS SESSION. TURN ON TO RESUME YOUR USUAL VISIBILITY RULES. >>>!"
     },
     {
       "source": "Turn on to keep colonization commodities visible for this session, including after undocking. Turn off to use automatic visibility from the shopping overlay settings.",

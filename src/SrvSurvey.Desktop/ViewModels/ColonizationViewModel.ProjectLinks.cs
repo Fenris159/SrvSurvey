@@ -211,10 +211,13 @@ public sealed partial class ColonizationViewModel
                         || string.Equals(link.Name?.Trim(), row.Selected.Callsign, StringComparison.OrdinalIgnoreCase)
                         || editor.Project.LinkedFleetCarriers.Any(original =>
                             original.MarketId == link.MarketId
-                            && string.Equals(
-                                original.Name?.Trim(),
-                                link.Name?.Trim(),
-                                StringComparison.OrdinalIgnoreCase
+                            && (
+                                string.IsNullOrWhiteSpace(link.Name)
+                                || string.Equals(
+                                    original.Name?.Trim(),
+                                    link.Name.Trim(),
+                                    StringComparison.OrdinalIgnoreCase
+                                )
                             )
                         )
                     )
