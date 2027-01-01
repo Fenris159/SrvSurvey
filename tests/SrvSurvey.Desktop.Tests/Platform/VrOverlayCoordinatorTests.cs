@@ -313,8 +313,11 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         Assert.Contains("controller interaction is on", model.StatusMessage, StringComparison.Ordinal);
     }
 
-    [AvaloniaFact]
-    public void InputRetryPreservesUnsavedCalibrationFeedback()
+    [AvaloniaTheory]
+    [InlineData(false, 16)]
+    [InlineData(true, 16)]
+    [InlineData(true, 1)]
+    public void InputRetryPreservesUnsavedCalibrationFeedback(bool reconnect, int capacity)
     {
         VrOverlayViewModel model = CreateViewModel();
         model.Enabled = true;
@@ -322,7 +325,17 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         var runtime = new StubOpenVrRuntime { FailNextSetInteractionTrue = true };
         using var coordinator = new VrOverlayCoordinator(model, new OverlayWindowRegistry(), runtime, clock: () => now);
         Assert.True(model.BeginAdjustment());
+        if (reconnect)
+        {
+            runtime.SimulateSessionLostOnNextProbe = true;
+            model.RefreshConnectionCommand.Execute(null);
+            runtime.FailNextSetInteractionTrue = true;
+        }
+        runtime.MaximumOverlays = capacity;
         model.ReportAdjustmentStatus("Could not save PlotJumpInfo.");
+        model.RefreshConnectionCommand.Execute(null);
+        Assert.False(model.IsInteractionEnabled);
+        Assert.Equal("Could not save PlotJumpInfo.", model.StatusMessage);
         now += 2000;
         model.RefreshConnectionCommand.Execute(null);
         Assert.True(model.IsInteractionEnabled);
@@ -498,6 +511,29 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
 
         Assert.Equal("Enable and connect VR overlays before turning on controller interaction.", model.StatusMessage);
         Assert.False(model.IsInteractionEnabled);
+
+        model.Enabled = true;
+        Assert.True(model.IsInteractionEnabled);
+        Assert.Contains("controller interaction is on", model.StatusMessage, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public void SwitchingPreviewCategoriesKeepsASelectionWhilePanelsAreVisible()
+    {
+        VrOverlayViewModel model = CreateViewModel(SizingPreviewFactory);
+        Assert.True(model.BeginAdjustment());
+        model.SelectedCategory = "Status & utilities";
+        Assert.Equal("PlotMiningFiregroups", model.SelectedOverlayName);
+        model.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(model.SelectedOverlayName) && model.VisibleAdjustmentOverlays.Count > 0)
+            {
+                Assert.NotNull(model.SelectedOverlayName);
+            }
+        };
+
+        model.SelectedCategory = "Exploration & navigation";
+        Assert.Equal("PlotJumpInfo", model.SelectedOverlayName);
     }
 
     [AvaloniaFact]

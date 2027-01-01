@@ -130,7 +130,7 @@ public sealed class VrOverlayCoordinator : IDisposable
             viewModel.SetRuntimeStatus(message);
             if (viewModel.IsAdjusting)
             {
-                viewModel.ReportAdjustmentStatus(message);
+                viewModel.ReportInteractionStatus(message);
             }
             return false;
         }
@@ -818,7 +818,11 @@ public sealed class VrOverlayCoordinator : IDisposable
             .ToArray();
 
         PrepareReplacedSurfaceInput(registrations);
-        runtime.SetFrontPanel(viewModel.IsAdjusting ? viewModel.SelectedOverlayName : null);
+        runtime.SetFrontPanel(
+            viewModel.IsAdjusting
+                ? viewModel.SelectedOverlayName ?? VrOverlayCalibrationSession.ControlsPlotterName
+                : null
+        );
         (Dictionary<string, VrOverlaySurface> active, string? lastError) = PublishRegistrations(
             registrations,
             runtimeMode
@@ -844,9 +848,14 @@ public sealed class VrOverlayCoordinator : IDisposable
                 $"Connected through {LocalizationCatalog.TranslateLabel(viewModel.SelectedPlatformProfile.DisplayName)}",
                 $"{runtime.DisplayName} is active with {active.Count:N0} live overlays.{interactionStatus}"
             );
-            if (viewModel.IsAdjusting && capacity == 1 && !string.IsNullOrWhiteSpace(viewModel.SelectedOverlayName))
+            if (
+                viewModel.IsAdjusting
+                && capacity == 1
+                && viewModel.IsShowingInteractionStatus
+                && !string.IsNullOrWhiteSpace(viewModel.SelectedOverlayName)
+            )
             {
-                viewModel.ReportAdjustmentStatus(
+                viewModel.ReportInteractionStatus(
                     "The active VR runtime layer limit only fits the calibration controls. Turn off controller interaction or free a composition layer to preview the selected overlay."
                 );
             }
@@ -880,7 +889,7 @@ public sealed class VrOverlayCoordinator : IDisposable
         }
 
         lastAutoEnableMs = now;
-        ToggleInteraction(reportFailure: firstAttempt);
+        ToggleInteraction(reportFailure: firstAttempt && viewModel.IsShowingInteractionStatus);
     }
 
     private void PrepareReplacedSurfaceInput(IReadOnlyList<VrOverlaySurface> registrations)

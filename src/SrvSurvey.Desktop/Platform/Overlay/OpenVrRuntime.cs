@@ -105,14 +105,15 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
 
     internal delegate nint GetInterface(string version, ref EVRInitError error);
 
-    internal Func<(CVRSystem? System, CVROverlay? Overlay, EVRInitError Error)> Connect { get; init; } =
+    internal Func<(CVRSystem? System, EVRInitError Error)> Connect { get; init; } =
         () =>
         {
             EVRInitError error = EVRInitError.None;
             CVRSystem vrSystem = OpenVR.Init(ref error, EVRApplicationType.VRApplication_Overlay);
-            return (vrSystem, OpenVR.Overlay, error);
+            return (vrSystem, error);
         };
 
+    internal Func<CVROverlay?> GetOverlay { get; init; } = () => OpenVR.Overlay;
     internal GetInterface LoadInterface { get; init; } = OpenVR.GetGenericInterface;
     internal Action Disconnect { get; init; } = OpenVR.Shutdown;
 
@@ -268,7 +269,8 @@ public sealed class OpenVrRuntime : IVrOverlayRuntime
         try
         {
             OpenVrNativeLibraryResolver.Register();
-            (system, overlay, EVRInitError error) = Connect();
+            (system, EVRInitError error) = Connect();
+            overlay = system is null ? null : GetOverlay();
             if (error != EVRInitError.None || system is null || overlay is null)
             {
                 Shutdown();
