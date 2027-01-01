@@ -209,8 +209,14 @@ public sealed partial class ColonizationViewModel
                     fresh.LinkedFleetCarriers.All(link =>
                         link.MarketId != row.Selected.MarketId
                         || string.Equals(link.Name?.Trim(), row.Selected.Callsign, StringComparison.OrdinalIgnoreCase)
-                        || string.IsNullOrWhiteSpace(link.Name)
-                            && editor.Project.LinkedFleetCarriers.Any(original => original.MarketId == link.MarketId)
+                        || editor.Project.LinkedFleetCarriers.Any(original =>
+                            original.MarketId == link.MarketId
+                            && string.Equals(
+                                original.Name?.Trim(),
+                                link.Name?.Trim(),
+                                StringComparison.OrdinalIgnoreCase
+                            )
+                        )
                     )
                 )
             : expectedCommanders.SetEquals(fresh.Commanders.Keys)

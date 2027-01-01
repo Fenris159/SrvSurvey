@@ -194,19 +194,20 @@ public sealed partial class ColonizationViewModel
 
     private IEnumerable<CarrierConflict> CarrierConflicts(
         ColonizationProjectRowViewModel row,
-        ColonizationCarrierChoice[] choices,
+        Dictionary<long, ColonizationCarrierChoice> byMarketId,
+        ILookup<string, ColonizationCarrierChoice> byCallsign,
         (long MarketId, string Callsign)? dock
     )
     {
         foreach (long linkedId in (row.Project.LinkedFleetCarriers ?? []).Select(link => link.MarketId))
         {
-            if (choices.FirstOrDefault(item => item.MarketId == linkedId) is not { } choice)
+            if (!byMarketId.TryGetValue(linkedId, out ColonizationCarrierChoice? choice))
             {
                 continue;
             }
             string callsign = choice.Callsign;
             bool mismatch = dock?.Callsign == callsign && dock.Value.MarketId != linkedId;
-            ColonizationCarrierChoice[] matches = choices.Where(item => item.Callsign == callsign).ToArray();
+            IEnumerable<ColonizationCarrierChoice> matches = byCallsign[callsign];
             if (!mismatch && ReviewKeys(row.Project.BuildId, choice, matches).All(reviewedCarrierLinks.Contains))
             {
                 continue;
@@ -241,14 +242,15 @@ public sealed partial class ColonizationViewModel
             UpdateDockNotification(string.Empty);
         }
         SetField(ref dockedCarrierMarketId, dock?.MarketId ?? 0, nameof(DockedCarrierMarketId));
-        ColonizationCarrierChoice[] choices = LinkOptions().Where(item => IsCallsign(item.Callsign)).ToArray();
+        var byMarketId = LinkOptions().Where(item => IsCallsign(item.Callsign)).ToDictionary(item => item.MarketId);
+        ILookup<string, ColonizationCarrierChoice> byCallsign = byMarketId.Values.ToLookup(item => item.Callsign);
         var conflicts = new List<CarrierConflict>();
         foreach (ColonizationProjectRowViewModel row in Projects)
         {
             int before = conflicts.Count;
             if (!disposed && IsEnabled && hasCurrentShoppingProjects && row.CanOpenLinks)
             {
-                conflicts.AddRange(CarrierConflicts(row, choices, dock));
+                conflicts.AddRange(CarrierConflicts(row, byMarketId, byCallsign, dock));
             }
             row.SetCarrierWarning(before != conflicts.Count);
         }
@@ -462,7 +464,12 @@ public sealed partial class ColonizationViewModel
         ColonizationProject? fresh = activeProjects.FirstOrDefault(item =>
             item.BuildId == project.BuildId && item.SystemAddress == project.SystemAddress
         );
-        if (!CanBulkEditCarrierLinks(project) || fresh is null || !CanBulkEditCarrierLinks(fresh))
+        if (
+            project.LinkedFleetCarriers is null
+            || fresh?.LinkedFleetCarriers is null
+            || !CanBulkEditCarrierLinks(project)
+            || !CanBulkEditCarrierLinks(fresh)
+        )
         {
             failures.Add(project.BuildName + " · " + LinkAccessChanged);
             return false;
