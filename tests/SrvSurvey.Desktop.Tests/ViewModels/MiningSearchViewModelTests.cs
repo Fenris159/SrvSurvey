@@ -420,7 +420,7 @@ public sealed class MiningSearchViewModelTests
     }
 
     [Fact]
-    public async Task PlanetaryPowerplayUsesSurfaceHuntVolcanismWithoutReserveOrLandmarks()
+    public async Task PlanetaryPowerplayFindsRockyPericlaseCandidatesWithoutVolcanismReserveOrLandmarks()
     {
         using var handler = new PlanetaryFilterHandler();
         using var http = new HttpClient(handler);
@@ -445,13 +445,10 @@ public sealed class MiningSearchViewModelTests
         using var request = System.Text.Json.JsonDocument.Parse(handler.BodyFilters);
         System.Text.Json.JsonElement filters = request.RootElement.GetProperty("filters");
         Assert.True(filters.GetProperty("is_landable").GetProperty("value").GetBoolean());
+        Assert.False(filters.TryGetProperty("volcanism_type", out _));
         Assert.Equal(
-            PlanetaryMiningPlan.MetallicMagmaTypes,
-            filters
-                .GetProperty("volcanism_type")
-                .GetProperty("value")
-                .EnumerateArray()
-                .Select(value => value.GetString())
+            "Rocky body",
+            Assert.Single(filters.GetProperty("subtype").GetProperty("value").EnumerateArray()).GetString()
         );
         Assert.False(filters.TryGetProperty("reserve_level", out _));
         Assert.False(filters.TryGetProperty("system_power_state", out _));
@@ -707,13 +704,10 @@ public sealed class MiningSearchViewModelTests
         Assert.NotNull(handler.BodyFilters);
         using var request = System.Text.Json.JsonDocument.Parse(handler.BodyFilters);
         System.Text.Json.JsonElement filters = request.RootElement.GetProperty("filters");
+        Assert.False(filters.TryGetProperty("volcanism_type", out _));
         Assert.Equal(
-            PlanetaryMiningPlan.MetallicMagmaTypes,
-            filters
-                .GetProperty("volcanism_type")
-                .GetProperty("value")
-                .EnumerateArray()
-                .Select(value => value.GetString())
+            "Rocky body",
+            Assert.Single(filters.GetProperty("subtype").GetProperty("value").EnumerateArray()).GetString()
         );
     }
 

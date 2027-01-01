@@ -359,6 +359,7 @@ public sealed class SurfaceMiningSearchViewModelTests
         Assert.Equal("Sell System", row.Target);
         Assert.Equal("12 ly", row.Distance);
         Assert.Equal("Sell System", handler.BodyReference);
+        Assert.DoesNotContain(row.Systems, system => system.System == "Ice");
         Assert.Equal(["Alpha", "Beta", "Gamma"], row.Systems.Select(system => system.System).ToArray());
         Assert.Equal(["4.2 ly", "9.5 ly", ""], row.Systems.Select(system => system.Distance).ToArray());
         Assert.Equal("↑", model.DistanceSortIndicator);
@@ -746,7 +747,7 @@ public sealed class SurfaceMiningSearchViewModelTests
     }
 
     [Fact]
-    public async Task BodySearchStopsAfterItsPageBudget()
+    public async Task BodySearchStopsAfterItsPageBudgetWithoutAssigningMonaziteToIcyBodies()
     {
         using var handler = new SurfaceHandler { Mode = "endless-body-pages" };
         using SurfaceMiningSearchViewModel model = Create(handler);
@@ -756,7 +757,8 @@ public sealed class SurfaceMiningSearchViewModelTests
         await model.SearchAsync();
 
         Assert.Equal(40, handler.BodyPages);
-        Assert.Single(model.Rows);
+        Assert.Empty(model.Rows);
+        Assert.Contains("No sell station has a matching surface mining body", model.Status);
         Assert.DoesNotContain("Request failed", model.Status);
     }
 
@@ -1187,7 +1189,7 @@ public sealed class SurfaceMiningSearchViewModelTests
                                     {
                                         name = $"Gold Miner {index}",
                                         system_name = "Gold Miner",
-                                        subtype = "Rocky body",
+                                        subtype = "Metal-rich body",
                                         distance = index * 0.5,
                                     }),
                             }
@@ -1217,7 +1219,7 @@ public sealed class SurfaceMiningSearchViewModelTests
                             "Viable Sell" =>
                                 """{"results":[{"name":"Periclase Miner 1","system_name":"Periclase Miner","subtype":"Rocky body","distance":8,"volcanism_type":"Metallic Magma","parents":[{"id64":42,"type":"Star","subtype":"White Dwarf (DB) Star"}]}]}""",
                             "High Sell" =>
-                                """{"results":[{"name":"Gold Miner 1","system_name":"Gold Miner","subtype":"Rocky body","distance":4}]}""",
+                                """{"results":[{"name":"Gold Miner 1","system_name":"Gold Miner","subtype":"Metal-rich body","distance":4}]}""",
                             _ =>
                                 """{"results":[{"name":"Icy Miner 1","system_name":"Icy Miner","subtype":"Icy body","distance":3}]}""",
                         }
@@ -1279,7 +1281,8 @@ public sealed class SurfaceMiningSearchViewModelTests
                     """
                     {"results":[
                       {"name":"Alpha 1","system_name":"Alpha","subtype":"Rocky body","reserve_level":"Pristine","gravity":0.4,"distance_to_arrival":200,"distance":4.2},
-                      {"name":"Beta 1","system_name":"Beta","subtype":"Icy body","reserve_level":"","gravity":0.1,"distance_to_arrival":50,"distance":9.5},
+                      {"name":"Ice 1","system_name":"Ice","subtype":"Icy body","distance":2},
+                      {"name":"Beta 1","system_name":"Beta","subtype":"High metal content world","reserve_level":"","gravity":0.1,"distance_to_arrival":50,"distance":9.5},
                       {"name":"Gamma 1","system_name":"Gamma","subtype":"Rocky body","gravity":1.2,"distance_to_arrival":10}
                     ]}
                     """

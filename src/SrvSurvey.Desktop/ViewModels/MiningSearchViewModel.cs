@@ -3126,7 +3126,10 @@ public sealed class MiningSearchViewModel(
                 bool planetaryMismatch =
                     IsPlanetaryMining
                     && snapshot.PlanetaryRows is { } candidatePlanetary
-                    && !PlanetaryMaterialsMatch(candidatePlanetary.Materials, SelectedPlanetaryMaterials());
+                    && (
+                        !PlanetaryMaterialsMatch(candidatePlanetary.Materials, SelectedPlanetaryMaterials())
+                        || candidatePlanetary.SurfaceSearchVersion != SurfaceMiningSearchSnapshot.CurrentVersion
+                    );
                 if (snapshot.PlanetaryRows is { } planetary && !planetaryMismatch)
                 {
                     PlanetarySearch.RestoreSnapshot(planetary, restoreFilters: true);

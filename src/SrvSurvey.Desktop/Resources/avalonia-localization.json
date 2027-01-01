@@ -2589,6 +2589,10 @@
       "translation": "Zeigt das Overlay auch im Supercruise an, wenn das Navigationsziel mit dem nächsten System der verfolgten Route übereinstimmt."
     },
     {
+      "source": "Also found without volcanism or a white dwarf",
+      "translation": "Auch ohne Vulkanismus oder Weißen Zwerg zu finden"
+    },
+    {
       "source": "Also restore this machine's hardware and platform settings",
       "translation": "Auch die Hardware- und Plattformeinstellungen dieses Computers wiederherstellen"
     },
@@ -5587,6 +5591,10 @@
     {
       "source": "Can fulfill all selected needs",
       "translation": "Kann den gesamten ausgewählten Bedarf decken"
+    },
+    {
+      "source": "Can occur alongside Platinum",
+      "translation": "Kann zusammen mit Platin vorkommen"
     },
     {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
@@ -10691,10 +10699,6 @@
     {
       "source": "Do not choose a SteamVR route while Elite runs through WiVRn with xrizer or OpenComposite; SrvSurvey blocks OpenVR probing when xrizer, OpenComposite, WiVRn, or Monado is active so it does not crash the running game.",
       "translation": "Wählen Sie keine SteamVR-Route, während Elite mit xrizer oder OpenComposite über WiVRn läuft. SrvSurvey blockiert OpenVR-Prüfungen, wenn xrizer, OpenComposite, WiVRn oder Monado aktiv ist, sodass das laufende Spiel nicht abstürzt."
-    },
-    {
-      "source": "Do not expect alongside Platinum",
-      "translation": "Nicht zusammen mit Platin zu erwarten"
     },
     {
       "source": "Do you want to close the existing instance and continue opening this one?",
@@ -22339,6 +22343,10 @@
     {
       "source": "No volcanism",
       "translation": "Kein Vulkanismus"
+    },
+    {
+      "source": "No white dwarf required",
+      "translation": "Kein Weißer Zwerg erforderlich"
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
@@ -41465,14 +41473,6 @@
       "translation": "Weißer Zwerg"
     },
     {
-      "source": "White-dwarf",
-      "translation": "Weißer Zwerg"
-    },
-    {
-      "source": "White-dwarf host (any type)",
-      "translation": "Weißer Zwerg als Zentralstern (beliebiger Typ)"
-    },
-    {
       "source": "WhiteText",
       "translation": "WhiteText"
     },
@@ -49975,6 +49975,10 @@
       "translation": "También muestra la superposición en supercrucero cuando el destino de navegación coincide con el siguiente sistema de la ruta seguida."
     },
     {
+      "source": "Also found without volcanism or a white dwarf",
+      "translation": "También aparece sin vulcanismo ni enana blanca"
+    },
+    {
       "source": "Also restore this machine's hardware and platform settings",
       "translation": "Restaure también la configuración de plataforma y hardware de esta máquina"
     },
@@ -52973,6 +52977,10 @@
     {
       "source": "Can fulfill all selected needs",
       "translation": "Puede satisfacer todas las necesidades seleccionadas"
+    },
+    {
+      "source": "Can occur alongside Platinum",
+      "translation": "Puede aparecer junto al platino"
     },
     {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
@@ -58077,10 +58085,6 @@
     {
       "source": "Do not choose a SteamVR route while Elite runs through WiVRn with xrizer or OpenComposite; SrvSurvey blocks OpenVR probing when xrizer, OpenComposite, WiVRn, or Monado is active so it does not crash the running game.",
       "translation": "No elija una ruta SteamVR mientras Elite se ejecuta a través de WiVRn con xrizer u OpenComposite; SrvSurvey bloquea el sondeo de OpenVR cuando xrizer, OpenComposite, WiVRn o Monado están activos para no bloquear el juego en ejecución."
-    },
-    {
-      "source": "Do not expect alongside Platinum",
-      "translation": "No se espera junto con platino"
     },
     {
       "source": "Do you want to close the existing instance and continue opening this one?",
@@ -69725,6 +69729,10 @@
     {
       "source": "No volcanism",
       "translation": "Sin vulcanismo"
+    },
+    {
+      "source": "No white dwarf required",
+      "translation": "No se requiere una enana blanca"
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
@@ -88851,14 +88859,6 @@
       "translation": "Enana blanca"
     },
     {
-      "source": "White-dwarf",
-      "translation": "Enana blanca"
-    },
-    {
-      "source": "White-dwarf host (any type)",
-      "translation": "Estrella anfitriona enana blanca (de cualquier tipo)"
-    },
-    {
       "source": "WhiteText",
       "translation": "WhiteText"
     },
@@ -97361,6 +97361,10 @@
       "translation": "Affiche également la superposition en supercruise lorsque la destination de navigation correspond au prochain système de l'itinéraire suivi."
     },
     {
+      "source": "Also found without volcanism or a white dwarf",
+      "translation": "Également présent sans volcanisme ni naine blanche"
+    },
+    {
       "source": "Also restore this machine's hardware and platform settings",
       "translation": "Restaurer également les paramètres matériels et de plate-forme de cette machine"
     },
@@ -100359,6 +100363,10 @@
     {
       "source": "Can fulfill all selected needs",
       "translation": "Peut répondre à tous les besoins sélectionnés"
+    },
+    {
+      "source": "Can occur alongside Platinum",
+      "translation": "Peut se trouver avec du platine"
     },
     {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
@@ -105463,10 +105471,6 @@
     {
       "source": "Do not choose a SteamVR route while Elite runs through WiVRn with xrizer or OpenComposite; SrvSurvey blocks OpenVR probing when xrizer, OpenComposite, WiVRn, or Monado is active so it does not crash the running game.",
       "translation": "Ne choisissez pas un mode de connexion SteamVR pendant qu'Elite passe par WiVRn avec xrizer ou OpenComposite ; SrvSurvey bloque la détection d'OpenVR lorsque xrizer, OpenComposite, WiVRn ou Monado est actif afin de ne pas planter le jeu en cours."
-    },
-    {
-      "source": "Do not expect alongside Platinum",
-      "translation": "Ne pas s'attendre à en trouver avec du platine"
     },
     {
       "source": "Do you want to close the existing instance and continue opening this one?",
@@ -117111,6 +117115,10 @@
     {
       "source": "No volcanism",
       "translation": "Pas de volcanisme"
+    },
+    {
+      "source": "No white dwarf required",
+      "translation": "Aucune naine blanche requise"
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
@@ -136237,14 +136245,6 @@
       "translation": "Naine blanche"
     },
     {
-      "source": "White-dwarf",
-      "translation": "Naine blanche"
-    },
-    {
-      "source": "White-dwarf host (any type)",
-      "translation": "Étoile hôte naine blanche (tout type)"
-    },
-    {
       "source": "WhiteText",
       "translation": "WhiteText"
     },
@@ -144747,6 +144747,10 @@
       "translation": "Também exibe a sobreposição em supercruise quando o destino da navegação corresponde ao próximo sistema da rota seguida."
     },
     {
+      "source": "Also found without volcanism or a white dwarf",
+      "translation": "Também ocorre sem vulcanismo ou anã branca"
+    },
+    {
       "source": "Also restore this machine's hardware and platform settings",
       "translation": "Restaurar também as configurações de hardware e plataforma desta máquina"
     },
@@ -147745,6 +147749,10 @@
     {
       "source": "Can fulfill all selected needs",
       "translation": "Pode atender a todas as necessidades selecionadas"
+    },
+    {
+      "source": "Can occur alongside Platinum",
+      "translation": "Pode ocorrer junto com platina"
     },
     {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
@@ -152849,10 +152857,6 @@
     {
       "source": "Do not choose a SteamVR route while Elite runs through WiVRn with xrizer or OpenComposite; SrvSurvey blocks OpenVR probing when xrizer, OpenComposite, WiVRn, or Monado is active so it does not crash the running game.",
       "translation": "Não escolha uma rota SteamVR enquanto o Elite roda pelo WiVRn com xrizer ou OpenComposite; SrvSurvey bloqueia a sondagem do OpenVR quando xrizer, OpenComposite, WiVRn ou Monado está ativo para não travar o jogo em execução."
-    },
-    {
-      "source": "Do not expect alongside Platinum",
-      "translation": "Não é esperado junto com platina"
     },
     {
       "source": "Do you want to close the existing instance and continue opening this one?",
@@ -164497,6 +164501,10 @@
     {
       "source": "No volcanism",
       "translation": "Sem vulcanismo"
+    },
+    {
+      "source": "No white dwarf required",
+      "translation": "Não requer uma anã branca"
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
@@ -183623,14 +183631,6 @@
       "translation": "Anã branca"
     },
     {
-      "source": "White-dwarf",
-      "translation": "Anã branca"
-    },
-    {
-      "source": "White-dwarf host (any type)",
-      "translation": "Estrela hospedeira anã branca (qualquer tipo)"
-    },
-    {
       "source": "WhiteText",
       "translation": "WhiteText"
     },
@@ -192133,6 +192133,10 @@
       "translation": "Также показывает наложение в суперкруизе, когда пункт назначения навигации совпадает со следующей системой маршрута, по которому вы следуете."
     },
     {
+      "source": "Also found without volcanism or a white dwarf",
+      "translation": "Встречается и без вулканизма или белого карлика"
+    },
+    {
       "source": "Also restore this machine's hardware and platform settings",
       "translation": "Также восстановить настройки оборудования и платформы этого компьютера"
     },
@@ -195131,6 +195135,10 @@
     {
       "source": "Can fulfill all selected needs",
       "translation": "Может удовлетворить все выбранные потребности"
+    },
+    {
+      "source": "Can occur alongside Platinum",
+      "translation": "Может встречаться вместе с платиной"
     },
     {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
@@ -200235,10 +200243,6 @@
     {
       "source": "Do not choose a SteamVR route while Elite runs through WiVRn with xrizer or OpenComposite; SrvSurvey blocks OpenVR probing when xrizer, OpenComposite, WiVRn, or Monado is active so it does not crash the running game.",
       "translation": "Не выбирайте способ SteamVR, пока Elite работает через WiVRn с xrizer или OpenComposite; SrvSurvey блокирует проверку OpenVR, когда активен xrizer, OpenComposite, WiVRn или Monado, чтобы не вызвать сбой запущенной игры."
-    },
-    {
-      "source": "Do not expect alongside Platinum",
-      "translation": "Не встречается вместе с платиной"
     },
     {
       "source": "Do you want to close the existing instance and continue opening this one?",
@@ -211883,6 +211887,10 @@
     {
       "source": "No volcanism",
       "translation": "Нет вулканизма"
+    },
+    {
+      "source": "No white dwarf required",
+      "translation": "Белый карлик не обязателен"
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
@@ -231009,14 +231017,6 @@
       "translation": "Белый карлик"
     },
     {
-      "source": "White-dwarf",
-      "translation": "Белый карлик"
-    },
-    {
-      "source": "White-dwarf host (any type)",
-      "translation": "Главная звезда — белый карлик (любого типа)"
-    },
-    {
       "source": "WhiteText",
       "translation": "WhiteText"
     },
@@ -239519,6 +239519,10 @@
       "translation": "当导航目的地与跟随航线中的下一个星系匹配时，也会在超级巡航中显示叠加层。"
     },
     {
+      "source": "Also found without volcanism or a white dwarf",
+      "translation": "无火山活动或白矮星时也可发现"
+    },
+    {
       "source": "Also restore this machine's hardware and platform settings",
       "translation": "同时恢复本机的硬件和平台设置"
     },
@@ -242517,6 +242521,10 @@
     {
       "source": "Can fulfill all selected needs",
       "translation": "可以满足所有选定的需求"
+    },
+    {
+      "source": "Can occur alongside Platinum",
+      "translation": "可与铂共存"
     },
     {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
@@ -247621,10 +247629,6 @@
     {
       "source": "Do not choose a SteamVR route while Elite runs through WiVRn with xrizer or OpenComposite; SrvSurvey blocks OpenVR probing when xrizer, OpenComposite, WiVRn, or Monado is active so it does not crash the running game.",
       "translation": "当 Elite 通过 WiVRn 与 xrizer 或 OpenComposite 运行时，请勿选择 SteamVR 连接方式；当 xrizer、OpenComposite、WiVRn 或 Monado 处于活动状态时，SrvSurvey 会阻止 OpenVR 探测，以免使正在运行的游戏崩溃。"
-    },
-    {
-      "source": "Do not expect alongside Platinum",
-      "translation": "通常不与铂同时出现"
     },
     {
       "source": "Do you want to close the existing instance and continue opening this one?",
@@ -259269,6 +259273,10 @@
     {
       "source": "No volcanism",
       "translation": "无火山活动"
+    },
+    {
+      "source": "No white dwarf required",
+      "translation": "无需白矮星"
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
@@ -278395,14 +278403,6 @@
       "translation": "白矮星"
     },
     {
-      "source": "White-dwarf",
-      "translation": "白矮星"
-    },
-    {
-      "source": "White-dwarf host (any type)",
-      "translation": "宿主恒星为白矮星（任意类型）"
-    },
-    {
       "source": "WhiteText",
       "translation": "WhiteText"
     },
@@ -286905,6 +286905,10 @@
       "translation": "* ALSO DISPLAYS THE OVERLAY IN SUPERCRUISE WHEN THE NAVIGATION DESTINATION MATCHES THE NEXT FOLLOWED-ROUTE SYSTEM. >>>!"
     },
     {
+      "source": "Also found without volcanism or a white dwarf",
+      "translation": "* ALSO FOUND WITHOUT VOLCANISM OR A WHITE DWARF >>>!"
+    },
+    {
       "source": "Also restore this machine's hardware and platform settings",
       "translation": "* ALSO RESTORE THIS MACHINE'S HARDWARE AND PLATFORM SETTINGS >>>!"
     },
@@ -289903,6 +289907,10 @@
     {
       "source": "Can fulfill all selected needs",
       "translation": "* CAN FULFILL ALL SELECTED NEEDS >>>!"
+    },
+    {
+      "source": "Can occur alongside Platinum",
+      "translation": "* CAN OCCUR ALONGSIDE PLATINUM >>>!"
     },
     {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
@@ -295007,10 +295015,6 @@
     {
       "source": "Do not choose a SteamVR route while Elite runs through WiVRn with xrizer or OpenComposite; SrvSurvey blocks OpenVR probing when xrizer, OpenComposite, WiVRn, or Monado is active so it does not crash the running game.",
       "translation": "* DO NOT CHOOSE A STEAMVR ROUTE WHILE ELITE RUNS THROUGH WIVRN WITH XRIZER OR OPENCOMPOSITE; SRVSURVEY BLOCKS OPENVR PROBING WHEN XRIZER, OPENCOMPOSITE, WIVRN, OR MONADO IS ACTIVE SO IT DOES NOT CRASH THE RUNNING GAME. >>>!"
-    },
-    {
-      "source": "Do not expect alongside Platinum",
-      "translation": "* DO NOT EXPECT ALONGSIDE PLATINUM >>>!"
     },
     {
       "source": "Do you want to close the existing instance and continue opening this one?",
@@ -306655,6 +306659,10 @@
     {
       "source": "No volcanism",
       "translation": "* NO VOLCANISM >>>!"
+    },
+    {
+      "source": "No white dwarf required",
+      "translation": "* NO WHITE DWARF REQUIRED >>>!"
     },
     {
       "source": "No {0} discoveries are recorded for {1}.",
@@ -325779,14 +325787,6 @@
     {
       "source": "White dwarf",
       "translation": "* WHITE DWARF >>>!"
-    },
-    {
-      "source": "White-dwarf",
-      "translation": "* WHITE-DWARF >>>!"
-    },
-    {
-      "source": "White-dwarf host (any type)",
-      "translation": "* WHITE-DWARF HOST (ANY TYPE) >>>!"
     },
     {
       "source": "WhiteText",

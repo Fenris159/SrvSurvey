@@ -93,7 +93,7 @@ public static class SurfaceMiningCommodityCatalog
             MetalRichBodyType,
             HighMetalContentBodyType,
             NoGeologyRequired,
-            "Do not expect alongside Platinum",
+            "Can occur alongside Platinum",
             187_921,
             826_249
         ),
@@ -225,8 +225,8 @@ public static class SurfaceMiningCommodityCatalog
             "Periclase Dunite",
             RockyBodyType,
             "—",
-            IronMagma,
-            "White-dwarf host (any type)",
+            NoGeologyRequired,
+            "Also found without volcanism or a white dwarf",
             204_168,
             1_038_104
         ),
@@ -268,7 +268,7 @@ public static class SurfaceMiningCommodityCatalog
         new(RockyGround, "Magnesite", RockyBodyType, "—", NoGeologyRequired, "—", 38_198, 255_880),
         new(RockyGround, "Uraninite", RockyBodyType, "—", NoGeologyRequired, "—", 3_006, 17_166),
         new(IcyGround, LowTemperatureDiamonds, "Icy", "Rocky or Rocky ice", NoGeologyRequired, "—", 130_184, 384_562),
-        new(IcyGround, "Helium-3", "Icy", "—", NoGeologyRequired, "White-dwarf host (any type)", 96_223, 553_040),
+        new(IcyGround, "Helium-3", "Icy", "—", NoGeologyRequired, "No white dwarf required", 96_223, 553_040),
         new(IcyGround, "Tritium", "Icy", "—", NoGeologyRequired, "—", 53_311, 61_894),
         new(IcyGround, "Deuterium", "Icy", "Rocky or Rocky ice", NoGeologyRequired, "—", 40_762, 273_368),
         new(IcyGround, MethanolMonohydrateCrystals, RockyIceBodyType, "Icy", NoGeologyRequired, "—", 2_525, 3_794),

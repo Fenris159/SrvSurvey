@@ -461,7 +461,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
         if (restoreLast && session.LoadLast() is { } last)
         {
             RestoreSnapshot(last, restoreFilters: true);
-            if (workspace == "surface" && last.SurfaceSearchVersion != 1)
+            if (workspace == "surface" && last.SurfaceSearchVersion != SurfaceMiningSearchSnapshot.CurrentVersion)
             {
                 ClearResults();
             }
@@ -489,7 +489,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
             LimitMarketAge = LimitMarketAge,
             MarketAge = MarketAge,
             MarketAgeUnit = MarketAgeUnit,
-            SurfaceSearchVersion = 1,
+            SurfaceSearchVersion = SurfaceMiningSearchSnapshot.CurrentVersion,
         };
 
     public void RestoreSnapshot(SurfaceMiningSearchSnapshot snapshot, bool restoreFilters) =>
@@ -525,6 +525,7 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
     private object CacheFilters() =>
         new
         {
+            SurfaceSearchVersion = SurfaceMiningSearchSnapshot.CurrentVersion,
             Reference = Reference.Trim().ToUpperInvariant(),
             ForceIncludeReference,
             Radius,

@@ -14,6 +14,7 @@ public sealed record SurfaceMiningSearchSnapshot(
     SurfaceSellSnapshot[] Rows
 )
 {
+    internal const int CurrentVersion = 2;
     public DateTimeOffset? SavedAt { get; init; }
     public bool ForceIncludeReference { get; init; }
     public double MineSellRadius { get; init; } = 50;
