@@ -49,7 +49,7 @@ public sealed class MiningMarketTableTests
         Assert.False(model.MarketsAreForBuying);
     }
 
-    private static MiningSearchViewModel CreateModel(HttpClient http) =>
+    internal static MiningSearchViewModel CreateModel(HttpClient http) =>
         new(
             new MiningSearchClient(http),
             new BookmarksViewModel(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())),
@@ -61,7 +61,7 @@ public sealed class MiningMarketTableTests
             Reference = "Market test",
         };
 
-    private sealed class MarketHandler : HttpMessageHandler
+    internal sealed class MarketHandler : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,

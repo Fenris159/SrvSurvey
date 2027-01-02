@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -6,6 +7,7 @@ using Avalonia.Styling;
 using Avalonia.VisualTree;
 using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Mining;
+using SrvSurvey.Desktop.Controls;
 using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Tests.Infrastructure;
 using SrvSurvey.Desktop.Theming;
@@ -361,6 +363,62 @@ public sealed class MiningLayoutPresentationTests
             );
             save.Command!.Execute(save.CommandParameter);
             Assert.Equal("Return with more limpets.", Assert.Single(model.MiningWorkspace.History).Notes);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ReportsSortByTheShownRingAndKeepImportedTimesAndTonsExact()
+    {
+        using MainWindowViewModel model = MainWindowViewModelTestBuilder.Create(null, _ => { });
+        LoadCommander(model);
+        MiningCommanderData data = SampleData();
+        DateTimeOffset start = data.History[0].Started;
+        data.History.Clear();
+        data.History.AddRange([
+            new MiningSession
+            {
+                Started = start,
+                Ended = start.AddHours(25),
+                System = "Alpha",
+                Ring = "Alpha 9 A Ring",
+                Imported = new MiningImportedReport(12.5, 0, 0, 0, []),
+            },
+            new MiningSession
+            {
+                Started = start.AddDays(-2),
+                Ended = start.AddDays(-2).AddHours(1),
+                System = "Beta",
+                Ring = "Beta 1 A Ring",
+            },
+        ]);
+        Assert.True(model.MiningWorkspace.Restore(MiningStore.Export(data)), model.MiningWorkspace.Status);
+        model.MiningWorkspace.SelectedTab = 1;
+        var view = new MiningView { DataContext = model };
+        Window window = CreateWindow(view, 1180);
+        try
+        {
+            window.Show();
+            SortHeader ring = view.FindControl<Grid>("HistoryHeader")!
+                .Children.OfType<SortHeader>()
+                .Single(heading => heading.Text == "Ring");
+            ring.Command?.Execute(ring.CommandParameter);
+            HeadlessLayout.Flush(window);
+
+            string?[] shown = view.FindControl<ListBox>("HistoryRows")!
+                .GetVisualDescendants()
+                .OfType<TextBlock>()
+                .Select(text => text.Text)
+                .ToArray();
+            Assert.Equal(
+                ["1 A Ring", "9 A Ring"],
+                shown.Where(text => text?.EndsWith(" Ring", StringComparison.Ordinal) == true)
+            );
+            Assert.Contains("25:00", shown);
+            Assert.Contains(12.5.ToString("0.0", CultureInfo.CurrentCulture) + " t", shown);
         }
         finally
         {

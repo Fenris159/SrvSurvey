@@ -5,14 +5,18 @@ using Avalonia.Data.Converters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
+using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Mining;
+using SrvSurvey.Core.Search;
 using SrvSurvey.Desktop.Controls;
 using SrvSurvey.Desktop.Presentation;
 using SrvSurvey.Desktop.Tests.Infrastructure;
+using SrvSurvey.Desktop.Tests.ViewModels;
 using SrvSurvey.Desktop.ViewModels;
 using SrvSurvey.Desktop.Views;
 
@@ -181,6 +185,110 @@ public sealed class MiningTablePresentationTests
         {
             window.Close();
         }
+    }
+
+    [AvaloniaFact]
+    public void EverySortHeadingNamesAColumnThatItsTableCanSort()
+    {
+        using MainWindowViewModel model = MainWindowViewModelTestBuilder.Create(null, _ => { });
+        var view = new MiningView { DataContext = model };
+        MiningSearchView search = view.FindControl<MiningSearchView>("SearchPane")!;
+        (Control Owner, string Header, Type Row)[] tables =
+        [
+            (view, "MaterialsHeader", typeof(MiningMaterialSummary)),
+            (view, "CargoHeader", typeof(CargoItem)),
+            (view, "EngineeringMaterialsHeader", typeof(MiningCollectionEntry)),
+            (view, "ProspectsHeader", typeof(MiningProspect)),
+            (view, "NoticesHeader", typeof(MiningNotice)),
+            (view, "HistoryHeader", typeof(MiningSession)),
+            (view, "LocalRingsHeader", typeof(MiningRing)),
+            (search, "RingResultsHeader", typeof(MiningRing)),
+            (search, "MarketResultsHeader", typeof(MiningMarketResult)),
+            (search, "TraderResultsHeader", typeof(MiningMarketResult)),
+            (search, "PlatinumResultsHeader", typeof(PlatinumSpotRowViewModel)),
+        ];
+
+        foreach ((Control owner, string header, Type row) in tables)
+        {
+            SortHeader[] headings = owner
+                .FindControl<Grid>(header)!
+                .GetLogicalDescendants()
+                .OfType<SortHeader>()
+                .ToArray();
+            Assert.NotEmpty(headings);
+            Assert.All(
+                headings,
+                heading =>
+                {
+                    string column = Assert.IsType<string>(heading.CommandParameter);
+                    // The market table formats this column itself: demand or stock, whichever it shows.
+                    bool isVolume = header == "MarketResultsHeader" && column == "Volume";
+                    Assert.True(isVolume || row.GetProperty(column) is not null, $"{header}: {heading.Text}");
+                }
+            );
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task MarketColumnsFollowTheResultsAndEverySearchPageCanBeTurned()
+    {
+        using var http = new HttpClient(new MiningMarketTableTests.MarketHandler());
+        using MiningSearchViewModel model = MiningMarketTableTests.CreateModel(http);
+        var view = new MiningSearchView { DataContext = model };
+        var window = new Window
+        {
+            Content = view,
+            Width = 940,
+            Height = 1000,
+        };
+        try
+        {
+            model.Destination = 1;
+            await model.SearchAllMarketsAsync();
+            model.TradeMode = "Buy supplies";
+            window.Show();
+            HeadlessLayout.Flush(window);
+            Assert.Equal(["Demand"], VolumeHeadings());
+            Assert.Contains("30 t", ShownTexts());
+            Assert.DoesNotContain("3 t", ShownTexts());
+
+            await model.SearchAllMarketsAsync();
+            HeadlessLayout.Flush(window);
+            Assert.Equal(["Stock"], VolumeHeadings());
+            Assert.Contains("3 t", ShownTexts());
+            Assert.DoesNotContain("30 t", ShownTexts());
+
+            model.PageNumber = 4;
+            Assert.All(
+                Enumerable.Range(0, 4),
+                destination =>
+                {
+                    model.Destination = destination;
+                    HeadlessLayout.Flush(window);
+                    Assert.Contains(
+                        view.GetVisualDescendants().OfType<NumericUpDown>(),
+                        number => number.IsEffectivelyVisible && number.Value == 4
+                    );
+                }
+            );
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        IEnumerable<string?> VolumeHeadings() =>
+            view.GetVisualDescendants()
+                .OfType<SortHeader>()
+                .Where(heading => heading.IsEffectivelyVisible && Equals(heading.CommandParameter, "Volume"))
+                .Select(heading => heading.Text);
+
+        IEnumerable<string?> ShownTexts() =>
+            view.FindControl<ListBox>("MarketResults")!
+                .GetVisualDescendants()
+                .OfType<TextBlock>()
+                .Where(text => text.IsEffectivelyVisible)
+                .Select(text => text.Text);
     }
 
     [AvaloniaFact]
