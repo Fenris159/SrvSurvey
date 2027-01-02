@@ -21,12 +21,12 @@ app="$work_root/SrvSurvey.app"
 cleanup() {
     pkill -KILL -f "$app/Contents/MacOS/SrvSurvey.Desktop" 2>/dev/null || true
     hdiutil detach -quiet -force "$work_root/image" 2>/dev/null || true
-    rm -rf -- "$work_root"
+    rm -rf -- "$work_root" "$player_data"
 }
 trap cleanup EXIT
 
 print_log() {
-    find "$player_data" -name '*.log' -print -exec cat {} \; 2>/dev/null || true
+    find "$player_data" -name 'srvs-*.txt' -print -exec cat {} \; 2>/dev/null || true
 }
 
 fail() {
