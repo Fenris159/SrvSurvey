@@ -83322,10 +83322,17 @@
     "Text": "White dwarf",
     "IsFormat": false,
     "SourceKinds": [
-      "csharp",
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Presentation/RouteBodyAssetResolver.cs"
+  },
+  {
+    "Text": "White dwarf boost",
+    "IsFormat": false,
+    "SourceKinds": [
       "xaml"
     ],
-    "FirstSource": "src/SrvSurvey.Desktop/Views/SurfaceBodyTagList.axaml"
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MineMapView.axaml"
   },
   {
     "Text": "WhiteText",

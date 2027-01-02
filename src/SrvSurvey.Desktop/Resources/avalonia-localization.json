@@ -41517,6 +41517,10 @@
       "translation": "Weißer Zwerg"
     },
     {
+      "source": "White dwarf boost",
+      "translation": "Bonus durch Weißen Zwerg"
+    },
+    {
       "source": "WhiteText",
       "translation": "WhiteText"
     },
@@ -88945,6 +88949,10 @@
     {
       "source": "White dwarf",
       "translation": "Enana blanca"
+    },
+    {
+      "source": "White dwarf boost",
+      "translation": "Bonificación por enana blanca"
     },
     {
       "source": "WhiteText",
@@ -136377,6 +136385,10 @@
       "translation": "Naine blanche"
     },
     {
+      "source": "White dwarf boost",
+      "translation": "Bonus de naine blanche"
+    },
+    {
       "source": "WhiteText",
       "translation": "WhiteText"
     },
@@ -183805,6 +183817,10 @@
     {
       "source": "White dwarf",
       "translation": "Anã branca"
+    },
+    {
+      "source": "White dwarf boost",
+      "translation": "Bônus de anã branca"
     },
     {
       "source": "WhiteText",
@@ -231237,6 +231253,10 @@
       "translation": "Белый карлик"
     },
     {
+      "source": "White dwarf boost",
+      "translation": "Бонус белого карлика"
+    },
+    {
       "source": "WhiteText",
       "translation": "WhiteText"
     },
@@ -278667,6 +278687,10 @@
       "translation": "白矮星"
     },
     {
+      "source": "White dwarf boost",
+      "translation": "白矮星加成"
+    },
+    {
       "source": "WhiteText",
       "translation": "WhiteText"
     },
@@ -326095,6 +326119,10 @@
     {
       "source": "White dwarf",
       "translation": "* WHITE DWARF >>>!"
+    },
+    {
+      "source": "White dwarf boost",
+      "translation": "* WHITE DWARF BOOST >>>!"
     },
     {
       "source": "WhiteText",

@@ -88,13 +88,17 @@
         <views:MiningChipBox DataContext="{Binding Search.StateChips}" MinWidth="0" Margin="0" HorizontalAlignment="Stretch"/>
       </StackPanel>
     </Grid>
-    <StackPanel Orientation="Horizontal" Spacing="8">
+    <WrapPanel ItemSpacing="8" LineSpacing="8">
       <Button Content="Search" Click="SearchSystems_Click"/>
       <Button Content="Reset" Click="Reset_Click"/>
       <TextBlock Text="Hide Irrelevant Material Tags:" VerticalAlignment="Center" Margin="12,0,0,0" IsVisible="{Binding Search.IsPlanetaryMining}"/>
       <ToggleSwitch IsChecked="{Binding Search.PlanetarySearch.HideIrrelevantMaterialTags}" OnContent="" OffContent="" VerticalAlignment="Center" IsVisible="{Binding Search.IsPlanetaryMining}"/>
+      <StackPanel x:Name="WhiteDwarfKey" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0" VerticalAlignment="Center" IsVisible="{Binding Search.IsPlanetaryMining}">
+        <Border Classes="white-dwarf-key" Width="28" Height="16"/>
+        <TextBlock Text="White dwarf boost" VerticalAlignment="Center"/>
+      </StackPanel>
       <Button Content="Cancel" Click="Cancel_Click" IsVisible="{Binding Search.IsBusy}"/>
-    </StackPanel>
+    </WrapPanel>
     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsVisible="{Binding Search.UsesRingFilters}">
       <StackPanel Orientation="Horizontal" Spacing="14">
         <StackPanel Orientation="Horizontal" Spacing="4"><views:MiningIcon Kind="Planet" Width="14" Height="14" VerticalAlignment="Center"/><TextBlock Classes="muted" VerticalAlignment="Center" Text="New ring"/></StackPanel>

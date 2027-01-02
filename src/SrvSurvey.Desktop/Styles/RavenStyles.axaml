@@ -189,6 +189,11 @@
   <Style Selector="Border.commodity-code.extra">
     <Setter Property="Opacity" Value="0.5" />
   </Style>
+  <Style Selector="Border.commodity-code.white-dwarf, Border.white-dwarf-key">
+    <Setter Property="BorderBrush" Value="White" />
+    <Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="BoxShadow" Value="0 0 6 2 #E05AB0FF" />
+  </Style>
   <Style Selector="Border.commodity-code.unavailable">
     <Setter Property="Background" Value="{DynamicResource RavenSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource RavenDangerBrush}" />

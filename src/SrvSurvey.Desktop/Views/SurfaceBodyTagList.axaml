@@ -1,27 +1,19 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" x:Class="SrvSurvey.Desktop.Views.SurfaceBodyTagList" x:DataType="vm:SurfaceBodyLine">
+  <UserControl.Styles>
+    <Style Selector="Border.commodity-code">
+      <Setter Property="Margin" Value="0,0,4,2"/>
+    </Style>
+    <Style Selector="Border.commodity-code.white-dwarf">
+      <Setter Property="Margin" Value="6,6,10,8"/>
+    </Style>
+  </UserControl.Styles>
   <ItemsControl ItemsSource="{Binding Tags}">
     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
     <ItemsControl.ItemTemplate>
       <DataTemplate x:DataType="vm:SurfaceBodyTag">
-        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,4,2" IsVisible="{Binding IsVisible}">
-          <Border Classes="commodity-code" Classes.matched="{Binding MatchesStation}" Classes.extra="{Binding IsExtraMaterial}">
-            <TextBlock Text="{Binding Code}"/>
-          </Border>
-          <StackPanel Classes="white-dwarf" Orientation="Horizontal" Spacing="3" Margin="0,0,6,0" Background="Transparent" IsVisible="{Binding HasWhiteDwarf}" ToolTip.Tip="More common in white dwarf systems">
-            <Panel Width="14" Height="14" VerticalAlignment="Center">
-              <Ellipse>
-                <Ellipse.Fill>
-                  <RadialGradientBrush>
-                    <GradientStop Offset="0.3" Color="#B0A8D8FF"/>
-                    <GradientStop Offset="1" Color="#00A8D8FF"/>
-                  </RadialGradientBrush>
-                </Ellipse.Fill>
-              </Ellipse>
-              <Ellipse Width="7" Height="7" Fill="#F4FAFF" Stroke="#6FA8DC" StrokeThickness="1"/>
-            </Panel>
-            <TextBlock Text="White dwarf" FontSize="12" VerticalAlignment="Center"/>
-          </StackPanel>
-        </StackPanel>
+        <Border Classes="commodity-code" Classes.matched="{Binding MatchesStation}" Classes.extra="{Binding IsExtraMaterial}" Classes.white-dwarf="{Binding HasWhiteDwarf}" IsVisible="{Binding IsVisible}" VerticalAlignment="Center" ToolTip.Tip="More common in white dwarf systems" ToolTip.ServiceEnabled="{Binding HasWhiteDwarf}">
+          <TextBlock Text="{Binding Code}"/>
+        </Border>
       </DataTemplate>
     </ItemsControl.ItemTemplate>
   </ItemsControl>

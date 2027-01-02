@@ -124,6 +124,7 @@ public sealed class SurfaceMiningSearchPresentationTests
             SurfaceMiningSplitResults split = view.FindControl<SurfaceMiningSplitResults>("SurfaceSearchSplitResults")!;
             Grid header = split.FindControl<Grid>("SplitHeader")!;
             ScrollViewer results = view.FindControl<ScrollViewer>("SurfaceSearchResultsScroller")!;
+            Assert.True(view.FindControl<StackPanel>("WhiteDwarfKey")!.IsEffectivelyVisible);
             StackPanel table = split.ResultsTableControl;
             AcquireSplitRow row = Assert.Single(view.GetVisualDescendants().OfType<AcquireSplitRow>());
             Grid rowGrid = Assert.IsType<Grid>(row.Content);
@@ -228,7 +229,7 @@ public sealed class SurfaceMiningSearchPresentationTests
     }
 
     [AvaloniaFact]
-    public void WhiteDwarfMarkerAppearsOnlyBesideTheAffectedCommodity()
+    public void WhiteDwarfBorderMarksOnlyTheAffectedCommodity()
     {
         var view = new SurfaceBodyTagList
         {
@@ -250,12 +251,14 @@ public sealed class SurfaceMiningSearchPresentationTests
             window.Show();
             using WriteableBitmap? frame = window.CaptureRenderedFrame();
 
-            StackPanel marker = Assert.Single(
-                view.GetVisualDescendants().OfType<StackPanel>(),
-                panel => panel.Classes.Contains("white-dwarf") && panel.IsEffectivelyVisible
-            );
-            Assert.Equal("HE3", Assert.IsType<SurfaceBodyTag>(marker.DataContext).Code);
-            Assert.Contains(marker.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "White dwarf");
+            Border[] badges = view.GetVisualDescendants()
+                .OfType<Border>()
+                .Where(border => border.Classes.Contains("commodity-code"))
+                .ToArray();
+            Assert.Equal(2, badges.Length);
+            Border marked = Assert.Single(badges, badge => badge.BoxShadow.Count > 0);
+            Assert.Equal("HE3", Assert.IsType<SurfaceBodyTag>(marked.DataContext).Code);
+            Assert.Equal(Brushes.White, marked.BorderBrush);
         }
         finally
         {

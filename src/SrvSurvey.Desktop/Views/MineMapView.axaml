@@ -541,13 +541,17 @@
                 <ComboBox Width="120" VerticalAlignment="Center" ItemsSource="{Binding MarketAgeUnits}" SelectedItem="{Binding MarketAgeUnit}"/>
               </StackPanel>
             </Grid>
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
               <Button Content="Search" Command="{Binding SearchCommand}"/>
               <Button Content="Reset" Command="{Binding ResetCommand}"/>
               <TextBlock Text="Hide Irrelevant Material Tags:" VerticalAlignment="Center" Margin="12,0,0,0"/>
               <ToggleSwitch IsChecked="{Binding HideIrrelevantMaterialTags}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+              <StackPanel x:Name="WhiteDwarfKey" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0" VerticalAlignment="Center">
+                <Border Classes="white-dwarf-key" Width="28" Height="16"/>
+                <TextBlock Text="White dwarf boost" VerticalAlignment="Center"/>
+              </StackPanel>
               <Button Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}"/>
-            </StackPanel>
+            </WrapPanel>
             <TextBlock Text="{Binding Status}" Classes="muted" TextWrapping="Wrap"/>
             <ScrollViewer x:Name="SurfaceSearchResultsScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
               <views:SurfaceMiningSplitResults x:Name="SurfaceSearchSplitResults" DataContext="{Binding}"/>
