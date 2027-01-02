@@ -159,6 +159,48 @@ public sealed class CrossPlatformReleaseClientTests
         Assert.Equal([ReleasesUri], handler.RequestUris);
     }
 
+    [Theory]
+    [InlineData("osx-arm64", "https://downloads.example.test/osx-arm64.dmg")]
+    [InlineData("osx-x64", null)]
+    public async Task GetLatestAsyncOffersAMacOnlyReleasesWithItsDiskImage(string runtimeIdentifier, string? expected)
+    {
+        string releases = JsonSerializer.Serialize(
+            new[]
+            {
+                new
+                {
+                    tag_name = "xp2-v2.1.4.0",
+                    draft = false,
+                    prerelease = false,
+                    html_url = "https://example.test/releases/2.1.4.0",
+                    assets = new[]
+                    {
+                        new
+                        {
+                            name = "release-index.json",
+                            size = 12L,
+                            browser_download_url = IndexUri.AbsoluteUri,
+                        },
+                        new
+                        {
+                            name = "SrvSurvey-XP-2.1.4.0-osx-arm64.dmg",
+                            size = 45_678L,
+                            browser_download_url = "https://downloads.example.test/osx-arm64.dmg",
+                        },
+                    },
+                },
+            }
+        );
+        var handler = new StubHandler(new Dictionary<Uri, string> { [ReleasesUri] = releases });
+        var client = new CrossPlatformReleaseClient(new HttpClient(handler), ReleasesUri, ReleasesUri);
+
+        CrossPlatformRelease? result = await client.GetLatestAsync(runtimeIdentifier, ReleaseChannel.Stable);
+
+        Assert.Equal(expected, result?.Package.DownloadUri.AbsoluteUri);
+        Assert.Equal(expected is null ? null : "2.1.4.0", result?.Version.ToString());
+        Assert.Equal([ReleasesUri], handler.RequestUris);
+    }
+
     [Fact]
     public async Task GetLatestAsyncRejectsUnsupportedRuntimeBeforeNetwork()
     {
@@ -166,7 +208,7 @@ public sealed class CrossPlatformReleaseClientTests
         var client = new CrossPlatformReleaseClient(new HttpClient(handler), ReleasesUri);
 
         await Assert.ThrowsAsync<PlatformNotSupportedException>(() =>
-            client.GetLatestAsync("osx-arm64", ReleaseChannel.Development)
+            client.GetLatestAsync("freebsd-x64", ReleaseChannel.Development)
         );
 
         Assert.Empty(handler.RequestUris);

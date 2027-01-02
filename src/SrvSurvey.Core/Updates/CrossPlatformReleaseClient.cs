@@ -48,6 +48,8 @@ public sealed class CrossPlatformReleaseClient : ICrossPlatformReleaseClient
     private const string WinX64RuntimeIdentifier = "win-x64";
     private const string LinuxX64RuntimeIdentifier = "linux-x64";
     public const string LinuxX64AppImageRuntimeIdentifier = "linux-x64-appimage";
+    private const string MacArm64RuntimeIdentifier = "osx-arm64";
+    private const string MacX64RuntimeIdentifier = "osx-x64";
     private static readonly Uri DefaultDevelopmentReleasesApiUri = new(
         $"https://api.github.com/repos/{ReleaseRepository}/releases?per_page=100"
     );
@@ -119,6 +121,11 @@ public sealed class CrossPlatformReleaseClient : ICrossPlatformReleaseClient
             return null;
         }
 
+        if (runtimeIdentifier is MacArm64RuntimeIdentifier or MacX64RuntimeIdentifier)
+        {
+            return FindMacRelease(candidate, runtimeIdentifier);
+        }
+
         ReleaseAsset indexAsset = candidate.Assets.Single(asset =>
             string.Equals(asset.Name, ReleaseIndexName, StringComparison.Ordinal)
         );
@@ -150,8 +157,40 @@ public sealed class CrossPlatformReleaseClient : ICrossPlatformReleaseClient
         return new CrossPlatformRelease(candidate.Version, candidate.ReleaseUri, package, candidate.ReleaseNotes);
     }
 
+    /// <summary>
+    /// Finds the Mac disk image, which players install by hand. It stays out of the release index because
+    /// earlier versions reject an index with more packages than they know, and so carries no checksum.
+    /// </summary>
+    private static CrossPlatformRelease? FindMacRelease(ReleaseCandidate candidate, string runtimeIdentifier)
+    {
+        string name = $"{PackageNamePrefix}-{candidate.Version}-{runtimeIdentifier}.dmg";
+        ReleaseAsset? image = candidate.Assets.FirstOrDefault(asset => asset.Name == name);
+        return image is null
+            ? null
+            : new CrossPlatformRelease(
+                candidate.Version,
+                candidate.ReleaseUri,
+                new CrossPlatformReleasePackage(
+                    runtimeIdentifier,
+                    image.Name,
+                    "dmg",
+                    image.Size,
+                    Sha256: string.Empty,
+                    image.DownloadUri
+                ),
+                candidate.ReleaseNotes
+            );
+    }
+
     public static string ResolveCurrentRuntimeIdentifier()
     {
+        if (OperatingSystem.IsMacOS())
+        {
+            return RuntimeInformation.ProcessArchitecture == Architecture.Arm64
+                ? MacArm64RuntimeIdentifier
+                : MacX64RuntimeIdentifier;
+        }
+
         if (RuntimeInformation.ProcessArchitecture != Architecture.X64)
         {
             throw new PlatformNotSupportedException("Automatic updates currently require an x64 SrvSurvey package.");
@@ -553,7 +592,13 @@ public sealed class CrossPlatformReleaseClient : ICrossPlatformReleaseClient
     {
         if (
             runtimeIdentifier
-            is not (WinX64RuntimeIdentifier or LinuxX64RuntimeIdentifier or LinuxX64AppImageRuntimeIdentifier)
+            is not (
+                WinX64RuntimeIdentifier
+                or LinuxX64RuntimeIdentifier
+                or LinuxX64AppImageRuntimeIdentifier
+                or MacArm64RuntimeIdentifier
+                or MacX64RuntimeIdentifier
+            )
         )
         {
             throw new PlatformNotSupportedException(

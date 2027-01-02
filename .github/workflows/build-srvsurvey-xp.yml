@@ -530,6 +530,88 @@ jobs:
           # Packages are already compressed; avoid recompressing them for transport.
           compression-level: 0
 
+  package-mac:
+    name: ${{ matrix.name }}
+    needs: release-metadata
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS Apple silicon
+            os: macos-26
+            rid: osx-arm64
+          - name: macOS Intel
+            os: macos-26-intel
+            rid: osx-x64
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish self-contained desktop application
+        shell: bash
+        env:
+          INARA_APPLICATION_API_KEY: ${{ secrets.INARA_APPLICATION_API_KEY }}
+          VOXSTELLAR_SHARED_KEY: ${{ secrets.VOXSTELLAR_SHARED_KEY }}
+          GoogleDriveClientId: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
+          GoogleDriveClientSecret: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
+        run: >-
+          dotnet publish src/SrvSurvey.Desktop/SrvSurvey.Desktop.csproj
+          --configuration Release
+          --runtime "${{ matrix.rid }}"
+          --self-contained true
+          --output "artifacts/${{ matrix.rid }}"
+          -p:Version="${{ needs.release-metadata.outputs.package_version }}"
+          -p:FileVersion="${{ needs.release-metadata.outputs.file_version }}"
+          -p:InaraApplicationApiKey="$INARA_APPLICATION_API_KEY"
+          -p:VoxStellarSharedKey="$VOXSTELLAR_SHARED_KEY"
+          -p:DebugType=None
+          -p:DebugSymbols=false
+
+      - name: Build the disk image
+        shell: bash
+        run: >-
+          ./scripts/New-MacDiskImage.sh
+          "artifacts/${{ matrix.rid }}"
+          "${{ needs.release-metadata.outputs.package_version }}"
+          src/SrvSurvey.Desktop/Assets/logo-remastered-linux-windows-split.png
+          "packages/SrvSurvey-XP-${{ needs.release-metadata.outputs.package_version }}-${{ matrix.rid }}.dmg"
+
+      - name: Install, open and quit the app
+        shell: bash
+        run: >-
+          ./scripts/Test-MacDiskImage.sh
+          "packages/SrvSurvey-XP-${{ needs.release-metadata.outputs.package_version }}-${{ matrix.rid }}.dmg"
+          "artifacts/mac-screenshot.png"
+
+      - name: Upload a screenshot of the running app
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-screenshot-${{ matrix.rid }}
+          path: artifacts/mac-screenshot.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: SrvSurvey-package-${{ matrix.rid }}
+          path: packages/*
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
   validate-linux-ubuntu-26:
     name: Validate Linux x64 on Ubuntu 26.04
     # The PEGE job is skipped on pull requests, which would otherwise skip this job too.
@@ -572,6 +654,7 @@ jobs:
     needs:
       - release-metadata
       - build-test-publish
+      - package-mac
       - validate-linux-ubuntu-26
     runs-on: ubuntu-24.04
     permissions:

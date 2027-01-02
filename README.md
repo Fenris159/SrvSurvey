@@ -21,6 +21,7 @@
 [![CSharpier 1.3](https://img.shields.io/badge/formatter-CSharpier%201.3.0-2E7D32)](https://csharpier.com/)
 [![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4?logo=windows11)](docs/INSTALL_WINDOWS.md)
 [![Linux x64](https://img.shields.io/badge/Linux-x64-FCC624?logo=linux&logoColor=black)](docs/INSTALL_LINUX.md)
+[![macOS Apple silicon and Intel](https://img.shields.io/badge/macOS-Apple_silicon_%7C_Intel-555555?logo=apple)](docs/INSTALL_MAC.md)
 [![Interface languages](https://img.shields.io/badge/UI_languages-7-0B7285)](#themes-overlays-and-accessibility)
 
 SrvSurvey-XP is a cross-platform companion for **Elite Dangerous**. It reads the
