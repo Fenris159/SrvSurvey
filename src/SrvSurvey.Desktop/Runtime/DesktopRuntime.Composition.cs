@@ -53,6 +53,9 @@ internal sealed record DesktopStartup(string[] Arguments, ApplicationLogService?
 
     internal CommanderSwitchWindowState? CommanderSwitchWindowState { get; init; }
 
+    /// <summary>Carries the session's overlay switch into the runtime that replaces this one after a commander change.</summary>
+    internal bool OverlaysEnabled { get; init; } = true;
+
     internal Action<DesktopStartupCheckpoint>? Checkpoint { get; init; }
 
     internal Action<DesktopRuntime>? OnRuntimeReplaced { get; init; }
@@ -452,6 +455,7 @@ internal sealed partial class DesktopRuntime
         );
         Dispatcher.UIThread.UnhandledException += HandleUiException;
         TaskScheduler.UnobservedTaskException += HandleUnobservedTaskException;
+        viewModel.OverlayBehavior.OverlaysEnabled = startup.OverlaysEnabled;
         DesktopOverlayController.PreparePresentation(viewModel, OverlayWindowRegistry.Shared);
         startup.Checkpoint?.Invoke(DesktopStartupCheckpoint.MainWindowReady);
         systemNotesWindowCoordinator = TrackDependent(
