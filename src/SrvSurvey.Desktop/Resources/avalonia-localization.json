@@ -17845,6 +17845,10 @@
       "translation": "Tastaturkürzel"
     },
     {
+      "source": "Keyboard shortcuts are off. Turn on Enable key chords in Settings → Input.",
+      "translation": "Tastenkürzel sind aus. Schalte „Tastenkombinationen aktivieren“ unter Einstellungen → Eingabe ein."
+    },
+    {
       "source": "KeyboardEnabled",
       "translation": "KeyboardEnabled"
     },
@@ -23999,6 +24003,10 @@
     {
       "source": "Overlays and controls",
       "translation": "Overlays und Steuerelemente"
+    },
+    {
+      "source": "Overlays are already hidden while you use SrvSurvey. Switch back to Elite to see the change.",
+      "translation": "Overlays sind bereits ausgeblendet, während du SrvSurvey verwendest. Wechsle zurück zu Elite, um die Änderung zu sehen."
     },
     {
       "source": "Override the global overlay opacity",
@@ -65159,6 +65167,10 @@
       "translation": "Atajos de teclado"
     },
     {
+      "source": "Keyboard shortcuts are off. Turn on Enable key chords in Settings → Input.",
+      "translation": "Los atajos de teclado están desactivados. Activa «Habilitar combinaciones de teclas» en Ajustes → Entrada."
+    },
+    {
       "source": "KeyboardEnabled",
       "translation": "KeyboardEnabled"
     },
@@ -71313,6 +71325,10 @@
     {
       "source": "Overlays and controls",
       "translation": "Superposiciones y controles"
+    },
+    {
+      "source": "Overlays are already hidden while you use SrvSurvey. Switch back to Elite to see the change.",
+      "translation": "Las superposiciones ya están ocultas mientras usas SrvSurvey. Vuelve a Elite para ver el cambio."
     },
     {
       "source": "Override the global overlay opacity",
@@ -112473,6 +112489,10 @@
       "translation": "Raccourcis clavier"
     },
     {
+      "source": "Keyboard shortcuts are off. Turn on Enable key chords in Settings → Input.",
+      "translation": "Les raccourcis clavier sont désactivés. Cochez « Activer les combinaisons de touches » dans Paramètres → Entrée."
+    },
+    {
       "source": "KeyboardEnabled",
       "translation": "KeyboardEnabled"
     },
@@ -118627,6 +118647,10 @@
     {
       "source": "Overlays and controls",
       "translation": "Superpositions et contrôles"
+    },
+    {
+      "source": "Overlays are already hidden while you use SrvSurvey. Switch back to Elite to see the change.",
+      "translation": "Les superpositions sont déjà masquées pendant que vous utilisez SrvSurvey. Revenez à Elite pour voir le changement."
     },
     {
       "source": "Override the global overlay opacity",
@@ -159787,6 +159811,10 @@
       "translation": "Atalhos de teclado"
     },
     {
+      "source": "Keyboard shortcuts are off. Turn on Enable key chords in Settings → Input.",
+      "translation": "Os atalhos de teclado estão desativados. Ative “Habilitar combinações de teclas” em Configurações → Entrada."
+    },
+    {
       "source": "KeyboardEnabled",
       "translation": "KeyboardEnabled"
     },
@@ -165941,6 +165969,10 @@
     {
       "source": "Overlays and controls",
       "translation": "Sobreposições e controles"
+    },
+    {
+      "source": "Overlays are already hidden while you use SrvSurvey. Switch back to Elite to see the change.",
+      "translation": "As sobreposições já ficam ocultas enquanto você usa o SrvSurvey. Volte ao Elite para ver a mudança."
     },
     {
       "source": "Override the global overlay opacity",
@@ -207101,6 +207133,10 @@
       "translation": "Сочетания клавиш"
     },
     {
+      "source": "Keyboard shortcuts are off. Turn on Enable key chords in Settings → Input.",
+      "translation": "Сочетания клавиш выключены. Включите «Включить сочетания клавиш» в разделе Настройки → Ввод."
+    },
+    {
       "source": "KeyboardEnabled",
       "translation": "KeyboardEnabled"
     },
@@ -213255,6 +213291,10 @@
     {
       "source": "Overlays and controls",
       "translation": "Наложения и элементы управления"
+    },
+    {
+      "source": "Overlays are already hidden while you use SrvSurvey. Switch back to Elite to see the change.",
+      "translation": "Оверлеи уже скрыты, пока вы работаете в SrvSurvey. Вернитесь в Elite, чтобы увидеть изменение."
     },
     {
       "source": "Override the global overlay opacity",
@@ -254415,6 +254455,10 @@
       "translation": "键盘快捷键"
     },
     {
+      "source": "Keyboard shortcuts are off. Turn on Enable key chords in Settings → Input.",
+      "translation": "键盘快捷键已关闭。请在“设置 → 输入”中打开“启用组合键”。"
+    },
+    {
       "source": "KeyboardEnabled",
       "translation": "KeyboardEnabled"
     },
@@ -260569,6 +260613,10 @@
     {
       "source": "Overlays and controls",
       "translation": "叠加层和控件"
+    },
+    {
+      "source": "Overlays are already hidden while you use SrvSurvey. Switch back to Elite to see the change.",
+      "translation": "使用 SrvSurvey 时叠加层已经隐藏。切换回 Elite 即可看到变化。"
     },
     {
       "source": "Override the global overlay opacity",
@@ -301729,6 +301777,10 @@
       "translation": "* KEYBOARD SHORTCUTS >>>!"
     },
     {
+      "source": "Keyboard shortcuts are off. Turn on Enable key chords in Settings → Input.",
+      "translation": "* KEYBOARD SHORTCUTS ARE OFF. TURN ON ENABLE KEY CHORDS IN SETTINGS → INPUT. >>>!"
+    },
+    {
       "source": "KeyboardEnabled",
       "translation": "* KEYBOARDENABLED >>>!"
     },
@@ -307883,6 +307935,10 @@
     {
       "source": "Overlays and controls",
       "translation": "* OVERLAYS AND CONTROLS >>>!"
+    },
+    {
+      "source": "Overlays are already hidden while you use SrvSurvey. Switch back to Elite to see the change.",
+      "translation": "* OVERLAYS ARE ALREADY HIDDEN WHILE YOU USE SRVSURVEY. SWITCH BACK TO ELITE TO SEE THE CHANGE. >>>!"
     },
     {
       "source": "Override the global overlay opacity",

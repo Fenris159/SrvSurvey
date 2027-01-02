@@ -73,6 +73,57 @@ public sealed class DesktopBehaviorSettingsPresentationTests : IDisposable
         }
     }
 
+    /// <summary>The overlay switch explains the two default settings that make it look as if nothing happened.</summary>
+    [AvaloniaFact]
+    public void OverlaySwitchHintsShowOnlyWhileFocusHidingOrDisabledShortcutsMaskIt()
+    {
+        using MainWindowViewModel viewModel = MainWindowViewModelTestBuilder.Create(
+            Path.Combine(temporaryDirectory, "journals"),
+            builder =>
+                builder.WithAppDataPaths(
+                    new AppDataPaths(
+                        Path.Combine(temporaryDirectory, "config"),
+                        Path.Combine(temporaryDirectory, "data"),
+                        Path.Combine(temporaryDirectory, "cache"),
+                        []
+                    )
+                )
+        );
+        var settings = new OverlaySettingsView { DataContext = viewModel };
+        var window = new Window
+        {
+            Width = 1100,
+            Height = 800,
+            Content = settings,
+        };
+        try
+        {
+            window.Show();
+            settings.FindControl<TabControl>("GlobalOverlaySections")!.SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            TextBlock focusHint = settings.FindControl<TextBlock>("OverlaySwitchFocusHint")!;
+            TextBlock keyboardHint = settings.FindControl<TextBlock>("OverlaySwitchKeyboardHint")!;
+            Assert.True(focusHint.IsEffectivelyVisible);
+            Assert.True(keyboardHint.IsEffectivelyVisible);
+
+            viewModel.OverlayBehavior.KeepWhenGameLosesFocus = true;
+            Assert.False(focusHint.IsVisible);
+            Assert.True(keyboardHint.IsVisible);
+
+            viewModel.OverlayVisibilityBinding.Chord = "B4";
+            Assert.False(keyboardHint.IsVisible);
+            viewModel.OverlayVisibilityBinding.Chord = "ALT F2";
+            Assert.True(keyboardHint.IsVisible);
+
+            viewModel.InputSettings.KeyboardEnabled = true;
+            Assert.Equal(!viewModel.InputSettings.KeyboardEnabled, keyboardHint.IsVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private readonly string temporaryDirectory = Path.Combine(
         Path.GetTempPath(),
         $"SrvSurvey-desktop-behavior-presentation-{Guid.NewGuid():N}"
