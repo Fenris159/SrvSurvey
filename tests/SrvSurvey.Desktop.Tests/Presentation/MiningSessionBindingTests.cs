@@ -58,7 +58,7 @@ public sealed class MiningSessionBindingTests
             Assert.Contains("First system", VisibleText(report));
             Assert.Contains("First ring", VisibleText(report));
             Assert.Contains("First ship", VisibleText(report));
-            Assert.Contains("11/18/2026 12:00:00 +00:00", VisibleText(report));
+            Assert.Contains(LocalTime(main.MiningWorkspace.SelectedSession.Started), VisibleText(report));
 
             main.MiningWorkspace.SelectedSession = new MiningSession
             {
@@ -73,7 +73,7 @@ public sealed class MiningSessionBindingTests
             Assert.Contains("Second system", VisibleText(report));
             Assert.Contains("Second ring", VisibleText(report));
             Assert.Contains("Second ship", VisibleText(report));
-            Assert.Contains("11/18/2026 13:15:00 +00:00", VisibleText(report));
+            Assert.Contains(LocalTime(main.MiningWorkspace.SelectedSession.Started), VisibleText(report));
             Assert.DoesNotContain("First system", VisibleText(report));
 
             main.MiningWorkspace.SelectedSession = null;
@@ -92,6 +92,9 @@ public sealed class MiningSessionBindingTests
             CultureInfo.CurrentCulture = previousCulture;
         }
     }
+
+    private static string LocalTime(DateTimeOffset time) =>
+        time.ToLocalTime().ToString("g", CultureInfo.InvariantCulture);
 
     private static string?[] VisibleText(Control parent) =>
         parent

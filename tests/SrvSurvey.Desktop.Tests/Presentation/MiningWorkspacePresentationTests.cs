@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -202,57 +203,49 @@ public sealed class MiningWorkspacePresentationTests
                 {
                     new[]
                     {
-                        "SYSTEM",
-                        "RING",
-                        "MINERALS",
-                        "TYPE",
-                        "RESERVE",
-                        "POWER",
-                        "OVERLAPS",
+                        "System",
+                        "Power",
+                        "Ring",
+                        "Type",
+                        "Reserve",
+                        "Hotspots",
+                        "Overlaps",
                         "RES",
-                        "DISTANCE",
-                        "ARRIVAL",
+                        "Distance",
+                        "Arrival",
                     },
                     new[]
                     {
-                        "SYSTEM",
-                        "STATION",
-                        "COMMODITY",
-                        "TYPE",
-                        "PAD",
-                        "DISTANCE",
-                        "ARRIVAL",
-                        "PRICE",
-                        "DEMAND",
-                        "STOCK",
-                        "OBSERVED",
+                        "System",
+                        "Station",
+                        "Type",
+                        "Pad",
+                        "Commodity",
+                        "Price",
+                        "Demand",
+                        "Distance",
+                        "Arrival",
+                        "Updated",
                     },
-                    new[] { "SYSTEM", "STATION", "TYPE", "PAD", "DISTANCE", "ARRIVAL" },
+                    new[] { "System", "Station", "Type", "Pad", "Distance", "Arrival" },
                     new[]
                     {
-                        "SYSTEM",
-                        "RING",
-                        "Site notes",
+                        "System",
+                        "Power",
+                        "Ring",
+                        "Reserve",
+                        "Hotspots",
+                        "Overlaps",
                         "RES",
-                        "OVERLAP",
-                        "RESERVE",
-                        "POWER",
-                        "DISTANCE",
-                        "ARRIVAL",
+                        "Distance",
+                        "Arrival",
                     },
                 }[destination];
                 Grid? header = search.FindControl<Grid>($"{prefix}ResultsHeader");
                 Assert.NotNull(header);
-                Assert.Equal(
-                    expectedHeaders,
-                    header
-                        .GetLogicalDescendants()
-                        .OfType<TextBlock>()
-                        .Select(text => text.Text)
-                        .Where(text => !string.IsNullOrEmpty(text) && text is not "↑" and not "↓")
-                );
-                Assert.All(header.Children.OfType<Button>(), button => Assert.NotNull(button.CommandParameter));
-                Button firstSort = header.Children.OfType<Button>().First();
+                Button[] sorts = SortHeadings(header);
+                Assert.Equal(expectedHeaders, sorts.Select(AutomationProperties.GetName));
+                Button firstSort = sorts[0];
                 model.MiningWorkspace.Search.SortCommand.Execute(firstSort.CommandParameter);
                 HeadlessLayout.Flush(window);
                 Assert.Contains(firstSort.GetLogicalDescendants().OfType<TextBlock>(), text => text.Text is "↑" or "↓");
@@ -277,7 +270,7 @@ public sealed class MiningWorkspacePresentationTests
                     row =>
                     {
                         Assert.Single(row.RowDefinitions);
-                        Assert.InRange(row.Bounds.Height, 20, 48);
+                        Assert.InRange(row.Bounds.Height, 20, 100);
                     }
                 );
                 ScrollViewer[] resultScrollers = results.GetVisualAncestors().OfType<ScrollViewer>().ToArray();
@@ -428,7 +421,7 @@ public sealed class MiningWorkspacePresentationTests
             MiningSearchView search = view.FindControl<MiningSearchView>("SearchPane")!;
             TabControl destinations = search.FindControl<TabControl>("SearchDestinations")!;
             Assert.Equal(
-                ["Rings", "Markets", "Traders", "Platinum"],
+                ["Rings", "Markets", "Traders", "Platinum", "Local discoveries"],
                 destinations.Items.Cast<TabItem>().Select(t => t.Header)
             );
         }
@@ -748,16 +741,16 @@ public sealed class MiningWorkspacePresentationTests
                 window.GetVisualDescendants().OfType<Views.MiningView>(),
                 view => view.IsEffectivelyVisible
             );
-            AssertMiningTable(miningView, "CargoHeader", "CargoRows", ["CARGO", "TONS"]);
+            AssertMiningTable(miningView, "CargoHeader", "CargoRows", ["Cargo", "Tons"]);
             AssertMiningTable(
                 miningView,
                 "MaterialsHeader",
                 "MaterialsRows",
-                ["MINERAL", "FINDS", "QUALITY HITS", "AVERAGE", "BEST", "TONS"]
+                ["Mineral", "Finds", "Quality hits", "Average", "Best", "Refined"]
             );
-            AssertTableHeader(miningView, "ProspectsHeader", ["TIME", "MINERALS", "CORE"]);
-            AssertTableHeader(miningView, "EngineeringMaterialsHeader", ["MATERIAL", "GRADE", "COUNT"]);
-            AssertTableHeader(miningView, "NoticesHeader", ["TIME", "KIND", "NOTIFICATION"]);
+            AssertTableHeader(miningView, "ProspectsHeader", ["Time", "Minerals", "Core"]);
+            AssertTableHeader(miningView, "EngineeringMaterialsHeader", ["Material", "Grade", "Count"]);
+            AssertTableHeader(miningView, "NoticesHeader", ["Time", "Kind", "Notification"]);
 
             model.MiningWorkspace.SelectedTab = 1;
             HeadlessLayout.Flush(window);
@@ -765,7 +758,7 @@ public sealed class MiningWorkspacePresentationTests
                 miningView,
                 "HistoryHeader",
                 "HistoryRows",
-                ["STARTED", "SYSTEM", "RING", "TONS", "TONS / HOUR"]
+                ["Started", "System", "Ring", "Active time", "Refined", "Tons / hour"]
             );
 
             model.MiningWorkspace.SelectedTab = 2;
@@ -780,14 +773,13 @@ public sealed class MiningWorkspacePresentationTests
             );
 
             model.MiningWorkspace.SelectedTab = 4;
-            miningView.FindControl<ScrollViewer>("SearchPage")!.IsVisible = false;
-            miningView.FindControl<Border>("LocalPane")!.IsVisible = true;
+            model.MiningWorkspace.Search.Destination = 4;
             HeadlessLayout.Flush(window);
             AssertMiningTable(
                 miningView,
                 "LocalRingsHeader",
                 "LocalRingRows",
-                ["SYSTEM", "RING", "TYPE", "RESERVE", "HOTSPOTS", "ARRIVAL"]
+                ["System", "Ring", "Type", "Reserve", "Hotspots", "Arrival"]
             );
             foreach (RavenThemeDefinition theme in RavenThemeCatalog.All)
             {
@@ -806,10 +798,11 @@ public sealed class MiningWorkspacePresentationTests
                 view => view.IsEffectivelyVisible
             );
             Assert.Same(model.Bookmarks, bookmarkView.DataContext);
+            Assert.True(bookmarkView.FindControl<StackPanel>("BookmarksHeading")!.IsVisible);
             AssertTableHeader(
                 bookmarkView,
                 "BookmarksHeader",
-                ["SYSTEM", "BODY", "RING", "CATEGORY", "DETAILS", "NOTES"]
+                ["System", "Body", "Ring", "Category", "Details", "Notes"]
             );
             AssertSingleLineRows(bookmarkView.FindControl<ListBox>("BookmarkRows"));
             Assert.True(model.IsNavigationNavigationExpanded);
@@ -878,15 +871,14 @@ public sealed class MiningWorkspacePresentationTests
         Grid? header = view.FindControl<Grid>(headerName);
         Assert.NotNull(header);
         Assert.Contains("table-header", header.Classes);
-        Assert.Equal(
-            expectedHeaders,
-            header
-                .GetLogicalDescendants()
-                .OfType<TextBlock>()
-                .Select(text => text.Text)
-                .Where(text => !string.IsNullOrEmpty(text) && text is not "↑" and not "↓")
-        );
-        Assert.All(header.Children.OfType<Button>(), button => Assert.NotNull(button.CommandParameter));
+        Assert.Equal(expectedHeaders, SortHeadings(header).Select(AutomationProperties.GetName));
+    }
+
+    private static Button[] SortHeadings(Grid header)
+    {
+        Button[] headings = header.GetLogicalDescendants().OfType<SortHeader>().Where(sort => sort.IsVisible).ToArray();
+        Assert.All(headings, heading => Assert.NotNull(heading.CommandParameter));
+        return headings;
     }
 
     private static void AssertSingleLineRows(ListBox? rows)

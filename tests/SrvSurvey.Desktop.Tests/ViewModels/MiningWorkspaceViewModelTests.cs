@@ -368,6 +368,24 @@ public sealed partial class MiningWorkspaceViewModelTests
     }
 
     [Fact]
+    public void RingReferenceListsEachMineralOnceWithItsMiningMethods()
+    {
+        MiningRingReferenceViewModel metallic = MiningRingReferenceViewModel.All.Single(ring =>
+            ring.Name == "Metallic rings"
+        );
+
+        Assert.Equal("RingMetallic", metallic.Icon);
+        Assert.Equal(metallic.Minerals.Count, metallic.Minerals.DistinctBy(row => row.Name).Count());
+        Assert.Equal("Laser and core", metallic.Minerals.Single(row => row.Name == "Platinum").Method);
+        Assert.Equal("Laser", metallic.Minerals.Single(row => row.Name == "Gold").Method);
+        Assert.Equal("Core", metallic.Minerals.Single(row => row.Name == "Monazite").Method);
+        Assert.Equal(
+            metallic.Minerals.Select(row => row.AverageSellPrice).OrderDescending(),
+            metallic.Minerals.Select(row => row.AverageSellPrice)
+        );
+    }
+
+    [Fact]
     public void RingReferenceProvidesLaserAndCorePricesForEveryRingType()
     {
         string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
@@ -918,8 +936,12 @@ public sealed partial class MiningWorkspaceViewModelTests
             }
 
             Feed("""{"event":"LoadGame","FID":"F1","Commander":"Test","Ship":"python"}""", true);
+            Assert.False(vm.HasSession);
             vm.StartCommand.Execute(null);
+            Assert.True(vm.HasSession);
+            Assert.Equal("Pause session", vm.PauseActionLabel);
             vm.PauseCommand.Execute(null);
+            Assert.Equal("Resume session", vm.PauseActionLabel);
 
             Feed("""{"event":"LaunchDrone","timestamp":"2026-09-06T12:02:00Z","Type":"Prospector"}""");
 

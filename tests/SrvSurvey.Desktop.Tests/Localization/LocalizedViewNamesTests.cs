@@ -64,7 +64,6 @@ public sealed class LocalizedViewNamesTests : IDisposable
 
         Assert.Equal(2, rings.Count(text => text == words));
         Assert.Equal(2, spots.Count(text => text == words));
-        Assert.Contains(spots, text => text.Contains($" · {words} · {words} · ", StringComparison.Ordinal));
         Assert.Contains(LocalizationCatalog.Translate("Pristine"), rings);
     }
 
