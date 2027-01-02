@@ -17337,12 +17337,8 @@
       "translation": "Journalordner geändert"
     },
     {
-      "source": "Journal folder not found. Set {0} or start with --journal-directory <path>.",
-      "translation": "Journalordner nicht gefunden. Legen Sie {0} fest oder starten Sie mit --journal-directory <path>."
-    },
-    {
-      "source": "Journal folder not found. Set {0} or use --journal-directory <path>.",
-      "translation": "Journalordner nicht gefunden. Legen Sie {0} fest oder verwenden Sie --journal-directory <path>."
+      "source": "Journal folder not found. Choose it under Settings > Data & migration.",
+      "translation": "Journalordner nicht gefunden. Wählen Sie ihn unter Einstellungen > Daten & Migration aus."
     },
     {
       "source": "Journal folders saved, but automatic restart failed: {0} Close and reopen SrvSurvey manually.",
@@ -64619,12 +64615,8 @@
       "translation": "Carpeta del diario cambiada"
     },
     {
-      "source": "Journal folder not found. Set {0} or start with --journal-directory <path>.",
-      "translation": "No se encontró la carpeta del diario. Establezca {0} o comience con --journal-directory <path>."
-    },
-    {
-      "source": "Journal folder not found. Set {0} or use --journal-directory <path>.",
-      "translation": "No se encontró la carpeta del diario. Establezca {0} o use --journal-directory <path>."
+      "source": "Journal folder not found. Choose it under Settings > Data & migration.",
+      "translation": "No se encontró la carpeta del diario. Selecciónela en Ajustes > Datos y migración."
     },
     {
       "source": "Journal folders saved, but automatic restart failed: {0} Close and reopen SrvSurvey manually.",
@@ -111901,12 +111893,8 @@
       "translation": "Dossier de journal modifié"
     },
     {
-      "source": "Journal folder not found. Set {0} or start with --journal-directory <path>.",
-      "translation": "Dossier de journal introuvable. Définissez {0} ou démarrez avec --journal-directory <path>."
-    },
-    {
-      "source": "Journal folder not found. Set {0} or use --journal-directory <path>.",
-      "translation": "Dossier de journal introuvable. Définissez {0} ou utilisez --journal-directory <path>."
+      "source": "Journal folder not found. Choose it under Settings > Data & migration.",
+      "translation": "Dossier de journal introuvable. Choisissez-le sous Paramètres > Données et migrations."
     },
     {
       "source": "Journal folders saved, but automatic restart failed: {0} Close and reopen SrvSurvey manually.",
@@ -159183,12 +159171,8 @@
       "translation": "Pasta do diário alterada"
     },
     {
-      "source": "Journal folder not found. Set {0} or start with --journal-directory <path>.",
-      "translation": "Pasta do diário não encontrada. Defina {0} ou inicie com --journal-directory <path>."
-    },
-    {
-      "source": "Journal folder not found. Set {0} or use --journal-directory <path>.",
-      "translation": "Pasta do diário não encontrada. Defina {0} ou use --journal-directory <path>."
+      "source": "Journal folder not found. Choose it under Settings > Data & migration.",
+      "translation": "Pasta do diário não encontrada. Escolha-a em Configurações > Dados e migração."
     },
     {
       "source": "Journal folders saved, but automatic restart failed: {0} Close and reopen SrvSurvey manually.",
@@ -206465,12 +206449,8 @@
       "translation": "Папка журнала изменена"
     },
     {
-      "source": "Journal folder not found. Set {0} or start with --journal-directory <path>.",
-      "translation": "Папка журнала не найдена. Задайте {0} или запустите с --journal-directory <path>."
-    },
-    {
-      "source": "Journal folder not found. Set {0} or use --journal-directory <path>.",
-      "translation": "Папка журнала не найдена. Задайте {0} или используйте --journal-directory <path>."
+      "source": "Journal folder not found. Choose it under Settings > Data & migration.",
+      "translation": "Папка журнала не найдена. Выберите её в разделе «Настройки > Данные и миграция»."
     },
     {
       "source": "Journal folders saved, but automatic restart failed: {0} Close and reopen SrvSurvey manually.",
@@ -253747,12 +253727,8 @@
       "translation": "日志文件夹已更改"
     },
     {
-      "source": "Journal folder not found. Set {0} or start with --journal-directory <path>.",
-      "translation": "未找到日志文件夹。请设置 {0} 或使用 --journal-directory <path> 启动。"
-    },
-    {
-      "source": "Journal folder not found. Set {0} or use --journal-directory <path>.",
-      "translation": "未找到日志文件夹。设置 {0} 或使用 --journal-directory <path>。"
+      "source": "Journal folder not found. Choose it under Settings > Data & migration.",
+      "translation": "未找到日志文件夹。请在“设置 > 数据与迁移”中选择。"
     },
     {
       "source": "Journal folders saved, but automatic restart failed: {0} Close and reopen SrvSurvey manually.",
@@ -301029,12 +301005,8 @@
       "translation": "* JOURNAL FOLDER CHANGED >>>!"
     },
     {
-      "source": "Journal folder not found. Set {0} or start with --journal-directory <path>.",
-      "translation": "* JOURNAL FOLDER NOT FOUND. SET {0} OR START WITH --JOURNAL-DIRECTORY <PATH>. >>>!"
-    },
-    {
-      "source": "Journal folder not found. Set {0} or use --journal-directory <path>.",
-      "translation": "* JOURNAL FOLDER NOT FOUND. SET {0} OR USE --JOURNAL-DIRECTORY <PATH>. >>>!"
+      "source": "Journal folder not found. Choose it under Settings > Data & migration.",
+      "translation": "* JOURNAL FOLDER NOT FOUND. CHOOSE IT UNDER SETTINGS > DATA & MIGRATION. >>>!"
     },
     {
       "source": "Journal folders saved, but automatic restart failed: {0} Close and reopen SrvSurvey manually.",

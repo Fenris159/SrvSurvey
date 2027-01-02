@@ -2278,10 +2278,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         );
         if (journalMonitor is null)
         {
-            StatusMessage =
-                $"Journal folder not found. Set "
-                + $"{JournalFolderLocator.EnvironmentVariableName} or use "
-                + "--journal-directory <path>.";
+            StatusMessage = JournalFolderNotFoundMessage;
             return;
         }
 
@@ -2889,12 +2886,14 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged, IDispo
         IReadOnlyList<LegacyProfileOptionViewModel> profiles
     ) => profiles.Count > 0 ? profiles[0] : null;
 
+    private const string JournalFolderNotFoundMessage =
+        "Journal folder not found. Choose it under Settings > Data & migration.";
+
     private static string BuildJournalReadyStatus(bool isFound, string? targetFrontierId)
     {
         if (!isFound)
         {
-            return $"Journal folder not found. Set {JournalFolderLocator.EnvironmentVariableName} "
-                + "or start with --journal-directory <path>.";
+            return JournalFolderNotFoundMessage;
         }
 
         return targetFrontierId is null
