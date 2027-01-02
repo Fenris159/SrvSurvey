@@ -25,9 +25,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
+print_log() {
+    find "$player_data" -name '*.log' -print -exec cat {} \; 2>/dev/null || true
+}
+
 fail() {
     echo "$1" >&2
-    find "$player_data" -name '*.log' -print -exec cat {} \; >&2 2>/dev/null || true
+    print_log >&2
     exit 1
 }
 
@@ -56,31 +60,75 @@ wait_for() {
     return 1
 }
 
+# Starts with empty player data. Any arguments go to open, before the app.
+start_app() {
+    rm -rf -- "$player_data"
+    # Mark today's anonymous usage check-in as sent, so test runs are not counted as players.
+    mkdir -p "$player_data/cross-platform/usage"
+    echo '{"Id":"00000000000000000000000000000000","LastAttemptDay":"9999-12-31"}' \
+        >"$player_data/cross-platform/usage/local-user.json"
+    open -n "$@" "$app"
+    wait_for 90 log_contains "Overlay presentation:" || fail "SrvSurvey did not finish starting."
+}
+
+# An empty window is a single color. The app's own screens have far more.
+window_is_drawn() {
+    swift - "$screenshot" <<'SWIFT'
+import AppKit
+
+let screenshot = URL(fileURLWithPath: CommandLine.arguments.last!)
+for _ in 0..<60 {
+    try Process.run(URL(fileURLWithPath: "/usr/sbin/screencapture"), arguments: ["-x", screenshot.path]).waitUntilExit()
+    if let image = NSBitmapImageRep(data: try Data(contentsOf: screenshot)) {
+        var colors = Set<[Int]>()
+        for x in stride(from: image.pixelsWide / 4, to: image.pixelsWide * 3 / 4, by: 4) {
+            for y in stride(from: image.pixelsHigh / 6, to: image.pixelsHigh * 3 / 4, by: 4) {
+                var pixel = [0, 0, 0, 0]
+                image.getPixel(&pixel, atX: x, y: y)
+                colors.insert(pixel)
+            }
+        }
+        if colors.count > 50 {
+            exit(0)
+        }
+    }
+    sleep(1)
+}
+exit(1)
+SWIFT
+}
+
+quit_app() {
+    swift - "$bundle_identifier" <<'SWIFT' || fail "SrvSurvey could not be asked to quit."
+import AppKit
+
+guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: CommandLine.arguments.last!).first else {
+    print("SrvSurvey is not registered as a running app.")
+    exit(1)
+}
+guard app.localizedName == "SrvSurvey", app.activationPolicy == .regular else {
+    print("macOS shows the app as '\(app.localizedName ?? "")' with activation policy \(app.activationPolicy.rawValue).")
+    exit(1)
+}
+exit(app.terminate() ? 0 : 1)
+SWIFT
+    wait_for 60 has_quit || fail "SrvSurvey kept running after it was asked to quit."
+    log_contains "Application exit" || fail "SrvSurvey quit without finishing its shutdown work."
+}
+
 hdiutil attach -quiet -nobrowse -readonly -mountpoint "$work_root/image" "$disk_image"
 ditto "$work_root/image/SrvSurvey.app" "$app"
 hdiutil detach -quiet "$work_root/image"
 codesign --verify --deep --strict --verbose=2 "$app"
 
-# Mark today's anonymous usage check-in as sent, so test runs are not counted as players.
-mkdir -p "$player_data/cross-platform/usage"
-echo '{"Id":"00000000000000000000000000000000","LastAttemptDay":"9999-12-31"}' \
-    >"$player_data/cross-platform/usage/local-user.json"
-
-open -n "$app"
-wait_for 90 log_contains "Overlay presentation:" || fail "SrvSurvey did not finish starting."
-sleep 10
+start_app
+if ! window_is_drawn; then
+    echo "::warning::The window stayed empty on this Mac. Trying again with software drawing."
+    print_log
+    quit_app
+    start_app --env SRVSURVEY_SOFTWARE_RENDERING=1
+    window_is_drawn || fail "SrvSurvey opened an empty window."
+fi
 is_running || fail "SrvSurvey closed by itself after starting."
-screencapture -x "$screenshot" || echo "No screenshot was captured." >&2
-
-swift - "$bundle_identifier" <<'SWIFT'
-import AppKit
-
-let apps = NSRunningApplication.runningApplications(withBundleIdentifier: CommandLine.arguments[1])
-guard let app = apps.first, app.localizedName == "SrvSurvey", app.terminate() else {
-    print("SrvSurvey was not registered as a running app, or it refused to quit.")
-    exit(1)
-}
-SWIFT
-wait_for 60 has_quit || fail "SrvSurvey kept running after it was asked to quit."
-log_contains "Application exit" || fail "SrvSurvey quit without finishing its shutdown work."
+quit_app
 echo "SrvSurvey installed, started, and quit cleanly."
