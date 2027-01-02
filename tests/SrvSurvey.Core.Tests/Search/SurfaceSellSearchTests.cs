@@ -93,6 +93,118 @@ public sealed class SurfaceSellSearchTests
         Assert.DoesNotContain(matches, match => match.Body.Body == "Near 30 1");
     }
 
+    [Theory]
+    [InlineData("Helium-3", "Icy body", "No volcanism", "HE3")]
+    [InlineData("Periclase Dunite", "Rocky body", "Metallic Magma", "PER")]
+    public async Task WhiteDwarfSystemBeyondTheFirstPageLeadsWithoutHidingCloserSystems(
+        string material,
+        string subtype,
+        string volcanism,
+        string code
+    )
+    {
+        var provider = new StubMiningSearchProvider
+        {
+            Markets = _ => ([StubMiningSearchProvider.Quote("Sell", "Port", material, 100)], "Ardent"),
+            WhiteDwarfSystems = (_, _) => new HashSet<string> { "Dwarf" },
+            BodyPages = query =>
+                query.SystemNames is { Count: > 0 }
+                    ? new MiningPlanetaryBodyPage(
+                        [StubMiningSearchProvider.Body("Dwarf", "1", 45, subtype) with { VolcanismType = volcanism }],
+                        false
+                    )
+                    : new MiningPlanetaryBodyPage(
+                        Enumerable
+                            .Range(1, 30)
+                            .Select(i => StubMiningSearchProvider.Body($"Near {i}", "1", i, subtype))
+                            .ToArray(),
+                        true
+                    ),
+        };
+
+        SurfaceSellSearchResult result = await new SurfaceSellSearch(provider).FindAsync(
+            new SurfaceSellSearchRequest("Sol", [material]),
+            new RecordingProgress<SurfaceSellSearchProgress>()
+        );
+
+        IReadOnlyList<SurfaceBodyMatch> bodies = Assert.Single(result.Matches).Bodies;
+        Assert.Equal("Dwarf", bodies[0].Body.System);
+        Assert.Equal([code], bodies[0].WhiteDwarfCodes);
+        Assert.Equal(
+            Enumerable.Range(1, 30).Select(i => $"Near {i}"),
+            bodies.Skip(1).Select(match => match.Body.System)
+        );
+        Assert.All(bodies.Skip(1), match => Assert.Empty(match.WhiteDwarfCodes));
+        Assert.Equal(["Dwarf"], provider.BodyQueries[^1].SystemNames);
+    }
+
+    [Fact]
+    public async Task MixedSearchMarksTheWhiteDwarfMaterialButKeepsDistanceOrder()
+    {
+        StubMiningSearchProvider provider = WhiteDwarfProvider("Helium-3", "Tritium");
+        provider.WhiteDwarfSystems = (_, _) => new HashSet<string> { "Dwarf" };
+
+        IReadOnlyList<SurfaceBodyMatch> bodies = await FindBodiesAsync(provider, "Helium-3", "Tritium");
+
+        Assert.Equal(["Near", "Dwarf"], bodies.Select(match => match.Body.System));
+        Assert.Equal(["HE3", "TRI"], bodies[1].Codes.Order());
+        Assert.Equal(["HE3"], bodies[1].WhiteDwarfCodes);
+        Assert.Single(provider.BodyQueries);
+    }
+
+    [Fact]
+    public async Task FailedWhiteDwarfLookupKeepsTheOrdinaryResults()
+    {
+        StubMiningSearchProvider provider = WhiteDwarfProvider("Helium-3");
+        provider.WhiteDwarfSystems = (_, _) => throw new HttpRequestException("offline");
+
+        IReadOnlyList<SurfaceBodyMatch> bodies = await FindBodiesAsync(provider, "Helium-3");
+
+        Assert.Equal(["Near", "Dwarf"], bodies.Select(match => match.Body.System));
+        Assert.All(bodies, match => Assert.Empty(match.WhiteDwarfCodes));
+    }
+
+    [Fact]
+    public async Task OtherMaterialsDoNotLookUpWhiteDwarfs()
+    {
+        StubMiningSearchProvider provider = WhiteDwarfProvider("Tritium");
+
+        Assert.Equal(2, (await FindBodiesAsync(provider, "Tritium")).Count);
+
+        Assert.DoesNotContain(provider.Calls, call => call.StartsWith("white-dwarf", StringComparison.Ordinal));
+    }
+
+    private static StubMiningSearchProvider WhiteDwarfProvider(params string[] materials) =>
+        new()
+        {
+            Markets = query =>
+                (
+                    materials
+                        .Select(material => StubMiningSearchProvider.Quote("Sell", "Port", material, 100))
+                        .ToArray(),
+                    "Ardent"
+                ),
+            BodyPages = _ => new MiningPlanetaryBodyPage(
+                [
+                    StubMiningSearchProvider.Body("Near", "1", 5, "Icy body"),
+                    StubMiningSearchProvider.Body("Dwarf", "1", 20, "Icy body"),
+                ],
+                false
+            ),
+        };
+
+    private static async Task<IReadOnlyList<SurfaceBodyMatch>> FindBodiesAsync(
+        StubMiningSearchProvider provider,
+        params string[] materials
+    )
+    {
+        SurfaceSellSearchResult result = await new SurfaceSellSearch(provider).FindAsync(
+            new SurfaceSellSearchRequest("Sol", materials),
+            new RecordingProgress<SurfaceSellSearchProgress>()
+        );
+        return Assert.Single(result.Matches).Bodies;
+    }
+
     [Fact]
     public async Task GroupedAnyKeepsTheBestHeliumMarketWhenAnotherStationPaysMoreForPlatinum()
     {

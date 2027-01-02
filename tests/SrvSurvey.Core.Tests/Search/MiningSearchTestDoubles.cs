@@ -21,8 +21,7 @@ internal sealed class StubMiningSearchProvider : IMiningSearchProvider
 
     public Func<MiningPlanetaryQuery, MiningPlanetaryBodyPage> BodyPages { get; set; } = _ => new([], false);
 
-    public Func<string, IReadOnlyList<MiningPlanetaryBody>, IReadOnlySet<string>> WhiteDwarfHosted { get; set; } =
-        (_, _) => new HashSet<string>();
+    public Func<string, double, IReadOnlySet<string>> WhiteDwarfSystems { get; set; } = (_, _) => new HashSet<string>();
 
     public Func<string, IReadOnlyList<string>, IReadOnlyList<MiningSystemResult>> SystemsByName { get; set; } =
         (_, _) => [];
@@ -104,14 +103,14 @@ internal sealed class StubMiningSearchProvider : IMiningSearchProvider
         return Task.FromResult(BodyPages(query));
     }
 
-    public Task<IReadOnlySet<string>> FindWhiteDwarfHostedBodiesAsync(
+    public Task<IReadOnlySet<string>> FindWhiteDwarfSystemsAsync(
         string reference,
-        IReadOnlyList<MiningPlanetaryBody> bodies,
+        double radius,
         CancellationToken cancellationToken = default
     )
     {
         Calls.Add("white-dwarf " + reference);
-        return Task.FromResult(WhiteDwarfHosted(reference, bodies));
+        return Task.FromResult(WhiteDwarfSystems(reference, radius));
     }
 
     public Task<IReadOnlyList<MiningSystemResult>> FindSystemsByNameAsync(

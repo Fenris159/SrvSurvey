@@ -228,6 +228,42 @@ public sealed class SurfaceMiningSearchPresentationTests
     }
 
     [AvaloniaFact]
+    public void WhiteDwarfMarkerAppearsOnlyBesideTheAffectedCommodity()
+    {
+        var view = new SurfaceBodyTagList
+        {
+            DataContext = new SurfaceBodyLine(
+                ["HE3", "TRI"],
+                "1: Icy body",
+                new HashSet<string>(["HE3", "TRI"]),
+                ["HE3"]
+            ),
+        };
+        var window = new Window
+        {
+            Content = view,
+            Width = 400,
+            Height = 100,
+        };
+        try
+        {
+            window.Show();
+            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+
+            StackPanel marker = Assert.Single(
+                view.GetVisualDescendants().OfType<StackPanel>(),
+                panel => panel.Classes.Contains("white-dwarf") && panel.IsEffectivelyVisible
+            );
+            Assert.Equal("HE3", Assert.IsType<SurfaceBodyTag>(marker.DataContext).Code);
+            Assert.Contains(marker.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "White dwarf");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void EveryStationCommodityCodeUsesTheSameBadge()
     {
         var stationList = new MiningStationList

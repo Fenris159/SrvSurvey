@@ -182,6 +182,20 @@ public sealed class MiningSearchClient : IMiningSearchProvider, IDisposable
     private const string SpanshProvider = "Spansh";
     private const string MarketResponse = "Mining market response";
     private const string MarketUpdatedSort = "market_updated_at";
+    private static readonly string[] WhiteDwarfSubtypes =
+    [
+        "White Dwarf (D) Star",
+        "White Dwarf (DA) Star",
+        "White Dwarf (DAB) Star",
+        "White Dwarf (DAV) Star",
+        "White Dwarf (DAZ) Star",
+        "White Dwarf (DB) Star",
+        "White Dwarf (DBV) Star",
+        "White Dwarf (DBZ) Star",
+        "White Dwarf (DC) Star",
+        "White Dwarf (DCV) Star",
+        "White Dwarf (DQ) Star",
+    ];
     private const int MaximumResponseBytes = 8 * 1024 * 1024;
     private static readonly TimeSpan CommodityReportCheckInterval = TimeSpan.FromHours(1);
     private static readonly TimeSpan CommodityReportRetryDelay = TimeSpan.FromHours(1);
@@ -580,32 +594,6 @@ public sealed class MiningSearchClient : IMiningSearchProvider, IDisposable
         );
     }
 
-    public async Task<IReadOnlyDictionary<long, IReadOnlyList<MiningBodyParent>>> FindBodyParentsAsync(
-        string reference,
-        IReadOnlyList<long> bodyIds,
-        CancellationToken cancellationToken = default
-    )
-    {
-        var parents = new Dictionary<long, IReadOnlyList<MiningBodyParent>>();
-        foreach (long[] chunk in bodyIds.Where(id => id > 0).Distinct().Chunk(100))
-        {
-            Dictionary<string, object> filters = new() { ["id64"] = new { value = chunk } };
-            using JsonDocument response = await spansh
-                .SearchAsync(SpanshRoutes.Bodies, reference, filters, 0, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
-            foreach (JsonElement body in Results(response))
-            {
-                long id = BodyId(body);
-                if (id > 0)
-                {
-                    parents[id] = ReadBodyParents(body);
-                }
-            }
-        }
-
-        return parents;
-    }
-
     private static MiningBodyParent[] ReadBodyParents(JsonElement body) =>
         MiningJson
             .Array(body, "parents")
@@ -619,59 +607,22 @@ public sealed class MiningSearchClient : IMiningSearchProvider, IDisposable
     private static long BodyId(JsonElement body) =>
         body.TryGetProperty("id64", out JsonElement value) && value.TryGetInt64(out long id) ? id : 0;
 
-    public async Task<IReadOnlySet<string>> FindWhiteDwarfHostedBodiesAsync(
+    public async Task<IReadOnlySet<string>> FindWhiteDwarfSystemsAsync(
         string reference,
-        IReadOnlyList<MiningPlanetaryBody> bodies,
+        double radius,
         CancellationToken cancellationToken = default
     )
     {
-        HashSet<string> hosted = new(StringComparer.OrdinalIgnoreCase);
-        (string Key, MiningBodyParent Parent)[] frontier = bodies
-            .SelectMany(body =>
-                (body.Parents ?? []).Select(parent => (Key: body.System + "\u001f" + body.Body, Parent: parent))
-            )
-            .ToArray();
-        var knownParents = new Dictionary<long, IReadOnlyList<MiningBodyParent>>();
-        for (int depth = 0; depth < 6 && frontier.Length > 0; depth++)
-        {
-            long[] unresolved = frontier
-                .Select(entry => entry.Parent)
-                .Where(parent => parent.Id64 > 0 && parent.Type.Equals("Planet", StringComparison.OrdinalIgnoreCase))
-                .Select(parent => parent.Id64)
-                .Distinct()
-                .Where(id => !knownParents.ContainsKey(id))
-                .ToArray();
-            if (unresolved.Length > 0)
-            {
-                IReadOnlyDictionary<long, IReadOnlyList<MiningBodyParent>> fetched = await FindBodyParentsAsync(
-                        reference,
-                        unresolved,
-                        cancellationToken
-                    )
-                    .ConfigureAwait(false);
-                foreach (long id in unresolved)
-                {
-                    knownParents[id] = fetched.GetValueOrDefault(id) ?? [];
-                }
-            }
-
-            var next = new List<(string Key, MiningBodyParent Parent)>();
-            foreach ((string key, MiningBodyParent parent) in frontier)
-            {
-                if (PlanetaryMiningPlan.IsWhiteDwarf(parent))
-                {
-                    hosted.Add(key);
-                }
-                else if (parent.Type.Equals("Planet", StringComparison.OrdinalIgnoreCase) && parent.Id64 > 0)
-                {
-                    next.AddRange(knownParents[parent.Id64].Select(ancestor => (key, ancestor)));
-                }
-            }
-
-            frontier = next.ToArray();
-        }
-
-        return hosted;
+        Dictionary<string, object> filters = DistanceFilter(radius);
+        filters["type"] = new { value = new[] { "Star" } };
+        filters[SubtypeField] = new { value = WhiteDwarfSubtypes };
+        using JsonDocument response = await spansh
+            .SearchAsync(SpanshRoutes.Bodies, reference, filters, 0, cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+        return Results(response)
+            .Select(star => MiningJson.Text(star, SystemNameField))
+            .Where(system => system.Length > 0)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
     private static string[] ReadLandmarkSubtypes(JsonElement body)

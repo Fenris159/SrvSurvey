@@ -75,12 +75,18 @@ public sealed record SurfaceMiningSystemSnapshot(string System, double DistanceL
 
 public sealed record SurfaceBodySnapshot(string[] Codes, string Details, string[] StationCodes)
 {
+    public string[] WhiteDwarfCodes { get; init; } = [];
+
     public static SurfaceBodySnapshot From(SurfaceBodyLine line) =>
         new(
             line.Codes.ToArray(),
             line.Details,
             line.Tags.Where(tag => tag.MatchesStation).Select(tag => tag.Code).ToArray()
-        );
+        )
+        {
+            WhiteDwarfCodes = line.Tags.Where(tag => tag.HasWhiteDwarf).Select(tag => tag.Code).ToArray(),
+        };
 
-    public SurfaceBodyLine Restore() => new(Codes, Details, StationCodes.ToHashSet(StringComparer.OrdinalIgnoreCase));
+    public SurfaceBodyLine Restore() =>
+        new(Codes, Details, StationCodes.ToHashSet(StringComparer.OrdinalIgnoreCase), WhiteDwarfCodes);
 }

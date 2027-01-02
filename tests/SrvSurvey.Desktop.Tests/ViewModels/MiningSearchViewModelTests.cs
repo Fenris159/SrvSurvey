@@ -1210,8 +1210,14 @@ public sealed class MiningSearchViewModelTests
 
             if (request.RequestUri?.AbsolutePath == "/api/bodies/search")
             {
-                BodyFilters = await request.Content!.ReadAsStringAsync(cancellationToken);
-                using var query = System.Text.Json.JsonDocument.Parse(BodyFilters);
+                string bodyFilters = await request.Content!.ReadAsStringAsync(cancellationToken);
+                using var query = System.Text.Json.JsonDocument.Parse(bodyFilters);
+                if (query.RootElement.GetProperty("filters").TryGetProperty("type", out _))
+                {
+                    return Json("""{"results":[]}""");
+                }
+
+                BodyFilters = bodyFilters;
                 string reference = query.RootElement.GetProperty("reference_system").GetString() ?? "";
                 BodyReferences.Add(reference);
                 RequestedBodySystems = query

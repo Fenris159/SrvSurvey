@@ -60,6 +60,9 @@ public sealed record SurfaceSellSearchRequest(string Reference, IReadOnlyList<st
 public sealed record SurfaceBodyMatch(MiningPlanetaryBody Body, IReadOnlyList<string> Codes)
 {
     internal IReadOnlyList<string> PreferredCodes { get; init; } = Codes;
+
+    /// <summary>The codes that are more common on this body because its system has a white dwarf.</summary>
+    public IReadOnlyList<string> WhiteDwarfCodes { get; init; } = [];
 }
 
 /// <summary>A station quoting surface materials, with the codes that nearby bodies can supply.</summary>
@@ -1062,12 +1065,105 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
             page++;
         }
 
+        IReadOnlyList<SurfaceBodyMatch> marked = await MarkWhiteDwarfLeadsAsync(
+            search,
+            system,
+            bodyRadius,
+            rules,
+            miningSystems,
+            matches,
+            hasMore
+        );
         return new SurfaceBodySearch(
-            matches
+            marked
                 .DistinctBy(match => match.Body.System + "\u001f" + match.Body.Body, StringComparer.OrdinalIgnoreCase)
                 .ToArray(),
             complete || !hasMore
         );
+    }
+
+    /// <summary>
+    /// Marks the materials that a white dwarf makes more common. The nearest-first pages can stop before they
+    /// reach a white dwarf system, so those systems are then searched by name.
+    /// </summary>
+    private async Task<IReadOnlyList<SurfaceBodyMatch>> MarkWhiteDwarfLeadsAsync(
+        Search search,
+        string system,
+        double radius,
+        IReadOnlyList<SurfaceMaterialRule> rules,
+        IReadOnlySet<string>? miningSystems,
+        List<SurfaceBodyMatch> matches,
+        bool stoppedEarly
+    )
+    {
+        WhiteDwarfLead[] leads = rules
+            .Select(rule => PlanetaryMiningPlan.WhiteDwarfLeadFor(rule.Code))
+            .OfType<WhiteDwarfLead>()
+            .ToArray();
+        string[] LeadCodes(SurfaceBodyMatch match) =>
+            leads.Where(lead => lead.Matches(match.Body)).Select(lead => lead.Code).ToArray();
+
+        if (leads.Length == 0 || (!stoppedEarly && !matches.Any(match => LeadCodes(match).Length > 0)))
+        {
+            return matches;
+        }
+
+        IReadOnlySet<string> whiteDwarfs = new HashSet<string>();
+        try
+        {
+            whiteDwarfs = await provider.FindWhiteDwarfSystemsAsync(system, radius, search.Token);
+            string[] names = whiteDwarfs.Where(name => miningSystems?.Contains(name) != false).ToArray();
+            if (stoppedEarly && names.Length > 0)
+            {
+                matches.AddRange(await FindWhiteDwarfMatchesAsync(search, system, radius, names, leads, rules));
+            }
+        }
+        catch (Exception ex) when (MiningProviderFailure.Is(ex))
+        {
+            // The bodies already found remain valid without the white dwarf hint.
+        }
+
+        return matches
+            .Select(match =>
+                whiteDwarfs.Contains(match.Body.System) ? match with { WhiteDwarfCodes = LeadCodes(match) } : match
+            )
+            .ToArray();
+    }
+
+    private async Task<IReadOnlyList<SurfaceBodyMatch>> FindWhiteDwarfMatchesAsync(
+        Search search,
+        string system,
+        double radius,
+        IReadOnlyList<string> names,
+        IReadOnlyList<WhiteDwarfLead> leads,
+        IReadOnlyList<SurfaceMaterialRule> rules
+    )
+    {
+        var matches = new List<SurfaceBodyMatch>();
+        foreach (WhiteDwarfLead lead in leads)
+        {
+            MiningPlanetaryBodyPage found = await provider.FindPlanetaryBodyPageAsync(
+                new MiningPlanetaryQuery(
+                    system,
+                    [lead.BodySubtype],
+                    [],
+                    "",
+                    radius,
+                    search.Request.BodyControllingPowers,
+                    VolcanismTypes: lead.VolcanismTypes,
+                    SystemNames: names
+                ),
+                search.Token
+            );
+            matches.AddRange(
+                MatchSurfaceBodies(
+                    found.Bodies.Where(body => body.DistanceLy is null || body.DistanceLy <= radius).ToArray(),
+                    rules
+                )
+            );
+        }
+
+        return matches;
     }
 
     private static bool HasCompleteSingleMaterialResult(
@@ -1137,11 +1233,18 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
         SurfaceBodyMatch[] systemRepresentatives = eligible
             .DistinctBy(match => match.Body.System, StringComparer.OrdinalIgnoreCase)
             .ToArray();
+        // White dwarf leads are added to the usual selection, so they never push out a closer system.
+        IEnumerable<SurfaceBodyMatch> whiteDwarfLeads = eligible
+            .Where(match => match.WhiteDwarfCodes.Intersect(quoteCodes, StringComparer.OrdinalIgnoreCase).Any())
+            .DistinctBy(match => match.Body.System, StringComparer.OrdinalIgnoreCase)
+            .Take(10);
+        bool whiteDwarfFirst = PlanetaryMiningPlan.RanksWhiteDwarfsFirst(quoteCodes);
         return representatives
             .Concat(systemRepresentatives)
             .Concat(eligible)
             .DistinctBy(match => match.Body.System + "\u001f" + match.Body.Body, StringComparer.OrdinalIgnoreCase)
             .Take(30)
+            .Union(whiteDwarfLeads)
             .Select(match =>
                 match with
                 {
@@ -1153,7 +1256,8 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
                         .ToArray(),
                 }
             )
-            .OrderBy(match => match.Body.DistanceLy ?? double.MaxValue)
+            .OrderByDescending(match => whiteDwarfFirst && match.WhiteDwarfCodes.Count > 0)
+            .ThenBy(match => match.Body.DistanceLy ?? double.MaxValue)
             .ThenBy(match => match.Body.ArrivalLs)
             .ToArray();
     }

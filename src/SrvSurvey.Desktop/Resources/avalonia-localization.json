@@ -2589,10 +2589,6 @@
       "translation": "Zeigt das Overlay auch im Supercruise an, wenn das Navigationsziel mit dem nächsten System der verfolgten Route übereinstimmt."
     },
     {
-      "source": "Also found without volcanism or a white dwarf",
-      "translation": "Auch ohne Vulkanismus oder Weißen Zwerg zu finden"
-    },
-    {
       "source": "Also restore this machine's hardware and platform settings",
       "translation": "Auch die Hardware- und Plattformeinstellungen dieses Computers wiederherstellen"
     },
@@ -5591,10 +5587,6 @@
     {
       "source": "Can fulfill all selected needs",
       "translation": "Kann den gesamten ausgewählten Bedarf decken"
-    },
-    {
-      "source": "Can occur alongside Platinum",
-      "translation": "Kann zusammen mit Platin vorkommen"
     },
     {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
@@ -20693,6 +20685,14 @@
       "translation": "Monate"
     },
     {
+      "source": "More common in white dwarf systems",
+      "translation": "Häufiger in Systemen mit einem Weißen Zwerg"
+    },
+    {
+      "source": "More common in white dwarf systems on bodies with Iron magma",
+      "translation": "Häufiger in Systemen mit einem Weißen Zwerg auf Körpern mit Eisenmagma"
+    },
+    {
       "source": "More than one SrvSurvey instance is running",
       "translation": "Es wird mehr als eine SrvSurvey-Instanz ausgeführt"
     },
@@ -22385,10 +22385,6 @@
       "translation": "Kein Vulkanismus"
     },
     {
-      "source": "No white dwarf required",
-      "translation": "Kein Weißer Zwerg erforderlich"
-    },
-    {
       "source": "No {0} discoveries are recorded for {1}.",
       "translation": "Für {1} sind keine {0}-Entdeckungen aufgezeichnet."
     },
@@ -22883,6 +22879,10 @@
     {
       "source": "Only event types requested by EDAstro within this disclosed list: CarrierStats, CarrierJumpRequest, Docked, ScanOrganic, and CodexEntry. Newly requested types that this version does not support are listed in the application log and are not uploaded.",
       "translation": "Nur von EDAstro angeforderte Ereignistypen in dieser offengelegten Liste: CarrierStats, CarrierJumpRequest, Docked, ScanOrganic und CodexEntry. Neu angeforderte Typen, die diese Version nicht unterstützt, werden im Anwendungsprotokoll aufgeführt und nicht hochgeladen."
+    },
+    {
+      "source": "Only found where Platinum is present",
+      "translation": "Nur dort zu finden, wo Platin vorkommt"
     },
     {
       "source": "Only future attributable Live activity is uploaded. Startup history, Legacy, alpha/beta, diagnostic replay and multicrew are excluded. Multiple Elite clients can upload when each commander is bound to a distinct physical journal folder. Captured reports survive restarts in a private local retry queue; API keys are not stored in retry files or normal logs.",
@@ -41513,10 +41513,6 @@
       "translation": "Weiß"
     },
     {
-      "source": "White Dwarf",
-      "translation": "Weißer Zwerg"
-    },
-    {
       "source": "White dwarf",
       "translation": "Weißer Zwerg"
     },
@@ -50023,10 +50019,6 @@
       "translation": "También muestra la superposición en supercrucero cuando el destino de navegación coincide con el siguiente sistema de la ruta seguida."
     },
     {
-      "source": "Also found without volcanism or a white dwarf",
-      "translation": "También aparece sin vulcanismo ni enana blanca"
-    },
-    {
       "source": "Also restore this machine's hardware and platform settings",
       "translation": "Restaure también la configuración de plataforma y hardware de esta máquina"
     },
@@ -53025,10 +53017,6 @@
     {
       "source": "Can fulfill all selected needs",
       "translation": "Puede satisfacer todas las necesidades seleccionadas"
-    },
-    {
-      "source": "Can occur alongside Platinum",
-      "translation": "Puede aparecer junto al platino"
     },
     {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
@@ -68127,6 +68115,14 @@
       "translation": "Meses"
     },
     {
+      "source": "More common in white dwarf systems",
+      "translation": "Más frecuente en sistemas con una enana blanca"
+    },
+    {
+      "source": "More common in white dwarf systems on bodies with Iron magma",
+      "translation": "Más frecuente en sistemas con una enana blanca, en cuerpos con magma de hierro"
+    },
+    {
       "source": "More than one SrvSurvey instance is running",
       "translation": "Se está ejecutando más de una instancia de SrvSurvey"
     },
@@ -69819,10 +69815,6 @@
       "translation": "Sin vulcanismo"
     },
     {
-      "source": "No white dwarf required",
-      "translation": "No se requiere una enana blanca"
-    },
-    {
       "source": "No {0} discoveries are recorded for {1}.",
       "translation": "No hay descubrimientos registrados en {0} para {1}."
     },
@@ -70317,6 +70309,10 @@
     {
       "source": "Only event types requested by EDAstro within this disclosed list: CarrierStats, CarrierJumpRequest, Docked, ScanOrganic, and CodexEntry. Newly requested types that this version does not support are listed in the application log and are not uploaded.",
       "translation": "Solo los tipos de eventos solicitados por EDAstro dentro de esta lista divulgada: CarrierStats, CarrierJumpRequest, Docked, ScanOrganic y CodexEntry. Los tipos solicitados recientemente que esta versión no admite se enumeran en el registro de la aplicación y no se cargan."
+    },
+    {
+      "source": "Only found where Platinum is present",
+      "translation": "Solo se encuentra donde hay platino"
     },
     {
       "source": "Only future attributable Live activity is uploaded. Startup history, Legacy, alpha/beta, diagnostic replay and multicrew are excluded. Multiple Elite clients can upload when each commander is bound to a distinct physical journal folder. Captured reports survive restarts in a private local retry queue; API keys are not stored in retry files or normal logs.",
@@ -88947,10 +88943,6 @@
       "translation": "Blanco"
     },
     {
-      "source": "White Dwarf",
-      "translation": "Enana blanca"
-    },
-    {
       "source": "White dwarf",
       "translation": "Enana blanca"
     },
@@ -97457,10 +97449,6 @@
       "translation": "Affiche également la superposition en supercruise lorsque la destination de navigation correspond au prochain système de l'itinéraire suivi."
     },
     {
-      "source": "Also found without volcanism or a white dwarf",
-      "translation": "Également présent sans volcanisme ni naine blanche"
-    },
-    {
       "source": "Also restore this machine's hardware and platform settings",
       "translation": "Restaurer également les paramètres matériels et de plate-forme de cette machine"
     },
@@ -100459,10 +100447,6 @@
     {
       "source": "Can fulfill all selected needs",
       "translation": "Peut répondre à tous les besoins sélectionnés"
-    },
-    {
-      "source": "Can occur alongside Platinum",
-      "translation": "Peut se trouver avec du platine"
     },
     {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
@@ -115561,6 +115545,14 @@
       "translation": "Mois"
     },
     {
+      "source": "More common in white dwarf systems",
+      "translation": "Plus fréquent dans les systèmes avec une naine blanche"
+    },
+    {
+      "source": "More common in white dwarf systems on bodies with Iron magma",
+      "translation": "Plus fréquent dans les systèmes avec une naine blanche, sur les corps à magma de fer"
+    },
+    {
       "source": "More than one SrvSurvey instance is running",
       "translation": "Plusieurs instances SrvSurvey sont en cours d'exécution"
     },
@@ -117253,10 +117245,6 @@
       "translation": "Pas de volcanisme"
     },
     {
-      "source": "No white dwarf required",
-      "translation": "Aucune naine blanche requise"
-    },
-    {
       "source": "No {0} discoveries are recorded for {1}.",
       "translation": "Aucune découverte dans {0} n'est enregistrée pour {1}."
     },
@@ -117751,6 +117739,10 @@
     {
       "source": "Only event types requested by EDAstro within this disclosed list: CarrierStats, CarrierJumpRequest, Docked, ScanOrganic, and CodexEntry. Newly requested types that this version does not support are listed in the application log and are not uploaded.",
       "translation": "Uniquement les types d'événements demandés par EDAstro dans cette liste divulguée : CarrierStats, CarrierJumpRequest, Docked, ScanOrganic et CodexEntry. Les types nouvellement demandés que cette version ne prend pas en charge sont répertoriés dans le journal de l'application et ne sont pas envoyés."
+    },
+    {
+      "source": "Only found where Platinum is present",
+      "translation": "Présent uniquement là où il y a du platine"
     },
     {
       "source": "Only future attributable Live activity is uploaded. Startup history, Legacy, alpha/beta, diagnostic replay and multicrew are excluded. Multiple Elite clients can upload when each commander is bound to a distinct physical journal folder. Captured reports survive restarts in a private local retry queue; API keys are not stored in retry files or normal logs.",
@@ -136381,10 +136373,6 @@
       "translation": "Blanc"
     },
     {
-      "source": "White Dwarf",
-      "translation": "Naine Blanche"
-    },
-    {
       "source": "White dwarf",
       "translation": "Naine blanche"
     },
@@ -144891,10 +144879,6 @@
       "translation": "Também exibe a sobreposição em supercruise quando o destino da navegação corresponde ao próximo sistema da rota seguida."
     },
     {
-      "source": "Also found without volcanism or a white dwarf",
-      "translation": "Também ocorre sem vulcanismo ou anã branca"
-    },
-    {
       "source": "Also restore this machine's hardware and platform settings",
       "translation": "Restaurar também as configurações de hardware e plataforma desta máquina"
     },
@@ -147893,10 +147877,6 @@
     {
       "source": "Can fulfill all selected needs",
       "translation": "Pode atender a todas as necessidades selecionadas"
-    },
-    {
-      "source": "Can occur alongside Platinum",
-      "translation": "Pode ocorrer junto com platina"
     },
     {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
@@ -162995,6 +162975,14 @@
       "translation": "Meses"
     },
     {
+      "source": "More common in white dwarf systems",
+      "translation": "Mais comum em sistemas com uma anã branca"
+    },
+    {
+      "source": "More common in white dwarf systems on bodies with Iron magma",
+      "translation": "Mais comum em sistemas com uma anã branca, em corpos com magma de ferro"
+    },
+    {
       "source": "More than one SrvSurvey instance is running",
       "translation": "Mais de uma instância do SrvSurvey está em execução"
     },
@@ -164687,10 +164675,6 @@
       "translation": "Sem vulcanismo"
     },
     {
-      "source": "No white dwarf required",
-      "translation": "Não requer uma anã branca"
-    },
-    {
       "source": "No {0} discoveries are recorded for {1}.",
       "translation": "Nenhuma descoberta em {0} foi registrada para {1}."
     },
@@ -165185,6 +165169,10 @@
     {
       "source": "Only event types requested by EDAstro within this disclosed list: CarrierStats, CarrierJumpRequest, Docked, ScanOrganic, and CodexEntry. Newly requested types that this version does not support are listed in the application log and are not uploaded.",
       "translation": "Somente tipos de eventos solicitados pelo EDAstro nesta lista divulgada: CarrierStats, CarrierJumpRequest, Docked, ScanOrganic e CodexEntry. Os tipos recentemente solicitados que esta versão não suporta são listados no log do aplicativo e não são enviados."
+    },
+    {
+      "source": "Only found where Platinum is present",
+      "translation": "Só ocorre onde há platina"
     },
     {
       "source": "Only future attributable Live activity is uploaded. Startup history, Legacy, alpha/beta, diagnostic replay and multicrew are excluded. Multiple Elite clients can upload when each commander is bound to a distinct physical journal folder. Captured reports survive restarts in a private local retry queue; API keys are not stored in retry files or normal logs.",
@@ -183815,10 +183803,6 @@
       "translation": "Branco"
     },
     {
-      "source": "White Dwarf",
-      "translation": "Anã Branca"
-    },
-    {
       "source": "White dwarf",
       "translation": "Anã branca"
     },
@@ -192325,10 +192309,6 @@
       "translation": "Также показывает наложение в суперкруизе, когда пункт назначения навигации совпадает со следующей системой маршрута, по которому вы следуете."
     },
     {
-      "source": "Also found without volcanism or a white dwarf",
-      "translation": "Встречается и без вулканизма или белого карлика"
-    },
-    {
       "source": "Also restore this machine's hardware and platform settings",
       "translation": "Также восстановить настройки оборудования и платформы этого компьютера"
     },
@@ -195327,10 +195307,6 @@
     {
       "source": "Can fulfill all selected needs",
       "translation": "Может удовлетворить все выбранные потребности"
-    },
-    {
-      "source": "Can occur alongside Platinum",
-      "translation": "Может встречаться вместе с платиной"
     },
     {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
@@ -210429,6 +210405,14 @@
       "translation": "Месяцы"
     },
     {
+      "source": "More common in white dwarf systems",
+      "translation": "Чаще встречается в системах с белым карликом"
+    },
+    {
+      "source": "More common in white dwarf systems on bodies with Iron magma",
+      "translation": "Чаще встречается в системах с белым карликом на телах с железной магмой"
+    },
+    {
       "source": "More than one SrvSurvey instance is running",
       "translation": "Запущено более одного экземпляра SrvSurvey"
     },
@@ -212121,10 +212105,6 @@
       "translation": "Нет вулканизма"
     },
     {
-      "source": "No white dwarf required",
-      "translation": "Белый карлик не обязателен"
-    },
-    {
       "source": "No {0} discoveries are recorded for {1}.",
       "translation": "Для {1} не зарегистрировано открытий в регионе {0}."
     },
@@ -212619,6 +212599,10 @@
     {
       "source": "Only event types requested by EDAstro within this disclosed list: CarrierStats, CarrierJumpRequest, Docked, ScanOrganic, and CodexEntry. Newly requested types that this version does not support are listed in the application log and are not uploaded.",
       "translation": "Только типы событий, запрошенные EDAstro, в этом раскрытом списке: CarrierStats, CarrierJumpRequest, Docked, ScanOrganic и CodexEntry. Новые запрошенные типы, которые не поддерживаются этой версией, перечислены в журнале приложения и не отправляются."
+    },
+    {
+      "source": "Only found where Platinum is present",
+      "translation": "Встречается только там, где есть платина"
     },
     {
       "source": "Only future attributable Live activity is uploaded. Startup history, Legacy, alpha/beta, diagnostic replay and multicrew are excluded. Multiple Elite clients can upload when each commander is bound to a distinct physical journal folder. Captured reports survive restarts in a private local retry queue; API keys are not stored in retry files or normal logs.",
@@ -231249,10 +231233,6 @@
       "translation": "Белый"
     },
     {
-      "source": "White Dwarf",
-      "translation": "Белый карлик"
-    },
-    {
       "source": "White dwarf",
       "translation": "Белый карлик"
     },
@@ -239759,10 +239739,6 @@
       "translation": "当导航目的地与跟随航线中的下一个星系匹配时，也会在超级巡航中显示叠加层。"
     },
     {
-      "source": "Also found without volcanism or a white dwarf",
-      "translation": "无火山活动或白矮星时也可发现"
-    },
-    {
       "source": "Also restore this machine's hardware and platform settings",
       "translation": "同时恢复本机的硬件和平台设置"
     },
@@ -242761,10 +242737,6 @@
     {
       "source": "Can fulfill all selected needs",
       "translation": "可以满足所有选定的需求"
-    },
-    {
-      "source": "Can occur alongside Platinum",
-      "translation": "可与铂共存"
     },
     {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
@@ -257863,6 +257835,14 @@
       "translation": "个月"
     },
     {
+      "source": "More common in white dwarf systems",
+      "translation": "在有白矮星的星系中更常见"
+    },
+    {
+      "source": "More common in white dwarf systems on bodies with Iron magma",
+      "translation": "在有白矮星的星系中，于有铁岩浆的天体上更常见"
+    },
+    {
       "source": "More than one SrvSurvey instance is running",
       "translation": "多个 SrvSurvey 实例正在运行"
     },
@@ -259555,10 +259535,6 @@
       "translation": "无火山活动"
     },
     {
-      "source": "No white dwarf required",
-      "translation": "无需白矮星"
-    },
-    {
       "source": "No {0} discoveries are recorded for {1}.",
       "translation": "没有 {1} 在 {0} 的发现记录。"
     },
@@ -260053,6 +260029,10 @@
     {
       "source": "Only event types requested by EDAstro within this disclosed list: CarrierStats, CarrierJumpRequest, Docked, ScanOrganic, and CodexEntry. Newly requested types that this version does not support are listed in the application log and are not uploaded.",
       "translation": "仅包括此公开列表中 EDAstro 请求的事件类型：CarrierStats、CarrierJumpRequest、Docked、ScanOrganic 和 CodexEntry。此版本不支持的新请求类型会列在应用程序日志中，不会上传。"
+    },
+    {
+      "source": "Only found where Platinum is present",
+      "translation": "仅在有铂的地点出现"
     },
     {
       "source": "Only future attributable Live activity is uploaded. Startup history, Legacy, alpha/beta, diagnostic replay and multicrew are excluded. Multiple Elite clients can upload when each commander is bound to a distinct physical journal folder. Captured reports survive restarts in a private local retry queue; API keys are not stored in retry files or normal logs.",
@@ -278683,10 +278663,6 @@
       "translation": "White(白色)"
     },
     {
-      "source": "White Dwarf",
-      "translation": "白矮星"
-    },
-    {
       "source": "White dwarf",
       "translation": "白矮星"
     },
@@ -287193,10 +287169,6 @@
       "translation": "* ALSO DISPLAYS THE OVERLAY IN SUPERCRUISE WHEN THE NAVIGATION DESTINATION MATCHES THE NEXT FOLLOWED-ROUTE SYSTEM. >>>!"
     },
     {
-      "source": "Also found without volcanism or a white dwarf",
-      "translation": "* ALSO FOUND WITHOUT VOLCANISM OR A WHITE DWARF >>>!"
-    },
-    {
       "source": "Also restore this machine's hardware and platform settings",
       "translation": "* ALSO RESTORE THIS MACHINE'S HARDWARE AND PLATFORM SETTINGS >>>!"
     },
@@ -290195,10 +290167,6 @@
     {
       "source": "Can fulfill all selected needs",
       "translation": "* CAN FULFILL ALL SELECTED NEEDS >>>!"
-    },
-    {
-      "source": "Can occur alongside Platinum",
-      "translation": "* CAN OCCUR ALONGSIDE PLATINUM >>>!"
     },
     {
       "source": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
@@ -305297,6 +305265,14 @@
       "translation": "* MONTHS >>>!"
     },
     {
+      "source": "More common in white dwarf systems",
+      "translation": "* MORE COMMON IN WHITE DWARF SYSTEMS >>>!"
+    },
+    {
+      "source": "More common in white dwarf systems on bodies with Iron magma",
+      "translation": "* MORE COMMON IN WHITE DWARF SYSTEMS ON BODIES WITH IRON MAGMA >>>!"
+    },
+    {
       "source": "More than one SrvSurvey instance is running",
       "translation": "* MORE THAN ONE SRVSURVEY INSTANCE IS RUNNING >>>!"
     },
@@ -306989,10 +306965,6 @@
       "translation": "* NO VOLCANISM >>>!"
     },
     {
-      "source": "No white dwarf required",
-      "translation": "* NO WHITE DWARF REQUIRED >>>!"
-    },
-    {
       "source": "No {0} discoveries are recorded for {1}.",
       "translation": "* NO {0} DISCOVERIES ARE RECORDED FOR {1}. >>>!"
     },
@@ -307487,6 +307459,10 @@
     {
       "source": "Only event types requested by EDAstro within this disclosed list: CarrierStats, CarrierJumpRequest, Docked, ScanOrganic, and CodexEntry. Newly requested types that this version does not support are listed in the application log and are not uploaded.",
       "translation": "* ONLY EVENT TYPES REQUESTED BY EDASTRO WITHIN THIS DISCLOSED LIST: CARRIERSTATS, CARRIERJUMPREQUEST, DOCKED, SCANORGANIC, AND CODEXENTRY. NEWLY REQUESTED TYPES THAT THIS VERSION DOES NOT SUPPORT ARE LISTED IN THE APPLICATION LOG AND ARE NOT UPLOADED. >>>!"
+    },
+    {
+      "source": "Only found where Platinum is present",
+      "translation": "* ONLY FOUND WHERE PLATINUM IS PRESENT >>>!"
     },
     {
       "source": "Only future attributable Live activity is uploaded. Startup history, Legacy, alpha/beta, diagnostic replay and multicrew are excluded. Multiple Elite clients can upload when each commander is bound to a distinct physical journal folder. Captured reports survive restarts in a private local retry queue; API keys are not stored in retry files or normal logs.",
@@ -326115,10 +326091,6 @@
     {
       "source": "White",
       "translation": "* WHITE >>>!"
-    },
-    {
-      "source": "White Dwarf",
-      "translation": "* WHITE DWARF >>>!"
     },
     {
       "source": "White dwarf",
