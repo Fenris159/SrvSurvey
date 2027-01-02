@@ -912,6 +912,99 @@ public sealed class DesktopRuntimeTests
     }
 
     [Fact]
+    public async Task IsShutdownReadyBecomesTrueOnlyAfterTeardownCompletes()
+    {
+        List<string> events = [];
+        bool readyDuringShutdownCallback = false;
+        DesktopRuntime? runtimeRef = null;
+        var lifetime = new RecordingDesktopLifetime(
+            events,
+            () => readyDuringShutdownCallback = runtimeRef?.IsShutdownReady ?? false
+        );
+        var phases = new RecordingDesktopRuntimePhases(events);
+        await using var runtime = DesktopRuntime.CreateForTests(lifetime, phases);
+        runtimeRef = runtime;
+
+        try
+        {
+            Assert.False(runtime.IsShutdownReady);
+
+            Task stopping = runtime.RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
+            Assert.False(runtime.IsShutdownReady);
+
+            phases.AllowProducerStop.TrySetResult();
+            await stopping;
+        }
+        finally
+        {
+            phases.AllowProducerStop.TrySetResult();
+        }
+
+        Assert.True(runtime.IsShutdownReady);
+        Assert.True(readyDuringShutdownCallback);
+        Assert.Equal("shutdown:0", events[^1]);
+        Assert.Contains("dispose-view-model", events);
+    }
+
+    [Fact]
+    public async Task RequestApplicationShutdownCancelsUserQuitUntilTeardownCompletes()
+    {
+        List<string> events = [];
+        var lifetime = new RecordingDesktopLifetime(events);
+        var phases = new RecordingDesktopRuntimePhases(events);
+        await using var runtime = DesktopRuntime.CreateForTests(lifetime, phases);
+
+        try
+        {
+            Assert.True(runtime.RequestApplicationShutdown(isOperatingSystemShutdown: false));
+            Assert.Equal(["quiesce:MainWindowClose", "stop-producers"], events);
+
+            phases.AllowProducerStop.TrySetResult();
+            await runtime.RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
+        }
+        finally
+        {
+            phases.AllowProducerStop.TrySetResult();
+        }
+
+        Assert.False(runtime.RequestApplicationShutdown(isOperatingSystemShutdown: false));
+    }
+
+    [Fact]
+    public async Task RequestApplicationShutdownDoesNotCancelOperatingSystemSessionShutdown()
+    {
+        List<string> events = [];
+        var lifetime = new RecordingDesktopLifetime(events);
+        var phases = new RecordingDesktopRuntimePhases(events);
+        await using var runtime = DesktopRuntime.CreateForTests(lifetime, phases);
+
+        try
+        {
+            Assert.False(runtime.RequestApplicationShutdown(isOperatingSystemShutdown: true));
+            Assert.Equal(["quiesce:OperatingSystemShutdown", "stop-producers"], events);
+        }
+        finally
+        {
+            phases.AllowProducerStop.TrySetResult();
+        }
+    }
+
+    [Theory]
+    [InlineData(0x6C6F676Fu, true)]
+    [InlineData(0x726C676Fu, true)]
+    [InlineData(0x72727374u, true)]
+    [InlineData(0x7273646Eu, true)]
+    [InlineData(0x72657374u, true)]
+    [InlineData(0x73687574u, true)]
+    [InlineData(0u, false)]
+    [InlineData(0x71756974u, false)]
+    public void MacOsSessionEndingQuitReasonMatchesLogoutRestartAndShutdownCodes(uint quitReason, bool expected)
+    {
+        Assert.Equal(expected, App.IsMacOsSessionEndingQuitReason(quitReason));
+        Assert.False(App.IsMacOsSessionEnding());
+    }
+
+    [Fact]
     public async Task OperatingSystemShutdownIsNotCancelled()
     {
         List<string> events = [];
@@ -2730,10 +2823,11 @@ public sealed class DesktopRuntimeTests
             this.shutdown = shutdown;
         }
 
-        public void Shutdown(int exitCode = 0)
+        public Task ShutdownAsync(int exitCode = 0)
         {
             events.Add($"shutdown:{exitCode}");
             shutdown?.Invoke();
+            return Task.CompletedTask;
         }
     }
 

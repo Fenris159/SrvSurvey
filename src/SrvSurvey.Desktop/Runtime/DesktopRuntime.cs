@@ -35,7 +35,7 @@ internal enum DesktopShutdownReason
 
 internal interface IDesktopRuntimeLifetime
 {
-    void Shutdown(int exitCode = 0);
+    Task ShutdownAsync(int exitCode = 0);
 }
 
 internal interface IDesktopRuntimePhases
@@ -63,6 +63,18 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
     private Window? attachedMainWindow;
     private Task? shutdownTask;
     private DesktopShutdownReason? activeShutdownReason;
+    private bool shutdownReady;
+
+    internal bool IsShutdownReady
+    {
+        get
+        {
+            lock (sync)
+            {
+                return shutdownReady;
+            }
+        }
+    }
     private (DesktopShutdownReason Reason, int ExitCode)? pendingShutdown;
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -292,6 +304,23 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
         return true;
     }
 
+    internal bool RequestApplicationShutdown(bool isOperatingSystemShutdown)
+    {
+        if (IsShutdownReady)
+        {
+            return false;
+        }
+
+        if (isOperatingSystemShutdown)
+        {
+            _ = RequestShutdownAsync(DesktopShutdownReason.OperatingSystemShutdown);
+            return false;
+        }
+
+        _ = RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
+        return true;
+    }
+
     internal async Task RestartAsync(Action startReplacement)
     {
         ArgumentNullException.ThrowIfNull(startReplacement);
@@ -308,7 +337,11 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
     private async Task StopAsync(DesktopShutdownReason reason, int exitCode)
     {
         _ = await TeardownOutgoingRuntimeAsync(reason, preserveForSwitch: false, nextFrontierId: null);
-        TryRun(() => lifetime.Shutdown(exitCode));
+        lock (sync)
+        {
+            shutdownReady = true;
+        }
+        await TryRunAsync(() => lifetime.ShutdownAsync(exitCode));
     }
 
     private async Task<OutgoingSwitchResources> TeardownOutgoingRuntimeAsync(
@@ -445,7 +478,11 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
                 }
 
                 log?.Append($"Application exit ({pending.Reason}).");
-                TryRun(() => lifetime.Shutdown(pending.ExitCode));
+                lock (sync)
+                {
+                    shutdownReady = true;
+                }
+                await TryRunAsync(() => lifetime.ShutdownAsync(pending.ExitCode));
                 return;
             }
 
@@ -618,9 +655,15 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
     private sealed class AvaloniaDesktopRuntimeLifetime(IClassicDesktopStyleApplicationLifetime lifetime)
         : IDesktopRuntimeLifetime
     {
-        public void Shutdown(int exitCode = 0)
+        public async Task ShutdownAsync(int exitCode = 0)
         {
-            lifetime.Shutdown(exitCode);
+            if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+            {
+                lifetime.Shutdown(exitCode);
+                return;
+            }
+
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => lifetime.Shutdown(exitCode));
         }
     }
 

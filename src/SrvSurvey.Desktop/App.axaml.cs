@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -58,6 +59,19 @@ public sealed partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            if (OperatingSystem.IsMacOS())
+            {
+                desktop.ShutdownRequested += (sender, eventArgs) =>
+                {
+                    if (
+                        desktopRuntime is not null
+                        && desktopRuntime.RequestApplicationShutdown(IsMacOsSessionEnding())
+                    )
+                    {
+                        eventArgs.Cancel = true;
+                    }
+                };
+            }
             _ = StartDesktopAsync(desktop);
         }
 
@@ -280,4 +294,75 @@ public sealed partial class App : Application
         Dispatcher.UIThread.Post(() => desktop.Shutdown());
         return Task.CompletedTask;
     }
+
+    internal static bool IsMacOsSessionEnding()
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            return false;
+        }
+
+        try
+        {
+            nint managerClass = objc_getClass("NSAppleEventManager");
+            if (managerClass == 0)
+            {
+                return false;
+            }
+
+            nint manager = objc_msgSend_IntPtr(managerClass, sel_registerName("sharedAppleEventManager"));
+            if (manager == 0)
+            {
+                return false;
+            }
+
+            nint currentEvent = objc_msgSend_IntPtr(manager, sel_registerName("currentAppleEvent"));
+            if (currentEvent == 0)
+            {
+                return false;
+            }
+
+            const uint kAEQuitReason = 0x7768793Fu; // 'why?'
+            nint reasonDescriptor = objc_msgSend_IntPtr_UInt32(
+                currentEvent,
+                sel_registerName("attributeDescriptorForKeyword:"),
+                kAEQuitReason
+            );
+            if (reasonDescriptor == 0)
+            {
+                return false;
+            }
+
+            uint quitReason = objc_msgSend_UInt32(reasonDescriptor, sel_registerName("typeCodeValue"));
+            return IsMacOsSessionEndingQuitReason(quitReason);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    internal static bool IsMacOsSessionEndingQuitReason(uint quitReason) =>
+        quitReason
+            is 0x6C6F676Fu // 'logo' (kAELogOut)
+                or 0x726C676Fu // 'rlgo' (kAEReallyLogOut)
+                or 0x72727374u // 'rrst' (kAEShowRestartDialog)
+                or 0x7273646Eu // 'rsdn' (kAEShowShutdownDialog)
+                or 0x72657374u // 'rest' (kAERestart)
+                or 0x73687574u; // 'shut' (kAEShutDown)
+
+    [LibraryImport("/usr/lib/libobjc.A.dylib", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint objc_getClass(string name);
+
+    [LibraryImport("/usr/lib/libobjc.A.dylib", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint sel_registerName(string name);
+
+    [LibraryImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")]
+    private static partial nint objc_msgSend_IntPtr(nint receiver, nint selector);
+
+    [LibraryImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")]
+    private static partial nint objc_msgSend_IntPtr_UInt32(nint receiver, nint selector, uint arg1);
+
+    [LibraryImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")]
+    private static partial uint objc_msgSend_UInt32(nint receiver, nint selector);
 }
