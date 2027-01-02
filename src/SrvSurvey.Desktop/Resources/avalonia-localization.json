@@ -32517,6 +32517,10 @@
       "translation": "SourceFolder"
     },
     {
+      "source": "Space port",
+      "translation": "Raumhafen"
+    },
+    {
       "source": "SpaceConstructionDepot",
       "translation": "SpaceConstructionDepot"
     },
@@ -34207,6 +34211,10 @@
     {
       "source": "Surface navigation — ground target",
       "translation": "Oberflächennavigation – Bodenziel"
+    },
+    {
+      "source": "Surface port",
+      "translation": "Oberflächenhafen"
     },
     {
       "source": "Surface radar and bookmarks",
@@ -79823,6 +79831,10 @@
       "translation": "SourceFolder"
     },
     {
+      "source": "Space port",
+      "translation": "Puerto espacial"
+    },
+    {
       "source": "SpaceConstructionDepot",
       "translation": "SpaceConstructionDepot"
     },
@@ -81513,6 +81525,10 @@
     {
       "source": "Surface navigation — ground target",
       "translation": "Navegación de superficie: objetivo terrestre"
+    },
+    {
+      "source": "Surface port",
+      "translation": "Puerto de superficie"
     },
     {
       "source": "Surface radar and bookmarks",
@@ -127129,6 +127145,10 @@
       "translation": "SourceFolder"
     },
     {
+      "source": "Space port",
+      "translation": "Port spatial"
+    },
+    {
       "source": "SpaceConstructionDepot",
       "translation": "SpaceConstructionDepot"
     },
@@ -128819,6 +128839,10 @@
     {
       "source": "Surface navigation — ground target",
       "translation": "Navigation de surface – cible au sol"
+    },
+    {
+      "source": "Surface port",
+      "translation": "Port de surface"
     },
     {
       "source": "Surface radar and bookmarks",
@@ -174435,6 +174459,10 @@
       "translation": "SourceFolder"
     },
     {
+      "source": "Space port",
+      "translation": "Porto espacial"
+    },
+    {
       "source": "SpaceConstructionDepot",
       "translation": "SpaceConstructionDepot"
     },
@@ -176125,6 +176153,10 @@
     {
       "source": "Surface navigation — ground target",
       "translation": "Navegação de superfície – alvo terrestre"
+    },
+    {
+      "source": "Surface port",
+      "translation": "Porto de superfície"
     },
     {
       "source": "Surface radar and bookmarks",
@@ -221741,6 +221773,10 @@
       "translation": "SourceFolder"
     },
     {
+      "source": "Space port",
+      "translation": "Космический порт"
+    },
+    {
       "source": "SpaceConstructionDepot",
       "translation": "SpaceConstructionDepot"
     },
@@ -223431,6 +223467,10 @@
     {
       "source": "Surface navigation — ground target",
       "translation": "Наземная навигация — наземная цель"
+    },
+    {
+      "source": "Surface port",
+      "translation": "Наземный порт"
     },
     {
       "source": "Surface radar and bookmarks",
@@ -269047,6 +269087,10 @@
       "translation": "SourceFolder"
     },
     {
+      "source": "Space port",
+      "translation": "太空港口"
+    },
+    {
       "source": "SpaceConstructionDepot",
       "translation": "SpaceConstructionDepot"
     },
@@ -270737,6 +270781,10 @@
     {
       "source": "Surface navigation — ground target",
       "translation": "地表导航 — 地面目标"
+    },
+    {
+      "source": "Surface port",
+      "translation": "地表港口"
     },
     {
       "source": "Surface radar and bookmarks",
@@ -316353,6 +316401,10 @@
       "translation": "* SOURCEFOLDER >>>!"
     },
     {
+      "source": "Space port",
+      "translation": "* SPACE PORT >>>!"
+    },
+    {
       "source": "SpaceConstructionDepot",
       "translation": "* SPACECONSTRUCTIONDEPOT >>>!"
     },
@@ -318043,6 +318095,10 @@
     {
       "source": "Surface navigation — ground target",
       "translation": "* SURFACE NAVIGATION — GROUND TARGET >>>!"
+    },
+    {
+      "source": "Surface port",
+      "translation": "* SURFACE PORT >>>!"
     },
     {
       "source": "Surface radar and bookmarks",

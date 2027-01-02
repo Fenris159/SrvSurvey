@@ -8,7 +8,16 @@
         x:Class="SrvSurvey.Desktop.Views.ColonizationShoppingView"
         x:DataType="vm:ColonizationShoppingViewModel"
         >
+  <UserControl.Resources>
+    <StreamGeometry x:Key="SurfacePortIcon">M0,22.5 A13,13 0 0 1 24,22.5 L21.8,22.5 A11,11 0 0 0 2.2,22.5 Z M7,16 V3 H13.5 V7.5 H17.5 V16 Z M9.2,5.2 V7.2 H11.3 V5.2 Z M9.2,9.2 V11.2 H11.3 V9.2 Z</StreamGeometry>
+    <StreamGeometry x:Key="SpacePortIcon">M7.8,12 A4.2,4.2 0 1 1 16.2,12 A4.2,4.2 0 1 1 7.8,12 Z M1.58,17.54 A11.8,7.2 -28 1 1 22.42,6.46 A11.8,7.2 -28 1 1 1.58,17.54 Z M3.08,16.74 A10.1,5.5 -28 1 0 20.92,7.26 A10.1,5.5 -28 1 0 3.08,16.74 Z M19.19,9.14 A3,3 0 1 1 25.19,9.14 A3,3 0 1 1 19.19,9.14 Z</StreamGeometry>
+  </UserControl.Resources>
   <UserControl.Styles>
+    <Style Selector="PathIcon.port-type">
+      <Setter Property="Width" Value="16" />
+      <Setter Property="Height" Value="16" />
+      <Setter Property="Foreground" Value="{DynamicResource RavenTextBrush}" />
+    </Style>
     <Style Selector="Button, ToggleButton">
       <Setter Property="FontSize" Value="12" />
       <Setter Property="Padding" Value="5,2" />
@@ -215,7 +224,13 @@
     <WrapPanel>
       <CheckBox Content="Exclude Fleet Carriers" IsChecked="{Binding ExcludeCarriers, Mode=TwoWay}" Margin="0,0,12,0" />
       <CheckBox Content="Exclude surface ports" IsChecked="{Binding ExcludeSurface, Mode=TwoWay}" Margin="0,0,12,0" />
-      <CheckBox Content="Can fulfill all selected needs" IsChecked="{Binding RequireFullSupply, Mode=TwoWay}" />
+      <CheckBox Content="Can fulfill all selected needs" IsChecked="{Binding RequireFullSupply, Mode=TwoWay}" Margin="0,0,12,0" />
+      <StackPanel x:Name="PortTypeLegend" Orientation="Horizontal" Spacing="6" MinHeight="24">
+        <PathIcon Classes="port-type" Data="{StaticResource SurfacePortIcon}" />
+        <TextBlock FontSize="12" Text="Surface port" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <PathIcon Classes="port-type" Data="{StaticResource SpacePortIcon}" />
+        <TextBlock FontSize="12" Text="Space port" VerticalAlignment="Center" />
+      </StackPanel>
     </WrapPanel>
     <TextBlock x:Name="ShoppingListInstructions" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource RavenAccentBrush}"
                Text="Click a commodity tag to add it to ShoppingList; click again to remove it. Highlighted tags are on your ShoppingList." />
@@ -236,6 +251,7 @@
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" SharedSizeGroup="ShopStation" />
             <ColumnDefinition Width="Auto" SharedSizeGroup="ShopPad" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="ShopType" />
             <ColumnDefinition Width="Auto" SharedSizeGroup="ShopMatches" />
             <ColumnDefinition Width="Auto" SharedSizeGroup="ShopSystem" />
             <ColumnDefinition Width="Auto" SharedSizeGroup="ShopDistance" />
@@ -243,10 +259,11 @@
           </Grid.ColumnDefinitions>
           <Button Classes="table-heading" Content="{Binding StationSortLabel}" Tag="Station" Click="Sort_Click" />
           <TextBlock Grid.Column="1" FontSize="11" Text="Pad" VerticalAlignment="Center" />
-          <Button Grid.Column="2" Classes="table-heading" Content="{Binding MatchesSortLabel}" Tag="Most commodities available" Click="Sort_Click" />
-          <Button Grid.Column="3" Classes="table-heading" Content="{Binding SystemSortLabel}" Tag="System" Click="Sort_Click" />
-          <Button Grid.Column="4" Classes="table-heading" Content="{Binding DistanceSortLabel}" Tag="Distance" Click="Sort_Click" />
-          <Button Grid.Column="5" Classes="table-heading" Content="{Binding ArrivalSortLabel}" Tag="Arrival" Click="Sort_Click" />
+          <TextBlock Grid.Column="2" FontSize="11" Text="Type" VerticalAlignment="Center" />
+          <Button Grid.Column="3" Classes="table-heading" Content="{Binding MatchesSortLabel}" Tag="Most commodities available" Click="Sort_Click" />
+          <Button Grid.Column="4" Classes="table-heading" Content="{Binding SystemSortLabel}" Tag="System" Click="Sort_Click" />
+          <Button Grid.Column="5" Classes="table-heading" Content="{Binding DistanceSortLabel}" Tag="Distance" Click="Sort_Click" />
+          <Button Grid.Column="6" Classes="table-heading" Content="{Binding ArrivalSortLabel}" Tag="Arrival" Click="Sort_Click" />
         </Grid>
         <ListBox x:Name="ShoppingResults" Classes="shopping-results" Grid.Row="1" ItemsSource="{Binding Results}" IsEnabled="{Binding !IsBusy}"
                  MinHeight="{Binding ResultTableMinimumHeight}" MaxHeight="661" HorizontalAlignment="Stretch"
@@ -260,6 +277,7 @@
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="Auto" SharedSizeGroup="ShopStation" />
                       <ColumnDefinition Width="Auto" SharedSizeGroup="ShopPad" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="ShopType" />
                       <ColumnDefinition Width="Auto" SharedSizeGroup="ShopMatches" />
                       <ColumnDefinition Width="Auto" SharedSizeGroup="ShopSystem" />
                       <ColumnDefinition Width="Auto" SharedSizeGroup="ShopDistance" />
@@ -273,12 +291,17 @@
                       <TextBlock Text="Outdated" IsVisible="{Binding IsOutdated}" Foreground="{DynamicResource RavenWarningBrush}" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0" ToolTip.Tip="{Binding OutdatedMarketWarning}" />
                     </StackPanel>
                     <TextBlock Grid.Column="1" FontSize="11" Text="{Binding Pad}" VerticalAlignment="Center" ToolTip.Tip="{Binding StationType}" />
-                    <TextBlock Grid.Column="2" FontSize="12" Text="{Binding Matches}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    <Button Grid.Column="3" Classes="table-link" behaviors:ClipboardCopyBehavior.Text="{Binding System}">
+                    <Panel Grid.Column="2" Background="Transparent" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="{Binding StationType}">
+                      <PathIcon Classes="port-type" Data="{StaticResource SurfacePortIcon}" IsVisible="{Binding IsSurfacePort}" AutomationProperties.Name="Surface port" />
+                      <PathIcon Classes="port-type" Data="{StaticResource SpacePortIcon}" IsVisible="{Binding IsSpacePort}" AutomationProperties.Name="Space port" />
+                      <TextBlock FontSize="11" Text="?" IsVisible="{Binding !StationType.Length}" />
+                    </Panel>
+                    <TextBlock Grid.Column="3" FontSize="12" Text="{Binding Matches}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Button Grid.Column="4" Classes="table-link" behaviors:ClipboardCopyBehavior.Text="{Binding System}">
                       <TextBlock FontSize="12" Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding System}" MaxWidth="230" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True" />
                     </Button>
-                    <TextBlock Grid.Column="4" FontSize="12" Text="{Binding DistanceText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="5" FontSize="12" Text="{Binding ArrivalText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="5" FontSize="12" Text="{Binding DistanceText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="6" FontSize="12" Text="{Binding ArrivalText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                   </Grid>
                   <Border IsVisible="{Binding IsExpanded}" HorizontalAlignment="Left" Padding="32,1,12,2"
                           MaxWidth="{Binding #MarketResultsViewport.Viewport.Width, Converter={x:Static views:ColonizationShoppingView.ExpandedCommodityWidth}}">

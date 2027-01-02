@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
@@ -750,9 +751,61 @@ public sealed partial class ColonizationShoppingPresentationTests
             Assert.False(row.IsExpanded);
             LeftClick(window, pad);
             Assert.True(row.IsExpanded);
-            Button system = summary.Children.OfType<Button>().Single(button => Grid.GetColumn(button) == 3);
+            Button system = summary.Children.OfType<Button>().Single(button => Grid.GetColumn(button) == 4);
             LeftClick(window, system);
             Assert.True(row.IsExpanded);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Each station shows one port icon beside its pad, and the legend names both icons.</summary>
+    [AvaloniaTheory]
+    [InlineData("Coriolis Starport", "Space port")]
+    [InlineData("Drake-Class Carrier", "Space port")]
+    [InlineData("Planetary Port", "Surface port")]
+    [InlineData("", "?")]
+    public async Task TypeColumnShowsWhetherTheStationIsOnASurfaceOrInSpace(string stationType, string expected)
+    {
+        using var model = new ColonizationShoppingViewModel(
+            ColonizationShoppingViewModelTests.Projects(),
+            () => "Sol",
+            new ColonizationShoppingViewModelTests.SearchStub([
+                ColonizationShoppingViewModelTests.Quote(1, "steel", 100) with
+                {
+                    StationType = stationType,
+                },
+            ])
+        );
+        model.ExcludeCarriers = false;
+        await model.SearchAsync();
+        var window = new ColonizationShoppingTestWindow(model);
+        try
+        {
+            window.Show();
+            SrvSurvey.Desktop.Tests.Infrastructure.HeadlessLayout.Flush(window);
+            Grid header = window.FindControl<Grid>("ShoppingResultsHeader")!;
+            TextBlock heading = header.Children.OfType<TextBlock>().Single(text => Grid.GetColumn(text) == 2);
+            Assert.Equal("Type", heading.Text);
+            Panel cell = window
+                .GetVisualDescendants()
+                .OfType<Grid>()
+                .First(grid => grid.Classes.Contains("market-summary"))
+                .Children.OfType<Panel>()
+                .Single(panel => Grid.GetColumn(panel) == 2);
+            Control shown = Assert.Single(cell.Children, child => child.IsVisible);
+            Assert.Equal(
+                expected,
+                shown is TextBlock unknown ? unknown.Text : AutomationProperties.GetName(Assert.IsType<PathIcon>(shown))
+            );
+
+            StackPanel legend = window.FindControl<StackPanel>("PortTypeLegend")!;
+            Assert.Equal(2, legend.Children.OfType<PathIcon>().Count());
+            Assert.Equal(["Surface port", "Space port"], legend.Children.OfType<TextBlock>().Select(text => text.Text));
+            CheckBox supply = Assert.IsType<CheckBox>(((WrapPanel)legend.Parent!).Children[^2]);
+            Assert.Equal("Can fulfill all selected needs", supply.Content);
         }
         finally
         {
@@ -793,7 +846,7 @@ public sealed partial class ColonizationShoppingPresentationTests
                 Grid row = list.GetVisualDescendants()
                     .OfType<Grid>()
                     .First(grid => grid.Classes.Contains("market-summary"));
-                TextBlock arrival = row.Children.OfType<TextBlock>().Single(text => Grid.GetColumn(text) == 5);
+                TextBlock arrival = row.Children.OfType<TextBlock>().Single(text => Grid.GetColumn(text) == 6);
                 double right = arrival.TranslatePoint(new Point(arrival.Bounds.Width, 0), list)!.Value.X;
                 Assert.True(
                     right <= list.Bounds.Width - 8,
