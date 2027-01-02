@@ -43,7 +43,11 @@ internal static class CommanderSettingsProfile
                 exclusiveConfiguredPath: hasOverride
             );
         }
-        foreach (string directory in folders.AvailablePaths.OrderByDescending(LatestJournalWriteTime))
+        foreach (
+            string directory in folders.AvailablePaths.OrderByDescending(
+                JournalFolderLocator.GetLatestJournalWriteTimeUtc
+            )
+        )
         {
             try
             {
@@ -159,22 +163,6 @@ internal static class CommanderSettingsProfile
         catch (IOException) when (File.Exists(marker))
         {
             // Another instance finished the same profile migration first.
-        }
-    }
-
-    private static DateTime LatestJournalWriteTime(string directory)
-    {
-        try
-        {
-            return Directory
-                .EnumerateFiles(directory, "Journal.*.log", SearchOption.TopDirectoryOnly)
-                .Select(File.GetLastWriteTimeUtc)
-                .DefaultIfEmpty(DateTime.MinValue)
-                .Max();
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return DateTime.MinValue;
         }
     }
 

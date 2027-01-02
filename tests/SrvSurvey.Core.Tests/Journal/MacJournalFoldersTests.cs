@@ -56,13 +56,35 @@ public sealed class MacJournalFoldersTests : IDisposable
         string retired = CreateJournals("Library/Application Support/CrossOver/Bottles/Old", "crossover");
         string current = CreateJournals("Library/Application Support/CrossOver/Bottles/New", "crossover");
         string native = CreateFolder("Library/Application Support/Frontier Developments/Elite Dangerous");
-        Directory.SetLastWriteTimeUtc(native, new DateTime(2018, 9, 12, 0, 0, 0, DateTimeKind.Utc));
-        Directory.SetLastWriteTimeUtc(retired, new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-        Directory.SetLastWriteTimeUtc(current, new DateTime(2026, 12, 31, 0, 0, 0, DateTimeKind.Utc));
+        WriteJournal(native, new DateTime(2018, 9, 12, 0, 0, 0, DateTimeKind.Utc));
+        WriteJournal(retired, new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        WriteJournal(current, new DateTime(2026, 12, 31, 0, 0, 0, DateTimeKind.Utc));
+        // Finder leaves a settings file behind, so an old folder can look newer than the one in use.
+        Directory.SetLastWriteTimeUtc(retired, new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        Directory.SetLastWriteTimeUtc(current, new DateTime(2026, 12, 30, 0, 0, 0, DateTimeKind.Utc));
 
         IReadOnlyList<string> candidates = JournalFolderLocator.GetMacCandidates(home, configuredBottles: null);
 
         Assert.Equal([current, retired, native], Normalized(candidates).Take(3));
+    }
+
+    [Fact]
+    public void ABottleNamedWithOtherCapitalLettersIsListedOnce()
+    {
+        string bottle = CreateJournals("Library/Application Support/CrossOver/Bottles/elite dangerous", "crossover");
+
+        string[] candidates = Normalized(JournalFolderLocator.GetMacCandidates(home, configuredBottles: null));
+        JournalFolderResolution resolution = JournalFolderLocator.ResolveWithSettings(
+            [bottle],
+            environmentPath: null,
+            home,
+            DesktopPlatform.MacOS,
+            _ => true,
+            JournalFolderLocator.GetPlatformDefaults(home, DesktopPlatform.MacOS)
+        );
+
+        Assert.Single(candidates, path => path.Equals(bottle, StringComparison.OrdinalIgnoreCase));
+        Assert.Single(resolution.AvailablePaths, path => path.Equals(bottle, StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -86,7 +108,14 @@ public sealed class MacJournalFoldersTests : IDisposable
         string whisky = CreateJournals($"Library/Containers/{container}/Bottles/Elite", "crossover");
         Assert.Contains(whisky, Normalized(JournalFolderLocator.GetMacCandidates(home, configuredBottles: null)));
 
-        CreateJournals("Library/Application Support/CrossOver/Bottles/Elite", "crossover");
+        WriteJournal(
+            CreateFolder("Library/Application Support/Frontier Developments/Elite Dangerous"),
+            new DateTime(2018, 9, 12, 0, 0, 0, DateTimeKind.Utc)
+        );
+        string crossOver = CreateJournals("Library/Application Support/CrossOver/Bottles/Elite", "crossover");
+        Assert.Contains(whisky, Normalized(JournalFolderLocator.GetMacCandidates(home, configuredBottles: null)));
+
+        WriteJournal(crossOver, new DateTime(2026, 12, 31, 0, 0, 0, DateTimeKind.Utc));
 
         Assert.DoesNotContain(whisky, Normalized(JournalFolderLocator.GetMacCandidates(home, configuredBottles: null)));
     }
@@ -107,6 +136,7 @@ public sealed class MacJournalFoldersTests : IDisposable
 
         string moved = CreateFolder("Drives/Bottles");
         Assert.Equal(moved, MacJournalFolders.BrowseFolder(home, moved));
+        Assert.Equal(moved, Path.GetFullPath(MacJournalFolders.BrowseFolder(home, "~/Drives/Bottles")!));
     }
 
     [Fact]
@@ -154,6 +184,13 @@ public sealed class MacJournalFoldersTests : IDisposable
     }
 
     private static string[] Normalized(IEnumerable<string> paths) => paths.Select(Path.GetFullPath).ToArray();
+
+    private static void WriteJournal(string folder, DateTime writtenAt)
+    {
+        string journal = Path.Combine(folder, "Journal.2026-12-31T000000.01.log");
+        File.WriteAllText(journal, "{}");
+        File.SetLastWriteTimeUtc(journal, writtenAt);
+    }
 
     private string CreateJournals(string prefix, string user) =>
         CreateFolder($"{prefix}/drive_c/users/{user}/Saved Games/Frontier Developments/Elite Dangerous");

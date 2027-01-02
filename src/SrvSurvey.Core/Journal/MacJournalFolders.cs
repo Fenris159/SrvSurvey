@@ -22,7 +22,9 @@ internal static class MacJournalFolders
     public static IReadOnlyList<string> CrossOverBottles(string home, string? configuredBottles)
     {
         string standard = Path.Combine(ApplicationSupport(home), "CrossOver", "Bottles");
-        IReadOnlyList<string> roots = configuredBottles is null ? [standard] : [configuredBottles, standard];
+        IReadOnlyList<string> roots = configuredBottles is null
+            ? [standard]
+            : [JournalFolderLocator.ExpandHome(configuredBottles, home), standard];
         return roots.SelectMany(EnumerateDirectoriesSafely).ToArray();
     }
 
@@ -36,7 +38,7 @@ internal static class MacJournalFolders
     public static string? BrowseFolder(string home, string? configuredBottles) =>
         new[]
         {
-            configuredBottles,
+            configuredBottles is null ? null : JournalFolderLocator.ExpandHome(configuredBottles, home),
             Path.Combine(ApplicationSupport(home), "CrossOver", "Bottles"),
             Path.Combine(SteamRoot(home), "steamapps", "compatdata"),
             ApplicationSupport(home),

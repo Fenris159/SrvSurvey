@@ -113,8 +113,10 @@ public static class JournalFolderLocator
         ArgumentNullException.ThrowIfNull(configuredPaths);
         ArgumentNullException.ThrowIfNull(directoryExists);
 
-        StringComparer comparer =
-            platform == DesktopPlatform.Windows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        // Mac disks normally ignore letter case too, so two spellings of a bottle's name are one folder.
+        StringComparer comparer = platform is DesktopPlatform.Windows or DesktopPlatform.MacOS
+            ? StringComparer.OrdinalIgnoreCase
+            : StringComparer.Ordinal;
         var candidates = new List<string>();
         var seen = new HashSet<string>(comparer);
 
@@ -313,10 +315,10 @@ public static class JournalFolderLocator
     internal static IReadOnlyList<string> GetMacCandidates(string userProfile, string? configuredBottles)
     {
         string home = Path.GetFullPath(userProfile);
-        string? bottles = configuredBottles is null ? null : ExpandHome(configuredBottles, home);
         IReadOnlyList<string> defaults = GetPlatformDefaults(home, DesktopPlatform.MacOS);
-        var found = new HashSet<string>(defaults.Where(Directory.Exists), StringComparer.Ordinal);
-        DiscoverIn(MacJournalFolders.CrossOverBottles(home, bottles), maximumDepth: 1);
+        string retiredMacClient = defaults[^1];
+        var found = new HashSet<string>(defaults.Where(Directory.Exists), StringComparer.OrdinalIgnoreCase);
+        DiscoverIn(MacJournalFolders.CrossOverBottles(home, configuredBottles), maximumDepth: 1);
         DiscoverIn([Path.Combine(home, ".wine")], maximumDepth: 1);
         DiscoverGamePrefixJournalDirectories(Path.Combine(home, "Games"), path => found.Add(path));
         DiscoverIn(ReadHeroicPrefixes(home), maximumDepth: 2);
@@ -325,7 +327,7 @@ public static class JournalFolderLocator
                 .Select(library => Path.Combine(library, SteamAppsDirectoryName, CompatDataDirectoryName)),
             maximumDepth: 3
         );
-        if (found.Count == 0)
+        if (!found.Any(path => path != retiredMacClient && GetLatestJournalWriteTimeUtc(path) > DateTime.MinValue))
         {
             // macOS asks the player for permission before another app may look inside Whisky's container.
             DiscoverIn(MacJournalFolders.WhiskyBottles(home), maximumDepth: 1);
@@ -333,7 +335,7 @@ public static class JournalFolderLocator
 
         return
         [
-            .. found.OrderByDescending(Directory.GetLastWriteTimeUtc),
+            .. found.OrderByDescending(GetLatestJournalWriteTimeUtc),
             .. defaults.Where(path => !found.Contains(path)),
         ];
 
@@ -343,6 +345,23 @@ public static class JournalFolderLocator
             {
                 DiscoverJournalDirectories(prefix, maximumDepth, path => found.Add(path));
             }
+        }
+    }
+
+    /// <summary>When the game last wrote to a journal in this folder, or the earliest date when it holds none.</summary>
+    public static DateTime GetLatestJournalWriteTimeUtc(string directory)
+    {
+        try
+        {
+            return Directory
+                .EnumerateFiles(directory, "Journal.*.log", SearchOption.TopDirectoryOnly)
+                .Select(File.GetLastWriteTimeUtc)
+                .DefaultIfEmpty(DateTime.MinValue)
+                .Max();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return DateTime.MinValue;
         }
     }
 
@@ -760,7 +779,7 @@ public static class JournalFolderLocator
         }
     }
 
-    private static string ExpandHome(string path, string home)
+    internal static string ExpandHome(string path, string home)
     {
         string value = path.Trim();
         if (value.Equals("~", StringComparison.Ordinal))
