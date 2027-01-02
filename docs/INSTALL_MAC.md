@@ -31,8 +31,9 @@ tested.
 ## Connect it to the game
 
 SrvSurvey reads the journal files that Elite writes. If it doesn't find them,
-choose the folder under **Settings > Data & migration**. In CrossOver the folder
-is usually:
+choose the folder under **Settings > Data & migration**, then select **Add
+folder** and **Restart to apply saved folders**. In CrossOver the folder is
+usually:
 
 ```text
 ~/Library/Application Support/CrossOver/Bottles/<bottle name>/drive_c/users/crossover/Saved Games/Frontier Developments/Elite Dangerous
@@ -65,4 +66,5 @@ SrvSurvey still tells you when a new version is out.
 Download the newer disk image, quit SrvSurvey, and drag the new copy onto
 **Applications**, replacing the old one. Your data stays in
 `~/Library/Application Support/SrvSurvey`. To remove SrvSurvey completely, delete
-the app and that folder.
+the app and that folder. If you connected a Frontier account, also delete
+`SrvSurvey-Frontier` in Keychain Access.

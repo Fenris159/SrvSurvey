@@ -285,6 +285,7 @@ internal static class Program
             when (exception
                     is IOException
                         or InvalidDataException
+                        or JsonException
                         or InvalidOperationException
                         or NotSupportedException
                         or HttpRequestException

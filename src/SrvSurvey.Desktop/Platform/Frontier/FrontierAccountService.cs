@@ -1168,6 +1168,7 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
         catch (Exception exception)
             when (exception
                     is HttpRequestException
+                        or JsonException
                         or InvalidDataException
                         or InvalidOperationException
                         or TaskCanceledException
@@ -1729,8 +1730,19 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
         await using IAsyncDisposable lease = await credentials
             .AcquireLeaseAsync(cancellationToken)
             .ConfigureAwait(false);
-        FrontierCredentialDocument document =
-            await credentials.LoadAsync(cancellationToken).ConfigureAwait(false) ?? new FrontierCredentialDocument();
+        FrontierCredentialDocument document;
+        try
+        {
+            document =
+                await credentials.LoadAsync(cancellationToken).ConfigureAwait(false)
+                ?? new FrontierCredentialDocument();
+        }
+        catch (InvalidDataException)
+        {
+            // Nothing can read the saved authorization any more, and connecting is how the player replaces it.
+            document = new FrontierCredentialDocument();
+        }
+
         if (
             AllPending(document)
                 .Any(active =>
