@@ -460,7 +460,7 @@ public sealed class MeritSystemRowViewModel : WorkspaceObservable
         }
     }
 
-    private static string RingTypeKind(string ringType)
+    internal static string RingTypeKind(string ringType)
     {
         string compact = ringType
             .Replace(" ", "", StringComparison.Ordinal)
@@ -476,7 +476,7 @@ public sealed class MeritSystemRowViewModel : WorkspaceObservable
         };
     }
 
-    private static string ReserveKind(string reserve) =>
+    internal static string ReserveKind(string reserve) =>
         reserve.ToLowerInvariant() switch
         {
             "pristine" => "ReservePristine",

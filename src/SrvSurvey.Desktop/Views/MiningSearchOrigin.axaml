@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
+             xmlns:controls="using:SrvSurvey.Desktop.Controls"
+             x:Class="SrvSurvey.Desktop.Views.MiningSearchOrigin"
+             x:DataType="vm:MiningSearchViewModel">
+  <Grid ColumnDefinitions="*,*" ColumnSpacing="18">
+    <StackPanel Spacing="4">
+      <TextBlock Text="Reference system"/>
+      <controls:SystemNameEntry Text="{Binding Reference, Mode=TwoWay}"/>
+      <Button Classes="link" Content="Use current" Click="Current_Click"/>
+    </StackPanel>
+    <StackPanel Grid.Column="1" Spacing="4">
+      <TextBlock Text="Distance"/>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <Slider Minimum="1" Maximum="500" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Radius}"/>
+        <TextBlock Grid.Column="1" VerticalAlignment="Center" MinWidth="52" Text="{Binding Radius, StringFormat={}{0:0} ly}"/>
+      </Grid>
+    </StackPanel>
+  </Grid>
+</UserControl>
