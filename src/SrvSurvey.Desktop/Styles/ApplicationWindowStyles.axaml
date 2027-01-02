@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:SrvSurvey.Desktop.Controls">
   <!-- Application windows opt in explicitly. In-game windows and presentations
        keep RavenStyles and their existing overlay typography unchanged. All
        colors come from the six application palettes, including light themes. -->
@@ -128,6 +129,21 @@
   </Style>
   <Style Selector="Window.app-window TextBox:focus /template/ Border#PART_BorderElement">
     <Setter Property="BorderBrush" Value="{DynamicResource RavenFocusRingBrush}" />
+  </Style>
+  <!-- After the hover and focus borders, so a hotkey that cannot fire stays red in every state. -->
+  <Style Selector="TextBox:key-chords-off /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource RavenDangerBrush}" />
+    <Setter Property="BoxShadow" Value="0 0 8 2 #CCFF3B30" />
+  </Style>
+  <!-- Text boxes clip at their own edges, which would cut the glow off. Lists of shortcut boxes set the same. -->
+  <Style Selector="TextBox:key-chords-off, TextBox:key-chords-off /template/ DataValidationErrors">
+    <Setter Property="ClipToBounds" Value="False" />
+  </Style>
+  <Style Selector="TextBlock.key-chords-notice">
+    <Setter Property="IsVisible" Value="{Binding $self.(controls:ShortcutCaptureBox.KeyChordsOff)}" />
+    <Setter Property="Foreground" Value="{DynamicResource RavenDangerBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
   <Style Selector="Window.app-window Button:focus-visible, Window.app-window ToggleButton:focus-visible, Window.app-window ComboBox:focus-visible, Window.app-window NumericUpDown:focus-visible, Window.app-window TabItem:focus-visible">
     <Setter Property="BorderBrush" Value="{DynamicResource RavenFocusRingBrush}" />
