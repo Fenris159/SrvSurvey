@@ -153,15 +153,82 @@ public sealed class SurfaceSellSearchTests
     }
 
     [Fact]
-    public async Task FailedWhiteDwarfLookupKeepsTheOrdinaryResults()
+    public async Task SupplementalWhiteDwarfLeadDoesNotReplaceACloserSystemInAMixedSearch()
+    {
+        StubMiningSearchProvider provider = WhiteDwarfProvider("Periclase Dunite", "Monazite");
+        provider.WhiteDwarfSystems = (_, _) => new HashSet<string> { "Dwarf" };
+        provider.BodyPages = query =>
+            query.SystemNames is { Count: > 0 }
+                ? new MiningPlanetaryBodyPage(
+                    [StubMiningSearchProvider.Body("Dwarf", "1", 45) with { VolcanismType = "Metallic Magma" }],
+                    false
+                )
+                : new MiningPlanetaryBodyPage(
+                    Enumerable.Range(1, 30).Select(i => StubMiningSearchProvider.Body($"Near {i}", "1", i)).ToArray(),
+                    true
+                );
+
+        IReadOnlyList<SurfaceBodyMatch> bodies = await FindBodiesAsync(provider, "Periclase Dunite", "Monazite");
+
+        Assert.Equal(
+            Enumerable.Range(1, 30).Select(i => $"Near {i}").Append("Dwarf"),
+            bodies.Select(match => match.Body.System)
+        );
+    }
+
+    [Fact]
+    public async Task FinalPageWithThirtySystemsNeedsNoSecondBodySearch()
     {
         StubMiningSearchProvider provider = WhiteDwarfProvider("Helium-3");
-        provider.WhiteDwarfSystems = (_, _) => throw new HttpRequestException("offline");
+        provider.WhiteDwarfSystems = (_, _) => new HashSet<string> { "Near 3" };
+        provider.BodyPages = _ => new MiningPlanetaryBodyPage(
+            Enumerable
+                .Range(1, 30)
+                .Select(i => StubMiningSearchProvider.Body($"Near {i}", "1", i, "Icy body"))
+                .ToArray(),
+            false
+        );
+
+        IReadOnlyList<SurfaceBodyMatch> bodies = await FindBodiesAsync(provider, "Helium-3");
+
+        Assert.Equal("Near 3", bodies[0].Body.System);
+        Assert.Equal(30, bodies.Count);
+        Assert.Single(provider.BodyQueries);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FailedWhiteDwarfLookupKeepsTheOrdinaryResults(bool timedOut)
+    {
+        StubMiningSearchProvider provider = WhiteDwarfProvider("Helium-3");
+        provider.WhiteDwarfSystems = (_, _) =>
+            throw (timedOut ? new TaskCanceledException("timeout") : new HttpRequestException("offline"));
 
         IReadOnlyList<SurfaceBodyMatch> bodies = await FindBodiesAsync(provider, "Helium-3");
 
         Assert.Equal(["Near", "Dwarf"], bodies.Select(match => match.Body.System));
         Assert.All(bodies, match => Assert.Empty(match.WhiteDwarfCodes));
+    }
+
+    [Fact]
+    public async Task CancelingDuringTheWhiteDwarfLookupCancelsTheSearch()
+    {
+        using var cancellation = new CancellationTokenSource();
+        StubMiningSearchProvider provider = WhiteDwarfProvider("Helium-3");
+        provider.WhiteDwarfSystems = (_, _) =>
+        {
+            cancellation.Cancel();
+            throw new OperationCanceledException(cancellation.Token);
+        };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            new SurfaceSellSearch(provider).FindAsync(
+                new SurfaceSellSearchRequest("Sol", ["Helium-3"]),
+                new RecordingProgress<SurfaceSellSearchProgress>(),
+                cancellation.Token
+            )
+        );
     }
 
     [Fact]

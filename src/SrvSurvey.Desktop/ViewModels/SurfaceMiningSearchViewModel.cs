@@ -259,7 +259,7 @@ public sealed class SurfaceSellRowViewModel : WorkspaceObservable
     public void SortSystems(bool nearestFirst)
     {
         bool whiteDwarfFirst = PlanetaryMiningPlan.RanksWhiteDwarfsFirst(
-            bodyLines.SelectMany(body => body.Tags).Where(tag => tag.MatchesStation).Select(tag => tag.Code)
+            Stations.Take(1).SelectMany(station => station.Quotes).Select(quote => quote.Code)
         );
         IOrderedEnumerable<SurfaceMiningSystemRowViewModel> ranked = systems.OrderByDescending(system =>
             whiteDwarfFirst && system.Bodies.Any(body => body.Tags.Any(tag => tag.HasWhiteDwarf))

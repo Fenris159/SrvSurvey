@@ -63,6 +63,9 @@ public sealed record SurfaceBodyMatch(MiningPlanetaryBody Body, IReadOnlyList<st
 
     /// <summary>The codes that are more common on this body because its system has a white dwarf.</summary>
     public IReadOnlyList<string> WhiteDwarfCodes { get; init; } = [];
+
+    /// <summary>Found only by searching white dwarf systems by name, beyond the ordinary nearest-first pages.</summary>
+    internal bool IsSupplemental { get; init; }
 }
 
 /// <summary>A station quoting surface materials, with the codes that nearby bodies can supply.</summary>
@@ -1051,6 +1054,7 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
             if (HasCompleteSingleMaterialResult(rules, matches))
             {
                 complete = true;
+                hasMore = found.HasMore || found.ResumeDistance > minimumDistance;
                 break;
             }
 
@@ -1118,7 +1122,10 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
                 matches.AddRange(await FindWhiteDwarfMatchesAsync(search, system, radius, names, leads, rules));
             }
         }
-        catch (Exception ex) when (MiningProviderFailure.Is(ex))
+        catch (Exception ex)
+            when (MiningProviderFailure.Is(ex)
+                || (ex is OperationCanceledException && !search.Token.IsCancellationRequested)
+            )
         {
             // The bodies already found remain valid without the white dwarf hint.
         }
@@ -1163,7 +1170,7 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
             );
         }
 
-        return matches;
+        return matches.Select(match => match with { IsSupplemental = true }).ToArray();
     }
 
     private static bool HasCompleteSingleMaterialResult(
@@ -1215,7 +1222,7 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
     )
     {
         string[] quoteCodes = stationQuotes.Select(quote => MiningCommodityCode.Abbreviate(quote.Commodity)).ToArray();
-        SurfaceBodyMatch[] eligible = bodies
+        SurfaceBodyMatch[] sorted = bodies
             .Where(match => match.Codes.Any(code => quoteCodes.Contains(code, StringComparer.OrdinalIgnoreCase)))
             .OrderByDescending(match =>
                 match.PreferredCodes.Count(code => quoteCodes.Contains(code, StringComparer.OrdinalIgnoreCase))
@@ -1223,6 +1230,8 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
             .ThenBy(match => match.Body.DistanceLy ?? double.MaxValue)
             .ThenBy(match => match.Body.ArrivalLs)
             .ToArray();
+        // Supplemental white dwarf leads join after the usual selection, so they never push out a closer system.
+        SurfaceBodyMatch[] eligible = sorted.Where(match => !match.IsSupplemental).ToArray();
         SurfaceBodyMatch[] representatives = quoteCodes
             .Select(code =>
                 eligible.FirstOrDefault(match => match.PreferredCodes.Contains(code, StringComparer.OrdinalIgnoreCase))
@@ -1233,8 +1242,7 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
         SurfaceBodyMatch[] systemRepresentatives = eligible
             .DistinctBy(match => match.Body.System, StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        // White dwarf leads are added to the usual selection, so they never push out a closer system.
-        IEnumerable<SurfaceBodyMatch> whiteDwarfLeads = eligible
+        IEnumerable<SurfaceBodyMatch> whiteDwarfLeads = sorted
             .Where(match => match.WhiteDwarfCodes.Intersect(quoteCodes, StringComparer.OrdinalIgnoreCase).Any())
             .DistinctBy(match => match.Body.System, StringComparer.OrdinalIgnoreCase)
             .Take(10);

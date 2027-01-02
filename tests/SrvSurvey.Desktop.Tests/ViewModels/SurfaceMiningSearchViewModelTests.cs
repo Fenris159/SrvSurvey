@@ -191,7 +191,7 @@ public sealed class SurfaceMiningSearchViewModelTests
                         WhiteDwarfMiningRow("Dwarf", 20, "HE3"),
                         WhiteDwarfMiningRow("Far", 30),
                     ],
-                    []
+                    [new AcquireQuoteViewModel("HE3", "500,000 CR", "100 Demand")]
                 )
             )
             .Restore();
@@ -213,8 +213,11 @@ public sealed class SurfaceMiningSearchViewModelTests
     {
         SurfaceSellRowViewModel row = ClusterSellRow(
             "Sell",
-            [ClusterMiningRow("Near", "TRI"), WhiteDwarfMiningRow("Dwarf", 20, "HE3")],
-            []
+            [WhiteDwarfMiningRow("Near", 5), WhiteDwarfMiningRow("Dwarf", 20, "HE3")],
+            [
+                new AcquireQuoteViewModel("HE3", "500,000 CR", "100 Demand"),
+                new AcquireQuoteViewModel("PLA", "400,000 CR", "100 Demand", true),
+            ]
         );
 
         row.SortSystems(true);
