@@ -17,6 +17,8 @@ public sealed class MiningRingSearchTypeTests
     [InlineData("Void Opals", "All", "Icy")]
     [InlineData("Musgravite", "All", "Rocky")]
     [InlineData("Alexandrite", "All", "Icy", "Metal Rich", "Rocky")]
+    [InlineData("Cobalt", "All")]
+    [InlineData("Taaffeite", "All")]
     public void AMineralOffersOnlyTheRingTypesThatHoldIt(string mineral, params string[] expected)
     {
         using MiningSearchViewModel model = CreateModel();
@@ -39,7 +41,7 @@ public sealed class MiningRingSearchTypeTests
     }
 
     [Fact]
-    public void EveryRingMineralLeavesAtLeastOneRingTypeToChoose()
+    public void NoRingMineralOffersARingTypeThatCannotHoldIt()
     {
         using MiningSearchViewModel model = CreateModel();
 
@@ -49,9 +51,19 @@ public sealed class MiningRingSearchTypeTests
             {
                 model.RingMineralChips.Add(mineral);
                 Assert.Equal("All", model.RingSearchTypes[0]);
-                Assert.True(model.RingSearchTypes.Count > 1, mineral);
+                Assert.All(
+                    IsAny(mineral) ? [] : model.RingSearchTypes.Skip(1),
+                    type =>
+                        Assert.True(
+                            RingMiningCatalog.Supports(type, mineral, RingMiningMethod.Laser)
+                                || RingMiningCatalog.Supports(type, mineral, RingMiningMethod.Core),
+                            $"{mineral} in {type}"
+                        )
+                );
             }
         );
+
+        static bool IsAny(string mineral) => mineral == "Any";
     }
 
     [Fact]
@@ -129,6 +141,48 @@ public sealed class MiningRingSearchTypeTests
         model.RingSearchType = "Rocky";
         model.ResetPowerplay();
         Assert.Equal("Rocky", model.RingSearchType);
+    }
+
+    [Fact]
+    public void FindRingFiltersArePartOfNeitherThePowerplaySearchNorItsRestore()
+    {
+        var cache = new MiningSearchResultCache(Directory.CreateTempSubdirectory("srv-find-filters-").FullName);
+        using MiningSearchViewModel saved = CreateModel();
+        string key = saved.PowerplayCacheKey();
+        saved.RingMineralChips.Add("Palladium");
+        saved.RingSearchType = "Metallic";
+        Assert.Equal(key, saved.PowerplayCacheKey());
+        cache.Save(
+            "powerplay",
+            key,
+            new PowerplaySearchSnapshot(
+                saved.SaveOptions(),
+                "Reinforce",
+                ["All"],
+                ["Default"],
+                ["Any"],
+                "",
+                [],
+                [],
+                null
+            )
+        );
+
+        using MiningSearchViewModel model = CreateModel();
+        model.ConfigureResultCache(cache);
+        model.LoadOptions(
+            new MiningSearchPreferences
+            {
+                Reference = "Lave",
+                RingSearchMineral = "Void Opals",
+                RingSearchType = "Icy",
+            }
+        );
+        model.RestoreLastCompletedPowerplaySearch();
+
+        Assert.Equal(SearchSystem, model.Reference);
+        Assert.Equal(["Void Opals"], model.RingMineralChips.Selected);
+        Assert.Equal("Icy", model.RingSearchType);
     }
 
     [Fact]

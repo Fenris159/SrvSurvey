@@ -82,6 +82,13 @@ public sealed record MiningRing
     public string PowerState { get; init; } = "";
     public string Minerals => string.Join(", ", Hotspots.Select(p => $"{p.Key} ×{p.Value}"));
 
+    /// <summary>The order in which mining tables show the hotspots.</summary>
+    [JsonIgnore]
+    public IEnumerable<KeyValuePair<string, int>> RankedHotspots => Hotspots.OrderByDescending(p => p.Value);
+
+    [JsonIgnore]
+    public string RankedMinerals => string.Join(", ", RankedHotspots.Select(p => p.Key));
+
     [JsonIgnore]
     public string DisplayBody => GalacticBookmark.TrimSystemPrefix(System, Body);
 }

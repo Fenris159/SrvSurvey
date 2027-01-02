@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Layout;
 using SrvSurvey.Desktop.ViewModels;
 
 namespace SrvSurvey.Desktop.Controls;
@@ -19,17 +18,19 @@ public sealed class SortHeader : Button
     >(nameof(Indicators));
 
     private readonly TextBlock label = new() { Classes = { "table-heading" } };
-    private readonly TextBlock arrow = new() { Classes = { "table-heading" }, IsVisible = false };
+    private readonly TextBlock arrow = new()
+    {
+        Classes = { "table-heading" },
+        IsVisible = false,
+        Margin = new(4, 0, 0, 0),
+        [DockPanel.DockProperty] = Dock.Right,
+    };
 
     public SortHeader()
     {
         Classes.Add("link");
-        Content = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 4,
-            Children = { label, arrow },
-        };
+        // The label gives way in a narrow column, so the arrow stays readable.
+        Content = new DockPanel { Children = { arrow, label } };
     }
 
     public string? Text

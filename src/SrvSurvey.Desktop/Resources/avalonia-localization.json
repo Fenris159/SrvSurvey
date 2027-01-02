@@ -40645,6 +40645,10 @@
       "translation": "Vulkanismus"
     },
     {
+      "source": "Volume",
+      "translation": "Menge"
+    },
+    {
       "source": "VoxStellar",
       "translation": "VoxStellar"
     },
@@ -87921,6 +87925,10 @@
     {
       "source": "Volcanism",
       "translation": "Vulcanismo"
+    },
+    {
+      "source": "Volume",
+      "translation": "Volumen"
     },
     {
       "source": "VoxStellar",
@@ -135201,6 +135209,10 @@
       "translation": "Volcanisme"
     },
     {
+      "source": "Volume",
+      "translation": "Volume"
+    },
+    {
       "source": "VoxStellar",
       "translation": "VoxStellar"
     },
@@ -182477,6 +182489,10 @@
     {
       "source": "Volcanism",
       "translation": "Vulcanismo"
+    },
+    {
+      "source": "Volume",
+      "translation": "Volume"
     },
     {
       "source": "VoxStellar",
@@ -229757,6 +229773,10 @@
       "translation": "Вулканизм"
     },
     {
+      "source": "Volume",
+      "translation": "Объём"
+    },
+    {
       "source": "VoxStellar",
       "translation": "VoxStellar"
     },
@@ -277035,6 +277055,10 @@
       "translation": "火山活动"
     },
     {
+      "source": "Volume",
+      "translation": "数量"
+    },
+    {
       "source": "VoxStellar",
       "translation": "VoxStellar"
     },
@@ -324311,6 +324335,10 @@
     {
       "source": "Volcanism",
       "translation": "* VOLCANISM >>>!"
+    },
+    {
+      "source": "Volume",
+      "translation": "* VOLUME >>>!"
     },
     {
       "source": "VoxStellar",

@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -49,6 +50,8 @@ public sealed class MiningTablePresentationTests
                 Convert(MiningTableFormat.LocalTime, time, "T")
             );
             Assert.Equal("", Convert(MiningTableFormat.LocalTime, null));
+            Assert.Equal("01:25", Convert(MiningTableFormat.ActiveTime, new TimeSpan(1, 25, 40)));
+            Assert.Equal("26:05", Convert(MiningTableFormat.ActiveTime, new TimeSpan(26, 5, 0)));
         }
         finally
         {
@@ -97,6 +100,7 @@ public sealed class MiningTablePresentationTests
                 [new MiningCommodityMark("Platinum", "×3"), new MiningCommodityMark("Painite", "×1")],
                 Marks(ring)
             );
+            Assert.Equal("Platinum, Painite", ring.RankedMinerals);
             Assert.Equal(
                 [new MiningCommodityMark("Osmium", "11.0%"), new MiningCommodityMark("Gold", "7.3%")],
                 Marks(prospect)
@@ -113,18 +117,51 @@ public sealed class MiningTablePresentationTests
     public void SortHeadingsShowTheDirectionOfTheirOwnColumnOnly()
     {
         var heading = new SortHeader { Text = "System", CommandParameter = "System" };
-        TextBlock[] texts = ((StackPanel)heading.Content!).Children.OfType<TextBlock>().ToArray();
+        (TextBlock label, TextBlock arrow) = HeadingTexts(heading);
 
-        Assert.Equal("System", texts[0].Text);
+        Assert.Equal("System", label.Text);
         Assert.Equal("System", AutomationProperties.GetName(heading));
-        Assert.False(texts[1].IsVisible);
+        Assert.False(arrow.IsVisible);
 
         heading.Indicators = new(column => column == "System" ? "↑" : "");
-        Assert.Equal("↑", texts[1].Text);
-        Assert.True(texts[1].IsVisible);
+        Assert.Equal("↑", arrow.Text);
+        Assert.True(arrow.IsVisible);
 
         heading.Indicators = new(column => column == "Ring" ? "↑" : "");
-        Assert.False(texts[1].IsVisible);
+        Assert.False(arrow.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void ALongHeadingLeavesRoomForItsSortArrow()
+    {
+        var heading = new SortHeader
+        {
+            Text = "A heading that is far too long for its column",
+            CommandParameter = "System",
+            Indicators = new(_ => "↓"),
+            Width = 80,
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        var window = new Window
+        {
+            Content = heading,
+            Width = 300,
+            Height = 60,
+        };
+        try
+        {
+            window.Show();
+            HeadlessLayout.Flush(window);
+            (TextBlock label, TextBlock arrow) = HeadingTexts(heading);
+
+            Assert.True(arrow.Bounds.Width > 0);
+            Assert.InRange(arrow.Bounds.Right, 0, heading.Bounds.Width);
+            Assert.InRange(label.Bounds.Right, 0, arrow.Bounds.Left);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
@@ -214,6 +251,12 @@ public sealed class MiningTablePresentationTests
         {
             window.Close();
         }
+    }
+
+    private static (TextBlock Label, TextBlock Arrow) HeadingTexts(SortHeader heading)
+    {
+        var content = (DockPanel)heading.Content!;
+        return ((TextBlock)content.Children[1], (TextBlock)content.Children[0]);
     }
 
     private static object? Convert(IValueConverter converter, object? value, object? parameter = null) =>

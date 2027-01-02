@@ -51,9 +51,9 @@
               <ScrollViewer x:Name="RingResultsHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True">
                 <StackPanel Width="{Binding #RingResultsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableFormat.Width}, ConverterParameter=780}">
                   <Grid x:Name="RingResultsHeader" Classes="table-header" ColumnDefinitions="1.5*,1.6*,1.7*,1*,.95*,.8*,.85*">
-                    <StackPanel Orientation="Horizontal" Spacing="12"><controls:SortHeader Text="System" CommandParameter="System" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Power" CommandParameter="Power" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/></StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12"><controls:SortHeader Text="Ring" CommandParameter="Body" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Type" CommandParameter="RingType" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Reserve" CommandParameter="Reserve" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/></StackPanel>
-                    <controls:SortHeader Grid.Column="2" Text="Hotspots" CommandParameter="Minerals" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <WrapPanel ItemSpacing="12"><controls:SortHeader Text="System" CommandParameter="System" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Power" CommandParameter="Power" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/></WrapPanel>
+                    <WrapPanel Grid.Column="1" ItemSpacing="12"><controls:SortHeader Text="Ring" CommandParameter="DisplayBody" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Type" CommandParameter="RingType" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Reserve" CommandParameter="Reserve" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/></WrapPanel>
+                    <controls:SortHeader Grid.Column="2" Text="Hotspots" CommandParameter="RankedMinerals" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
                     <controls:SortHeader Grid.Column="3" Text="Overlaps" CommandParameter="Overlaps" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
                     <controls:SortHeader Grid.Column="4" Text="RES" CommandParameter="ResourceExtractionSites" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
                     <controls:SortHeader Grid.Column="5" Classes="number" Text="Distance" CommandParameter="DistanceLy" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
@@ -136,7 +136,6 @@
             <StackPanel Grid.Row="3" Grid.Column="2">
               <CheckBox Content="Galaxy-wide" IsChecked="{Binding GalaxyWide}"/>
               <CheckBox Content="Exclude carriers" IsChecked="{Binding ExcludeCarriers}"/>
-              <CheckBox Content="Only this system" IsChecked="{Binding SystemOnly}"/>
             </StackPanel>
           </Grid>
           <TextBlock Text="Galaxy-wide searches all prices and shows distances from the reference system when its location is known." IsVisible="{Binding GalaxyWide}" TextWrapping="Wrap" Classes="muted"/>
@@ -157,11 +156,11 @@
                 <StackPanel Width="{Binding #MarketResultsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableFormat.Width}, ConverterParameter=830}">
                   <Grid x:Name="MarketResultsHeader" Classes="table-header" ColumnDefinitions="1.25*,1.6*,1.4*,1.15*,.9*,.8*,.85*,1.05*">
                     <controls:SortHeader Text="System" CommandParameter="System" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12"><controls:SortHeader Text="Station" CommandParameter="Station" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Type" CommandParameter="Type" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Pad" CommandParameter="PadDescription" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/></StackPanel>
+                    <WrapPanel Grid.Column="1" ItemSpacing="12"><controls:SortHeader Text="Station" CommandParameter="Station" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Type" CommandParameter="Type" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Pad" CommandParameter="PadDescription" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/></WrapPanel>
                     <controls:SortHeader Grid.Column="2" Text="Commodity" CommandParameter="Commodity" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
                     <controls:SortHeader Grid.Column="3" Classes="number" Text="Price" CommandParameter="Price" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
-                    <controls:SortHeader Grid.Column="4" Classes="number" Text="Demand" CommandParameter="Demand" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}" IsVisible="{Binding !Buying}"/>
-                    <controls:SortHeader Grid.Column="4" Classes="number" Text="Stock" CommandParameter="Supply" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}" IsVisible="{Binding Buying}"/>
+                    <controls:SortHeader Grid.Column="4" Classes="number" Text="Demand" CommandParameter="Volume" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}" IsVisible="{Binding !MarketsAreForBuying}"/>
+                    <controls:SortHeader Grid.Column="4" Classes="number" Text="Stock" CommandParameter="Volume" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}" IsVisible="{Binding MarketsAreForBuying}"/>
                     <controls:SortHeader Grid.Column="5" Classes="number" Text="Distance" CommandParameter="Distance" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
                     <controls:SortHeader Grid.Column="6" Classes="number" Text="Arrival" CommandParameter="ArrivalLs" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
                     <controls:SortHeader Grid.Column="7" Text="Updated" CommandParameter="Updated" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
@@ -192,8 +191,8 @@
                             <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="NoWrap" Text="{Binding Commodity}" ToolTip.Tip="{Binding Commodity}"/>
                           </Grid>
                           <TextBlock Grid.Column="3" Classes="number" Text="{Binding Price, StringFormat='{}{0:N0} CR/t'}"/>
-                          <TextBlock Grid.Column="4" Classes="number" Text="{Binding Demand, StringFormat='{}{0:N0} t'}" IsVisible="{Binding !#MarketResults.((vm:MiningSearchViewModel)DataContext).Buying}"/>
-                          <TextBlock Grid.Column="4" Classes="number" Text="{Binding Supply, StringFormat='{}{0:N0} t'}" IsVisible="{Binding #MarketResults.((vm:MiningSearchViewModel)DataContext).Buying}"/>
+                          <TextBlock Grid.Column="4" Classes="number" Text="{Binding Demand, StringFormat='{}{0:N0} t'}" IsVisible="{Binding !#MarketResults.((vm:MiningSearchViewModel)DataContext).MarketsAreForBuying}"/>
+                          <TextBlock Grid.Column="4" Classes="number" Text="{Binding Supply, StringFormat='{}{0:N0} t'}" IsVisible="{Binding #MarketResults.((vm:MiningSearchViewModel)DataContext).MarketsAreForBuying}"/>
                           <TextBlock Grid.Column="5" Classes="number" Text="{Binding Distance, StringFormat='{}{0:N1} ly'}"/>
                           <TextBlock Grid.Column="6" Classes="number" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
                           <TextBlock Grid.Column="7" Text="{Binding Updated, Converter={x:Static presentation:MiningTableFormat.LocalTime}}"/>
@@ -224,6 +223,10 @@
               <Button Classes="primary" Content="Find material traders" Click="SearchTraders_Click"/>
               <Button Content="Cancel search" Click="Cancel_Click" IsVisible="{Binding IsBusy}"/>
             </WrapPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="Results page" VerticalAlignment="Center"/>
+              <NumericUpDown Minimum="1" Maximum="100" Value="{Binding PageNumber}" FormatString="0" Width="110"/>
+            </StackPanel>
           </Grid>
           <TextBlock Text="{Binding Status}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding Status, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"/>
           <Border Classes="data-table">
@@ -313,8 +316,8 @@
               <ScrollViewer x:Name="PlatinumResultsHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True">
                 <StackPanel Width="{Binding #PlatinumResultsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableFormat.Width}, ConverterParameter=720}">
                   <Grid x:Name="PlatinumResultsHeader" Classes="table-header" ColumnDefinitions="1.5*,1.7*,.95*,1.2*,1*,.8*,.85*">
-                    <StackPanel Orientation="Horizontal" Spacing="12"><controls:SortHeader Text="System" CommandParameter="System" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Power" CommandParameter="Power" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/></StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12"><controls:SortHeader Text="Ring" CommandParameter="Body" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Reserve" CommandParameter="Reserve" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/></StackPanel>
+                    <WrapPanel ItemSpacing="12"><controls:SortHeader Text="System" CommandParameter="System" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Power" CommandParameter="Power" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/></WrapPanel>
+                    <WrapPanel Grid.Column="1" ItemSpacing="12"><controls:SortHeader Text="Ring" CommandParameter="DisplayBody" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Reserve" CommandParameter="Reserve" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/></WrapPanel>
                     <controls:SortHeader Grid.Column="2" Classes="number" Text="Hotspots" CommandParameter="HotspotCount" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
                     <controls:SortHeader Grid.Column="3" Text="Overlaps" CommandParameter="Overlaps" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
                     <controls:SortHeader Grid.Column="4" Text="RES" CommandParameter="ResourceExtractionSites" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>

@@ -44,6 +44,7 @@ public sealed class MiningSearchViewModel(
     private MiningSearchPreferences options = new();
     private IReadOnlyList<MiningRing> rings = [];
     private IReadOnlyList<MiningMarketResult> markets = [];
+    private bool marketsAreForBuying;
     private IReadOnlyList<MiningSystemResult> systems = [];
     private IReadOnlyList<PlatinumSpotRowViewModel> platinumSpots = [];
     private MiningRing? selectedRing;
@@ -320,6 +321,11 @@ public sealed class MiningSearchViewModel(
         {
             if (Set(ref options, options with { Buying = value }))
             {
+                if (markets.Count == 0)
+                {
+                    MarketsAreForBuying = value;
+                }
+
                 Changed(nameof(TradeMode));
                 Changed(nameof(MarketMinimumVolumeLabel));
                 Changed(nameof(MarketMaximumVolumeLabel));
@@ -853,14 +859,14 @@ public sealed class MiningSearchViewModel(
             return RingTypes;
         }
 
-        string[] compositions = RingTypes.Where(type => RingMiningCatalog.Find(type) is not null).ToArray();
-        string[] matching = compositions
-            .Where(type =>
+        return
+        [
+            "All",
+            .. RingTypes.Where(type =>
                 RingMiningCatalog.Supports(type, mineral, RingMiningMethod.Laser)
                 || RingMiningCatalog.Supports(type, mineral, RingMiningMethod.Core)
-            )
-            .ToArray();
-        return ["All", .. matching.Length > 0 ? matching : compositions];
+            ),
+        ];
     }
 
     private static readonly string[] PowerplayMineralChoices =
@@ -1137,8 +1143,15 @@ public sealed class MiningSearchViewModel(
     }
     public IReadOnlyList<MiningMarketResult> Markets
     {
-        get => marketSorter.Apply(markets);
+        get => marketSorter.Apply(markets, "Volume", market => MarketsAreForBuying ? market.Supply : market.Demand);
         private set => Set(ref markets, value);
+    }
+
+    /// <summary>Whether the prices on show are for buying; the trade objective can change before the next search.</summary>
+    public bool MarketsAreForBuying
+    {
+        get => marketsAreForBuying;
+        private set => Set(ref marketsAreForBuying, value);
     }
     public IReadOnlyList<MiningSystemResult> Systems
     {
@@ -1657,6 +1670,7 @@ public sealed class MiningSearchViewModel(
                 return;
             }
 
+            bool buying = Buying;
             var quotes = new List<MiningMarketResult>();
             var sources = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             GalacticCoordinate? origin = Reference.Length > 0 ? await ResolveOriginAsync(token) : null;
@@ -1667,7 +1681,7 @@ public sealed class MiningSearchViewModel(
                 var query = new MiningMarketQuery(
                     Reference,
                     commodity,
-                    Buying,
+                    buying,
                     Radius,
                     GalaxyWide,
                     ExcludeCarriers,
@@ -1699,8 +1713,9 @@ public sealed class MiningSearchViewModel(
                 );
             }
 
-            MiningMarketResult[] result = SortMarketQuotes(quotes);
+            MiningMarketResult[] result = SortMarketQuotes(quotes, buying);
             token.ThrowIfCancellationRequested();
+            MarketsAreForBuying = buying;
             Markets = result;
             Status =
                 $"{result.Length} prices for {commodities.Length} commodities · {string.Join("/", sources.OrderBy(source => source))}. Prices and quantities are observations, not guarantees.";
@@ -1737,7 +1752,7 @@ public sealed class MiningSearchViewModel(
         return true;
     }
 
-    private MiningMarketResult[] SortMarketQuotes(IEnumerable<MiningMarketResult> quotes)
+    private MiningMarketResult[] SortMarketQuotes(IEnumerable<MiningMarketResult> quotes, bool buying)
     {
         IEnumerable<MiningMarketResult> merged = quotes
             .GroupBy(
@@ -1746,7 +1761,7 @@ public sealed class MiningSearchViewModel(
             )
             .Select(group => group.OrderByDescending(quote => quote.Updated).First())
             .Where(quote => !SystemOnly || GalaxyWide || Same(quote.System, Reference));
-        return Buying
+        return buying
             ? merged.OrderBy(quote => quote.Price).ThenBy(quote => quote.Distance ?? double.MaxValue).ToArray()
             : merged
                 .OrderByDescending(quote => quote.Price)
@@ -3154,6 +3169,9 @@ public sealed class MiningSearchViewModel(
             {
                 Reference = Reference.Trim().ToUpperInvariant(),
                 PledgedPower = PledgedPower,
+                // The Find tab's ring filters do not change a Powerplay search.
+                RingSearchMineral = "",
+                RingSearchType = "",
             },
             PledgedPower,
             Objective,
@@ -3225,7 +3243,7 @@ public sealed class MiningSearchViewModel(
 
     private void RestorePowerplayFilters(PowerplaySearchSnapshot snapshot)
     {
-        LoadOptions(snapshot.Options);
+        LoadOptions(snapshot.Options with { RingSearchMineral = SelectedRingMineral, RingSearchType = RingSearchType });
         PledgedPower = snapshot.PledgedPower.Length > 0 ? snapshot.PledgedPower : snapshot.Options.PledgedPower;
         Objective = snapshot.Objective;
         RestoreSelections(MiningTypeChips, snapshot.MiningTypes);
@@ -3503,6 +3521,7 @@ public sealed record PlatinumSpotRowViewModel(MiningRing Ring, int HotspotCount,
 {
     public string System => Ring.System;
     public string Body => Ring.Body;
+    public string DisplayBody => Ring.DisplayBody;
     public string Reserve => Ring.Reserve;
     public string Power => Ring.Power;
     public string ResourceExtractionSites => Ring.ResourceExtractionSites;

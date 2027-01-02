@@ -114,7 +114,7 @@
                                 <ProgressBar Grid.Column="1" VerticalAlignment="Center" MinWidth="0" Height="4" Maximum="100" Value="{Binding Average}"/>
                               </Grid>
                               <TextBlock Grid.Column="4" Classes="number" Text="{Binding Best, Converter={x:Static presentation:MiningTableFormat.Percentage}}"/>
-                              <TextBlock Grid.Column="5" Classes="number end" Text="{Binding Tons, StringFormat='{}{0:N0} t'}"/>
+                              <TextBlock Grid.Column="5" Classes="number end" Text="{Binding Tons, StringFormat='{}{0:#,##0.##} t'}"/>
                               <controls:TableRules/>
                             </Grid>
                           </DataTemplate>
@@ -307,7 +307,7 @@
                       <Grid x:Name="HistoryHeader" Classes="table-header" ColumnDefinitions="1.5*,1.7*,1.1*,.95*,1.1*,1.75*">
                         <controls:SortHeader Text="Started" CommandParameter="Started" Command="{Binding HistorySortCommand}" Indicators="{Binding HistorySortIndicators}"/>
                         <controls:SortHeader Grid.Column="1" Text="System" CommandParameter="System" Command="{Binding HistorySortCommand}" Indicators="{Binding HistorySortIndicators}"/>
-                        <controls:SortHeader Grid.Column="2" Text="Ring" CommandParameter="Ring" Command="{Binding HistorySortCommand}" Indicators="{Binding HistorySortIndicators}"/>
+                        <controls:SortHeader Grid.Column="2" Text="Ring" CommandParameter="DisplayRing" Command="{Binding HistorySortCommand}" Indicators="{Binding HistorySortIndicators}"/>
                         <controls:SortHeader Grid.Column="3" Classes="number" Text="Active time" CommandParameter="ActiveDuration" Command="{Binding HistorySortCommand}" Indicators="{Binding HistorySortIndicators}"/>
                         <controls:SortHeader Grid.Column="4" Classes="number" Text="Refined" CommandParameter="RefinedTons" Command="{Binding HistorySortCommand}" Indicators="{Binding HistorySortIndicators}"/>
                         <controls:SortHeader Grid.Column="5" Text="Tons / hour" CommandParameter="TonsPerHour" Command="{Binding HistorySortCommand}" Indicators="{Binding HistorySortIndicators}"/>
@@ -327,9 +327,9 @@
                               <TextBlock Text="{Binding Started, Converter={x:Static presentation:MiningTableFormat.LocalTime}}"/>
                               <TextBlock Grid.Column="1" Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/>
                               <TextBlock Grid.Column="2" Text="{Binding DisplayRing}" ToolTip.Tip="{Binding Ring}" localization:LocalizationBehavior.IsName="True"/>
-                              <TextBlock Grid.Column="3" Classes="number" Text="{Binding ActiveDuration, StringFormat={}{0:hh}:{0:mm}}"/>
+                              <TextBlock Grid.Column="3" Classes="number" Text="{Binding ActiveDuration, Converter={x:Static presentation:MiningTableFormat.ActiveTime}}"/>
                               <StackPanel Grid.Column="4" Classes="number" Spacing="1">
-                                <TextBlock Classes="number" Text="{Binding RefinedTons, StringFormat='{}{0:N0} t'}"/>
+                                <TextBlock Classes="number" Text="{Binding RefinedTons, StringFormat='{}{0:#,##0.##} t'}"/>
                                 <TextBlock Text="{Binding CarryoverTons, StringFormat={}{0:0.##} t refinery carryover}" IsVisible="{Binding HasCarryover}" Classes="muted number table-note"/>
                                 <TextBlock Text="Yield estimate" IsVisible="{Binding HasUnconfirmedYield}" Classes="muted number table-note"/>
                               </StackPanel>
@@ -439,8 +439,8 @@
                       <Grid RowDefinitions="Auto,*" Width="{Binding #LocalRingsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableFormat.Width}, ConverterParameter=600}">
                         <Grid x:Name="LocalRingsHeader" Classes="table-header" ColumnDefinitions="1.5*,1.7*,2.4*,.8*">
                           <controls:SortHeader Text="System" CommandParameter="System" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/>
-                          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12"><controls:SortHeader Text="Ring" CommandParameter="Body" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/><controls:SortHeader Text="Type" CommandParameter="RingType" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/><controls:SortHeader Text="Reserve" CommandParameter="Reserve" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/></StackPanel>
-                          <controls:SortHeader Grid.Column="2" Text="Hotspots" CommandParameter="Minerals" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/>
+                          <WrapPanel Grid.Column="1" ItemSpacing="12"><controls:SortHeader Text="Ring" CommandParameter="DisplayBody" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/><controls:SortHeader Text="Type" CommandParameter="RingType" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/><controls:SortHeader Text="Reserve" CommandParameter="Reserve" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/></WrapPanel>
+                          <controls:SortHeader Grid.Column="2" Text="Hotspots" CommandParameter="RankedMinerals" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/>
                           <controls:SortHeader Grid.Column="3" Classes="number end" Text="Arrival" CommandParameter="ArrivalLs" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/>
                           <controls:TableRules/>
                         </Grid>

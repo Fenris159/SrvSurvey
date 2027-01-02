@@ -26,6 +26,10 @@ public static class MiningTableFormat
     public static FuncValueConverter<double, string> Percentage { get; } =
         new(value => value > 0 ? value.ToString("0.0", CultureInfo.CurrentCulture) + "%" : "—");
 
+    /// <summary>Imported reports can span more than a day, so hours do not wrap at 24.</summary>
+    public static FuncValueConverter<TimeSpan, string> ActiveTime { get; } =
+        new(value => $"{(int)value.TotalHours:00}:{value.Minutes:00}");
+
     /// <summary>Journal and market times are stored in UTC.</summary>
     public static FuncValueConverter<DateTimeOffset?, string, string> LocalTime { get; } =
         new((value, format) => value?.ToLocalTime().ToString(format ?? "g", CultureInfo.CurrentCulture) ?? "");
@@ -43,9 +47,7 @@ public static class MiningTableFormat
             {
                 MiningRing ring =>
                 [
-                    .. ring
-                        .Hotspots.OrderByDescending(hotspot => hotspot.Value)
-                        .Select(hotspot => new MiningCommodityMark(hotspot.Key, $"×{hotspot.Value}")),
+                    .. ring.RankedHotspots.Select(hotspot => new MiningCommodityMark(hotspot.Key, $"×{hotspot.Value}")),
                 ],
                 MiningProspect prospect =>
                 [
