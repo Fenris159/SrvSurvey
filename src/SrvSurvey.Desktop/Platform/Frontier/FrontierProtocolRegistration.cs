@@ -30,9 +30,26 @@ public static class FrontierProtocolRegistration
             return;
         }
 
+        if (OperatingSystem.IsMacOS())
+        {
+            RequireMacApp(AppContext.BaseDirectory);
+            return;
+        }
+
         throw new PlatformNotSupportedException(
             "Frontier account linking is currently supported on Windows and Linux."
         );
+    }
+
+    /// <summary>Checks that SrvSurvey runs as a Mac app, because macOS reads the callback link from its Info.plist.</summary>
+    internal static void RequireMacApp(string executableDirectory)
+    {
+        if (!File.Exists(Path.Combine(executableDirectory, "..", "Info.plist")))
+        {
+            throw new InvalidOperationException(
+                "Connecting to Frontier on a Mac needs the SrvSurvey app from the release page. This copy cannot receive Frontier's reply."
+            );
+        }
     }
 
     /// <summary>Associates Frontier callback links with this executable in the current user's Windows registry.</summary>

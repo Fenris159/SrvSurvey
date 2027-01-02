@@ -137,15 +137,24 @@ public static class FrontierCredentialStore
             return new LinuxSecretServiceFrontierCredentialStore(Path.Combine(dataDirectory, "frontier-auth.lock"));
         }
 
+        if (OperatingSystem.IsMacOS())
+        {
+            return new MacFrontierCredentialStore(Path.Combine(dataDirectory, "frontier-auth.dat"));
+        }
+
         return new UnsupportedFrontierCredentialStore();
     }
 }
 
-[SupportedOSPlatform("windows")]
-internal sealed class WindowsFrontierCredentialStore(string path) : IFrontierCredentialStore
+/// <summary>Keeps the authorization in a file that only this user account can decrypt.</summary>
+internal abstract class EncryptedFileFrontierCredentialStore(string path) : IFrontierCredentialStore
 {
-    private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("SrvSurvey Frontier OAuth v1");
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    protected abstract Task<byte[]> EncryptAsync(byte[] plaintext, CancellationToken cancellationToken);
+
+    /// <summary>Throws <see cref="InvalidDataException"/> when this user account cannot read the file.</summary>
+    protected abstract Task<byte[]> DecryptAsync(byte[] encrypted, CancellationToken cancellationToken);
 
     public async Task<FrontierCredentialDocument?> LoadAsync(CancellationToken cancellationToken = default)
     {
@@ -155,18 +164,8 @@ internal sealed class WindowsFrontierCredentialStore(string path) : IFrontierCre
         }
 
         byte[] encrypted = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
-        try
-        {
-            byte[] plaintext = ProtectedData.Unprotect(encrypted, Entropy, DataProtectionScope.CurrentUser);
-            return JsonSerializer.Deserialize<FrontierCredentialDocument>(plaintext, JsonOptions);
-        }
-        catch (CryptographicException exception)
-        {
-            throw new InvalidDataException(
-                "The locally encrypted Frontier authorization could not be read by this Windows account.",
-                exception
-            );
-        }
+        byte[] plaintext = await DecryptAsync(encrypted, cancellationToken).ConfigureAwait(false);
+        return JsonSerializer.Deserialize<FrontierCredentialDocument>(plaintext, JsonOptions);
     }
 
     public async Task SaveAsync(FrontierCredentialDocument document, CancellationToken cancellationToken = default)
@@ -177,7 +176,7 @@ internal sealed class WindowsFrontierCredentialStore(string path) : IFrontierCre
             ?? throw new InvalidOperationException("Frontier authorization storage has no parent directory.");
         Directory.CreateDirectory(directory);
         byte[] plaintext = JsonSerializer.SerializeToUtf8Bytes(document, JsonOptions);
-        byte[] encrypted = ProtectedData.Protect(plaintext, Entropy, DataProtectionScope.CurrentUser);
+        byte[] encrypted = await EncryptAsync(plaintext, cancellationToken).ConfigureAwait(false);
         string temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
@@ -206,6 +205,30 @@ internal sealed class WindowsFrontierCredentialStore(string path) : IFrontierCre
 
     public Task<IAsyncDisposable> AcquireLeaseAsync(CancellationToken cancellationToken = default) =>
         CredentialStoreLease.AcquireAsync(path + ".lock", cancellationToken);
+}
+
+[SupportedOSPlatform("windows")]
+internal sealed class WindowsFrontierCredentialStore(string path) : EncryptedFileFrontierCredentialStore(path)
+{
+    private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("SrvSurvey Frontier OAuth v1");
+
+    protected override Task<byte[]> EncryptAsync(byte[] plaintext, CancellationToken cancellationToken) =>
+        Task.FromResult(ProtectedData.Protect(plaintext, Entropy, DataProtectionScope.CurrentUser));
+
+    protected override Task<byte[]> DecryptAsync(byte[] encrypted, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Task.FromResult(ProtectedData.Unprotect(encrypted, Entropy, DataProtectionScope.CurrentUser));
+        }
+        catch (CryptographicException exception)
+        {
+            throw new InvalidDataException(
+                "The locally encrypted Frontier authorization could not be read by this Windows account.",
+                exception
+            );
+        }
+    }
 }
 
 internal sealed class LinuxSecretServiceFrontierCredentialStore(
@@ -605,48 +628,11 @@ internal sealed class LinuxSecretServiceFrontierCredentialStore(
             return await runTool(arguments, standardInput, cancellationToken).ConfigureAwait(false);
         }
 
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = ResolveSecretToolPath(),
-            RedirectStandardInput = standardInput is not null,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        foreach (string argument in arguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
         try
         {
-            using Process process = Process.Start(startInfo) ?? throw new InvalidOperationException(UnavailableMessage);
-            Task<string> outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-            Task<string> errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
-            bool inputFailed = false;
-            if (standardInput is not null)
-            {
-                try
-                {
-                    await process
-                        .StandardInput.WriteAsync(standardInput.AsMemory(), cancellationToken)
-                        .ConfigureAwait(false);
-                    process.StandardInput.Close();
-                }
-                catch (IOException)
-                {
-                    // secret-tool can exit before reading input when the keyring is unavailable.
-                    inputFailed = true;
-                }
-            }
-
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-            return new SecretToolResult(
-                inputFailed && process.ExitCode == 0 ? -1 : process.ExitCode,
-                await outputTask.ConfigureAwait(false),
-                await errorTask.ConfigureAwait(false)
-            );
+            return await CredentialTool
+                .RunAsync(ResolveSecretToolPath(), arguments, standardInput, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (Win32Exception exception)
         {
@@ -668,6 +654,55 @@ internal sealed class LinuxSecretServiceFrontierCredentialStore(
 }
 
 internal sealed record SecretToolResult(int ExitCode, string Output, string Error);
+
+internal static class CredentialTool
+{
+    /// <summary>Runs a keyring command, passing any secret through standard input to keep it out of process lists.</summary>
+    public static async Task<SecretToolResult> RunAsync(
+        string toolPath,
+        IReadOnlyList<string> arguments,
+        string? standardInput,
+        CancellationToken cancellationToken
+    )
+    {
+        var startInfo = new ProcessStartInfo(toolPath, arguments)
+        {
+            RedirectStandardInput = standardInput is not null,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        using Process process =
+            Process.Start(startInfo)
+            ?? throw new InvalidOperationException(LinuxSecretServiceFrontierCredentialStore.UnavailableMessage);
+        Task<string> outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
+        Task<string> errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
+        bool inputFailed = false;
+        if (standardInput is not null)
+        {
+            try
+            {
+                await process
+                    .StandardInput.WriteAsync(standardInput.AsMemory(), cancellationToken)
+                    .ConfigureAwait(false);
+                process.StandardInput.Close();
+            }
+            catch (IOException)
+            {
+                // The tool can exit before reading input when the keyring is unavailable.
+                inputFailed = true;
+            }
+        }
+
+        await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+        return new SecretToolResult(
+            inputFailed && process.ExitCode == 0 ? -1 : process.ExitCode,
+            await outputTask.ConfigureAwait(false),
+            await errorTask.ConfigureAwait(false)
+        );
+    }
+}
 
 internal sealed class UnsupportedFrontierCredentialStore : IFrontierCredentialStore
 {

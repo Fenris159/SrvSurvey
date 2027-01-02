@@ -18,6 +18,10 @@ host, path, and state exactly match the pending request. Windows registers the
 custom URI handler for the current user; Linux installs a per-user desktop MIME
 association when the user starts the connection.
 
+A Mac learns about the callback from the app's `Info.plist` and hands it to the
+running app, so linking needs the packaged `SrvSurvey.app`. A copy started from
+source explains this instead of connecting.
+
 On Linux, registration reuses an AppImage manager's launcher for the same
 executable, including Gear Lever's custom desktop filenames. It preserves the
 integration command and icon, removes the duplicate callback association from
@@ -136,7 +140,9 @@ exists within seven days, SrvSurvey keeps its prior snapshot or shows
 ## Storage and request policy
 
 Access and refresh tokens are protected by Windows Data Protection on Windows
-and a Secret Service-compatible keyring on Linux. If the `secret-tool`
+and a Secret Service-compatible keyring on Linux. On a Mac they are kept in a
+file encrypted with AES-256-GCM, and the random key for it stays in the
+keychain as `SrvSurvey-Frontier`. If the `secret-tool`
 executable is missing, install `libsecret-tools` on Debian and Ubuntu or
 `libsecret` on Arch Linux, Manjaro, and CachyOS:
 

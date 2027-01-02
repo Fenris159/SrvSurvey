@@ -1168,6 +1168,7 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
         catch (Exception exception)
             when (exception
                     is HttpRequestException
+                        or JsonException
                         or InvalidDataException
                         or InvalidOperationException
                         or TaskCanceledException
@@ -1729,8 +1730,20 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
         await using IAsyncDisposable lease = await credentials
             .AcquireLeaseAsync(cancellationToken)
             .ConfigureAwait(false);
-        FrontierCredentialDocument document =
-            await credentials.LoadAsync(cancellationToken).ConfigureAwait(false) ?? new FrontierCredentialDocument();
+        FrontierCredentialDocument document;
+        try
+        {
+            document =
+                await credentials.LoadAsync(cancellationToken).ConfigureAwait(false)
+                ?? new FrontierCredentialDocument();
+        }
+        catch (InvalidDataException) when (credentials is EncryptedFileFrontierCredentialStore)
+        {
+            // The file holds every commander and nothing can read it any more, so connecting replaces it. The Linux
+            // keyring keeps commanders separately and may still hold others, so it must not be replaced.
+            document = new FrontierCredentialDocument();
+        }
+
         if (
             AllPending(document)
                 .Any(active =>

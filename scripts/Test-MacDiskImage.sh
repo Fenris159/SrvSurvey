@@ -149,5 +149,10 @@ if ! window_is_drawn; then
     window_is_drawn || fail "SrvSurvey opened an empty window."
 fi
 is_running || fail "SrvSurvey closed by itself after starting."
+
+# No sign-in is waiting, so reaching this message means macOS delivered the link to the running app.
+open "srvsurvey://frontier-auth?code=test&state=test"
+wait_for 30 log_contains "No Frontier authorization is waiting for this callback." \
+    || fail "SrvSurvey did not receive the Frontier sign-in link."
 quit_app
 echo "SrvSurvey installed, started, and quit cleanly."

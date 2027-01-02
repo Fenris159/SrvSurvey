@@ -8429,6 +8429,10 @@
       "translation": "SrvSurvey-Verbindung wird mit dem ausgewählten Overlay-Transport verbunden."
     },
     {
+      "source": "Connecting to Frontier on a Mac needs the SrvSurvey app from the release page. This copy cannot receive Frontier's reply.",
+      "translation": "Für die Verbindung mit Frontier auf einem Mac wird die SrvSurvey-App von der Release-Seite benötigt. Diese Kopie kann die Antwort von Frontier nicht empfangen."
+    },
+    {
       "source": "Connection route changed",
       "translation": "Verbindungsroute geändert"
     },
@@ -17035,6 +17039,10 @@
     {
       "source": "Industrial materials",
       "translation": "Industriematerialien"
+    },
+    {
+      "source": "Info.plist",
+      "translation": "Info.plist"
     },
     {
       "source": "Infrastructure Failure",
@@ -32873,6 +32881,10 @@
       "translation": "SrvSurvey konnte nicht sicher gestartet werden: {0}"
     },
     {
+      "source": "SrvSurvey could not use this Mac's login keychain to protect the Frontier authorization. Unlock it in Keychain Access, then connect to Frontier again.",
+      "translation": "SrvSurvey konnte den Anmeldeschlüsselbund dieses Macs nicht zum Schutz der Frontier-Autorisierung verwenden. Entsperren Sie ihn in der Schlüsselbundverwaltung und verbinden Sie sich dann erneut mit Frontier."
+    },
+    {
       "source": "SrvSurvey desktop application registration is unavailable: {0}",
       "translation": "SrvSurvey Desktop-Anwendungsregistrierung ist nicht verfügbar: {0}"
     },
@@ -33147,6 +33159,10 @@
     {
       "source": "SrvSurvey-Fleet-Carrier-Route-Overlay-Design",
       "translation": "SrvSurvey-Fleet-Carrier-Route-Overlay-Design"
+    },
+    {
+      "source": "SrvSurvey-Frontier",
+      "translation": "SrvSurvey-Frontier"
     },
     {
       "source": "SrvSurvey-GroundTarget-Overlay-Design",
@@ -35235,6 +35251,10 @@
     {
       "source": "The Fleet Carrier was not published: {0}",
       "translation": "Der Flottenträger wurde nicht veröffentlicht: {0}"
+    },
+    {
+      "source": "The Frontier authorization saved on this Mac could not be read. Connect to Frontier again.",
+      "translation": "Die auf diesem Mac gespeicherte Frontier-Autorisierung konnte nicht gelesen werden. Verbinden Sie sich erneut mit Frontier."
     },
     {
       "source": "The Frontier authorization stored in the Linux keyring is invalid.",
@@ -41833,6 +41853,10 @@
       "translation": "Aktivitäten"
     },
     {
+      "source": "add-generic-password -a {0} -s {1} -w {2}",
+      "translation": "add-generic-password -a {0} -s {1} -w {2}"
+    },
+    {
       "source": "adder",
       "translation": "adder"
     },
@@ -43063,6 +43087,10 @@
     {
       "source": "fill",
       "translation": "fill"
+    },
+    {
+      "source": "find-generic-password",
+      "translation": "find-generic-password"
     },
     {
       "source": "firegroups",
@@ -55707,6 +55735,10 @@
       "translation": "Conectando SrvSurvey al transporte de superposición seleccionado."
     },
     {
+      "source": "Connecting to Frontier on a Mac needs the SrvSurvey app from the release page. This copy cannot receive Frontier's reply.",
+      "translation": "Para conectarse a Frontier en un Mac se necesita la aplicación SrvSurvey de la página de versiones. Esta copia no puede recibir la respuesta de Frontier."
+    },
+    {
       "source": "Connection route changed",
       "translation": "Ruta de conexión cambiada"
     },
@@ -64313,6 +64345,10 @@
     {
       "source": "Industrial materials",
       "translation": "Materiales industriales"
+    },
+    {
+      "source": "Info.plist",
+      "translation": "Info.plist"
     },
     {
       "source": "Infrastructure Failure",
@@ -80151,6 +80187,10 @@
       "translation": "SrvSurvey no se pudo iniciar de forma segura: {0}"
     },
     {
+      "source": "SrvSurvey could not use this Mac's login keychain to protect the Frontier authorization. Unlock it in Keychain Access, then connect to Frontier again.",
+      "translation": "SrvSurvey no pudo usar el llavero de inicio de sesión de este Mac para proteger la autorización de Frontier. Desbloquéelo en Acceso a Llaveros y vuelva a conectarse a Frontier."
+    },
+    {
       "source": "SrvSurvey desktop application registration is unavailable: {0}",
       "translation": "El registro de la aplicación de escritorio de SrvSurvey no está disponible: {0}"
     },
@@ -80425,6 +80465,10 @@
     {
       "source": "SrvSurvey-Fleet-Carrier-Route-Overlay-Design",
       "translation": "SrvSurvey-Diseño-superposición-de-ruta-de-portanaves-de-flota"
+    },
+    {
+      "source": "SrvSurvey-Frontier",
+      "translation": "SrvSurvey-Frontier"
     },
     {
       "source": "SrvSurvey-GroundTarget-Overlay-Design",
@@ -82513,6 +82557,10 @@
     {
       "source": "The Fleet Carrier was not published: {0}",
       "translation": "El portanaves de flota no se publicó: {0}"
+    },
+    {
+      "source": "The Frontier authorization saved on this Mac could not be read. Connect to Frontier again.",
+      "translation": "No se pudo leer la autorización de Frontier guardada en este Mac. Vuelva a conectarse a Frontier."
     },
     {
       "source": "The Frontier authorization stored in the Linux keyring is invalid.",
@@ -89111,6 +89159,10 @@
       "translation": "actividades"
     },
     {
+      "source": "add-generic-password -a {0} -s {1} -w {2}",
+      "translation": "add-generic-password -a {0} -s {1} -w {2}"
+    },
+    {
       "source": "adder",
       "translation": "adder"
     },
@@ -90341,6 +90393,10 @@
     {
       "source": "fill",
       "translation": "rellenar"
+    },
+    {
+      "source": "find-generic-password",
+      "translation": "find-generic-password"
     },
     {
       "source": "firegroups",
@@ -102985,6 +103041,10 @@
       "translation": "Connexion de SrvSurvey au transport de superposition sélectionné."
     },
     {
+      "source": "Connecting to Frontier on a Mac needs the SrvSurvey app from the release page. This copy cannot receive Frontier's reply.",
+      "translation": "Pour se connecter à Frontier sur un Mac, il faut l'application SrvSurvey de la page des versions. Cette copie ne peut pas recevoir la réponse de Frontier."
+    },
+    {
       "source": "Connection route changed",
       "translation": "Mode de connexion modifié"
     },
@@ -111591,6 +111651,10 @@
     {
       "source": "Industrial materials",
       "translation": "Matériaux industriels"
+    },
+    {
+      "source": "Info.plist",
+      "translation": "Info.plist"
     },
     {
       "source": "Infrastructure Failure",
@@ -127429,6 +127493,10 @@
       "translation": "SrvSurvey n'a pas pu démarrer en toute sécurité : {0}"
     },
     {
+      "source": "SrvSurvey could not use this Mac's login keychain to protect the Frontier authorization. Unlock it in Keychain Access, then connect to Frontier again.",
+      "translation": "SrvSurvey n'a pas pu utiliser le trousseau de session de ce Mac pour protéger l'autorisation Frontier. Déverrouillez-le dans Trousseaux d'accès, puis reconnectez-vous à Frontier."
+    },
+    {
       "source": "SrvSurvey desktop application registration is unavailable: {0}",
       "translation": "L'enregistrement de l'application de bureau SrvSurvey n'est pas disponible : {0}"
     },
@@ -127703,6 +127771,10 @@
     {
       "source": "SrvSurvey-Fleet-Carrier-Route-Overlay-Design",
       "translation": "SrvSurvey -Flotte-Carrier-Route-Overlay-Conception"
+    },
+    {
+      "source": "SrvSurvey-Frontier",
+      "translation": "SrvSurvey-Frontier"
     },
     {
       "source": "SrvSurvey-GroundTarget-Overlay-Design",
@@ -129791,6 +129863,10 @@
     {
       "source": "The Fleet Carrier was not published: {0}",
       "translation": "Le porte-vaisseaux n'a pas été publié : {0}"
+    },
+    {
+      "source": "The Frontier authorization saved on this Mac could not be read. Connect to Frontier again.",
+      "translation": "L'autorisation Frontier enregistrée sur ce Mac n'a pas pu être lue. Reconnectez-vous à Frontier."
     },
     {
       "source": "The Frontier authorization stored in the Linux keyring is invalid.",
@@ -136389,6 +136465,10 @@
       "translation": "activités"
     },
     {
+      "source": "add-generic-password -a {0} -s {1} -w {2}",
+      "translation": "add-generic-password -a {0} -s {1} -w {2}"
+    },
+    {
       "source": "adder",
       "translation": "adder"
     },
@@ -137619,6 +137699,10 @@
     {
       "source": "fill",
       "translation": "remplir"
+    },
+    {
+      "source": "find-generic-password",
+      "translation": "find-generic-password"
     },
     {
       "source": "firegroups",
@@ -150263,6 +150347,10 @@
       "translation": "Conectando SrvSurvey ao transporte de sobreposição selecionado."
     },
     {
+      "source": "Connecting to Frontier on a Mac needs the SrvSurvey app from the release page. This copy cannot receive Frontier's reply.",
+      "translation": "Para conectar à Frontier em um Mac, é necessário o aplicativo SrvSurvey da página de versões. Esta cópia não pode receber a resposta da Frontier."
+    },
+    {
       "source": "Connection route changed",
       "translation": "Rota de conexão alterada"
     },
@@ -158869,6 +158957,10 @@
     {
       "source": "Industrial materials",
       "translation": "Materiais industriais"
+    },
+    {
+      "source": "Info.plist",
+      "translation": "Info.plist"
     },
     {
       "source": "Infrastructure Failure",
@@ -174707,6 +174799,10 @@
       "translation": "O SrvSurvey não pôde ser iniciado com segurança: {0}"
     },
     {
+      "source": "SrvSurvey could not use this Mac's login keychain to protect the Frontier authorization. Unlock it in Keychain Access, then connect to Frontier again.",
+      "translation": "O SrvSurvey não conseguiu usar as chaves de início de sessão deste Mac para proteger a autorização da Frontier. Desbloqueie-as em Acesso às Chaves e conecte-se à Frontier novamente."
+    },
+    {
       "source": "SrvSurvey desktop application registration is unavailable: {0}",
       "translation": "O registro do aplicativo de desktop do SrvSurvey não está disponível: {0}"
     },
@@ -174981,6 +175077,10 @@
     {
       "source": "SrvSurvey-Fleet-Carrier-Route-Overlay-Design",
       "translation": "SrvSurvey-Design de sobreposição de rota de porta-frotas de frota"
+    },
+    {
+      "source": "SrvSurvey-Frontier",
+      "translation": "SrvSurvey-Frontier"
     },
     {
       "source": "SrvSurvey-GroundTarget-Overlay-Design",
@@ -177069,6 +177169,10 @@
     {
       "source": "The Fleet Carrier was not published: {0}",
       "translation": "O porta-frotas não foi publicado: {0}"
+    },
+    {
+      "source": "The Frontier authorization saved on this Mac could not be read. Connect to Frontier again.",
+      "translation": "Não foi possível ler a autorização da Frontier salva neste Mac. Conecte-se à Frontier novamente."
     },
     {
       "source": "The Frontier authorization stored in the Linux keyring is invalid.",
@@ -183667,6 +183771,10 @@
       "translation": "atividades"
     },
     {
+      "source": "add-generic-password -a {0} -s {1} -w {2}",
+      "translation": "add-generic-password -a {0} -s {1} -w {2}"
+    },
+    {
       "source": "adder",
       "translation": "adder"
     },
@@ -184897,6 +185005,10 @@
     {
       "source": "fill",
       "translation": "preencher"
+    },
+    {
+      "source": "find-generic-password",
+      "translation": "find-generic-password"
     },
     {
       "source": "firegroups",
@@ -197541,6 +197653,10 @@
       "translation": "Подключение SrvSurvey к выбранному способу вывода наложений."
     },
     {
+      "source": "Connecting to Frontier on a Mac needs the SrvSurvey app from the release page. This copy cannot receive Frontier's reply.",
+      "translation": "Для подключения к Frontier на Mac требуется приложение SrvSurvey со страницы релизов. Эта копия не может получить ответ Frontier."
+    },
+    {
       "source": "Connection route changed",
       "translation": "Способ подключения изменен"
     },
@@ -206147,6 +206263,10 @@
     {
       "source": "Industrial materials",
       "translation": "Промышленные материалы"
+    },
+    {
+      "source": "Info.plist",
+      "translation": "Info.plist"
     },
     {
       "source": "Infrastructure Failure",
@@ -221985,6 +222105,10 @@
       "translation": "Не удалось безопасно запустить SrvSurvey: {0}"
     },
     {
+      "source": "SrvSurvey could not use this Mac's login keychain to protect the Frontier authorization. Unlock it in Keychain Access, then connect to Frontier again.",
+      "translation": "SrvSurvey не удалось использовать связку ключей «Вход» этого Mac для защиты авторизации Frontier. Разблокируйте её в приложении «Связка ключей» и снова подключитесь к Frontier."
+    },
+    {
       "source": "SrvSurvey desktop application registration is unavailable: {0}",
       "translation": "Регистрация приложения SrvSurvey на рабочем столе недоступна: {0}"
     },
@@ -222259,6 +222383,10 @@
     {
       "source": "SrvSurvey-Fleet-Carrier-Route-Overlay-Design",
       "translation": "SrvSurvey-Fleet-Carrier-Route-Overlay-Design"
+    },
+    {
+      "source": "SrvSurvey-Frontier",
+      "translation": "SrvSurvey-Frontier"
     },
     {
       "source": "SrvSurvey-GroundTarget-Overlay-Design",
@@ -224347,6 +224475,10 @@
     {
       "source": "The Fleet Carrier was not published: {0}",
       "translation": "Авианосец не был опубликован: {0}"
+    },
+    {
+      "source": "The Frontier authorization saved on this Mac could not be read. Connect to Frontier again.",
+      "translation": "Не удалось прочитать авторизацию Frontier, сохранённую на этом Mac. Снова подключитесь к Frontier."
     },
     {
       "source": "The Frontier authorization stored in the Linux keyring is invalid.",
@@ -230945,6 +231077,10 @@
       "translation": "деятельность"
     },
     {
+      "source": "add-generic-password -a {0} -s {1} -w {2}",
+      "translation": "add-generic-password -a {0} -s {1} -w {2}"
+    },
+    {
       "source": "adder",
       "translation": "adder"
     },
@@ -232175,6 +232311,10 @@
     {
       "source": "fill",
       "translation": "заполнить"
+    },
+    {
+      "source": "find-generic-password",
+      "translation": "find-generic-password"
     },
     {
       "source": "firegroups",
@@ -244819,6 +244959,10 @@
       "translation": "正在将 SrvSurvey 连接到所选的叠加层传输。"
     },
     {
+      "source": "Connecting to Frontier on a Mac needs the SrvSurvey app from the release page. This copy cannot receive Frontier's reply.",
+      "translation": "在 Mac 上连接 Frontier 需要使用发布页面提供的 SrvSurvey 应用。此副本无法接收 Frontier 的回复。"
+    },
+    {
       "source": "Connection route changed",
       "translation": "连接方式已更改"
     },
@@ -253425,6 +253569,10 @@
     {
       "source": "Industrial materials",
       "translation": "工业材料"
+    },
+    {
+      "source": "Info.plist",
+      "translation": "Info.plist"
     },
     {
       "source": "Infrastructure Failure",
@@ -269263,6 +269411,10 @@
       "translation": "SrvSurvey无法安全启动：{0}"
     },
     {
+      "source": "SrvSurvey could not use this Mac's login keychain to protect the Frontier authorization. Unlock it in Keychain Access, then connect to Frontier again.",
+      "translation": "SrvSurvey 无法使用此 Mac 的登录钥匙串来保护 Frontier 授权。请在“钥匙串访问”中将其解锁，然后重新连接 Frontier。"
+    },
+    {
       "source": "SrvSurvey desktop application registration is unavailable: {0}",
       "translation": "SrvSurvey 桌面应用程序注册不可用：{0}"
     },
@@ -269537,6 +269689,10 @@
     {
       "source": "SrvSurvey-Fleet-Carrier-Route-Overlay-Design",
       "translation": "SrvSurvey-舰队-航母-航线-覆盖-设计"
+    },
+    {
+      "source": "SrvSurvey-Frontier",
+      "translation": "SrvSurvey-Frontier"
     },
     {
       "source": "SrvSurvey-GroundTarget-Overlay-Design",
@@ -271625,6 +271781,10 @@
     {
       "source": "The Fleet Carrier was not published: {0}",
       "translation": "舰队航母未发布：{0}"
+    },
+    {
+      "source": "The Frontier authorization saved on this Mac could not be read. Connect to Frontier again.",
+      "translation": "无法读取此 Mac 上保存的 Frontier 授权。请重新连接 Frontier。"
     },
     {
       "source": "The Frontier authorization stored in the Linux keyring is invalid.",
@@ -278223,6 +278383,10 @@
       "translation": "活动"
     },
     {
+      "source": "add-generic-password -a {0} -s {1} -w {2}",
+      "translation": "add-generic-password -a {0} -s {1} -w {2}"
+    },
+    {
       "source": "adder",
       "translation": "adder"
     },
@@ -279453,6 +279617,10 @@
     {
       "source": "fill",
       "translation": "填充"
+    },
+    {
+      "source": "find-generic-password",
+      "translation": "find-generic-password"
     },
     {
       "source": "firegroups",
@@ -292097,6 +292265,10 @@
       "translation": "* CONNECTING SRVSURVEY TO THE SELECTED OVERLAY TRANSPORT. >>>!"
     },
     {
+      "source": "Connecting to Frontier on a Mac needs the SrvSurvey app from the release page. This copy cannot receive Frontier's reply.",
+      "translation": "* CONNECTING TO FRONTIER ON A MAC NEEDS THE SRVSURVEY APP FROM THE RELEASE PAGE. THIS COPY CANNOT RECEIVE FRONTIER'S REPLY. >>>!"
+    },
+    {
       "source": "Connection route changed",
       "translation": "* CONNECTION ROUTE CHANGED >>>!"
     },
@@ -300703,6 +300875,10 @@
     {
       "source": "Industrial materials",
       "translation": "* INDUSTRIAL MATERIALS >>>!"
+    },
+    {
+      "source": "Info.plist",
+      "translation": "* INFO.PLIST >>>!"
     },
     {
       "source": "Infrastructure Failure",
@@ -316541,6 +316717,10 @@
       "translation": "* SRVSURVEY COULD NOT START SAFELY: {0} >>>!"
     },
     {
+      "source": "SrvSurvey could not use this Mac's login keychain to protect the Frontier authorization. Unlock it in Keychain Access, then connect to Frontier again.",
+      "translation": "* SRVSURVEY COULD NOT USE THIS MAC'S LOGIN KEYCHAIN TO PROTECT THE FRONTIER AUTHORIZATION. UNLOCK IT IN KEYCHAIN ACCESS, THEN CONNECT TO FRONTIER AGAIN. >>>!"
+    },
+    {
       "source": "SrvSurvey desktop application registration is unavailable: {0}",
       "translation": "* SRVSURVEY DESKTOP APPLICATION REGISTRATION IS UNAVAILABLE: {0} >>>!"
     },
@@ -316815,6 +316995,10 @@
     {
       "source": "SrvSurvey-Fleet-Carrier-Route-Overlay-Design",
       "translation": "* SRVSURVEY-FLEET-CARRIER-ROUTE-OVERLAY-DESIGN >>>!"
+    },
+    {
+      "source": "SrvSurvey-Frontier",
+      "translation": "* SRVSURVEY-FRONTIER >>>!"
     },
     {
       "source": "SrvSurvey-GroundTarget-Overlay-Design",
@@ -318903,6 +319087,10 @@
     {
       "source": "The Fleet Carrier was not published: {0}",
       "translation": "* THE FLEET CARRIER WAS NOT PUBLISHED: {0} >>>!"
+    },
+    {
+      "source": "The Frontier authorization saved on this Mac could not be read. Connect to Frontier again.",
+      "translation": "* THE FRONTIER AUTHORIZATION SAVED ON THIS MAC COULD NOT BE READ. CONNECT TO FRONTIER AGAIN. >>>!"
     },
     {
       "source": "The Frontier authorization stored in the Linux keyring is invalid.",
@@ -325501,6 +325689,10 @@
       "translation": "* ACTIVITIES >>>!"
     },
     {
+      "source": "add-generic-password -a {0} -s {1} -w {2}",
+      "translation": "* ADD-GENERIC-PASSWORD -A {0} -S {1} -W {2} >>>!"
+    },
+    {
       "source": "adder",
       "translation": "* ADDER >>>!"
     },
@@ -326731,6 +326923,10 @@
     {
       "source": "fill",
       "translation": "* FILL >>>!"
+    },
+    {
+      "source": "find-generic-password",
+      "translation": "* FIND-GENERIC-PASSWORD >>>!"
     },
     {
       "source": "firegroups",

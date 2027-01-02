@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using SrvSurvey.Core.Frontier;
 using SrvSurvey.Desktop.Platform.Frontier;
 using SrvSurvey.Desktop.Platform.Inara;
@@ -298,6 +299,98 @@ public sealed partial class FrontierAccountServiceTests
 
         Assert.NotNull(authorizationUri);
         Assert.Contains("audience=frontier%2Csteam%2Cepic", authorizationUri.Query);
+    }
+
+    [Fact]
+    public async Task ConnectingReplacesAnAuthorizationFileThatCanNoLongerBeRead()
+    {
+        string root = Directory.CreateTempSubdirectory("SrvSurvey-frontier-unreadable-").FullName;
+        try
+        {
+            var store = new FileCredentialStore(Path.Combine(root, "frontier-auth.dat"));
+            await store.SaveAsync(LinkedCredential(DateTimeOffset.UtcNow));
+            store.DecryptError = new InvalidDataException("unreadable");
+            using FrontierAccountService service = CreateService(
+                store,
+                _ => Json(HttpStatusCode.NoContent, string.Empty),
+                openBrowser: (_, _) => throw new OperationCanceledException()
+            );
+            await Assert.ThrowsAsync<InvalidDataException>(() => service.GetStateAsync());
+
+            await Assert.ThrowsAsync<OperationCanceledException>(() => service.ConnectAsync());
+
+            Assert.False((await service.GetStateAsync()).IsLinked);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ConnectingKeepsTheAuthorizationFileWhileItsKeyIsUnavailable()
+    {
+        string root = Directory.CreateTempSubdirectory("SrvSurvey-frontier-locked-").FullName;
+        try
+        {
+            var store = new FileCredentialStore(Path.Combine(root, "frontier-auth.dat"));
+            await store.SaveAsync(LinkedCredential(DateTimeOffset.UtcNow));
+            store.DecryptError = new InvalidOperationException("locked");
+            using FrontierAccountService service = CreateService(
+                store,
+                _ => Json(HttpStatusCode.NoContent, string.Empty),
+                openBrowser: (_, _) => throw new OperationCanceledException()
+            );
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.ConnectAsync());
+
+            store.DecryptError = null;
+            Assert.True((await service.GetStateAsync()).IsLinked);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>The Linux keyring reports one missing commander the same way, while the others can still be read.</summary>
+    [Fact]
+    public async Task ConnectingNeverReplacesAStoreThatKeepsCommandersSeparately()
+    {
+        FrontierCredentialDocument saved = LinkedCredential(DateTimeOffset.UtcNow);
+        var store = new MemoryCredentialStore { Document = saved, LoadError = new InvalidDataException("missing") };
+        using FrontierAccountService service = CreateService(
+            store,
+            _ => Json(HttpStatusCode.NoContent, string.Empty),
+            openBrowser: (_, _) => throw new OperationCanceledException()
+        );
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.ConnectAsync());
+
+        Assert.Same(saved, store.Document);
+    }
+
+    [Fact]
+    public async Task AMalformedTokenResponseEndsTheWaitForAuthorization()
+    {
+        var store = new MemoryCredentialStore
+        {
+            Document = new FrontierCredentialDocument
+            {
+                PendingAuthorizations = new Dictionary<string, FrontierPendingAuthorization>
+                {
+                    ["state-a"] = new("state-a", "verifier-a", DateTimeOffset.UtcNow, "F123", "Fenris"),
+                },
+            },
+        };
+        using FrontierAccountService service = CreateService(store, _ => Json(HttpStatusCode.OK, "<html>"));
+
+        await Assert.ThrowsAnyAsync<JsonException>(() =>
+            service.HandleCallbackAsync(new FrontierOAuthCallback("code-a", "state-a", string.Empty, string.Empty))
+        );
+
+        Assert.Empty(store.Document.PendingAuthorizations);
+        Assert.Contains("connect again", store.Document.AuthorizationResults["state-a"].Error);
     }
 
     /// <summary>A second commander can link while the fake keyring retains older secret entries.</summary>
@@ -1906,6 +1999,21 @@ public sealed partial class FrontierAccountServiceTests
         }
     }
 
+    private sealed class FileCredentialStore(string path) : EncryptedFileFrontierCredentialStore(path)
+    {
+        /// <summary>Fails every load until the next save replaces the file.</summary>
+        public Exception? DecryptError { get; set; }
+
+        protected override Task<byte[]> EncryptAsync(byte[] plaintext, CancellationToken cancellationToken)
+        {
+            DecryptError = null;
+            return Task.FromResult(plaintext);
+        }
+
+        protected override Task<byte[]> DecryptAsync(byte[] encrypted, CancellationToken cancellationToken) =>
+            DecryptError is null ? Task.FromResult(encrypted) : Task.FromException<byte[]>(DecryptError);
+    }
+
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "Design",
         "CA1001:Types that own disposable fields should be disposable",
@@ -1917,9 +2025,13 @@ public sealed partial class FrontierAccountServiceTests
 
         public FrontierCredentialDocument? Document { get; set; }
 
+        public Exception? LoadError { get; init; }
+
         public Task<FrontierCredentialDocument?> LoadAsync(CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(Document);
+            return LoadError is null
+                ? Task.FromResult(Document)
+                : Task.FromException<FrontierCredentialDocument?>(LoadError);
         }
 
         public Task SaveAsync(FrontierCredentialDocument document, CancellationToken cancellationToken = default)

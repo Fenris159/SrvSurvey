@@ -196,8 +196,9 @@ Powerplay status may also be read from up to seven daily Frontier journal
 resources, as described in [Frontier account linking](FRONTIER.md). Visited-stars
 resources are not requested. This information is displayed locally and is not uploaded to
 SrvSurvey, another SrvSurvey user, or a third party. Authentication tokens are
-protected with Windows Data Protection on Windows or a Secret Service-compatible
-keyring on Linux; there is no plaintext fallback. A normalized dashboard cache,
+protected with Windows Data Protection on Windows, a Secret Service-compatible
+keyring on Linux, or a key in the keychain on a Mac; there is no plaintext
+fallback. A normalized dashboard cache,
 including detailed ship, carrier, market, shipyard, and Community Goal fields,
 is kept separately for each journal Frontier ID in the commander's local
 SrvSurvey data directory. Tokens are selected only for the active journal
