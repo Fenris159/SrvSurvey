@@ -19,6 +19,9 @@ public static class JournalFolderLocator
     private const string ShareDirectoryName = "share";
     private const string SteamDirectoryName = "Steam";
     private const string SteamAppsDirectoryName = "steamapps";
+    private const string CompatDataDirectoryName = "compatdata";
+    private const string WineDriveDirectoryName = "drive_c";
+    private const string WineUsersDirectoryName = "users";
     private const string FlatpakSteamApplicationId = "com.valvesoftware.Steam";
     private const string BottlesDirectoryName = "bottles";
 
@@ -48,8 +51,8 @@ public static class JournalFolderLocator
             string.Equals(journal.Name, JournalSegments[2], StringComparison.OrdinalIgnoreCase)
             && string.Equals(journal.Parent?.Name, JournalSegments[1], StringComparison.OrdinalIgnoreCase)
             && string.Equals(journal.Parent?.Parent?.Name, JournalSegments[0], StringComparison.OrdinalIgnoreCase)
-            && string.Equals(profile?.Parent?.Name, "users", StringComparison.OrdinalIgnoreCase)
-            && string.Equals(profile?.Parent?.Parent?.Name, "drive_c", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(profile?.Parent?.Name, WineUsersDirectoryName, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(profile?.Parent?.Parent?.Name, WineDriveDirectoryName, StringComparison.OrdinalIgnoreCase)
             ? Path.Combine(profile!.FullName, "Pictures", JournalSegments[1], JournalSegments[2])
             : fallback;
     }
@@ -162,13 +165,40 @@ public static class JournalFolderLocator
 
         if (platform == DesktopPlatform.MacOS)
         {
+            string[] applicationSupport = ["Library", "Application Support"];
             return
             [
                 Join(
-                    DesktopPlatform.MacOS,
+                    platform,
                     userProfile,
-                    ["Library", "Application Support", JournalSegments[1], JournalSegments[2]]
+                    [
+                        .. applicationSupport,
+                        "CrossOver",
+                        "Bottles",
+                        JournalSegments[2],
+                        WineDriveDirectoryName,
+                        WineUsersDirectoryName,
+                        "crossover",
+                        .. JournalSegments,
+                    ]
                 ),
+                Join(
+                    platform,
+                    userProfile,
+                    [
+                        .. applicationSupport,
+                        SteamDirectoryName,
+                        SteamAppsDirectoryName,
+                        CompatDataDirectoryName,
+                        "359320",
+                        "pfx",
+                        WineDriveDirectoryName,
+                        WineUsersDirectoryName,
+                        "steamuser",
+                        .. JournalSegments,
+                    ]
+                ),
+                Join(platform, userProfile, [.. applicationSupport, JournalSegments[1], JournalSegments[2]]),
             ];
         }
 
@@ -180,11 +210,11 @@ public static class JournalFolderLocator
         string[] protonJournalSegments =
         [
             SteamAppsDirectoryName,
-            "compatdata",
+            CompatDataDirectoryName,
             "359320",
             "pfx",
-            "drive_c",
-            "users",
+            WineDriveDirectoryName,
+            WineUsersDirectoryName,
             "steamuser",
             .. JournalSegments,
         ];
@@ -221,6 +251,11 @@ public static class JournalFolderLocator
     public static IReadOnlyList<string> GetPlatformCandidates(string userProfile, DesktopPlatform platform)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userProfile);
+        if (platform == DesktopPlatform.MacOS)
+        {
+            return GetMacCandidates(userProfile, MacJournalFolders.CurrentCrossOverBottles);
+        }
+
         StringComparer comparer =
             platform == DesktopPlatform.Windows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         var candidates = new List<string>();
@@ -251,7 +286,7 @@ public static class JournalFolderLocator
         foreach (string steamLibrary in GetSteamLibraryRoots(home))
         {
             DiscoverJournalDirectories(
-                Path.Combine(steamLibrary, SteamAppsDirectoryName, "compatdata"),
+                Path.Combine(steamLibrary, SteamAppsDirectoryName, CompatDataDirectoryName),
                 maximumDepth: 3,
                 AddCandidate
             );
@@ -273,6 +308,52 @@ public static class JournalFolderLocator
             }
         }
     }
+
+    /// <summary>Lists every journal folder on a Mac with the one the game wrote to last first, then the usual places.</summary>
+    internal static IReadOnlyList<string> GetMacCandidates(string userProfile, string? configuredBottles)
+    {
+        string home = Path.GetFullPath(userProfile);
+        string? bottles = configuredBottles is null ? null : ExpandHome(configuredBottles, home);
+        IReadOnlyList<string> defaults = GetPlatformDefaults(home, DesktopPlatform.MacOS);
+        var found = new HashSet<string>(defaults.Where(Directory.Exists), StringComparer.Ordinal);
+        DiscoverIn(MacJournalFolders.CrossOverBottles(home, bottles), maximumDepth: 1);
+        DiscoverIn([Path.Combine(home, ".wine")], maximumDepth: 1);
+        DiscoverGamePrefixJournalDirectories(Path.Combine(home, "Games"), path => found.Add(path));
+        DiscoverIn(ReadHeroicPrefixes(home), maximumDepth: 2);
+        DiscoverIn(
+            GetSteamLibraryRoots(home)
+                .Select(library => Path.Combine(library, SteamAppsDirectoryName, CompatDataDirectoryName)),
+            maximumDepth: 3
+        );
+        if (found.Count == 0)
+        {
+            // macOS asks the player for permission before another app may look inside Whisky's container.
+            DiscoverIn(MacJournalFolders.WhiskyBottles(home), maximumDepth: 1);
+        }
+
+        return
+        [
+            .. found.OrderByDescending(Directory.GetLastWriteTimeUtc),
+            .. defaults.Where(path => !found.Contains(path)),
+        ];
+
+        void DiscoverIn(IEnumerable<string> prefixes, int maximumDepth)
+        {
+            foreach (string prefix in prefixes)
+            {
+                DiscoverJournalDirectories(prefix, maximumDepth, path => found.Add(path));
+            }
+        }
+    }
+
+    /// <summary>Suggests where the journal folder picker should open, or null to keep the system's choice.</summary>
+    public static string? GetBrowseFolder() =>
+        GetCurrentPlatform() == DesktopPlatform.MacOS
+            ? MacJournalFolders.BrowseFolder(
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                MacJournalFolders.CurrentCrossOverBottles
+            )
+            : null;
 
     private static IEnumerable<(string Path, int MaximumDepth)> GetLinuxPrefixRoots(string home)
     {
@@ -354,7 +435,7 @@ public static class JournalFolderLocator
         foreach (string library in GetSteamLibraryRoots(home))
         {
             DiscoverWineUserDirectories(
-                Path.Combine(library, SteamAppsDirectoryName, "compatdata"),
+                Path.Combine(library, SteamAppsDirectoryName, CompatDataDirectoryName),
                 3,
                 path => users.Add(path)
             );
@@ -403,7 +484,7 @@ public static class JournalFolderLocator
                 continue;
             }
 
-            if (Path.GetFileName(current.Path).Equals("drive_c", StringComparison.OrdinalIgnoreCase))
+            if (Path.GetFileName(current.Path).Equals(WineDriveDirectoryName, StringComparison.OrdinalIgnoreCase))
             {
                 AddWineUserDirectories(current.Path, addCandidate);
                 continue;
@@ -439,7 +520,7 @@ public static class JournalFolderLocator
 
     private static void AddWineUserDirectories(string driveC, Action<string> addCandidate)
     {
-        string users = Path.Combine(driveC, "users");
+        string users = Path.Combine(driveC, WineUsersDirectoryName);
         if (!Directory.Exists(users))
         {
             return;
@@ -464,6 +545,7 @@ public static class JournalFolderLocator
         {
             Path.Combine(home, ".config", "heroic", "GamesConfig"),
             Path.Combine(home, ".var", "app", "com.heroicgameslauncher.hgl", "config", "heroic", "GamesConfig"),
+            Path.Combine(MacJournalFolders.ApplicationSupport(home), "heroic", "GamesConfig"),
         };
 
         foreach (string? configRoot in configRoots)
@@ -621,6 +703,7 @@ public static class JournalFolderLocator
                 SteamDirectoryName
             ),
             Path.Combine(home, ".var", "app", FlatpakSteamApplicationId, "data", SteamDirectoryName),
+            MacJournalFolders.SteamRoot(home),
         };
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (string? steamRoot in steamRoots)

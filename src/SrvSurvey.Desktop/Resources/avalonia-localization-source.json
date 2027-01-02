@@ -4299,7 +4299,7 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
   },
   {
-    "Text": "Add journal folders for Steam, Epic/Heroic, other Proton prefixes, and copied profiles. Automatic discovery is also used.",
+    "Text": "Add journal folders for Steam, Epic/Heroic, CrossOver, other Proton prefixes, and copied profiles. Automatic discovery is also used.",
     "IsFormat": false,
     "SourceKinds": [
       "xaml"

@@ -100,12 +100,16 @@ public sealed class JournalFolderLocatorTests
     }
 
     [Fact]
-    public void MacOsDefaultsIncludeApplicationSupportEliteDangerous()
+    public void MacOsDefaultsIncludeCrossOverSteamAndTheFormerNativeClient()
     {
         IReadOnlyList<string> paths = JournalFolderLocator.GetPlatformDefaults("/Users/cmdr", DesktopPlatform.MacOS);
 
         Assert.Equal(
-            ["/Users/cmdr/Library/Application Support/Frontier Developments/Elite Dangerous"],
+            [
+                "/Users/cmdr/Library/Application Support/CrossOver/Bottles/Elite Dangerous/drive_c/users/crossover/Saved Games/Frontier Developments/Elite Dangerous",
+                "/Users/cmdr/Library/Application Support/Steam/steamapps/compatdata/359320/pfx/drive_c/users/steamuser/Saved Games/Frontier Developments/Elite Dangerous",
+                "/Users/cmdr/Library/Application Support/Frontier Developments/Elite Dangerous",
+            ],
             paths
         );
     }
