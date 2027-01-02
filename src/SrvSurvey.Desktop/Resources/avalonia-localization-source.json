@@ -5165,14 +5165,6 @@
     "FirstSource": "src/SrvSurvey.Desktop/Views/OverlaySettingsView.axaml"
   },
   {
-    "Text": "Also found without volcanism or a white dwarf",
-    "IsFormat": false,
-    "SourceKinds": [
-      "core"
-    ],
-    "FirstSource": "src/SrvSurvey.Core/Mining/SurfaceMiningCommodityCatalog.cs"
-  },
-  {
     "Text": "Also restore this machine\u0027s hardware and platform settings",
     "IsFormat": false,
     "SourceKinds": [
@@ -11179,14 +11171,6 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Views/ColonizationShoppingView.axaml"
-  },
-  {
-    "Text": "Can occur alongside Platinum",
-    "IsFormat": false,
-    "SourceKinds": [
-      "core"
-    ],
-    "FirstSource": "src/SrvSurvey.Core/Mining/SurfaceMiningCommodityCatalog.cs"
   },
   {
     "Text": "Can run alongside the other carrier route. Regular routes and boxel search turn both carrier auto-copy settings off.",
@@ -41362,6 +41346,23 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MiningSearchViewModel.cs"
   },
   {
+    "Text": "More common in white dwarf systems",
+    "IsFormat": false,
+    "SourceKinds": [
+      "core",
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/SurfaceBodyTagList.axaml"
+  },
+  {
+    "Text": "More common in white dwarf systems on bodies with Iron magma",
+    "IsFormat": false,
+    "SourceKinds": [
+      "core"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Mining/SurfaceMiningCommodityCatalog.cs"
+  },
+  {
     "Text": "More than one SrvSurvey instance is running",
     "IsFormat": false,
     "SourceKinds": [
@@ -44751,14 +44752,6 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/OverlayEditorPreviewCatalog.cs"
   },
   {
-    "Text": "No white dwarf required",
-    "IsFormat": false,
-    "SourceKinds": [
-      "core"
-    ],
-    "FirstSource": "src/SrvSurvey.Core/Mining/SurfaceMiningCommodityCatalog.cs"
-  },
-  {
     "Text": "No {0} discoveries are recorded for {1}.",
     "IsFormat": true,
     "SourceKinds": [
@@ -45738,6 +45731,14 @@
       "xaml"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/EdAstroIntegrationDialog.axaml"
+  },
+  {
+    "Text": "Only found where Platinum is present",
+    "IsFormat": false,
+    "SourceKinds": [
+      "core"
+    ],
+    "FirstSource": "src/SrvSurvey.Core/Mining/SurfaceMiningCommodityCatalog.cs"
   },
   {
     "Text": "Only future attributable Live activity is uploaded. Startup history, Legacy, alpha/beta, diagnostic replay and multicrew are excluded. Multiple Elite clients can upload when each commander is bound to a distinct physical journal folder. Captured reports survive restarts in a private local retry queue; API keys are not stored in retry files or normal logs.",
@@ -66884,7 +66885,7 @@
     "SourceKinds": [
       "csharp"
     ],
-    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
+    "FirstSource": "src/SrvSurvey.Desktop/Presentation/RouteBodyAssetResolver.cs"
   },
   {
     "Text": "Star, body, or biological signal",
@@ -83024,20 +83025,20 @@
     "FirstSource": "src/SrvSurvey.Desktop/Presentation/BiologyVariantColorConverter.cs"
   },
   {
-    "Text": "White Dwarf",
-    "IsFormat": false,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Core/Search/PlanetaryMiningPlan.cs"
-  },
-  {
     "Text": "White dwarf",
     "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Presentation/RouteBodyAssetResolver.cs"
+  },
+  {
+    "Text": "White dwarf boost",
+    "IsFormat": false,
+    "SourceKinds": [
+      "xaml"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Views/MineMapView.axaml"
   },
   {
     "Text": "WhiteText",

@@ -5,11 +5,23 @@ namespace SrvSurvey.Core.Search;
 public sealed record PlanetaryBodyCriteria(
     IReadOnlyList<string> BodySubtypes,
     IReadOnlyList<string> LandmarkSubtypes,
-    bool RequiresWhiteDwarfHost = false,
     IReadOnlyList<string>? VolcanismTypes = null
 )
 {
     public IReadOnlyList<string> PreferredVolcanismTypes { get; init; } = [];
+}
+
+/// <summary>
+/// A material that is more common when any star in the system is a white dwarf. It still occurs without one.
+/// An empty volcanism list means the body's volcanism does not matter.
+/// </summary>
+public sealed record WhiteDwarfLead(string Material, string BodySubtype, IReadOnlyList<string> VolcanismTypes)
+{
+    public string Code => MiningCommodityCode.Abbreviate(Material);
+
+    public bool Matches(MiningPlanetaryBody body) =>
+        body.Subtype.Equals(BodySubtype, StringComparison.OrdinalIgnoreCase)
+        && (VolcanismTypes.Count == 0 || VolcanismTypes.Contains(body.VolcanismType, StringComparer.OrdinalIgnoreCase));
 }
 
 /// <summary>
@@ -24,6 +36,8 @@ public static class PlanetaryMiningPlan
     ["Rocky Magma", "Minor Rocky Magma", "Major Rocky Magma"];
     public static IReadOnlyList<string> SilicateVapourTypes { get; } =
     ["Silicate Vapour Geysers", "Minor Silicate Vapour Geysers", "Major Silicate Vapour Geysers"];
+    public static IReadOnlyList<WhiteDwarfLead> WhiteDwarfLeads { get; } =
+    [new("Helium-3", "Icy body", []), new("Periclase Dunite", "Rocky body", MetallicMagmaTypes)];
 
     /// <summary>
     /// Surface Hunt materials that EDPM does not sell from rings.
@@ -213,9 +227,12 @@ public static class PlanetaryMiningPlan
         return true;
     }
 
-    public static bool IsWhiteDwarf(MiningBodyParent parent) =>
-        parent.Type.Equals("Star", StringComparison.OrdinalIgnoreCase)
-        && parent.Subtype.Contains("White Dwarf", StringComparison.OrdinalIgnoreCase);
+    public static WhiteDwarfLead? WhiteDwarfLeadFor(string code) =>
+        WhiteDwarfLeads.FirstOrDefault(lead => lead.Code.Equals(code, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>White dwarf systems lead the results only when every wanted material benefits from them.</summary>
+    public static bool RanksWhiteDwarfsFirst(IEnumerable<string> codes) =>
+        codes.All(code => WhiteDwarfLeadFor(code) is not null);
 
     private static IEnumerable<string> BodySubtypes(SurfaceMiningHuntReference reference)
     {

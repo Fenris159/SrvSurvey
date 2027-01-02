@@ -124,6 +124,7 @@ public sealed class SurfaceMiningSearchPresentationTests
             SurfaceMiningSplitResults split = view.FindControl<SurfaceMiningSplitResults>("SurfaceSearchSplitResults")!;
             Grid header = split.FindControl<Grid>("SplitHeader")!;
             ScrollViewer results = view.FindControl<ScrollViewer>("SurfaceSearchResultsScroller")!;
+            Assert.True(view.FindControl<StackPanel>("WhiteDwarfKey")!.IsEffectivelyVisible);
             StackPanel table = split.ResultsTableControl;
             AcquireSplitRow row = Assert.Single(view.GetVisualDescendants().OfType<AcquireSplitRow>());
             Grid rowGrid = Assert.IsType<Grid>(row.Content);
@@ -220,6 +221,44 @@ public sealed class SurfaceMiningSearchPresentationTests
             Assert.True(results.Extent.Width > results.Viewport.Width);
             ScrollViewer page = results.GetVisualAncestors().OfType<ScrollViewer>().Last();
             Assert.True(page.Extent.Height > page.Viewport.Height);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void WhiteDwarfBorderMarksOnlyTheAffectedCommodity()
+    {
+        var view = new SurfaceBodyTagList
+        {
+            DataContext = new SurfaceBodyLine(
+                ["HE3", "TRI"],
+                "1: Icy body",
+                new HashSet<string>(["HE3", "TRI"]),
+                ["HE3"]
+            ),
+        };
+        var window = new Window
+        {
+            Content = view,
+            Width = 400,
+            Height = 100,
+        };
+        try
+        {
+            window.Show();
+            using WriteableBitmap? frame = window.CaptureRenderedFrame();
+
+            Border[] badges = view.GetVisualDescendants()
+                .OfType<Border>()
+                .Where(border => border.Classes.Contains("commodity-code"))
+                .ToArray();
+            Assert.Equal(2, badges.Length);
+            Border marked = Assert.Single(badges, badge => badge.BoxShadow.Count > 0);
+            Assert.Equal("HE3", Assert.IsType<SurfaceBodyTag>(marked.DataContext).Code);
+            Assert.Equal(Brushes.White, marked.BorderBrush);
         }
         finally
         {

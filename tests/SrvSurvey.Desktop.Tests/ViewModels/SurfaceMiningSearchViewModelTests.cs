@@ -180,6 +180,63 @@ public sealed class SurfaceMiningSearchViewModelTests
     }
 
     [Fact]
+    public void WhiteDwarfSystemsLeadSavedResultsInEitherDistanceOrder()
+    {
+        SurfaceSellRowViewModel row = SurfaceSellSnapshot
+            .From(
+                ClusterSellRow(
+                    "Sell",
+                    [
+                        WhiteDwarfMiningRow("Near", 5),
+                        WhiteDwarfMiningRow("Dwarf", 20, "HE3"),
+                        WhiteDwarfMiningRow("Far", 30),
+                    ],
+                    [new AcquireQuoteViewModel("HE3", "500,000 CR", "100 Demand")]
+                )
+            )
+            .Restore();
+
+        row.SortSystems(true);
+        Assert.Equal(["Dwarf", "Near", "Far"], row.Systems.Select(system => system.System));
+        row.SortSystems(false);
+        Assert.Equal(["Dwarf", "Far", "Near"], row.Systems.Select(system => system.System));
+        Assert.True(Assert.Single(row.Systems[0].Bodies[0].Tags, tag => tag.Code == "HE3").HasWhiteDwarf);
+        Assert.False(Assert.Single(row.Systems[0].Bodies[0].Tags, tag => tag.Code == "TRI").HasWhiteDwarf);
+
+        PowerplayAcquireClusterViewModel cluster = Assert.Single(PowerplayAcquireClusterViewModel.Group([row]));
+        PowerplayAcquireMiningNode dwarf = Assert.Single(cluster.MiningSystems, node => node.System == "Dwarf");
+        Assert.Equal(["HE3"], dwarf.Bodies[0].Tags.Where(tag => tag.HasWhiteDwarf).Select(tag => tag.Code));
+    }
+
+    [Fact]
+    public void WhiteDwarfSystemsKeepDistanceOrderWhenTheStationAlsoBuysOtherMaterials()
+    {
+        SurfaceSellRowViewModel row = ClusterSellRow(
+            "Sell",
+            [WhiteDwarfMiningRow("Near", 5), WhiteDwarfMiningRow("Dwarf", 20, "HE3")],
+            [
+                new AcquireQuoteViewModel("HE3", "500,000 CR", "100 Demand"),
+                new AcquireQuoteViewModel("PLA", "400,000 CR", "100 Demand", true),
+            ]
+        );
+
+        row.SortSystems(true);
+
+        Assert.Equal(["Near", "Dwarf"], row.Systems.Select(system => system.System));
+    }
+
+    private static SurfaceMiningSystemRowViewModel WhiteDwarfMiningRow(
+        string system,
+        double distance,
+        params string[] whiteDwarfCodes
+    ) =>
+        new(
+            system,
+            distance,
+            [new SurfaceBodyLine(["HE3", "TRI"], "1: Icy body", new HashSet<string>(["HE3"]), whiteDwarfCodes)]
+        );
+
+    [Fact]
     public void AcquireClustersShareMiningSystemsWithoutSharingStationAvailability()
     {
         SurfaceSellRowViewModel first = ClusterSellRow(
@@ -1073,6 +1130,11 @@ public sealed class SurfaceMiningSearchViewModelTests
                 using var bodyRequest = System.Text.Json.JsonDocument.Parse(
                     await request.Content!.ReadAsStringAsync(cancellationToken)
                 );
+                if (bodyRequest.RootElement.GetProperty("filters").TryGetProperty("type", out _))
+                {
+                    return Json("""{"results":[]}""");
+                }
+
                 BodyReference = bodyRequest.RootElement.GetProperty("reference_system").GetString() ?? "";
                 if (BodyPages == 0)
                 {
