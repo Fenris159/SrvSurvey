@@ -2084,7 +2084,6 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         viewModel.SelectedOverlayName = "PlotJumpInfo";
         viewModel.IsDragModeEnabled = true;
         double width = OverlayLayoutCatalog.GetRequired("PlotJumpInfo").PreviewSize.Width;
-        double height = runtime.Frames["PlotJumpInfo"].PointerHeight;
         double startX = viewModel.PositionX;
         double startY = viewModel.PositionY;
 
@@ -2095,6 +2094,8 @@ public sealed class VrOverlayCoordinatorTests : IDisposable
         {
             history.Add((viewModel.PositionX, viewModel.PositionY));
             (double panelX, double panelY) = history[Math.Max(0, history.Count - 1 - latePolls)];
+            // The panel is redrawn at a new height once the drag starts, so aim at its current size.
+            double height = runtime.Frames["PlotJumpInfo"].PointerHeight;
             double x = width / 2 + (laserX - panelX) / 4 * width;
             double y = height / 2 - (laserY - panelY) / 4 * width;
             runtime.PointerEvents.Enqueue(new VrOverlayPointerEvent("PlotJumpInfo", kind, x, y));
