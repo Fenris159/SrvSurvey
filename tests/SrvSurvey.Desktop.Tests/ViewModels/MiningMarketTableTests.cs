@@ -31,14 +31,22 @@ public sealed class MiningMarketTableTests
     }
 
     [Fact]
-    public void AnEmptyTableFollowsTheTradeObjective()
+    public async Task AnEmptyTableFollowsTheTradeObjective()
     {
         using var http = new HttpClient(new MarketHandler());
         using MiningSearchViewModel model = CreateModel(http);
-
         model.TradeMode = "Buy supplies";
-
         Assert.True(model.MarketsAreForBuying);
+
+        await model.SearchAllMarketsAsync();
+        model.TradeMode = "Sell mined cargo";
+        Assert.True(model.MarketsAreForBuying);
+
+        model.MarketMinimumVolume = 20;
+        model.MarketMaximumVolume = 10;
+        await model.SearchAllMarketsAsync();
+        Assert.Empty(model.Markets);
+        Assert.False(model.MarketsAreForBuying);
     }
 
     private static MiningSearchViewModel CreateModel(HttpClient http) =>

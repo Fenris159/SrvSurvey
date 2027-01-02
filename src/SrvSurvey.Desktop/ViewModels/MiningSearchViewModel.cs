@@ -1144,7 +1144,15 @@ public sealed class MiningSearchViewModel(
     public IReadOnlyList<MiningMarketResult> Markets
     {
         get => marketSorter.Apply(markets, "Volume", market => MarketsAreForBuying ? market.Supply : market.Demand);
-        private set => Set(ref markets, value);
+        private set
+        {
+            if (value.Count == 0)
+            {
+                MarketsAreForBuying = Buying;
+            }
+
+            Set(ref markets, value);
+        }
     }
 
     /// <summary>Whether the prices on show are for buying; the trade objective can change before the next search.</summary>

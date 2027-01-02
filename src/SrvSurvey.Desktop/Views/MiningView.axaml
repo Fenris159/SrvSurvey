@@ -440,7 +440,7 @@
                         <Grid x:Name="LocalRingsHeader" Classes="table-header" ColumnDefinitions="1.5*,1.7*,2.4*,.8*">
                           <controls:SortHeader Text="System" CommandParameter="System" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/>
                           <WrapPanel Grid.Column="1" ItemSpacing="12"><controls:SortHeader Text="Ring" CommandParameter="DisplayBody" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/><controls:SortHeader Text="Type" CommandParameter="RingType" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/><controls:SortHeader Text="Reserve" CommandParameter="Reserve" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/></WrapPanel>
-                          <controls:SortHeader Grid.Column="2" Text="Hotspots" CommandParameter="RankedMinerals" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/>
+                          <controls:SortHeader Grid.Column="2" Text="Hotspots" CommandParameter="HotspotSortKey" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/>
                           <controls:SortHeader Grid.Column="3" Classes="number end" Text="Arrival" CommandParameter="ArrivalLs" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/>
                           <controls:TableRules/>
                         </Grid>

@@ -146,7 +146,8 @@ public sealed class MiningRingSearchTypeTests
     [Fact]
     public void FindRingFiltersArePartOfNeitherThePowerplaySearchNorItsRestore()
     {
-        var cache = new MiningSearchResultCache(Directory.CreateTempSubdirectory("srv-find-filters-").FullName);
+        using var temp = new SrvSurvey.Desktop.Tests.ProfileSync.ProfileSyncTestRoot();
+        var cache = new MiningSearchResultCache(temp.Path("data", "mining"));
         using MiningSearchViewModel saved = CreateModel();
         string key = saved.PowerplayCacheKey();
         saved.RingMineralChips.Add("Palladium");

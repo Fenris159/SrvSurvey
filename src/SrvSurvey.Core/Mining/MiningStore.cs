@@ -86,8 +86,9 @@ public sealed record MiningRing
     [JsonIgnore]
     public IEnumerable<KeyValuePair<string, int>> RankedHotspots => Hotspots.OrderByDescending(p => p.Value);
 
+    /// <summary>Padded counts keep ×3 before ×10 when the key is compared as text.</summary>
     [JsonIgnore]
-    public string RankedMinerals => string.Join(", ", RankedHotspots.Select(p => p.Key));
+    public string HotspotSortKey => string.Join(", ", RankedHotspots.Select(p => $"{p.Key} {p.Value:D4}"));
 
     [JsonIgnore]
     public string DisplayBody => GalacticBookmark.TrimSystemPrefix(System, Body);

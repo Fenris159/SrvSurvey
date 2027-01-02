@@ -100,7 +100,6 @@ public sealed class MiningTablePresentationTests
                 [new MiningCommodityMark("Platinum", "×3"), new MiningCommodityMark("Painite", "×1")],
                 Marks(ring)
             );
-            Assert.Equal("Platinum, Painite", ring.RankedMinerals);
             Assert.Equal(
                 [new MiningCommodityMark("Osmium", "11.0%"), new MiningCommodityMark("Gold", "7.3%")],
                 Marks(prospect)
@@ -111,6 +110,26 @@ public sealed class MiningTablePresentationTests
         {
             CultureInfo.CurrentCulture = previous;
         }
+    }
+
+    [Fact]
+    public void HotspotsSortByTheLeadingMineralAndThenItsCount()
+    {
+        MiningRing[] rings =
+        [
+            Ring(("Platinum", 10)),
+            Ring(("Platinum", 1)),
+            Ring(("Alexandrite", 1), ("Platinum", 3)),
+            Ring(("Painite", 2)),
+        ];
+        var sorter = new WorkspaceTableSorter(nameof(MiningRing.HotspotSortKey));
+
+        Assert.Equal([rings[3], rings[1], rings[2], rings[0]], sorter.Apply(rings));
+        sorter.Toggle(nameof(MiningRing.HotspotSortKey));
+        Assert.Equal([rings[0], rings[2], rings[1], rings[3]], sorter.Apply(rings));
+
+        static MiningRing Ring(params (string Mineral, int Count)[] hotspots) =>
+            new() { Hotspots = hotspots.ToDictionary(spot => spot.Mineral, spot => spot.Count) };
     }
 
     [AvaloniaFact]
