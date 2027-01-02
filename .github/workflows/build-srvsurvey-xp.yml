@@ -581,7 +581,7 @@ jobs:
       - name: Build the disk image
         shell: bash
         run: >-
-          ./scripts/New-MacDiskImage.sh
+          bash ./scripts/New-MacDiskImage.sh
           "artifacts/${{ matrix.rid }}"
           "${{ needs.release-metadata.outputs.package_version }}"
           src/SrvSurvey.Desktop/Assets/logo-remastered-linux-windows-split.png
@@ -590,7 +590,7 @@ jobs:
       - name: Install, open and quit the app
         shell: bash
         run: >-
-          ./scripts/Test-MacDiskImage.sh
+          bash ./scripts/Test-MacDiskImage.sh
           "packages/SrvSurvey-XP-${{ needs.release-metadata.outputs.package_version }}-${{ matrix.rid }}.dmg"
           "artifacts/mac-screenshot.png"
 
