@@ -22,6 +22,13 @@ public sealed class ShortcutCaptureBox : TextBox
         string?
     >(nameof(DeviceId), null, defaultBindingMode: BindingMode.TwoWay);
 
+    /// <summary>Set on a page to mark every keyboard shortcut box inside it while key chords are turned off.</summary>
+    public static readonly AttachedProperty<bool> KeyChordsOffProperty = AvaloniaProperty.RegisterAttached<
+        ShortcutCaptureBox,
+        Control,
+        bool
+    >("KeyChordsOff", inherits: true);
+
     private readonly HashSet<Key> heldModifiers = [];
     private readonly ControllerChordTracker controllerTracker = new();
     private Key? heldKey;
@@ -61,6 +68,10 @@ public sealed class ShortcutCaptureBox : TextBox
         get => GetValue(DeviceIdProperty);
         set => SetValue(DeviceIdProperty, value);
     }
+
+    public static bool GetKeyChordsOff(Control control) => control.GetValue(KeyChordsOffProperty);
+
+    public static void SetKeyChordsOff(Control control, bool value) => control.SetValue(KeyChordsOffProperty, value);
 
     protected override Type StyleKeyOverride => typeof(TextBox);
 
@@ -236,6 +247,17 @@ public sealed class ShortcutCaptureBox : TextBox
         if (change.Property == ChordProperty && !capturing)
         {
             Text = Chord;
+        }
+
+        if (change.Property == ChordProperty || change.Property == KeyChordsOffProperty)
+        {
+            // Controller and VR buttons do not depend on key chords.
+            PseudoClasses.Set(
+                ":key-chords-off",
+                GetKeyChordsOff(this)
+                    && !InputChord.IsSdlControllerChord(Chord)
+                    && !InputChord.IsVrControllerChord(Chord)
+            );
         }
     }
 

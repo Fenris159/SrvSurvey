@@ -295,9 +295,13 @@ public sealed class GlobalInputSettingsViewModel : INotifyPropertyChanged
 
             Apply(settings with { KeyboardEnabled = value });
             OnPropertyChanged();
+            OnPropertyChanged(nameof(AreKeyChordsOff));
             desktopShortcutSettingsCommand.Refresh();
         }
     }
+
+    /// <summary>True while hotkeys do nothing until the player turns key chords on. Never true where that is impossible.</summary>
+    public bool AreKeyChordsOff => IsKeyboardAvailable && !KeyboardEnabled;
 
     public bool ControllerEnabled
     {

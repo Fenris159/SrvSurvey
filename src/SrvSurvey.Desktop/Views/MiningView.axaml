@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:mining="using:SrvSurvey.Core.Mining" xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:journal="using:SrvSurvey.Core.Journal" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" xmlns:converters="using:Avalonia.Data.Converters" xmlns:presentation="using:SrvSurvey.Desktop.Presentation" x:Class="SrvSurvey.Desktop.Views.MiningView" x:Name="MiningRoot" x:DataType="vm:MainWindowViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:mining="using:SrvSurvey.Core.Mining" xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:journal="using:SrvSurvey.Core.Journal" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" xmlns:converters="using:Avalonia.Data.Converters" xmlns:presentation="using:SrvSurvey.Desktop.Presentation" x:Class="SrvSurvey.Desktop.Views.MiningView" x:Name="MiningRoot" x:DataType="vm:MainWindowViewModel" controls:ShortcutCaptureBox.KeyChordsOff="{Binding InputSettings.AreKeyChordsOff}">
   <UserControl.Styles>
     <Style Selector="TabItem.mining-workspace-tab">
       <Setter Property="Padding" Value="8,6"/>
@@ -591,7 +591,8 @@
                   <Border x:Name="MiningSessionShortcuts" Classes="mining-section">
                     <StackPanel Spacing="12">
                       <TextBlock Text="Session shortcuts" Classes="card-title" TextWrapping="Wrap"/>
-                      <ItemsControl ItemsSource="{Binding SessionBindings}">
+                      <TextBlock Classes="key-chords-notice" Text="* Keyboard hotkeys won't work until you turn on Enable key chords in Settings → Input." />
+                      <ItemsControl ClipToBounds="False" ItemsSource="{Binding SessionBindings}">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:InputBindingViewModel">
                             <Grid ColumnDefinitions="*" Margin="0,0,0,12" ColumnSpacing="12" RowDefinitions="Auto,Auto" RowSpacing="6">

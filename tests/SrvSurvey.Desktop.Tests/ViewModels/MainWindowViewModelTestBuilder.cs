@@ -30,6 +30,7 @@ internal sealed class MainWindowViewModelTestBuilder
     private ApplicationLogService? applicationLogService;
     private IBoxelSystemResolver? boxelSystemResolver;
     private DesktopBehaviorSettingsStore? desktopBehaviorSettingsStore;
+    private GlobalInputSettingsViewModel? inputSettings;
     private IEddnPublisher? eddnPublisher;
     private IEdAstroPublisher? edAstroPublisher;
     private HttpClient? externalNetworkClient;
@@ -84,6 +85,7 @@ internal sealed class MainWindowViewModelTestBuilder
                 Foundation = new MainWindowFoundationInputs
                 {
                     AppDataPaths = appDataPaths ?? CreateIsolatedPaths(),
+                    InputSettings = inputSettings,
                     ApplicationLogService = applicationLogService,
                     TargetFrontierId = targetFrontierId,
                     CommanderSwitchJournalResume = commanderSwitchJournalResume,
@@ -189,6 +191,9 @@ internal sealed class MainWindowViewModelTestBuilder
 
     public MainWindowViewModelTestBuilder WithHumanSiteSettingsStore(HumanSiteSettingsStore value) =>
         Set(ref humanSiteSettingsStore, value);
+
+    public MainWindowViewModelTestBuilder WithInputSettings(GlobalInputSettingsViewModel value) =>
+        Set(ref inputSettings, value);
 
     public MainWindowViewModelTestBuilder WithInaraPublisher(IInaraPublisher value) => Set(ref inaraPublisher, value);
 

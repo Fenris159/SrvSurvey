@@ -77,6 +77,14 @@
       "translation": "(unbenannter Standort)"
     },
     {
+      "source": "* Keyboard hotkeys won't work until you turn on Enable key chords above.",
+      "translation": "* Tastenkürzel funktionieren erst, wenn du oben „Tastenkombinationen aktivieren“ einschaltest."
+    },
+    {
+      "source": "* Keyboard hotkeys won't work until you turn on Enable key chords in Settings → Input.",
+      "translation": "* Tastenkürzel funktionieren erst, wenn du „Tastenkombinationen aktivieren“ unter Einstellungen → Eingabe einschaltest."
+    },
+    {
       "source": "**App Restart Required",
       "translation": "**App-Neustart erforderlich"
     },
@@ -17825,6 +17833,10 @@
       "translation": "Kestrel Mk II"
     },
     {
+      "source": "KeyChordsOff",
+      "translation": "KeyChordsOff"
+    },
+    {
       "source": "Keyboard and supported controller bindings are configurable per action and checked for collisions.",
       "translation": "Belegungen für Tastatur und unterstützte Controller sind pro Aktion konfigurierbar und werden auf Kollisionen überprüft."
     },
@@ -17843,10 +17855,6 @@
     {
       "source": "Keyboard shortcuts",
       "translation": "Tastaturkürzel"
-    },
-    {
-      "source": "Keyboard shortcuts are off. Turn on Enable key chords in Settings → Input.",
-      "translation": "Tastenkürzel sind aus. Schalte „Tastenkombinationen aktivieren“ unter Einstellungen → Eingabe ein."
     },
     {
       "source": "KeyboardEnabled",
@@ -47399,6 +47407,14 @@
       "translation": "(sitio sin nombre)"
     },
     {
+      "source": "* Keyboard hotkeys won't work until you turn on Enable key chords above.",
+      "translation": "* Los atajos de teclado no funcionarán hasta que actives «Habilitar combinaciones de teclas» arriba."
+    },
+    {
+      "source": "* Keyboard hotkeys won't work until you turn on Enable key chords in Settings → Input.",
+      "translation": "* Los atajos de teclado no funcionarán hasta que actives «Habilitar combinaciones de teclas» en Ajustes → Entrada."
+    },
+    {
       "source": "**App Restart Required",
       "translation": "**Se requiere reiniciar la aplicación"
     },
@@ -65147,6 +65163,10 @@
       "translation": "Kestrel Mk II"
     },
     {
+      "source": "KeyChordsOff",
+      "translation": "KeyChordsOff"
+    },
+    {
       "source": "Keyboard and supported controller bindings are configurable per action and checked for collisions.",
       "translation": "Las asignaciones de teclado y de controladores compatibles se pueden configurar por acción y se comprueba si hay conflictos."
     },
@@ -65165,10 +65185,6 @@
     {
       "source": "Keyboard shortcuts",
       "translation": "Atajos de teclado"
-    },
-    {
-      "source": "Keyboard shortcuts are off. Turn on Enable key chords in Settings → Input.",
-      "translation": "Los atajos de teclado están desactivados. Activa «Habilitar combinaciones de teclas» en Ajustes → Entrada."
     },
     {
       "source": "KeyboardEnabled",
@@ -94721,6 +94737,14 @@
       "translation": "(site sans nom)"
     },
     {
+      "source": "* Keyboard hotkeys won't work until you turn on Enable key chords above.",
+      "translation": "* Les raccourcis clavier ne fonctionneront pas tant que vous n'aurez pas coché « Activer les combinaisons de touches » ci-dessus."
+    },
+    {
+      "source": "* Keyboard hotkeys won't work until you turn on Enable key chords in Settings → Input.",
+      "translation": "* Les raccourcis clavier ne fonctionneront pas tant que vous n'aurez pas coché « Activer les combinaisons de touches » dans Paramètres → Entrée."
+    },
+    {
       "source": "**App Restart Required",
       "translation": "** Redémarrage de l'application requis"
     },
@@ -112469,6 +112493,10 @@
       "translation": "Kestrel Mk II"
     },
     {
+      "source": "KeyChordsOff",
+      "translation": "KeyChordsOff"
+    },
+    {
       "source": "Keyboard and supported controller bindings are configurable per action and checked for collisions.",
       "translation": "Les liaisons de clavier et de contrôleur prises en charge sont configurables par action et leurs conflits sont détectés."
     },
@@ -112487,10 +112515,6 @@
     {
       "source": "Keyboard shortcuts",
       "translation": "Raccourcis clavier"
-    },
-    {
-      "source": "Keyboard shortcuts are off. Turn on Enable key chords in Settings → Input.",
-      "translation": "Les raccourcis clavier sont désactivés. Cochez « Activer les combinaisons de touches » dans Paramètres → Entrée."
     },
     {
       "source": "KeyboardEnabled",
@@ -142043,6 +142067,14 @@
       "translation": "(local sem nome)"
     },
     {
+      "source": "* Keyboard hotkeys won't work until you turn on Enable key chords above.",
+      "translation": "* Os atalhos de teclado só funcionarão depois que você ativar “Habilitar combinações de teclas” acima."
+    },
+    {
+      "source": "* Keyboard hotkeys won't work until you turn on Enable key chords in Settings → Input.",
+      "translation": "* Os atalhos de teclado só funcionarão depois que você ativar “Habilitar combinações de teclas” em Configurações → Entrada."
+    },
+    {
       "source": "**App Restart Required",
       "translation": "**É necessário reiniciar o aplicativo"
     },
@@ -159791,6 +159823,10 @@
       "translation": "Kestrel Mk II"
     },
     {
+      "source": "KeyChordsOff",
+      "translation": "KeyChordsOff"
+    },
+    {
       "source": "Keyboard and supported controller bindings are configurable per action and checked for collisions.",
       "translation": "As atribuições de teclado e controlador suportadas são configuráveis por ação e verificadas quanto a colisões."
     },
@@ -159809,10 +159845,6 @@
     {
       "source": "Keyboard shortcuts",
       "translation": "Atalhos de teclado"
-    },
-    {
-      "source": "Keyboard shortcuts are off. Turn on Enable key chords in Settings → Input.",
-      "translation": "Os atalhos de teclado estão desativados. Ative “Habilitar combinações de teclas” em Configurações → Entrada."
     },
     {
       "source": "KeyboardEnabled",
@@ -189365,6 +189397,14 @@
       "translation": "(объект без названия)"
     },
     {
+      "source": "* Keyboard hotkeys won't work until you turn on Enable key chords above.",
+      "translation": "* Сочетания клавиш не будут работать, пока вы не включите «Включить сочетания клавиш» выше."
+    },
+    {
+      "source": "* Keyboard hotkeys won't work until you turn on Enable key chords in Settings → Input.",
+      "translation": "* Сочетания клавиш не будут работать, пока вы не включите «Включить сочетания клавиш» в разделе Настройки → Ввод."
+    },
+    {
       "source": "**App Restart Required",
       "translation": "**Требуется перезапуск приложения"
     },
@@ -207113,6 +207153,10 @@
       "translation": "Kestrel Mk II"
     },
     {
+      "source": "KeyChordsOff",
+      "translation": "KeyChordsOff"
+    },
+    {
       "source": "Keyboard and supported controller bindings are configurable per action and checked for collisions.",
       "translation": "Привязки клавиатуры и поддерживаемых контроллеров настраиваются для каждого действия и проверяются на конфликты."
     },
@@ -207131,10 +207175,6 @@
     {
       "source": "Keyboard shortcuts",
       "translation": "Сочетания клавиш"
-    },
-    {
-      "source": "Keyboard shortcuts are off. Turn on Enable key chords in Settings → Input.",
-      "translation": "Сочетания клавиш выключены. Включите «Включить сочетания клавиш» в разделе Настройки → Ввод."
     },
     {
       "source": "KeyboardEnabled",
@@ -236687,6 +236727,14 @@
       "translation": "（未命名建设地点）"
     },
     {
+      "source": "* Keyboard hotkeys won't work until you turn on Enable key chords above.",
+      "translation": "* 在上方打开“启用组合键”之前，键盘快捷键不会生效。"
+    },
+    {
+      "source": "* Keyboard hotkeys won't work until you turn on Enable key chords in Settings → Input.",
+      "translation": "* 在“设置 → 输入”中打开“启用组合键”之前，键盘快捷键不会生效。"
+    },
+    {
       "source": "**App Restart Required",
       "translation": "**需要重新启动应用程序"
     },
@@ -254435,6 +254483,10 @@
       "translation": "Kestrel Mk II"
     },
     {
+      "source": "KeyChordsOff",
+      "translation": "KeyChordsOff"
+    },
+    {
       "source": "Keyboard and supported controller bindings are configurable per action and checked for collisions.",
       "translation": "键盘和受支持的控制器绑定可按操作配置，并会检查冲突。"
     },
@@ -254453,10 +254505,6 @@
     {
       "source": "Keyboard shortcuts",
       "translation": "键盘快捷键"
-    },
-    {
-      "source": "Keyboard shortcuts are off. Turn on Enable key chords in Settings → Input.",
-      "translation": "键盘快捷键已关闭。请在“设置 → 输入”中打开“启用组合键”。"
     },
     {
       "source": "KeyboardEnabled",
@@ -284009,6 +284057,14 @@
       "translation": "* (UNNAMED SITE) >>>!"
     },
     {
+      "source": "* Keyboard hotkeys won't work until you turn on Enable key chords above.",
+      "translation": "* * KEYBOARD HOTKEYS WON'T WORK UNTIL YOU TURN ON ENABLE KEY CHORDS ABOVE. >>>!"
+    },
+    {
+      "source": "* Keyboard hotkeys won't work until you turn on Enable key chords in Settings → Input.",
+      "translation": "* * KEYBOARD HOTKEYS WON'T WORK UNTIL YOU TURN ON ENABLE KEY CHORDS IN SETTINGS → INPUT. >>>!"
+    },
+    {
       "source": "**App Restart Required",
       "translation": "* **APP RESTART REQUIRED >>>!"
     },
@@ -301757,6 +301813,10 @@
       "translation": "* KESTREL MK II >>>!"
     },
     {
+      "source": "KeyChordsOff",
+      "translation": "* KEYCHORDSOFF >>>!"
+    },
+    {
       "source": "Keyboard and supported controller bindings are configurable per action and checked for collisions.",
       "translation": "* KEYBOARD AND SUPPORTED CONTROLLER BINDINGS ARE CONFIGURABLE PER ACTION AND CHECKED FOR COLLISIONS. >>>!"
     },
@@ -301775,10 +301835,6 @@
     {
       "source": "Keyboard shortcuts",
       "translation": "* KEYBOARD SHORTCUTS >>>!"
-    },
-    {
-      "source": "Keyboard shortcuts are off. Turn on Enable key chords in Settings → Input.",
-      "translation": "* KEYBOARD SHORTCUTS ARE OFF. TURN ON ENABLE KEY CHORDS IN SETTINGS → INPUT. >>>!"
     },
     {
       "source": "KeyboardEnabled",

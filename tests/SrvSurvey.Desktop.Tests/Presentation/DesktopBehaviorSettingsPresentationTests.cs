@@ -73,9 +73,9 @@ public sealed class DesktopBehaviorSettingsPresentationTests : IDisposable
         }
     }
 
-    /// <summary>The overlay switch explains the two default settings that make it look as if nothing happened.</summary>
+    /// <summary>The overlay switch explains the default setting that makes it look as if nothing happened.</summary>
     [AvaloniaFact]
-    public void OverlaySwitchHintsShowOnlyWhileFocusHidingOrDisabledShortcutsMaskIt()
+    public void OverlaySwitchHintShowsOnlyWhileFocusHidingMasksIt()
     {
         using MainWindowViewModel viewModel = MainWindowViewModelTestBuilder.Create(
             Path.Combine(temporaryDirectory, "journals"),
@@ -102,21 +102,10 @@ public sealed class DesktopBehaviorSettingsPresentationTests : IDisposable
             settings.FindControl<TabControl>("GlobalOverlaySections")!.SelectedIndex = 1;
             Dispatcher.UIThread.RunJobs();
             TextBlock focusHint = settings.FindControl<TextBlock>("OverlaySwitchFocusHint")!;
-            TextBlock keyboardHint = settings.FindControl<TextBlock>("OverlaySwitchKeyboardHint")!;
             Assert.True(focusHint.IsEffectivelyVisible);
-            Assert.True(keyboardHint.IsEffectivelyVisible);
 
             viewModel.OverlayBehavior.KeepWhenGameLosesFocus = true;
             Assert.False(focusHint.IsVisible);
-            Assert.True(keyboardHint.IsVisible);
-
-            viewModel.OverlayVisibilityBinding.Chord = "B4";
-            Assert.False(keyboardHint.IsVisible);
-            viewModel.OverlayVisibilityBinding.Chord = "ALT F2";
-            Assert.True(keyboardHint.IsVisible);
-
-            viewModel.InputSettings.KeyboardEnabled = true;
-            Assert.Equal(!viewModel.InputSettings.KeyboardEnabled, keyboardHint.IsVisible);
         }
         finally
         {

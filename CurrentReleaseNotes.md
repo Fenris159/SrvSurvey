@@ -39,9 +39,11 @@ use, and overlays stay off when you change commanders.
   new **Type** column shows whether each station is on a surface or in space.
   **Exclude surface ports** also catches stations it used to miss.
 - **Keep overlays off** — **Enable overlays** stays off when you change
-  commanders. In **Theme → Overlay setup → Visibility**, notes now explain
-  when overlays are already hidden and when **Alt+F2** needs **Enable key
-  chords**.
+  commanders. In **Theme → Overlay setup → Visibility**, a note now explains
+  when overlays are already hidden.
+- **See why hotkeys do nothing** — While **Enable key chords** is off, hotkey
+  boxes glow red and a note above them says where to turn it on. Both clear as
+  soon as you do.
 - **Adjust VR panels with controllers** — Moving panels with motion
   controllers now works on SteamVR for Linux. Click the trigger to pick up a
   panel, scroll to move it closer or farther, and click again to put it down.
