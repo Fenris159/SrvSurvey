@@ -1242,10 +1242,13 @@ public sealed class SurfaceSellSearch(IMiningSearchProvider provider)
         SurfaceBodyMatch[] systemRepresentatives = eligible
             .DistinctBy(match => match.Body.System, StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        IEnumerable<SurfaceBodyMatch> whiteDwarfLeads = sorted
-            .Where(match => match.WhiteDwarfCodes.Intersect(quoteCodes, StringComparer.OrdinalIgnoreCase).Any())
-            .DistinctBy(match => match.Body.System, StringComparer.OrdinalIgnoreCase)
-            .Take(10);
+        // Each commodity has its own leads, because one system can supply several of them from different bodies.
+        IEnumerable<SurfaceBodyMatch> whiteDwarfLeads = quoteCodes.SelectMany(code =>
+            sorted
+                .Where(match => match.WhiteDwarfCodes.Contains(code, StringComparer.OrdinalIgnoreCase))
+                .DistinctBy(match => match.Body.System, StringComparer.OrdinalIgnoreCase)
+                .Take(10)
+        );
         bool whiteDwarfFirst = PlanetaryMiningPlan.RanksWhiteDwarfsFirst(quoteCodes);
         return representatives
             .Concat(systemRepresentatives)

@@ -177,6 +177,51 @@ public sealed class SurfaceSellSearchTests
     }
 
     [Fact]
+    public async Task OneWhiteDwarfSystemSuppliesEveryCommodityItBoosts()
+    {
+        StubMiningSearchProvider provider = WhiteDwarfProvider();
+        provider.Markets = _ =>
+            (
+                [
+                    StubMiningSearchProvider.Quote("Sell", "Port", "Helium-3", 200),
+                    StubMiningSearchProvider.Quote("Sell", "Port", "Periclase Dunite", 100),
+                ],
+                "Ardent"
+            );
+        provider.WhiteDwarfSystems = (_, _) => new HashSet<string> { "Dwarf" };
+        provider.BodyPages = query =>
+        {
+            if (query.SystemNames is not { Count: > 0 })
+            {
+                return new MiningPlanetaryBodyPage(
+                    Enumerable.Range(1, 30).Select(i => StubMiningSearchProvider.Body($"Near {i}", "1", i)).ToArray(),
+                    true
+                );
+            }
+
+            MiningPlanetaryBody body = query.BodySubtypes.Contains("Icy body")
+                ? StubMiningSearchProvider.Body("Dwarf", "2", 45, "Icy body")
+                : StubMiningSearchProvider.Body("Dwarf", "1", 45) with
+                {
+                    VolcanismType = "Metallic Magma",
+                };
+            return new MiningPlanetaryBodyPage([body], false);
+        };
+
+        SurfaceSellSearchResult result = await new SurfaceSellSearch(provider).FindAsync(
+            new SurfaceSellSearchRequest("Sol", ["Helium-3", "Periclase Dunite"]),
+            new RecordingProgress<SurfaceSellSearchProgress>()
+        );
+
+        SurfaceSellMatch match = Assert.Single(result.Matches);
+        Assert.Equal(
+            ["HE3", "PER"],
+            match.Bodies.Where(body => body.Body.System == "Dwarf").SelectMany(body => body.WhiteDwarfCodes).Order()
+        );
+        Assert.Equal(200, match.BestViablePrice);
+    }
+
+    [Fact]
     public async Task FinalPageWithThirtySystemsNeedsNoSecondBodySearch()
     {
         StubMiningSearchProvider provider = WhiteDwarfProvider("Helium-3");
