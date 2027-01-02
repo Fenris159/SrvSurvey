@@ -12,6 +12,13 @@ Triage uses the five default canonical labels. See `docs/agents/triage-labels.md
 
 Domain documentation uses the single-context layout. See `docs/agents/domain.md`.
 
+## Starting new work
+
+Start every new branch and worktree from the latest remote `SrvSurvey-Avalonia`
+branch. Run `git fetch origin` first, then branch from
+`origin/SrvSurvey-Avalonia`. Don't start from whatever branch the main folder is
+on, or from a local `SrvSurvey-Avalonia` that may be behind.
+
 ## Pull request continuity
 
 Keep ongoing work on the current PR and its branch until that PR is merged,
