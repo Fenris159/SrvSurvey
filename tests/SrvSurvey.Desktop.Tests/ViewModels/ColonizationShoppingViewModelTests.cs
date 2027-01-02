@@ -435,6 +435,35 @@ public sealed class ColonizationShoppingViewModelTests
         Assert.False(empty.CanSearch);
     }
 
+    /// <summary>Spansh and Ardent name station types differently; the icon and the surface filter must agree on all of them.</summary>
+    [Theory]
+    [InlineData("Dockable Planet Station", true)]
+    [InlineData("Planetary Construction Depot", true)]
+    [InlineData("Planetary Outpost", true)]
+    [InlineData("Surface Settlement", true)]
+    [InlineData("CraterOutpost", true)]
+    [InlineData("SurfaceStation", true)]
+    [InlineData("OnFootSettlement", true)]
+    [InlineData("Asteroid base", false)]
+    [InlineData("Outpost", false)]
+    [InlineData("Mega ship", false)]
+    [InlineData("FleetCarrier", false)]
+    [InlineData("Space Construction Depot", false)]
+    public async Task PortTypeMatchesTheSurfaceFilterForEveryMarketSource(string stationType, bool isSurface)
+    {
+        using ColonizationShoppingViewModel model = Create(
+            new SearchStub([Quote(1, "steel", 100) with { StationType = stationType }])
+        );
+        model.ExcludeCarriers = false;
+        await model.SearchAsync();
+        ShoppingMarketRowViewModel row = Assert.Single(model.Results);
+        Assert.Equal(isSurface, row.IsSurfacePort);
+        Assert.Equal(!isSurface, row.IsSpacePort);
+
+        model.ExcludeSurface = true;
+        Assert.Equal(isSurface ? 0 : 1, model.Results.Count);
+    }
+
     [Fact]
     public async Task RestoresResultsAndAllLocalControlsWithoutSearchingAndRefreshesOnRequest()
     {

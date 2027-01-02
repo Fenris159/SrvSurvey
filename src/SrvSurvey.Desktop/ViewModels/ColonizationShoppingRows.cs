@@ -153,6 +153,15 @@ public sealed class ShoppingMarketRowViewModel : WorkspaceObservable
     public string Station { get; }
     public string System { get; }
     public string StationType { get; }
+    public bool IsSurfacePort => IsSurfaceType(StationType);
+    public bool IsSpacePort => StationType.Length > 0 && !IsSurfacePort;
+
+    /// <summary>Recognizes surface stations by the words the market sources share, such as Planetary Port and CraterOutpost.</summary>
+    internal static bool IsSurfaceType(string stationType) =>
+        stationType.Contains("Planet", StringComparison.OrdinalIgnoreCase)
+        || stationType.Contains("Settlement", StringComparison.OrdinalIgnoreCase)
+        || stationType.Contains("Crater", StringComparison.OrdinalIgnoreCase)
+        || stationType.Contains("Surface", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Identifies station rows containing stock estimates older than the selected market age.</summary>
     public bool IsOutdated { get; private set; }

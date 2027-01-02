@@ -967,7 +967,7 @@ public sealed partial class ColonizationShoppingViewModel : WorkspaceObservable,
                 || UseArdent && string.Equals(quote.Source, "Ardent", StringComparison.OrdinalIgnoreCase)
             )
             && (!ExcludeCarriers || !quote.StationType.Contains("Carrier", StringComparison.OrdinalIgnoreCase))
-            && (forLocalExclusion || !ExcludeSurface || !IsSurface(quote.StationType))
+            && (forLocalExclusion || !ExcludeSurface || !ShoppingMarketRowViewModel.IsSurfaceType(quote.StationType))
             && validArrival
             && (arrival == 0 || quote.Arrival <= arrival)
             && (
@@ -979,12 +979,6 @@ public sealed partial class ColonizationShoppingViewModel : WorkspaceObservable,
             )
         );
     }
-
-    private static bool IsSurface(string type) =>
-        type.Contains("Planetary", StringComparison.OrdinalIgnoreCase)
-        || type.Contains("Settlement", StringComparison.OrdinalIgnoreCase)
-        || type.Contains("Crater", StringComparison.OrdinalIgnoreCase)
-        || type.Contains("Surface", StringComparison.OrdinalIgnoreCase);
 
     private void NotifySearch()
     {
