@@ -848,33 +848,30 @@ public sealed class MiningSearchClientTests
     }
 
     [Fact]
-    public async Task WhiteDwarfHostLookupFollowsPlanetParentAndKeepsLargeBodyIdsExact()
+    public async Task WhiteDwarfLookupNamesNearbySystemsWithAnyWhiteDwarfStar()
     {
-        using var http = new HttpClient(
-            new Handler(
-                """{"results":[{"id64":9007199254740993,"parents":[{"id64":123,"type":"Star","subtype":"White Dwarf (DC) Star"}]}]}"""
-            )
+        using var handler = new RequestHandler(
+            """{"results":[{"system_name":"Sirius","name":"Sirius B"},{"system_name":"Sirius","name":"Sirius C"},{"system_name":"Stein 2051","name":"Stein 2051 B"},{"name":"Nameless"}]}"""
         );
-        var client = new MiningSearchClient(http);
-        MiningPlanetaryBody moon = new(
-            "Sirius",
-            "Sirius B 1 a",
-            "Rocky body",
-            "",
-            0.1,
-            100,
-            Parents: [new MiningBodyParent(9007199254740993, "Planet", "Rocky body")]
-        );
-        MiningPlanetaryBody other = moon with
-        {
-            Body = "Sirius A 1",
-            Parents = [new MiningBodyParent(456, "Star", "A (Blue-White) Star")],
-        };
+        using var http = new HttpClient(handler);
 
-        IReadOnlySet<string> hosted = await client.FindWhiteDwarfHostedBodiesAsync("Sirius", [moon, other]);
+        IReadOnlySet<string> systems = await new MiningSearchClient(http).FindWhiteDwarfSystemsAsync("Sol", 50);
 
-        Assert.Contains("Sirius\u001fSirius B 1 a", hosted);
-        Assert.DoesNotContain("Sirius\u001fSirius A 1", hosted);
+        Assert.Equal(["Sirius", "Stein 2051"], systems.Order());
+        Assert.Equal(1, handler.RequestCount);
+        using var request = JsonDocument.Parse(handler.Body!);
+        Assert.Equal("Sol", request.RootElement.GetProperty("reference_system").GetString());
+        JsonElement filters = request.RootElement.GetProperty("filters");
+        Assert.Equal("Star", filters.GetProperty("type").GetProperty("value")[0].GetString());
+        Assert.Equal(50, filters.GetProperty("distance").GetProperty("max").GetDouble());
+        string?[] subtypes = filters
+            .GetProperty("subtype")
+            .GetProperty("value")
+            .EnumerateArray()
+            .Select(value => value.GetString())
+            .ToArray();
+        Assert.Equal(11, subtypes.Length);
+        Assert.Contains("White Dwarf (DA) Star", subtypes);
     }
 
     [Fact]

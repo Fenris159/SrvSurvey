@@ -49,21 +49,41 @@ public sealed class PlanetaryMiningPlanTests
     }
 
     [Theory]
-    [InlineData("White Dwarf (DA) Star")]
-    [InlineData("White Dwarf (DB) Star")]
-    [InlineData("White Dwarf (DC) Star")]
-    [InlineData("White Dwarf (DX) Star")]
-    public void PericlaseAcceptsRockyBodiesWithoutRequiringMagmaOrAWhiteDwarf(string starSubtype)
+    [InlineData("HE3", "Icy body", "", true)]
+    [InlineData("HE3", "Icy body", "Water Geysers", true)]
+    [InlineData("HE3", "Rocky Ice world", "", false)]
+    [InlineData("PER", "Rocky body", "Minor Metallic Magma", true)]
+    [InlineData("PER", "Rocky body", "Rocky Magma", false)]
+    [InlineData("PER", "Rocky body", "No volcanism", false)]
+    [InlineData("PER", "High metal content world", "Metallic Magma", false)]
+    public void WhiteDwarfLeadsNeedTheRightBodyAndVolcanism(
+        string code,
+        string subtype,
+        string volcanism,
+        bool expected
+    )
+    {
+        MiningPlanetaryBody body = new("Example", "Example 1", subtype, "", 0.1, 100, VolcanismType: volcanism);
+
+        Assert.Equal(expected, PlanetaryMiningPlan.WhiteDwarfLeadFor(code)!.Matches(body));
+    }
+
+    [Fact]
+    public void WhiteDwarfsRankFirstOnlyWhenEveryMaterialBenefits()
+    {
+        Assert.True(PlanetaryMiningPlan.RanksWhiteDwarfsFirst(["HE3", "PER"]));
+        Assert.False(PlanetaryMiningPlan.RanksWhiteDwarfsFirst(["HE3", "PLA"]));
+        Assert.Null(PlanetaryMiningPlan.WhiteDwarfLeadFor("PLA"));
+    }
+
+    [Fact]
+    public void PericlaseAcceptsRockyBodiesWithoutRequiringMagmaOrAWhiteDwarf()
     {
         PlanetaryBodyCriteria periclase = PlanetaryMiningPlan.For(["Periclase Dunite"])!;
 
         Assert.Equal(["Rocky body"], periclase.BodySubtypes);
         Assert.Empty(periclase.LandmarkSubtypes);
         Assert.Empty(periclase.VolcanismTypes!);
-        Assert.False(periclase.RequiresWhiteDwarfHost);
-        Assert.False(PlanetaryMiningPlan.For(["Helium-3"])!.RequiresWhiteDwarfHost);
-        Assert.True(PlanetaryMiningPlan.IsWhiteDwarf(new MiningBodyParent(1, "Star", starSubtype)));
-        Assert.False(PlanetaryMiningPlan.IsWhiteDwarf(new MiningBodyParent(2, "Star", "K (Yellow-Orange) Star")));
         MiningPlanetaryBody body = new("Example", "Example B 1", "Rocky body", "", 0.1, 100);
         Assert.True(PlanetaryMiningPlan.Matches(periclase, body with { VolcanismType = "Minor Metallic Magma" }));
         Assert.True(PlanetaryMiningPlan.Matches(periclase, body));

@@ -37,9 +37,10 @@ public interface IMiningSearchProvider
         CancellationToken cancellationToken = default
     );
 
-    Task<IReadOnlySet<string>> FindWhiteDwarfHostedBodiesAsync(
+    /// <summary>Names the nearest systems within the radius where any star is a white dwarf.</summary>
+    Task<IReadOnlySet<string>> FindWhiteDwarfSystemsAsync(
         string reference,
-        IReadOnlyList<MiningPlanetaryBody> bodies,
+        double radius,
         CancellationToken cancellationToken = default
     );
 

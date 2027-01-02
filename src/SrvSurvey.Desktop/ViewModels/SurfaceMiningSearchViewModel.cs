@@ -72,6 +72,7 @@ public sealed class SurfaceBodyTag : WorkspaceObservable
     public string Code { get; }
     public bool MatchesStation { get; }
     public bool IsExtraMaterial => !MatchesStation;
+    public bool HasWhiteDwarf { get; init; }
     private bool visible = true;
     public bool IsVisible
     {
@@ -87,11 +88,21 @@ public sealed class SurfaceBodyTag : WorkspaceObservable
 
 public sealed record SurfaceBodyLine
 {
-    public SurfaceBodyLine(IReadOnlyList<string> codes, string details, IReadOnlySet<string>? stationCodes = null)
+    public SurfaceBodyLine(
+        IReadOnlyList<string> codes,
+        string details,
+        IReadOnlySet<string>? stationCodes = null,
+        IReadOnlyList<string>? whiteDwarfCodes = null
+    )
     {
         Codes = codes;
         Details = details;
-        Tags = codes.Select(code => new SurfaceBodyTag(code, stationCodes?.Contains(code) == true)).ToArray();
+        Tags = codes
+            .Select(code => new SurfaceBodyTag(code, stationCodes?.Contains(code) == true)
+            {
+                HasWhiteDwarf = whiteDwarfCodes?.Contains(code, StringComparer.OrdinalIgnoreCase) == true,
+            })
+            .ToArray();
     }
 
     public IReadOnlyList<string> Codes { get; }
@@ -247,9 +258,17 @@ public sealed class SurfaceSellRowViewModel : WorkspaceObservable
 
     public void SortSystems(bool nearestFirst)
     {
-        systems = nearestFirst
-            ? systems.OrderBy(system => system.DistanceLy).ToArray()
-            : systems.OrderByDescending(system => system.DistanceLy).ToArray();
+        bool whiteDwarfFirst = PlanetaryMiningPlan.RanksWhiteDwarfsFirst(
+            Stations.Take(1).SelectMany(station => station.Quotes).Select(quote => quote.Code)
+        );
+        IOrderedEnumerable<SurfaceMiningSystemRowViewModel> ranked = systems.OrderByDescending(system =>
+            whiteDwarfFirst && system.Bodies.Any(body => body.Tags.Any(tag => tag.HasWhiteDwarf))
+        );
+        systems = (
+            nearestFirst
+                ? ranked.ThenBy(system => system.DistanceLy)
+                : ranked.ThenByDescending(system => system.DistanceLy)
+        ).ToArray();
         bodyLines = systems.SelectMany(system => system.Bodies).ToArray();
         visibleBodyLines = showAllBodies ? bodyLines : bodyLines.Take(1).ToArray();
         Changed(nameof(Systems));
@@ -1002,7 +1021,12 @@ public sealed class SurfaceMiningSearchViewModel : WorkspaceObservable, IDisposa
                 group.Key,
                 group.First().Body.DistanceLy ?? double.MaxValue,
                 group
-                    .Select(body => new SurfaceBodyLine(body.Codes, BodyDetails(body.Body), match.StationCodes))
+                    .Select(body => new SurfaceBodyLine(
+                        body.Codes,
+                        BodyDetails(body.Body),
+                        match.StationCodes,
+                        body.WhiteDwarfCodes
+                    ))
                     .ToArray(),
                 match.MiningSystemPowerStates.GetValueOrDefault(group.Key) ?? ""
             ))
