@@ -1135,7 +1135,7 @@
             <TextBlock Classes="card-title" Text="Elite journal source" />
             <TextBlock Classes="muted"
                        TextWrapping="Wrap"
-                       Text="Add journal folders for Steam, Epic/Heroic, other Proton prefixes, and copied profiles. Automatic discovery is also used." />
+                       Text="Add journal folders for Steam, Epic/Heroic, CrossOver, other Proton prefixes, and copied profiles. Automatic discovery is also used." />
           </StackPanel>
           <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
             <TextBox x:Name="JournalDirectoryTextBox"

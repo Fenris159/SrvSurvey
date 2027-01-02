@@ -5,6 +5,7 @@
              xmlns:localization="using:SrvSurvey.Desktop.Localization"
              xmlns:presentation="using:SrvSurvey.Desktop.Presentation"
              x:Class="SrvSurvey.Desktop.App"
+             Name="SrvSurvey"
              RequestedThemeVariant="Dark">
   <Application.Resources>
     <StreamGeometry x:Key="RavenTrashIcon">M 3,5 L 17,5 M 7,5 L 7,3 L 13,3 L 13,5 M 5,5 L 6,18 L 14,18 L 15,5 M 8,8 L 8.5,15 M 12,8 L 11.5,15</StreamGeometry>

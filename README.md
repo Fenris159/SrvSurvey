@@ -60,8 +60,9 @@ The images stay compact on this page. Select any tile to open the full screensho
 
 - Shows the active Commander, game mode, system, body, journal health, current
   session and high-level trip and exobiology totals.
-- Discovers Elite journals across supported Windows installations and common
-  Linux Steam, Heroic, Frontier/Wine, Lutris and Bottles layouts.
+- Discovers Elite journals across supported Windows installations, common Linux
+  Steam, Heroic, Frontier/Wine, Lutris and Bottles layouts, and CrossOver,
+  Steam, Heroic and Whisky on a Mac.
 - Supports multiple Commander profiles and can start an isolated SrvSurvey
   process for another saved Commander. Reopening the executable directly warns
   before replacing an existing instance; intentional parallel instances start
