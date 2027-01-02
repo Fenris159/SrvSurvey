@@ -1415,6 +1415,59 @@ public sealed class DesktopRuntimeTests
         }
     }
 
+    /// <summary>The overlay switch lasts for the session, so logging in as another commander must not turn overlays back on.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CommanderSwitchKeepsTheSessionOverlaySwitch(bool overlaysEnabled)
+    {
+        using var temp = new ProfileSyncTestRoot();
+        string journals = temp.Path("data", "journals");
+        Directory.CreateDirectory(journals);
+        await File.WriteAllTextAsync(
+            Path.Combine(journals, "Journal.2026-11-23T060157.01.log"),
+            """
+            {"event":"Commander","Name":"First Cmdr","FID":"F13228986"}
+            {"event":"LoadGame","Commander":"First Cmdr","FID":"F13228986"}
+
+            """
+        );
+        string[] arguments = ["--journal-directory", journals];
+        DesktopStartupContext startupContext = await DesktopStartupContext.ResolveAsync(
+            arguments,
+            () => temp.Paths,
+            CancellationToken.None
+        );
+        var switched = new TaskCompletionSource<DesktopRuntime>(TaskCreationOptions.RunContinuationsAsynchronously);
+        DesktopRuntime activeRuntime = StartRuntime(
+            Application.Current!,
+            new ClassicDesktopStyleApplicationLifetime(),
+            new DesktopStartup(arguments, new ApplicationLogService(temp.Paths.DataDirectory))
+            {
+                AppDataPathsOverride = startupContext.AppDataPaths,
+                GameWindowSwitcherFactory = () => new FixedGameWindowSwitcher(1),
+                OnRuntimeReplaced = replacement => switched.TrySetResult(replacement),
+            },
+            new RecordingDesktopLifetime([])
+        );
+
+        try
+        {
+            await WaitUntilAsync(() => activeRuntime.MainViewModel?.FrontierId == "F13228986");
+            Assert.True(activeRuntime.MainViewModel!.OverlayBehavior.OverlaysEnabled);
+            activeRuntime.MainViewModel.OverlayBehavior.OverlaysEnabled = overlaysEnabled;
+
+            await activeRuntime.SwitchCommanderAsync("F14004033");
+            activeRuntime = await WaitForTaskAsync(switched.Task);
+
+            Assert.Equal(overlaysEnabled, activeRuntime.MainViewModel!.OverlayBehavior.OverlaysEnabled);
+        }
+        finally
+        {
+            await activeRuntime.RequestShutdownAsync(DesktopShutdownReason.MainWindowClose);
+        }
+    }
+
     [Fact]
     public void ReplacementWindowRequiresTrayIconBeforeHidingToTrayOnCommanderSwitch()
     {

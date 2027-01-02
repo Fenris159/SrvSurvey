@@ -411,6 +411,8 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
         AppDataPaths nextPaths = basePaths with { SettingsFrontierId = nextFrontierId };
         string? outgoingFrontierId = basePaths.SettingsFrontierId ?? mainViewModel?.TargetFrontierId;
         DesktopStartup inherited = startupOptions!;
+        // Teardown switches the outgoing overlays off, so read the player's choice before it runs.
+        bool overlaysEnabled = mainViewModel!.OverlayBehavior.OverlaysEnabled;
         string[] nextArguments = StartupOptions.WithoutInstanceFrontierId(inherited.Arguments);
         ApplicationLogService? log = applicationLogService;
         Action<DesktopRuntime>? replacedCallback = inherited.OnRuntimeReplaced;
@@ -481,6 +483,7 @@ internal sealed partial class DesktopRuntime : IAsyncDisposable
                     IsCommanderSwitch = true,
                     BringMainWindowToFront = false,
                     CommanderSwitchWindowState = windowState,
+                    OverlaysEnabled = overlaysEnabled,
                 },
                 lifetime
             );

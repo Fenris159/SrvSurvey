@@ -289,6 +289,9 @@
                                 FontWeight="SemiBold" Content="Enable overlays" />
                       <TextBlock Margin="28,0,0,0" Classes="muted" FontSize="12" TextWrapping="Wrap"
                                  Text="Turn off to hide all overlays for this session. Turn on to resume your usual visibility rules." />
+                      <TextBlock x:Name="OverlaySwitchFocusHint" Margin="28,0,0,0" Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                 IsVisible="{Binding !OverlayBehavior.KeepWhenGameLosesFocus}"
+                                 Text="Overlays are already hidden while you use SrvSurvey. Switch back to Elite to see the change." />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="3">
                       <controls:ShortcutCaptureBox x:Name="OverlayVisibilityShortcutBox"
@@ -304,6 +307,15 @@
                       <TextBlock Foreground="{DynamicResource RavenWarningBrush}" FontSize="12" TextWrapping="Wrap"
                                  IsVisible="{Binding OverlayVisibilityBinding.HasValidationError}"
                                  Text="{Binding OverlayVisibilityBinding.ValidationMessage}" />
+                      <TextBlock x:Name="OverlaySwitchKeyboardHint" Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                 Text="Keyboard shortcuts are off. Turn on Enable key chords in Settings → Input.">
+                        <TextBlock.IsVisible>
+                          <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="!InputSettings.KeyboardEnabled" />
+                            <Binding Path="!OverlayVisibilityBinding.HasDeviceLabel" />
+                          </MultiBinding>
+                        </TextBlock.IsVisible>
+                      </TextBlock>
                     </StackPanel>
                   </Grid>
                 </Border>
