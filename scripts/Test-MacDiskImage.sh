@@ -73,16 +73,35 @@ start_app() {
 
 # An empty window is a single color. The app's own screens have far more.
 window_is_drawn() {
-    swift - "$screenshot" <<'SWIFT'
+    swift - "$bundle_identifier" "$screenshot" <<'SWIFT'
 import AppKit
 
-let screenshot = URL(fileURLWithPath: CommandLine.arguments.last!)
+let arguments = CommandLine.arguments.suffix(2)
+let bundleIdentifier = arguments.first!
+let screenshot = URL(fileURLWithPath: arguments.last!)
+
+// The desktop picture is colorful too, so only the inside of SrvSurvey's window counts.
+func contentArea() -> CGRect? {
+    let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).first
+    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+    for window in windows {
+        if let app, window[kCGWindowOwnerPID as String] as? Int32 == app.processIdentifier,
+           window[kCGWindowLayer as String] as? Int == 0,
+           let bounds = window[kCGWindowBounds as String] as? [String: CGFloat],
+           let x = bounds["X"], let y = bounds["Y"], let width = bounds["Width"], let height = bounds["Height"] {
+            return CGRect(x: x, y: y, width: width, height: height).insetBy(dx: 50, dy: 50)
+        }
+    }
+    return nil
+}
+
 for _ in 0..<60 {
     try Process.run(URL(fileURLWithPath: "/usr/sbin/screencapture"), arguments: ["-x", screenshot.path]).waitUntilExit()
-    if let image = NSBitmapImageRep(data: try Data(contentsOf: screenshot)) {
+    if let image = NSBitmapImageRep(data: try Data(contentsOf: screenshot)), let screen = NSScreen.screens.first, let area = contentArea() {
+        let scale = CGFloat(image.pixelsWide) / screen.frame.width
         var colors = Set<[Int]>()
-        for x in stride(from: image.pixelsWide / 4, to: image.pixelsWide * 3 / 4, by: 4) {
-            for y in stride(from: image.pixelsHigh / 6, to: image.pixelsHigh * 3 / 4, by: 4) {
+        for x in stride(from: Int(area.minX * scale), to: min(Int(area.maxX * scale), image.pixelsWide), by: 4) {
+            for y in stride(from: Int(area.minY * scale), to: min(Int(area.maxY * scale), image.pixelsHigh), by: 4) {
                 var pixel = [0, 0, 0, 0]
                 image.getPixel(&pixel, atX: x, y: y)
                 colors.insert(pixel)
