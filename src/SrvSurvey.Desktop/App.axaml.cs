@@ -58,6 +58,12 @@ public sealed partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            if (this.TryGetFeature<IActivatableLifetime>() is { } activation)
+            {
+                activation.Activated += (_, eventArgs) =>
+                    Program.HandleActivationAsync(eventArgs, Program.StartupContext, Program.ApplicationLog);
+            }
+
             _ = StartDesktopAsync(desktop);
         }
 

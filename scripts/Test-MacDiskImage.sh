@@ -72,6 +72,11 @@ sleep 10
 is_running || fail "SrvSurvey closed by itself after starting."
 screencapture -x "$screenshot" || echo "No screenshot was captured." >&2
 
+# No sign-in is waiting, so reaching this message means macOS delivered the link to the running app.
+open "srvsurvey://frontier-auth?code=test&state=test"
+wait_for 30 log_contains "No Frontier authorization is waiting for this callback." \
+    || fail "SrvSurvey did not receive the Frontier sign-in link."
+
 swift - "$bundle_identifier" <<'SWIFT'
 import AppKit
 

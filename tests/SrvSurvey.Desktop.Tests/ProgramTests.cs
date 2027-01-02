@@ -1,7 +1,12 @@
 using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using SrvSurvey.Core.Diagnostics;
+using SrvSurvey.Core.Journal;
+using SrvSurvey.Core.Storage;
 using SrvSurvey.Core.Updates;
 using SrvSurvey.Desktop.Input;
 using SrvSurvey.Desktop.Platform.Overlay;
+using SrvSurvey.Desktop.Runtime;
 
 namespace SrvSurvey.Desktop.Tests;
 
@@ -14,6 +19,33 @@ public sealed class ProgramTests
 
         Assert.Equal(expected, Program.GetStartupVersion(typeof(Program).Assembly));
         Assert.Contains("-rc.", expected, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task OnlyAFrontierCallbackLinkStartsSignInWhenMacOsActivatesTheApp()
+    {
+        string root = Directory.CreateTempSubdirectory("SrvSurvey activation ").FullName;
+        try
+        {
+            var startup = new DesktopStartupContext(
+                AppDataPaths.Resolve(DesktopPlatform.Other, root, root, root),
+                DiagnosticReplay: null
+            );
+            var log = new ApplicationLogService(Path.Combine(root, "logs"));
+
+            await Program.HandleActivationAsync(new ActivatedEventArgs(ActivationKind.Reopen), startup, log);
+            await Program.HandleActivationAsync(
+                new ProtocolActivatedEventArgs(new Uri("srvsurvey://another-page?code=1")),
+                startup,
+                log
+            );
+
+            Assert.DoesNotContain("Frontier", log.Text);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     [Theory]

@@ -578,6 +578,12 @@ jobs:
           -p:DebugType=None
           -p:DebugSymbols=false
 
+      - name: Test Frontier storage with the Mac keychain
+        shell: bash
+        run: >-
+          dotnet test tests/SrvSurvey.Desktop.Tests --configuration Release
+          --filter FullyQualifiedName~MacFrontierCredentialStoreTests
+
       - name: Build the disk image
         shell: bash
         run: >-

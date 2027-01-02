@@ -4,6 +4,40 @@ namespace SrvSurvey.Desktop.Tests.Platform;
 
 public sealed class FrontierProtocolRegistrationTests
 {
+    [Fact]
+    public void AMacCopyOutsideTheAppExplainsWhyItCannotConnect()
+    {
+        string contents = Directory.CreateTempSubdirectory("SrvSurvey mac app ").FullName;
+        try
+        {
+            string executables = Directory.CreateDirectory(Path.Combine(contents, "MacOS")).FullName;
+            InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
+                FrontierProtocolRegistration.RequireMacApp(executables)
+            );
+            Assert.Contains("release page", error.Message);
+
+            File.WriteAllText(Path.Combine(contents, "Info.plist"), string.Empty);
+            FrontierProtocolRegistration.RequireMacApp(executables);
+        }
+        finally
+        {
+            Directory.Delete(contents, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void TheMacAppReceivesFrontierCallbackLinks()
+    {
+        string plist = File.ReadAllText(
+            Path.Combine(Infrastructure.TestRepositoryRoot.Find(), "packaging", "macos", "Info.plist")
+        );
+
+        Assert.Matches(
+            $@"<key>CFBundleURLSchemes</key>\s*<array>\s*<string>{FrontierOAuthCallback.Scheme}</string>",
+            plist
+        );
+    }
+
     /// <summary>Deleted launchers cannot take the callback, while menu-hidden launchers remain usable.</summary>
     [Theory]
     [InlineData("Hidden=true", "10-live.desktop")]

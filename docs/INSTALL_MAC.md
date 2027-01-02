@@ -45,7 +45,6 @@ Finder hides the Library folder. In the folder picker, press
 - In-game overlays, including VR
 - Controller input
 - Mining speech announcements
-- Linking a Frontier account
 - Galaxy Search and Boxel predictions
 - Installing updates from inside the app
 

@@ -21,6 +21,18 @@
   <!-- New-MacDiskImage.sh fills in both versions. -->
   <key>CFBundleShortVersionString</key>
   <string>0</string>
+  <!-- Frontier returns to SrvSurvey through this link after the player signs in. -->
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>io.github.fenris159.SrvSurvey.frontier-auth</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>srvsurvey</string>
+      </array>
+    </dict>
+  </array>
   <key>CFBundleVersion</key>
   <string>0</string>
   <key>LSApplicationCategoryType</key>

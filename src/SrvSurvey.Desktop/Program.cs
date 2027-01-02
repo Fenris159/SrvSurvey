@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text.Json;
 using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using SrvSurvey.Core.Diagnostics;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Core.Updates;
@@ -234,18 +235,51 @@ internal static class Program
             return false;
         }
 
-        try
+        if (CompleteFrontierCallbackAsync(frontierCallback, appDataPaths, applicationLog).GetAwaiter().GetResult())
         {
-            using var frontier = FrontierAccountService.CreateCurrent(appDataPaths.DataDirectory);
-            frontier.HandleCallbackAsync(frontierCallback).GetAwaiter().GetResult();
-            bool activated = DesktopApplicationActivator.TryActivateExistingInstance();
-            applicationLog.Append("Frontier authorization callback completed securely.");
             applicationLog.Append(
-                activated
+                DesktopApplicationActivator.TryActivateExistingInstance()
                     ? "Frontier callback restored the running application."
                     : "Frontier callback completed without a running application window to restore."
             );
             Environment.ExitCode = 0;
+        }
+        else
+        {
+            Environment.ExitCode = 1;
+        }
+
+        return true;
+    }
+
+    /// <summary>Receives links that macOS sends to the running app; other systems start SrvSurvey with the link instead.</summary>
+    internal static Task HandleActivationAsync(
+        ActivatedEventArgs eventArgs,
+        DesktopStartupContext? startupContext,
+        ApplicationLogService? applicationLog
+    )
+    {
+        return
+            eventArgs is ProtocolActivatedEventArgs link
+            && startupContext is { IsDiagnosticReplay: false }
+            && applicationLog is not null
+            && FrontierOAuthCallback.Parse(link.Uri.OriginalString) is { } callback
+            ? Task.Run(() => CompleteFrontierCallbackAsync(callback, startupContext.AppDataPaths, applicationLog))
+            : Task.CompletedTask;
+    }
+
+    private static async Task<bool> CompleteFrontierCallbackAsync(
+        FrontierOAuthCallback callback,
+        AppDataPaths appDataPaths,
+        ApplicationLogService applicationLog
+    )
+    {
+        try
+        {
+            using var frontier = FrontierAccountService.CreateCurrent(appDataPaths.DataDirectory);
+            await frontier.HandleCallbackAsync(callback).ConfigureAwait(false);
+            applicationLog.Append("Frontier authorization callback completed securely.");
+            return true;
         }
         catch (Exception exception)
             when (exception
@@ -259,10 +293,8 @@ internal static class Program
             )
         {
             applicationLog.Append("Frontier authorization callback failed: " + exception.Message);
-            Environment.ExitCode = 1;
+            return false;
         }
-
-        return true;
     }
 
     public static AppBuilder BuildAvaloniaApp() =>

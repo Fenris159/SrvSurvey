@@ -16960,6 +16960,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/VrOverlayCoordinator.cs"
   },
   {
+    "Text": "Connecting to Frontier on a Mac needs the SrvSurvey app from the release page. This copy cannot receive Frontier\u0027s reply.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierProtocolRegistration.cs"
+  },
+  {
     "Text": "Connection route changed",
     "IsFormat": false,
     "SourceKinds": [
@@ -34319,6 +34327,14 @@
       "core"
     ],
     "FirstSource": "src/SrvSurvey.Core/Colonization/ColonizationCommodityPlanner.cs"
+  },
+  {
+    "Text": "Info.plist",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/FrontierProtocolRegistration.cs"
   },
   {
     "Text": "Infrastructure Failure",
@@ -66326,6 +66342,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/App.axaml.cs"
   },
   {
+    "Text": "SrvSurvey could not use this Mac\u0027s login keychain to protect the Frontier authorization. Unlock it in Keychain Access, then connect to Frontier again.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/MacFrontierCredentialStore.cs"
+  },
+  {
     "Text": "SrvSurvey desktop application registration is unavailable: {0}",
     "IsFormat": true,
     "SourceKinds": [
@@ -66877,6 +66901,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/FleetCarrierRouteOverlayWindow.axaml.cs"
+  },
+  {
+    "Text": "SrvSurvey-Frontier",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/MacFrontierCredentialStore.cs"
   },
   {
     "Text": "SrvSurvey-GroundTarget-Overlay-Design",
@@ -71093,6 +71125,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/ColonizationDeliveryMessages.cs"
+  },
+  {
+    "Text": "The Frontier authorization saved on this Mac could not be read. Connect to Frontier again.",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/MacFrontierCredentialStore.cs"
   },
   {
     "Text": "The Frontier authorization stored in the Linux keyring is invalid.",
@@ -84273,6 +84313,14 @@
     "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MainWindowViewModel.cs"
   },
   {
+    "Text": "add-generic-password -a {0} -s {1} -w {2}",
+    "IsFormat": true,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/MacFrontierCredentialStore.cs"
+  },
+  {
     "Text": "adder",
     "IsFormat": false,
     "SourceKinds": [
@@ -86735,6 +86783,14 @@
       "csharp"
     ],
     "FirstSource": "src/SrvSurvey.Desktop/Platform/Overlay/GamescopeScalingState.cs"
+  },
+  {
+    "Text": "find-generic-password",
+    "IsFormat": false,
+    "SourceKinds": [
+      "csharp"
+    ],
+    "FirstSource": "src/SrvSurvey.Desktop/Platform/Frontier/MacFrontierCredentialStore.cs"
   },
   {
     "Text": "firegroups",
