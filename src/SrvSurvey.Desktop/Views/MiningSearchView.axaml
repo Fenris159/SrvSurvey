@@ -1,286 +1,366 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:mining="using:SrvSurvey.Core.Mining" xmlns:search="using:SrvSurvey.Core.Search" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" xmlns:converters="using:Avalonia.Data.Converters" Grid.IsSharedSizeScope="True" x:Class="SrvSurvey.Desktop.Views.MiningSearchView" x:DataType="vm:MiningSearchViewModel">
-  <UserControl.Styles>
-    <Style Selector="ListBoxItem">
-      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-    </Style>
-  </UserControl.Styles>
-  <Grid RowDefinitions="Auto,Auto,Auto,Auto">
-    <StackPanel Spacing="4" Margin="0,0,0,8">
-      <TextBlock Text="Plan a mining trip" Classes="card-title"/>
-      <TextBlock Text="{Binding PlanningContext}" IsVisible="{Binding HasPlan}" TextWrapping="Wrap" Classes="muted"/>
-    </StackPanel>
-    <Grid Grid.Row="1" ColumnDefinitions="*,120,Auto" ColumnSpacing="12" Margin="0,0,0,8">
-      <StackPanel Spacing="4"><TextBlock Text="Reference system"/><TextBox Text="{Binding Reference}"/></StackPanel>
-      <StackPanel Grid.Column="1" Spacing="4"><TextBlock Text="Radius (ly)"/><NumericUpDown Minimum="1" Maximum="500" Value="{Binding Radius}"/></StackPanel>
-      <Button Grid.Column="2" Content="Use current" Click="Current_Click" VerticalAlignment="Bottom"/>
-    </Grid>
-    <TabControl x:Name="SearchDestinations" Grid.Row="3" SelectedIndex="{Binding Destination}">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:mining="using:SrvSurvey.Core.Mining" xmlns:search="using:SrvSurvey.Core.Search" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:converters="using:Avalonia.Data.Converters" xmlns:presentation="using:SrvSurvey.Desktop.Presentation" x:Class="SrvSurvey.Desktop.Views.MiningSearchView" x:Name="SearchRoot" x:DataType="vm:MiningSearchViewModel">
+  <StackPanel Spacing="4">
+    <TextBlock Text="{Binding PlanningContext}" IsVisible="{Binding HasPlan}" TextWrapping="Wrap" Classes="muted"/>
+    <TabControl x:Name="SearchDestinations" Classes="mining-sub-tabs" Padding="0" SelectedIndex="{Binding Destination}">
       <TabItem Header="Rings">
-        <Grid RowDefinitions="Auto,Auto,Auto,Auto" Margin="0,12,0,0">
-          <Border>
-            <StackPanel Spacing="8">
-              <WrapPanel>
-                <StackPanel Spacing="4" Width="300" Margin="0,0,12,10">
-                  <TextBlock Text="Ring mineral" TextWrapping="Wrap"/>
-                  <views:MiningChipBox DataContext="{Binding RingMineralChips}" HorizontalAlignment="Stretch" Margin="0"/>
+        <StackPanel Spacing="14" Margin="0,16,0,0">
+          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="18" RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
+            <views:MiningSearchOrigin Grid.ColumnSpan="2"/>
+            <StackPanel Grid.Column="2" Spacing="4">
+              <TextBlock Text="Source" TextWrapping="Wrap"/>
+              <ComboBox ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Spacing="4">
+              <TextBlock Text="Ring mineral" TextWrapping="Wrap"/>
+              <views:MiningChipBox DataContext="{Binding RingMineralChips}" MinWidth="0" HorizontalAlignment="Stretch" Margin="0"/>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+              <TextBlock Text="Ring type" TextWrapping="Wrap"/>
+              <ComboBox x:Name="RingTypeFilter" ItemsSource="{Binding RingSearchTypes}" SelectedItem="{Binding RingSearchType}" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="2" Spacing="4">
+              <TextBlock Text="Reserve level" TextWrapping="Wrap"/>
+              <ComboBox ItemsSource="{Binding Reserves}" SelectedItem="{Binding Reserve}" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+            <StackPanel Grid.Row="2" Spacing="4">
+              <TextBlock Text="Minimum hotspots" TextWrapping="Wrap"/>
+              <NumericUpDown Minimum="1" Maximum="20" Value="{Binding MinimumHotspots}" FormatString="0" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+            <WrapPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Bottom" ItemSpacing="18">
+              <CheckBox Content="Overlaps only" IsChecked="{Binding OnlyOverlaps}"/>
+              <CheckBox Content="RES sites only" IsChecked="{Binding OnlyRes}"/>
+              <CheckBox Content="Only this system" IsChecked="{Binding SystemOnly}"/>
+            </WrapPanel>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <Button Classes="primary" Content="Search rings" Click="SearchRings_Click"/>
+              <Button Content="Selling stations →" Click="SellingStations_Click" IsEnabled="{Binding SelectedRing, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
+              <Button Content="Bookmark ring" Click="Bookmark_Click" IsEnabled="{Binding SelectedRing, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
+              <Button Content="Save locally" Click="Cache_Click" IsEnabled="{Binding SelectedRing, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
+              <Button Content="Cancel search" Click="Cancel_Click" IsVisible="{Binding IsBusy}"/>
+            </WrapPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="Results page" VerticalAlignment="Center"/>
+              <NumericUpDown Minimum="1" Maximum="100" Value="{Binding PageNumber}" FormatString="0" Width="110"/>
+            </StackPanel>
+          </Grid>
+          <TextBlock Text="{Binding Status}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding Status, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"/>
+          <Border Classes="data-table">
+            <StackPanel>
+              <ScrollViewer x:Name="RingResultsHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True">
+                <StackPanel Width="{Binding #RingResultsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableFormat.Width}, ConverterParameter=780}">
+                  <Grid x:Name="RingResultsHeader" Classes="table-header" ColumnDefinitions="1.5*,1.6*,1.7*,1*,.95*,.8*,.85*">
+                    <WrapPanel ItemSpacing="12"><controls:SortHeader Text="System" CommandParameter="System" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Power" CommandParameter="Power" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/></WrapPanel>
+                    <WrapPanel Grid.Column="1" ItemSpacing="12"><controls:SortHeader Text="Ring" CommandParameter="DisplayBody" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Type" CommandParameter="RingType" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Reserve" CommandParameter="Reserve" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/></WrapPanel>
+                    <controls:SortHeader Grid.Column="2" Text="Hotspots" CommandParameter="HotspotSortKey" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="3" Text="Overlaps" CommandParameter="Overlaps" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="4" Text="RES" CommandParameter="ResourceExtractionSites" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="5" Classes="number" Text="Distance" CommandParameter="DistanceLy" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="6" Classes="number" Text="Arrival" CommandParameter="ArrivalLs" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:TableRules/>
+                  </Grid>
+                  <ListBox x:Name="RingResults" Classes="table-rows" ItemsSource="{Binding Rings}" SelectedItem="{Binding SelectedRing}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.IsScrollChainingEnabled="True">
+                    <ListBox.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Header="Bookmark ring" Click="Bookmark_Click"/>
+                        <MenuItem Header="Save ring locally" Click="Cache_Click"/>
+                        <MenuItem Header="Open system in Inara" Click="OpenSystem_Click" Tag="ring"/>
+                        <MenuItem Header="Open system in EDSM" Click="OpenSystem_Click" Tag="ring:edsm"/>
+                        <MenuItem Header="Open Spansh search" Click="OpenSystem_Click" Tag="ring:spansh"/>
+                        <MenuItem Header="Copy system" behaviors:ClipboardCopyBehavior.Text="{Binding SelectedRing.System}"/>
+                      </ContextMenu>
+                    </ListBox.ContextMenu>
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="mining:MiningRing">
+                        <Grid Classes="table-row" RowDefinitions="*" ColumnDefinitions="1.5*,1.6*,1.7*,1*,.95*,.8*,.85*">
+                          <StackPanel Spacing="1">
+                            <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/>
+                            <TextBlock Classes="muted table-note" Text="{Binding Power}" IsVisible="{Binding Power, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"/>
+                          </StackPanel>
+                          <views:MiningRingCell Grid.Column="1"/>
+                          <views:MiningCommodityMarks Grid.Column="2"/>
+                          <TextBlock Grid.Column="3" Text="{Binding Overlaps}" ToolTip.Tip="{Binding Overlaps}" localization:LocalizationBehavior.IsUserText="True"/>
+                          <TextBlock Grid.Column="4" Text="{Binding ResourceExtractionSites}" ToolTip.Tip="{Binding ResourceExtractionSites}" localization:LocalizationBehavior.IsUserText="True"/>
+                          <TextBlock Grid.Column="5" Classes="number" Text="{Binding DistanceLy, StringFormat='{}{0:N1} ly'}"/>
+                          <TextBlock Grid.Column="6" Classes="number" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
+                          <controls:TableRules/>
+                        </Grid>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
                 </StackPanel>
-                <StackPanel Spacing="4" Width="190" Margin="0,0,12,10">
-                  <TextBlock Text="Ring type" TextWrapping="Wrap"/>
-                  <ComboBox ItemsSource="{Binding RingTypes}" SelectedItem="{Binding RingType}" HorizontalAlignment="Stretch"/>
-                </StackPanel>
-                <StackPanel Spacing="4" Width="190" Margin="0,0,12,10">
-                  <TextBlock Text="Source" TextWrapping="Wrap"/>
-                  <ComboBox ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" HorizontalAlignment="Stretch"/>
-                </StackPanel>
-              </WrapPanel>
-              <Expander Header="Hotspot and annotation filters">
-                <WrapPanel>
-                  <StackPanel Spacing="4" Width="190" Margin="0,0,12,10">
-                    <TextBlock Text="Minimum hotspots" TextWrapping="Wrap"/>
-                    <NumericUpDown Minimum="1" Maximum="20" Value="{Binding MinimumHotspots}"/>
-                  </StackPanel>
-                  <CheckBox Content="Overlaps only" IsChecked="{Binding OnlyOverlaps}" Margin="0,0,16,4"/>
-                  <CheckBox Content="RES sites only" IsChecked="{Binding OnlyRes}" Margin="0,0,16,4"/>
-                </WrapPanel>
-              </Expander>
+              </ScrollViewer>
+              <TextBlock Classes="table-empty" Text="Search results appear here." IsVisible="{Binding !#RingResults.ItemCount}"/>
             </StackPanel>
           </Border>
-          <ScrollViewer x:Name="RingResultsHorizontalScroller" Grid.Row="2" Grid.RowSpan="2"
-            HorizontalScrollBarVisibility="Auto"
-            VerticalScrollBarVisibility="Disabled"
-            IsScrollChainingEnabled="True">
-            <Grid RowDefinitions="Auto,*">
-              <Grid x:Name="RingResultsHeader" Classes="table-header" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults0" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults1" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults2" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults3" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults4" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults5" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults6" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults7" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults8" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults9" /></Grid.ColumnDefinitions>
-            <Button Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="System"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="SYSTEM" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=System}" /></StackPanel></Button><Button Grid.Column="1" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Body"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="RING" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Body}" /></StackPanel></Button><Button Grid.Column="2" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Minerals"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="MINERALS" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Minerals}" /></StackPanel></Button>
-            <Button Grid.Column="3" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="RingType"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="TYPE" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=RingType}" /></StackPanel></Button><Button Grid.Column="4" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Reserve"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="RESERVE" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Reserve}" /></StackPanel></Button><Button Grid.Column="5" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Power"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="POWER" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Power}" /></StackPanel></Button>
-            <Button Grid.Column="6" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Overlaps"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="OVERLAPS" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Overlaps}" /></StackPanel></Button><Button Grid.Column="7" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="ResourceExtractionSites"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="RES" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=ResourceExtractionSites}" /></StackPanel></Button><Button Grid.Column="8" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="DistanceLy"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="DISTANCE" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=DistanceLy}" /></StackPanel></Button><Button Grid.Column="9" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="ArrivalLs"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="ARRIVAL" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=ArrivalLs}" /></StackPanel></Button>
-          </Grid>
-              <ListBox x:Name="RingResults" Grid.Row="1" Classes="table-rows" ItemsSource="{Binding Rings}" SelectedItem="{Binding SelectedRing}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.IsScrollChainingEnabled="True" Margin="0,0,0,10">
-            <ListBox.ContextMenu>
-              <ContextMenu>
-                <MenuItem Header="Bookmark ring" Click="Bookmark_Click"/>
-                <MenuItem Header="Save ring locally" Click="Cache_Click"/>
-                <MenuItem Header="Open system in Inara" Click="OpenSystem_Click" Tag="ring"/>
-                <MenuItem Header="Open system in EDSM" Click="OpenSystem_Click" Tag="ring:edsm"/>
-                <MenuItem Header="Open Spansh search" Click="OpenSystem_Click" Tag="ring:spansh"/>
-                <MenuItem Header="Copy system" behaviors:ClipboardCopyBehavior.Text="{Binding SelectedRing.System}"/>
-              </ContextMenu>
-            </ListBox.ContextMenu>
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="mining:MiningRing">
-                <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults0" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults1" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults2" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults3" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults4" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults5" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults6" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults7" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults8" /><ColumnDefinition Width="Auto" SharedSizeGroup="RingResults9" /></Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/>
-                  <TextBlock Grid.Column="1" Text="{Binding Body}" ToolTip.Tip="{Binding Body}" localization:LocalizationBehavior.IsName="True"/>
-                  <TextBlock Grid.Column="2" Text="{Binding Minerals}" ToolTip.Tip="{Binding Minerals}"/>
-                  <TextBlock Grid.Column="3" Text="{Binding RingType}"/>
-                  <TextBlock Grid.Column="4" Text="{Binding Reserve}"/>
-                  <TextBlock Grid.Column="5" Text="{Binding Power}" ToolTip.Tip="{Binding Power}"/>
-                  <TextBlock Grid.Column="6" Text="{Binding Overlaps}" ToolTip.Tip="{Binding Overlaps}" localization:LocalizationBehavior.IsUserText="True"/>
-                  <TextBlock Grid.Column="7" Text="{Binding ResourceExtractionSites}" ToolTip.Tip="{Binding ResourceExtractionSites}" localization:LocalizationBehavior.IsUserText="True"/>
-                  <TextBlock Grid.Column="8" Text="{Binding DistanceLy, StringFormat='{}{0:N1} ly'}"/>
-                  <TextBlock Grid.Column="9" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
-                </Grid>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-            </Grid>
-          </ScrollViewer>
-          <WrapPanel Grid.Row="1" Margin="0,8,0,0">
-            <Button Content="Search rings" Click="SearchRings_Click" Margin="0,0,8,4"/>
-            <Button Content="Bookmark ring" Click="Bookmark_Click" Margin="0,0,8,4"/>
-            <Button Content="Save locally" Click="Cache_Click" Margin="0,0,8,4"/>
-            <Button Content="Selling stations →" Click="SellingStations_Click" Margin="0,0,8,4"/>
-          </WrapPanel>
-        </Grid>
+        </StackPanel>
       </TabItem>
       <TabItem Header="Markets">
-        <Grid RowDefinitions="Auto,Auto,Auto,Auto" Margin="0,12,0,0">
-          <Border Classes="card raised">
-            <StackPanel Spacing="10">
-              <TextBlock Text="Find current station prices for mined cargo or supplies. Ardent prices are preferred; Spansh is used when a price is unavailable." TextWrapping="Wrap" Classes="muted"/>
-              <WrapPanel>
-                <StackPanel Spacing="4" Width="190" Margin="0,0,16,8">
-                  <TextBlock Text="Trade objective" TextWrapping="Wrap"/>
-                  <ComboBox ItemsSource="{Binding TradeModes}" SelectedItem="{Binding TradeMode}" HorizontalAlignment="Stretch"/>
+        <StackPanel Spacing="14" Margin="0,16,0,0">
+          <TextBlock Text="Find current station prices for mined cargo or supplies. Ardent prices are preferred; Spansh is used when a price is unavailable." TextWrapping="Wrap" Classes="muted"/>
+          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="18" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="14">
+            <views:MiningSearchOrigin Grid.ColumnSpan="2"/>
+            <StackPanel Grid.Column="2" Spacing="4">
+              <TextBlock Text="Trade objective" TextWrapping="Wrap"/>
+              <ComboBox ItemsSource="{Binding TradeModes}" SelectedItem="{Binding TradeMode}" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Spacing="4">
+              <TextBlock Text="Commodity category" TextWrapping="Wrap"/>
+              <views:MiningChipBox DataContext="{Binding MarketCategoryChips}" MinWidth="0" HorizontalAlignment="Stretch" Margin="0"/>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Spacing="4">
+              <TextBlock Text="Commodities (up to 5)" TextWrapping="Wrap"/>
+              <views:MiningChipBox DataContext="{Binding MarketCommodityChips}" MinWidth="0" HorizontalAlignment="Stretch" Margin="0"/>
+            </StackPanel>
+            <StackPanel Grid.Row="2" Spacing="4">
+              <TextBlock Text="Landing pad" TextWrapping="Wrap"/>
+              <ComboBox ItemsSource="{Binding PadSizes}" SelectedItem="{Binding MarketPadSize}" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+            <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
+              <TextBlock Text="{Binding MarketMinimumVolumeLabel}" TextWrapping="Wrap"/>
+              <controls:RestoringNumberBox Number="{Binding MarketMinimumVolume}" Minimum="0" Maximum="1000000000" MinHeight="32" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+            <StackPanel Grid.Row="2" Grid.Column="2" Spacing="4">
+              <TextBlock Text="{Binding MarketMaximumVolumeLabel}" TextWrapping="Wrap"/>
+              <controls:RestoringNumberBox Number="{Binding MarketMaximumVolume}" Minimum="0" Maximum="1000000000" MinHeight="32" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+            <StackPanel Grid.Row="3" Spacing="4">
+              <TextBlock Text="Maximum age (days)" TextWrapping="Wrap"/>
+              <controls:RestoringNumberBox Number="{Binding MarketMaximumAgeDays}" Minimum="1" Maximum="3650" MinHeight="32" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+            <StackPanel Grid.Row="3" Grid.Column="1" Spacing="4">
+              <TextBlock Text="Station types (empty = any)" TextWrapping="Wrap"/>
+              <views:MiningChipBox DataContext="{Binding MarketStationTypeChips}" MinWidth="0" HorizontalAlignment="Stretch" Margin="0"/>
+            </StackPanel>
+            <StackPanel Grid.Row="3" Grid.Column="2">
+              <CheckBox Content="Galaxy-wide" IsChecked="{Binding GalaxyWide}"/>
+              <CheckBox Content="Exclude carriers" IsChecked="{Binding ExcludeCarriers}"/>
+            </StackPanel>
+          </Grid>
+          <TextBlock Text="Galaxy-wide searches all prices and shows distances from the reference system when its location is known." IsVisible="{Binding GalaxyWide}" TextWrapping="Wrap" Classes="muted"/>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <Button Classes="primary" Content="Find prices" Click="SearchMarkets_Click"/>
+              <Button Content="Cancel search" Click="Cancel_Click" IsVisible="{Binding IsBusy}"/>
+            </WrapPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="Results page" VerticalAlignment="Center"/>
+              <NumericUpDown Minimum="1" Maximum="100" Value="{Binding PageNumber}" FormatString="0" Width="110"/>
+            </StackPanel>
+          </Grid>
+          <TextBlock Text="{Binding Status}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding Status, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"/>
+          <Border Classes="data-table">
+            <StackPanel>
+              <ScrollViewer x:Name="MarketResultsHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True">
+                <StackPanel Width="{Binding #MarketResultsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableFormat.Width}, ConverterParameter=830}">
+                  <Grid x:Name="MarketResultsHeader" Classes="table-header" ColumnDefinitions="1.25*,1.6*,1.4*,1.15*,.9*,.8*,.85*,1.05*">
+                    <controls:SortHeader Text="System" CommandParameter="System" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <WrapPanel Grid.Column="1" ItemSpacing="12"><controls:SortHeader Text="Station" CommandParameter="Station" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Type" CommandParameter="Type" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Pad" CommandParameter="PadDescription" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/></WrapPanel>
+                    <controls:SortHeader Grid.Column="2" Text="Commodity" CommandParameter="Commodity" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="3" Classes="number" Text="Price" CommandParameter="Price" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="4" Classes="number" Text="Demand" CommandParameter="Volume" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}" IsVisible="{Binding !MarketsAreForBuying}"/>
+                    <controls:SortHeader Grid.Column="4" Classes="number" Text="Stock" CommandParameter="Volume" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}" IsVisible="{Binding MarketsAreForBuying}"/>
+                    <controls:SortHeader Grid.Column="5" Classes="number" Text="Distance" CommandParameter="Distance" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="6" Classes="number" Text="Arrival" CommandParameter="ArrivalLs" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="7" Text="Updated" CommandParameter="Updated" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:TableRules/>
+                  </Grid>
+                  <ListBox x:Name="MarketResults" Classes="table-rows" ItemsSource="{Binding Markets}" SelectedItem="{Binding SelectedMarket}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.IsScrollChainingEnabled="True">
+                    <ListBox.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Header="Open system in Inara" Click="OpenSystem_Click" Tag="market"/>
+                        <MenuItem Header="Open system in EDSM" Click="OpenSystem_Click" Tag="market:edsm"/>
+                        <MenuItem Header="Open Spansh search" Click="OpenSystem_Click" Tag="market:spansh"/>
+                        <MenuItem Header="Copy system" behaviors:ClipboardCopyBehavior.Text="{Binding SelectedMarket.System}"/>
+                      </ContextMenu>
+                    </ListBox.ContextMenu>
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="search:MiningMarketResult">
+                        <Grid Classes="table-row" RowDefinitions="*" ColumnDefinitions="1.25*,1.6*,1.4*,1.15*,.9*,.8*,.85*,1.05*">
+                          <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/>
+                          <StackPanel Grid.Column="1" Spacing="1">
+                            <TextBlock Text="{Binding Station}" ToolTip.Tip="{Binding Station}" localization:LocalizationBehavior.IsName="True"/>
+                            <WrapPanel ItemSpacing="8">
+                              <TextBlock Classes="muted table-note" Text="{Binding Type}"/>
+                              <TextBlock Classes="muted table-note" Text="{Binding PadDescription}"/>
+                            </WrapPanel>
+                          </StackPanel>
+                          <Grid Grid.Column="2" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <controls:CommodityBadge Commodity="{Binding Commodity}"/>
+                            <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="NoWrap" Text="{Binding Commodity}" ToolTip.Tip="{Binding Commodity}"/>
+                          </Grid>
+                          <TextBlock Grid.Column="3" Classes="number" Text="{Binding Price, StringFormat='{}{0:N0} CR/t'}"/>
+                          <TextBlock Grid.Column="4" Classes="number" Text="{Binding Demand, StringFormat='{}{0:N0} t'}" IsVisible="{Binding !#MarketResults.((vm:MiningSearchViewModel)DataContext).MarketsAreForBuying}"/>
+                          <TextBlock Grid.Column="4" Classes="number" Text="{Binding Supply, StringFormat='{}{0:N0} t'}" IsVisible="{Binding #MarketResults.((vm:MiningSearchViewModel)DataContext).MarketsAreForBuying}"/>
+                          <TextBlock Grid.Column="5" Classes="number" Text="{Binding Distance, StringFormat='{}{0:N1} ly'}"/>
+                          <TextBlock Grid.Column="6" Classes="number" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
+                          <TextBlock Grid.Column="7" Text="{Binding Updated, Converter={x:Static presentation:MiningTableFormat.LocalTime}}"/>
+                          <controls:TableRules/>
+                        </Grid>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
                 </StackPanel>
-                <StackPanel Spacing="4" Width="280" Margin="0,0,16,8">
-                  <TextBlock Text="Commodity category" TextWrapping="Wrap"/>
-                  <views:MiningChipBox DataContext="{Binding MarketCategoryChips}" HorizontalAlignment="Stretch" Margin="0"/>
-                </StackPanel>
-                <StackPanel Spacing="4" Width="490" Margin="0,0,16,8">
-                  <TextBlock Text="Commodities (up to 5)" TextWrapping="Wrap"/>
-                  <views:MiningChipBox DataContext="{Binding MarketCommodityChips}" HorizontalAlignment="Stretch" Margin="0"/>
-                </StackPanel>
-              </WrapPanel>
-              <Expander Header="Station and data filters" IsExpanded="True">
-                <WrapPanel>
-                  <StackPanel Spacing="4" Width="190" Margin="0,0,12,10">
-                    <TextBlock Text="Landing pad" TextWrapping="Wrap"/>
-                    <ComboBox ItemsSource="{Binding PadSizes}" SelectedItem="{Binding MarketPadSize}" HorizontalAlignment="Stretch"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4" Width="190" Margin="0,0,12,10">
-                    <TextBlock Text="{Binding MarketMinimumVolumeLabel}" TextWrapping="Wrap"/>
-                    <NumericUpDown Minimum="0" Maximum="1000000000" Value="{Binding MarketMinimumVolume}"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4" Width="225" Margin="0,0,12,10">
-                    <TextBlock Text="{Binding MarketMaximumVolumeLabel}" TextWrapping="Wrap"/>
-                    <NumericUpDown Minimum="0" Maximum="1000000000" Value="{Binding MarketMaximumVolume}"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4" Width="190" Margin="0,0,12,10">
-                    <TextBlock Text="Maximum age (days)" TextWrapping="Wrap"/>
-                    <NumericUpDown Minimum="1" Maximum="3650" Value="{Binding MarketMaximumAgeDays}"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4" Width="300" Margin="0,0,12,10">
-                    <TextBlock Text="Station types (empty = any)" TextWrapping="Wrap"/>
-                    <views:MiningChipBox DataContext="{Binding MarketStationTypeChips}" HorizontalAlignment="Stretch" Margin="0"/>
-                  </StackPanel>
-                  <CheckBox Content="Galaxy-wide" IsChecked="{Binding GalaxyWide}" Margin="0,0,16,4"/>
-                  <CheckBox Content="Exclude carriers" IsChecked="{Binding ExcludeCarriers}" Margin="0,0,16,4"/>
-                </WrapPanel>
-              </Expander>
-              <TextBlock Text="Galaxy-wide searches all prices and shows distances from the reference system when its location is known." IsVisible="{Binding GalaxyWide}" TextWrapping="Wrap" Classes="muted"/>
+              </ScrollViewer>
+              <TextBlock Classes="table-empty" Text="Search results appear here." IsVisible="{Binding !#MarketResults.ItemCount}"/>
             </StackPanel>
           </Border>
-          <ScrollViewer x:Name="MarketResultsHorizontalScroller" Grid.Row="2" Grid.RowSpan="2"
-            HorizontalScrollBarVisibility="Auto"
-            VerticalScrollBarVisibility="Disabled"
-            IsScrollChainingEnabled="True">
-            <Grid RowDefinitions="Auto,*">
-              <Grid x:Name="MarketResultsHeader" Classes="table-header" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults0" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults1" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults2" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults3" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults4" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults5" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults6" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults7" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults8" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults9" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults10" /></Grid.ColumnDefinitions>
-            <Button Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="System"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="SYSTEM" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=System}" /></StackPanel></Button><Button Grid.Column="1" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Station"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="STATION" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Station}" /></StackPanel></Button><Button Grid.Column="2" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Commodity"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="COMMODITY" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Commodity}" /></StackPanel></Button><Button Grid.Column="3" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Type"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="TYPE" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Type}" /></StackPanel></Button><Button Grid.Column="4" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="PadDescription"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="PAD" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=PadDescription}" /></StackPanel></Button>
-            <Button Grid.Column="5" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Distance"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="DISTANCE" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Distance}" /></StackPanel></Button><Button Grid.Column="6" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="ArrivalLs"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="ARRIVAL" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=ArrivalLs}" /></StackPanel></Button><Button Grid.Column="7" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Price"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="PRICE" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Price}" /></StackPanel></Button><Button Grid.Column="8" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Demand"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="DEMAND" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Demand}" /></StackPanel></Button>
-            <Button Grid.Column="9" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Supply"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="STOCK" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Supply}" /></StackPanel></Button><Button Grid.Column="10" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Updated"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="OBSERVED" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Updated}" /></StackPanel></Button>
-          </Grid>
-              <ListBox x:Name="MarketResults" Grid.Row="1" Classes="table-rows" ItemsSource="{Binding Markets}" SelectedItem="{Binding SelectedMarket}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.IsScrollChainingEnabled="True" Margin="0,0,0,10">
-            <ListBox.ContextMenu>
-              <ContextMenu>
-                <MenuItem Header="Open system in Inara" Click="OpenSystem_Click" Tag="market"/>
-                <MenuItem Header="Open system in EDSM" Click="OpenSystem_Click" Tag="market:edsm"/>
-                <MenuItem Header="Open Spansh search" Click="OpenSystem_Click" Tag="market:spansh"/>
-                <MenuItem Header="Copy system" behaviors:ClipboardCopyBehavior.Text="{Binding SelectedMarket.System}"/>
-              </ContextMenu>
-            </ListBox.ContextMenu>
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="search:MiningMarketResult">
-                <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults0" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults1" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults2" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults3" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults4" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults5" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults6" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults7" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults8" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults9" /><ColumnDefinition Width="Auto" SharedSizeGroup="MarketResults10" /></Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/><TextBlock Grid.Column="1" Text="{Binding Station}" ToolTip.Tip="{Binding Station}" localization:LocalizationBehavior.IsName="True"/>
-                  <TextBlock Grid.Column="2" Text="{Binding Commodity}" ToolTip.Tip="{Binding Commodity}"/><TextBlock Grid.Column="3" Text="{Binding Type}"/><TextBlock Grid.Column="4" Text="{Binding PadDescription}"/>
-                  <TextBlock Grid.Column="5" Text="{Binding Distance, StringFormat='{}{0:N1} ly'}"/><TextBlock Grid.Column="6" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
-                  <TextBlock Grid.Column="7" Text="{Binding Price, StringFormat='{}{0:N0} CR/t'}"/><TextBlock Grid.Column="8" Text="{Binding Demand, StringFormat='{}{0:N0} t'}"/>
-                  <TextBlock Grid.Column="9" Text="{Binding Supply, StringFormat='{}{0:N0} t'}"/><TextBlock Grid.Column="10" Text="{Binding Updated, StringFormat='{}{0:g}'}"/>
-                </Grid>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-            </Grid>
-          </ScrollViewer>
-          <WrapPanel Grid.Row="1" Margin="0,8,0,0">
-            <Button Content="Find prices" Click="SearchMarkets_Click" Margin="0,0,8,4"/>
-          </WrapPanel>
-        </Grid>
+        </StackPanel>
       </TabItem>
       <TabItem Header="Traders">
-        <Grid RowDefinitions="Auto,Auto,Auto,Auto" Margin="0,12,0,0">
-          <Border>
-            <StackPanel Spacing="8">
-              <TextBlock Text="Exchange engineering materials at a trader. These are separate from the commodity market." TextWrapping="Wrap" Classes="muted"/>
-              <StackPanel Spacing="4" Width="190" Margin="0,0,12,10">
-                <TextBlock Text="Material type" TextWrapping="Wrap"/>
-                <ComboBox ItemsSource="{Binding TraderTypes}" SelectedItem="{Binding TraderType}" HorizontalAlignment="Stretch"/>
-              </StackPanel>
+        <StackPanel Spacing="14" Margin="0,16,0,0">
+          <TextBlock Text="Exchange engineering materials at a trader. These are separate from the commodity market." TextWrapping="Wrap" Classes="muted"/>
+          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="18" RowDefinitions="Auto" RowSpacing="14">
+            <views:MiningSearchOrigin Grid.ColumnSpan="2"/>
+            <StackPanel Grid.Column="2" Spacing="4">
+              <TextBlock Text="Material type" TextWrapping="Wrap"/>
+              <ComboBox ItemsSource="{Binding TraderTypes}" SelectedItem="{Binding TraderType}" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <Button Classes="primary" Content="Find material traders" Click="SearchTraders_Click"/>
+              <Button Content="Cancel search" Click="Cancel_Click" IsVisible="{Binding IsBusy}"/>
+            </WrapPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="Results page" VerticalAlignment="Center"/>
+              <NumericUpDown Minimum="1" Maximum="100" Value="{Binding PageNumber}" FormatString="0" Width="110"/>
+            </StackPanel>
+          </Grid>
+          <TextBlock Text="{Binding Status}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding Status, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"/>
+          <Border Classes="data-table">
+            <StackPanel>
+              <ScrollViewer x:Name="TraderResultsHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True">
+                <StackPanel Width="{Binding #TraderResultsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableFormat.Width}, ConverterParameter=680}">
+                  <Grid x:Name="TraderResultsHeader" Classes="table-header" ColumnDefinitions="1.6*,1.8*,1.2*,1.2*,.9*,.9*">
+                    <controls:SortHeader Text="System" CommandParameter="System" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="1" Text="Station" CommandParameter="Station" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="2" Text="Type" CommandParameter="Type" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="3" Text="Pad" CommandParameter="PadDescription" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="4" Classes="number" Text="Distance" CommandParameter="Distance" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="5" Classes="number" Text="Arrival" CommandParameter="ArrivalLs" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:TableRules/>
+                  </Grid>
+                  <ListBox x:Name="TraderResults" Classes="table-rows" ItemsSource="{Binding Traders}" SelectedItem="{Binding SelectedTrader}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.IsScrollChainingEnabled="True">
+                    <ListBox.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Header="Open system in Inara" Click="OpenSystem_Click" Tag="trader"/>
+                        <MenuItem Header="Open system in EDSM" Click="OpenSystem_Click" Tag="trader:edsm"/>
+                        <MenuItem Header="Open Spansh search" Click="OpenSystem_Click" Tag="trader:spansh"/>
+                        <MenuItem Header="Copy system" behaviors:ClipboardCopyBehavior.Text="{Binding SelectedTrader.System}"/>
+                      </ContextMenu>
+                    </ListBox.ContextMenu>
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="search:MiningMarketResult">
+                        <Grid Classes="table-row" RowDefinitions="*" ColumnDefinitions="1.6*,1.8*,1.2*,1.2*,.9*,.9*">
+                          <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/>
+                          <TextBlock Grid.Column="1" Text="{Binding Station}" ToolTip.Tip="{Binding Station}" localization:LocalizationBehavior.IsName="True"/>
+                          <TextBlock Grid.Column="2" Text="{Binding Type}"/>
+                          <TextBlock Grid.Column="3" Text="{Binding PadDescription}"/>
+                          <TextBlock Grid.Column="4" Classes="number" Text="{Binding Distance, StringFormat='{}{0:N1} ly'}"/>
+                          <TextBlock Grid.Column="5" Classes="number" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
+                          <controls:TableRules/>
+                        </Grid>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </StackPanel>
+              </ScrollViewer>
+              <TextBlock Classes="table-empty" Text="Search results appear here." IsVisible="{Binding !#TraderResults.ItemCount}"/>
             </StackPanel>
           </Border>
-          <ScrollViewer x:Name="TraderResultsHorizontalScroller" Grid.Row="2" Grid.RowSpan="2"
-            HorizontalScrollBarVisibility="Auto"
-            VerticalScrollBarVisibility="Disabled"
-            IsScrollChainingEnabled="True">
-            <Grid RowDefinitions="Auto,*">
-              <Grid x:Name="TraderResultsHeader" Classes="table-header" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults0" /><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults1" /><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults2" /><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults3" /><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults4" /><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults5" /></Grid.ColumnDefinitions>
-            <Button Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="System"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="SYSTEM" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=System}" /></StackPanel></Button><Button Grid.Column="1" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Station"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="STATION" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Station}" /></StackPanel></Button><Button Grid.Column="2" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Type"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="TYPE" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Type}" /></StackPanel></Button><Button Grid.Column="3" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="PadDescription"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="PAD" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=PadDescription}" /></StackPanel></Button>
-            <Button Grid.Column="4" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Distance"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="DISTANCE" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Distance}" /></StackPanel></Button><Button Grid.Column="5" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="ArrivalLs"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="ARRIVAL" /><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=ArrivalLs}" /></StackPanel></Button>
-          </Grid>
-              <ListBox x:Name="TraderResults" Grid.Row="1" Classes="table-rows" ItemsSource="{Binding Traders}" SelectedItem="{Binding SelectedTrader}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.IsScrollChainingEnabled="True" Margin="0,0,0,10">
-            <ListBox.ContextMenu>
-              <ContextMenu>
-                <MenuItem Header="Open system in Inara" Click="OpenSystem_Click" Tag="trader"/>
-                <MenuItem Header="Open system in EDSM" Click="OpenSystem_Click" Tag="trader:edsm"/>
-                <MenuItem Header="Open Spansh search" Click="OpenSystem_Click" Tag="trader:spansh"/>
-                <MenuItem Header="Copy system" behaviors:ClipboardCopyBehavior.Text="{Binding SelectedTrader.System}"/>
-              </ContextMenu>
-            </ListBox.ContextMenu>
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="search:MiningMarketResult">
-                <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults0" /><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults1" /><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults2" /><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults3" /><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults4" /><ColumnDefinition Width="Auto" SharedSizeGroup="TraderResults5" /></Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/><TextBlock Grid.Column="1" Text="{Binding Station}" ToolTip.Tip="{Binding Station}" localization:LocalizationBehavior.IsName="True"/>
-                  <TextBlock Grid.Column="2" Text="{Binding Type}"/><TextBlock Grid.Column="3" Text="{Binding PadDescription}"/>
-                  <TextBlock Grid.Column="4" Text="{Binding Distance, StringFormat='{}{0:N1} ly'}"/><TextBlock Grid.Column="5" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
-                </Grid>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-            </Grid>
-          </ScrollViewer>
-          <WrapPanel Grid.Row="1" Margin="0,8,0,0">
-            <Button Content="Find material traders" Click="SearchTraders_Click" Margin="0,0,8,4"/>
-          </WrapPanel>
-        </Grid>
+        </StackPanel>
       </TabItem>
       <TabItem Header="Platinum">
-        <Grid RowDefinitions="Auto,Auto,Auto,Auto" Margin="0,12,0,0">
-          <Border Classes="card raised">
-            <StackPanel Spacing="8">
-              <TextBlock Text="Platinum Spots++" Classes="card-title"/>
-              <TextBlock x:Name="PlatinumSearchGuidance" Text="Find Metallic rings from the built-in reference, your discoveries and Spansh. Spots++ lists pristine reserves first, then nearby sites, including single hotspots. All platinum sorts by distance. Hotspot counts and site notes describe the ring; they do not measure its yield." TextWrapping="Wrap" Classes="muted"/>
-              <WrapPanel>
-                <StackPanel Spacing="4" Width="190" Margin="0,0,12,10"><TextBlock Text="Result set"/><ComboBox ItemsSource="{Binding PlatinumModes}" SelectedItem="{Binding PlatinumMode}"/></StackPanel>
-                <StackPanel Spacing="4" Width="190" Margin="0,0,12,10"><TextBlock Text="Reserve level"/><ComboBox ItemsSource="{Binding Reserves}" SelectedItem="{Binding Reserve}"/></StackPanel>
-                <StackPanel Spacing="4" Width="190" Margin="0,0,12,10"><TextBlock Text="Minimum hotspots"/><NumericUpDown Minimum="1" Maximum="20" Value="{Binding MinimumHotspots}"/></StackPanel>
-                <StackPanel Spacing="4" Width="190" Margin="0,0,12,10"><TextBlock Text="Source"/><ComboBox ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}"/></StackPanel>
-                <StackPanel Spacing="4" Width="150" Margin="0,0,12,10"><TextBlock Text="Results"/><NumericUpDown Minimum="1" Maximum="100" Value="{Binding ResultLimit}"/></StackPanel>
-              </WrapPanel>
+        <StackPanel Spacing="14" Margin="0,16,0,0">
+          <TextBlock x:Name="PlatinumSearchGuidance" Text="Find Metallic rings from the built-in reference, your discoveries and Spansh. Spots++ lists pristine reserves first, then nearby sites, including single hotspots. All platinum sorts by distance. Hotspot counts and site notes describe the ring; they do not measure its yield." TextWrapping="Wrap" Classes="muted"/>
+          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="18" RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
+            <views:MiningSearchOrigin Grid.ColumnSpan="2"/>
+            <StackPanel Grid.Column="2" Spacing="4">
+              <TextBlock Text="Result set" TextWrapping="Wrap"/>
+              <ComboBox ItemsSource="{Binding PlatinumModes}" SelectedItem="{Binding PlatinumMode}" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Spacing="4">
+              <TextBlock Text="Reserve level" TextWrapping="Wrap"/>
+              <ComboBox ItemsSource="{Binding Reserves}" SelectedItem="{Binding Reserve}" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+              <TextBlock Text="Minimum hotspots" TextWrapping="Wrap"/>
+              <NumericUpDown Minimum="1" Maximum="20" Value="{Binding MinimumHotspots}" FormatString="0" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="2" Spacing="4">
+              <TextBlock Text="Source" TextWrapping="Wrap"/>
+              <ComboBox ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+            <StackPanel Grid.Row="2" Spacing="4">
+              <TextBlock Text="Results" TextWrapping="Wrap"/>
+              <NumericUpDown Minimum="1" Maximum="100" Value="{Binding ResultLimit}" FormatString="0" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <Button Classes="primary" Content="Find Platinum spots" Click="SearchPlatinum_Click"/>
+              <Button Content="Find buyers for selected spot →" Click="PlatinumMarkets_Click" IsEnabled="{Binding SelectedPlatinumSpot, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
+              <Button Content="Bookmark selected spot" Click="BookmarkPlatinum_Click" IsEnabled="{Binding SelectedPlatinumSpot, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
+              <Button Content="Cancel search" Click="Cancel_Click" IsVisible="{Binding IsBusy}"/>
+            </WrapPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="Results page" VerticalAlignment="Center"/>
+              <NumericUpDown Minimum="1" Maximum="100" Value="{Binding PageNumber}" FormatString="0" Width="110"/>
+            </StackPanel>
+          </Grid>
+          <TextBlock Text="{Binding Status}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding Status, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"/>
+          <Border Classes="data-table">
+            <StackPanel>
+              <ScrollViewer x:Name="PlatinumResultsHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True">
+                <StackPanel Width="{Binding #PlatinumResultsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableFormat.Width}, ConverterParameter=720}">
+                  <Grid x:Name="PlatinumResultsHeader" Classes="table-header" ColumnDefinitions="1.5*,1.7*,.95*,1.2*,1*,.8*,.85*">
+                    <WrapPanel ItemSpacing="12"><controls:SortHeader Text="System" CommandParameter="System" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Power" CommandParameter="Power" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/></WrapPanel>
+                    <WrapPanel Grid.Column="1" ItemSpacing="12"><controls:SortHeader Text="Ring" CommandParameter="DisplayBody" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/><controls:SortHeader Text="Reserve" CommandParameter="Reserve" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/></WrapPanel>
+                    <controls:SortHeader Grid.Column="2" Classes="number" Text="Hotspots" CommandParameter="HotspotCount" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="3" Text="Overlaps" CommandParameter="Overlaps" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="4" Text="RES" CommandParameter="ResourceExtractionSites" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="5" Classes="number" Text="Distance" CommandParameter="DistanceLy" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:SortHeader Grid.Column="6" Classes="number" Text="Arrival" CommandParameter="ArrivalLs" Command="{Binding SortCommand}" Indicators="{Binding SortIndicators}"/>
+                    <controls:TableRules/>
+                  </Grid>
+                  <ListBox x:Name="PlatinumResults" Classes="table-rows" ItemsSource="{Binding PlatinumSpots}" SelectedItem="{Binding SelectedPlatinumSpot}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.IsScrollChainingEnabled="True">
+                    <ListBox.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Header="Find buyers" Click="PlatinumMarkets_Click"/>
+                        <MenuItem Header="Bookmark ring" Click="BookmarkPlatinum_Click"/>
+                        <MenuItem Header="Copy system" behaviors:ClipboardCopyBehavior.Text="{Binding SelectedPlatinumSpot.System}"/>
+                      </ContextMenu>
+                    </ListBox.ContextMenu>
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:PlatinumSpotRowViewModel">
+                        <Grid Classes="table-row" RowDefinitions="*" ColumnDefinitions="1.5*,1.7*,.95*,1.2*,1*,.8*,.85*">
+                          <StackPanel Spacing="1">
+                            <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/>
+                            <TextBlock Classes="muted table-note" Text="{Binding Power}" IsVisible="{Binding Power, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"/>
+                          </StackPanel>
+                          <views:MiningRingCell Grid.Column="1" DataContext="{Binding Ring}"/>
+                          <TextBlock Grid.Column="2" Classes="number" Text="{Binding HotspotCount}"/>
+                          <TextBlock Grid.Column="3" Text="{Binding Overlaps}" ToolTip.Tip="{Binding Overlaps}" localization:LocalizationBehavior.IsUserText="True"/>
+                          <TextBlock Grid.Column="4" Text="{Binding ResourceExtractionSites}" ToolTip.Tip="{Binding ResourceExtractionSites}" localization:LocalizationBehavior.IsUserText="True"/>
+                          <TextBlock Grid.Column="5" Classes="number" Text="{Binding DistanceLy, StringFormat='{}{0:N1} ly'}"/>
+                          <TextBlock Grid.Column="6" Classes="number" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
+                          <controls:TableRules/>
+                        </Grid>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </StackPanel>
+              </ScrollViewer>
+              <TextBlock Classes="table-empty" Text="Search results appear here." IsVisible="{Binding !#PlatinumResults.ItemCount}"/>
             </StackPanel>
           </Border>
-          <WrapPanel Grid.Row="1" Margin="0,8,0,0">
-            <Button Content="Find Platinum spots" Click="SearchPlatinum_Click" Margin="0,0,8,4"/>
-            <Button Content="Find buyers for selected spot →" Click="PlatinumMarkets_Click" Margin="0,0,8,4"/>
-            <Button Content="Bookmark selected spot" Click="BookmarkPlatinum_Click" Margin="0,0,8,4"/>
-          </WrapPanel>
-          <ScrollViewer x:Name="PlatinumResultsHorizontalScroller" Grid.Row="2" Grid.RowSpan="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True">
-            <Grid RowDefinitions="Auto,*">
-              <Grid x:Name="PlatinumResultsHeader" Classes="table-header" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults0"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults1"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults2"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults3"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults4"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults5"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults6"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults7"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults8"/></Grid.ColumnDefinitions>
-                <Button Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="System"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="SYSTEM"/><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=System}"/></StackPanel></Button>
-                <Button Grid.Column="1" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Body"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="RING"/><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Body}"/></StackPanel></Button>
-                <Button Grid.Column="2" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Features"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="Site notes"/><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Features}"/></StackPanel></Button>
-                <Button Grid.Column="3" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="ResourceExtractionSites"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="RES"/><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=ResourceExtractionSites}"/></StackPanel></Button>
-                <Button Grid.Column="4" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Overlaps"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="OVERLAP"/><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Overlaps}"/></StackPanel></Button>
-                <Button Grid.Column="5" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Reserve"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="RESERVE"/><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Reserve}"/></StackPanel></Button>
-                <Button Grid.Column="6" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="Power"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="POWER"/><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Power}"/></StackPanel></Button>
-                <Button Grid.Column="7" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="DistanceLy"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="DISTANCE"/><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=DistanceLy}"/></StackPanel></Button>
-                <Button Grid.Column="8" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding SortCommand}" CommandParameter="ArrivalLs"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="ARRIVAL"/><TextBlock Classes="table-heading" Text="{Binding SortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=ArrivalLs}"/></StackPanel></Button>
-              </Grid>
-              <ListBox x:Name="PlatinumResults" Grid.Row="1" Classes="table-rows" ItemsSource="{Binding PlatinumSpots}" SelectedItem="{Binding SelectedPlatinumSpot}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" Margin="0,0,0,10">
-                <ListBox.ContextMenu><ContextMenu><MenuItem Header="Find buyers" Click="PlatinumMarkets_Click"/><MenuItem Header="Bookmark ring" Click="BookmarkPlatinum_Click"/><MenuItem Header="Copy system" behaviors:ClipboardCopyBehavior.Text="{Binding SelectedPlatinumSpot.System}"/></ContextMenu></ListBox.ContextMenu>
-                <ListBox.ItemTemplate>
-                  <DataTemplate x:DataType="vm:PlatinumSpotRowViewModel">
-                    <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults0"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults1"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults2"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults3"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults4"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults5"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults6"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults7"/><ColumnDefinition Width="Auto" SharedSizeGroup="PlatinumResults8"/></Grid.ColumnDefinitions>
-                      <TextBlock Text="{Binding System}" localization:LocalizationBehavior.IsName="True"/><TextBlock Grid.Column="1" Text="{Binding Body}" localization:LocalizationBehavior.IsName="True"/><TextBlock Grid.Column="2" Text="{Binding Features}" localization:LocalizationBehavior.IsUserText="True"/><TextBlock Grid.Column="3" Text="{Binding ResourceExtractionSites}" localization:LocalizationBehavior.IsUserText="True"/><TextBlock Grid.Column="4" Text="{Binding Overlaps}" localization:LocalizationBehavior.IsUserText="True"/><TextBlock Grid.Column="5" Text="{Binding Reserve}"/><TextBlock Grid.Column="6" Text="{Binding Power}"/><TextBlock Grid.Column="7" Text="{Binding DistanceLy, StringFormat='{}{0:N1} ly'}"/><TextBlock Grid.Column="8" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
-                    </Grid>
-                  </DataTemplate>
-                </ListBox.ItemTemplate>
-              </ListBox>
-            </Grid>
-          </ScrollViewer>
-        </Grid>
+        </StackPanel>
+      </TabItem>
+      <TabItem Header="Local discoveries">
+        <ContentPresenter Content="{Binding #SearchRoot.LocalDiscoveries}" Margin="0,16,0,0"/>
       </TabItem>
     </TabControl>
-    <Grid Grid.Row="2" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,8,0,0">
-      <WrapPanel Grid.ColumnSpan="2" Margin="0,0,0,6">
-        <CheckBox Content="Only this system (rings / markets)" IsChecked="{Binding SystemOnly}" Margin="0,0,12,0"/>
-        <TextBlock Text="Provider page (0 first)" VerticalAlignment="Center" Margin="0,0,8,0"/>
-        <NumericUpDown Minimum="0" Maximum="99" Value="{Binding Page}" Width="110"/>
-      </WrapPanel>
-      <Button Grid.Row="1" Content="Cancel search" Click="Cancel_Click" IsVisible="{Binding IsBusy}"/>
-      <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Status}" Classes="muted" TextWrapping="Wrap"/>
-    </Grid>
-  </Grid>
+  </StackPanel>
 </UserControl>

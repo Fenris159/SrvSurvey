@@ -1,6 +1,5 @@
 using System.Reflection;
 using System.Text.Json;
-using SrvSurvey.Core.Mining;
 using SrvSurvey.Core.Storage;
 using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.ViewModels;
@@ -171,21 +170,6 @@ public sealed class LocalizedGameTermsTests : IDisposable
         finally
         {
             Directory.Delete(root, true);
-        }
-    }
-
-    [Fact]
-    public void ThePlatinumNotesUseTheSameReserveNameAsTheReserveColumn()
-    {
-        var ring = new MiningRing { Reserve = "Pristine", Hotspots = { ["Platinum"] = 3 } };
-        foreach (string language in TranslatedLanguages)
-        {
-            LocalizationCatalog.Initialize(language);
-            string reserve = LocalizationCatalog.Translate(ring.Reserve);
-            string notes = LocalizationCatalog.Translate(PlatinumSpotRowViewModel.Create(ring).Features);
-
-            Assert.NotEqual(ring.Reserve, reserve);
-            Assert.Equal(LocalizationCatalog.Translate("3 Platinum hotspots") + " · " + reserve, notes);
         }
     }
 

@@ -144,6 +144,7 @@ public sealed partial class MiningWorkspaceViewModel
         string mineral = MiningCommodityName.Canonical(mission.Commodity);
         Search.Mineral = mineral;
         Search.RingMineralChips.Add(mineral);
+        Search.Destination = 0;
         SelectedTab = 4;
     }
 }

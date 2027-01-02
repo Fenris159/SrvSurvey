@@ -383,6 +383,8 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
     public string CurrentSystem => system;
     public string Context => string.Join(" · ", new[] { system, body, ship }.Where(s => s.Length > 0));
     public string SessionState => Current is { } session ? SessionStateLabel(session) : "No active session";
+    public bool HasSession => Current is not null;
+    public string PauseActionLabel => Current?.PausedAt is null ? "Pause session" : "Resume session";
     public TimeSpan SessionElapsed => Current?.ActiveDuration ?? TimeSpan.Zero;
     public double SessionRefinedTons => Current?.RefinedTons ?? 0;
     public double SessionRate => Current?.TonsPerHour ?? 0;
@@ -1717,6 +1719,8 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
                 string? name in new[]
                 {
                     nameof(SessionSummary),
+                    nameof(HasSession),
+                    nameof(PauseActionLabel),
                     nameof(SessionState),
                     nameof(SessionElapsed),
                     nameof(SessionRefinedTons),
@@ -1768,6 +1772,8 @@ public sealed partial class MiningWorkspaceViewModel : WorkspaceObservable, IDis
                 nameof(Context),
                 nameof(CurrentSystem),
                 nameof(SessionSummary),
+                nameof(HasSession),
+                nameof(PauseActionLabel),
                 nameof(SessionState),
                 nameof(SessionElapsed),
                 nameof(SessionRefinedTons),
@@ -1861,6 +1867,7 @@ public sealed record MiningProspectMaterialViewModel(string Text, bool IsHighlig
 
 public sealed record MiningReferenceCommodityRowViewModel(string Name, int AverageSellPrice, int MaximumSellPrice = 0)
 {
+    public string Method { get; init; } = "";
     public string Code => MiningCommodityCode.Abbreviate(Name);
     public string ColorHex => SurfaceMaterialBadgePalette.ColorHexFor(Code);
     public string ContrastForeground => SurfaceMaterialBadgePalette.ForegroundFor(ColorHex);
@@ -1892,6 +1899,28 @@ public sealed record MiningRingReferenceViewModel(
             Core = Core.Select(row => row.WithPrice(SurfaceMiningCommodityPrices.Find(row.Name, report))).ToArray(),
         };
 
+    public string Icon { get; init; } = "";
+
+    /// <summary>Each mineral once, most valuable first, with the ways it can be mined from this ring.</summary>
+    public IReadOnlyList<MiningReferenceCommodityRowViewModel> Minerals =>
+        [
+            .. Laser
+                .Concat(Core)
+                .DistinctBy(row => row.Name)
+                .Select(row => row with { Method = MethodLabel(row.Name) })
+                .OrderByDescending(row => row.AverageSellPrice),
+        ];
+
+    private string MethodLabel(string name)
+    {
+        if (Laser.All(row => row.Name != name))
+        {
+            return "Core";
+        }
+
+        return Core.Any(row => row.Name == name) ? "Laser and core" : "Laser";
+    }
+
     public static IReadOnlyList<MiningRingReferenceViewModel> All { get; } =
     [
         FromComposition("Icy rings", "Icy"),
@@ -1911,6 +1940,9 @@ public sealed record MiningRingReferenceViewModel(
             composition
                 .Core.Select(item => new MiningReferenceCommodityRowViewModel(item.Name, item.AverageSellPrice))
                 .ToArray()
-        );
+        )
+        {
+            Icon = MeritSystemRowViewModel.RingTypeKind(ringType),
+        };
     }
 }

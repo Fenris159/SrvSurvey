@@ -1841,20 +1841,12 @@
       "translation": "BEREIT FÜR AUTOMATISCHES KOPIEREN"
     },
     {
-      "source": "AVERAGE",
-      "translation": "DURCHSCHNITT"
-    },
-    {
       "source": "AVG CR/T",
       "translation": "Ø CR/T"
     },
     {
       "source": "AVG GALACTIC PRICE",
       "translation": "DURCHSCHNITTLICHER GALAKTISCHER PREIS"
-    },
-    {
-      "source": "AVG SELL",
-      "translation": "Ø VERKAUF"
     },
     {
       "source": "AW",
@@ -3781,6 +3773,10 @@
       "translation": "Durchschnittlicher Mineralanteil in passenden Gesteinen. Gesteine ohne Mineralgehalt und reine Kernfunde ohne Prozentsatz werden ausgeschlossen."
     },
     {
+      "source": "Average price",
+      "translation": "Durchschnittspreis"
+    },
+    {
       "source": "Average yield",
       "translation": "Durchschnittlicher Ertrag"
     },
@@ -3979,10 +3975,6 @@
     {
       "source": "BER",
       "translation": "BER"
-    },
-    {
-      "source": "BEST",
-      "translation": "BESTWERT"
     },
     {
       "source": "BETA",
@@ -4925,6 +4917,10 @@
       "translation": "Lesezeichen importiert; bestehende Standorte bleiben erhalten."
     },
     {
+      "source": "Bookmarks that match this filter appear here.",
+      "translation": "Lesezeichen, die diesem Filter entsprechen, erscheinen hier."
+    },
+    {
       "source": "Boom",
       "translation": "Aufschwung"
     },
@@ -5253,10 +5249,6 @@
       "translation": "FRÜHERE CANONN-SCANS"
     },
     {
-      "source": "CARGO",
-      "translation": "FRACHT"
-    },
-    {
       "source": "CARGO HOLD",
       "translation": "FRACHTRAUM"
     },
@@ -5427,14 +5419,6 @@
     {
       "source": "COOLDOWN",
       "translation": "ABKLINGZEIT"
-    },
-    {
-      "source": "CORE",
-      "translation": "KERN"
-    },
-    {
-      "source": "COUNT",
-      "translation": "ANZAHL"
     },
     {
       "source": "COVAS",
@@ -5897,6 +5881,10 @@
       "translation": "Frachtbedarf"
     },
     {
+      "source": "Cargo on board appears here.",
+      "translation": "Fracht an Bord erscheint hier."
+    },
+    {
       "source": "Cargo required: {0}{1}",
       "translation": "Benötigte Fracht: {0}{1}"
     },
@@ -5959,10 +5947,6 @@
     {
       "source": "CargoMissionRemaining",
       "translation": "CargoMissionRemaining"
-    },
-    {
-      "source": "CargoName",
-      "translation": "CargoName"
     },
     {
       "source": "CargoTransfer",
@@ -7929,14 +7913,6 @@
       "translation": "Vergleichen Sie Kommandantenvermessungen mit dem veröffentlichten Wächter-Katalog und packen Sie dann nur neue Richtungen, Standorte, POI-Zustände, Relikt- und Komponentenmaterialdaten, Gruppen und Rohkartenpunkte."
     },
     {
-      "source": "Compare mineral yields",
-      "translation": "Vergleichen Sie die Mineralerträge"
-    },
-    {
-      "source": "Compare session efficiency",
-      "translation": "Vergleichen Sie die Sitzungseffizienz"
-    },
-    {
       "source": "Compare the result systems, stations, prices, body or ring details, State, and Power. Expand a system to inspect its available destinations.",
       "translation": "Vergleichen Sie die Ergebnissysteme, Stationen, Preise, Körper- oder Ringdetails, Zustand und Macht. Erweitern Sie ein System, um seine verfügbaren Ziele zu überprüfen."
     },
@@ -9297,10 +9273,6 @@
       "translation": "Aktuelle Projektanforderungen konnten nicht aktualisiert werden."
     },
     {
-      "source": "Current session",
-      "translation": "Aktuelle Sitzung"
-    },
-    {
       "source": "Current ship",
       "translation": "Aktuelles Schiff"
     },
@@ -9441,10 +9413,6 @@
       "translation": "VERSCHOBEN"
     },
     {
-      "source": "DEMAND",
-      "translation": "NACHFRAGE"
-    },
-    {
       "source": "DENSITY",
       "translation": "DICHTE"
     },
@@ -9459,10 +9427,6 @@
     {
       "source": "DESTINATION",
       "translation": "ZIEL"
-    },
-    {
-      "source": "DETAILS",
-      "translation": "DETAILS"
     },
     {
       "source": "DEVELOPMENT",
@@ -10179,6 +10143,10 @@
     {
       "source": "Detailed scans",
       "translation": "Detaillierte Scans"
+    },
+    {
+      "source": "Details",
+      "translation": "Details"
     },
     {
       "source": "Detect FSS tuning completion from the game display",
@@ -12105,18 +12073,6 @@
       "translation": "Ingenieursmaterialien gesammelt"
     },
     {
-      "source": "EngineeringCount",
-      "translation": "EngineeringCount"
-    },
-    {
-      "source": "EngineeringGrade",
-      "translation": "EngineeringGrade"
-    },
-    {
-      "source": "EngineeringName",
-      "translation": "EngineeringName"
-    },
-    {
       "source": "English",
       "translation": "Englisch"
     },
@@ -13045,10 +13001,6 @@
       "translation": "FELDHANDBUCH"
     },
     {
-      "source": "FINDS",
-      "translation": "FUNDE"
-    },
-    {
       "source": "FINISHED",
       "translation": "FERTIG"
     },
@@ -13583,6 +13535,10 @@
     {
       "source": "Finish the border and center setup before moving between survey waypoints.",
       "translation": "Schließen Sie die Einrichtung von Rand und Zentrum ab, bevor Sie zwischen Vermessungswegpunkten wechseln."
+    },
+    {
+      "source": "Finished sessions appear here.",
+      "translation": "Beendete Sitzungen erscheinen hier."
     },
     {
       "source": "Finishes any active guided-survey phase early and shows the same final reminder to record rig capacity at each deposit.",
@@ -14489,10 +14445,6 @@
       "translation": "GR 504 – Beta-Ruinen Nr. 1"
     },
     {
-      "source": "GRADE",
-      "translation": "GRAD"
-    },
-    {
       "source": "GRAVITY",
       "translation": "SCHWERKRAFT"
     },
@@ -15063,6 +15015,10 @@
     {
       "source": "Goslarite",
       "translation": "Goslarit"
+    },
+    {
+      "source": "Grade",
+      "translation": "Grad"
     },
     {
       "source": "Grade {0}",
@@ -15677,10 +15633,6 @@
       "translation": "HOP {0} / {1}"
     },
     {
-      "source": "HOTSPOTS",
-      "translation": "HOTSPOTS"
-    },
-    {
       "source": "HRGG",
       "translation": "HRGG"
     },
@@ -16017,6 +15969,10 @@
       "translation": "HighGravityWarningLevel"
     },
     {
+      "source": "Highest price",
+      "translation": "Höchstpreis"
+    },
+    {
       "source": "Highest rank",
       "translation": "Höchster Rang"
     },
@@ -16121,22 +16077,6 @@
       "translation": "Der Verlauf ist nicht verfügbar."
     },
     {
-      "source": "HistoryRate",
-      "translation": "HistoryRate"
-    },
-    {
-      "source": "HistoryRing",
-      "translation": "HistoryRing"
-    },
-    {
-      "source": "HistorySystem",
-      "translation": "HistorySystem"
-    },
-    {
-      "source": "HistoryTons",
-      "translation": "HistoryTons"
-    },
-    {
       "source": "Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
       "translation": "Halten Sie die Tasten, Controller-Tasten oder OpenXR VR-Controller-Tasten gedrückt und lassen Sie sie dann los, um zu speichern. Esc bricht ab; Rücktaste oder Entf löschen."
     },
@@ -16159,10 +16099,6 @@
     {
       "source": "Hotspot List",
       "translation": "Hotspot-Liste"
-    },
-    {
-      "source": "Hotspot and annotation filters",
-      "translation": "Hotspot- und Anmerkungsfilter"
     },
     {
       "source": "Hotspot name",
@@ -17749,10 +17685,6 @@
       "translation": "ABSCHÜSSE"
     },
     {
-      "source": "KIND",
-      "translation": "ART"
-    },
-    {
       "source": "KNOWN",
       "translation": "BEKANNT"
     },
@@ -17819,10 +17751,6 @@
     {
       "source": "Keep linked cargo current",
       "translation": "Verknüpfte Fracht aktuell halten"
-    },
-    {
-      "source": "Keep manual estimates and count corrections separate from confirmed cargo readings.",
-      "translation": "Halten Sie manuelle Schätzungen und Zählkorrekturen getrennt von bestätigten Frachtablesungen."
     },
     {
       "source": "Keep mining rings, saved surface mining maps, locations, POIs and other destinations in one catalog. Assign one or more categories to control where each bookmark appears.",
@@ -17941,6 +17869,10 @@
       "translation": "Abschüsse"
     },
     {
+      "source": "Kind",
+      "translation": "Art"
+    },
+    {
       "source": "Known reward:",
       "translation": "Bekannte Belohnung:"
     },
@@ -17979,10 +17911,6 @@
     {
       "source": "LANDMARK TYPE (OPTIONAL)",
       "translation": "LANDMARKENTYP (OPTIONAL)"
-    },
-    {
-      "source": "LASER",
-      "translation": "LASER"
     },
     {
       "source": "LAST FSS SCAN",
@@ -18177,8 +18105,16 @@
       "translation": "Größter Landeplatz: {0}"
     },
     {
+      "source": "Laser",
+      "translation": "Laser"
+    },
+    {
       "source": "Laser Surface",
       "translation": "Laser (Oberfläche)"
+    },
+    {
+      "source": "Laser and core",
+      "translation": "Laser und Kern"
     },
     {
       "source": "Laser mining",
@@ -19041,8 +18977,8 @@
       "translation": "Lokales Companion-Inventar aktualisiert {0}."
     },
     {
-      "source": "Local discoveries / import journals",
-      "translation": "Lokale Entdeckungen / Journale importieren"
+      "source": "Local discoveries",
+      "translation": "Lokale Entdeckungen"
     },
     {
       "source": "Local flora reference image",
@@ -19075,10 +19011,6 @@
     {
       "source": "Local project tracking could not be saved: {0}",
       "translation": "Die lokale Projektverfolgung konnte nicht gespeichert werden: {0}"
-    },
-    {
-      "source": "Local ring discoveries",
-      "translation": "Lokale Ringentdeckungen"
     },
     {
       "source": "Local scans",
@@ -19305,10 +19237,6 @@
       "translation": "MAX CR/T"
     },
     {
-      "source": "MAX SELL",
-      "translation": "MAX. VERKAUF"
-    },
-    {
       "source": "MAX SELL CR/T",
       "translation": "MAX. VERKAUF CR/T"
     },
@@ -19329,16 +19257,8 @@
       "translation": "METALLREICH"
     },
     {
-      "source": "MINERAL",
-      "translation": "MINERAL"
-    },
-    {
       "source": "MINERAL AMOUNT",
       "translation": "MINERALMENGE"
-    },
-    {
-      "source": "MINERALS",
-      "translation": "MINERALIEN"
     },
     {
       "source": "MINING",
@@ -19861,32 +19781,12 @@
       "translation": "Materialien"
     },
     {
+      "source": "Materials collected while mining appear here.",
+      "translation": "Beim Abbau gesammelte Materialien erscheinen hier."
+    },
+    {
       "source": "Materials count after pickup",
       "translation": "Materialanzahl nach dem Aufsammeln"
-    },
-    {
-      "source": "MaterialsAverage",
-      "translation": "MaterialsAverage"
-    },
-    {
-      "source": "MaterialsBest",
-      "translation": "MaterialsBest"
-    },
-    {
-      "source": "MaterialsFinds",
-      "translation": "MaterialsFinds"
-    },
-    {
-      "source": "MaterialsName",
-      "translation": "MaterialsName"
-    },
-    {
-      "source": "MaterialsQuality",
-      "translation": "MaterialsQuality"
-    },
-    {
-      "source": "MaterialsTons",
-      "translation": "MaterialsTons"
     },
     {
       "source": "Mauve",
@@ -20239,6 +20139,10 @@
     {
       "source": "Minerals",
       "translation": "Mineralien"
+    },
+    {
+      "source": "Minerals appear here once you prospect an asteroid.",
+      "translation": "Mineralien erscheinen hier, sobald Sie einen Asteroiden untersuchen."
     },
     {
       "source": "Mini tracker",
@@ -21035,10 +20939,6 @@
     {
       "source": "NOTES / RELATED SITE",
       "translation": "NOTIZEN / ZUGEHÖRIGER STANDORT"
-    },
-    {
-      "source": "NOTIFICATION",
-      "translation": "BENACHRICHTIGUNG"
     },
     {
       "source": "NS",
@@ -22545,8 +22445,8 @@
       "translation": "Bemerkbar"
     },
     {
-      "source": "NoticesText",
-      "translation": "NoticesText"
+      "source": "Notification",
+      "translation": "Benachrichtigung"
     },
     {
       "source": "Notification duration (seconds)",
@@ -22567,6 +22467,10 @@
     {
       "source": "Notifications and the dedicated stream overlay can be enabled without changing ordinary overlay positions.",
       "translation": "Benachrichtigungen und das dedizierte Stream-Overlay können aktiviert werden, ohne die normalen Overlay-Positionen zu ändern."
+    },
+    {
+      "source": "Notifications from this commander appear here.",
+      "translation": "Benachrichtigungen dieses Kommandanten erscheinen hier."
     },
     {
       "source": "Notifications.Enabled",
@@ -22625,10 +22529,6 @@
       "translation": "OBELISK-GRUPPEN"
     },
     {
-      "source": "OBSERVED",
-      "translation": "BEOBACHTET"
-    },
-    {
       "source": "OFF",
       "translation": "AUS"
     },
@@ -22659,14 +22559,6 @@
     {
       "source": "OTHER",
       "translation": "ANDERE"
-    },
-    {
-      "source": "OVERLAP",
-      "translation": "ÜBERLAPPUNG"
-    },
-    {
-      "source": "OVERLAPS",
-      "translation": "ÜBERLAPPUNGEN"
     },
     {
       "source": "OVERLAY",
@@ -22937,8 +22829,8 @@
       "translation": "Nur der Systemarchitekt oder ein Nexus-Mitglied kann ein Bauprojekt ohne geplanten Raven-Standort beginnen."
     },
     {
-      "source": "Only this system (rings / markets)",
-      "translation": "Nur dieses System (Ringe/Märkte)"
+      "source": "Only this system",
+      "translation": "Nur dieses System"
     },
     {
       "source": "OnlyShowWhileOnGround",
@@ -24165,10 +24057,6 @@
       "translation": "P2"
     },
     {
-      "source": "PAD",
-      "translation": "LANDEPLATZ"
-    },
-    {
       "source": "PAD LOCKDOWN IN",
       "translation": "LANDEPLATZSPERRE IN"
     },
@@ -24253,10 +24141,6 @@
       "translation": "POW"
     },
     {
-      "source": "POWER",
-      "translation": "MACHT"
-    },
-    {
       "source": "PPid:",
       "translation": "PPid:"
     },
@@ -24275,10 +24159,6 @@
     {
       "source": "PRESSURE",
       "translation": "DRUCK"
-    },
-    {
-      "source": "PRICE",
-      "translation": "PREIS"
     },
     {
       "source": "PRISTINE",
@@ -24461,12 +24341,12 @@
       "translation": "Pause / Fortsetzen"
     },
     {
-      "source": "Pause / resume",
-      "translation": "Pause / Fortsetzen"
-    },
-    {
       "source": "Pause or resume the current mining session.",
       "translation": "Unterbrechen Sie die aktuelle Bergbau-Sitzung oder setzen Sie sie fort."
+    },
+    {
+      "source": "Pause session",
+      "translation": "Sitzung pausieren"
     },
     {
       "source": "Pause sessions in supercruise; end after hyperspace arrival or docking",
@@ -24617,10 +24497,6 @@
       "translation": "Das ausgewählte Panel wurde einen Meter vor Ihnen platziert. Speichern Sie, um diese Platzierung beizubehalten."
     },
     {
-      "source": "Plan a mining trip",
-      "translation": "Planen Sie eine Bergbaureise"
-    },
-    {
       "source": "Plan mining for Powerplay",
       "translation": "Planen Sie den Bergbau für Powerplay"
     },
@@ -24719,10 +24595,6 @@
     {
       "source": "Platinum 34.8% · Osmium 12.4%",
       "translation": "Platin 34,8 % · Osmium 12,4 %"
-    },
-    {
-      "source": "Platinum Spots++",
-      "translation": "Platin-Spots++"
     },
     {
       "source": "Platinum · 2 finds · 2 quality hits",
@@ -25809,6 +25681,10 @@
       "translation": "Untersuchte Asteroiden"
     },
     {
+      "source": "Prospected asteroids appear here.",
+      "translation": "Untersuchte Asteroiden erscheinen hier."
+    },
+    {
       "source": "Prospected asteroids: {0} · Core finds: {1}",
       "translation": "Untersuchte Asteroiden: {0} · Kernfunde: {1}"
     },
@@ -25829,16 +25705,8 @@
       "translation": "Prospektor"
     },
     {
-      "source": "ProspectsMinerals",
-      "translation": "ProspectsMinerals"
-    },
-    {
       "source": "Protected project. Raven will check your permissions when you save.",
       "translation": "Geschütztes Projekt. Raven prüft deine Berechtigungen beim Speichern."
-    },
-    {
-      "source": "Provider page (0 first)",
-      "translation": "Anbieterseite (0 zuerst)"
     },
     {
       "source": "Provider unavailable; showing local results.",
@@ -26007,10 +25875,6 @@
     {
       "source": "Python Mk II",
       "translation": "Python Mk II"
-    },
-    {
-      "source": "QUALITY HITS",
-      "translation": "QUALITÄTSTREFFER"
     },
     {
       "source": "QUEST DEBUGGER",
@@ -26405,10 +26269,6 @@
       "translation": "Nur RES-Standorte"
     },
     {
-      "source": "RESERVE",
-      "translation": "RESERVE"
-    },
-    {
       "source": "RESTOCK AMOUNT",
       "translation": "NACHFÜLLMENGE"
     },
@@ -26431,10 +26291,6 @@
     {
       "source": "RIGS",
       "translation": "RIGS"
-    },
-    {
-      "source": "RING",
-      "translation": "RING"
     },
     {
       "source": "RINGS",
@@ -26499,10 +26355,6 @@
     {
       "source": "Radius (LY)",
       "translation": "Radius (LY)"
-    },
-    {
-      "source": "Radius (ly)",
-      "translation": "Radius (ly)"
     },
     {
       "source": "Radius must be between {0} and {1} light-years.",
@@ -28685,6 +28537,10 @@
       "translation": "Ergebnisse"
     },
     {
+      "source": "Results page",
+      "translation": "Ergebnisseite"
+    },
+    {
       "source": "Results replace the on-screen itinerary. Use Save As to keep the route.",
       "translation": "Die Ergebnisse ersetzen den Reiseplan auf dem Bildschirm. Verwenden Sie „Speichern unter“, um die Route beizubehalten."
     },
@@ -28719,6 +28575,10 @@
     {
       "source": "Resume paused quest",
       "translation": "Angehaltene Quest fortsetzen"
+    },
+    {
+      "source": "Resume session",
+      "translation": "Sitzung fortsetzen"
     },
     {
       "source": "Resumed saved boxel search {0}.",
@@ -29075,6 +28935,10 @@
     {
       "source": "Rings",
       "translation": "Ringe"
+    },
+    {
+      "source": "Rings you scan, or import from earlier journals, appear here.",
+      "translation": "Gescannte oder aus früheren Journalen importierte Ringe erscheinen hier."
     },
     {
       "source": "Road to Riches",
@@ -29649,16 +29513,8 @@
       "translation": "BEGINNEN MIT"
     },
     {
-      "source": "STARTED",
-      "translation": "GESTARTET"
-    },
-    {
       "source": "STATE",
       "translation": "STATUS"
-    },
-    {
-      "source": "STATION",
-      "translation": "STATION"
     },
     {
       "source": "STATION INFORMATION",
@@ -29675,10 +29531,6 @@
     {
       "source": "STATUS",
       "translation": "STATUS"
-    },
-    {
-      "source": "STOCK",
-      "translation": "VORRAT"
     },
     {
       "source": "SUBTYPES (OPTIONAL)",
@@ -30597,10 +30449,6 @@
       "translation": "Suchkriterien geändert. Führen Sie die Suche erneut aus."
     },
     {
-      "source": "Search destinations",
-      "translation": "Ziele suchen"
-    },
-    {
       "source": "Search event, commander, system, file, or JSON",
       "translation": "Suchen Sie nach Ereignis, Kommandant, System, Datei oder JSON"
     },
@@ -30623,6 +30471,10 @@
     {
       "source": "Search results",
       "translation": "Suchergebnisse"
+    },
+    {
+      "source": "Search results appear here.",
+      "translation": "Suchergebnisse erscheinen hier."
     },
     {
       "source": "Search rings",
@@ -31265,10 +31117,6 @@
       "translation": "Sitzung aktiv"
     },
     {
-      "source": "Session activity",
-      "translation": "Sitzungsaktivität"
-    },
-    {
       "source": "Session behavior",
       "translation": "Sitzungsverhalten"
     },
@@ -31303,10 +31151,6 @@
     {
       "source": "Session tons exclude post-session refinery carryover.",
       "translation": "In den Sitzungstonnen ist der Raffinerie-Übertrag nach der Sitzung nicht enthalten."
-    },
-    {
-      "source": "Session tools",
-      "translation": "Sitzungstools"
     },
     {
       "source": "Sessions and cargo",
@@ -32399,10 +32243,6 @@
     {
       "source": "Site heading",
       "translation": "Standortrichtung"
-    },
-    {
-      "source": "Site notes",
-      "translation": "Standortnotizen"
     },
     {
       "source": "Site origin",
@@ -33669,6 +33509,10 @@
       "translation": "StartJump"
     },
     {
+      "source": "Started",
+      "translation": "Gestartet"
+    },
+    {
       "source": "Started another SrvSurvey instance for {0}.",
       "translation": "Eine weitere SrvSurvey-Instanz für {0} gestartet."
     },
@@ -33743,10 +33587,6 @@
     {
       "source": "Station",
       "translation": "Station"
-    },
-    {
-      "source": "Station and data filters",
-      "translation": "Stations- und Datenfilter"
     },
     {
       "source": "Station data unavailable.",
@@ -35005,10 +34845,6 @@
       "translation": "THL"
     },
     {
-      "source": "TIME",
-      "translation": "ZEIT"
-    },
-    {
       "source": "TMPDIR",
       "translation": "TMPDIR"
     },
@@ -35023,14 +34859,6 @@
     {
       "source": "TO VISIT",
       "translation": "ZU BESUCHEN"
-    },
-    {
-      "source": "TONS",
-      "translation": "TONNEN"
-    },
-    {
-      "source": "TONS / HOUR",
-      "translation": "TONNEN / STUNDE"
     },
     {
       "source": "TOO CLOSE",
@@ -38569,6 +38397,10 @@
       "translation": "Stufe {0}: {1}"
     },
     {
+      "source": "Time",
+      "translation": "Zeit"
+    },
+    {
       "source": "Time H/M/S:",
       "translation": "Zeit H/M/S:"
     },
@@ -38725,8 +38557,16 @@
       "translation": "Toleranz"
     },
     {
+      "source": "Tons",
+      "translation": "Tonnen"
+    },
+    {
       "source": "Tons / active hour",
       "translation": "Tonnen / aktive Stunde"
+    },
+    {
+      "source": "Tons / hour",
+      "translation": "Tonnen / Stunde"
     },
     {
       "source": "Too Many Requests",
@@ -39767,6 +39607,10 @@
     {
       "source": "UpdateType",
       "translation": "UpdateType"
+    },
+    {
+      "source": "Updated",
+      "translation": "Aktualisiert"
     },
     {
       "source": "Updated Raven construction requirements for {0}.",
@@ -40819,6 +40663,10 @@
     {
       "source": "Volcanism",
       "translation": "Vulkanismus"
+    },
+    {
+      "source": "Volume",
+      "translation": "Menge"
     },
     {
       "source": "VoxStellar",
@@ -43873,6 +43721,10 @@
       "translation": "Lichter"
     },
     {
+      "source": "link",
+      "translation": "Link"
+    },
+    {
       "source": "linux xwayland portal pipewire screencast source picker share window monitor gamescope reset enable disable toggle fss tuning surface mining rhino rig first footfall tracker",
       "translation": "Linux Xwayland Portal Pipewire Screencast Quellauswahl Fenster teilen Monitor Gamescope Zurücksetzen Aktivieren Deaktivieren Umschalten FSS Tuning Oberflächenbergbau Rhino Rig Erster Fußabdruck Tracker"
     },
@@ -45185,6 +45037,10 @@
       "translation": "ta"
     },
     {
+      "source": "table-heading",
+      "translation": "Tabellenüberschrift"
+    },
+    {
       "source": "tablet",
       "translation": "Tafel"
     },
@@ -46039,10 +45895,6 @@
     {
       "source": "{0} Platinum Spots++ results · {1} · {2}.",
       "translation": "{0} Platin-Spots++-Ergebnisse · {1} · {2}."
-    },
-    {
-      "source": "{0} Platinum hotspot{1}",
-      "translation": "Platin-Hotspots: {0}{1}"
     },
     {
       "source": "{0} RESULTS",
@@ -46947,10 +46799,6 @@
     {
       "source": "{0} t · {1} t/h",
       "translation": "{0} t · {1} t/h"
-    },
-    {
-      "source": "{0} t/h",
-      "translation": "{0} t/h"
     },
     {
       "source": "{0} tonnes delivered",
@@ -49303,20 +49151,12 @@
       "translation": "LISTO PARA COPIA AUTOMÁTICA"
     },
     {
-      "source": "AVERAGE",
-      "translation": "PROMEDIO"
-    },
-    {
       "source": "AVG CR/T",
       "translation": "MEDIA CR/T"
     },
     {
       "source": "AVG GALACTIC PRICE",
       "translation": "PRECIO PROMEDIO GALÁCTICO"
-    },
-    {
-      "source": "AVG SELL",
-      "translation": "VENTA PROMEDIO"
     },
     {
       "source": "AW",
@@ -51243,6 +51083,10 @@
       "translation": "Porcentaje mineral promedio en rocas coincidentes. Se excluyen las rocas sin el mineral y las detecciones de solo núcleo sin porcentaje."
     },
     {
+      "source": "Average price",
+      "translation": "Precio medio"
+    },
+    {
       "source": "Average yield",
       "translation": "Rendimiento medio"
     },
@@ -51441,10 +51285,6 @@
     {
       "source": "BER",
       "translation": "BER"
-    },
-    {
-      "source": "BEST",
-      "translation": "MEJOR"
     },
     {
       "source": "BETA",
@@ -52387,6 +52227,10 @@
       "translation": "Marcadores importados; Se mantienen las ubicaciones existentes."
     },
     {
+      "source": "Bookmarks that match this filter appear here.",
+      "translation": "Aquí aparecen los marcadores que coinciden con este filtro."
+    },
+    {
       "source": "Boom",
       "translation": "Auge"
     },
@@ -52715,10 +52559,6 @@
       "translation": "ESCANEOS PREVIOS DE CANONN"
     },
     {
-      "source": "CARGO",
-      "translation": "CARGA"
-    },
-    {
       "source": "CARGO HOLD",
       "translation": "BODEGA DE CARGA"
     },
@@ -52889,14 +52729,6 @@
     {
       "source": "COOLDOWN",
       "translation": "ENFRIAMIENTO"
-    },
-    {
-      "source": "CORE",
-      "translation": "NÚCLEO"
-    },
-    {
-      "source": "COUNT",
-      "translation": "CANTIDAD"
     },
     {
       "source": "COVAS",
@@ -53359,6 +53191,10 @@
       "translation": "Necesidades de carga"
     },
     {
+      "source": "Cargo on board appears here.",
+      "translation": "Aquí aparece la carga a bordo."
+    },
+    {
       "source": "Cargo required: {0}{1}",
       "translation": "Carga requerida: {0}{1}"
     },
@@ -53421,10 +53257,6 @@
     {
       "source": "CargoMissionRemaining",
       "translation": "CargoMissionRemaining"
-    },
-    {
-      "source": "CargoName",
-      "translation": "CargoName"
     },
     {
       "source": "CargoTransfer",
@@ -55391,14 +55223,6 @@
       "translation": "Compare las exploraciones de los comandantes con el catálogo publicado de Guardian y luego empaquete solo nuevos rumbos, ubicaciones, estados de puntos de interés, datos de reliquias y materiales componentes, grupos y puntos del mapa sin procesar."
     },
     {
-      "source": "Compare mineral yields",
-      "translation": "Comparar rendimientos minerales"
-    },
-    {
-      "source": "Compare session efficiency",
-      "translation": "Comparar la eficiencia de la sesión"
-    },
-    {
       "source": "Compare the result systems, stations, prices, body or ring details, State, and Power. Expand a system to inspect its available destinations.",
       "translation": "Compare los sistemas resultantes, estaciones, precios, detalles del cuerpo o anillo, Estado y Poder. Expanda un sistema para inspeccionar sus destinos disponibles."
     },
@@ -56759,10 +56583,6 @@
       "translation": "Las necesidades actuales del proyecto no se pudieron actualizar."
     },
     {
-      "source": "Current session",
-      "translation": "Sesión actual"
-    },
-    {
       "source": "Current ship",
       "translation": "Nave actual"
     },
@@ -56903,10 +56723,6 @@
       "translation": "APLAZADO"
     },
     {
-      "source": "DEMAND",
-      "translation": "DEMANDA"
-    },
-    {
       "source": "DENSITY",
       "translation": "DENSIDAD"
     },
@@ -56921,10 +56737,6 @@
     {
       "source": "DESTINATION",
       "translation": "DESTINO"
-    },
-    {
-      "source": "DETAILS",
-      "translation": "DETALLES"
     },
     {
       "source": "DEVELOPMENT",
@@ -57641,6 +57453,10 @@
     {
       "source": "Detailed scans",
       "translation": "Escaneos detallados"
+    },
+    {
+      "source": "Details",
+      "translation": "Detalles"
     },
     {
       "source": "Detect FSS tuning completion from the game display",
@@ -59567,18 +59383,6 @@
       "translation": "Materiales de ingeniería recolectados"
     },
     {
-      "source": "EngineeringCount",
-      "translation": "EngineeringCount"
-    },
-    {
-      "source": "EngineeringGrade",
-      "translation": "EngineeringGrade"
-    },
-    {
-      "source": "EngineeringName",
-      "translation": "EngineeringName"
-    },
-    {
       "source": "English",
       "translation": "English"
     },
@@ -60507,10 +60311,6 @@
       "translation": "MANUAL DE CAMPO"
     },
     {
-      "source": "FINDS",
-      "translation": "HALLAZGOS"
-    },
-    {
       "source": "FINISHED",
       "translation": "FINALIZADO"
     },
@@ -61045,6 +60845,10 @@
     {
       "source": "Finish the border and center setup before moving between survey waypoints.",
       "translation": "Termine la configuración del borde y del centro antes de moverse entre los puntos de ruta de la exploración."
+    },
+    {
+      "source": "Finished sessions appear here.",
+      "translation": "Aquí aparecen las sesiones finalizadas."
     },
     {
       "source": "Finishes any active guided-survey phase early and shows the same final reminder to record rig capacity at each deposit.",
@@ -61951,10 +61755,6 @@
       "translation": "GR 504 - Ruinas beta #1"
     },
     {
-      "source": "GRADE",
-      "translation": "CALIFICACIÓN"
-    },
-    {
       "source": "GRAVITY",
       "translation": "GRAVEDAD"
     },
@@ -62525,6 +62325,10 @@
     {
       "source": "Goslarite",
       "translation": "Goslarita"
+    },
+    {
+      "source": "Grade",
+      "translation": "Grado"
     },
     {
       "source": "Grade {0}",
@@ -63139,10 +62943,6 @@
       "translation": "SALTO {0} / {1}"
     },
     {
-      "source": "HOTSPOTS",
-      "translation": "PUNTOS CALIENTES"
-    },
-    {
       "source": "HRGG",
       "translation": "HRGG"
     },
@@ -63479,6 +63279,10 @@
       "translation": "HighGravityWarningLevel"
     },
     {
+      "source": "Highest price",
+      "translation": "Precio más alto"
+    },
+    {
       "source": "Highest rank",
       "translation": "Rango más alto"
     },
@@ -63583,22 +63387,6 @@
       "translation": "El historial no está disponible."
     },
     {
-      "source": "HistoryRate",
-      "translation": "HistoryRate"
-    },
-    {
-      "source": "HistoryRing",
-      "translation": "HistoryRing"
-    },
-    {
-      "source": "HistorySystem",
-      "translation": "HistorySystem"
-    },
-    {
-      "source": "HistoryTons",
-      "translation": "HistoryTons"
-    },
-    {
       "source": "Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
       "translation": "Mantenga presionadas las teclas, los botones del controlador o los botones del controlador VR de OpenXR y luego suéltelos para guardar. Esc cancela; Retroceso o Suprimir borra."
     },
@@ -63621,10 +63409,6 @@
     {
       "source": "Hotspot List",
       "translation": "Lista de puntos calientes"
-    },
-    {
-      "source": "Hotspot and annotation filters",
-      "translation": "Filtros de anotaciones y puntos calientes"
     },
     {
       "source": "Hotspot name",
@@ -65211,10 +64995,6 @@
       "translation": "BAJAS"
     },
     {
-      "source": "KIND",
-      "translation": "TIPO"
-    },
-    {
       "source": "KNOWN",
       "translation": "CONOCIDO"
     },
@@ -65281,10 +65061,6 @@
     {
       "source": "Keep linked cargo current",
       "translation": "Mantener actualizada la carga vinculada"
-    },
-    {
-      "source": "Keep manual estimates and count corrections separate from confirmed cargo readings.",
-      "translation": "Mantenga las estimaciones manuales y las correcciones de recuento separadas de las lecturas de carga confirmadas."
     },
     {
       "source": "Keep mining rings, saved surface mining maps, locations, POIs and other destinations in one catalog. Assign one or more categories to control where each bookmark appears.",
@@ -65403,6 +65179,10 @@
       "translation": "Bajas"
     },
     {
+      "source": "Kind",
+      "translation": "Tipo"
+    },
+    {
       "source": "Known reward:",
       "translation": "Recompensa conocida:"
     },
@@ -65441,10 +65221,6 @@
     {
       "source": "LANDMARK TYPE (OPTIONAL)",
       "translation": "TIPO DE HITO (OPCIONAL)"
-    },
-    {
-      "source": "LASER",
-      "translation": "LÁSER"
     },
     {
       "source": "LAST FSS SCAN",
@@ -65639,8 +65415,16 @@
       "translation": "Plataforma más grande: {0}"
     },
     {
+      "source": "Laser",
+      "translation": "Láser"
+    },
+    {
       "source": "Laser Surface",
       "translation": "Láser de superficie"
+    },
+    {
+      "source": "Laser and core",
+      "translation": "Láser y núcleo"
     },
     {
       "source": "Laser mining",
@@ -66503,8 +66287,8 @@
       "translation": "Inventario complementario local actualizado {0}."
     },
     {
-      "source": "Local discoveries / import journals",
-      "translation": "Descubrimientos locales / importar diarios"
+      "source": "Local discoveries",
+      "translation": "Descubrimientos locales"
     },
     {
       "source": "Local flora reference image",
@@ -66537,10 +66321,6 @@
     {
       "source": "Local project tracking could not be saved: {0}",
       "translation": "No se pudo guardar el seguimiento local de proyectos: {0}"
-    },
-    {
-      "source": "Local ring discoveries",
-      "translation": "Descubrimientos locales de anillos"
     },
     {
       "source": "Local scans",
@@ -66767,10 +66547,6 @@
       "translation": "CR/T MÁX"
     },
     {
-      "source": "MAX SELL",
-      "translation": "VENTA MÁXIMA"
-    },
-    {
       "source": "MAX SELL CR/T",
       "translation": "VENTA MÁX. CR/T"
     },
@@ -66791,16 +66567,8 @@
       "translation": "RICO EN METALES"
     },
     {
-      "source": "MINERAL",
-      "translation": "MINERAL"
-    },
-    {
       "source": "MINERAL AMOUNT",
       "translation": "CANTIDAD DE MINERALES"
-    },
-    {
-      "source": "MINERALS",
-      "translation": "MINERALES"
     },
     {
       "source": "MINING",
@@ -67323,32 +67091,12 @@
       "translation": "Materiales"
     },
     {
+      "source": "Materials collected while mining appear here.",
+      "translation": "Aquí aparecen los materiales recogidos durante la minería."
+    },
+    {
       "source": "Materials count after pickup",
       "translation": "Recuento de materiales después de la recogida"
-    },
-    {
-      "source": "MaterialsAverage",
-      "translation": "MaterialsAverage"
-    },
-    {
-      "source": "MaterialsBest",
-      "translation": "MaterialsBest"
-    },
-    {
-      "source": "MaterialsFinds",
-      "translation": "MaterialsFinds"
-    },
-    {
-      "source": "MaterialsName",
-      "translation": "MaterialsName"
-    },
-    {
-      "source": "MaterialsQuality",
-      "translation": "MaterialsQuality"
-    },
-    {
-      "source": "MaterialsTons",
-      "translation": "MaterialsTons"
     },
     {
       "source": "Mauve",
@@ -67701,6 +67449,10 @@
     {
       "source": "Minerals",
       "translation": "Minerales"
+    },
+    {
+      "source": "Minerals appear here once you prospect an asteroid.",
+      "translation": "Los minerales aparecen aquí cuando prospectas un asteroide."
     },
     {
       "source": "Mini tracker",
@@ -68497,10 +68249,6 @@
     {
       "source": "NOTES / RELATED SITE",
       "translation": "NOTAS / SITIO RELACIONADO"
-    },
-    {
-      "source": "NOTIFICATION",
-      "translation": "NOTIFICACIÓN"
     },
     {
       "source": "NS",
@@ -70007,8 +69755,8 @@
       "translation": "Notable"
     },
     {
-      "source": "NoticesText",
-      "translation": "NoticesText"
+      "source": "Notification",
+      "translation": "Notificación"
     },
     {
       "source": "Notification duration (seconds)",
@@ -70029,6 +69777,10 @@
     {
       "source": "Notifications and the dedicated stream overlay can be enabled without changing ordinary overlay positions.",
       "translation": "Las notificaciones y la superposición de transmisión dedicada se pueden habilitar sin cambiar las posiciones de superposición ordinaria."
+    },
+    {
+      "source": "Notifications from this commander appear here.",
+      "translation": "Aquí aparecen las notificaciones de este comandante."
     },
     {
       "source": "Notifications.Enabled",
@@ -70087,10 +69839,6 @@
       "translation": "GRUPOS DE OBELISCOS"
     },
     {
-      "source": "OBSERVED",
-      "translation": "OBSERVADO"
-    },
-    {
       "source": "OFF",
       "translation": "DESACTIVADO"
     },
@@ -70121,14 +69869,6 @@
     {
       "source": "OTHER",
       "translation": "OTRO"
-    },
-    {
-      "source": "OVERLAP",
-      "translation": "SUPERPOSICIÓN"
-    },
-    {
-      "source": "OVERLAPS",
-      "translation": "SUPERPOSICIONES"
     },
     {
       "source": "OVERLAY",
@@ -70399,8 +70139,8 @@
       "translation": "Solo el arquitecto del sistema o un miembro del Nexus puede iniciar un proyecto de construcción sin un sitio planificado de Raven."
     },
     {
-      "source": "Only this system (rings / markets)",
-      "translation": "Sólo este sistema (anillos/mercados)"
+      "source": "Only this system",
+      "translation": "Solo este sistema"
     },
     {
       "source": "OnlyShowWhileOnGround",
@@ -71627,10 +71367,6 @@
       "translation": "P2"
     },
     {
-      "source": "PAD",
-      "translation": "PLATAFORMA"
-    },
-    {
       "source": "PAD LOCKDOWN IN",
       "translation": "BLOQUEO DE PLATAFORMAS EN"
     },
@@ -71715,10 +71451,6 @@
       "translation": "POW"
     },
     {
-      "source": "POWER",
-      "translation": "PODER"
-    },
-    {
       "source": "PPid:",
       "translation": "PPid:"
     },
@@ -71737,10 +71469,6 @@
     {
       "source": "PRESSURE",
       "translation": "PRESIÓN"
-    },
-    {
-      "source": "PRICE",
-      "translation": "PRECIO"
     },
     {
       "source": "PRISTINE",
@@ -71923,12 +71651,12 @@
       "translation": "Pausar / Reanudar"
     },
     {
-      "source": "Pause / resume",
-      "translation": "Pausar/reanudar"
-    },
-    {
       "source": "Pause or resume the current mining session.",
       "translation": "Pausa o reanuda la sesión de minería actual."
+    },
+    {
+      "source": "Pause session",
+      "translation": "Pausar sesión"
     },
     {
       "source": "Pause sessions in supercruise; end after hyperspace arrival or docking",
@@ -72079,10 +71807,6 @@
       "translation": "Coloca el panel seleccionado a un metro frente a ti. Guarde para conservar esta ubicación."
     },
     {
-      "source": "Plan a mining trip",
-      "translation": "Planifica un viaje minero"
-    },
-    {
       "source": "Plan mining for Powerplay",
       "translation": "Planificar la minería para Powerplay"
     },
@@ -72181,10 +71905,6 @@
     {
       "source": "Platinum 34.8% · Osmium 12.4%",
       "translation": "Platino 34.8% · Osmio 12.4%"
-    },
-    {
-      "source": "Platinum Spots++",
-      "translation": "Lugares de platino++"
     },
     {
       "source": "Platinum · 2 finds · 2 quality hits",
@@ -73271,6 +72991,10 @@
       "translation": "Asteroides prospectados"
     },
     {
+      "source": "Prospected asteroids appear here.",
+      "translation": "Aquí aparecen los asteroides prospectados."
+    },
+    {
       "source": "Prospected asteroids: {0} · Core finds: {1}",
       "translation": "Asteroides prospectados: {0} · Núcleos encontrados: {1}"
     },
@@ -73291,16 +73015,8 @@
       "translation": "Prospector"
     },
     {
-      "source": "ProspectsMinerals",
-      "translation": "ProspectsMinerals"
-    },
-    {
       "source": "Protected project. Raven will check your permissions when you save.",
       "translation": "Proyecto protegido. Raven comprobará tus permisos al guardar."
-    },
-    {
-      "source": "Provider page (0 first)",
-      "translation": "Página del proveedor (0 primero)"
     },
     {
       "source": "Provider unavailable; showing local results.",
@@ -73469,10 +73185,6 @@
     {
       "source": "Python Mk II",
       "translation": "Python Mk II"
-    },
-    {
-      "source": "QUALITY HITS",
-      "translation": "ACIERTOS DE CALIDAD"
     },
     {
       "source": "QUEST DEBUGGER",
@@ -73867,10 +73579,6 @@
       "translation": "Solo sitios RES"
     },
     {
-      "source": "RESERVE",
-      "translation": "RESERVA"
-    },
-    {
       "source": "RESTOCK AMOUNT",
       "translation": "CANTIDAD DE REPOSICIÓN"
     },
@@ -73893,10 +73601,6 @@
     {
       "source": "RIGS",
       "translation": "PLATAFORMAS"
-    },
-    {
-      "source": "RING",
-      "translation": "ANILLO"
     },
     {
       "source": "RINGS",
@@ -73961,10 +73665,6 @@
     {
       "source": "Radius (LY)",
       "translation": "Radio (LY)"
-    },
-    {
-      "source": "Radius (ly)",
-      "translation": "Radio (ly)"
     },
     {
       "source": "Radius must be between {0} and {1} light-years.",
@@ -76147,6 +75847,10 @@
       "translation": "Resultados"
     },
     {
+      "source": "Results page",
+      "translation": "Página de resultados"
+    },
+    {
       "source": "Results replace the on-screen itinerary. Use Save As to keep the route.",
       "translation": "Los resultados reemplazan el itinerario en pantalla. Utilice Guardar como para conservar la ruta."
     },
@@ -76181,6 +75885,10 @@
     {
       "source": "Resume paused quest",
       "translation": "Reanudar la misión pausada"
+    },
+    {
+      "source": "Resume session",
+      "translation": "Reanudar sesión"
     },
     {
       "source": "Resumed saved boxel search {0}.",
@@ -76537,6 +76245,10 @@
     {
       "source": "Rings",
       "translation": "Anillos"
+    },
+    {
+      "source": "Rings you scan, or import from earlier journals, appear here.",
+      "translation": "Aquí aparecen los anillos que escaneas o importas de diarios anteriores."
     },
     {
       "source": "Road to Riches",
@@ -77111,16 +76823,8 @@
       "translation": "COMENZAR CON"
     },
     {
-      "source": "STARTED",
-      "translation": "COMENZÓ"
-    },
-    {
       "source": "STATE",
       "translation": "ESTADO"
-    },
-    {
-      "source": "STATION",
-      "translation": "ESTACIÓN"
     },
     {
       "source": "STATION INFORMATION",
@@ -77137,10 +76841,6 @@
     {
       "source": "STATUS",
       "translation": "ESTADO"
-    },
-    {
-      "source": "STOCK",
-      "translation": "STOCK"
     },
     {
       "source": "SUBTYPES (OPTIONAL)",
@@ -78059,10 +77759,6 @@
       "translation": "Los criterios de búsqueda cambiaron. Ejecute la búsqueda nuevamente."
     },
     {
-      "source": "Search destinations",
-      "translation": "Buscar destinos"
-    },
-    {
       "source": "Search event, commander, system, file, or JSON",
       "translation": "Buscar evento, comandante, sistema, archivo o JSON"
     },
@@ -78085,6 +77781,10 @@
     {
       "source": "Search results",
       "translation": "Resultados de la búsqueda"
+    },
+    {
+      "source": "Search results appear here.",
+      "translation": "Aquí aparecen los resultados de la búsqueda."
     },
     {
       "source": "Search rings",
@@ -78727,10 +78427,6 @@
       "translation": "Sesión activa"
     },
     {
-      "source": "Session activity",
-      "translation": "Actividad de la sesión"
-    },
-    {
       "source": "Session behavior",
       "translation": "Comportamiento de la sesión"
     },
@@ -78765,10 +78461,6 @@
     {
       "source": "Session tons exclude post-session refinery carryover.",
       "translation": "Las toneladas de la sesión excluyen el remanente de refinería posterior a la sesión."
-    },
-    {
-      "source": "Session tools",
-      "translation": "Herramientas de sesión"
     },
     {
       "source": "Sessions and cargo",
@@ -79861,10 +79553,6 @@
     {
       "source": "Site heading",
       "translation": "Rumbo del sitio"
-    },
-    {
-      "source": "Site notes",
-      "translation": "Notas del sitio"
     },
     {
       "source": "Site origin",
@@ -81131,6 +80819,10 @@
       "translation": "StartJump"
     },
     {
+      "source": "Started",
+      "translation": "Inicio"
+    },
+    {
       "source": "Started another SrvSurvey instance for {0}.",
       "translation": "Se inició otra instancia de SrvSurvey para {0}."
     },
@@ -81205,10 +80897,6 @@
     {
       "source": "Station",
       "translation": "Estación"
-    },
-    {
-      "source": "Station and data filters",
-      "translation": "Filtros de estaciones y datos"
     },
     {
       "source": "Station data unavailable.",
@@ -82467,10 +82155,6 @@
       "translation": "THL"
     },
     {
-      "source": "TIME",
-      "translation": "TIEMPO"
-    },
-    {
       "source": "TMPDIR",
       "translation": "TMPDIR"
     },
@@ -82485,14 +82169,6 @@
     {
       "source": "TO VISIT",
       "translation": "PARA VISITAR"
-    },
-    {
-      "source": "TONS",
-      "translation": "TONELADAS"
-    },
-    {
-      "source": "TONS / HOUR",
-      "translation": "TONELADAS/HORA"
     },
     {
       "source": "TOO CLOSE",
@@ -86031,6 +85707,10 @@
       "translation": "Nivel {0}: {1}"
     },
     {
+      "source": "Time",
+      "translation": "Hora"
+    },
+    {
       "source": "Time H/M/S:",
       "translation": "Hora H/M/S:"
     },
@@ -86187,8 +85867,16 @@
       "translation": "Tolerancia"
     },
     {
+      "source": "Tons",
+      "translation": "Toneladas"
+    },
+    {
       "source": "Tons / active hour",
       "translation": "Toneladas/hora activa"
+    },
+    {
+      "source": "Tons / hour",
+      "translation": "Toneladas/hora"
     },
     {
       "source": "Too Many Requests",
@@ -87229,6 +86917,10 @@
     {
       "source": "UpdateType",
       "translation": "UpdateType"
+    },
+    {
+      "source": "Updated",
+      "translation": "Actualizado"
     },
     {
       "source": "Updated Raven construction requirements for {0}.",
@@ -88281,6 +87973,10 @@
     {
       "source": "Volcanism",
       "translation": "Vulcanismo"
+    },
+    {
+      "source": "Volume",
+      "translation": "Volumen"
     },
     {
       "source": "VoxStellar",
@@ -91335,6 +91031,10 @@
       "translation": "luces"
     },
     {
+      "source": "link",
+      "translation": "enlace"
+    },
+    {
       "source": "linux xwayland portal pipewire screencast source picker share window monitor gamescope reset enable disable toggle fss tuning surface mining rhino rig first footfall tracker",
       "translation": "linux xwayland portal pipewire screencast fuente selector compartir ventana monitor gamescope restablecer habilitar deshabilitar alternar fss sintonización minería de superficie rhino plataforma primera pisada rastreador"
     },
@@ -92647,6 +92347,10 @@
       "translation": "ta"
     },
     {
+      "source": "table-heading",
+      "translation": "encabezado de tabla"
+    },
+    {
       "source": "tablet",
       "translation": "tablilla"
     },
@@ -93501,10 +93205,6 @@
     {
       "source": "{0} Platinum Spots++ results · {1} · {2}.",
       "translation": "{0} resultados de Platinum Spots++ · {1} · {2}."
-    },
-    {
-      "source": "{0} Platinum hotspot{1}",
-      "translation": "Puntos calientes de platino: {0}{1}"
     },
     {
       "source": "{0} RESULTS",
@@ -94409,10 +94109,6 @@
     {
       "source": "{0} t · {1} t/h",
       "translation": "{0} t · {1} t/h"
-    },
-    {
-      "source": "{0} t/h",
-      "translation": "{0} t/h"
     },
     {
       "source": "{0} tonnes delivered",
@@ -96765,20 +96461,12 @@
       "translation": "PRÊT POUR LA COPIE AUTOMATIQUE"
     },
     {
-      "source": "AVERAGE",
-      "translation": "MOYENNE"
-    },
-    {
       "source": "AVG CR/T",
       "translation": "MOY. CR/T"
     },
     {
       "source": "AVG GALACTIC PRICE",
       "translation": "PRIX GALACTIQUE MOYEN"
-    },
-    {
-      "source": "AVG SELL",
-      "translation": "VENTE MOYENNE"
     },
     {
       "source": "AW",
@@ -98705,6 +98393,10 @@
       "translation": "Pourcentage minéral moyen dans les roches correspondantes. Les roches sans minéraux et les détections de noyaux uniquement sans pourcentage sont exclues."
     },
     {
+      "source": "Average price",
+      "translation": "Prix moyen"
+    },
+    {
       "source": "Average yield",
       "translation": "Rendement moyen"
     },
@@ -98903,10 +98595,6 @@
     {
       "source": "BER",
       "translation": "BER"
-    },
-    {
-      "source": "BEST",
-      "translation": "MEILLEUR"
     },
     {
       "source": "BETA",
@@ -99849,6 +99537,10 @@
       "translation": "Signets importés ; emplacements existants conservés."
     },
     {
+      "source": "Bookmarks that match this filter appear here.",
+      "translation": "Les signets correspondant à ce filtre apparaissent ici."
+    },
+    {
       "source": "Boom",
       "translation": "Essor économique"
     },
@@ -100177,10 +99869,6 @@
       "translation": "ANALYSES PRÉCÉDENTES CANONN"
     },
     {
-      "source": "CARGO",
-      "translation": "CARGAISON"
-    },
-    {
       "source": "CARGO HOLD",
       "translation": "SOUTE"
     },
@@ -100351,14 +100039,6 @@
     {
       "source": "COOLDOWN",
       "translation": "RECHARGE"
-    },
-    {
-      "source": "CORE",
-      "translation": "NOYAU"
-    },
-    {
-      "source": "COUNT",
-      "translation": "NOMBRE"
     },
     {
       "source": "COVAS",
@@ -100821,6 +100501,10 @@
       "translation": "Besoins en fret"
     },
     {
+      "source": "Cargo on board appears here.",
+      "translation": "La cargaison à bord apparaît ici."
+    },
+    {
       "source": "Cargo required: {0}{1}",
       "translation": "Cargaison requise : {0}{1}"
     },
@@ -100883,10 +100567,6 @@
     {
       "source": "CargoMissionRemaining",
       "translation": "CargoMissionRemaining"
-    },
-    {
-      "source": "CargoName",
-      "translation": "CargoName"
     },
     {
       "source": "CargoTransfer",
@@ -102853,14 +102533,6 @@
       "translation": "Comparez les études des commandants avec le catalogue Guardian publié, puis regroupez uniquement les nouveaux caps, emplacements, états de POI, données sur les reliques et les composants, les groupes et les points bruts de la carte."
     },
     {
-      "source": "Compare mineral yields",
-      "translation": "Comparez les rendements minéraux"
-    },
-    {
-      "source": "Compare session efficiency",
-      "translation": "Comparez l'efficacité des sessions"
-    },
-    {
       "source": "Compare the result systems, stations, prices, body or ring details, State, and Power. Expand a system to inspect its available destinations.",
       "translation": "Comparez les systèmes trouvés, les stations, les prix, les détails du corps ou de l'anneau, l'état et la Puissance. Développez un système pour inspecter ses destinations disponibles."
     },
@@ -104221,10 +103893,6 @@
       "translation": "Les besoins actuels du projet n'ont pas pu être actualisés."
     },
     {
-      "source": "Current session",
-      "translation": "Session en cours"
-    },
-    {
       "source": "Current ship",
       "translation": "Vaisseau actuel"
     },
@@ -104365,10 +104033,6 @@
       "translation": "DIFFÉRÉ"
     },
     {
-      "source": "DEMAND",
-      "translation": "DEMANDE"
-    },
-    {
       "source": "DENSITY",
       "translation": "DENSITÉ"
     },
@@ -104383,10 +104047,6 @@
     {
       "source": "DESTINATION",
       "translation": "DESTINATION"
-    },
-    {
-      "source": "DETAILS",
-      "translation": "DÉTAILS"
     },
     {
       "source": "DEVELOPMENT",
@@ -105103,6 +104763,10 @@
     {
       "source": "Detailed scans",
       "translation": "Analyses détaillées"
+    },
+    {
+      "source": "Details",
+      "translation": "Détails"
     },
     {
       "source": "Detect FSS tuning completion from the game display",
@@ -107029,18 +106693,6 @@
       "translation": "Matériaux d'ingénierie collectés"
     },
     {
-      "source": "EngineeringCount",
-      "translation": "EngineeringCount"
-    },
-    {
-      "source": "EngineeringGrade",
-      "translation": "EngineeringGrade"
-    },
-    {
-      "source": "EngineeringName",
-      "translation": "EngineeringName"
-    },
-    {
       "source": "English",
       "translation": "English"
     },
@@ -107969,10 +107621,6 @@
       "translation": "MANUEL DE TERRAIN"
     },
     {
-      "source": "FINDS",
-      "translation": "TROUVAILLES"
-    },
-    {
       "source": "FINISHED",
       "translation": "TERMINÉ"
     },
@@ -108507,6 +108155,10 @@
     {
       "source": "Finish the border and center setup before moving between survey waypoints.",
       "translation": "Terminez la configuration de la bordure et du centre avant de passer d'un point de passage d'étude à l'autre."
+    },
+    {
+      "source": "Finished sessions appear here.",
+      "translation": "Les sessions terminées apparaissent ici."
     },
     {
       "source": "Finishes any active guided-survey phase early and shows the same final reminder to record rig capacity at each deposit.",
@@ -109413,10 +109065,6 @@
       "translation": "GR 504 - Ruines Bêta #1"
     },
     {
-      "source": "GRADE",
-      "translation": "GRADE"
-    },
-    {
       "source": "GRAVITY",
       "translation": "GRAVITÉ"
     },
@@ -109987,6 +109635,10 @@
     {
       "source": "Goslarite",
       "translation": "Goslarite"
+    },
+    {
+      "source": "Grade",
+      "translation": "Grade"
     },
     {
       "source": "Grade {0}",
@@ -110601,10 +110253,6 @@
       "translation": "HOP {0} / {1}"
     },
     {
-      "source": "HOTSPOTS",
-      "translation": "POINTS CHAUDS"
-    },
-    {
       "source": "HRGG",
       "translation": "HRGG"
     },
@@ -110941,6 +110589,10 @@
       "translation": "HighGravityWarningLevel"
     },
     {
+      "source": "Highest price",
+      "translation": "Prix le plus élevé"
+    },
+    {
       "source": "Highest rank",
       "translation": "Rang le plus élevé"
     },
@@ -111045,22 +110697,6 @@
       "translation": "L'historique n'est pas disponible."
     },
     {
-      "source": "HistoryRate",
-      "translation": "HistoryRate"
-    },
-    {
-      "source": "HistoryRing",
-      "translation": "HistoryRing"
-    },
-    {
-      "source": "HistorySystem",
-      "translation": "HistorySystem"
-    },
-    {
-      "source": "HistoryTons",
-      "translation": "HistoryTons"
-    },
-    {
       "source": "Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
       "translation": "Maintenez les touches, les boutons du contrôleur ou les boutons du contrôleur VR OpenXR, puis relâchez pour enregistrer. Esc annule ; Retour arrière ou Suppr efface."
     },
@@ -111083,10 +110719,6 @@
     {
       "source": "Hotspot List",
       "translation": "Liste des points chauds"
-    },
-    {
-      "source": "Hotspot and annotation filters",
-      "translation": "Filtres de points chauds et d'annotations"
     },
     {
       "source": "Hotspot name",
@@ -112673,10 +112305,6 @@
       "translation": "ÉLIMINATIONS"
     },
     {
-      "source": "KIND",
-      "translation": "TYPE"
-    },
-    {
       "source": "KNOWN",
       "translation": "CONNU"
     },
@@ -112743,10 +112371,6 @@
     {
       "source": "Keep linked cargo current",
       "translation": "Garder la cargaison liée à jour"
-    },
-    {
-      "source": "Keep manual estimates and count corrections separate from confirmed cargo readings.",
-      "translation": "Séparez les estimations manuelles et les corrections de comptage du fret confirmés."
     },
     {
       "source": "Keep mining rings, saved surface mining maps, locations, POIs and other destinations in one catalog. Assign one or more categories to control where each bookmark appears.",
@@ -112865,6 +112489,10 @@
       "translation": "Éliminations"
     },
     {
+      "source": "Kind",
+      "translation": "Type"
+    },
+    {
       "source": "Known reward:",
       "translation": "Récompense connue :"
     },
@@ -112903,10 +112531,6 @@
     {
       "source": "LANDMARK TYPE (OPTIONAL)",
       "translation": "TYPE DE REPÈRE (OPTIONNEL)"
-    },
-    {
-      "source": "LASER",
-      "translation": "LASER"
     },
     {
       "source": "LAST FSS SCAN",
@@ -113101,8 +112725,16 @@
       "translation": "Plus grande aire : {0}"
     },
     {
+      "source": "Laser",
+      "translation": "Laser"
+    },
+    {
       "source": "Laser Surface",
       "translation": "Surface laser"
+    },
+    {
+      "source": "Laser and core",
+      "translation": "Laser et noyau"
     },
     {
       "source": "Laser mining",
@@ -113965,8 +113597,8 @@
       "translation": "Inventaire compagnon local mis à jour {0}."
     },
     {
-      "source": "Local discoveries / import journals",
-      "translation": "Découvertes locales / importer les journaux"
+      "source": "Local discoveries",
+      "translation": "Découvertes locales"
     },
     {
       "source": "Local flora reference image",
@@ -113999,10 +113631,6 @@
     {
       "source": "Local project tracking could not be saved: {0}",
       "translation": "Le suivi du projet local n'a pas pu être enregistré : {0}"
-    },
-    {
-      "source": "Local ring discoveries",
-      "translation": "Découvertes locales d'anneaux"
     },
     {
       "source": "Local scans",
@@ -114229,10 +113857,6 @@
       "translation": "MAX CR/T"
     },
     {
-      "source": "MAX SELL",
-      "translation": "VENTE MAXIMALE"
-    },
-    {
       "source": "MAX SELL CR/T",
       "translation": "VENTE MAX. CR/T"
     },
@@ -114253,16 +113877,8 @@
       "translation": "RICHE EN MÉTAUX"
     },
     {
-      "source": "MINERAL",
-      "translation": "MINÉRAL"
-    },
-    {
       "source": "MINERAL AMOUNT",
       "translation": "QUANTITÉ DE MINÉRAUX"
-    },
-    {
-      "source": "MINERALS",
-      "translation": "MINÉRAUX"
     },
     {
       "source": "MINING",
@@ -114785,32 +114401,12 @@
       "translation": "Matériaux"
     },
     {
+      "source": "Materials collected while mining appear here.",
+      "translation": "Les matériaux récoltés pendant l'extraction apparaissent ici."
+    },
+    {
       "source": "Materials count after pickup",
       "translation": "Décompte des matériaux après ramassage"
-    },
-    {
-      "source": "MaterialsAverage",
-      "translation": "MaterialsAverage"
-    },
-    {
-      "source": "MaterialsBest",
-      "translation": "MaterialsBest"
-    },
-    {
-      "source": "MaterialsFinds",
-      "translation": "MaterialsFinds"
-    },
-    {
-      "source": "MaterialsName",
-      "translation": "MaterialsName"
-    },
-    {
-      "source": "MaterialsQuality",
-      "translation": "MaterialsQuality"
-    },
-    {
-      "source": "MaterialsTons",
-      "translation": "MaterialsTons"
     },
     {
       "source": "Mauve",
@@ -115163,6 +114759,10 @@
     {
       "source": "Minerals",
       "translation": "Minéraux"
+    },
+    {
+      "source": "Minerals appear here once you prospect an asteroid.",
+      "translation": "Les minéraux apparaissent ici dès que vous prospectez un astéroïde."
     },
     {
       "source": "Mini tracker",
@@ -115959,10 +115559,6 @@
     {
       "source": "NOTES / RELATED SITE",
       "translation": "REMARQUES / SITE CONNEXE"
-    },
-    {
-      "source": "NOTIFICATION",
-      "translation": "NOTIFICATION"
     },
     {
       "source": "NS",
@@ -117469,8 +117065,8 @@
       "translation": "Perceptible"
     },
     {
-      "source": "NoticesText",
-      "translation": "NoticesText"
+      "source": "Notification",
+      "translation": "Notification"
     },
     {
       "source": "Notification duration (seconds)",
@@ -117491,6 +117087,10 @@
     {
       "source": "Notifications and the dedicated stream overlay can be enabled without changing ordinary overlay positions.",
       "translation": "Les notifications et la superposition de flux dédiée peuvent être activées sans modifier les positions de superposition ordinaires."
+    },
+    {
+      "source": "Notifications from this commander appear here.",
+      "translation": "Les notifications de ce commandant apparaissent ici."
     },
     {
       "source": "Notifications.Enabled",
@@ -117549,10 +117149,6 @@
       "translation": "GROUPES D'OBÉLISQUES"
     },
     {
-      "source": "OBSERVED",
-      "translation": "OBSERVÉ"
-    },
-    {
       "source": "OFF",
       "translation": "DÉSACTIVÉ"
     },
@@ -117583,14 +117179,6 @@
     {
       "source": "OTHER",
       "translation": "AUTRE"
-    },
-    {
-      "source": "OVERLAP",
-      "translation": "CHEVAUCHEMENT"
-    },
-    {
-      "source": "OVERLAPS",
-      "translation": "CHEVAUCHEMENTS"
     },
     {
       "source": "OVERLAY",
@@ -117861,8 +117449,8 @@
       "translation": "Seul l'architecte du système ou un membre du Nexus peut démarrer un projet de construction sans site Raven planifié."
     },
     {
-      "source": "Only this system (rings / markets)",
-      "translation": "Uniquement ce système (anneaux/marchés)"
+      "source": "Only this system",
+      "translation": "Uniquement ce système"
     },
     {
       "source": "OnlyShowWhileOnGround",
@@ -119089,10 +118677,6 @@
       "translation": "P2"
     },
     {
-      "source": "PAD",
-      "translation": "AIRE"
-    },
-    {
       "source": "PAD LOCKDOWN IN",
       "translation": "VERROUILLAGE DES AIRES DANS"
     },
@@ -119177,10 +118761,6 @@
       "translation": "POW"
     },
     {
-      "source": "POWER",
-      "translation": "PUISSANCE"
-    },
-    {
       "source": "PPid:",
       "translation": "PPid :"
     },
@@ -119199,10 +118779,6 @@
     {
       "source": "PRESSURE",
       "translation": "PRESSION"
-    },
-    {
-      "source": "PRICE",
-      "translation": "PRIX"
     },
     {
       "source": "PRISTINE",
@@ -119385,12 +118961,12 @@
       "translation": "Pause/Reprise"
     },
     {
-      "source": "Pause / resume",
-      "translation": "Pause / reprise"
-    },
-    {
       "source": "Pause or resume the current mining session.",
       "translation": "Suspendez ou reprenez la session d'extraction minière en cours."
+    },
+    {
+      "source": "Pause session",
+      "translation": "Mettre la session en pause"
     },
     {
       "source": "Pause sessions in supercruise; end after hyperspace arrival or docking",
@@ -119541,10 +119117,6 @@
       "translation": "Panneau sélectionné placé à un mètre devant vous. Enregistrez pour conserver cet emplacement."
     },
     {
-      "source": "Plan a mining trip",
-      "translation": "Planifier un voyage minier"
-    },
-    {
       "source": "Plan mining for Powerplay",
       "translation": "Planifier l'extraction minière pour le Powerplay"
     },
@@ -119643,10 +119215,6 @@
     {
       "source": "Platinum 34.8% · Osmium 12.4%",
       "translation": "Platine 34,8% · Osmium 12,4%"
-    },
-    {
-      "source": "Platinum Spots++",
-      "translation": "Platine Spots++"
     },
     {
       "source": "Platinum · 2 finds · 2 quality hits",
@@ -120733,6 +120301,10 @@
       "translation": "Astéroïdes prospectés"
     },
     {
+      "source": "Prospected asteroids appear here.",
+      "translation": "Les astéroïdes prospectés apparaissent ici."
+    },
+    {
       "source": "Prospected asteroids: {0} · Core finds: {1}",
       "translation": "Astéroïdes prospectés : {0} · Noyaux détectés : {1}"
     },
@@ -120753,16 +120325,8 @@
       "translation": "Prospecteur"
     },
     {
-      "source": "ProspectsMinerals",
-      "translation": "ProspectsMinerals"
-    },
-    {
       "source": "Protected project. Raven will check your permissions when you save.",
       "translation": "Projet protégé. Raven vérifiera vos autorisations lors de l’enregistrement."
-    },
-    {
-      "source": "Provider page (0 first)",
-      "translation": "Page du fournisseur (commence à 0)"
     },
     {
       "source": "Provider unavailable; showing local results.",
@@ -120931,10 +120495,6 @@
     {
       "source": "Python Mk II",
       "translation": "Python Mk II"
-    },
-    {
-      "source": "QUALITY HITS",
-      "translation": "RÉSULTATS DE QUALITÉ"
     },
     {
       "source": "QUEST DEBUGGER",
@@ -121329,10 +120889,6 @@
       "translation": "Sites RES uniquement"
     },
     {
-      "source": "RESERVE",
-      "translation": "RÉSERVE"
-    },
-    {
       "source": "RESTOCK AMOUNT",
       "translation": "QUANTITÉ DE RÉAPPROVISIONNEMENT"
     },
@@ -121355,10 +120911,6 @@
     {
       "source": "RIGS",
       "translation": "FOREUSES"
-    },
-    {
-      "source": "RING",
-      "translation": "ANNEAU"
     },
     {
       "source": "RINGS",
@@ -121423,10 +120975,6 @@
     {
       "source": "Radius (LY)",
       "translation": "Rayon (LY)"
-    },
-    {
-      "source": "Radius (ly)",
-      "translation": "Rayon (ly)"
     },
     {
       "source": "Radius must be between {0} and {1} light-years.",
@@ -123609,6 +123157,10 @@
       "translation": "Résultats"
     },
     {
+      "source": "Results page",
+      "translation": "Page de résultats"
+    },
+    {
       "source": "Results replace the on-screen itinerary. Use Save As to keep the route.",
       "translation": "Les résultats remplacent l'itinéraire à l'écran. Utilisez Enregistrer sous pour conserver l'itinéraire."
     },
@@ -123643,6 +123195,10 @@
     {
       "source": "Resume paused quest",
       "translation": "Reprendre la quête interrompue"
+    },
+    {
+      "source": "Resume session",
+      "translation": "Reprendre la session"
     },
     {
       "source": "Resumed saved boxel search {0}.",
@@ -123999,6 +123555,10 @@
     {
       "source": "Rings",
       "translation": "Anneaux"
+    },
+    {
+      "source": "Rings you scan, or import from earlier journals, appear here.",
+      "translation": "Les anneaux que vous scannez ou importez d'anciens journaux apparaissent ici."
     },
     {
       "source": "Road to Riches",
@@ -124573,16 +124133,8 @@
       "translation": "COMMENCER PAR"
     },
     {
-      "source": "STARTED",
-      "translation": "COMMENCÉ"
-    },
-    {
       "source": "STATE",
       "translation": "ÉTAT"
-    },
-    {
-      "source": "STATION",
-      "translation": "STATION"
     },
     {
       "source": "STATION INFORMATION",
@@ -124599,10 +124151,6 @@
     {
       "source": "STATUS",
       "translation": "STATUT"
-    },
-    {
-      "source": "STOCK",
-      "translation": "STOCK"
     },
     {
       "source": "SUBTYPES (OPTIONAL)",
@@ -125521,10 +125069,6 @@
       "translation": "Les critères de recherche ont changé. Relancez la recherche."
     },
     {
-      "source": "Search destinations",
-      "translation": "Rechercher des destinations"
-    },
-    {
       "source": "Search event, commander, system, file, or JSON",
       "translation": "Rechercher un événement, un commandant, un système, un fichier ou JSON"
     },
@@ -125547,6 +125091,10 @@
     {
       "source": "Search results",
       "translation": "Résultats de la recherche"
+    },
+    {
+      "source": "Search results appear here.",
+      "translation": "Les résultats de la recherche apparaissent ici."
     },
     {
       "source": "Search rings",
@@ -126189,10 +125737,6 @@
       "translation": "Session active"
     },
     {
-      "source": "Session activity",
-      "translation": "Activité de la session"
-    },
-    {
       "source": "Session behavior",
       "translation": "Comportement de la session"
     },
@@ -126227,10 +125771,6 @@
     {
       "source": "Session tons exclude post-session refinery carryover.",
       "translation": "Les tonnes de session excluent le report de raffinerie après la session."
-    },
-    {
-      "source": "Session tools",
-      "translation": "Outils de session"
     },
     {
       "source": "Sessions and cargo",
@@ -127323,10 +126863,6 @@
     {
       "source": "Site heading",
       "translation": "Cap du site"
-    },
-    {
-      "source": "Site notes",
-      "translation": "Notes sur le site"
     },
     {
       "source": "Site origin",
@@ -128593,6 +128129,10 @@
       "translation": "StartJump"
     },
     {
+      "source": "Started",
+      "translation": "Début"
+    },
+    {
       "source": "Started another SrvSurvey instance for {0}.",
       "translation": "Autre instance SrvSurvey démarrée pour {0}."
     },
@@ -128667,10 +128207,6 @@
     {
       "source": "Station",
       "translation": "Station"
-    },
-    {
-      "source": "Station and data filters",
-      "translation": "Filtres de stations et de données"
     },
     {
       "source": "Station data unavailable.",
@@ -129929,10 +129465,6 @@
       "translation": "THL"
     },
     {
-      "source": "TIME",
-      "translation": "HEURE"
-    },
-    {
       "source": "TMPDIR",
       "translation": "TMPDIR"
     },
@@ -129947,14 +129479,6 @@
     {
       "source": "TO VISIT",
       "translation": "À VISITER"
-    },
-    {
-      "source": "TONS",
-      "translation": "TONNES"
-    },
-    {
-      "source": "TONS / HOUR",
-      "translation": "TONNES / HEURE"
     },
     {
       "source": "TOO CLOSE",
@@ -133493,6 +133017,10 @@
       "translation": "Niveau {0} : {1}"
     },
     {
+      "source": "Time",
+      "translation": "Heure"
+    },
+    {
       "source": "Time H/M/S:",
       "translation": "Heure H/M/S :"
     },
@@ -133649,8 +133177,16 @@
       "translation": "Tolérance"
     },
     {
+      "source": "Tons",
+      "translation": "Tonnes"
+    },
+    {
       "source": "Tons / active hour",
       "translation": "Tonnes / heure active"
+    },
+    {
+      "source": "Tons / hour",
+      "translation": "Tonnes / heure"
     },
     {
       "source": "Too Many Requests",
@@ -134691,6 +134227,10 @@
     {
       "source": "UpdateType",
       "translation": "UpdateType"
+    },
+    {
+      "source": "Updated",
+      "translation": "Mis à jour"
     },
     {
       "source": "Updated Raven construction requirements for {0}.",
@@ -135743,6 +135283,10 @@
     {
       "source": "Volcanism",
       "translation": "Volcanisme"
+    },
+    {
+      "source": "Volume",
+      "translation": "Volume"
     },
     {
       "source": "VoxStellar",
@@ -138797,6 +138341,10 @@
       "translation": "lumières"
     },
     {
+      "source": "link",
+      "translation": "lien"
+    },
+    {
       "source": "linux xwayland portal pipewire screencast source picker share window monitor gamescope reset enable disable toggle fss tuning surface mining rhino rig first footfall tracker",
       "translation": "linux xwayland portail pipewire screencast sélecteur de source partage fenêtre moniteur gamescope réinitialiser activer désactiver basculer réglage fss exploitation minière de surface foreuse rhino premier pas tracker"
     },
@@ -140109,6 +139657,10 @@
       "translation": "ta"
     },
     {
+      "source": "table-heading",
+      "translation": "en-tête de tableau"
+    },
+    {
       "source": "tablet",
       "translation": "Tablette"
     },
@@ -140963,10 +140515,6 @@
     {
       "source": "{0} Platinum Spots++ results · {1} · {2}.",
       "translation": "{0} résultats Platine Spots++ · {1} · {2}."
-    },
-    {
-      "source": "{0} Platinum hotspot{1}",
-      "translation": "Points chauds de platine : {0}{1}"
     },
     {
       "source": "{0} RESULTS",
@@ -141871,10 +141419,6 @@
     {
       "source": "{0} t · {1} t/h",
       "translation": "{0} t · {1} t/h"
-    },
-    {
-      "source": "{0} t/h",
-      "translation": "{0} t/h"
     },
     {
       "source": "{0} tonnes delivered",
@@ -144227,20 +143771,12 @@
       "translation": "PRONTO PARA CÓPIA AUTOMÁTICA"
     },
     {
-      "source": "AVERAGE",
-      "translation": "MÉDIA"
-    },
-    {
       "source": "AVG CR/T",
       "translation": "MÉDIA CR/T"
     },
     {
       "source": "AVG GALACTIC PRICE",
       "translation": "PREÇO GALÁCTICO MÉDIO"
-    },
-    {
-      "source": "AVG SELL",
-      "translation": "VENDA MÉDIA"
     },
     {
       "source": "AW",
@@ -146167,6 +145703,10 @@
       "translation": "Porcentagem mineral média em rochas correspondentes. Rochas sem o mineral e detecções apenas de núcleo sem porcentagem são excluídas."
     },
     {
+      "source": "Average price",
+      "translation": "Preço médio"
+    },
+    {
       "source": "Average yield",
       "translation": "Rendimento médio"
     },
@@ -146365,10 +145905,6 @@
     {
       "source": "BER",
       "translation": "BER"
-    },
-    {
-      "source": "BEST",
-      "translation": "MELHOR"
     },
     {
       "source": "BETA",
@@ -147311,6 +146847,10 @@
       "translation": "Marcadores importados; locais existentes mantidos."
     },
     {
+      "source": "Bookmarks that match this filter appear here.",
+      "translation": "Os marcadores que correspondem a este filtro aparecem aqui."
+    },
+    {
       "source": "Boom",
       "translation": "Auge"
     },
@@ -147639,10 +147179,6 @@
       "translation": "VARREDURAS ANTERIORES DA CANONN"
     },
     {
-      "source": "CARGO",
-      "translation": "CARGA"
-    },
-    {
       "source": "CARGO HOLD",
       "translation": "PORÃO DE CARGA"
     },
@@ -147813,14 +147349,6 @@
     {
       "source": "COOLDOWN",
       "translation": "TEMPO DE ESPERA"
-    },
-    {
-      "source": "CORE",
-      "translation": "NÚCLEO"
-    },
-    {
-      "source": "COUNT",
-      "translation": "CONTAGEM"
     },
     {
       "source": "COVAS",
@@ -148283,6 +147811,10 @@
       "translation": "Necessidades de carga"
     },
     {
+      "source": "Cargo on board appears here.",
+      "translation": "A carga a bordo aparece aqui."
+    },
+    {
       "source": "Cargo required: {0}{1}",
       "translation": "Carga necessária: {0}{1}"
     },
@@ -148345,10 +147877,6 @@
     {
       "source": "CargoMissionRemaining",
       "translation": "CargoMissionRemaining"
-    },
-    {
-      "source": "CargoName",
-      "translation": "CargoName"
     },
     {
       "source": "CargoTransfer",
@@ -150315,14 +149843,6 @@
       "translation": "Compare os levantamentos do comandante com o catálogo publicado Guardian e, em seguida, empacote apenas novos rumos, locais, estados de POI, dados de relíquias e materiais componentes, grupos e pontos brutos do mapa."
     },
     {
-      "source": "Compare mineral yields",
-      "translation": "Comparar os rendimentos minerais"
-    },
-    {
-      "source": "Compare session efficiency",
-      "translation": "Comparar a eficiência da sessão"
-    },
-    {
       "source": "Compare the result systems, stations, prices, body or ring details, State, and Power. Expand a system to inspect its available destinations.",
       "translation": "Compare os sistemas de resultados, estações, preços, detalhes do corpo ou anel, Estado e Poder. Expanda um sistema para inspecionar seus destinos disponíveis."
     },
@@ -151683,10 +151203,6 @@
       "translation": "As necessidades atuais do projeto não puderam ser atualizadas."
     },
     {
-      "source": "Current session",
-      "translation": "Sessão atual"
-    },
-    {
       "source": "Current ship",
       "translation": "Nave atual"
     },
@@ -151827,10 +151343,6 @@
       "translation": "ADIADO"
     },
     {
-      "source": "DEMAND",
-      "translation": "DEMANDA"
-    },
-    {
       "source": "DENSITY",
       "translation": "DENSIDADE"
     },
@@ -151845,10 +151357,6 @@
     {
       "source": "DESTINATION",
       "translation": "DESTINO"
-    },
-    {
-      "source": "DETAILS",
-      "translation": "DETALHES"
     },
     {
       "source": "DEVELOPMENT",
@@ -152565,6 +152073,10 @@
     {
       "source": "Detailed scans",
       "translation": "Varreduras detalhadas"
+    },
+    {
+      "source": "Details",
+      "translation": "Detalhes"
     },
     {
       "source": "Detect FSS tuning completion from the game display",
@@ -154491,18 +154003,6 @@
       "translation": "Materiais de engenharia coletados"
     },
     {
-      "source": "EngineeringCount",
-      "translation": "EngineeringCount"
-    },
-    {
-      "source": "EngineeringGrade",
-      "translation": "EngineeringGrade"
-    },
-    {
-      "source": "EngineeringName",
-      "translation": "EngineeringName"
-    },
-    {
       "source": "English",
       "translation": "English"
     },
@@ -155431,10 +154931,6 @@
       "translation": "MANUAL DE CAMPO"
     },
     {
-      "source": "FINDS",
-      "translation": "DESCOBERTAS"
-    },
-    {
       "source": "FINISHED",
       "translation": "FINALIZADO"
     },
@@ -155969,6 +155465,10 @@
     {
       "source": "Finish the border and center setup before moving between survey waypoints.",
       "translation": "Conclua a configuração da borda e do centro antes de navegar entre os pontos de referência do levantamento."
+    },
+    {
+      "source": "Finished sessions appear here.",
+      "translation": "As sessões encerradas aparecem aqui."
     },
     {
       "source": "Finishes any active guided-survey phase early and shows the same final reminder to record rig capacity at each deposit.",
@@ -156875,10 +156375,6 @@
       "translation": "GR 504 - Ruínas Beta #1"
     },
     {
-      "source": "GRADE",
-      "translation": "GRAU"
-    },
-    {
       "source": "GRAVITY",
       "translation": "GRAVIDADE"
     },
@@ -157449,6 +156945,10 @@
     {
       "source": "Goslarite",
       "translation": "Goslarita"
+    },
+    {
+      "source": "Grade",
+      "translation": "Grau"
     },
     {
       "source": "Grade {0}",
@@ -158063,10 +157563,6 @@
       "translation": "SALTO {0} / {1}"
     },
     {
-      "source": "HOTSPOTS",
-      "translation": "PONTOS QUENTES"
-    },
-    {
       "source": "HRGG",
       "translation": "HRGG"
     },
@@ -158403,6 +157899,10 @@
       "translation": "HighGravityWarningLevel"
     },
     {
+      "source": "Highest price",
+      "translation": "Maior preço"
+    },
+    {
       "source": "Highest rank",
       "translation": "Classificação mais alta"
     },
@@ -158507,22 +158007,6 @@
       "translation": "O histórico não está disponível."
     },
     {
-      "source": "HistoryRate",
-      "translation": "HistoryRate"
-    },
-    {
-      "source": "HistoryRing",
-      "translation": "HistoryRing"
-    },
-    {
-      "source": "HistorySystem",
-      "translation": "HistorySystem"
-    },
-    {
-      "source": "HistoryTons",
-      "translation": "HistoryTons"
-    },
-    {
       "source": "Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
       "translation": "Segure as teclas, botões do controlador ou botões do controlador VR OpenXR e solte para salvar. Esc cancela; Backspace ou Delete limpa."
     },
@@ -158545,10 +158029,6 @@
     {
       "source": "Hotspot List",
       "translation": "Lista de pontos quentes"
-    },
-    {
-      "source": "Hotspot and annotation filters",
-      "translation": "Filtros de ponto quente e anotação"
     },
     {
       "source": "Hotspot name",
@@ -160135,10 +159615,6 @@
       "translation": "ABATES"
     },
     {
-      "source": "KIND",
-      "translation": "TIPO"
-    },
-    {
       "source": "KNOWN",
       "translation": "CONHECIDO"
     },
@@ -160205,10 +159681,6 @@
     {
       "source": "Keep linked cargo current",
       "translation": "Manter a carga vinculada atualizada"
-    },
-    {
-      "source": "Keep manual estimates and count corrections separate from confirmed cargo readings.",
-      "translation": "Mantenha as estimativas manuais e as correções de contagem separadas das leituras de carga confirmadas."
     },
     {
       "source": "Keep mining rings, saved surface mining maps, locations, POIs and other destinations in one catalog. Assign one or more categories to control where each bookmark appears.",
@@ -160327,6 +159799,10 @@
       "translation": "Abates"
     },
     {
+      "source": "Kind",
+      "translation": "Tipo"
+    },
+    {
       "source": "Known reward:",
       "translation": "Recompensa conhecida:"
     },
@@ -160365,10 +159841,6 @@
     {
       "source": "LANDMARK TYPE (OPTIONAL)",
       "translation": "TIPO DE MARCO (OPCIONAL)"
-    },
-    {
-      "source": "LASER",
-      "translation": "LASER"
     },
     {
       "source": "LAST FSS SCAN",
@@ -160563,8 +160035,16 @@
       "translation": "Maior plataforma: {0}"
     },
     {
+      "source": "Laser",
+      "translation": "Laser"
+    },
+    {
       "source": "Laser Surface",
       "translation": "Laser de superfície"
+    },
+    {
+      "source": "Laser and core",
+      "translation": "Laser e núcleo"
     },
     {
       "source": "Laser mining",
@@ -161427,8 +160907,8 @@
       "translation": "Inventário complementar local atualizado {0}."
     },
     {
-      "source": "Local discoveries / import journals",
-      "translation": "Descobertas locais / importar diários"
+      "source": "Local discoveries",
+      "translation": "Descobertas locais"
     },
     {
       "source": "Local flora reference image",
@@ -161461,10 +160941,6 @@
     {
       "source": "Local project tracking could not be saved: {0}",
       "translation": "Não foi possível salvar o rastreamento local do projeto: {0}"
-    },
-    {
-      "source": "Local ring discoveries",
-      "translation": "Descobertas locais de anéis"
     },
     {
       "source": "Local scans",
@@ -161691,10 +161167,6 @@
       "translation": "CR/T MÁX."
     },
     {
-      "source": "MAX SELL",
-      "translation": "VENDA MÁXIMA"
-    },
-    {
       "source": "MAX SELL CR/T",
       "translation": "VENDA MÁX. CR/T"
     },
@@ -161715,16 +161187,8 @@
       "translation": "RICO EM METAIS"
     },
     {
-      "source": "MINERAL",
-      "translation": "MINERAL"
-    },
-    {
       "source": "MINERAL AMOUNT",
       "translation": "QUANTIDADE DO MINERAL"
-    },
-    {
-      "source": "MINERALS",
-      "translation": "MINERAIS"
     },
     {
       "source": "MINING",
@@ -162247,32 +161711,12 @@
       "translation": "Materiais"
     },
     {
+      "source": "Materials collected while mining appear here.",
+      "translation": "Os materiais coletados durante a mineração aparecem aqui."
+    },
+    {
       "source": "Materials count after pickup",
       "translation": "Contagem de materiais após a coleta"
-    },
-    {
-      "source": "MaterialsAverage",
-      "translation": "MaterialsAverage"
-    },
-    {
-      "source": "MaterialsBest",
-      "translation": "MaterialsBest"
-    },
-    {
-      "source": "MaterialsFinds",
-      "translation": "MaterialsFinds"
-    },
-    {
-      "source": "MaterialsName",
-      "translation": "MaterialsName"
-    },
-    {
-      "source": "MaterialsQuality",
-      "translation": "MaterialsQuality"
-    },
-    {
-      "source": "MaterialsTons",
-      "translation": "MaterialsTons"
     },
     {
       "source": "Mauve",
@@ -162625,6 +162069,10 @@
     {
       "source": "Minerals",
       "translation": "Minerais"
+    },
+    {
+      "source": "Minerals appear here once you prospect an asteroid.",
+      "translation": "Os minerais aparecem aqui quando você prospecta um asteroide."
     },
     {
       "source": "Mini tracker",
@@ -163421,10 +162869,6 @@
     {
       "source": "NOTES / RELATED SITE",
       "translation": "NOTAS / LOCAL RELACIONADO"
-    },
-    {
-      "source": "NOTIFICATION",
-      "translation": "NOTIFICAÇÃO"
     },
     {
       "source": "NS",
@@ -164931,8 +164375,8 @@
       "translation": "Perceptível"
     },
     {
-      "source": "NoticesText",
-      "translation": "NoticesText"
+      "source": "Notification",
+      "translation": "Notificação"
     },
     {
       "source": "Notification duration (seconds)",
@@ -164953,6 +164397,10 @@
     {
       "source": "Notifications and the dedicated stream overlay can be enabled without changing ordinary overlay positions.",
       "translation": "As notificações e a sobreposição de stream dedicada podem ser habilitadas sem alterar as posições normais da sobreposição."
+    },
+    {
+      "source": "Notifications from this commander appear here.",
+      "translation": "As notificações deste comandante aparecem aqui."
     },
     {
       "source": "Notifications.Enabled",
@@ -165011,10 +164459,6 @@
       "translation": "GRUPOS DE OBELISCO"
     },
     {
-      "source": "OBSERVED",
-      "translation": "OBSERVADO"
-    },
-    {
       "source": "OFF",
       "translation": "DESATIVADO"
     },
@@ -165045,14 +164489,6 @@
     {
       "source": "OTHER",
       "translation": "OUTRO"
-    },
-    {
-      "source": "OVERLAP",
-      "translation": "SOBREPOSIÇÃO"
-    },
-    {
-      "source": "OVERLAPS",
-      "translation": "SOBREPOSIÇÕES"
     },
     {
       "source": "OVERLAY",
@@ -165323,8 +164759,8 @@
       "translation": "Somente o arquiteto do sistema ou um membro do Nexus pode iniciar um projeto de construção sem um local planejado do Raven."
     },
     {
-      "source": "Only this system (rings / markets)",
-      "translation": "Somente este sistema (anéis/mercados)"
+      "source": "Only this system",
+      "translation": "Somente este sistema"
     },
     {
       "source": "OnlyShowWhileOnGround",
@@ -166551,10 +165987,6 @@
       "translation": "P2"
     },
     {
-      "source": "PAD",
-      "translation": "PLATAFORMA"
-    },
-    {
       "source": "PAD LOCKDOWN IN",
       "translation": "BLOQUEIO DAS PLATAFORMAS EM"
     },
@@ -166639,10 +166071,6 @@
       "translation": "POW"
     },
     {
-      "source": "POWER",
-      "translation": "PODER"
-    },
-    {
       "source": "PPid:",
       "translation": "PPid:"
     },
@@ -166661,10 +166089,6 @@
     {
       "source": "PRESSURE",
       "translation": "PRESSÃO"
-    },
-    {
-      "source": "PRICE",
-      "translation": "PREÇO"
     },
     {
       "source": "PRISTINE",
@@ -166847,12 +166271,12 @@
       "translation": "Pausar/Retomar"
     },
     {
-      "source": "Pause / resume",
-      "translation": "Pausar / retomar"
-    },
-    {
       "source": "Pause or resume the current mining session.",
       "translation": "Pause ou retome a sessão de mineração atual."
+    },
+    {
+      "source": "Pause session",
+      "translation": "Pausar sessão"
     },
     {
       "source": "Pause sessions in supercruise; end after hyperspace arrival or docking",
@@ -167003,10 +166427,6 @@
       "translation": "Coloque o painel selecionado um metro à sua frente. Salve para manter este posicionamento."
     },
     {
-      "source": "Plan a mining trip",
-      "translation": "Planejar uma viagem de mineração"
-    },
-    {
       "source": "Plan mining for Powerplay",
       "translation": "Planejar a mineração para Powerplay"
     },
@@ -167105,10 +166525,6 @@
     {
       "source": "Platinum 34.8% · Osmium 12.4%",
       "translation": "Platina 34,8% · Ósmio 12,4%"
-    },
-    {
-      "source": "Platinum Spots++",
-      "translation": "Platinum Spots++"
     },
     {
       "source": "Platinum · 2 finds · 2 quality hits",
@@ -168195,6 +167611,10 @@
       "translation": "Asteroides prospectados"
     },
     {
+      "source": "Prospected asteroids appear here.",
+      "translation": "Os asteroides prospectados aparecem aqui."
+    },
+    {
       "source": "Prospected asteroids: {0} · Core finds: {1}",
       "translation": "Asteroides prospectados: {0} · Núcleos encontrados: {1}"
     },
@@ -168215,16 +167635,8 @@
       "translation": "Prospector"
     },
     {
-      "source": "ProspectsMinerals",
-      "translation": "ProspectsMinerals"
-    },
-    {
       "source": "Protected project. Raven will check your permissions when you save.",
       "translation": "Projeto protegido. A Raven verificará suas permissões ao salvar."
-    },
-    {
-      "source": "Provider page (0 first)",
-      "translation": "Página do provedor (0 = primeira)"
     },
     {
       "source": "Provider unavailable; showing local results.",
@@ -168393,10 +167805,6 @@
     {
       "source": "Python Mk II",
       "translation": "Python Mk II"
-    },
-    {
-      "source": "QUALITY HITS",
-      "translation": "ACERTOS DE QUALIDADE"
     },
     {
       "source": "QUEST DEBUGGER",
@@ -168791,10 +168199,6 @@
       "translation": "Somente locais RES"
     },
     {
-      "source": "RESERVE",
-      "translation": "RESERVA"
-    },
-    {
       "source": "RESTOCK AMOUNT",
       "translation": "QUANTIDADE DE REABASTECIMENTO"
     },
@@ -168817,10 +168221,6 @@
     {
       "source": "RIGS",
       "translation": "PLATAFORMAS"
-    },
-    {
-      "source": "RING",
-      "translation": "ANEL"
     },
     {
       "source": "RINGS",
@@ -168885,10 +168285,6 @@
     {
       "source": "Radius (LY)",
       "translation": "Raio (LY)"
-    },
-    {
-      "source": "Radius (ly)",
-      "translation": "Raio (ly)"
     },
     {
       "source": "Radius must be between {0} and {1} light-years.",
@@ -171071,6 +170467,10 @@
       "translation": "Resultados"
     },
     {
+      "source": "Results page",
+      "translation": "Página de resultados"
+    },
+    {
       "source": "Results replace the on-screen itinerary. Use Save As to keep the route.",
       "translation": "Os resultados substituem o itinerário na tela. Use Salvar como para manter a rota."
     },
@@ -171105,6 +170505,10 @@
     {
       "source": "Resume paused quest",
       "translation": "Retomar missão pausada"
+    },
+    {
+      "source": "Resume session",
+      "translation": "Retomar sessão"
     },
     {
       "source": "Resumed saved boxel search {0}.",
@@ -171461,6 +170865,10 @@
     {
       "source": "Rings",
       "translation": "Anéis"
+    },
+    {
+      "source": "Rings you scan, or import from earlier journals, appear here.",
+      "translation": "Os anéis que você escaneia ou importa de diários anteriores aparecem aqui."
     },
     {
       "source": "Road to Riches",
@@ -172035,16 +171443,8 @@
       "translation": "COMEÇAR COM"
     },
     {
-      "source": "STARTED",
-      "translation": "INICIADO"
-    },
-    {
       "source": "STATE",
       "translation": "ESTADO"
-    },
-    {
-      "source": "STATION",
-      "translation": "ESTAÇÃO"
     },
     {
       "source": "STATION INFORMATION",
@@ -172061,10 +171461,6 @@
     {
       "source": "STATUS",
       "translation": "ESTADO"
-    },
-    {
-      "source": "STOCK",
-      "translation": "ESTOQUE"
     },
     {
       "source": "SUBTYPES (OPTIONAL)",
@@ -172983,10 +172379,6 @@
       "translation": "Critérios de pesquisa alterados. Execute a pesquisa novamente."
     },
     {
-      "source": "Search destinations",
-      "translation": "Pesquisar destinos"
-    },
-    {
       "source": "Search event, commander, system, file, or JSON",
       "translation": "Pesquisar evento, comandante, sistema, arquivo ou JSON"
     },
@@ -173009,6 +172401,10 @@
     {
       "source": "Search results",
       "translation": "Resultados da pesquisa"
+    },
+    {
+      "source": "Search results appear here.",
+      "translation": "Os resultados da pesquisa aparecem aqui."
     },
     {
       "source": "Search rings",
@@ -173651,10 +173047,6 @@
       "translation": "Sessão ativa"
     },
     {
-      "source": "Session activity",
-      "translation": "Atividade da sessão"
-    },
-    {
       "source": "Session behavior",
       "translation": "Comportamento da sessão"
     },
@@ -173689,10 +173081,6 @@
     {
       "source": "Session tons exclude post-session refinery carryover.",
       "translation": "As toneladas da sessão excluem a sobra da refinaria pós-sessão."
-    },
-    {
-      "source": "Session tools",
-      "translation": "Ferramentas de sessão"
     },
     {
       "source": "Sessions and cargo",
@@ -174785,10 +174173,6 @@
     {
       "source": "Site heading",
       "translation": "Rumo do local"
-    },
-    {
-      "source": "Site notes",
-      "translation": "Notas do local"
     },
     {
       "source": "Site origin",
@@ -176055,6 +175439,10 @@
       "translation": "StartJump"
     },
     {
+      "source": "Started",
+      "translation": "Início"
+    },
+    {
       "source": "Started another SrvSurvey instance for {0}.",
       "translation": "Outra instância do SrvSurvey iniciada para {0}."
     },
@@ -176129,10 +175517,6 @@
     {
       "source": "Station",
       "translation": "Estação"
-    },
-    {
-      "source": "Station and data filters",
-      "translation": "Filtros de estações e dados"
     },
     {
       "source": "Station data unavailable.",
@@ -177391,10 +176775,6 @@
       "translation": "THL"
     },
     {
-      "source": "TIME",
-      "translation": "TEMPO"
-    },
-    {
       "source": "TMPDIR",
       "translation": "TMPDIR"
     },
@@ -177409,14 +176789,6 @@
     {
       "source": "TO VISIT",
       "translation": "A VISITAR"
-    },
-    {
-      "source": "TONS",
-      "translation": "TONELADAS"
-    },
-    {
-      "source": "TONS / HOUR",
-      "translation": "TONELADAS/HORA"
     },
     {
       "source": "TOO CLOSE",
@@ -180955,6 +180327,10 @@
       "translation": "Nível {0}: {1}"
     },
     {
+      "source": "Time",
+      "translation": "Hora"
+    },
+    {
       "source": "Time H/M/S:",
       "translation": "Tempo H/M/S:"
     },
@@ -181111,8 +180487,16 @@
       "translation": "Tolerância"
     },
     {
+      "source": "Tons",
+      "translation": "Toneladas"
+    },
+    {
       "source": "Tons / active hour",
       "translation": "Toneladas/hora ativa"
+    },
+    {
+      "source": "Tons / hour",
+      "translation": "Toneladas/hora"
     },
     {
       "source": "Too Many Requests",
@@ -182153,6 +181537,10 @@
     {
       "source": "UpdateType",
       "translation": "UpdateType"
+    },
+    {
+      "source": "Updated",
+      "translation": "Atualizado"
     },
     {
       "source": "Updated Raven construction requirements for {0}.",
@@ -183205,6 +182593,10 @@
     {
       "source": "Volcanism",
       "translation": "Vulcanismo"
+    },
+    {
+      "source": "Volume",
+      "translation": "Volume"
     },
     {
       "source": "VoxStellar",
@@ -186259,6 +185651,10 @@
       "translation": "luzes"
     },
     {
+      "source": "link",
+      "translation": "link"
+    },
+    {
       "source": "linux xwayland portal pipewire screencast source picker share window monitor gamescope reset enable disable toggle fss tuning surface mining rhino rig first footfall tracker",
       "translation": "linux xwayland portal pipewire screencast seletor de fonte compartilhar janela monitor gamescope redefinir habilitar desabilitar alternar ajuste fss mineração de superfície rhino plataforma rastreador de primeiros passos"
     },
@@ -187571,6 +186967,10 @@
       "translation": "ta"
     },
     {
+      "source": "table-heading",
+      "translation": "cabeçalho da tabela"
+    },
+    {
       "source": "tablet",
       "translation": "Tabuleta"
     },
@@ -188425,10 +187825,6 @@
     {
       "source": "{0} Platinum Spots++ results · {1} · {2}.",
       "translation": "{0} resultados de Platinum Spots++ · {1} · {2}."
-    },
-    {
-      "source": "{0} Platinum hotspot{1}",
-      "translation": "Pontos quentes de platina: {0}{1}"
     },
     {
       "source": "{0} RESULTS",
@@ -189333,10 +188729,6 @@
     {
       "source": "{0} t · {1} t/h",
       "translation": "{0} t · {1} t/h"
-    },
-    {
-      "source": "{0} t/h",
-      "translation": "{0} t/h"
     },
     {
       "source": "{0} tonnes delivered",
@@ -191689,20 +191081,12 @@
       "translation": "АВТОКОПИРОВАНИЕ ГОТОВО"
     },
     {
-      "source": "AVERAGE",
-      "translation": "СРЕДНИЙ"
-    },
-    {
       "source": "AVG CR/T",
       "translation": "СР. CR/Т"
     },
     {
       "source": "AVG GALACTIC PRICE",
       "translation": "СРЕДНЯЯ ГАЛАКТИЧЕСКАЯ ЦЕНА"
-    },
-    {
-      "source": "AVG SELL",
-      "translation": "СРЕДНЯЯ ЦЕНА ПРОДАЖИ"
     },
     {
       "source": "AW",
@@ -193629,6 +193013,10 @@
       "translation": "Средняя доля минерала в подходящих астероидах. Астероиды без этого минерала и обнаружения только ядра без процента исключаются."
     },
     {
+      "source": "Average price",
+      "translation": "Средняя цена"
+    },
+    {
       "source": "Average yield",
       "translation": "Средний выход"
     },
@@ -193827,10 +193215,6 @@
     {
       "source": "BER",
       "translation": "BER"
-    },
-    {
-      "source": "BEST",
-      "translation": "ЛУЧШИЙ"
     },
     {
       "source": "BETA",
@@ -194773,6 +194157,10 @@
       "translation": "Закладки импортированы; существующие локации сохранены."
     },
     {
+      "source": "Bookmarks that match this filter appear here.",
+      "translation": "Здесь появятся закладки, соответствующие этому фильтру."
+    },
+    {
       "source": "Boom",
       "translation": "Бум"
     },
@@ -195101,10 +194489,6 @@
       "translation": "ПРЕЖНИЕ СКАНИРОВАНИЯ CANONN"
     },
     {
-      "source": "CARGO",
-      "translation": "ГРУЗ"
-    },
-    {
       "source": "CARGO HOLD",
       "translation": "ГРУЗОВОЙ ТРЮМ"
     },
@@ -195275,14 +194659,6 @@
     {
       "source": "COOLDOWN",
       "translation": "ПЕРЕЗАРЯДКА"
-    },
-    {
-      "source": "CORE",
-      "translation": "ЯДРО"
-    },
-    {
-      "source": "COUNT",
-      "translation": "КОЛИЧЕСТВО"
     },
     {
       "source": "COVAS",
@@ -195745,6 +195121,10 @@
       "translation": "Потребности в грузе"
     },
     {
+      "source": "Cargo on board appears here.",
+      "translation": "Здесь появится груз на борту."
+    },
+    {
       "source": "Cargo required: {0}{1}",
       "translation": "Требуется груз: {0}{1}"
     },
@@ -195807,10 +195187,6 @@
     {
       "source": "CargoMissionRemaining",
       "translation": "CargoMissionRemaining"
-    },
-    {
-      "source": "CargoName",
-      "translation": "CargoName"
     },
     {
       "source": "CargoTransfer",
@@ -197777,14 +197153,6 @@
       "translation": "Сравните обследования командира с опубликованным каталогом Стражей, а затем упакуйте только новые курсы, местоположения, состояния POI, данные о реликвиях и материалах компонентов, группы и исходные точки карты."
     },
     {
-      "source": "Compare mineral yields",
-      "translation": "Сравнить выход минералов"
-    },
-    {
-      "source": "Compare session efficiency",
-      "translation": "Сравнить эффективность сеансов"
-    },
-    {
       "source": "Compare the result systems, stations, prices, body or ring details, State, and Power. Expand a system to inspect its available destinations.",
       "translation": "Сравните системы, станции, цены, сведения о телах или кольцах, состояние и державу в результатах. Разверните систему, чтобы просмотреть доступные пункты назначения."
     },
@@ -199145,10 +198513,6 @@
       "translation": "Не удалось обновить потребности текущего проекта."
     },
     {
-      "source": "Current session",
-      "translation": "Текущий сеанс"
-    },
-    {
       "source": "Current ship",
       "translation": "Текущий корабль"
     },
@@ -199289,10 +198653,6 @@
       "translation": "ОТЛОЖЕНО"
     },
     {
-      "source": "DEMAND",
-      "translation": "СПРОС"
-    },
-    {
       "source": "DENSITY",
       "translation": "ПЛОТНОСТЬ"
     },
@@ -199307,10 +198667,6 @@
     {
       "source": "DESTINATION",
       "translation": "НАЗНАЧЕНИЕ"
-    },
-    {
-      "source": "DETAILS",
-      "translation": "ПОДРОБНОСТИ"
     },
     {
       "source": "DEVELOPMENT",
@@ -200027,6 +199383,10 @@
     {
       "source": "Detailed scans",
       "translation": "Подробные сканы"
+    },
+    {
+      "source": "Details",
+      "translation": "Подробности"
     },
     {
       "source": "Detect FSS tuning completion from the game display",
@@ -201953,18 +201313,6 @@
       "translation": "Собрано инженерных материалов"
     },
     {
-      "source": "EngineeringCount",
-      "translation": "EngineeringCount"
-    },
-    {
-      "source": "EngineeringGrade",
-      "translation": "EngineeringGrade"
-    },
-    {
-      "source": "EngineeringName",
-      "translation": "EngineeringName"
-    },
-    {
       "source": "English",
       "translation": "English"
     },
@@ -202893,10 +202241,6 @@
       "translation": "ПОЛЕВОЕ РУКОВОДСТВО"
     },
     {
-      "source": "FINDS",
-      "translation": "НАХОДКИ"
-    },
-    {
       "source": "FINISHED",
       "translation": "ЗАВЕРШЕНО"
     },
@@ -203431,6 +202775,10 @@
     {
       "source": "Finish the border and center setup before moving between survey waypoints.",
       "translation": "Прежде чем переходить между путевыми точками обследования, завершите настройку границы и центра."
+    },
+    {
+      "source": "Finished sessions appear here.",
+      "translation": "Здесь появятся завершённые сеансы."
     },
     {
       "source": "Finishes any active guided-survey phase early and shows the same final reminder to record rig capacity at each deposit.",
@@ -204337,10 +203685,6 @@
       "translation": "GR 504 — Бета-руины #1"
     },
     {
-      "source": "GRADE",
-      "translation": "УРОВЕНЬ"
-    },
-    {
       "source": "GRAVITY",
       "translation": "ГРАВИТАЦИЯ"
     },
@@ -204911,6 +204255,10 @@
     {
       "source": "Goslarite",
       "translation": "Госларит"
+    },
+    {
+      "source": "Grade",
+      "translation": "Уровень"
     },
     {
       "source": "Grade {0}",
@@ -205525,10 +204873,6 @@
       "translation": "ПЕРЕХОД {0} / {1}"
     },
     {
-      "source": "HOTSPOTS",
-      "translation": "ГОРЯЧИЕ ТОЧКИ"
-    },
-    {
       "source": "HRGG",
       "translation": "HRGG"
     },
@@ -205865,6 +205209,10 @@
       "translation": "HighGravityWarningLevel"
     },
     {
+      "source": "Highest price",
+      "translation": "Максимальная цена"
+    },
+    {
       "source": "Highest rank",
       "translation": "Высший ранг"
     },
@@ -205969,22 +205317,6 @@
       "translation": "История недоступна."
     },
     {
-      "source": "HistoryRate",
-      "translation": "HistoryRate"
-    },
-    {
-      "source": "HistoryRing",
-      "translation": "HistoryRing"
-    },
-    {
-      "source": "HistorySystem",
-      "translation": "HistorySystem"
-    },
-    {
-      "source": "HistoryTons",
-      "translation": "HistoryTons"
-    },
-    {
       "source": "Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
       "translation": "Удерживайте клавиши, кнопки контроллера или кнопки VR-контроллера OpenXR, затем отпустите, чтобы сохранить. Esc отменяет; Backspace или Delete очищает."
     },
@@ -206007,10 +205339,6 @@
     {
       "source": "Hotspot List",
       "translation": "Список горячих точек"
-    },
-    {
-      "source": "Hotspot and annotation filters",
-      "translation": "Фильтры горячих точек и аннотаций"
     },
     {
       "source": "Hotspot name",
@@ -207597,10 +206925,6 @@
       "translation": "УБИЙСТВА"
     },
     {
-      "source": "KIND",
-      "translation": "ВИД"
-    },
-    {
       "source": "KNOWN",
       "translation": "ИЗВЕСТНО"
     },
@@ -207667,10 +206991,6 @@
     {
       "source": "Keep linked cargo current",
       "translation": "Поддержание привязанного груза в актуальном состоянии"
-    },
-    {
-      "source": "Keep manual estimates and count corrections separate from confirmed cargo readings.",
-      "translation": "Храните ручные оценки и поправки счета отдельно от подтвержденных показаний груза."
     },
     {
       "source": "Keep mining rings, saved surface mining maps, locations, POIs and other destinations in one catalog. Assign one or more categories to control where each bookmark appears.",
@@ -207789,6 +207109,10 @@
       "translation": "Убийства"
     },
     {
+      "source": "Kind",
+      "translation": "Вид"
+    },
+    {
       "source": "Known reward:",
       "translation": "Известная награда:"
     },
@@ -207827,10 +207151,6 @@
     {
       "source": "LANDMARK TYPE (OPTIONAL)",
       "translation": "ТИП ОРИЕНТИРА (НЕОБЯЗАТЕЛЬНО)"
-    },
-    {
-      "source": "LASER",
-      "translation": "ЛАЗЕР"
     },
     {
       "source": "LAST FSS SCAN",
@@ -208025,8 +207345,16 @@
       "translation": "Самая большая площадка: {0}"
     },
     {
+      "source": "Laser",
+      "translation": "Лазер"
+    },
+    {
       "source": "Laser Surface",
       "translation": "Лазерная на поверхности"
+    },
+    {
+      "source": "Laser and core",
+      "translation": "Лазер и ядро"
     },
     {
       "source": "Laser mining",
@@ -208889,8 +208217,8 @@
       "translation": "Локальный инвентарь Companion обновлен {0}."
     },
     {
-      "source": "Local discoveries / import journals",
-      "translation": "Локальные открытия / импорт журналов"
+      "source": "Local discoveries",
+      "translation": "Локальные открытия"
     },
     {
       "source": "Local flora reference image",
@@ -208923,10 +208251,6 @@
     {
       "source": "Local project tracking could not be saved: {0}",
       "translation": "Не удалось сохранить локальное отслеживание проекта: {0}"
-    },
-    {
-      "source": "Local ring discoveries",
-      "translation": "Локальные открытия колец"
     },
     {
       "source": "Local scans",
@@ -209153,10 +208477,6 @@
       "translation": "МАКС. CR/Т"
     },
     {
-      "source": "MAX SELL",
-      "translation": "МАКС. ЦЕНА ПРОДАЖИ"
-    },
-    {
       "source": "MAX SELL CR/T",
       "translation": "МАКС. ПРОДАЖА CR/Т"
     },
@@ -209177,16 +208497,8 @@
       "translation": "БОГАТОЕ МЕТАЛЛОМ"
     },
     {
-      "source": "MINERAL",
-      "translation": "МИНЕРАЛ"
-    },
-    {
       "source": "MINERAL AMOUNT",
       "translation": "КОЛИЧЕСТВО МИНЕРАЛА"
-    },
-    {
-      "source": "MINERALS",
-      "translation": "МИНЕРАЛЫ"
     },
     {
       "source": "MINING",
@@ -209709,32 +209021,12 @@
       "translation": "Материалы"
     },
     {
+      "source": "Materials collected while mining appear here.",
+      "translation": "Здесь появятся материалы, собранные при добыче."
+    },
+    {
       "source": "Materials count after pickup",
       "translation": "Подсчет материалов после получения"
-    },
-    {
-      "source": "MaterialsAverage",
-      "translation": "MaterialsAverage"
-    },
-    {
-      "source": "MaterialsBest",
-      "translation": "MaterialsBest"
-    },
-    {
-      "source": "MaterialsFinds",
-      "translation": "MaterialsFinds"
-    },
-    {
-      "source": "MaterialsName",
-      "translation": "MaterialsName"
-    },
-    {
-      "source": "MaterialsQuality",
-      "translation": "MaterialsQuality"
-    },
-    {
-      "source": "MaterialsTons",
-      "translation": "MaterialsTons"
     },
     {
       "source": "Mauve",
@@ -210087,6 +209379,10 @@
     {
       "source": "Minerals",
       "translation": "Минералы"
+    },
+    {
+      "source": "Minerals appear here once you prospect an asteroid.",
+      "translation": "Минералы появятся здесь после разведки астероида."
     },
     {
       "source": "Mini tracker",
@@ -210883,10 +210179,6 @@
     {
       "source": "NOTES / RELATED SITE",
       "translation": "ПРИМЕЧАНИЯ / СВЯЗАННЫЙ ОБЪЕКТ"
-    },
-    {
-      "source": "NOTIFICATION",
-      "translation": "УВЕДОМЛЕНИЕ"
     },
     {
       "source": "NS",
@@ -212393,8 +211685,8 @@
       "translation": "Заметный"
     },
     {
-      "source": "NoticesText",
-      "translation": "NoticesText"
+      "source": "Notification",
+      "translation": "Уведомление"
     },
     {
       "source": "Notification duration (seconds)",
@@ -212415,6 +211707,10 @@
     {
       "source": "Notifications and the dedicated stream overlay can be enabled without changing ordinary overlay positions.",
       "translation": "Уведомления и отдельное наложение для трансляции можно включить, не меняя обычные позиции наложений."
+    },
+    {
+      "source": "Notifications from this commander appear here.",
+      "translation": "Здесь появятся уведомления этого командира."
     },
     {
       "source": "Notifications.Enabled",
@@ -212473,10 +211769,6 @@
       "translation": "ГРУППЫ ОБЕЛИСКОВ"
     },
     {
-      "source": "OBSERVED",
-      "translation": "НАБЛЮДАЛОСЬ"
-    },
-    {
       "source": "OFF",
       "translation": "ВЫКЛ"
     },
@@ -212507,14 +211799,6 @@
     {
       "source": "OTHER",
       "translation": "ДРУГОЕ"
-    },
-    {
-      "source": "OVERLAP",
-      "translation": "ПЕРЕКРЫТИЕ"
-    },
-    {
-      "source": "OVERLAPS",
-      "translation": "ПЕРЕКРЫТИЯ"
     },
     {
       "source": "OVERLAY",
@@ -212785,8 +212069,8 @@
       "translation": "Только архитектор системы или участник Nexus может начать строительный проект без запланированного объекта Raven."
     },
     {
-      "source": "Only this system (rings / markets)",
-      "translation": "Только эта система (кольца/рынки)"
+      "source": "Only this system",
+      "translation": "Только эта система"
     },
     {
       "source": "OnlyShowWhileOnGround",
@@ -214013,10 +213297,6 @@
       "translation": "P2"
     },
     {
-      "source": "PAD",
-      "translation": "ПЛОЩАДКА"
-    },
-    {
       "source": "PAD LOCKDOWN IN",
       "translation": "БЛОКИРОВКА ПЛОЩАДОК ЧЕРЕЗ"
     },
@@ -214101,10 +213381,6 @@
       "translation": "POW"
     },
     {
-      "source": "POWER",
-      "translation": "ДЕРЖАВА"
-    },
-    {
       "source": "PPid:",
       "translation": "PPid:"
     },
@@ -214123,10 +213399,6 @@
     {
       "source": "PRESSURE",
       "translation": "ДАВЛЕНИЕ"
-    },
-    {
-      "source": "PRICE",
-      "translation": "ЦЕНА"
     },
     {
       "source": "PRISTINE",
@@ -214309,12 +213581,12 @@
       "translation": "Пауза/возобновить"
     },
     {
-      "source": "Pause / resume",
-      "translation": "Пауза/возобновление"
-    },
-    {
       "source": "Pause or resume the current mining session.",
       "translation": "Приостановить или возобновить текущий сеанс добычи."
+    },
+    {
+      "source": "Pause session",
+      "translation": "Приостановить сеанс"
     },
     {
       "source": "Pause sessions in supercruise; end after hyperspace arrival or docking",
@@ -214465,10 +213737,6 @@
       "translation": "Выбранная панель размещена в одном метре перед вами. Сохраните, чтобы оставить ее здесь."
     },
     {
-      "source": "Plan a mining trip",
-      "translation": "Спланировать вылет за добычей"
-    },
-    {
       "source": "Plan mining for Powerplay",
       "translation": "Планирование добычи для Powerplay"
     },
@@ -214567,10 +213835,6 @@
     {
       "source": "Platinum 34.8% · Osmium 12.4%",
       "translation": "Платина 34,8% · Осмий 12,4%"
-    },
-    {
-      "source": "Platinum Spots++",
-      "translation": "Места платины++"
     },
     {
       "source": "Platinum · 2 finds · 2 quality hits",
@@ -215657,6 +214921,10 @@
       "translation": "Разведанные астероиды"
     },
     {
+      "source": "Prospected asteroids appear here.",
+      "translation": "Здесь появятся разведанные астероиды."
+    },
+    {
       "source": "Prospected asteroids: {0} · Core finds: {1}",
       "translation": "Разведано астероидов: {0} · Найдено ядер: {1}"
     },
@@ -215677,16 +214945,8 @@
       "translation": "Дрон-разведчик"
     },
     {
-      "source": "ProspectsMinerals",
-      "translation": "ProspectsMinerals"
-    },
-    {
       "source": "Protected project. Raven will check your permissions when you save.",
       "translation": "Проект защищён. При сохранении Raven проверит ваши права."
-    },
-    {
-      "source": "Provider page (0 first)",
-      "translation": "Страница провайдера (первая - 0)"
     },
     {
       "source": "Provider unavailable; showing local results.",
@@ -215855,10 +215115,6 @@
     {
       "source": "Python Mk II",
       "translation": "Python Mk II"
-    },
-    {
-      "source": "QUALITY HITS",
-      "translation": "КАЧЕСТВЕННЫЕ НАХОДКИ"
     },
     {
       "source": "QUEST DEBUGGER",
@@ -216253,10 +215509,6 @@
       "translation": "Только места RES"
     },
     {
-      "source": "RESERVE",
-      "translation": "ЗАПАСЫ"
-    },
-    {
       "source": "RESTOCK AMOUNT",
       "translation": "ОБЪЕМ ПОПОЛНЕНИЯ"
     },
@@ -216279,10 +215531,6 @@
     {
       "source": "RIGS",
       "translation": "УСТАНОВКИ"
-    },
-    {
-      "source": "RING",
-      "translation": "КОЛЬЦО"
     },
     {
       "source": "RINGS",
@@ -216347,10 +215595,6 @@
     {
       "source": "Radius (LY)",
       "translation": "Радиус (LY)"
-    },
-    {
-      "source": "Radius (ly)",
-      "translation": "Радиус (ly)"
     },
     {
       "source": "Radius must be between {0} and {1} light-years.",
@@ -218533,6 +217777,10 @@
       "translation": "Результаты"
     },
     {
+      "source": "Results page",
+      "translation": "Страница результатов"
+    },
+    {
       "source": "Results replace the on-screen itinerary. Use Save As to keep the route.",
       "translation": "Результаты заменяют маршрут на экране. Используйте «Сохранить как», чтобы сохранить маршрут."
     },
@@ -218567,6 +217815,10 @@
     {
       "source": "Resume paused quest",
       "translation": "Возобновить приостановленный квест"
+    },
+    {
+      "source": "Resume session",
+      "translation": "Возобновить сеанс"
     },
     {
       "source": "Resumed saved boxel search {0}.",
@@ -218923,6 +218175,10 @@
     {
       "source": "Rings",
       "translation": "Кольца"
+    },
+    {
+      "source": "Rings you scan, or import from earlier journals, appear here.",
+      "translation": "Здесь появятся отсканированные кольца и кольца из прежних журналов."
     },
     {
       "source": "Road to Riches",
@@ -219497,16 +218753,8 @@
       "translation": "НАЧАТЬ С"
     },
     {
-      "source": "STARTED",
-      "translation": "НАЧАТО"
-    },
-    {
       "source": "STATE",
       "translation": "СОСТОЯНИЕ"
-    },
-    {
-      "source": "STATION",
-      "translation": "СТАНЦИЯ"
     },
     {
       "source": "STATION INFORMATION",
@@ -219523,10 +218771,6 @@
     {
       "source": "STATUS",
       "translation": "СТАТУС"
-    },
-    {
-      "source": "STOCK",
-      "translation": "ЗАПАС"
     },
     {
       "source": "SUBTYPES (OPTIONAL)",
@@ -220445,10 +219689,6 @@
       "translation": "Критерии поиска изменены. Запустите поиск еще раз."
     },
     {
-      "source": "Search destinations",
-      "translation": "Искать пункты назначения"
-    },
-    {
       "source": "Search event, commander, system, file, or JSON",
       "translation": "Поиск по событию, командиру, системе, файлу или JSON"
     },
@@ -220471,6 +219711,10 @@
     {
       "source": "Search results",
       "translation": "Результаты поиска"
+    },
+    {
+      "source": "Search results appear here.",
+      "translation": "Здесь появятся результаты поиска."
     },
     {
       "source": "Search rings",
@@ -221113,10 +220357,6 @@
       "translation": "Сеанс активен"
     },
     {
-      "source": "Session activity",
-      "translation": "Активность сеанса"
-    },
-    {
       "source": "Session behavior",
       "translation": "Поведение сеанса"
     },
@@ -221151,10 +220391,6 @@
     {
       "source": "Session tons exclude post-session refinery carryover.",
       "translation": "Тонны за сеанс не включают остаток перерабатывающего модуля после сеанса."
-    },
-    {
-      "source": "Session tools",
-      "translation": "Инструменты сеанса"
     },
     {
       "source": "Sessions and cargo",
@@ -222247,10 +221483,6 @@
     {
       "source": "Site heading",
       "translation": "Курс объекта"
-    },
-    {
-      "source": "Site notes",
-      "translation": "Примечания к объекту"
     },
     {
       "source": "Site origin",
@@ -223517,6 +222749,10 @@
       "translation": "StartJump"
     },
     {
+      "source": "Started",
+      "translation": "Начало"
+    },
+    {
       "source": "Started another SrvSurvey instance for {0}.",
       "translation": "Запущен еще один экземпляр SrvSurvey для {0}."
     },
@@ -223591,10 +222827,6 @@
     {
       "source": "Station",
       "translation": "Станция"
-    },
-    {
-      "source": "Station and data filters",
-      "translation": "Фильтры станций и данных"
     },
     {
       "source": "Station data unavailable.",
@@ -224853,10 +224085,6 @@
       "translation": "THL"
     },
     {
-      "source": "TIME",
-      "translation": "ВРЕМЯ"
-    },
-    {
       "source": "TMPDIR",
       "translation": "TMPDIR"
     },
@@ -224871,14 +224099,6 @@
     {
       "source": "TO VISIT",
       "translation": "К ПОСЕЩЕНИЮ"
-    },
-    {
-      "source": "TONS",
-      "translation": "ТОННЫ"
-    },
-    {
-      "source": "TONS / HOUR",
-      "translation": "ТОННЫ/ЧАС"
     },
     {
       "source": "TOO CLOSE",
@@ -228417,6 +227637,10 @@
       "translation": "Уровень {0}: {1}"
     },
     {
+      "source": "Time",
+      "translation": "Время"
+    },
+    {
       "source": "Time H/M/S:",
       "translation": "Время Ч/М/С:"
     },
@@ -228573,8 +227797,16 @@
       "translation": "Допуск"
     },
     {
+      "source": "Tons",
+      "translation": "Тонны"
+    },
+    {
       "source": "Tons / active hour",
       "translation": "Тонн/активный час"
+    },
+    {
+      "source": "Tons / hour",
+      "translation": "Тонны/час"
     },
     {
       "source": "Too Many Requests",
@@ -229615,6 +228847,10 @@
     {
       "source": "UpdateType",
       "translation": "UpdateType"
+    },
+    {
+      "source": "Updated",
+      "translation": "Обновлено"
     },
     {
       "source": "Updated Raven construction requirements for {0}.",
@@ -230667,6 +229903,10 @@
     {
       "source": "Volcanism",
       "translation": "Вулканизм"
+    },
+    {
+      "source": "Volume",
+      "translation": "Объём"
     },
     {
       "source": "VoxStellar",
@@ -233721,6 +232961,10 @@
       "translation": "огни"
     },
     {
+      "source": "link",
+      "translation": "ссылка"
+    },
+    {
       "source": "linux xwayland portal pipewire screencast source picker share window monitor gamescope reset enable disable toggle fss tuning surface mining rhino rig first footfall tracker",
       "translation": "linux xwayland портал pipewire screencast выбор источника демонстрация окно монитор gamescope сброс включить отключить переключить настройка fss наземная добыча rhino буровая установка первый шаг трекер"
     },
@@ -235033,6 +234277,10 @@
       "translation": "ta"
     },
     {
+      "source": "table-heading",
+      "translation": "заголовок таблицы"
+    },
+    {
       "source": "tablet",
       "translation": "табличка"
     },
@@ -235887,10 +235135,6 @@
     {
       "source": "{0} Platinum Spots++ results · {1} · {2}.",
       "translation": "Результатов Platinum Spots++: {0} · {1} · {2}."
-    },
-    {
-      "source": "{0} Platinum hotspot{1}",
-      "translation": "Горячие точки платины: {0}{1}"
     },
     {
       "source": "{0} RESULTS",
@@ -236795,10 +236039,6 @@
     {
       "source": "{0} t · {1} t/h",
       "translation": "{0} т · {1} т/ч"
-    },
-    {
-      "source": "{0} t/h",
-      "translation": "{0} т/ч"
     },
     {
       "source": "{0} tonnes delivered",
@@ -239151,20 +238391,12 @@
       "translation": "自动复制就绪"
     },
     {
-      "source": "AVERAGE",
-      "translation": "平均"
-    },
-    {
       "source": "AVG CR/T",
       "translation": "平均 CR/T"
     },
     {
       "source": "AVG GALACTIC PRICE",
       "translation": "银河平均价格"
-    },
-    {
-      "source": "AVG SELL",
-      "translation": "平均售价"
     },
     {
       "source": "AW",
@@ -241091,6 +240323,10 @@
       "translation": "匹配岩石中的平均矿物百分比。不含该矿物的岩石以及没有百分比的仅核心检测不计算在内。"
     },
     {
+      "source": "Average price",
+      "translation": "平均价格"
+    },
+    {
       "source": "Average yield",
       "translation": "平均产量"
     },
@@ -241289,10 +240525,6 @@
     {
       "source": "BER",
       "translation": "BER"
-    },
-    {
-      "source": "BEST",
-      "translation": "最佳"
     },
     {
       "source": "BETA",
@@ -242235,6 +241467,10 @@
       "translation": "书签已导入；保留现有地点。"
     },
     {
+      "source": "Bookmarks that match this filter appear here.",
+      "translation": "符合此筛选条件的书签会显示在这里。"
+    },
+    {
       "source": "Boom",
       "translation": "繁荣"
     },
@@ -242563,10 +241799,6 @@
       "translation": "CANONN 先前扫描"
     },
     {
-      "source": "CARGO",
-      "translation": "货物"
-    },
-    {
       "source": "CARGO HOLD",
       "translation": "货舱"
     },
@@ -242737,14 +241969,6 @@
     {
       "source": "COOLDOWN",
       "translation": "冷却"
-    },
-    {
-      "source": "CORE",
-      "translation": "核心"
-    },
-    {
-      "source": "COUNT",
-      "translation": "数量"
     },
     {
       "source": "COVAS",
@@ -243207,6 +242431,10 @@
       "translation": "货物需求"
     },
     {
+      "source": "Cargo on board appears here.",
+      "translation": "船上的货物会显示在这里。"
+    },
+    {
       "source": "Cargo required: {0}{1}",
       "translation": "所需货物：{0}{1}"
     },
@@ -243269,10 +242497,6 @@
     {
       "source": "CargoMissionRemaining",
       "translation": "CargoMissionRemaining"
-    },
-    {
-      "source": "CargoName",
-      "translation": "CargoName"
     },
     {
       "source": "CargoTransfer",
@@ -245239,14 +244463,6 @@
       "translation": "将指挥官勘测与已发布的守护者目录进行比较，然后仅打包新的航向、位置、POI 状态、遗迹和组件材料数据、组和原始地图点。"
     },
     {
-      "source": "Compare mineral yields",
-      "translation": "比较矿物产量"
-    },
-    {
-      "source": "Compare session efficiency",
-      "translation": "比较会话效率"
-    },
-    {
       "source": "Compare the result systems, stations, prices, body or ring details, State, and Power. Expand a system to inspect its available destinations.",
       "translation": "比较结果中的星系、空间站、价格、天体或环详细信息、状态和势力。展开星系以检查其可用目的地。"
     },
@@ -246607,10 +245823,6 @@
       "translation": "无法刷新当前项目需求。"
     },
     {
-      "source": "Current session",
-      "translation": "当前会话"
-    },
-    {
       "source": "Current ship",
       "translation": "当前飞船"
     },
@@ -246751,10 +245963,6 @@
       "translation": "已延后"
     },
     {
-      "source": "DEMAND",
-      "translation": "需求"
-    },
-    {
       "source": "DENSITY",
       "translation": "密度"
     },
@@ -246769,10 +245977,6 @@
     {
       "source": "DESTINATION",
       "translation": "目的地"
-    },
-    {
-      "source": "DETAILS",
-      "translation": "详情"
     },
     {
       "source": "DEVELOPMENT",
@@ -247489,6 +246693,10 @@
     {
       "source": "Detailed scans",
       "translation": "详细扫描"
+    },
+    {
+      "source": "Details",
+      "translation": "详情"
     },
     {
       "source": "Detect FSS tuning completion from the game display",
@@ -249415,18 +248623,6 @@
       "translation": "已收集的工程材料"
     },
     {
-      "source": "EngineeringCount",
-      "translation": "EngineeringCount"
-    },
-    {
-      "source": "EngineeringGrade",
-      "translation": "EngineeringGrade"
-    },
-    {
-      "source": "EngineeringName",
-      "translation": "EngineeringName"
-    },
-    {
       "source": "English",
       "translation": "English"
     },
@@ -250355,10 +249551,6 @@
       "translation": "实用手册"
     },
     {
-      "source": "FINDS",
-      "translation": "发现"
-    },
-    {
       "source": "FINISHED",
       "translation": "已完成"
     },
@@ -250893,6 +250085,10 @@
     {
       "source": "Finish the border and center setup before moving between survey waypoints.",
       "translation": "请先完成边界和中心设置，再在勘测航点之间移动。"
+    },
+    {
+      "source": "Finished sessions appear here.",
+      "translation": "已结束的会话会显示在这里。"
     },
     {
       "source": "Finishes any active guided-survey phase early and shows the same final reminder to record rig capacity at each deposit.",
@@ -251799,10 +250995,6 @@
       "translation": "GR 504 - Beta 废墟 #1"
     },
     {
-      "source": "GRADE",
-      "translation": "等级"
-    },
-    {
       "source": "GRAVITY",
       "translation": "重力"
     },
@@ -252373,6 +251565,10 @@
     {
       "source": "Goslarite",
       "translation": "皓矾"
+    },
+    {
+      "source": "Grade",
+      "translation": "等级"
     },
     {
       "source": "Grade {0}",
@@ -252987,10 +252183,6 @@
       "translation": "跃点 {0} / {1}"
     },
     {
-      "source": "HOTSPOTS",
-      "translation": "热点"
-    },
-    {
       "source": "HRGG",
       "translation": "HRGG"
     },
@@ -253327,6 +252519,10 @@
       "translation": "HighGravityWarningLevel"
     },
     {
+      "source": "Highest price",
+      "translation": "最高价格"
+    },
+    {
       "source": "Highest rank",
       "translation": "最高等级"
     },
@@ -253431,22 +252627,6 @@
       "translation": "历史记录不可用。"
     },
     {
-      "source": "HistoryRate",
-      "translation": "HistoryRate"
-    },
-    {
-      "source": "HistoryRing",
-      "translation": "HistoryRing"
-    },
-    {
-      "source": "HistorySystem",
-      "translation": "HistorySystem"
-    },
-    {
-      "source": "HistoryTons",
-      "translation": "HistoryTons"
-    },
-    {
       "source": "Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
       "translation": "按住按键、控制器按钮或 OpenXR VR 控制器按钮，然后松开以保存。Esc 取消；Backspace 或 Delete 清除。"
     },
@@ -253469,10 +252649,6 @@
     {
       "source": "Hotspot List",
       "translation": "热点列表"
-    },
-    {
-      "source": "Hotspot and annotation filters",
-      "translation": "热点和注释过滤器"
     },
     {
       "source": "Hotspot name",
@@ -255059,10 +254235,6 @@
       "translation": "击杀"
     },
     {
-      "source": "KIND",
-      "translation": "种类"
-    },
-    {
       "source": "KNOWN",
       "translation": "已知"
     },
@@ -255129,10 +254301,6 @@
     {
       "source": "Keep linked cargo current",
       "translation": "保持关联的货物为最新"
-    },
-    {
-      "source": "Keep manual estimates and count corrections separate from confirmed cargo readings.",
-      "translation": "将手动估计和计数更正与已确认的货物读数分开。"
     },
     {
       "source": "Keep mining rings, saved surface mining maps, locations, POIs and other destinations in one catalog. Assign one or more categories to control where each bookmark appears.",
@@ -255251,6 +254419,10 @@
       "translation": "击杀"
     },
     {
+      "source": "Kind",
+      "translation": "种类"
+    },
+    {
       "source": "Known reward:",
       "translation": "已知奖励："
     },
@@ -255289,10 +254461,6 @@
     {
       "source": "LANDMARK TYPE (OPTIONAL)",
       "translation": "地标类型（可选）"
-    },
-    {
-      "source": "LASER",
-      "translation": "激光"
     },
     {
       "source": "LAST FSS SCAN",
@@ -255487,8 +254655,16 @@
       "translation": "最大停机坪：{0}"
     },
     {
+      "source": "Laser",
+      "translation": "激光"
+    },
+    {
       "source": "Laser Surface",
       "translation": "激光表层"
+    },
+    {
+      "source": "Laser and core",
+      "translation": "激光和核心"
     },
     {
       "source": "Laser mining",
@@ -256351,8 +255527,8 @@
       "translation": "本地随行库存更新于 {0}。"
     },
     {
-      "source": "Local discoveries / import journals",
-      "translation": "本地发现 / 导入日志"
+      "source": "Local discoveries",
+      "translation": "本地发现"
     },
     {
       "source": "Local flora reference image",
@@ -256385,10 +255561,6 @@
     {
       "source": "Local project tracking could not be saved: {0}",
       "translation": "无法保存本地项目追踪：{0}"
-    },
-    {
-      "source": "Local ring discoveries",
-      "translation": "本地行星环发现"
     },
     {
       "source": "Local scans",
@@ -256615,10 +255787,6 @@
       "translation": "最高 CR/T"
     },
     {
-      "source": "MAX SELL",
-      "translation": "最高售价"
-    },
-    {
       "source": "MAX SELL CR/T",
       "translation": "最高售价 CR/T"
     },
@@ -256639,16 +255807,8 @@
       "translation": "富含金属"
     },
     {
-      "source": "MINERAL",
-      "translation": "矿物"
-    },
-    {
       "source": "MINERAL AMOUNT",
       "translation": "矿物含量"
-    },
-    {
-      "source": "MINERALS",
-      "translation": "矿物"
     },
     {
       "source": "MINING",
@@ -257171,32 +256331,12 @@
       "translation": "材料"
     },
     {
+      "source": "Materials collected while mining appear here.",
+      "translation": "采矿时收集的材料会显示在这里。"
+    },
+    {
       "source": "Materials count after pickup",
       "translation": "拾取后的材料计数"
-    },
-    {
-      "source": "MaterialsAverage",
-      "translation": "MaterialsAverage"
-    },
-    {
-      "source": "MaterialsBest",
-      "translation": "MaterialsBest"
-    },
-    {
-      "source": "MaterialsFinds",
-      "translation": "MaterialsFinds"
-    },
-    {
-      "source": "MaterialsName",
-      "translation": "MaterialsName"
-    },
-    {
-      "source": "MaterialsQuality",
-      "translation": "MaterialsQuality"
-    },
-    {
-      "source": "MaterialsTons",
-      "translation": "MaterialsTons"
     },
     {
       "source": "Mauve",
@@ -257549,6 +256689,10 @@
     {
       "source": "Minerals",
       "translation": "矿物"
+    },
+    {
+      "source": "Minerals appear here once you prospect an asteroid.",
+      "translation": "勘探小行星后，矿物会显示在这里。"
     },
     {
       "source": "Mini tracker",
@@ -258345,10 +257489,6 @@
     {
       "source": "NOTES / RELATED SITE",
       "translation": "备注 / 相关遗址"
-    },
-    {
-      "source": "NOTIFICATION",
-      "translation": "通知"
     },
     {
       "source": "NS",
@@ -259855,8 +258995,8 @@
       "translation": "明显"
     },
     {
-      "source": "NoticesText",
-      "translation": "NoticesText"
+      "source": "Notification",
+      "translation": "通知"
     },
     {
       "source": "Notification duration (seconds)",
@@ -259877,6 +259017,10 @@
     {
       "source": "Notifications and the dedicated stream overlay can be enabled without changing ordinary overlay positions.",
       "translation": "无需更改普通叠加层位置，即可启用通知和专用直播叠加层。"
+    },
+    {
+      "source": "Notifications from this commander appear here.",
+      "translation": "此指挥官的通知会显示在这里。"
     },
     {
       "source": "Notifications.Enabled",
@@ -259935,10 +259079,6 @@
       "translation": "方尖碑组"
     },
     {
-      "source": "OBSERVED",
-      "translation": "已观测"
-    },
-    {
       "source": "OFF",
       "translation": "关"
     },
@@ -259969,14 +259109,6 @@
     {
       "source": "OTHER",
       "translation": "其他"
-    },
-    {
-      "source": "OVERLAP",
-      "translation": "重叠"
-    },
-    {
-      "source": "OVERLAPS",
-      "translation": "重叠"
     },
     {
       "source": "OVERLAY",
@@ -260247,8 +259379,8 @@
       "translation": "没有 Raven 规划建设地点时，只有星系架构师或 Nexus 成员才能启动建设项目。"
     },
     {
-      "source": "Only this system (rings / markets)",
-      "translation": "仅此星系（环 / 市场）"
+      "source": "Only this system",
+      "translation": "仅此星系"
     },
     {
       "source": "OnlyShowWhileOnGround",
@@ -261475,10 +260607,6 @@
       "translation": "P2"
     },
     {
-      "source": "PAD",
-      "translation": "停机坪"
-    },
-    {
       "source": "PAD LOCKDOWN IN",
       "translation": "停机坪锁定倒计时"
     },
@@ -261563,10 +260691,6 @@
       "translation": "POW"
     },
     {
-      "source": "POWER",
-      "translation": "势力"
-    },
-    {
       "source": "PPid:",
       "translation": "PPid："
     },
@@ -261585,10 +260709,6 @@
     {
       "source": "PRESSURE",
       "translation": "气压"
-    },
-    {
-      "source": "PRICE",
-      "translation": "价格"
     },
     {
       "source": "PRISTINE",
@@ -261771,12 +260891,12 @@
       "translation": "暂停/恢复"
     },
     {
-      "source": "Pause / resume",
-      "translation": "暂停/恢复"
-    },
-    {
       "source": "Pause or resume the current mining session.",
       "translation": "暂停或恢复当前采矿会话。"
+    },
+    {
+      "source": "Pause session",
+      "translation": "暂停会话"
     },
     {
       "source": "Pause sessions in supercruise; end after hyperspace arrival or docking",
@@ -261927,10 +261047,6 @@
       "translation": "已将选定的面板放置在您面前一米处。保存以保留此位置。"
     },
     {
-      "source": "Plan a mining trip",
-      "translation": "规划采矿行程"
-    },
-    {
       "source": "Plan mining for Powerplay",
       "translation": "规划 Powerplay 采矿"
     },
@@ -262029,10 +261145,6 @@
     {
       "source": "Platinum 34.8% · Osmium 12.4%",
       "translation": "铂 34.8% · 锇 12.4%"
-    },
-    {
-      "source": "Platinum Spots++",
-      "translation": "铂矿点++"
     },
     {
       "source": "Platinum · 2 finds · 2 quality hits",
@@ -263119,6 +262231,10 @@
       "translation": "已勘探的小行星"
     },
     {
+      "source": "Prospected asteroids appear here.",
+      "translation": "已勘探的小行星会显示在这里。"
+    },
+    {
       "source": "Prospected asteroids: {0} · Core finds: {1}",
       "translation": "已勘探小行星：{0} · 发现核心：{1}"
     },
@@ -263139,16 +262255,8 @@
       "translation": "勘探无人机"
     },
     {
-      "source": "ProspectsMinerals",
-      "translation": "ProspectsMinerals"
-    },
-    {
       "source": "Protected project. Raven will check your permissions when you save.",
       "translation": "项目受保护。保存时，Raven 将检查你的权限。"
-    },
-    {
-      "source": "Provider page (0 first)",
-      "translation": "提供商页码（从 0 开始）"
     },
     {
       "source": "Provider unavailable; showing local results.",
@@ -263317,10 +262425,6 @@
     {
       "source": "Python Mk II",
       "translation": "Python Mk II"
-    },
-    {
-      "source": "QUALITY HITS",
-      "translation": "优质命中"
     },
     {
       "source": "QUEST DEBUGGER",
@@ -263715,10 +262819,6 @@
       "translation": "仅限 RES 地点"
     },
     {
-      "source": "RESERVE",
-      "translation": "储量"
-    },
-    {
       "source": "RESTOCK AMOUNT",
       "translation": "补货量"
     },
@@ -263741,10 +262841,6 @@
     {
       "source": "RIGS",
       "translation": "钻机"
-    },
-    {
-      "source": "RING",
-      "translation": "行星环"
     },
     {
       "source": "RINGS",
@@ -263809,10 +262905,6 @@
     {
       "source": "Radius (LY)",
       "translation": "半径（LY）"
-    },
-    {
-      "source": "Radius (ly)",
-      "translation": "半径（ly）"
     },
     {
       "source": "Radius must be between {0} and {1} light-years.",
@@ -265995,6 +265087,10 @@
       "translation": "结果"
     },
     {
+      "source": "Results page",
+      "translation": "结果页"
+    },
+    {
       "source": "Results replace the on-screen itinerary. Use Save As to keep the route.",
       "translation": "结果会替换屏幕上的行程。使用“另存为”以保留航线。"
     },
@@ -266029,6 +265125,10 @@
     {
       "source": "Resume paused quest",
       "translation": "继续已暂停的任务"
+    },
+    {
+      "source": "Resume session",
+      "translation": "恢复会话"
     },
     {
       "source": "Resumed saved boxel search {0}.",
@@ -266385,6 +265485,10 @@
     {
       "source": "Rings",
       "translation": "行星环"
+    },
+    {
+      "source": "Rings you scan, or import from earlier journals, appear here.",
+      "translation": "您扫描或从早期日志导入的行星环会显示在这里。"
     },
     {
       "source": "Road to Riches",
@@ -266959,16 +266063,8 @@
       "translation": "开始于"
     },
     {
-      "source": "STARTED",
-      "translation": "开始时间"
-    },
-    {
       "source": "STATE",
       "translation": "状态"
-    },
-    {
-      "source": "STATION",
-      "translation": "空间站"
     },
     {
       "source": "STATION INFORMATION",
@@ -266985,10 +266081,6 @@
     {
       "source": "STATUS",
       "translation": "状态"
-    },
-    {
-      "source": "STOCK",
-      "translation": "库存"
     },
     {
       "source": "SUBTYPES (OPTIONAL)",
@@ -267907,10 +266999,6 @@
       "translation": "搜索条件已更改。请重新运行搜索。"
     },
     {
-      "source": "Search destinations",
-      "translation": "搜索目的地"
-    },
-    {
       "source": "Search event, commander, system, file, or JSON",
       "translation": "搜索事件、指挥官、星系、文件或 JSON"
     },
@@ -267933,6 +267021,10 @@
     {
       "source": "Search results",
       "translation": "搜索结果"
+    },
+    {
+      "source": "Search results appear here.",
+      "translation": "搜索结果会显示在这里。"
     },
     {
       "source": "Search rings",
@@ -268575,10 +267667,6 @@
       "translation": "会话进行中"
     },
     {
-      "source": "Session activity",
-      "translation": "会话活动"
-    },
-    {
       "source": "Session behavior",
       "translation": "会话行为"
     },
@@ -268613,10 +267701,6 @@
     {
       "source": "Session tons exclude post-session refinery carryover.",
       "translation": "会话吨数不包括会话结束后的精炼机剩余量。"
-    },
-    {
-      "source": "Session tools",
-      "translation": "会话工具"
     },
     {
       "source": "Sessions and cargo",
@@ -269709,10 +268793,6 @@
     {
       "source": "Site heading",
       "translation": "遗址航向"
-    },
-    {
-      "source": "Site notes",
-      "translation": "地点备注"
     },
     {
       "source": "Site origin",
@@ -270979,6 +270059,10 @@
       "translation": "StartJump"
     },
     {
+      "source": "Started",
+      "translation": "开始时间"
+    },
+    {
       "source": "Started another SrvSurvey instance for {0}.",
       "translation": "已为 {0} 启动另一个 SrvSurvey 实例。"
     },
@@ -271053,10 +270137,6 @@
     {
       "source": "Station",
       "translation": "空间站"
-    },
-    {
-      "source": "Station and data filters",
-      "translation": "空间站和数据筛选"
     },
     {
       "source": "Station data unavailable.",
@@ -272315,10 +271395,6 @@
       "translation": "THL"
     },
     {
-      "source": "TIME",
-      "translation": "时间"
-    },
-    {
       "source": "TMPDIR",
       "translation": "TMPDIR"
     },
@@ -272333,14 +271409,6 @@
     {
       "source": "TO VISIT",
       "translation": "待访问"
-    },
-    {
-      "source": "TONS",
-      "translation": "吨"
-    },
-    {
-      "source": "TONS / HOUR",
-      "translation": "吨/小时"
     },
     {
       "source": "TOO CLOSE",
@@ -275879,6 +274947,10 @@
       "translation": "第 {0} 级：{1}"
     },
     {
+      "source": "Time",
+      "translation": "时间"
+    },
+    {
       "source": "Time H/M/S:",
       "translation": "时间 H/M/S:"
     },
@@ -276035,8 +275107,16 @@
       "translation": "容差"
     },
     {
+      "source": "Tons",
+      "translation": "吨"
+    },
+    {
       "source": "Tons / active hour",
       "translation": "吨/活跃小时"
+    },
+    {
+      "source": "Tons / hour",
+      "translation": "吨/小时"
     },
     {
       "source": "Too Many Requests",
@@ -277077,6 +276157,10 @@
     {
       "source": "UpdateType",
       "translation": "UpdateType"
+    },
+    {
+      "source": "Updated",
+      "translation": "更新时间"
     },
     {
       "source": "Updated Raven construction requirements for {0}.",
@@ -278129,6 +277213,10 @@
     {
       "source": "Volcanism",
       "translation": "火山活动"
+    },
+    {
+      "source": "Volume",
+      "translation": "数量"
     },
     {
       "source": "VoxStellar",
@@ -281183,6 +280271,10 @@
       "translation": "灯光"
     },
     {
+      "source": "link",
+      "translation": "链接"
+    },
+    {
       "source": "linux xwayland portal pipewire screencast source picker share window monitor gamescope reset enable disable toggle fss tuning surface mining rhino rig first footfall tracker",
       "translation": "linux xwayland 门户 pipewire 截屏 来源 选择器 共享 窗口 显示器 gamescope 重置 启用 禁用 切换 fss 调谐 地表采矿 rhino 钻机 首次踏足 追踪器"
     },
@@ -282495,6 +281587,10 @@
       "translation": "ta"
     },
     {
+      "source": "table-heading",
+      "translation": "表格标题"
+    },
+    {
       "source": "tablet",
       "translation": "石板"
     },
@@ -283349,10 +282445,6 @@
     {
       "source": "{0} Platinum Spots++ results · {1} · {2}.",
       "translation": "{0} 个 Platinum Spots++ 结果 · {1} · {2}。"
-    },
-    {
-      "source": "{0} Platinum hotspot{1}",
-      "translation": "{0} 个铂热点{1}"
     },
     {
       "source": "{0} RESULTS",
@@ -284257,10 +283349,6 @@
     {
       "source": "{0} t · {1} t/h",
       "translation": "{0} t · {1} t/h"
-    },
-    {
-      "source": "{0} t/h",
-      "translation": "{0} t/h"
     },
     {
       "source": "{0} tonnes delivered",
@@ -286613,20 +285701,12 @@
       "translation": "* AUTO-COPY READY >>>!"
     },
     {
-      "source": "AVERAGE",
-      "translation": "* AVERAGE >>>!"
-    },
-    {
       "source": "AVG CR/T",
       "translation": "* AVG CR/T >>>!"
     },
     {
       "source": "AVG GALACTIC PRICE",
       "translation": "* AVG GALACTIC PRICE >>>!"
-    },
-    {
-      "source": "AVG SELL",
-      "translation": "* AVG SELL >>>!"
     },
     {
       "source": "AW",
@@ -288553,6 +287633,10 @@
       "translation": "* AVERAGE MINERAL PERCENTAGE IN MATCHING ROCKS. ROCKS WITHOUT THE MINERAL AND CORE-ONLY DETECTIONS WITHOUT A PERCENTAGE ARE EXCLUDED. >>>!"
     },
     {
+      "source": "Average price",
+      "translation": "* AVERAGE PRICE >>>!"
+    },
+    {
       "source": "Average yield",
       "translation": "* AVERAGE YIELD >>>!"
     },
@@ -288751,10 +287835,6 @@
     {
       "source": "BER",
       "translation": "* BER >>>!"
-    },
-    {
-      "source": "BEST",
-      "translation": "* BEST >>>!"
     },
     {
       "source": "BETA",
@@ -289697,6 +288777,10 @@
       "translation": "* BOOKMARKS IMPORTED; EXISTING LOCATIONS RETAINED. >>>!"
     },
     {
+      "source": "Bookmarks that match this filter appear here.",
+      "translation": "* BOOKMARKS THAT MATCH THIS FILTER APPEAR HERE. >>>!"
+    },
+    {
       "source": "Boom",
       "translation": "* BOOM >>>!"
     },
@@ -290025,10 +289109,6 @@
       "translation": "* CANONN PRIOR SCANS >>>!"
     },
     {
-      "source": "CARGO",
-      "translation": "* CARGO >>>!"
-    },
-    {
       "source": "CARGO HOLD",
       "translation": "* CARGO HOLD >>>!"
     },
@@ -290199,14 +289279,6 @@
     {
       "source": "COOLDOWN",
       "translation": "* COOLDOWN >>>!"
-    },
-    {
-      "source": "CORE",
-      "translation": "* CORE >>>!"
-    },
-    {
-      "source": "COUNT",
-      "translation": "* COUNT >>>!"
     },
     {
       "source": "COVAS",
@@ -290669,6 +289741,10 @@
       "translation": "* CARGO NEEDS >>>!"
     },
     {
+      "source": "Cargo on board appears here.",
+      "translation": "* CARGO ON BOARD APPEARS HERE. >>>!"
+    },
+    {
       "source": "Cargo required: {0}{1}",
       "translation": "* CARGO REQUIRED: {0}{1} >>>!"
     },
@@ -290731,10 +289807,6 @@
     {
       "source": "CargoMissionRemaining",
       "translation": "* CARGOMISSIONREMAINING >>>!"
-    },
-    {
-      "source": "CargoName",
-      "translation": "* CARGONAME >>>!"
     },
     {
       "source": "CargoTransfer",
@@ -292701,14 +291773,6 @@
       "translation": "* COMPARE COMMANDER SURVEYS WITH THE PUBLISHED GUARDIAN CATALOG, THEN PACKAGE ONLY NEW HEADINGS, LOCATIONS, POI STATES, RELIC AND COMPONENT-MATERIAL DATA, GROUPS, AND RAW MAP POINTS. >>>!"
     },
     {
-      "source": "Compare mineral yields",
-      "translation": "* COMPARE MINERAL YIELDS >>>!"
-    },
-    {
-      "source": "Compare session efficiency",
-      "translation": "* COMPARE SESSION EFFICIENCY >>>!"
-    },
-    {
       "source": "Compare the result systems, stations, prices, body or ring details, State, and Power. Expand a system to inspect its available destinations.",
       "translation": "* COMPARE THE RESULT SYSTEMS, STATIONS, PRICES, BODY OR RING DETAILS, STATE, AND POWER. EXPAND A SYSTEM TO INSPECT ITS AVAILABLE DESTINATIONS. >>>!"
     },
@@ -294069,10 +293133,6 @@
       "translation": "* CURRENT PROJECT NEEDS COULD NOT BE REFRESHED. >>>!"
     },
     {
-      "source": "Current session",
-      "translation": "* CURRENT SESSION >>>!"
-    },
-    {
       "source": "Current ship",
       "translation": "* CURRENT SHIP >>>!"
     },
@@ -294213,10 +293273,6 @@
       "translation": "* DEFERRED >>>!"
     },
     {
-      "source": "DEMAND",
-      "translation": "* DEMAND >>>!"
-    },
-    {
       "source": "DENSITY",
       "translation": "* DENSITY >>>!"
     },
@@ -294231,10 +293287,6 @@
     {
       "source": "DESTINATION",
       "translation": "* DESTINATION >>>!"
-    },
-    {
-      "source": "DETAILS",
-      "translation": "* DETAILS >>>!"
     },
     {
       "source": "DEVELOPMENT",
@@ -294951,6 +294003,10 @@
     {
       "source": "Detailed scans",
       "translation": "* DETAILED SCANS >>>!"
+    },
+    {
+      "source": "Details",
+      "translation": "* DETAILS >>>!"
     },
     {
       "source": "Detect FSS tuning completion from the game display",
@@ -296877,18 +295933,6 @@
       "translation": "* ENGINEERING MATERIALS COLLECTED >>>!"
     },
     {
-      "source": "EngineeringCount",
-      "translation": "* ENGINEERINGCOUNT >>>!"
-    },
-    {
-      "source": "EngineeringGrade",
-      "translation": "* ENGINEERINGGRADE >>>!"
-    },
-    {
-      "source": "EngineeringName",
-      "translation": "* ENGINEERINGNAME >>>!"
-    },
-    {
       "source": "English",
       "translation": "* ENGLISH >>>!"
     },
@@ -297817,10 +296861,6 @@
       "translation": "* FIELD MANUAL >>>!"
     },
     {
-      "source": "FINDS",
-      "translation": "* FINDS >>>!"
-    },
-    {
       "source": "FINISHED",
       "translation": "* FINISHED >>>!"
     },
@@ -298355,6 +297395,10 @@
     {
       "source": "Finish the border and center setup before moving between survey waypoints.",
       "translation": "* FINISH THE BORDER AND CENTER SETUP BEFORE MOVING BETWEEN SURVEY WAYPOINTS. >>>!"
+    },
+    {
+      "source": "Finished sessions appear here.",
+      "translation": "* FINISHED SESSIONS APPEAR HERE. >>>!"
     },
     {
       "source": "Finishes any active guided-survey phase early and shows the same final reminder to record rig capacity at each deposit.",
@@ -299261,10 +298305,6 @@
       "translation": "* GR 504 - BETA RUINS #1 >>>!"
     },
     {
-      "source": "GRADE",
-      "translation": "* GRADE >>>!"
-    },
-    {
       "source": "GRAVITY",
       "translation": "* GRAVITY >>>!"
     },
@@ -299835,6 +298875,10 @@
     {
       "source": "Goslarite",
       "translation": "* GOSLARITE >>>!"
+    },
+    {
+      "source": "Grade",
+      "translation": "* GRADE >>>!"
     },
     {
       "source": "Grade {0}",
@@ -300449,10 +299493,6 @@
       "translation": "* HOP {0} / {1} >>>!"
     },
     {
-      "source": "HOTSPOTS",
-      "translation": "* HOTSPOTS >>>!"
-    },
-    {
       "source": "HRGG",
       "translation": "* HRGG >>>!"
     },
@@ -300789,6 +299829,10 @@
       "translation": "* HIGHGRAVITYWARNINGLEVEL >>>!"
     },
     {
+      "source": "Highest price",
+      "translation": "* HIGHEST PRICE >>>!"
+    },
+    {
       "source": "Highest rank",
       "translation": "* HIGHEST RANK >>>!"
     },
@@ -300893,22 +299937,6 @@
       "translation": "* HISTORY IS NOT AVAILABLE. >>>!"
     },
     {
-      "source": "HistoryRate",
-      "translation": "* HISTORYRATE >>>!"
-    },
-    {
-      "source": "HistoryRing",
-      "translation": "* HISTORYRING >>>!"
-    },
-    {
-      "source": "HistorySystem",
-      "translation": "* HISTORYSYSTEM >>>!"
-    },
-    {
-      "source": "HistoryTons",
-      "translation": "* HISTORYTONS >>>!"
-    },
-    {
       "source": "Hold keys, controller buttons, or OpenXR VR controller buttons, then release to save. Esc cancels; Backspace or Delete clears.",
       "translation": "* HOLD KEYS, CONTROLLER BUTTONS, OR OPENXR VR CONTROLLER BUTTONS, THEN RELEASE TO SAVE. ESC CANCELS; BACKSPACE OR DELETE CLEARS. >>>!"
     },
@@ -300931,10 +299959,6 @@
     {
       "source": "Hotspot List",
       "translation": "* HOTSPOT LIST >>>!"
-    },
-    {
-      "source": "Hotspot and annotation filters",
-      "translation": "* HOTSPOT AND ANNOTATION FILTERS >>>!"
     },
     {
       "source": "Hotspot name",
@@ -302521,10 +301545,6 @@
       "translation": "* KILLS >>>!"
     },
     {
-      "source": "KIND",
-      "translation": "* KIND >>>!"
-    },
-    {
       "source": "KNOWN",
       "translation": "* KNOWN >>>!"
     },
@@ -302591,10 +301611,6 @@
     {
       "source": "Keep linked cargo current",
       "translation": "* KEEP LINKED CARGO CURRENT >>>!"
-    },
-    {
-      "source": "Keep manual estimates and count corrections separate from confirmed cargo readings.",
-      "translation": "* KEEP MANUAL ESTIMATES AND COUNT CORRECTIONS SEPARATE FROM CONFIRMED CARGO READINGS. >>>!"
     },
     {
       "source": "Keep mining rings, saved surface mining maps, locations, POIs and other destinations in one catalog. Assign one or more categories to control where each bookmark appears.",
@@ -302713,6 +301729,10 @@
       "translation": "* KILLS >>>!"
     },
     {
+      "source": "Kind",
+      "translation": "* KIND >>>!"
+    },
+    {
       "source": "Known reward:",
       "translation": "* KNOWN REWARD: >>>!"
     },
@@ -302751,10 +301771,6 @@
     {
       "source": "LANDMARK TYPE (OPTIONAL)",
       "translation": "* LANDMARK TYPE (OPTIONAL) >>>!"
-    },
-    {
-      "source": "LASER",
-      "translation": "* LASER >>>!"
     },
     {
       "source": "LAST FSS SCAN",
@@ -302949,8 +301965,16 @@
       "translation": "* LARGEST PAD: {0} >>>!"
     },
     {
+      "source": "Laser",
+      "translation": "* LASER >>>!"
+    },
+    {
       "source": "Laser Surface",
       "translation": "* LASER SURFACE >>>!"
+    },
+    {
+      "source": "Laser and core",
+      "translation": "* LASER AND CORE >>>!"
     },
     {
       "source": "Laser mining",
@@ -303813,8 +302837,8 @@
       "translation": "* LOCAL COMPANION INVENTORY UPDATED {0}. >>>!"
     },
     {
-      "source": "Local discoveries / import journals",
-      "translation": "* LOCAL DISCOVERIES / IMPORT JOURNALS >>>!"
+      "source": "Local discoveries",
+      "translation": "* LOCAL DISCOVERIES >>>!"
     },
     {
       "source": "Local flora reference image",
@@ -303847,10 +302871,6 @@
     {
       "source": "Local project tracking could not be saved: {0}",
       "translation": "* LOCAL PROJECT TRACKING COULD NOT BE SAVED: {0} >>>!"
-    },
-    {
-      "source": "Local ring discoveries",
-      "translation": "* LOCAL RING DISCOVERIES >>>!"
     },
     {
       "source": "Local scans",
@@ -304077,10 +303097,6 @@
       "translation": "* MAX CR/T >>>!"
     },
     {
-      "source": "MAX SELL",
-      "translation": "* MAX SELL >>>!"
-    },
-    {
       "source": "MAX SELL CR/T",
       "translation": "* MAX SELL CR/T >>>!"
     },
@@ -304101,16 +303117,8 @@
       "translation": "* METAL RICH >>>!"
     },
     {
-      "source": "MINERAL",
-      "translation": "* MINERAL >>>!"
-    },
-    {
       "source": "MINERAL AMOUNT",
       "translation": "* MINERAL AMOUNT >>>!"
-    },
-    {
-      "source": "MINERALS",
-      "translation": "* MINERALS >>>!"
     },
     {
       "source": "MINING",
@@ -304633,32 +303641,12 @@
       "translation": "* MATERIALS >>>!"
     },
     {
+      "source": "Materials collected while mining appear here.",
+      "translation": "* MATERIALS COLLECTED WHILE MINING APPEAR HERE. >>>!"
+    },
+    {
       "source": "Materials count after pickup",
       "translation": "* MATERIALS COUNT AFTER PICKUP >>>!"
-    },
-    {
-      "source": "MaterialsAverage",
-      "translation": "* MATERIALSAVERAGE >>>!"
-    },
-    {
-      "source": "MaterialsBest",
-      "translation": "* MATERIALSBEST >>>!"
-    },
-    {
-      "source": "MaterialsFinds",
-      "translation": "* MATERIALSFINDS >>>!"
-    },
-    {
-      "source": "MaterialsName",
-      "translation": "* MATERIALSNAME >>>!"
-    },
-    {
-      "source": "MaterialsQuality",
-      "translation": "* MATERIALSQUALITY >>>!"
-    },
-    {
-      "source": "MaterialsTons",
-      "translation": "* MATERIALSTONS >>>!"
     },
     {
       "source": "Mauve",
@@ -305011,6 +303999,10 @@
     {
       "source": "Minerals",
       "translation": "* MINERALS >>>!"
+    },
+    {
+      "source": "Minerals appear here once you prospect an asteroid.",
+      "translation": "* MINERALS APPEAR HERE ONCE YOU PROSPECT AN ASTEROID. >>>!"
     },
     {
       "source": "Mini tracker",
@@ -305807,10 +304799,6 @@
     {
       "source": "NOTES / RELATED SITE",
       "translation": "* NOTES / RELATED SITE >>>!"
-    },
-    {
-      "source": "NOTIFICATION",
-      "translation": "* NOTIFICATION >>>!"
     },
     {
       "source": "NS",
@@ -307317,8 +306305,8 @@
       "translation": "* NOTICEABLE >>>!"
     },
     {
-      "source": "NoticesText",
-      "translation": "* NOTICESTEXT >>>!"
+      "source": "Notification",
+      "translation": "* NOTIFICATION >>>!"
     },
     {
       "source": "Notification duration (seconds)",
@@ -307339,6 +306327,10 @@
     {
       "source": "Notifications and the dedicated stream overlay can be enabled without changing ordinary overlay positions.",
       "translation": "* NOTIFICATIONS AND THE DEDICATED STREAM OVERLAY CAN BE ENABLED WITHOUT CHANGING ORDINARY OVERLAY POSITIONS. >>>!"
+    },
+    {
+      "source": "Notifications from this commander appear here.",
+      "translation": "* NOTIFICATIONS FROM THIS COMMANDER APPEAR HERE. >>>!"
     },
     {
       "source": "Notifications.Enabled",
@@ -307397,10 +306389,6 @@
       "translation": "* OBELISK GROUPS >>>!"
     },
     {
-      "source": "OBSERVED",
-      "translation": "* OBSERVED >>>!"
-    },
-    {
       "source": "OFF",
       "translation": "* OFF >>>!"
     },
@@ -307431,14 +306419,6 @@
     {
       "source": "OTHER",
       "translation": "* OTHER >>>!"
-    },
-    {
-      "source": "OVERLAP",
-      "translation": "* OVERLAP >>>!"
-    },
-    {
-      "source": "OVERLAPS",
-      "translation": "* OVERLAPS >>>!"
     },
     {
       "source": "OVERLAY",
@@ -307709,8 +306689,8 @@
       "translation": "* ONLY THE SYSTEM ARCHITECT OR A NEXUS MEMBER CAN START A BUILD PROJECT WITHOUT A PLANNED RAVEN SITE. >>>!"
     },
     {
-      "source": "Only this system (rings / markets)",
-      "translation": "* ONLY THIS SYSTEM (RINGS / MARKETS) >>>!"
+      "source": "Only this system",
+      "translation": "* ONLY THIS SYSTEM >>>!"
     },
     {
       "source": "OnlyShowWhileOnGround",
@@ -308937,10 +307917,6 @@
       "translation": "* P2 >>>!"
     },
     {
-      "source": "PAD",
-      "translation": "* PAD >>>!"
-    },
-    {
       "source": "PAD LOCKDOWN IN",
       "translation": "* PAD LOCKDOWN IN >>>!"
     },
@@ -309025,10 +308001,6 @@
       "translation": "* POW >>>!"
     },
     {
-      "source": "POWER",
-      "translation": "* POWER >>>!"
-    },
-    {
       "source": "PPid:",
       "translation": "* PPID: >>>!"
     },
@@ -309047,10 +308019,6 @@
     {
       "source": "PRESSURE",
       "translation": "* PRESSURE >>>!"
-    },
-    {
-      "source": "PRICE",
-      "translation": "* PRICE >>>!"
     },
     {
       "source": "PRISTINE",
@@ -309233,12 +308201,12 @@
       "translation": "* PAUSE / RESUME >>>!"
     },
     {
-      "source": "Pause / resume",
-      "translation": "* PAUSE / RESUME >>>!"
-    },
-    {
       "source": "Pause or resume the current mining session.",
       "translation": "* PAUSE OR RESUME THE CURRENT MINING SESSION. >>>!"
+    },
+    {
+      "source": "Pause session",
+      "translation": "* PAUSE SESSION >>>!"
     },
     {
       "source": "Pause sessions in supercruise; end after hyperspace arrival or docking",
@@ -309389,10 +308357,6 @@
       "translation": "* PLACED THE SELECTED PANEL ONE METRE IN FRONT OF YOU. SAVE TO KEEP THIS PLACEMENT. >>>!"
     },
     {
-      "source": "Plan a mining trip",
-      "translation": "* PLAN A MINING TRIP >>>!"
-    },
-    {
       "source": "Plan mining for Powerplay",
       "translation": "* PLAN MINING FOR POWERPLAY >>>!"
     },
@@ -309491,10 +308455,6 @@
     {
       "source": "Platinum 34.8% · Osmium 12.4%",
       "translation": "* PLATINUM 34.8% · OSMIUM 12.4% >>>!"
-    },
-    {
-      "source": "Platinum Spots++",
-      "translation": "* PLATINUM SPOTS++ >>>!"
     },
     {
       "source": "Platinum · 2 finds · 2 quality hits",
@@ -310581,6 +309541,10 @@
       "translation": "* PROSPECTED ASTEROIDS >>>!"
     },
     {
+      "source": "Prospected asteroids appear here.",
+      "translation": "* PROSPECTED ASTEROIDS APPEAR HERE. >>>!"
+    },
+    {
       "source": "Prospected asteroids: {0} · Core finds: {1}",
       "translation": "* PROSPECTED ASTEROIDS: {0} · CORE FINDS: {1} >>>!"
     },
@@ -310601,16 +309565,8 @@
       "translation": "* PROSPECTOR >>>!"
     },
     {
-      "source": "ProspectsMinerals",
-      "translation": "* PROSPECTSMINERALS >>>!"
-    },
-    {
       "source": "Protected project. Raven will check your permissions when you save.",
       "translation": "* PROTECTED PROJECT. RAVEN WILL CHECK YOUR PERMISSIONS WHEN YOU SAVE. >>>!"
-    },
-    {
-      "source": "Provider page (0 first)",
-      "translation": "* PROVIDER PAGE (0 FIRST) >>>!"
     },
     {
       "source": "Provider unavailable; showing local results.",
@@ -310779,10 +309735,6 @@
     {
       "source": "Python Mk II",
       "translation": "* PYTHON MK II >>>!"
-    },
-    {
-      "source": "QUALITY HITS",
-      "translation": "* QUALITY HITS >>>!"
     },
     {
       "source": "QUEST DEBUGGER",
@@ -311177,10 +310129,6 @@
       "translation": "* RES SITES ONLY >>>!"
     },
     {
-      "source": "RESERVE",
-      "translation": "* RESERVE >>>!"
-    },
-    {
       "source": "RESTOCK AMOUNT",
       "translation": "* RESTOCK AMOUNT >>>!"
     },
@@ -311203,10 +310151,6 @@
     {
       "source": "RIGS",
       "translation": "* RIGS >>>!"
-    },
-    {
-      "source": "RING",
-      "translation": "* RING >>>!"
     },
     {
       "source": "RINGS",
@@ -311270,10 +310214,6 @@
     },
     {
       "source": "Radius (LY)",
-      "translation": "* RADIUS (LY) >>>!"
-    },
-    {
-      "source": "Radius (ly)",
       "translation": "* RADIUS (LY) >>>!"
     },
     {
@@ -313457,6 +312397,10 @@
       "translation": "* RESULTS >>>!"
     },
     {
+      "source": "Results page",
+      "translation": "* RESULTS PAGE >>>!"
+    },
+    {
       "source": "Results replace the on-screen itinerary. Use Save As to keep the route.",
       "translation": "* RESULTS REPLACE THE ON-SCREEN ITINERARY. USE SAVE AS TO KEEP THE ROUTE. >>>!"
     },
@@ -313491,6 +312435,10 @@
     {
       "source": "Resume paused quest",
       "translation": "* RESUME PAUSED QUEST >>>!"
+    },
+    {
+      "source": "Resume session",
+      "translation": "* RESUME SESSION >>>!"
     },
     {
       "source": "Resumed saved boxel search {0}.",
@@ -313847,6 +312795,10 @@
     {
       "source": "Rings",
       "translation": "* RINGS >>>!"
+    },
+    {
+      "source": "Rings you scan, or import from earlier journals, appear here.",
+      "translation": "* RINGS YOU SCAN, OR IMPORT FROM EARLIER JOURNALS, APPEAR HERE. >>>!"
     },
     {
       "source": "Road to Riches",
@@ -314421,16 +313373,8 @@
       "translation": "* START WITH >>>!"
     },
     {
-      "source": "STARTED",
-      "translation": "* STARTED >>>!"
-    },
-    {
       "source": "STATE",
       "translation": "* STATE >>>!"
-    },
-    {
-      "source": "STATION",
-      "translation": "* STATION >>>!"
     },
     {
       "source": "STATION INFORMATION",
@@ -314447,10 +313391,6 @@
     {
       "source": "STATUS",
       "translation": "* STATUS >>>!"
-    },
-    {
-      "source": "STOCK",
-      "translation": "* STOCK >>>!"
     },
     {
       "source": "SUBTYPES (OPTIONAL)",
@@ -315369,10 +314309,6 @@
       "translation": "* SEARCH CRITERIA CHANGED. RUN THE SEARCH AGAIN. >>>!"
     },
     {
-      "source": "Search destinations",
-      "translation": "* SEARCH DESTINATIONS >>>!"
-    },
-    {
       "source": "Search event, commander, system, file, or JSON",
       "translation": "* SEARCH EVENT, COMMANDER, SYSTEM, FILE, OR JSON >>>!"
     },
@@ -315395,6 +314331,10 @@
     {
       "source": "Search results",
       "translation": "* SEARCH RESULTS >>>!"
+    },
+    {
+      "source": "Search results appear here.",
+      "translation": "* SEARCH RESULTS APPEAR HERE. >>>!"
     },
     {
       "source": "Search rings",
@@ -316037,10 +314977,6 @@
       "translation": "* SESSION ACTIVE >>>!"
     },
     {
-      "source": "Session activity",
-      "translation": "* SESSION ACTIVITY >>>!"
-    },
-    {
       "source": "Session behavior",
       "translation": "* SESSION BEHAVIOR >>>!"
     },
@@ -316075,10 +315011,6 @@
     {
       "source": "Session tons exclude post-session refinery carryover.",
       "translation": "* SESSION TONS EXCLUDE POST-SESSION REFINERY CARRYOVER. >>>!"
-    },
-    {
-      "source": "Session tools",
-      "translation": "* SESSION TOOLS >>>!"
     },
     {
       "source": "Sessions and cargo",
@@ -317171,10 +316103,6 @@
     {
       "source": "Site heading",
       "translation": "* SITE HEADING >>>!"
-    },
-    {
-      "source": "Site notes",
-      "translation": "* SITE NOTES >>>!"
     },
     {
       "source": "Site origin",
@@ -318441,6 +317369,10 @@
       "translation": "* STARTJUMP >>>!"
     },
     {
+      "source": "Started",
+      "translation": "* STARTED >>>!"
+    },
+    {
       "source": "Started another SrvSurvey instance for {0}.",
       "translation": "* STARTED ANOTHER SRVSURVEY INSTANCE FOR {0}. >>>!"
     },
@@ -318515,10 +317447,6 @@
     {
       "source": "Station",
       "translation": "* STATION >>>!"
-    },
-    {
-      "source": "Station and data filters",
-      "translation": "* STATION AND DATA FILTERS >>>!"
     },
     {
       "source": "Station data unavailable.",
@@ -319777,10 +318705,6 @@
       "translation": "* THL >>>!"
     },
     {
-      "source": "TIME",
-      "translation": "* TIME >>>!"
-    },
-    {
       "source": "TMPDIR",
       "translation": "* TMPDIR >>>!"
     },
@@ -319795,14 +318719,6 @@
     {
       "source": "TO VISIT",
       "translation": "* TO VISIT >>>!"
-    },
-    {
-      "source": "TONS",
-      "translation": "* TONS >>>!"
-    },
-    {
-      "source": "TONS / HOUR",
-      "translation": "* TONS / HOUR >>>!"
     },
     {
       "source": "TOO CLOSE",
@@ -323341,6 +322257,10 @@
       "translation": "* TIER {0}: {1} >>>!"
     },
     {
+      "source": "Time",
+      "translation": "* TIME >>>!"
+    },
+    {
       "source": "Time H/M/S:",
       "translation": "* TIME H/M/S: >>>!"
     },
@@ -323497,8 +322417,16 @@
       "translation": "* TOLERANCE >>>!"
     },
     {
+      "source": "Tons",
+      "translation": "* TONS >>>!"
+    },
+    {
       "source": "Tons / active hour",
       "translation": "* TONS / ACTIVE HOUR >>>!"
+    },
+    {
+      "source": "Tons / hour",
+      "translation": "* TONS / HOUR >>>!"
     },
     {
       "source": "Too Many Requests",
@@ -324539,6 +323467,10 @@
     {
       "source": "UpdateType",
       "translation": "* UPDATETYPE >>>!"
+    },
+    {
+      "source": "Updated",
+      "translation": "* UPDATED >>>!"
     },
     {
       "source": "Updated Raven construction requirements for {0}.",
@@ -325591,6 +324523,10 @@
     {
       "source": "Volcanism",
       "translation": "* VOLCANISM >>>!"
+    },
+    {
+      "source": "Volume",
+      "translation": "* VOLUME >>>!"
     },
     {
       "source": "VoxStellar",
@@ -328645,6 +327581,10 @@
       "translation": "* LIGHTS >>>!"
     },
     {
+      "source": "link",
+      "translation": "* LINK >>>!"
+    },
+    {
       "source": "linux xwayland portal pipewire screencast source picker share window monitor gamescope reset enable disable toggle fss tuning surface mining rhino rig first footfall tracker",
       "translation": "* LINUX XWAYLAND PORTAL PIPEWIRE SCREENCAST SOURCE PICKER SHARE WINDOW MONITOR GAMESCOPE RESET ENABLE DISABLE TOGGLE FSS TUNING SURFACE MINING RHINO RIG FIRST FOOTFALL TRACKER >>>!"
     },
@@ -329957,6 +328897,10 @@
       "translation": "* TA >>>!"
     },
     {
+      "source": "table-heading",
+      "translation": "* TABLE-HEADING >>>!"
+    },
+    {
       "source": "tablet",
       "translation": "* TABLET >>>!"
     },
@@ -330811,10 +329755,6 @@
     {
       "source": "{0} Platinum Spots++ results · {1} · {2}.",
       "translation": "* {0} PLATINUM SPOTS++ RESULTS · {1} · {2}. >>>!"
-    },
-    {
-      "source": "{0} Platinum hotspot{1}",
-      "translation": "* {0} PLATINUM HOTSPOT{1} >>>!"
     },
     {
       "source": "{0} RESULTS",
@@ -331719,10 +330659,6 @@
     {
       "source": "{0} t · {1} t/h",
       "translation": "* {0} T · {1} T/H >>>!"
-    },
-    {
-      "source": "{0} t/h",
-      "translation": "* {0} T/H >>>!"
     },
     {
       "source": "{0} tonnes delivered",
