@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:localization="using:SrvSurvey.Desktop.Localization"
+             xmlns:mining="using:SrvSurvey.Core.Mining"
+             xmlns:presentation="using:SrvSurvey.Desktop.Presentation"
+             xmlns:views="using:SrvSurvey.Desktop.Views"
+             x:Class="SrvSurvey.Desktop.Views.MiningRingCell"
+             x:DataType="mining:MiningRing"
+             VerticalAlignment="Center">
+  <StackPanel Spacing="1">
+    <TextBlock Text="{Binding DisplayBody}" ToolTip.Tip="{Binding Body}" localization:LocalizationBehavior.IsName="True"/>
+    <WrapPanel>
+      <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,8,0">
+        <views:MiningIcon Kind="{Binding RingType, Converter={x:Static presentation:MiningTableFormat.RingIcon}}" Width="12" Height="12" VerticalAlignment="Center"/>
+        <TextBlock Classes="muted table-note" Text="{Binding RingType}"/>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <views:MiningIcon Kind="{Binding Reserve, Converter={x:Static presentation:MiningTableFormat.ReserveIcon}}" Width="12" Height="11" VerticalAlignment="Center"/>
+        <TextBlock Classes="muted table-note" Text="{Binding Reserve}"/>
+      </StackPanel>
+    </WrapPanel>
+  </StackPanel>
+</UserControl>

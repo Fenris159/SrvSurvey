@@ -44,6 +44,7 @@ public sealed class MiningSearchViewModel(
     private MiningSearchPreferences options = new();
     private IReadOnlyList<MiningRing> rings = [];
     private IReadOnlyList<MiningMarketResult> markets = [];
+    private bool marketsAreForBuying;
     private IReadOnlyList<MiningSystemResult> systems = [];
     private IReadOnlyList<PlatinumSpotRowViewModel> platinumSpots = [];
     private MiningRing? selectedRing;
@@ -320,6 +321,11 @@ public sealed class MiningSearchViewModel(
         {
             if (Set(ref options, options with { Buying = value }))
             {
+                if (markets.Count == 0)
+                {
+                    MarketsAreForBuying = value;
+                }
+
                 Changed(nameof(TradeMode));
                 Changed(nameof(MarketMinimumVolumeLabel));
                 Changed(nameof(MarketMaximumVolumeLabel));
@@ -576,7 +582,20 @@ public sealed class MiningSearchViewModel(
     public int Page
     {
         get => page;
-        set => Set(ref page, Math.Max(0, value));
+        set
+        {
+            if (Set(ref page, Math.Max(0, value)))
+            {
+                Changed(nameof(PageNumber));
+            }
+        }
+    }
+
+    /// <summary>The page as people count it; providers start at zero.</summary>
+    public int PageNumber
+    {
+        get => Page + 1;
+        set => Page = value - 1;
     }
     public int Destination
     {
@@ -792,6 +811,7 @@ public sealed class MiningSearchViewModel(
                 ringMineralChips.Selected.CollectionChanged += (_, _) =>
                 {
                     options = options with { RingSearchMineral = SelectedRingMineral };
+                    RefreshRingSearchTypes();
                 };
             }
 
@@ -799,6 +819,56 @@ public sealed class MiningSearchViewModel(
         }
     }
     private string SelectedRingMineral => ringMineralChips.Selected.FirstOrDefault() ?? AnyPower;
+    private IReadOnlyList<string> ringSearchTypes = RingTypesFor(PlatinumMineral);
+
+    /// <summary>The ring types that can hold the chosen mineral, so a ring search never asks for an impossible pair.</summary>
+    public IReadOnlyList<string> RingSearchTypes => ringSearchTypes;
+
+    public string RingSearchType
+    {
+        get => options.RingSearchType.Length == 0 ? "All" : options.RingSearchType;
+        set
+        {
+            // The combo box clears its selection while its choices are replaced; that is not a user choice.
+            if (value is not null)
+            {
+                Set(ref options, options with { RingSearchType = RingSearchTypes.Contains(value) ? value : "All" });
+            }
+        }
+    }
+
+    private void RefreshRingSearchTypes()
+    {
+        IReadOnlyList<string> types = RingTypesFor(SelectedRingMineral);
+        if (types.SequenceEqual(RingSearchTypes))
+        {
+            return;
+        }
+
+        string chosen = RingSearchType;
+        ringSearchTypes = types;
+        Changed(nameof(RingSearchTypes));
+        RingSearchType = chosen;
+        Changed(nameof(RingSearchType));
+    }
+
+    private static IReadOnlyList<string> RingTypesFor(string mineral)
+    {
+        if (IsAny(mineral))
+        {
+            return RingTypes;
+        }
+
+        return
+        [
+            "All",
+            .. RingTypes.Where(type =>
+                RingMiningCatalog.Supports(type, mineral, RingMiningMethod.Laser)
+                || RingMiningCatalog.Supports(type, mineral, RingMiningMethod.Core)
+            ),
+        ];
+    }
+
     private static readonly string[] PowerplayMineralChoices =
     [
         MiningMaterialSelection.Default,
@@ -1073,8 +1143,23 @@ public sealed class MiningSearchViewModel(
     }
     public IReadOnlyList<MiningMarketResult> Markets
     {
-        get => marketSorter.Apply(markets);
-        private set => Set(ref markets, value);
+        get => marketSorter.Apply(markets, "Volume", market => MarketsAreForBuying ? market.Supply : market.Demand);
+        private set
+        {
+            if (value.Count == 0)
+            {
+                MarketsAreForBuying = Buying;
+            }
+
+            Set(ref markets, value);
+        }
+    }
+
+    /// <summary>Whether the prices on show are for buying; the trade objective can change before the next search.</summary>
+    public bool MarketsAreForBuying
+    {
+        get => marketsAreForBuying;
+        private set => Set(ref marketsAreForBuying, value);
     }
     public IReadOnlyList<MiningSystemResult> Systems
     {
@@ -1129,9 +1214,9 @@ public sealed class MiningSearchViewModel(
                             new MiningRingQuery(
                                 Reference,
                                 OnlineMineral,
-                                OnlineRingType,
+                                ProviderRingType(RingSearchType),
                                 Radius,
-                                OnlineMinimumHotspots,
+                                ProviderMinimumHotspots(RingSearchType),
                                 Page,
                                 SystemOnly
                             ),
@@ -1149,7 +1234,7 @@ public sealed class MiningSearchViewModel(
                 await AddLocalRingsAsync(
                     candidates,
                     SelectedRingMineral,
-                    RingType,
+                    RingSearchType,
                     MinimumHotspots,
                     Reserve,
                     token,
@@ -1160,7 +1245,7 @@ public sealed class MiningSearchViewModel(
             MiningRing[] annotated = candidates
                 .Select(AnnotateRing)
                 .Where(r =>
-                    MatchesRing(r, SelectedRingMineral, RingType, MinimumHotspots, Reserve, true)
+                    MatchesRing(r, SelectedRingMineral, RingSearchType, MinimumHotspots, Reserve, true)
                     && (!OnlyOverlaps || r.Overlaps.Length > 0)
                     && (!OnlyRes || r.ResourceExtractionSites.Length > 0)
                 )
@@ -1443,12 +1528,16 @@ public sealed class MiningSearchViewModel(
         return RingMineralChoices.Where(name => !name.Equals(AnyPower, StringComparison.OrdinalIgnoreCase)).ToArray();
     }
 
-    private string OnlineMineral =>
-        SelectedRingMineral is AnyPower || RingType == WithoutHotspotsRing ? "" : SelectedRingMineral.Trim();
+    private string OnlineMineral => SelectedRingMineral is AnyPower ? "" : SelectedRingMineral.Trim();
 
-    private string OnlineRingType => RingType is HotspotRing or WithoutHotspotsRing ? "All" : RingType;
+    private string OnlineRingType => ProviderRingType(RingType);
 
-    private int OnlineMinimumHotspots => RingType == WithoutHotspotsRing ? 0 : MinimumHotspots;
+    private int OnlineMinimumHotspots => ProviderMinimumHotspots(RingType);
+
+    private static string ProviderRingType(string ringType) =>
+        ringType is HotspotRing or WithoutHotspotsRing ? "All" : ringType;
+
+    private int ProviderMinimumHotspots(string ringType) => ringType == WithoutHotspotsRing ? 0 : MinimumHotspots;
 
     private static bool IsAny(string value) =>
         value.Length == 0 || value.Equals(AnyPower, StringComparison.OrdinalIgnoreCase);
@@ -1589,6 +1678,7 @@ public sealed class MiningSearchViewModel(
                 return;
             }
 
+            bool buying = Buying;
             var quotes = new List<MiningMarketResult>();
             var sources = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             GalacticCoordinate? origin = Reference.Length > 0 ? await ResolveOriginAsync(token) : null;
@@ -1599,7 +1689,7 @@ public sealed class MiningSearchViewModel(
                 var query = new MiningMarketQuery(
                     Reference,
                     commodity,
-                    Buying,
+                    buying,
                     Radius,
                     GalaxyWide,
                     ExcludeCarriers,
@@ -1631,8 +1721,9 @@ public sealed class MiningSearchViewModel(
                 );
             }
 
-            MiningMarketResult[] result = SortMarketQuotes(quotes);
+            MiningMarketResult[] result = SortMarketQuotes(quotes, buying);
             token.ThrowIfCancellationRequested();
+            MarketsAreForBuying = buying;
             Markets = result;
             Status =
                 $"{result.Length} prices for {commodities.Length} commodities · {string.Join("/", sources.OrderBy(source => source))}. Prices and quantities are observations, not guarantees.";
@@ -1669,7 +1760,7 @@ public sealed class MiningSearchViewModel(
         return true;
     }
 
-    private MiningMarketResult[] SortMarketQuotes(IEnumerable<MiningMarketResult> quotes)
+    private MiningMarketResult[] SortMarketQuotes(IEnumerable<MiningMarketResult> quotes, bool buying)
     {
         IEnumerable<MiningMarketResult> merged = quotes
             .GroupBy(
@@ -1678,7 +1769,7 @@ public sealed class MiningSearchViewModel(
             )
             .Select(group => group.OrderByDescending(quote => quote.Updated).First())
             .Where(quote => !SystemOnly || GalaxyWide || Same(quote.System, Reference));
-        return Buying
+        return buying
             ? merged.OrderBy(quote => quote.Price).ThenBy(quote => quote.Distance ?? double.MaxValue).ToArray()
             : merged
                 .OrderByDescending(quote => quote.Price)
@@ -3086,6 +3177,9 @@ public sealed class MiningSearchViewModel(
             {
                 Reference = Reference.Trim().ToUpperInvariant(),
                 PledgedPower = PledgedPower,
+                // The Find tab's ring filters do not change a Powerplay search.
+                RingSearchMineral = "",
+                RingSearchType = "",
             },
             PledgedPower,
             Objective,
@@ -3157,7 +3251,7 @@ public sealed class MiningSearchViewModel(
 
     private void RestorePowerplayFilters(PowerplaySearchSnapshot snapshot)
     {
-        LoadOptions(snapshot.Options);
+        LoadOptions(snapshot.Options with { RingSearchMineral = SelectedRingMineral, RingSearchType = RingSearchType });
         PledgedPower = snapshot.PledgedPower.Length > 0 ? snapshot.PledgedPower : snapshot.Options.PledgedPower;
         Objective = snapshot.Objective;
         RestoreSelections(MiningTypeChips, snapshot.MiningTypes);
@@ -3273,6 +3367,7 @@ public sealed class MiningSearchViewModel(
             : values.RingSearchMineral;
         string ringMineral = RingMineralChoices.FirstOrDefault(choice => Same(choice, savedRingMineral)) ?? AnyPower;
         RestoreChip(RingMineralChips, ringMineral);
+        RingSearchType = string.IsNullOrWhiteSpace(values.RingSearchType) ? values.RingType : values.RingSearchType;
         RingType = values.RingType;
         Reserve = values.Reserve;
         Commodity = values.Commodity;
@@ -3430,16 +3525,11 @@ public sealed class MiningSearchViewModel(
     }
 }
 
-public sealed record PlatinumSpotRowViewModel(
-    MiningRing Ring,
-    int HotspotCount,
-    bool HasRes,
-    bool HasOverlap,
-    string Features
-)
+public sealed record PlatinumSpotRowViewModel(MiningRing Ring, int HotspotCount, bool HasRes, bool HasOverlap)
 {
     public string System => Ring.System;
     public string Body => Ring.Body;
+    public string DisplayBody => Ring.DisplayBody;
     public string Reserve => Ring.Reserve;
     public string Power => Ring.Power;
     public string ResourceExtractionSites => Ring.ResourceExtractionSites;
@@ -3447,21 +3537,11 @@ public sealed record PlatinumSpotRowViewModel(
     public double? DistanceLy => Ring.DistanceLy;
     public double? ArrivalLs => Ring.ArrivalLs;
 
-    public static PlatinumSpotRowViewModel Create(MiningRing ring)
-    {
-        int hotspotCount = ring.Hotspots.GetValueOrDefault("Platinum");
-        bool hasRes = ring.ResourceExtractionSites.Length > 0;
-        bool hasOverlap = ring.Overlaps.Length > 0;
-        string features = string.Join(
-            " · ",
-            new[]
-            {
-                LocalizationCatalog.TranslateLabel($"{hotspotCount} Platinum hotspot{(hotspotCount == 1 ? "" : "s")}"),
-                hasRes ? ring.ResourceExtractionSites : "",
-                hasOverlap ? ring.Overlaps : "",
-                LocalizationCatalog.TranslateLabel(ring.Reserve),
-            }.Where(value => value.Length > 0)
+    public static PlatinumSpotRowViewModel Create(MiningRing ring) =>
+        new(
+            ring,
+            ring.Hotspots.GetValueOrDefault("Platinum"),
+            ring.ResourceExtractionSites.Length > 0,
+            ring.Overlaps.Length > 0
         );
-        return new(ring, hotspotCount, hasRes, hasOverlap, features);
-    }
 }

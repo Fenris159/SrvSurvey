@@ -8,6 +8,7 @@ public sealed record MiningSearchPreferences
     public bool ForceIncludeReference { get; init; }
     public string Mineral { get; init; } = "Platinum";
     public string RingSearchMineral { get; init; } = "";
+    public string RingSearchType { get; init; } = "";
     public string RingType { get; init; } = "All";
     public string Reserve { get; init; } = "All";
     public string Commodity { get; init; } = "Platinum";
