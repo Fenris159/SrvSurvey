@@ -1,37 +1,32 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:mining="using:SrvSurvey.Core.Mining" xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:journal="using:SrvSurvey.Core.Journal" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" xmlns:converters="using:Avalonia.Data.Converters" xmlns:presentation="using:SrvSurvey.Desktop.Presentation" Grid.IsSharedSizeScope="True" x:Class="SrvSurvey.Desktop.Views.MiningView" x:Name="MiningRoot" x:DataType="vm:MainWindowViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:SrvSurvey.Desktop.ViewModels" xmlns:mining="using:SrvSurvey.Core.Mining" xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:journal="using:SrvSurvey.Core.Journal" xmlns:views="using:SrvSurvey.Desktop.Views" xmlns:controls="using:SrvSurvey.Desktop.Controls" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors" xmlns:converters="using:Avalonia.Data.Converters" xmlns:presentation="using:SrvSurvey.Desktop.Presentation" x:Class="SrvSurvey.Desktop.Views.MiningView" x:Name="MiningRoot" x:DataType="vm:MainWindowViewModel">
   <UserControl.Styles>
     <Style Selector="TabItem.mining-workspace-tab">
       <Setter Property="Padding" Value="8,6"/>
     </Style>
 
+    <!-- Pages inside a tab read as a second level, and line up with the content below them. -->
+    <Style Selector="TabControl.mining-sub-tabs TabItem">
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="MinHeight" Value="36"/>
+      <Setter Property="Padding" Value="0,4"/>
+      <Setter Property="Margin" Value="0,0,22,0"/>
+    </Style>
     <Style Selector="TextBlock.mining-readout">
       <Setter Property="FontSize" Value="20"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
     <Style Selector="Border.mining-session-strip">
-      <Setter Property="Background" Value="{DynamicResource RavenRaisedSurfaceBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource RavenSurfaceBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource RavenAccentBrush}"/>
       <Setter Property="BorderThickness" Value="3,0,0,0"/>
       <Setter Property="Padding" Value="20,16"/>
     </Style>
     <Style Selector="Border.mining-section">
+      <Setter Property="Background" Value="{DynamicResource RavenSurfaceBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource RavenBorderBrush}"/>
-      <Setter Property="BorderThickness" Value="0,1,0,0"/>
-      <Setter Property="Padding" Value="0,16,0,0"/>
-    </Style>
-    <Style Selector="ScrollViewer.mining-table Grid.table-header">
-      <Setter Property="Margin" Value="12,10,12,6"/>
-      <Setter Property="MinHeight" Value="28"/>
-    </Style>
-    <Style Selector="ScrollViewer.mining-table Grid.table-header TextBlock">
-      <Setter Property="FontSize" Value="11"/>
-    </Style>
-    <Style Selector="ScrollViewer.mining-table Grid.table-row">
-      <Setter Property="Margin" Value="12,6"/>
-      <Setter Property="MinHeight" Value="28"/>
-    </Style>
-    <Style Selector="ScrollViewer.mining-table ListBox.table-rows">
-      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="5"/>
+      <Setter Property="Padding" Value="16"/>
     </Style>
   </UserControl.Styles>
   <Grid DataContext="{Binding MiningWorkspace}" x:DataType="vm:MiningWorkspaceViewModel" RowDefinitions="Auto,*,Auto" Margin="24">
@@ -51,27 +46,24 @@
           <TextBlock Text="Session"/>
         </TabItem.Header>
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Spacing="20" Margin="4,20,4,16" x:Name="SessionLayout">
-            <Border Classes="mining-session-strip" x:Name="SessionControls">
-              <StackPanel Spacing="12">
-                <controls:ResponsiveColumnsPanel MinimumColumnWidth="340" MaximumColumns="2" Spacing="16">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Current session" Classes="muted"/>
-                    <TextBlock x:Name="SessionStateLabel" Text="{Binding SessionState}" FontSize="20" FontWeight="SemiBold"/>
+          <StackPanel x:Name="SessionLayout" Spacing="24" Margin="4,16,12,16">
+            <Border x:Name="SessionControls" Classes="mining-session-strip">
+              <StackPanel Spacing="16">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                  <TextBlock x:Name="SessionStateLabel" Text="{Binding SessionState}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="primary" Content="Start session" Command="{Binding StartCommand}" IsVisible="{Binding !HasSession}"/>
+                    <Button Content="{Binding PauseActionLabel}" Command="{Binding PauseCommand}" IsVisible="{Binding HasSession}"/>
+                    <Button Content="End session" Command="{Binding StopCommand}" IsVisible="{Binding HasSession}"/>
                   </StackPanel>
-                  <WrapPanel VerticalAlignment="Center">
-                    <Button Content="Start session" Command="{Binding StartCommand}" Margin="0,0,8,8"/>
-                    <Button Content="Pause / resume" Command="{Binding PauseCommand}" Margin="0,0,8,8"/>
-                    <Button Content="End session" Command="{Binding StopCommand}" Margin="0,0,8,8"/>
-                  </WrapPanel>
-                </controls:ResponsiveColumnsPanel>
-                <controls:ResponsiveColumnsPanel MinimumColumnWidth="140" MaximumColumns="5" Spacing="20" ToolTip.Tip="{Binding SessionSummary}">
+                </Grid>
+                <controls:ResponsiveColumnsPanel MinimumColumnWidth="130" MaximumColumns="5" Spacing="20" ToolTip.Tip="{Binding SessionSummary}">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Active time" Classes="muted"/>
+                    <TextBlock Text="Active time" Classes="muted" TextWrapping="Wrap"/>
                     <TextBlock x:Name="SessionElapsed" Text="{Binding SessionElapsed, StringFormat={}{0:hh}:{0:mm}:{0:ss}, TargetNullValue=00:00:00, FallbackValue=00:00:00}" Classes="mining-readout"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Refined cargo" Classes="muted"/>
+                    <TextBlock Text="Refined cargo" Classes="muted" TextWrapping="Wrap"/>
                     <TextBlock x:Name="SessionRefinedTons" Text="{Binding SessionRefinedTons, StringFormat={}{0:N0} t, TargetNullValue=0 t, FallbackValue=0 t}" Classes="mining-readout"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -83,7 +75,7 @@
                     <TextBlock x:Name="SessionAsteroids" Text="{Binding SessionAsteroids, TargetNullValue=0, FallbackValue=0}" Classes="mining-readout"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Core finds" Classes="muted"/>
+                    <TextBlock Text="Core finds" Classes="muted" TextWrapping="Wrap"/>
                     <TextBlock x:Name="SessionCores" Text="{Binding SessionCores, TargetNullValue=0, FallbackValue=0}" Classes="mining-readout"/>
                   </StackPanel>
                 </controls:ResponsiveColumnsPanel>
@@ -91,300 +83,211 @@
                 <TextBlock Text="{Binding RefineryCarryoverSummary}" IsVisible="{Binding HasRefineryCarryover}" TextWrapping="Wrap" Classes="muted"/>
               </StackPanel>
             </Border>
-            <Border x:Name="SessionYields" Classes="mining-section">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Prospecting yields" TextWrapping="Wrap" Classes="card-title"/>
-                <TextBlock x:Name="ProspectingStatisticsGuide" Text="Average and best show mineral content in matching rocks. Core finds count discoveries, not completed extractions." TextWrapping="Wrap" Classes="muted" MaxWidth="1040" HorizontalAlignment="Left"/>
-                <ScrollViewer x:Name="MaterialsHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True" Classes="mining-table">
-                  <Grid RowDefinitions="Auto,*" MinWidth="{Binding #MaterialsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.MinimumTableWidth}, ConverterParameter=640}">
-                    <Grid x:Name="MaterialsHeader" Classes="table-header" ColumnSpacing="20">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="Materials0" MinWidth="{Binding #MaterialsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=MaterialsName}"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="Materials1" MinWidth="{Binding #MaterialsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=MaterialsFinds}"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="Materials2" MinWidth="{Binding #MaterialsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=MaterialsQuality}"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="Materials3" MinWidth="{Binding #MaterialsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=MaterialsAverage}"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="Materials4" MinWidth="{Binding #MaterialsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=MaterialsBest}"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="Materials5" MinWidth="{Binding #MaterialsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=MaterialsTons}"/>
-                      </Grid.ColumnDefinitions>
-                      <Button Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding MaterialsSortCommand}" CommandParameter="Name">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                          <TextBlock Classes="table-heading" Text="MINERAL"/>
-                          <TextBlock Classes="table-heading" Text="{Binding MaterialsSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Name}"/>
-                        </StackPanel>
-                      </Button>
-                      <Button Grid.Column="1" Classes="link" Padding="0" HorizontalContentAlignment="Right" Command="{Binding MaterialsSortCommand}" CommandParameter="Finds" HorizontalAlignment="Stretch">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                          <TextBlock Classes="table-heading" Text="FINDS"/>
-                          <TextBlock Classes="table-heading" Text="{Binding MaterialsSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Finds}"/>
-                        </StackPanel>
-                      </Button>
-                      <Button Grid.Column="2" Classes="link" Padding="0" HorizontalContentAlignment="Right" Command="{Binding MaterialsSortCommand}" CommandParameter="QualityHits" HorizontalAlignment="Stretch">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                          <TextBlock Classes="table-heading" Text="QUALITY HITS"/>
-                          <TextBlock Classes="table-heading" Text="{Binding MaterialsSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=QualityHits}"/>
-                        </StackPanel>
-                      </Button>
-                      <Button Grid.Column="3" Classes="link" Padding="0" HorizontalContentAlignment="Right" Command="{Binding MaterialsSortCommand}" CommandParameter="Average" HorizontalAlignment="Stretch" ToolTip.Tip="Average mineral percentage in matching rocks. Rocks without the mineral and core-only detections without a percentage are excluded.">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                          <TextBlock Classes="table-heading" Text="AVERAGE"/>
-                          <TextBlock Classes="table-heading" Text="{Binding MaterialsSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Average}"/>
-                        </StackPanel>
-                      </Button>
-                      <Button Grid.Column="4" Classes="link" Padding="0" HorizontalContentAlignment="Right" Command="{Binding MaterialsSortCommand}" CommandParameter="Best" HorizontalAlignment="Stretch">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                          <TextBlock Classes="table-heading" Text="BEST"/>
-                          <TextBlock Classes="table-heading" Text="{Binding MaterialsSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Best}"/>
-                        </StackPanel>
-                      </Button>
-                      <Button Grid.Column="5" Classes="link" Padding="0" HorizontalContentAlignment="Right" Command="{Binding MaterialsSortCommand}" CommandParameter="Tons" HorizontalAlignment="Stretch">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                          <TextBlock Classes="table-heading" Text="TONS"/>
-                          <TextBlock Classes="table-heading" Text="{Binding MaterialsSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Tons}"/>
-                        </StackPanel>
-                      </Button>
-                    </Grid>
-                    <ListBox Grid.Row="1" x:Name="MaterialsRows" Classes="table-rows" ItemsSource="{Binding Materials}" MinHeight="60" MaxHeight="320" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                      <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="mining:MiningMaterialSummary">
-                          <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="20"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Materials0"/><ColumnDefinition Width="Auto" SharedSizeGroup="Materials1"/><ColumnDefinition Width="Auto" SharedSizeGroup="Materials2"/><ColumnDefinition Width="Auto" SharedSizeGroup="Materials3"/><ColumnDefinition Width="Auto" SharedSizeGroup="Materials4"/><ColumnDefinition Width="Auto" SharedSizeGroup="Materials5"/></Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Name, Converter={x:Static presentation:MiningItemNameConverter.Instance}}"/>
-                            <TextBlock Grid.Column="1" Text="{Binding Finds}" HorizontalAlignment="Stretch" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="2" Text="{Binding QualityHits}" HorizontalAlignment="Stretch" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="3" Text="{Binding Average, StringFormat={}{0:0.0}%}" HorizontalAlignment="Stretch" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="4" Text="{Binding Best, StringFormat={}{0:0.0}%}" HorizontalAlignment="Stretch" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="5" Text="{Binding Tons}" HorizontalAlignment="Stretch" TextAlignment="Right"/>
-                          </Grid>
-                        </DataTemplate>
-                      </ListBox.ItemTemplate>
-                    </ListBox>
-                  </Grid>
-                </ScrollViewer>
-                <Expander Header="Compare mineral yields" HorizontalAlignment="Stretch">
-                  <StackPanel Spacing="8">
-                    <ItemsControl ItemsSource="{Binding Materials}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="mining:MiningMaterialSummary">
-                          <Grid ColumnDefinitions="2*,3*,Auto" ColumnSpacing="12" Margin="0,8">
-                            <TextBlock Text="{Binding Name, Converter={x:Static presentation:MiningItemNameConverter.Instance}}"/>
-                            <ProgressBar Grid.Column="1" Maximum="100" Value="{Binding Average}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Average, StringFormat={}{0:0.0}%}"/>
-                          </Grid>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
-                </Expander>
-              </StackPanel>
-            </Border>
-            <controls:ResponsiveColumnsPanel x:Name="SessionSupportingSections" MinimumColumnWidth="380" MaximumColumns="2" Spacing="24">
-              <Border x:Name="SessionCargo" Classes="mining-section">
-                <StackPanel Spacing="12">
-                  <TextBlock Text="Cargo hold" Classes="card-title" TextWrapping="Wrap"/>
-                  <TextBlock Text="{Binding CargoSummary}" TextWrapping="Wrap" Classes="muted"/>
-                  <ProgressBar x:Name="CargoCapacityMeter" Minimum="0" Maximum="100" Value="{Binding CargoFillPercentage}" Height="6" ToolTip.Tip="{Binding CargoSummary}"/>
-                  <ScrollViewer x:Name="CargoHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True" Classes="mining-table">
-                    <Grid RowDefinitions="Auto,*" MinWidth="{Binding #CargoHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.MinimumTableWidth}, ConverterParameter=260}">
-                      <Grid x:Name="CargoHeader" Classes="table-header" ColumnSpacing="20">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="Cargo0" MinWidth="{Binding #CargoHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=CargoName}"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="Cargo1" MinWidth="90"/>
-                      </Grid.ColumnDefinitions>
-                        <Button Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding CargoSortCommand}" CommandParameter="Name">
-                          <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock Classes="table-heading" Text="CARGO"/>
-                            <TextBlock Classes="table-heading" Text="{Binding CargoSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Name}"/>
-                          </StackPanel>
-                        </Button>
-                        <Button Grid.Column="1" Classes="link" Padding="0" HorizontalContentAlignment="Right" Command="{Binding CargoSortCommand}" CommandParameter="Count" HorizontalAlignment="Stretch">
-                          <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock Classes="table-heading" Text="TONS"/>
-                            <TextBlock Classes="table-heading" Text="{Binding CargoSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Count}"/>
-                          </StackPanel>
-                        </Button>
+            <StackPanel x:Name="SessionYields" Spacing="10">
+              <TextBlock Text="Prospecting yields" TextWrapping="Wrap" Classes="card-title"/>
+              <TextBlock x:Name="ProspectingStatisticsGuide" Text="Average and best show mineral content in matching rocks. Core finds count discoveries, not completed extractions." TextWrapping="Wrap" Classes="muted"/>
+              <Border Classes="data-table">
+                <StackPanel>
+                  <ScrollViewer x:Name="MaterialsHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True">
+                    <Grid RowDefinitions="Auto,*" Width="{Binding #MaterialsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableFormat.Width}, ConverterParameter=640}">
+                      <Grid x:Name="MaterialsHeader" Classes="table-header" ColumnDefinitions="2.2*,.8*,1.3*,2*,.9*,.9*">
+                        <controls:SortHeader Text="Mineral" CommandParameter="Name" Command="{Binding MaterialsSortCommand}" Indicators="{Binding MaterialsSortIndicators}"/>
+                        <controls:SortHeader Grid.Column="1" Classes="number" Text="Finds" CommandParameter="Finds" Command="{Binding MaterialsSortCommand}" Indicators="{Binding MaterialsSortIndicators}"/>
+                        <controls:SortHeader Grid.Column="2" Classes="number" Text="Quality hits" CommandParameter="QualityHits" Command="{Binding MaterialsSortCommand}" Indicators="{Binding MaterialsSortIndicators}"/>
+                        <controls:SortHeader Grid.Column="3" Text="Average" CommandParameter="Average" Command="{Binding MaterialsSortCommand}" Indicators="{Binding MaterialsSortIndicators}" ToolTip.Tip="Average mineral percentage in matching rocks. Rocks without the mineral and core-only detections without a percentage are excluded."/>
+                        <controls:SortHeader Grid.Column="4" Classes="number" Text="Best" CommandParameter="Best" Command="{Binding MaterialsSortCommand}" Indicators="{Binding MaterialsSortIndicators}"/>
+                        <controls:SortHeader Grid.Column="5" Classes="number end" Text="Refined" CommandParameter="Tons" Command="{Binding MaterialsSortCommand}" Indicators="{Binding MaterialsSortIndicators}"/>
+                        <controls:TableRules/>
                       </Grid>
-                      <ListBox Grid.Row="1" x:Name="CargoRows" Classes="table-rows" ItemsSource="{Binding Cargo}" MinHeight="60" MaxHeight="240" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                      <ListBox Grid.Row="1" x:Name="MaterialsRows" Classes="table-rows" ItemsSource="{Binding Materials}" MaxHeight="320" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemTemplate>
-                          <DataTemplate x:DataType="journal:CargoItem">
-                            <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="20"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Cargo0"/><ColumnDefinition Width="Auto" SharedSizeGroup="Cargo1"/></Grid.ColumnDefinitions>
-                              <TextBlock localization:LocalizationBehavior.Enabled="False" Text="{Binding ., Converter={x:Static presentation:MiningItemNameConverter.Instance}}"/>
-                              <TextBlock Grid.Column="1" Text="{Binding Count}" HorizontalAlignment="Stretch" TextAlignment="Right"/>
+                          <DataTemplate x:DataType="mining:MiningMaterialSummary">
+                            <Grid Classes="table-row" RowDefinitions="*" ColumnDefinitions="2.2*,.8*,1.3*,2*,.9*,.9*">
+                              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                <controls:CommodityBadge Commodity="{Binding Name}"/>
+                                <TextBlock Grid.Column="1" Classes="row-name" VerticalAlignment="Center" Text="{Binding Name, Converter={x:Static presentation:MiningItemNameConverter.Instance}}"/>
+                              </Grid>
+                              <TextBlock Grid.Column="1" Classes="number" Text="{Binding Finds}"/>
+                              <TextBlock Grid.Column="2" Classes="number" Text="{Binding QualityHits}"/>
+                              <Grid Grid.Column="3" ColumnDefinitions="48,*" ColumnSpacing="10">
+                                <TextBlock Text="{Binding Average, Converter={x:Static presentation:MiningTableFormat.Percentage}}"/>
+                                <ProgressBar Grid.Column="1" VerticalAlignment="Center" MinWidth="0" Height="4" Maximum="100" Value="{Binding Average}"/>
+                              </Grid>
+                              <TextBlock Grid.Column="4" Classes="number" Text="{Binding Best, Converter={x:Static presentation:MiningTableFormat.Percentage}}"/>
+                              <TextBlock Grid.Column="5" Classes="number end" Text="{Binding Tons, StringFormat='{}{0:N0} t'}"/>
+                              <controls:TableRules/>
                             </Grid>
                           </DataTemplate>
                         </ListBox.ItemTemplate>
                       </ListBox>
                     </Grid>
                   </ScrollViewer>
+                  <TextBlock Classes="table-empty" Text="Minerals appear here once you prospect an asteroid." IsVisible="{Binding !#MaterialsRows.ItemCount}"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+            <controls:ResponsiveColumnsPanel x:Name="SessionSupportingSections" MinimumColumnWidth="380" MaximumColumns="2" Spacing="24">
+              <Border x:Name="SessionCargo">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="Cargo hold" Classes="card-title" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding CargoSummary}" TextWrapping="Wrap" Classes="muted"/>
+                  <ProgressBar x:Name="CargoCapacityMeter" Minimum="0" Maximum="100" Value="{Binding CargoFillPercentage}" Height="6" ToolTip.Tip="{Binding CargoSummary}"/>
+                  <Border Classes="data-table">
+                    <StackPanel>
+                      <ScrollViewer x:Name="CargoHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True">
+                        <Grid RowDefinitions="Auto,*" Width="{Binding #CargoHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableFormat.Width}, ConverterParameter=240}">
+                          <Grid x:Name="CargoHeader" Classes="table-header" ColumnDefinitions="*,100">
+                            <controls:SortHeader Text="Cargo" CommandParameter="Name" Command="{Binding CargoSortCommand}" Indicators="{Binding CargoSortIndicators}"/>
+                            <controls:SortHeader Grid.Column="1" Classes="number end" Text="Tons" CommandParameter="Count" Command="{Binding CargoSortCommand}" Indicators="{Binding CargoSortIndicators}"/>
+                            <controls:TableRules/>
+                          </Grid>
+                          <ListBox Grid.Row="1" x:Name="CargoRows" Classes="table-rows" ItemsSource="{Binding Cargo}" MaxHeight="260" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                              <DataTemplate x:DataType="journal:CargoItem">
+                                <Grid Classes="table-row" RowDefinitions="*" ColumnDefinitions="*,100">
+                                  <TextBlock localization:LocalizationBehavior.Enabled="False" Text="{Binding ., Converter={x:Static presentation:MiningItemNameConverter.Instance}}"/>
+                                  <TextBlock Grid.Column="1" Classes="number end" Text="{Binding Count, StringFormat='{}{0:N0} t'}"/>
+                                  <controls:TableRules/>
+                                </Grid>
+                              </DataTemplate>
+                            </ListBox.ItemTemplate>
+                          </ListBox>
+                        </Grid>
+                      </ScrollViewer>
+                      <TextBlock Classes="table-empty" Text="Cargo on board appears here." IsVisible="{Binding !#CargoRows.ItemCount}"/>
+                    </StackPanel>
+                  </Border>
                   <Expander Header="Refinery contents (manual)" HorizontalAlignment="Stretch">
-                    <StackPanel Spacing="8">
-                      <TextBlock Text="The journal does not report refinery bins. Pending tons are manual estimates, separate from refined cargo and efficiency. Set zero to remove an estimate." TextWrapping="Wrap"/>
-                      <TextBlock Text="Mineral" TextWrapping="Wrap"/>
-                      <TextBox Text="{Binding RefineryMineral}"/>
-                      <NumericUpDown Minimum="0" Maximum="16" Increment="0.1" Value="{Binding RefineryTons}"/>
-                      <Button Content="Save refinery estimate" Click="Refinery_Click" Margin="0,0,8,8"/>
+                    <StackPanel Spacing="12">
+                      <TextBlock Text="The journal does not report refinery bins. Pending tons are manual estimates, separate from refined cargo and efficiency. Set zero to remove an estimate." TextWrapping="Wrap" Classes="muted"/>
+                      <Grid ColumnDefinitions="*,130" ColumnSpacing="12">
+                        <StackPanel Spacing="4">
+                          <TextBlock Text="Mineral"/>
+                          <TextBox Text="{Binding RefineryMineral}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                          <TextBlock Text="Tons"/>
+                          <NumericUpDown Minimum="0" Maximum="16" Increment="0.1" Value="{Binding RefineryTons}"/>
+                        </StackPanel>
+                      </Grid>
+                      <Button Content="Save refinery estimate" Click="Refinery_Click"/>
                       <TextBlock Text="{Binding RefinerySummary}" TextWrapping="Wrap"/>
                     </StackPanel>
                   </Expander>
                 </StackPanel>
               </Border>
-              <Border x:Name="SessionAdjustments" Classes="mining-section">
-                <StackPanel Spacing="12">
-                  <TextBlock Text="Session tools" Classes="card-title" TextWrapping="Wrap"/>
-                  <TextBlock Text="Keep manual estimates and count corrections separate from confirmed cargo readings." Classes="muted" TextWrapping="Wrap"/>
+              <Border x:Name="SessionAdjustments">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="Engineering materials collected" Classes="card-title" TextWrapping="Wrap"/>
+                  <Border Classes="data-table">
+                    <StackPanel>
+                      <ScrollViewer x:Name="EngineeringMaterialsHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True">
+                        <Grid RowDefinitions="Auto,*" Width="{Binding #EngineeringMaterialsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableFormat.Width}, ConverterParameter=300}">
+                          <Grid x:Name="EngineeringMaterialsHeader" Classes="table-header" ColumnDefinitions="*,100,100">
+                            <controls:SortHeader Text="Material" CommandParameter="Name" Command="{Binding EngineeringSortCommand}" Indicators="{Binding EngineeringSortIndicators}"/>
+                            <controls:SortHeader Grid.Column="1" Classes="number" Text="Grade" CommandParameter="Grade" Command="{Binding EngineeringSortCommand}" Indicators="{Binding EngineeringSortIndicators}"/>
+                            <controls:SortHeader Grid.Column="2" Classes="number end" Text="Count" CommandParameter="Count" Command="{Binding EngineeringSortCommand}" Indicators="{Binding EngineeringSortIndicators}"/>
+                            <controls:TableRules/>
+                          </Grid>
+                          <ListBox Grid.Row="1" x:Name="EngineeringMaterialRows" Classes="table-rows" ItemsSource="{Binding EngineeringMaterials}" MaxHeight="260" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                              <DataTemplate x:DataType="mining:MiningCollectionEntry">
+                                <Grid Classes="table-row" RowDefinitions="*" ColumnDefinitions="*,100,100">
+                                  <TextBlock Text="{Binding Name, Converter={x:Static presentation:MiningItemNameConverter.Instance}}"/>
+                                  <TextBlock Grid.Column="1" Classes="number" Text="{Binding Grade}"/>
+                                  <TextBlock Grid.Column="2" Classes="number end" Text="{Binding Count}"/>
+                                  <controls:TableRules/>
+                                </Grid>
+                              </DataTemplate>
+                            </ListBox.ItemTemplate>
+                          </ListBox>
+                        </Grid>
+                      </ScrollViewer>
+                      <TextBlock Classes="table-empty" Text="Materials collected while mining appear here." IsVisible="{Binding !#EngineeringMaterialRows.ItemCount}"/>
+                    </StackPanel>
+                  </Border>
                   <Expander Header="Manual count corrections" HorizontalAlignment="Stretch">
-                    <StackPanel Spacing="8">
-                      <TextBlock Text="Correct totals without changing the original journal observations. Quality adjustments apply to the mineral entered below." TextWrapping="Wrap"/>
-                      <WrapPanel>
-                        <Button Content="+1 prospect" Command="{Binding AddAsteroidCommand}" Margin="0,0,8,8"/>
-                        <Button Content="-1 prospect" Command="{Binding RemoveAsteroidCommand}" Margin="0,0,8,8"/>
-                      </WrapPanel>
-                      <TextBlock Text="Mineral" TextWrapping="Wrap"/>
-                      <TextBox Text="{Binding TargetMaterial}"/>
-                      <WrapPanel>
-                        <Button Content="-1 quality hit" Click="AdjustQuality_Click" Tag="minus" Margin="0,0,8,8"/>
-                        <Button Content="+1 quality hit" Click="AdjustQuality_Click" Margin="0,0,8,8"/>
-                      </WrapPanel>
+                    <StackPanel Spacing="12">
+                      <TextBlock Text="Correct totals without changing the original journal observations. Quality adjustments apply to the mineral entered below." TextWrapping="Wrap" Classes="muted"/>
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="-1 prospect" Command="{Binding RemoveAsteroidCommand}"/>
+                        <Button Content="+1 prospect" Command="{Binding AddAsteroidCommand}"/>
+                      </StackPanel>
+                      <StackPanel Spacing="4">
+                        <TextBlock Text="Mineral"/>
+                        <TextBox Text="{Binding TargetMaterial}"/>
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="-1 quality hit" Click="AdjustQuality_Click" Tag="minus"/>
+                        <Button Content="+1 quality hit" Click="AdjustQuality_Click"/>
+                      </StackPanel>
                     </StackPanel>
                   </Expander>
                 </StackPanel>
               </Border>
             </controls:ResponsiveColumnsPanel>
-            <Border x:Name="SessionActivity" Classes="mining-section">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Session activity" Classes="card-title" TextWrapping="Wrap"/>
-                <Expander Header="Prospecting timeline" HorizontalAlignment="Stretch">
-                  <StackPanel Spacing="8">
-                    <ScrollViewer x:Name="ProspectsHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True" Classes="mining-table">
-                      <Grid RowDefinitions="Auto,*" MinWidth="{Binding #ProspectsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.MinimumTableWidth}, ConverterParameter=650}">
-                        <Grid x:Name="ProspectsHeader" Classes="table-header" ColumnSpacing="20">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="Prospects0" MinWidth="220"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="Prospects1" MinWidth="{Binding #ProspectsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=ProspectsMinerals}"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="Prospects2" MinWidth="100"/>
-                      </Grid.ColumnDefinitions>
-                          <Button Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding ProspectsSortCommand}" CommandParameter="Time">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                              <TextBlock Classes="table-heading" Text="TIME"/>
-                              <TextBlock Classes="table-heading" Text="{Binding ProspectsSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Time}"/>
-                            </StackPanel>
-                          </Button>
-                          <Button Grid.Column="1" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding ProspectsSortCommand}" CommandParameter="MineralSummary">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                              <TextBlock Classes="table-heading" Text="MINERALS"/>
-                              <TextBlock Classes="table-heading" Text="{Binding ProspectsSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=MineralSummary}"/>
-                            </StackPanel>
-                          </Button>
-                          <Button Grid.Column="2" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding ProspectsSortCommand}" CommandParameter="Core">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                              <TextBlock Classes="table-heading" Text="CORE"/>
-                              <TextBlock Classes="table-heading" Text="{Binding ProspectsSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Core}"/>
-                            </StackPanel>
-                          </Button>
-                        </Grid>
-                        <ListBox Grid.Row="1" x:Name="ProspectRows" Classes="table-rows" ItemsSource="{Binding Prospects}" MinHeight="60" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                          <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="mining:MiningProspect">
-                              <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="20"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Prospects0"/><ColumnDefinition Width="Auto" SharedSizeGroup="Prospects1"/><ColumnDefinition Width="Auto" SharedSizeGroup="Prospects2"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding Time}"/>
-                                <TextBlock Grid.Column="1" Text="{Binding ., Converter={x:Static presentation:MiningItemNameConverter.Instance}}" ToolTip.Tip="{Binding ., Converter={x:Static presentation:MiningItemNameConverter.Instance}}"/>
-                                <TextBlock Grid.Column="2" Text="{Binding Core, Converter={x:Static presentation:MiningItemNameConverter.Instance}}"/>
-                              </Grid>
-                            </DataTemplate>
-                          </ListBox.ItemTemplate>
-                        </ListBox>
+            <StackPanel x:Name="SessionActivity" Spacing="10">
+              <TextBlock Text="Prospecting timeline" Classes="card-title" TextWrapping="Wrap"/>
+              <Border Classes="data-table">
+                <StackPanel>
+                  <ScrollViewer x:Name="ProspectsHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True">
+                    <Grid RowDefinitions="Auto,*" Width="{Binding #ProspectsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableFormat.Width}, ConverterParameter=560}">
+                      <Grid x:Name="ProspectsHeader" Classes="table-header" ColumnDefinitions="120,*,190">
+                        <controls:SortHeader Text="Time" CommandParameter="Time" Command="{Binding ProspectsSortCommand}" Indicators="{Binding ProspectsSortIndicators}"/>
+                        <controls:SortHeader Grid.Column="1" Text="Minerals" CommandParameter="MineralSummary" Command="{Binding ProspectsSortCommand}" Indicators="{Binding ProspectsSortIndicators}"/>
+                        <controls:SortHeader Grid.Column="2" Text="Core" CommandParameter="Core" Command="{Binding ProspectsSortCommand}" Indicators="{Binding ProspectsSortIndicators}"/>
+                        <controls:TableRules/>
                       </Grid>
-                    </ScrollViewer>
-                  </StackPanel>
-                </Expander>
-                <Expander Header="Engineering materials collected" HorizontalAlignment="Stretch">
-                  <StackPanel Spacing="8">
-                    <ScrollViewer x:Name="EngineeringMaterialsHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True" Classes="mining-table">
-                      <Grid RowDefinitions="Auto,*" MinWidth="{Binding #EngineeringMaterialsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.MinimumTableWidth}, ConverterParameter=360}">
-                        <Grid x:Name="EngineeringMaterialsHeader" Classes="table-header" ColumnSpacing="20">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="EngineeringMaterials0" MinWidth="{Binding #EngineeringMaterialsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=EngineeringName}"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="EngineeringMaterials1" MinWidth="{Binding #EngineeringMaterialsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=EngineeringGrade}"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="EngineeringMaterials2" MinWidth="{Binding #EngineeringMaterialsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=EngineeringCount}"/>
-                      </Grid.ColumnDefinitions>
-                          <Button Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding EngineeringSortCommand}" CommandParameter="Name">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                              <TextBlock Classes="table-heading" Text="MATERIAL"/>
-                              <TextBlock Classes="table-heading" Text="{Binding EngineeringSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Name}"/>
-                            </StackPanel>
-                          </Button>
-                          <Button Grid.Column="1" Classes="link" Padding="0" HorizontalContentAlignment="Right" Command="{Binding EngineeringSortCommand}" CommandParameter="Grade" HorizontalAlignment="Stretch">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                              <TextBlock Classes="table-heading" Text="GRADE"/>
-                              <TextBlock Classes="table-heading" Text="{Binding EngineeringSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Grade}"/>
-                            </StackPanel>
-                          </Button>
-                          <Button Grid.Column="2" Classes="link" Padding="0" HorizontalContentAlignment="Right" Command="{Binding EngineeringSortCommand}" CommandParameter="Count" HorizontalAlignment="Stretch">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                              <TextBlock Classes="table-heading" Text="COUNT"/>
-                              <TextBlock Classes="table-heading" Text="{Binding EngineeringSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Count}"/>
-                            </StackPanel>
-                          </Button>
-                        </Grid>
-                        <ListBox Grid.Row="1" x:Name="EngineeringMaterialRows" Classes="table-rows" ItemsSource="{Binding EngineeringMaterials}" MinHeight="60" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                          <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="mining:MiningCollectionEntry">
-                              <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="20"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="EngineeringMaterials0"/><ColumnDefinition Width="Auto" SharedSizeGroup="EngineeringMaterials1"/><ColumnDefinition Width="Auto" SharedSizeGroup="EngineeringMaterials2"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding Name, Converter={x:Static presentation:MiningItemNameConverter.Instance}}"/>
-                                <TextBlock Grid.Column="1" Text="{Binding Grade}" HorizontalAlignment="Stretch" TextAlignment="Right"/>
-                                <TextBlock Grid.Column="2" Text="{Binding Count}" HorizontalAlignment="Stretch" TextAlignment="Right"/>
+                      <ListBox Grid.Row="1" x:Name="ProspectRows" Classes="table-rows" ItemsSource="{Binding Prospects}" MaxHeight="320" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                          <DataTemplate x:DataType="mining:MiningProspect">
+                            <Grid Classes="table-row" RowDefinitions="*" ColumnDefinitions="120,*,190">
+                              <TextBlock Text="{Binding Time, Converter={x:Static presentation:MiningTableFormat.LocalTime}, ConverterParameter=T}"/>
+                              <views:MiningCommodityMarks Grid.Column="1"/>
+                              <Grid Grid.Column="2" ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding Core, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}">
+                                <controls:CommodityBadge Commodity="{Binding Core}"/>
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Core, Converter={x:Static presentation:MiningItemNameConverter.Instance}}"/>
                               </Grid>
-                            </DataTemplate>
-                          </ListBox.ItemTemplate>
-                        </ListBox>
-                      </Grid>
-                    </ScrollViewer>
-                  </StackPanel>
-                </Expander>
-                <Expander Header="Recent notifications" HorizontalAlignment="Stretch">
-                  <StackPanel Spacing="8">
-                    <ScrollViewer x:Name="NoticesHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True" Classes="mining-table">
-                      <Grid RowDefinitions="Auto,*" MinWidth="{Binding #NoticesHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.MinimumTableWidth}, ConverterParameter=700}">
-                        <Grid x:Name="NoticesHeader" Classes="table-header" ColumnSpacing="20">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="Notices0" MinWidth="220"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="Notices1" MinWidth="140"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="Notices2" MinWidth="{Binding #NoticesHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=NoticesText}"/>
-                      </Grid.ColumnDefinitions>
-                          <Button Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding NoticesSortCommand}" CommandParameter="Time">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                              <TextBlock Classes="table-heading" Text="TIME"/>
-                              <TextBlock Classes="table-heading" Text="{Binding NoticesSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Time}"/>
-                            </StackPanel>
-                          </Button>
-                          <Button Grid.Column="1" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding NoticesSortCommand}" CommandParameter="Kind">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                              <TextBlock Classes="table-heading" Text="KIND"/>
-                              <TextBlock Classes="table-heading" Text="{Binding NoticesSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Kind}"/>
-                            </StackPanel>
-                          </Button>
-                          <Button Grid.Column="2" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding NoticesSortCommand}" CommandParameter="Text">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                              <TextBlock Classes="table-heading" Text="NOTIFICATION"/>
-                              <TextBlock Classes="table-heading" Text="{Binding NoticesSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Text}"/>
-                            </StackPanel>
-                          </Button>
+                              <controls:TableRules/>
+                            </Grid>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                    </Grid>
+                  </ScrollViewer>
+                  <TextBlock Classes="table-empty" Text="Prospected asteroids appear here." IsVisible="{Binding !#ProspectRows.ItemCount}"/>
+                </StackPanel>
+              </Border>
+              <Expander Header="Recent notifications" HorizontalAlignment="Stretch">
+                <Border Classes="data-table">
+                  <StackPanel>
+                    <ScrollViewer x:Name="NoticesHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True">
+                      <Grid RowDefinitions="Auto,*" Width="{Binding #NoticesHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableFormat.Width}, ConverterParameter=560}">
+                        <Grid x:Name="NoticesHeader" Classes="table-header" ColumnDefinitions="170,150,*">
+                          <controls:SortHeader Text="Time" CommandParameter="Time" Command="{Binding NoticesSortCommand}" Indicators="{Binding NoticesSortIndicators}"/>
+                          <controls:SortHeader Grid.Column="1" Text="Kind" CommandParameter="Kind" Command="{Binding NoticesSortCommand}" Indicators="{Binding NoticesSortIndicators}"/>
+                          <controls:SortHeader Grid.Column="2" Text="Notification" CommandParameter="Text" Command="{Binding NoticesSortCommand}" Indicators="{Binding NoticesSortIndicators}"/>
+                          <controls:TableRules/>
                         </Grid>
-                        <ListBox Grid.Row="1" x:Name="NoticeRows" Classes="table-rows" ItemsSource="{Binding Notices}" MinHeight="60" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox Grid.Row="1" x:Name="NoticeRows" Classes="table-rows" ItemsSource="{Binding Notices}" MaxHeight="320" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                           <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="mining:MiningNotice">
-                              <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="20"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Notices0"/><ColumnDefinition Width="Auto" SharedSizeGroup="Notices1"/><ColumnDefinition Width="Auto" SharedSizeGroup="Notices2"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding Time}"/>
+                              <Grid Classes="table-row" RowDefinitions="*" ColumnDefinitions="170,150,*">
+                                <TextBlock Text="{Binding Time, Converter={x:Static presentation:MiningTableFormat.LocalTime}}"/>
                                 <TextBlock Grid.Column="1" Text="{Binding Kind}"/>
                                 <TextBlock Grid.Column="2" Text="{Binding Text}" ToolTip.Tip="{Binding Text}"/>
+                                <controls:TableRules/>
                               </Grid>
                             </DataTemplate>
                           </ListBox.ItemTemplate>
                         </ListBox>
                       </Grid>
                     </ScrollViewer>
+                    <TextBlock Classes="table-empty" Text="Notifications from this commander appear here." IsVisible="{Binding !#NoticeRows.ItemCount}"/>
                   </StackPanel>
-                </Expander>
-              </StackPanel>
-            </Border>
+                </Border>
+              </Expander>
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </TabItem>
@@ -393,141 +296,104 @@
           <TextBlock Text="Reports"/>
         </TabItem.Header>
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Spacing="20" Margin="4,20,4,16" x:Name="ReportsLayout">
-            <Border x:Name="ReportLibrary" Classes="mining-section">
-              <StackPanel Spacing="12">
-                <TextBlock Text="{Binding HistorySummary}" TextWrapping="Wrap" Classes="card-title"/>
-                <TextBlock Text="Select a completed session for notes, screenshots and exports. HTML reports work offline and can be printed or saved as PDF. Imported CSV summaries retain their original fields." TextWrapping="Wrap" Classes="muted"/>
-                <WrapPanel>
-                  <Button Content="Import report CSV…" Click="ImportReports_Click" Margin="0,0,8,8"/>
-                  <Button Content="Undo delete" Click="UndoReport_Click" Margin="0,0,8,8"/>
-                  <Button Content="Export all CSV…" Click="ExportReport_Click" Tag="allcsv" Margin="0,0,8,8"/>
-                  <Button Content="Compare / export all…" Click="ExportReport_Click" Tag="all" Margin="0,0,8,8"/>
-                </WrapPanel>
-                <ScrollViewer x:Name="HistoryHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True" Classes="mining-table">
-                  <Grid RowDefinitions="Auto,*" MinWidth="{Binding #HistoryHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.MinimumTableWidth}, ConverterParameter=850}">
-                    <Grid x:Name="HistoryHeader" Classes="table-header" ColumnSpacing="20">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="History0" MinWidth="220"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="History1" MinWidth="{Binding #HistoryHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=HistorySystem}"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="History2" MinWidth="{Binding #HistoryHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=HistoryRing}"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="History3" MinWidth="{Binding #HistoryHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=HistoryTons}"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="History4" MinWidth="{Binding #HistoryHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableColumnWidthConverter.Instance}, ConverterParameter=HistoryRate}"/>
-                      </Grid.ColumnDefinitions>
-                      <Button Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding HistorySortCommand}" CommandParameter="Started">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                          <TextBlock Classes="table-heading" Text="STARTED"/>
-                          <TextBlock Classes="table-heading" Text="{Binding HistorySortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Started}"/>
-                        </StackPanel>
-                      </Button>
-                      <Button Grid.Column="1" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding HistorySortCommand}" CommandParameter="System">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                          <TextBlock Classes="table-heading" Text="SYSTEM"/>
-                          <TextBlock Classes="table-heading" Text="{Binding HistorySortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=System}"/>
-                        </StackPanel>
-                      </Button>
-                      <Button Grid.Column="2" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding HistorySortCommand}" CommandParameter="Ring">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                          <TextBlock Classes="table-heading" Text="RING"/>
-                          <TextBlock Classes="table-heading" Text="{Binding HistorySortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Ring}"/>
-                        </StackPanel>
-                      </Button>
-                      <Button Grid.Column="3" Classes="link" Padding="0" HorizontalContentAlignment="Right" Command="{Binding HistorySortCommand}" CommandParameter="RefinedTons" HorizontalAlignment="Stretch">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                          <TextBlock Classes="table-heading" Text="TONS"/>
-                          <TextBlock Classes="table-heading" Text="{Binding HistorySortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=RefinedTons}"/>
-                        </StackPanel>
-                      </Button>
-                      <Button Grid.Column="4" Classes="link" Padding="0" HorizontalContentAlignment="Right" Command="{Binding HistorySortCommand}" CommandParameter="TonsPerHour" HorizontalAlignment="Stretch">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                          <TextBlock Classes="table-heading" Text="TONS / HOUR"/>
-                          <TextBlock Classes="table-heading" Text="{Binding HistorySortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=TonsPerHour}"/>
-                        </StackPanel>
-                      </Button>
+          <StackPanel x:Name="ReportsLayout" Spacing="24" Margin="4,16,12,16">
+            <StackPanel x:Name="ReportLibrary" Spacing="10">
+              <TextBlock Text="{Binding HistorySummary}" TextWrapping="Wrap" Classes="card-title"/>
+              <TextBlock Text="Select a completed session for notes, screenshots and exports. HTML reports work offline and can be printed or saved as PDF. Imported CSV summaries retain their original fields." TextWrapping="Wrap" Classes="muted"/>
+              <Border Classes="data-table">
+                <StackPanel>
+                  <ScrollViewer x:Name="HistoryHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True">
+                    <Grid RowDefinitions="Auto,*" Width="{Binding #HistoryHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableFormat.Width}, ConverterParameter=780}">
+                      <Grid x:Name="HistoryHeader" Classes="table-header" ColumnDefinitions="1.5*,1.7*,1.1*,.95*,1.1*,1.75*">
+                        <controls:SortHeader Text="Started" CommandParameter="Started" Command="{Binding HistorySortCommand}" Indicators="{Binding HistorySortIndicators}"/>
+                        <controls:SortHeader Grid.Column="1" Text="System" CommandParameter="System" Command="{Binding HistorySortCommand}" Indicators="{Binding HistorySortIndicators}"/>
+                        <controls:SortHeader Grid.Column="2" Text="Ring" CommandParameter="Ring" Command="{Binding HistorySortCommand}" Indicators="{Binding HistorySortIndicators}"/>
+                        <controls:SortHeader Grid.Column="3" Classes="number" Text="Active time" CommandParameter="ActiveDuration" Command="{Binding HistorySortCommand}" Indicators="{Binding HistorySortIndicators}"/>
+                        <controls:SortHeader Grid.Column="4" Classes="number" Text="Refined" CommandParameter="RefinedTons" Command="{Binding HistorySortCommand}" Indicators="{Binding HistorySortIndicators}"/>
+                        <controls:SortHeader Grid.Column="5" Text="Tons / hour" CommandParameter="TonsPerHour" Command="{Binding HistorySortCommand}" Indicators="{Binding HistorySortIndicators}"/>
+                        <controls:TableRules/>
+                      </Grid>
+                      <ListBox Grid.Row="1" x:Name="HistoryRows" Classes="table-rows" ItemsSource="{Binding History}" SelectedItem="{Binding SelectedSession}" MaxHeight="280" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ContextMenu>
+                          <ContextMenu>
+                            <MenuItem Header="Export HTML report…" Click="ExportReport_Click" Tag="html"/>
+                            <MenuItem Header="Export CSV…" Click="ExportReport_Click" Tag="csv"/>
+                            <MenuItem Header="Attach screenshots…" Click="AttachScreenshots_Click"/>
+                          </ContextMenu>
+                        </ListBox.ContextMenu>
+                        <ListBox.ItemTemplate>
+                          <DataTemplate x:DataType="mining:MiningSession">
+                            <Grid Classes="table-row" RowDefinitions="*" ColumnDefinitions="1.5*,1.7*,1.1*,.95*,1.1*,1.75*">
+                              <TextBlock Text="{Binding Started, Converter={x:Static presentation:MiningTableFormat.LocalTime}}"/>
+                              <TextBlock Grid.Column="1" Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/>
+                              <TextBlock Grid.Column="2" Text="{Binding DisplayRing}" ToolTip.Tip="{Binding Ring}" localization:LocalizationBehavior.IsName="True"/>
+                              <TextBlock Grid.Column="3" Classes="number" Text="{Binding ActiveDuration, StringFormat={}{0:hh}:{0:mm}}"/>
+                              <StackPanel Grid.Column="4" Classes="number" Spacing="1">
+                                <TextBlock Classes="number" Text="{Binding RefinedTons, StringFormat='{}{0:N0} t'}"/>
+                                <TextBlock Text="{Binding CarryoverTons, StringFormat={}{0:0.##} t refinery carryover}" IsVisible="{Binding HasCarryover}" Classes="muted number table-note"/>
+                                <TextBlock Text="Yield estimate" IsVisible="{Binding HasUnconfirmedYield}" Classes="muted number table-note"/>
+                              </StackPanel>
+                              <Grid Grid.Column="5" Classes="end" ColumnDefinitions="48,*" ColumnSpacing="10">
+                                <TextBlock Text="{Binding TonsPerHour, StringFormat={}{0:0.0}}"/>
+                                <ProgressBar Grid.Column="1" VerticalAlignment="Center" MinWidth="0" Height="4" Maximum="{Binding $parent[UserControl].DataContext.MiningWorkspace.MaximumHistoryRate}" Value="{Binding TonsPerHour}"/>
+                              </Grid>
+                              <controls:TableRules/>
+                            </Grid>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
                     </Grid>
-                    <ListBox Grid.Row="1" x:Name="HistoryRows" Classes="table-rows" ItemsSource="{Binding History}" SelectedItem="{Binding SelectedSession}" MinHeight="60" MaxHeight="280" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                      <ListBox.ContextMenu>
-                        <ContextMenu>
-                          <MenuItem Header="Export HTML report…" Click="ExportReport_Click" Tag="html"/>
-                          <MenuItem Header="Export CSV…" Click="ExportReport_Click" Tag="csv"/>
-                          <MenuItem Header="Attach screenshots…" Click="AttachScreenshots_Click"/>
-                        </ContextMenu>
-                      </ListBox.ContextMenu>
-                      <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="mining:MiningSession">
-                          <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="20"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="History0"/><ColumnDefinition Width="Auto" SharedSizeGroup="History1"/><ColumnDefinition Width="Auto" SharedSizeGroup="History2"/><ColumnDefinition Width="Auto" SharedSizeGroup="History3"/><ColumnDefinition Width="Auto" SharedSizeGroup="History4"/></Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Started}"/>
-                            <TextBlock Grid.Column="1" Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Ring}" ToolTip.Tip="{Binding Ring}" localization:LocalizationBehavior.IsName="True"/>
-                            <StackPanel Grid.Column="3" Spacing="2" HorizontalAlignment="Stretch">
-                              <TextBlock Text="{Binding RefinedTons}" TextAlignment="Right"/>
-                              <TextBlock Text="{Binding CarryoverTons, StringFormat={}{0:0.##} t refinery carryover}" IsVisible="{Binding HasCarryover}" Classes="muted" TextAlignment="Right"/>
-                              <TextBlock Text="Yield estimate" IsVisible="{Binding HasUnconfirmedYield}" Classes="muted" TextAlignment="Right"/>
-                            </StackPanel>
-                            <TextBlock Grid.Column="4" Text="{Binding TonsPerHour, StringFormat={}{0:0.0}}" HorizontalAlignment="Stretch" TextAlignment="Right"/>
-                          </Grid>
-                        </DataTemplate>
-                      </ListBox.ItemTemplate>
-                    </ListBox>
-                  </Grid>
-                </ScrollViewer>
-                <Expander Header="Compare session efficiency" HorizontalAlignment="Stretch">
-                  <StackPanel Spacing="8">
-                    <ItemsControl ItemsSource="{Binding History}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="mining:MiningSession">
-                          <Grid ColumnDefinitions="2*,3*,Auto" ColumnSpacing="12" Margin="0,8">
-                            <TextBlock Text="{Binding System}" localization:LocalizationBehavior.IsName="True"/>
-                            <ProgressBar Grid.Column="1" Maximum="{Binding $parent[UserControl].DataContext.MiningWorkspace.MaximumHistoryRate}" Value="{Binding TonsPerHour}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding TonsPerHour, StringFormat={}{0:0.0} t/h}"/>
-                          </Grid>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
-                </Expander>
-              </StackPanel>
-            </Border>
+                  </ScrollViewer>
+                  <TextBlock Classes="table-empty" Text="Finished sessions appear here." IsVisible="{Binding !#HistoryRows.ItemCount}"/>
+                </StackPanel>
+              </Border>
+              <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <Button Content="Import report CSV…" Click="ImportReports_Click"/>
+                <Button Content="Export all CSV…" Click="ExportReport_Click" Tag="allcsv"/>
+                <Button Content="Compare / export all…" Click="ExportReport_Click" Tag="all"/>
+                <Button Content="Undo delete" Click="UndoReport_Click"/>
+              </WrapPanel>
+            </StackPanel>
             <Border x:Name="SelectedReport" Classes="mining-section">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Selected session" Classes="card-title" TextWrapping="Wrap"/>
-                <TextBlock Text="Choose a session above to edit notes, attach screenshots or export its report." Classes="muted" TextWrapping="Wrap" IsVisible="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNull}}"/>
-                <StackPanel Spacing="6" IsVisible="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
-                  <TextBlock Text="{Binding SelectedSessionSystem}" Classes="card-title" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True"/>
-                  <WrapPanel>
-                    <TextBlock Text="{Binding SelectedSessionRing}" Classes="muted" TextWrapping="Wrap" Margin="0,0,16,0" localization:LocalizationBehavior.IsName="True"/>
-                    <TextBlock Text="{Binding SelectedSessionStarted}" Classes="muted" Margin="0,0,16,0"/>
+              <StackPanel Spacing="16">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Selected session" Classes="muted"/>
+                  <TextBlock Text="Choose a session above to edit notes, attach screenshots or export its report." TextWrapping="Wrap" IsVisible="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNull}}"/>
+                  <TextBlock Text="{Binding SelectedSessionSystem}" Classes="card-title" TextWrapping="Wrap" IsVisible="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNotNull}}" localization:LocalizationBehavior.IsName="True"/>
+                  <WrapPanel ItemSpacing="16" IsVisible="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
+                    <TextBlock Text="{Binding SelectedSessionRing}" Classes="muted" TextWrapping="Wrap" localization:LocalizationBehavior.IsName="True"/>
+                    <TextBlock Text="{Binding SelectedSessionStarted, Converter={x:Static presentation:MiningTableFormat.LocalTime}}" Classes="muted"/>
                     <TextBlock Text="{Binding SelectedSessionShip}" Classes="muted" localization:LocalizationBehavior.IsName="True"/>
                   </WrapPanel>
                 </StackPanel>
-                <controls:ResponsiveColumnsPanel IsVisible="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNotNull}}" x:Name="ReportDetailColumns" MinimumColumnWidth="380" MaximumColumns="2" Spacing="24">
-                  <StackPanel Spacing="12" x:Name="ReportNotes" IsEnabled="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
-                    <TextBlock Text="Session notes" Classes="card-title" TextWrapping="Wrap"/>
+                <controls:ResponsiveColumnsPanel IsVisible="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNotNull}}" x:Name="ReportDetailColumns" MinimumColumnWidth="340" MaximumColumns="2" Spacing="24">
+                  <StackPanel Spacing="10" x:Name="ReportNotes" IsEnabled="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
+                    <TextBlock Text="Session notes" FontWeight="SemiBold"/>
                     <TextBox Text="{Binding Notes}" AcceptsReturn="True" MinHeight="120" TextWrapping="Wrap" x:Name="ReportNotesEditor"/>
-                    <Button Content="Save notes" Command="{Binding SaveNotesCommand}" Margin="0,0,8,8"/>
+                    <Button Classes="primary" Content="Save notes" Command="{Binding SaveNotesCommand}"/>
                   </StackPanel>
-                  <StackPanel Spacing="12" x:Name="ReportAttachments" IsEnabled="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
-                    <TextBlock Text="Screenshots" Classes="card-title" TextWrapping="Wrap"/>
+                  <StackPanel Spacing="10" x:Name="ReportAttachments" IsEnabled="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
+                    <TextBlock Text="Screenshots" FontWeight="SemiBold"/>
                     <TextBlock Text="Attach images to keep the context of this mining run with its report." Classes="muted" TextWrapping="Wrap"/>
-                    <Button Content="Attach screenshots…" Click="AttachScreenshots_Click" Margin="0,0,8,8"/>
                     <ItemsControl ItemsSource="{Binding ReportScreenshots}" x:Name="ReportScreenshotRows">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="x:String">
-                          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                            <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/>
-                            <Button Grid.Column="1" Content="Open screenshot" Tag="{Binding}" Click="OpenScreenshot_Click"/>
-                            <Button Grid.Column="2" Content="Remove" Tag="{Binding}" Click="RemoveScreenshot_Click"/>
+                          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14" Margin="0,4">
+                            <TextBlock Text="{Binding}" ToolTip.Tip="{Binding}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" localization:LocalizationBehavior.Enabled="False"/>
+                            <Button Grid.Column="1" Classes="link" Content="Open screenshot" Tag="{Binding}" Click="OpenScreenshot_Click"/>
+                            <Button Grid.Column="2" Classes="link" Content="Remove" Tag="{Binding}" Click="RemoveScreenshot_Click"/>
                           </Grid>
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <Button Content="Attach screenshots…" Click="AttachScreenshots_Click"/>
                   </StackPanel>
                 </controls:ResponsiveColumnsPanel>
-                <WrapPanel IsVisible="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNotNull}}" IsEnabled="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
-                  <Button Content="Export selected HTML…" Click="ExportReport_Click" Tag="html" Margin="0,0,8,8"/>
-                  <Button Content="Export selected CSV…" Click="ExportReport_Click" Tag="csv" Margin="0,0,8,8"/>
-                  <Button Content="Export text…" Click="ExportReport_Click" Tag="txt" Margin="0,0,8,8"/>
-                  <Button Content="Delete selected" Click="DeleteReport_Click" Margin="0,0,8,8"/>
+                <WrapPanel ItemSpacing="8" LineSpacing="8" IsVisible="{Binding SelectedSession, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
+                  <Button Content="Export selected HTML…" Click="ExportReport_Click" Tag="html"/>
+                  <Button Content="Export selected CSV…" Click="ExportReport_Click" Tag="csv"/>
+                  <Button Content="Export text…" Click="ExportReport_Click" Tag="txt"/>
+                  <Button Content="Delete selected" Click="DeleteReport_Click"/>
                 </WrapPanel>
               </StackPanel>
             </Border>
@@ -542,7 +408,7 @@
           <TextBlock Text="Missions"/>
         </TabItem.Header>
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <views:MiningMissionCardsView DataContext="{Binding}" Margin="4,20,4,16" />
+          <views:MiningMissionCardsView DataContext="{Binding}" Margin="4,16,12,16" />
         </ScrollViewer>
       </TabItem>
       <TabItem Classes="mining-workspace-tab">
@@ -557,145 +423,114 @@
         <TabItem.Header>
           <TextBlock Text="Find"/>
         </TabItem.Header>
-        <Grid RowDefinitions="Auto,*" Margin="4,12,4,8">
-          <WrapPanel>
-            <Button Content="Search destinations" Click="SearchPane_Click" Margin="0,0,8,8"/>
-            <Button Content="Local discoveries / import journals" Click="LocalPane_Click" Margin="0,0,8,8"/>
-          </WrapPanel>
-          <ScrollViewer x:Name="SearchPage" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-            <views:MiningSearchView x:Name="SearchPane" DataContext="{Binding Search}" Margin="0,0,12,16"/>
-          </ScrollViewer>
-          <Border x:Name="LocalPane" Grid.Row="1" IsVisible="False">
-            <Grid RowDefinitions="Auto,Auto,*,Auto">
-              <StackPanel Spacing="8">
-                <TextBlock Text="Local ring discoveries" TextWrapping="Wrap" Classes="card-title"/>
-                <Button Content="Import earlier journals…" Click="ImportJournals_Click" Margin="0,0,8,8"/>
+        <ScrollViewer x:Name="SearchPage" HorizontalScrollBarVisibility="Disabled">
+          <views:MiningSearchView x:Name="SearchPane" DataContext="{Binding Search}" Margin="4,8,12,16">
+            <views:MiningSearchView.LocalDiscoveries>
+              <StackPanel x:Name="LocalPane" DataContext="{Binding #MiningRoot.DataContext.MiningWorkspace}" x:DataType="vm:MiningWorkspaceViewModel" Spacing="14">
                 <TextBlock Text="Scans add local rings and hotspots. Shared Mining bookmarks add your overlap, RES and rating notes." TextWrapping="Wrap" Classes="muted"/>
-                <TextBlock Text="Filter local discoveries" TextWrapping="Wrap"/>
-                <TextBox Text="{Binding Filter}"/>
-              </StackPanel>
-              <ScrollViewer x:Name="LocalRingsHorizontalScroller" Grid.Row="1" Grid.RowSpan="2"
-                HorizontalScrollBarVisibility="Auto"
-                VerticalScrollBarVisibility="Disabled"
-                IsScrollChainingEnabled="True">
-                <Grid RowDefinitions="Auto,*">
-                  <Grid x:Name="LocalRingsHeader" Classes="table-header" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings0" /><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings1" /><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings2" /><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings3" /><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings4" /><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings5" /></Grid.ColumnDefinitions>
-                <Button Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding RingsSortCommand}" CommandParameter="System"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="SYSTEM" /><TextBlock Classes="table-heading" Text="{Binding RingsSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=System}" /></StackPanel></Button><Button Grid.Column="1" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding RingsSortCommand}" CommandParameter="Body"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="RING" /><TextBlock Classes="table-heading" Text="{Binding RingsSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Body}" /></StackPanel></Button><Button Grid.Column="2" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding RingsSortCommand}" CommandParameter="RingType"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="TYPE" /><TextBlock Classes="table-heading" Text="{Binding RingsSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=RingType}" /></StackPanel></Button><Button Grid.Column="3" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding RingsSortCommand}" CommandParameter="Reserve"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="RESERVE" /><TextBlock Classes="table-heading" Text="{Binding RingsSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Reserve}" /></StackPanel></Button>
-                <Button Grid.Column="4" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding RingsSortCommand}" CommandParameter="Minerals"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="HOTSPOTS" /><TextBlock Classes="table-heading" Text="{Binding RingsSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=Minerals}" /></StackPanel></Button><Button Grid.Column="5" Classes="link" Padding="0" HorizontalContentAlignment="Left" Command="{Binding RingsSortCommand}" CommandParameter="ArrivalLs"><StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Classes="table-heading" Text="ARRIVAL" /><TextBlock Classes="table-heading" Text="{Binding RingsSortIndicators, Converter={x:Static vm:WorkspaceSortIndicatorConverter.Instance}, ConverterParameter=ArrivalLs}" /></StackPanel></Button>
-              </Grid>
-                  <ListBox x:Name="LocalRingRows" Grid.Row="1" Classes="table-rows" ItemsSource="{Binding Rings}" SelectedItem="{Binding SelectedRing}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                <ListBox.ContextMenu>
-                  <ContextMenu>
-                    <MenuItem Header="Bookmark ring" Command="{Binding BookmarkRingCommand}"/>
-                  </ContextMenu>
-                </ListBox.ContextMenu>
-                <ListBox.ItemTemplate>
-                  <DataTemplate x:DataType="mining:MiningRing">
-                    <Grid Classes="table-row" RowDefinitions="Auto" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings0" /><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings1" /><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings2" /><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings3" /><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings4" /><ColumnDefinition Width="Auto" SharedSizeGroup="LocalRings5" /></Grid.ColumnDefinitions>
-                      <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/><TextBlock Grid.Column="1" Text="{Binding Body}" ToolTip.Tip="{Binding Body}" localization:LocalizationBehavior.IsName="True"/>
-                      <TextBlock Grid.Column="2" Text="{Binding RingType}"/><TextBlock Grid.Column="3" Text="{Binding Reserve}"/>
-                      <TextBlock Grid.Column="4" Text="{Binding Minerals}" ToolTip.Tip="{Binding Minerals}"/><TextBlock Grid.Column="5" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
-                    </Grid>
-                  </DataTemplate>
-                </ListBox.ItemTemplate>
-              </ListBox>
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                  <TextBox Text="{Binding Filter}" PlaceholderText="Filter local discoveries"/>
+                  <Button Grid.Column="1" Content="Bookmark selected ring" Command="{Binding BookmarkRingCommand}" IsEnabled="{Binding SelectedRing, Converter={x:Static converters:ObjectConverters.IsNotNull}}"/>
+                  <Button Grid.Column="2" Content="Import earlier journals…" Click="ImportJournals_Click"/>
                 </Grid>
-              </ScrollViewer>
-              <Button Grid.Row="3" Content="Bookmark selected ring" Command="{Binding BookmarkRingCommand}" Margin="0,8,8,8"/>
-            </Grid>
-          </Border>
-        </Grid>
+                <Border Classes="data-table">
+                  <StackPanel>
+                    <ScrollViewer x:Name="LocalRingsHorizontalScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True">
+                      <Grid RowDefinitions="Auto,*" Width="{Binding #LocalRingsHorizontalScroller.Viewport.Width, Converter={x:Static presentation:MiningTableFormat.Width}, ConverterParameter=600}">
+                        <Grid x:Name="LocalRingsHeader" Classes="table-header" ColumnDefinitions="1.5*,1.7*,2.4*,.8*">
+                          <controls:SortHeader Text="System" CommandParameter="System" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/>
+                          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12"><controls:SortHeader Text="Ring" CommandParameter="Body" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/><controls:SortHeader Text="Type" CommandParameter="RingType" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/><controls:SortHeader Text="Reserve" CommandParameter="Reserve" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/></StackPanel>
+                          <controls:SortHeader Grid.Column="2" Text="Hotspots" CommandParameter="Minerals" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/>
+                          <controls:SortHeader Grid.Column="3" Classes="number end" Text="Arrival" CommandParameter="ArrivalLs" Command="{Binding RingsSortCommand}" Indicators="{Binding RingsSortIndicators}"/>
+                          <controls:TableRules/>
+                        </Grid>
+                        <ListBox Grid.Row="1" x:Name="LocalRingRows" Classes="table-rows" ItemsSource="{Binding Rings}" SelectedItem="{Binding SelectedRing}" MaxHeight="520" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                          <ListBox.ContextMenu>
+                            <ContextMenu>
+                              <MenuItem Header="Bookmark ring" Command="{Binding BookmarkRingCommand}"/>
+                            </ContextMenu>
+                          </ListBox.ContextMenu>
+                          <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="mining:MiningRing">
+                              <Grid Classes="table-row" RowDefinitions="*" ColumnDefinitions="1.5*,1.7*,2.4*,.8*">
+                                <TextBlock Text="{Binding System}" ToolTip.Tip="{Binding System}" localization:LocalizationBehavior.IsName="True"/>
+                                <views:MiningRingCell Grid.Column="1"/>
+                                <views:MiningCommodityMarks Grid.Column="2"/>
+                                <TextBlock Grid.Column="3" Classes="number end" Text="{Binding ArrivalLs, StringFormat='{}{0:N0} ls'}"/>
+                                <controls:TableRules/>
+                              </Grid>
+                            </DataTemplate>
+                          </ListBox.ItemTemplate>
+                        </ListBox>
+                      </Grid>
+                    </ScrollViewer>
+                    <TextBlock Classes="table-empty" Text="Rings you scan, or import from earlier journals, appear here." IsVisible="{Binding !#LocalRingRows.ItemCount}"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </views:MiningSearchView.LocalDiscoveries>
+          </views:MiningSearchView>
+        </ScrollViewer>
       </TabItem>
       <TabItem Classes="mining-workspace-tab">
         <TabItem.Header>
           <TextBlock Text="Bookmarks"/>
         </TabItem.Header>
-        <views:BookmarksView DataContext="{Binding #MiningRoot.DataContext.Bookmarks}"/>
+        <views:BookmarksView Classes="embedded" DataContext="{Binding #MiningRoot.DataContext.Bookmarks}"/>
       </TabItem>
       <TabItem Classes="mining-workspace-tab">
         <TabItem.Header>
           <TextBlock Text="Reference"/>
         </TabItem.Header>
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Spacing="14" Margin="4,20,4,16">
-            <TextBlock Text="Ring mining reference" TextWrapping="Wrap" Classes="card-title"/>
-            <TextBlock Text="Mineral availability follows ring composition. Prices use the Ardent catalog when available; check current station quotes before selling." TextWrapping="Wrap" Classes="muted"/>
-            <TextBlock Text="{Binding ReferencePriceStatus}" TextWrapping="Wrap" Classes="muted"/>
+          <StackPanel x:Name="ReferenceLayout" Spacing="24" Margin="4,16,12,16">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Ring mining reference" TextWrapping="Wrap" Classes="card-title"/>
+              <TextBlock Text="Mineral availability follows ring composition. Prices use the Ardent catalog when available; check current station quotes before selling." TextWrapping="Wrap" Classes="muted"/>
+              <TextBlock Text="{Binding ReferencePriceStatus}" TextWrapping="Wrap" Classes="muted"/>
+            </StackPanel>
             <ItemsControl x:Name="RingReferenceRows" ItemsSource="{Binding RingReferences}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <controls:ResponsiveColumnsPanel MinimumColumnWidth="400" MaximumColumns="2" Spacing="24"/>
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:MiningRingReferenceViewModel">
-                  <Expander Header="{Binding Name}" Margin="0,0,0,8">
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsScrollChainingEnabled="True">
-                      <Grid ColumnDefinitions="*,*" ColumnSpacing="16" Margin="8" MinWidth="660">
-                        <StackPanel Spacing="4" Grid.IsSharedSizeScope="True">
-                          <Grid Classes="table-header" ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                              <ColumnDefinition Width="*"/>
-                              <ColumnDefinition Width="Auto" SharedSizeGroup="RingAverage"/>
-                              <ColumnDefinition Width="Auto" SharedSizeGroup="RingMaximum"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Classes="table-heading" Text="LASER"/>
-                            <TextBlock Grid.Column="1" Classes="table-heading" Text="AVG SELL"/>
-                            <TextBlock Grid.Column="2" Classes="table-heading" Text="MAX SELL"/>
-                          </Grid>
-                          <ItemsControl ItemsSource="{Binding Laser}">
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate x:DataType="vm:MiningReferenceCommodityRowViewModel">
-                                <Grid Classes="table-row" ColumnSpacing="8">
-                                  <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RingAverage"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RingMaximum"/>
-                                  </Grid.ColumnDefinitions>
-                                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                                    <Border Classes="commodity-code material" Width="40" Height="20" Padding="0" VerticalAlignment="Center">
-                                      <TextBlock Text="{Binding Code}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                                  </Grid>
-                                  <TextBlock Grid.Column="1" Classes="type-value" Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding AverageSellPriceLabel}"/>
-                                  <TextBlock Grid.Column="2" Classes="type-value" Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding MaximumSellPriceLabel}"/>
+                  <StackPanel Spacing="10">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <views:MiningIcon Kind="{Binding Icon}" Width="18" Height="18" VerticalAlignment="Center"/>
+                      <TextBlock Classes="card-title" Text="{Binding Name}"/>
+                    </StackPanel>
+                    <Border Classes="data-table">
+                      <StackPanel>
+                        <Grid Classes="table-header" ColumnDefinitions="*,108,108">
+                          <TextBlock Text="Mineral"/>
+                          <TextBlock Grid.Column="1" Classes="number" Text="Average price"/>
+                          <TextBlock Grid.Column="2" Classes="number" Text="Highest price"/>
+                          <controls:TableRules/>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Minerals}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MiningReferenceCommodityRowViewModel">
+                              <Grid Classes="table-row" RowDefinitions="*" ColumnDefinitions="*,108,108">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                  <controls:CommodityBadge Commodity="{Binding Name}"/>
+                                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}"/>
+                                    <TextBlock Classes="muted table-note" Text="{Binding Method}"/>
+                                  </StackPanel>
                                 </Grid>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4" Grid.IsSharedSizeScope="True">
-                          <Grid Classes="table-header" ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                              <ColumnDefinition Width="*"/>
-                              <ColumnDefinition Width="Auto" SharedSizeGroup="RingAverage"/>
-                              <ColumnDefinition Width="Auto" SharedSizeGroup="RingMaximum"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Classes="table-heading" Text="CORE"/>
-                            <TextBlock Grid.Column="1" Classes="table-heading" Text="AVG SELL"/>
-                            <TextBlock Grid.Column="2" Classes="table-heading" Text="MAX SELL"/>
-                          </Grid>
-                          <ItemsControl ItemsSource="{Binding Core}">
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate x:DataType="vm:MiningReferenceCommodityRowViewModel">
-                                <Grid Classes="table-row" ColumnSpacing="8">
-                                  <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RingAverage"/>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RingMaximum"/>
-                                  </Grid.ColumnDefinitions>
-                                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                                    <Border Classes="commodity-code material" Width="40" Height="20" Padding="0" VerticalAlignment="Center">
-                                      <TextBlock Text="{Binding Code}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                                  </Grid>
-                                  <TextBlock Grid.Column="1" Classes="type-value" Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding AverageSellPriceLabel}"/>
-                                  <TextBlock Grid.Column="2" Classes="type-value" Foreground="{DynamicResource RavenAccentBrush}" Text="{Binding MaximumSellPriceLabel}"/>
-                                </Grid>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                        </StackPanel>
-                      </Grid>
-                    </ScrollViewer>
-                  </Expander>
+                                <TextBlock Grid.Column="1" Classes="number" Text="{Binding AverageSellPriceLabel}"/>
+                                <TextBlock Grid.Column="2" Classes="number" Text="{Binding MaximumSellPriceLabel}"/>
+                                <controls:TableRules/>
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -721,10 +556,10 @@
         <TabItem.Header>
           <TextBlock Text="Settings"/>
         </TabItem.Header>
-        <TabControl x:Name="MiningSettingsTabs" Margin="4,16,4,0">
+        <TabControl x:Name="MiningSettingsTabs" Classes="mining-sub-tabs" Padding="0" Margin="4,8,0,0">
           <TabItem Header="Session">
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-              <StackPanel Spacing="20" Margin="4,20,4,16">
+              <StackPanel Spacing="20" Margin="0,16,12,16">
                 <controls:ResponsiveColumnsPanel x:Name="MiningSessionSettingColumns" MinimumColumnWidth="380" MaximumColumns="2" Spacing="24">
                   <StackPanel Spacing="12">
                     <Border x:Name="MiningAutomationSettings" Classes="mining-section">
@@ -780,15 +615,15 @@
                   </Border>
                 </controls:ResponsiveColumnsPanel>
                 <TextBlock Text="Save also remembers your search filters." TextWrapping="Wrap" Classes="muted"/>
-                <Button Content="Save mining settings" Command="{Binding SaveSettingsCommand}" Margin="0,0,8,8"/>
+                <Button Classes="primary" Content="Save mining settings" Command="{Binding SaveSettingsCommand}"/>
               </StackPanel>
             </ScrollViewer>
           </TabItem>
           <TabItem Header="Announcements">
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-              <StackPanel Spacing="20" Margin="4,20,4,16">
-                <controls:ResponsiveColumnsPanel x:Name="AnnouncementSettingColumns" MinimumColumnWidth="400" MaximumColumns="2" Spacing="24">
-                  <StackPanel Spacing="12">
+              <StackPanel Spacing="20" Margin="0,16,12,16">
+                <controls:ResponsiveColumnsPanel x:Name="AnnouncementSettingColumns" MinimumColumnWidth="380" MaximumColumns="2" Spacing="24">
+                  <StackPanel Spacing="24">
                     <Border Classes="mining-section" x:Name="AnnouncementThresholds">
                       <StackPanel Spacing="10">
                         <TextBlock Classes="card-title" Text="Mineral thresholds"/>
@@ -806,8 +641,11 @@
                             </DataTemplate>
                           </ListBox.ItemTemplate>
                         </ListBox>
-                        <Grid ColumnDefinitions="2*,*" ColumnSpacing="12">
-                          <views:MiningChipBox DataContext="{Binding ThresholdMinerals}"/>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                          <StackPanel Spacing="4">
+                            <TextBlock Text="Minerals"/>
+                            <views:MiningChipBox DataContext="{Binding ThresholdMinerals}" MinWidth="0" HorizontalAlignment="Stretch" Margin="0"/>
+                          </StackPanel>
                           <StackPanel Grid.Column="1" Spacing="4">
                             <TextBlock Text="Minimum percentage"/>
                             <TextBox Text="{Binding ThresholdText}"/>
@@ -817,7 +655,7 @@
                           <Button Content="Add threshold group" Click="AddThresholdGroup_Click" Margin="0,0,8,8"/>
                           <Button Content="Delete selected group" Click="DeleteThresholdGroup_Click" Margin="0,0,8,8"/>
                         </WrapPanel>
-                        <TextBlock Classes="muted" Text="{Binding ThresholdSummary}" TextWrapping="Wrap"/>
+                        <TextBlock Classes="muted" Text="{Binding ThresholdSummary}" TextWrapping="Wrap" IsVisible="{Binding !#ThresholdRows.ItemCount}"/>
                       </StackPanel>
                     </Border>
                     <Border Classes="mining-section" x:Name="AnnouncementPresets">
@@ -827,10 +665,10 @@
                         <ListBox x:Name="AnnouncementPresetRows" ItemsSource="{Binding AnnouncementPresets}" SelectedItem="{Binding SelectedAnnouncementPreset}" MinHeight="70" MaxHeight="210" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                           <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:MiningAnnouncementPresetRowViewModel">
-                              <Grid ColumnDefinitions="160,*" ColumnSpacing="12" Margin="8,5">
-                                <TextBlock Classes="type-value" Text="{Binding Name}" TextTrimming="CharacterEllipsis" localization:LocalizationBehavior.IsUserText="True"/>
-                                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Summary}" TextTrimming="CharacterEllipsis"/>
-                              </Grid>
+                              <StackPanel Spacing="2" Margin="8,2">
+                                <TextBlock Classes="type-value" Text="{Binding Name}" TextWrapping="Wrap" localization:LocalizationBehavior.IsUserText="True"/>
+                                <TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap"/>
+                              </StackPanel>
                             </DataTemplate>
                           </ListBox.ItemTemplate>
                         </ListBox>
@@ -845,7 +683,7 @@
                       </StackPanel>
                     </Border>
                   </StackPanel>
-                  <StackPanel Spacing="12">
+                  <StackPanel Spacing="24">
                     <Border Classes="mining-section" x:Name="AnnouncementEvents">
                       <StackPanel Spacing="10">
                         <TextBlock Classes="card-title" Text="Announcement events"/>
@@ -880,7 +718,7 @@
                           </CheckBox.Content>
                         </CheckBox>
                         <TextBlock Text="Persistent prospector results shown in the overlay"/>
-                        <NumericUpDown x:Name="PersistentProspectSlotsInput" Minimum="1" Maximum="8" Value="{Binding Settings.PersistentProspectSlots}" FormatString="0" HorizontalAlignment="Left" Width="100"/>
+                        <NumericUpDown x:Name="PersistentProspectSlotsInput" Minimum="1" Maximum="8" Value="{Binding Settings.PersistentProspectSlots}" FormatString="0" HorizontalAlignment="Left" Width="130"/>
                         <CheckBox x:Name="HideBelowThresholdInput" IsChecked="{Binding HideProspectsBelowThreshold, Mode=TwoWay}">
                           <CheckBox.Content>
                             <TextBlock Text="Hide results that don't meet Mineral Thresholds" TextWrapping="Wrap"/>
@@ -917,13 +755,13 @@
                     </Border>
                   </StackPanel>
                 </controls:ResponsiveColumnsPanel>
-                <Button Content="Save announcements" Command="{Binding SaveSettingsCommand}" Margin="0,0,8,8"/>
+                <Button Classes="primary" Content="Save announcements" Command="{Binding SaveSettingsCommand}"/>
               </StackPanel>
             </ScrollViewer>
           </TabItem>
           <TabItem Header="Backup">
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-              <StackPanel Spacing="14" Margin="4,20,4,16">
+              <StackPanel Spacing="14" Margin="0,16,12,16">
                 <TextBlock Text="Mining backup" Classes="card-title" TextWrapping="Wrap"/>
                 <TextBlock Text="Back up commander mining history, missions, settings, local discoveries, shared bookmarks and attached screenshots in one ZIP. Restore replaces mining data and shared bookmarks with the backup contents, retaining the previous files for recovery." TextWrapping="Wrap"/>
                 <WrapPanel>

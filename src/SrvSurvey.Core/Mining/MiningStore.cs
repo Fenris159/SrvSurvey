@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using SrvSurvey.Core.Navigation;
 using SrvSurvey.Core.Storage;
 
 namespace SrvSurvey.Core.Mining;
@@ -79,6 +81,9 @@ public sealed record MiningRing
     public string Power { get; init; } = "";
     public string PowerState { get; init; } = "";
     public string Minerals => string.Join(", ", Hotspots.Select(p => $"{p.Key} ×{p.Value}"));
+
+    [JsonIgnore]
+    public string DisplayBody => GalacticBookmark.TrimSystemPrefix(System, Body);
 }
 
 /// <summary>Commander-scoped mining history and recovery, stored independently of overlay configuration.</summary>

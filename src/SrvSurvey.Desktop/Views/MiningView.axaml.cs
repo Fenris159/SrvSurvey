@@ -14,18 +14,6 @@ public sealed partial class MiningView : UserControl
     internal (ScrollViewer Scroller, Control Table) PowerplayResultsWidthTarget =>
         PowerplayWorkspacePage.ResultsWidthTarget;
 
-    private void SearchPane_Click(object? sender, RoutedEventArgs e)
-    {
-        SearchPage.IsVisible = true;
-        LocalPane.IsVisible = false;
-    }
-
-    private void LocalPane_Click(object? sender, RoutedEventArgs e)
-    {
-        SearchPage.IsVisible = false;
-        LocalPane.IsVisible = true;
-    }
-
     private MiningWorkspaceViewModel? Model => (DataContext as MainWindowViewModel)?.MiningWorkspace;
 
     private void DeleteReport_Click(object? sender, RoutedEventArgs e) => Model?.DeleteSelectedReport();

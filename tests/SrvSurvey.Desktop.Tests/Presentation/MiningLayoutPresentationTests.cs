@@ -156,12 +156,6 @@ public sealed class MiningLayoutPresentationTests
                 name => Assert.Equal("drones", name),
                 name => Assert.Equal("platinum", name)
             );
-            Expander engineering = Assert.Single(
-                view.GetVisualDescendants().OfType<Expander>(),
-                expander => Equals(expander.Header, "Engineering materials collected")
-            );
-            engineering.IsExpanded = true;
-            HeadlessLayout.Flush(window);
             ListBox materials = view.FindControl<ListBox>("EngineeringMaterialRows")!;
             Assert.Contains(materials.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "Iron");
             Assert.Equal("iron", Assert.Single(model.MiningWorkspace.EngineeringMaterials).Name);
@@ -322,7 +316,14 @@ public sealed class MiningLayoutPresentationTests
             .GetVisualDescendants()
             .OfType<Grid>()
             .Where(grid => grid.Classes.Contains("table-row"))
-            .Select(grid => Assert.IsType<TextBlock>(grid.Children[0]).Text ?? string.Empty)
+            .Select(grid =>
+                grid.Children[0]
+                    .GetVisualDescendants()
+                    .OfType<TextBlock>()
+                    .Single(text => text.Classes.Contains("row-name"))
+                    .Text
+                ?? string.Empty
+            )
             .ToArray();
 
     [AvaloniaFact]
@@ -479,7 +480,7 @@ public sealed class MiningLayoutPresentationTests
             {
                 RavenThemeDefinition theme = RavenThemeCatalog.All[index];
                 int width = index % 2 == 0 ? 1180 : 660;
-                int lines = index % 2 == 0 ? 2 : 4;
+                int lines = index % 2 == 0 ? 2 : 5;
                 ApplyThemeResources(window, theme.Key);
                 window.Width = width;
                 HeadlessLayout.Flush(window);

@@ -1,5 +1,7 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using SrvSurvey.Core.Journal;
+using SrvSurvey.Core.Navigation;
 
 namespace SrvSurvey.Core.Mining;
 
@@ -44,6 +46,9 @@ public sealed record MiningSession
     public TimeSpan PausedDuration { get; set; }
     public string System { get; set; } = "";
     public string Ring { get; set; } = "";
+
+    [JsonIgnore]
+    public string DisplayRing => GalacticBookmark.TrimSystemPrefix(System, Ring);
     public string Ship { get; init; } = "";
     public string Notes { get; set; } = "";
     public Dictionary<string, double> Thresholds { get; set; } = [];

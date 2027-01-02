@@ -90,8 +90,10 @@ public sealed partial class MiningWorkspaceViewModelTests
         Assert.False(vm.MissionCards[0].IsTracked);
         Assert.Contains(nameof(overlay.Missions), changed);
         Assert.Contains(nameof(overlay.HasMissions), changed);
+        vm.Search.Destination = 3;
         vm.MissionCards[1].FindHotspotsCommand.Execute(null);
         Assert.Equal(4, vm.SelectedTab);
+        Assert.Equal(0, vm.Search.Destination);
         Assert.Equal("Platinum", vm.Search.Mineral);
         Assert.Contains("Platinum", vm.Search.RingMineralChips.Selected);
         vm.MissionsSortCommand.Execute("Id");

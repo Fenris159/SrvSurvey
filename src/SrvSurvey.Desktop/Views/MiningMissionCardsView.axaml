@@ -1,16 +1,28 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:vm="using:SrvSurvey.Desktop.ViewModels"
  xmlns:localization="using:SrvSurvey.Desktop.Localization" xmlns:behaviors="using:SrvSurvey.Desktop.Behaviors"
+ xmlns:controls="using:SrvSurvey.Desktop.Controls"
  x:Class="SrvSurvey.Desktop.Views.MiningMissionCardsView" x:DataType="vm:MiningWorkspaceViewModel">
- <StackPanel Spacing="8">
+ <UserControl.Styles>
+  <Style Selector="Button.link TextBlock.table-heading">
+   <Setter Property="FontSize" Value="13" />
+   <Setter Property="FontWeight" Value="Normal" />
+   <Setter Property="Foreground" Value="{DynamicResource RavenAccentBrush}" />
+  </Style>
+ </UserControl.Styles>
+ <StackPanel Spacing="16">
+  <StackPanel Spacing="4">
   <TextBlock Text="Mining missions" Classes="card-title" />
   <TextBlock Text="Track missions in the overlay using each card's checkbox. Cargo is shared in acceptance order; delivered tonnes are counted separately." Classes="muted" TextWrapping="Wrap" />
-  <TextBlock Text="Tracked destinations" FontSize="13" FontWeight="SemiBold" />
+  </StackPanel>
+  <Border Background="{DynamicResource RavenSurfaceBrush}" BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="12,10">
+  <StackPanel Spacing="4">
+  <TextBlock Text="Tracked destinations" FontWeight="SemiBold" />
   <TextBlock Text="Select missions below to preview their combined destination requirements." Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !HasTrackedMissionDestinations}" />
   <ItemsControl x:Name="TrackedDestinationSummary" ItemsSource="{Binding TrackedMissionDestinations}">
    <ItemsControl.ItemTemplate>
     <DataTemplate x:DataType="vm:MiningMissionDestinationViewModel">
-     <Border Classes="mining-destination-summary" BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="0,0,0,1" Padding="0,6,0,8">
+     <Border Classes="mining-destination-summary" BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,6">
       <Grid ColumnDefinitions="2*,4*,Auto" ColumnSpacing="12" RowSpacing="6" SizeChanged="Summary_SizeChanged">
        <StackPanel Spacing="2">
         <TextBlock Text="{Binding Heading}" localization:LocalizationBehavior.IsName="True" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -47,27 +59,30 @@
     </DataTemplate>
    </ItemsControl.ItemTemplate>
   </ItemsControl>
-  <WrapPanel>
-   <TextBlock Text="Sort by:" VerticalAlignment="Center" Margin="0,0,12,8" />
-   <Button Content="Commodity" Classes="link" Command="{Binding MissionsSortCommand}" CommandParameter="Commodity" Margin="0,0,12,8" />
-   <Button Content="Required" Classes="link" Command="{Binding MissionsSortCommand}" CommandParameter="Required" Margin="0,0,12,8" />
-   <Button Content="Delivered" Classes="link" Command="{Binding MissionsSortCommand}" CommandParameter="Delivered" Margin="0,0,12,8" />
-   <Button Content="On board" Classes="link" Command="{Binding MissionsSortCommand}" CommandParameter="OnBoard" Margin="0,0,12,8" />
-   <Button Content="Status" Classes="link" Command="{Binding MissionsSortCommand}" CommandParameter="Status" Margin="0,0,12,8" />
-   <Button Content="Expiry" Classes="link" Command="{Binding MissionsSortCommand}" CommandParameter="Expiry" Margin="0,0,12,8" />
-   <Button Content="Destination" Classes="link" Command="{Binding MissionsSortCommand}" CommandParameter="Destination" Margin="0,0,12,8" />
-   <Button Content="Needed" Classes="link" Command="{Binding MissionsSortCommand}" CommandParameter="Remaining" Margin="0,0,12,8" />
+  </StackPanel>
+  </Border>
+  <WrapPanel ItemSpacing="14" LineSpacing="6" IsVisible="{Binding HasMissionCards}">
+   <TextBlock Text="Sort by:" Classes="muted" VerticalAlignment="Center" />
+   <controls:SortHeader Text="Commodity" CommandParameter="Commodity" Command="{Binding MissionsSortCommand}" Indicators="{Binding MissionsSortIndicators}" />
+   <controls:SortHeader Text="Required" CommandParameter="Required" Command="{Binding MissionsSortCommand}" Indicators="{Binding MissionsSortIndicators}" />
+   <controls:SortHeader Text="Delivered" CommandParameter="Delivered" Command="{Binding MissionsSortCommand}" Indicators="{Binding MissionsSortIndicators}" />
+   <controls:SortHeader Text="On board" CommandParameter="OnBoard" Command="{Binding MissionsSortCommand}" Indicators="{Binding MissionsSortIndicators}" />
+   <controls:SortHeader Text="Status" CommandParameter="Status" Command="{Binding MissionsSortCommand}" Indicators="{Binding MissionsSortIndicators}" />
+   <controls:SortHeader Text="Expiry" CommandParameter="Expiry" Command="{Binding MissionsSortCommand}" Indicators="{Binding MissionsSortIndicators}" />
+   <controls:SortHeader Text="Destination" CommandParameter="Destination" Command="{Binding MissionsSortCommand}" Indicators="{Binding MissionsSortIndicators}" />
+   <controls:SortHeader Text="Needed" CommandParameter="Remaining" Command="{Binding MissionsSortCommand}" Indicators="{Binding MissionsSortIndicators}" />
   </WrapPanel>
   <TextBlock Text="Accept a mining mission in game to track its cargo and deliveries here." Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !HasMissionCards}" />
-  <ItemsControl x:Name="MissionCards" ItemsSource="{Binding MissionCards}">
-   <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel SizeChanged="Cards_SizeChanged" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+  <ItemsControl x:Name="MissionCards" ItemsSource="{Binding MissionCards}" SizeChanged="Cards_SizeChanged">
+   <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
    <ItemsControl.ItemTemplate>
     <DataTemplate x:DataType="vm:MiningMissionCardViewModel">
-     <Border Classes="mining-mission-card" Background="{DynamicResource RavenSurfaceBrush}" BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="10" Margin="0,0,8,8">
-      <StackPanel Spacing="4">
-       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-        <TextBlock Text="{Binding Commodity}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource RavenAccentBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
-        <CheckBox Grid.Column="1" IsChecked="{Binding IsTracked, Mode=TwoWay}" IsEnabled="{Binding IsActive}" Content="Track" FontSize="11" Padding="2,0" ToolTip.Tip="Show this mission in the Mining Missions overlay" />
+     <Border Classes="mining-mission-card" Background="{DynamicResource RavenSurfaceBrush}" BorderBrush="{DynamicResource RavenBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="12,10" Margin="0,0,8,8">
+      <StackPanel Spacing="6">
+       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+        <controls:CommodityBadge Commodity="{Binding Commodity}" />
+        <TextBlock Grid.Column="1" Text="{Binding Commodity}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource RavenAccentBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <CheckBox Grid.Column="2" IsChecked="{Binding IsTracked, Mode=TwoWay}" IsEnabled="{Binding IsActive}" Content="Track" FontSize="11" Padding="2,0" ToolTip.Tip="Show this mission in the Mining Missions overlay" />
        </Grid>
        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
         <TextBlock Text="{Binding CargoOnBoard}" TextWrapping="Wrap" />

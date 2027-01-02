@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using SrvSurvey.Core.Network;
@@ -8,6 +9,11 @@ namespace SrvSurvey.Desktop.Views;
 
 public sealed partial class MiningSearchView : UserControl
 {
+    public static readonly StyledProperty<object?> LocalDiscoveriesProperty = AvaloniaProperty.Register<
+        MiningSearchView,
+        object?
+    >(nameof(LocalDiscoveries));
+
     private static readonly string EdsmSystemUrl = new UriBuilder(Uri.UriSchemeHttps, "www.edsm.net")
     {
         Path = UriPath.CombineWithTrailingSeparator("en", "search", "systems", "index", "name"),
@@ -29,6 +35,13 @@ public sealed partial class MiningSearchView : UserControl
         .AbsoluteUri;
 
     public MiningSearchView() => InitializeComponent();
+
+    /// <summary>The commander's own ring scans, which the Mining workspace supplies as the last Find page.</summary>
+    public object? LocalDiscoveries
+    {
+        get => GetValue(LocalDiscoveriesProperty);
+        set => SetValue(LocalDiscoveriesProperty, value);
+    }
 
     private MiningSearchViewModel? Model => DataContext as MiningSearchViewModel;
 
@@ -68,11 +81,6 @@ public sealed partial class MiningSearchView : UserControl
         {
             await vm.FindSellingStationsAsync();
         }
-    }
-
-    private void Current_Click(object? sender, RoutedEventArgs e)
-    {
-        Model?.UseCurrentLocation();
     }
 
     private async void SearchPlatinum_Click(object? sender, RoutedEventArgs e)
