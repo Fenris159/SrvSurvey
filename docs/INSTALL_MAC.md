@@ -40,6 +40,15 @@ choose the folder under **Settings**. In CrossOver the folder is usually:
 Finder hides the Library folder. In the folder picker, press
 **Command-Shift-G** and paste the path.
 
+## If the window stays empty
+
+Some Macs, mostly virtual ones, can't draw the app with their graphics chip.
+Quit SrvSurvey, then start it from Terminal with software drawing:
+
+```bash
+open --env SRVSURVEY_SOFTWARE_RENDERING=1 -a SrvSurvey
+```
+
 ## What isn't available on a Mac
 
 - In-game overlays, including VR

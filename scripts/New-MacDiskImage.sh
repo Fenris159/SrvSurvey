@@ -37,12 +37,20 @@ for size in 16 32 128 256 512; do
 done
 iconutil --convert icns --output "$contents/Resources/SrvSurvey.icns" "$work_root/SrvSurvey.iconset"
 
+# codesign refuses to replace a signature whose own two dates are minutes apart, as in the libclrgc.dylib
+# of .NET 10.0.16 for Apple silicon, so the signatures the libraries came with are removed first.
+find "$contents/MacOS" -type f \( -name '*.dylib' -o -name createdump \) -print0 |
+    while IFS= read -r -d '' library; do
+        if codesign --display "$library" 2>/dev/null; then
+            codesign --remove-signature "$library"
+        fi
+    done
+
 # macOS treats every file beside the executable as code, so each needs a signature before the app
 # can be sealed. An unsealed download is reported as damaged, with no way for the player to open it.
-# This is an ad-hoc signature: without a paid Apple account the app cannot be notarized. It carries no
-# timestamp, because asking Apple's server for one fails when the build machine's clock is off.
-find "$contents/MacOS" -type f ! -name SrvSurvey.Desktop -print0 | xargs -0 codesign --force --timestamp=none --sign -
-codesign --force --timestamp=none --sign - "$image_root/SrvSurvey.app"
+# This is an ad-hoc signature: without a paid Apple account the app cannot be notarized.
+find "$contents/MacOS" -type f ! -name SrvSurvey.Desktop -print0 | xargs -0 codesign --force --sign -
+codesign --force --sign - "$image_root/SrvSurvey.app"
 codesign --verify --deep --strict "$image_root/SrvSurvey.app"
 
 ln -s /Applications "$image_root/Applications"

@@ -315,6 +315,12 @@ internal static class Program
         {
             builder = builder.With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Software] });
         }
+        else if (useSoftwareRendering && OperatingSystem.IsMacOS())
+        {
+            builder = builder.With(
+                new AvaloniaNativePlatformOptions { RenderingMode = [AvaloniaNativeRenderingMode.Software] }
+            );
+        }
         else if (OperatingSystem.IsLinux())
         {
             builder = builder.With(CreateX11Options(useSoftwareRendering, useNativeTextInput));

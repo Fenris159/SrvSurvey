@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using SrvSurvey.Core.Colonization;
+using SrvSurvey.Core.Journal;
 using SrvSurvey.Core.Network;
 using SrvSurvey.Desktop.Localization;
 using SrvSurvey.Desktop.Runtime;
@@ -167,7 +168,10 @@ public sealed partial class SettingsView : UserControl
 
     private async void ChooseJournalFolder_Click(object? sender, RoutedEventArgs eventArgs)
     {
-        string? folder = await ChooseFolderAsync("Choose the Elite Dangerous journal folder");
+        string? folder = await ChooseFolderAsync(
+            "Choose the Elite Dangerous journal folder",
+            JournalFolderLocator.GetBrowseFolder()
+        );
         if (folder is not null && DataContext is MainWindowViewModel viewModel)
         {
             viewModel.JournalSettings.DirectoryPath = folder;
@@ -270,7 +274,7 @@ public sealed partial class SettingsView : UserControl
         }
     }
 
-    private async Task<string?> ChooseFolderAsync(string title)
+    private async Task<string?> ChooseFolderAsync(string title, string? startDirectory = null)
     {
         var topLevel = TopLevel.GetTopLevel(this);
         if (topLevel?.StorageProvider is null)
@@ -279,7 +283,14 @@ public sealed partial class SettingsView : UserControl
         }
 
         IReadOnlyList<IStorageFolder> folders = await topLevel.StorageProvider.OpenFolderPickerAsync(
-            new FolderPickerOpenOptions { Title = LocalizationCatalog.Translate(title), AllowMultiple = false }
+            new FolderPickerOpenOptions
+            {
+                Title = LocalizationCatalog.Translate(title),
+                AllowMultiple = false,
+                SuggestedStartLocation = startDirectory is null
+                    ? null
+                    : await topLevel.StorageProvider.TryGetFolderFromPathAsync(startDirectory),
+            }
         );
         return folders.Count > 0 ? folders[0].Path.LocalPath : null;
     }
