@@ -93,7 +93,7 @@ public static class SurfaceMiningCommodityCatalog
             MetalRichBodyType,
             HighMetalContentBodyType,
             NoGeologyRequired,
-            "Can occur alongside Platinum",
+            "Only found where Platinum is present",
             187_921,
             826_249
         ),
@@ -226,7 +226,7 @@ public static class SurfaceMiningCommodityCatalog
             RockyBodyType,
             "—",
             NoGeologyRequired,
-            "Also found without volcanism or a white dwarf",
+            "More common in white dwarf systems on bodies with Iron magma",
             204_168,
             1_038_104
         ),
@@ -268,7 +268,16 @@ public static class SurfaceMiningCommodityCatalog
         new(RockyGround, "Magnesite", RockyBodyType, "—", NoGeologyRequired, "—", 38_198, 255_880),
         new(RockyGround, "Uraninite", RockyBodyType, "—", NoGeologyRequired, "—", 3_006, 17_166),
         new(IcyGround, LowTemperatureDiamonds, "Icy", "Rocky or Rocky ice", NoGeologyRequired, "—", 130_184, 384_562),
-        new(IcyGround, "Helium-3", "Icy", "—", NoGeologyRequired, "No white dwarf required", 96_223, 553_040),
+        new(
+            IcyGround,
+            "Helium-3",
+            "Icy",
+            "—",
+            NoGeologyRequired,
+            "More common in white dwarf systems",
+            96_223,
+            553_040
+        ),
         new(IcyGround, "Tritium", "Icy", "—", NoGeologyRequired, "—", 53_311, 61_894),
         new(IcyGround, "Deuterium", "Icy", "Rocky or Rocky ice", NoGeologyRequired, "—", 40_762, 273_368),
         new(IcyGround, MethanolMonohydrateCrystals, RockyIceBodyType, "Icy", NoGeologyRequired, "—", 2_525, 3_794),

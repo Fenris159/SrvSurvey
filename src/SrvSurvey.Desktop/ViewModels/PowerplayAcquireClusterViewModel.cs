@@ -299,7 +299,17 @@ public sealed class PowerplayAcquireMiningNode : WorkspaceObservable
                     .Select(tag => tag.Code)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray();
-                var line = new SurfaceBodyLine(codes, group.Key, matching.ToHashSet(StringComparer.OrdinalIgnoreCase));
+                string[] whiteDwarf = group
+                    .SelectMany(item => item.Body.Tags)
+                    .Where(tag => tag.HasWhiteDwarf)
+                    .Select(tag => tag.Code)
+                    .ToArray();
+                var line = new SurfaceBodyLine(
+                    codes,
+                    group.Key,
+                    matching.ToHashSet(StringComparer.OrdinalIgnoreCase),
+                    whiteDwarf
+                );
                 foreach (SurfaceBodyTag tag in line.Tags)
                 {
                     tag.SetHideIrrelevant(hideIrrelevant);
