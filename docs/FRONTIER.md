@@ -141,7 +141,7 @@ exists within seven days, SrvSurvey keeps its prior snapshot or shows
 
 Access and refresh tokens are protected by Windows Data Protection on Windows
 and a Secret Service-compatible keyring on Linux. On a Mac they are kept in a
-file encrypted with AES-256-GCM, and the random key for it stays in the login
+file encrypted with AES-256-GCM, and the random key for it stays in the
 keychain as `SrvSurvey-Frontier`. If the `secret-tool`
 executable is missing, install `libsecret-tools` on Debian and Ubuntu or
 `libsecret` on Arch Linux, Manjaro, and CachyOS:

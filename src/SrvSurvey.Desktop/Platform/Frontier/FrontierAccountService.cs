@@ -1737,9 +1737,10 @@ public sealed partial class FrontierAccountService : IFrontierAccountService
                 await credentials.LoadAsync(cancellationToken).ConfigureAwait(false)
                 ?? new FrontierCredentialDocument();
         }
-        catch (InvalidDataException)
+        catch (InvalidDataException) when (credentials is EncryptedFileFrontierCredentialStore)
         {
-            // Nothing can read the saved authorization any more, and connecting is how the player replaces it.
+            // The file holds every commander and nothing can read it any more, so connecting replaces it. The Linux
+            // keyring keeps commanders separately and may still hold others, so it must not be replaced.
             document = new FrontierCredentialDocument();
         }
 

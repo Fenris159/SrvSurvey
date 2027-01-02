@@ -197,7 +197,7 @@ resources, as described in [Frontier account linking](FRONTIER.md). Visited-star
 resources are not requested. This information is displayed locally and is not uploaded to
 SrvSurvey, another SrvSurvey user, or a third party. Authentication tokens are
 protected with Windows Data Protection on Windows, a Secret Service-compatible
-keyring on Linux, or a key in the login keychain on a Mac; there is no plaintext
+keyring on Linux, or a key in the keychain on a Mac; there is no plaintext
 fallback. A normalized dashboard cache,
 including detailed ship, carrier, market, shipyard, and Community Goal fields,
 is kept separately for each journal Frontier ID in the commander's local
