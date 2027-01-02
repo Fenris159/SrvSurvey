@@ -34816,16 +34816,8 @@
     "FirstSource": "src/SrvSurvey.Desktop/Runtime/DesktopRuntime.Composition.cs"
   },
   {
-    "Text": "Journal folder not found. Set {0} or start with --journal-directory \u003Cpath\u003E.",
-    "IsFormat": true,
-    "SourceKinds": [
-      "csharp"
-    ],
-    "FirstSource": "src/SrvSurvey.Desktop/ViewModels/MainWindowViewModel.cs"
-  },
-  {
-    "Text": "Journal folder not found. Set {0} or use --journal-directory \u003Cpath\u003E.",
-    "IsFormat": true,
+    "Text": "Journal folder not found. Choose it under Settings \u003E Data \u0026 migration.",
+    "IsFormat": false,
     "SourceKinds": [
       "csharp"
     ],

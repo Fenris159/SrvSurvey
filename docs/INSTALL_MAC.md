@@ -31,7 +31,8 @@ tested.
 ## Connect it to the game
 
 SrvSurvey reads the journal files that Elite writes. If it doesn't find them,
-choose the folder under **Settings**. In CrossOver the folder is usually:
+choose the folder under **Settings > Data & migration**. In CrossOver the folder
+is usually:
 
 ```text
 ~/Library/Application Support/CrossOver/Bottles/<bottle name>/drive_c/users/crossover/Saved Games/Frontier Developments/Elite Dangerous
