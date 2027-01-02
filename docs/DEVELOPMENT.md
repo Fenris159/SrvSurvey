@@ -84,6 +84,13 @@ XWayland startup. Release AppImages are built on Ubuntu 24.04 to preserve their
 native compatibility baseline, then the exact packaged artifact must pass the
 same dependency and startup validation on Ubuntu 26.04 before publication.
 
+The Mac jobs build `SrvSurvey.app` for Apple silicon and Intel, put each on a
+disk image, and install, open and quit the packaged app before upload. Keep the
+`.dmg` files out of `release-index.json`: released versions reject a schema 2
+index that does not hold exactly three packages. A Mac checks the release's
+assets instead and links to the release page. The app has an ad-hoc signature
+because notarizing it needs a paid Apple Developer account.
+
 ## Release dependency caches
 
 Linux release builds cache NuGet's downloaded packages with OS and architecture

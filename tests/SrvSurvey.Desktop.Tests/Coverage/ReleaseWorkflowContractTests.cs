@@ -205,6 +205,9 @@ public sealed partial class ReleaseWorkflowContractTests
                     $"SrvSurvey-XP-{version}-win-x64.zip",
                     $"SrvSurvey-XP-{version}-linux-x64.tar.gz",
                     $"SrvSurvey-XP-{version}-x86_64.AppImage",
+                    // Released versions accept only the packages above, so Mac downloads stay out of the index.
+                    $"SrvSurvey-XP-{version}-osx-arm64.dmg",
+                    $"SrvSurvey-XP-{version}-osx-x64.dmg",
                 }
             )
             {
