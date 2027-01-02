@@ -22,7 +22,7 @@ class ReleaseSourceTests(unittest.TestCase):
                 inputs = dict(re.findall(r"^ +(repository|ref): +(.+)$", step, re.MULTILINE))
                 checkouts.append((inputs.get("repository", "Fenris159/SrvSurvey"), inputs.get("ref")))
         self.assertCountEqual(
-            [("Fenris159/SrvSurvey", "${{ github.sha }}")] * 5
+            [("Fenris159/SrvSurvey", "${{ github.sha }}")] * 6
             + [("Fenris159/PEGE", "ebd9a8d62b19967ebc78d532aeae9a332c5be5a0")],
             checkouts,
         )
